@@ -1,23 +1,23 @@
 # A `cargo-dylint` built from upstream's merged fix, measured on 2026-11-29
 
 Purpose:
-  the measurement behind the dated section this round added to the proposal,
-  `doc/planning/monochromatic-lint-who-provides-the-dylint-driver-and-what-a-skipped-rule-returns.md`,
-  for the last of the ways that proposal lists to make `rust/avoidable-closure` report on the nightly `toolchain.lock.json` names:
-  a `cargo-dylint` built from upstream's own source.
-  Status:
-  a record of measurements,
-  unapproved and non-final.
-  The owner declares completion,
-  and nothing here puts the question to them.
+the measurement behind the dated section this round added to the proposal,
+`doc/planning/monochromatic-lint-who-provides-the-dylint-driver-and-what-a-skipped-rule-returns.md`,
+for the last of the ways that proposal lists to make `rust/avoidable-closure` report on the nightly `toolchain.lock.json` names:
+a `cargo-dylint` built from upstream's own source.
+Status:
+a record of measurements,
+unapproved and non-final.
+The owner declares completion,
+and nothing here puts the question to them.
 
 Nothing changed in the plan,
-  the lock,
-  `toolchain.plan.json`,
-  any `rust-toolchain.toml`,
-  or the library crate:
-  the library's toolchain file named `nightly-2026-11-29` in every run below,
-  and the two states that needed a different file or a patch were scratch copies under the round's scratch folder.
+the lock,
+`toolchain.plan.json`,
+any `rust-toolchain.toml`,
+or the library crate:
+the library's toolchain file named `nightly-2026-11-29` in every run below,
+and the two states that needed a different file or a patch were scratch copies under the round's scratch folder.
 
 ## The commit, and what its fix changes
 
@@ -70,7 +70,7 @@ Nothing changed in the plan,
 ## How `cargo-dylint` names the driver it builds, read from source
 
 Every line below is from `trailofbits/dylint` at `a7c307ff`,
-  which is `measurements/upstream-source-excerpts.txt` in full.
+which is `measurements/upstream-source-excerpts.txt` in full.
 
 - Which crate and which version:
   `dylint/src/driver_builder/mod.rs:215` builds the spec `version = "=<CARGO_PKG_VERSION>"`,
@@ -129,15 +129,15 @@ Every line below is from `trailofbits/dylint` at `a7c307ff`,
   and the clone alone costs 31222 ms and 100 MB on this machine (`measurements/11-clippy-clone-probe.log`).
 
 So a `cargo-dylint` built from that commit asks crates.io for the index,
-  for `anyhow`,
-  `env_logger` and their dependencies,
-  and nothing else:
-  its `dylint_driver` line is satisfied by the checkout's own `driver` directory,
-  and the driver's build then asks github.com for `rust-clippy`.
-  Measured corroboration of the first half:
-  `strings` on the binary this round built holds `.../dylint-upstream-clone/dylint/../driver` and `version = "=6.4.0"`,
-  while the released 6.4.0 binary holds no such path (`measurements/01c-built-binary-driver-path.log`),
-  and every arm's driver build names `Compiling dylint_driver v6.4.0 (.../dylint-upstream-clone/driver)` and never the registry's copy.
+for `anyhow`,
+`env_logger` and their dependencies,
+and nothing else:
+its `dylint_driver` line is satisfied by the checkout's own `driver` directory,
+and the driver's build then asks github.com for `rust-clippy`.
+Measured corroboration of the first half:
+`strings` on the binary this round built holds `.../dylint-upstream-clone/dylint/../driver` and `version = "=6.4.0"`,
+while the released 6.4.0 binary holds no such path (`measurements/01c-built-binary-driver-path.log`),
+and every arm's driver build names `Compiling dylint_driver v6.4.0 (.../dylint-upstream-clone/driver)` and never the registry's copy.
 
 ## What was built, and how
 
@@ -184,27 +184,27 @@ So a `cargo-dylint` built from that commit asks crates.io for the index,
 ## The arms, the positive controls first
 
 Time is the clock's,
-  read with `date +%s%N` around each step inside the arm.
-  Each arm is one run,
-  and the arms differ in what they had to compile,
-  so the wall times of different arms are not comparable with each other.
-  Every passing arm reports the same six records,
-  at the same six offsets of four package files,
-  in this order:
+read with `date +%s%N` around each step inside the arm.
+Each arm is one run,
+and the arms differ in what they had to compile,
+so the wall times of different arms are not comparable with each other.
+Every passing arm reports the same six records,
+at the same six offsets of four package files,
+in this order:
 
   ```text
   7146 1649 1962 2526 4978 2292
   ```
 
-  They are the six positions the evidence folder's passing arm and the proposal's M7,
-  M13 and M15a measured.
-  A `driver=` field in a `summary:` line that reads `absent` is a reading of this round's script,
-  not a state of the machine:
-  the first arms ran it with a `find` option the system's `find` does not accept,
-  so it could not name the binary it had just built.
-  What the record cites is the `=== the driver directory after the warm ===` block of the same log,
-  which lists `dylint-driver` and its size,
-  and the arms that ran after the script was repaired print the driver's own version line.
+They are the six positions the evidence folder's passing arm and the proposal's M7,
+M13 and M15a measured.
+A `driver=` field in a `summary:` line that reads `absent` is a reading of this round's script,
+not a state of the machine:
+the first arms ran it with a `find` option the system's `find` does not accept,
+so it could not name the binary it had just built.
+What the record cites is the `=== the driver directory after the warm ===` block of the same log,
+which lists `dylint-driver` and its size,
+and the arms that ran after the script was repaired print the driver's own version line.
 
 - `released-2026-11-16`,
   the positive control that this harness can report findings at all.
@@ -401,7 +401,7 @@ The arms that measured what the route costs and what it needs:
 ## Whether the library needed a patch as well
 
 It did,
-  and the two halves do not substitute for each other:
+and the two halves do not substitute for each other:
 
 - the driver fix alone:
   the library crate still fails on `dylint_linting` 6.4.0 from crates.io,
@@ -413,7 +413,7 @@ It did,
   status `0` (`arm-upstream-2026-11-29-with-linting-patch.log` and the head-commit arm).
 
 The smallest library patch was a `[patch.crates-io]` table in a scratch copy's `Cargo.toml`,
-  naming the checkout's `utils/linting`:
+naming the checkout's `utils/linting`:
 
 ```toml
 [patch.crates-io]
@@ -421,34 +421,34 @@ dylint_linting = { path = "<checkout>/utils/linting" }
 ```
 
 It changes no line of the library's source,
-  and it is the same shape the crate's own `dependencies` line allows:
-  `dylint_linting = ">=6.4.0"` in `[workspace.dependencies]`,
-  which the checkout's `6.4.0` satisfies.
-  The worktree's own crate was never patched;
-  `scripts/prepare-library-copy.sh` writes the copy,
-  and prints its diff against the worktree's crate into each arm log that used one.
+and it is the same shape the crate's own `dependencies` line allows:
+`dylint_linting = ">=6.4.0"` in `[workspace.dependencies]`,
+which the checkout's `6.4.0` satisfies.
+The worktree's own crate was never patched;
+`scripts/prepare-library-copy.sh` writes the copy,
+and prints its diff against the worktree's crate into each arm log that used one.
 
 ## What the proposal read for this route, and what the runs measured
 
 Two sentences in the proposal bear on this route.
 
 The first is at its "So,
-  in the measured state" paragraph,
-  where it says the library could take `dylint_linting` from a Git revision,
-  "but the driver is built by `cargo-dylint` from `dylint_driver = "=<its own version>"` on crates.io,
-  which the library cannot patch",
-  and marks the sentence as inference from the two build steps.
-  Measured,
-  its second half is wrong for a `cargo-dylint` built from a source checkout:
-  the version pin is still `=<its own version>`,
-  but a `path` beside it satisfies it from the checkout's `driver` directory,
-  so nothing comes from crates.io (`dylint/build.rs:20-39` and `dylint/src/driver_builder/mod.rs:215-221`,
-  and the `Compiling dylint_driver v6.4.0 (.../dylint-upstream-clone/driver)` lines in the arm logs).
-  The library can take `dylint_linting` from a path,
-  which is what the second half of the fix needed.
+in the measured state" paragraph,
+where it says the library could take `dylint_linting` from a Git revision,
+"but the driver is built by `cargo-dylint` from `dylint_driver = "=<its own version>"` on crates.io,
+which the library cannot patch",
+and marks the sentence as inference from the two build steps.
+Measured,
+its second half is wrong for a `cargo-dylint` built from a source checkout:
+the version pin is still `=<its own version>`,
+but a `path` beside it satisfies it from the checkout's `driver` directory,
+so nothing comes from crates.io (`dylint/build.rs:20-39` and `dylint/src/driver_builder/mod.rs:215-221`,
+and the `Compiling dylint_driver v6.4.0 (.../dylint-upstream-clone/driver)` lines in the arm logs).
+The library can take `dylint_linting` from a path,
+which is what the second half of the fix needed.
 
 The second is the route's own entry,
-  which gives it two costs:
+which gives it two costs:
 
 - "Its driver spec pins `dylint_driver` at its own version,
   which crates.io need not hold."
@@ -547,8 +547,8 @@ The second is the route's own entry,
 ## The scripts and logs in this folder
 
 Scripts,
-  as they were run,
-  with the paths of this round's scratch folder as the only absolute paths in them:
+as they were run,
+with the paths of this round's scratch folder as the only absolute paths in them:
 
 - `scripts/build-upstream-tools.sh`:
   the two `cargo install` runs,

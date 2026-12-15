@@ -14,19 +14,19 @@ and literal-`rm`-path blocking.
 
 Claude sometimes polls background agents via `resume` calls instead of waiting
 for automatic completion notifications,
- which wastes context tokens on repeated
+which wastes context tokens on repeated
 error messages.
- Separately,
- `bun test` misreports under this repo's custom
+Separately,
+`bun test` misreports under this repo's custom
 `@monochromatic-dev/test-harness-core` harness:
- the harness runs tests as a side
+the harness runs tests as a side
 effect of module import,
- so `bun test <file>` prints `PASS` lines and then
+so `bun test <file>` prints `PASS` lines and then
 reports `0 pass / 0 fail` (bun's runner finds no `bun:test` registrations),
 which looks like a broken run when every test passed.
 
 General-purpose Agent calls are no longer blocked here.
- The ban was lifted once
+The ban was lifted once
 the Claude Code UI let a human observe and message subagent sessions directly;
 see `doc/decision/general-purpose-subagent-ban.md`.
 
@@ -120,11 +120,11 @@ the rows a tool call leaves by itself belong to that call.
 ### What is part of a call
 
 Two calls meet at this check:
- the one the thread made before this one,
- whose `tool_use_id` the record holds,
- and the call being judged,
- whose `tool_use_id` the hook input holds.
- Both calls' own rows are no entry.
+the one the thread made before this one,
+whose `tool_use_id` the record holds,
+and the call being judged,
+whose `tool_use_id` the hook input holds.
+Both calls' own rows are no entry.
 
 A call's own rows are the three the owner named,
 and a survey of this machine's transcripts on 2026-12-02 found no others that belong to it:
@@ -578,7 +578,7 @@ Add to `.claude/settings.json`:
 ## Binary
 
 **`ccgr`**:
- Claude Code GuardRail
+Claude Code GuardRail
 
 ## Maintenance
 
@@ -701,19 +701,19 @@ From lines 39162 to 39174 of the old handover
 (`doc/handover/old-git-wrapper-handover-being-sorted-into-records-and-issues.md` at `c84e2f1dbf`),
 moved verbatim on 2026-11-23:
 
-  Old against new bundle on 3000 commands sampled evenly from 386294 distinct Bash commands in 1725 local transcripts
-  (owner:
-  "I approve personal data and transcript corpus commands.";
-  scratch `~/temp/agent/gbm`,
-  `extract-streaming.ts`,
-  `diff-run.ts`,
-  `diff-run2.ts`):
-  guardrail 3000 commands,
-  one deny on each side for the same command (an `until ! pgrep` loop),
-  differing only in the refusal text (`2619ea3af7`),
-  no non-zero exit;
-  `bash-output-filter` 1620 of 1620 identical;
-  `terminal-title` 800 of 800 identical title bytes on a private pty.
+Old against new bundle on 3000 commands sampled evenly from 386294 distinct Bash commands in 1725 local transcripts
+(owner:
+"I approve personal data and transcript corpus commands.";
+scratch `~/temp/agent/gbm`,
+`extract-streaming.ts`,
+`diff-run.ts`,
+`diff-run2.ts`):
+guardrail 3000 commands,
+one deny on each side for the same command (an `until ! pgrep` loop),
+differing only in the refusal text (`2619ea3af7`),
+no non-zero exit;
+`bash-output-filter` 1620 of 1620 identical;
+`terminal-title` 800 of 800 identical title bytes on a private pty.
 
 ## The bundle rebuilt for the analyzer's file-read bound is live, recorded at 2026-12-04T06:52:39-05:00
 

@@ -1,37 +1,37 @@
 # file-manager-qt
 
 Qt/cxx-qt desktop file-manager.
- Successor to the Slint prototype,
- chosen because a
+Successor to the Slint prototype,
+chosen because a
 real Qt/QtQuick UI provides native OS drag-and-drop on every target platform,
 including native Wayland,
- which the winit-based toolkits (Slint,
- Bevy,
- Iced,
- egui)
+which the winit-based toolkits (Slint,
+Bevy,
+Iced,
+egui)
 lack.
- Rationale and the full cross-platform survey live in
+Rationale and the full cross-platform survey live in
 [winit-toolkits-no-wayland-drag-and-drop.md](../../../doc/troubleshooting/winit-toolkits-no-wayland-drag-and-drop.md).
 
 ## Status
 
 Spike in progress.
- Verified working:
- a native Wayland QML window on KWin 6.7.1,
+Verified working:
+a native Wayland QML window on KWin 6.7.1,
 driven by a Rust `#[cxx_qt::bridge]` QObject (a `wl_compositor` / `xdg_toplevel`
 surface,
- no XWayland).
- Next milestones:
- a Rust `QAbstractListModel` feeding a QML
+no XWayland).
+Next milestones:
+a Rust `QAbstractListModel` feeding a QML
 `ListView`,
- then inbound (Dolphin drop) and outbound native file drag-and-drop.
+then inbound (Dolphin drop) and outbound native file drag-and-drop.
 
 ## Toolchain
 
 Builds against the system Qt6 (6.11.1).
- On this Bazzite/Fedora atomic host the Qt6
+On this Bazzite/Fedora atomic host the Qt6
 `-devel` packages were layered live,
- no reboot:
+no reboot:
 
 ```sh
 sudo rpm-ostree install --apply-live --idempotent \
@@ -39,10 +39,10 @@ sudo rpm-ostree install --apply-live --idempotent \
 ```
 
 cxx-qt-build locates Qt by running `qmake`,
- but Fedora ships only `qmake6` (there is
+but Fedora ships only `qmake6` (there is
 no bare `qmake` for Qt6),
- so the mise `[env]` sets `QMAKE=/usr/bin/qmake6`.
- The
+so the mise `[env]` sets `QMAKE=/usr/bin/qmake6`.
+The
 already-layered clang and cmake supply the C++ toolchain cxx-qt needs.
 
 ## Tasks

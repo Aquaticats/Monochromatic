@@ -57,7 +57,7 @@ Collection members are split rather than rejected wholesale.
 Membership of a default-library `Readonly*` interface is upstream's own statement that the member leaves the
 receiver's structure intact.
 A mutable collection is read the same way,
- by pairing it with `Readonly` plus its own name:
+by pairing it with `Readonly` plus its own name:
 TypeScript builds each view by removing exactly the mutators,
 so a member the paired view also declares preserves the receiver's structure,
 and a member the view omits restructures it and reports a mutation rather than an unknown effect.
@@ -396,8 +396,8 @@ Unknown and external callbacks remain fail closed.
 ## What counts as an external call
 
 Shipped-implementation inference resolves a **call to a package export**,
- and only that.
- Two spellings
+and only that.
+Two spellings
 reach it:
 
 ```ts
@@ -427,7 +427,7 @@ which withholds,
 and the retained-closure rules cover what it hands over.
 
 Measured,
- so the practical consequence is stated rather than implied:
+so the practical consequence is stated rather than implied:
 across two packages in this repository,
 of the calls reaching this decision
 104 had a receiver that was a global or a local,
@@ -440,7 +440,7 @@ and a parameter is withheld by the unresolved boundary rather than by a proven e
 ### A closure handed to an export whose implementation keeps or calls it
 
 When the shipped implementation **is** inspected,
- what it proves is read per parameter position.
+what it proves is read per parameter position.
 A closure argument is judged by what that position does with it:
 
 ```ts
@@ -492,7 +492,7 @@ TypeScript permits assigning a value-returning function where a `void`-returning
 and permits no other such substitution,
 so `void` on a callable *type* constrains nothing about what the callable returns.
 A call through a parameter,
- a mutable local or a member signature is therefore treated as able to hand
+a mutable local or a member signature is therefore treated as able to hand
 back state,
 while a call to a function declaration keeps its `void` at face value.
 One consequence is worth stating plainly:

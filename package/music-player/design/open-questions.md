@@ -1,30 +1,30 @@
 # Open questions
 
 Each entry gives the background,
- what was already tried,
- why it failed,
- what to build,
+what was already tried,
+why it failed,
+what to build,
 and how to know it is right.
 
 ## 0. How to read this file (2026-09-17)
 
 Section headings carry the status:
- **Settled** cites the decision that closed it,
+**Settled** cites the decision that closed it,
 **Dissolved** means the question disappeared,
- and an unmarked heading is still open.
- Settled
+and an unmarked heading is still open.
+Settled
 sections are history for the next round,
- not live questions.
- Rejected patterns live
+not live questions.
+Rejected patterns live
 only in the NO lists of `decisions.md`;
- they never reappear here as candidates.
+they never reappear here as candidates.
 **Provisional** marks a usable design baseline with a stated revisit point,
 not a final
 choice.
- **Developer-owned** marks work the user assigned to developers instead of design
+**Developer-owned** marks work the user assigned to developers instead of design
 rounds (2026-09-17):
- feasibility and porting studies,
- and implementation of settled designs.
+feasibility and porting studies,
+and implementation of settled designs.
 
 ## 0b. Live design backlog (updated 2026-09-29)
 
@@ -622,97 +622,97 @@ and the later native Fold cover/player studies supersede the old
 `cover-c` transport-rebuild request.
 
 **Round 3 verdict.**
- unf-d and unf-e rejected:
- both still listed one folder per row.
+unf-d and unf-e rejected:
+both still listed one folder per row.
 "This is the third time I'm saying this."
- See review-notes.md 5b.
+See review-notes.md 5b.
 
 ### Historical `unf-f` fixture, rejected by D17
- Left half = a picker that never scrolls far:
- a 27-letter rail
+Left half = a picker that never scrolls far:
+a 27-letter rail
 (48dp targets) filters to one letter;
- letters with >24 names split into 2-letter
+letters with >24 names split into 2-letter
 bucket chips (Ca / Ch to Co / Cr to Cy);
- names appear as wrapped content-width 48dp chips.
+names appear as wrapped content-width 48dp chips.
 Deck stays right (deck side still unanswered).
 
 ### Historical unfolded alternatives
 
 **Round 2 verdict.**
- unf-b/unf-c were not picked:
- the 9×3 boxed letter grid "looks
+unf-b/unf-c were not picked:
+the 9×3 boxed letter grid "looks
 like a keyboard."
- Deck side was not answered,
+Deck side was not answered,
 unf-d/unf-e keep the deck right
 (recommendation:
- deck-left starved the folder list to ~7 rows).
+deck-left starved the folder list to ~7 rows).
 
 The rejected `unf-d` fixture used
- single-column folders with letter headers and a 48dp-wide
+single-column folders with letter headers and a 48dp-wide
 fast-scroll rail along the list edge (tap or drag;
- a 56dp bubble shows the letter,
+a 56dp bubble shows the letter,
 the Android idiom from §8).
- unf-e:
- same list,
- A to Z as plain text under it,
+unf-e:
+same list,
+A to Z as plain text under it,
 invisible
 48dp targets,
- no boxes,
- only the current letter marked (4 rows at 418dp).
+no boxes,
+only the current letter marked (4 rows at 418dp).
 
 **Background.**
- The inner display of the Pixel 9 Pro Fold is essentially square
+The inner display of the Pixel 9 Pro Fold is essentially square
 (~852×883dp) with a vertical hinge,
- giving two ~418dp halves either side of a 16dp
+giving two ~418dp halves either side of a 16dp
 seam gutter.
- Every layout drawn before this was in a wide landscape frame and was
+Every layout drawn before this was in a wide landscape frame and was
 structurally wrong.
 
 **What was tried.**
- candidates/unf-a.dc.html:
- folders + A to Z jump strip in the left
+candidates/unf-a.dc.html:
+folders + A to Z jump strip in the left
 half;
- folder chip,
- track list and the full deck (title,
- seek,
- transport,
- volume,
+folder chip,
+track list and the full deck (title,
+seek,
+transport,
+volume,
 connected mode group) in the right half;
- a 16dp seam column between them with nothing
+a 16dp seam column between them with nothing
 interactive crossing it.
 
 **Why it was rejected.**
- Only ~15 folders were shown.
- The user:
- "You forgot the 1k
+Only ~15 folders were shown.
+The user:
+"You forgot the 1k
 subdirs rule again."
- The **structure was not criticised**:
+The **structure was not criticised**:
 only the data scale.
 
 **What to build.**
- The same structure at ~1,000 folders,
- using candidates/artists.js:
+The same structure at ~1,000 folders,
+using candidates/artists.js:
 a scrolling folder list in the left half with a working 27-cell A to Z strip beneath it,
 a visible folder count,
- and the deck in the right half.
- Consider what the left half
+and the deck in the right half.
+Consider what the left half
 shows when the list is that long,
 the strip has to be reachable without scrolling to
 it.
 
 **Acceptance.**
- ~1,000 real folder names;
- jump strip present with all 27 cells at 48dp;
+~1,000 real folder names;
+jump strip present with all 27 cells at 48dp;
 no interactive element within 8dp of the centre line;
- the layout screenshotted at
+the layout screenshotted at
 852×883 and looked at before it is shown.
 
 **Also unresolved within this.**
- Whether the deck belongs in the right half under the
+Whether the deck belongs in the right half under the
 tracks (as built) or in the left half under the folders.
- Earlier candidates fold-f and
+Earlier candidates fold-f and
 fold-g explored exactly this split but at the wrong aspect ratio,
- so their comparison
+so their comparison
 is void.
 
 ---
@@ -737,86 +737,86 @@ The following diagnostic history does not reopen volume,
 mode inclusion or the old 411dp rebuild.
 
 **Background.**
- Folded,
- the device is a tall narrow phone:
- 411×923dp.
- Two directions
+Folded,
+the device is a tall narrow phone:
+411×923dp.
+Two directions
 were built:
- the whole player,
- or controls only with the list behind a button.
+the whole player,
+or controls only with the list behind a button.
 
 **What was tried.**
- candidates/cover-a.dc.html (full player:
- deck,
- mode group wrapped
+candidates/cover-a.dc.html (full player:
+deck,
+mode group wrapped
 2×2,
- ~6 track rows) and candidates/cover-b.dc.html (controls only,
- large targets,
+~6 track rows) and candidates/cover-b.dc.html (controls only,
+large targets,
 list and mode control behind two buttons at the bottom).
- Both were produced by
+Both were produced by
 resizing the earlier 370×760 versions (o7-a / o7-b).
 
 **Why they failed.**
- They were shown without being looked at.
- A prior bulk edit had
+They were shown without being looked at.
+A prior bulk edit had
 left `margin:0 auto` on the play button,
- which in a flex row throws prev and next to
+which in a flex row throws prev and next to
 the container edges.
- The user:
- "This looks very broken,
- did you even check?"
- The
+The user:
+"This looks very broken,
+did you even check?"
+The
 margin has since been removed and the transport rows centred,
- but **the files have not
+but **the files have not
 been verified at 411dp** and should be treated as unbuilt.
 
 The superseded rebuild request was both directions again,
- at 411×923,
- verified.
- Open question inside
+at 411×923,
+verified.
+Open question inside
 this:
- whether the volume slider belongs on the cover screen at all,
- and whether the
+whether the volume slider belongs on the cover screen at all,
+and whether the
 mode control does.
 
 **Acceptance.**
- Transport centred and circular;
- the connected mode group wrapping
+Transport centred and circular;
+the connected mode group wrapping
 correctly at 411dp with flush outer edges;
- 72dp rows;
- screenshotted and inspected.
+72dp rows;
+screenshotted and inspected.
 
 ---
 
 ## 3. Descending into subfolders: dissolved (decisions.md D5/D6)
 
 Subfolders are headers in one flat list;
- tracks first,
- then subfolders by name.
- desc-d
+tracks first,
+then subfolders by name.
+desc-d
 shows it.
- desc-a/b/c were built on a wrong reading of D5 and are superseded.
+desc-a/b/c were built on a wrong reading of D5 and are superseded.
 
 **Background.**
- Two decisions combine into a genuine unknown:
- subfolders are shown
+Two decisions combine into a genuine unknown:
+subfolders are shown
 above the tracks on one screen (D5),
- and In order descends into subfolders in name
+and In order descends into subfolders in name
 order (D6).
- So playback walks into a subfolder while the user is looking at the parent.
+So playback walks into a subfolder while the user is looking at the parent.
 
 **What was tried.**
- It was asked as a multiple-choice question.
- The user’s answer:
+It was asked as a multiple-choice question.
+The user’s answer:
 "What?
- Show me."
+Show me."
 
 **What to build.**
- A demo,
+A demo,
 ideally an interactive one,
 of playback crossing from the
 parent’s tracks into a subfolder’s tracks,
- in these variants:
+in these variants:
 - **The list follows.**
    It navigates into the subfolder;
    the folder chip becomes a
@@ -828,38 +828,38 @@ parent’s tracks into a subfolder’s tracks,
    but the playing subfolder’s row highlights.
 
 **Consider also.**
- What "Shuffle folder" means once playback is two levels down,
- and
+What "Shuffle folder" means once playback is two levels down,
+and
 what the deck’s subtitle shows when the playing track is not in the visible folder.
 
 ---
 
 ## 3b. Scrollbars, settled (D22): desktop bar always visible, letter rail has none
 The per-surface table in candidate scroll-a stands otherwise.
- Amended by D125 (2026-10-14):
+Amended by D125 (2026-10-14):
 the desktop folder names list has none either.
- Original note kept:
+Original note kept:
 
 ### (history) Spec proposed, awaiting verdict (candidate scroll-a)
 
 The user:
- "We need to actually specify how scrollbars work/look.
- We don't get the
+"We need to actually specify how scrollbars work/look.
+We don't get the
 privilege of running in Chromium only."
- Proposed rule:
- touch input → Material's
+Proposed rule:
+touch input → Material's
 non-interactive fading 4dp bar (verified values,
- md3-tokens.md);
- pointer input → the
+md3-tokens.md);
+pointer input → the
 same bar,
- always visible and draggable with a 12dp grab zone.
- Chosen by last input,
+always visible and draggable with a 12dp grab zone.
+Chosen by last input,
 not by OS;
- never the OS-native scrollbar.
- Per-surface table is in the candidate.
+never the OS-native scrollbar.
+Per-surface table is in the candidate.
 Open:
- whether the desktop bar should fade too,
- and whether the letter rail gets one.
+whether the desktop bar should fade too,
+and whether the letter rail gets one.
 
 ## 3c. Reviewer feedback, 2026-09-03: decided, now needing build
 
@@ -882,13 +882,13 @@ Open:
 ## 4. Desktop toolkit, settled: Slint, hand-porting accepted (D19 section, A4)
 
 What is left is not a decision but work:
- the list of MD3 components that actually have
+the list of MD3 components that actually have
 to be ported,
- and whether any of them (the segmented button's wrap behaviour,
- the
+and whether any of them (the segmented button's wrap behaviour,
+the
 44px slider handle,
- the state-layer mechanism) are impractical in Slint.
- This feasibility/porting work is **developer-owned** under the user's
+the state-layer mechanism) are impractical in Slint.
+This feasibility/porting work is **developer-owned** under the user's
 2026-09-17 assignment,
 not a prerequisite design questionnaire or permission to replace Slint.
 
@@ -901,25 +901,25 @@ not a prerequisite design questionnaire or permission to replace Slint.
 ## 6. The keyboard map: D25 settled assignments and a verified whole-map proposal
 
 Settled:
- Ctrl+F reserved for search,
- Ctrl+O opens the picker.
- Left to do:
- **one pass
+Ctrl+F reserved for search,
+Ctrl+O opens the picker.
+Left to do:
+**one pass
 aligning the whole map with IntelliJ IDEA conventions** (the user's instruction),
 which will move more than the two bindings above,
- and should be brought back as a
+and should be brought back as a
 single revised map rather than binding-by-binding questions.
- Also still open:
- the ↑/↓ popover question dissolved when D43 removed in-app
+Also still open:
+the ↑/↓ popover question dissolved when D43 removed in-app
 volume;
- decide what ↑/↓ does instead (system volume session,
+decide what ↑/↓ does instead (system volume session,
 or nothing);
- and the
+and the
 Android media notification appearance is settled by D82:
 accept the platform presentation with no special design.
 **Status (2026-10-10):
 settled (D102).**
- The human accepted the whole-map proposal at
+The human accepted the whole-map proposal at
 `questions/keyboard-map.prototype.html` as built,
 including the playback-area scope for Space,
 previous,
@@ -929,8 +929,8 @@ and bare arrows keeping native behavior.
 from unverified OS/native delivery.
 Implementing the map is developer work;
 there is no production implementation authority.
- The custom media-notification design item is closed by D82;
- functional integration remains separate.
+The custom media-notification design item is closed by D82;
+functional integration remains separate.
 
 ---
 
@@ -939,16 +939,16 @@ there is no production implementation authority.
 ### (history) The scan indicator, final form
 
 Non-permanence is settled (D13).
- The exact treatment is not.
- Constraints gathered so
+The exact treatment is not.
+Constraints gathered so
 far:
- it must not cause reflow when it appears or leaves (this ruled out scan-a,
- whose
+it must not cause reflow when it appears or leaves (this ruled out scan-a,
+whose
 Pause button appears and disappears),
- and it should live at the bottom edge without
+and it should live at the bottom edge without
 being a permanent fixture.
- scan-b and scan-d each demonstrate half of the intent,
- so
+scan-b and scan-d each demonstrate half of the intent,
+so
 the settled version is genuinely unbuilt.
 
 ---
@@ -956,21 +956,21 @@ the settled version is genuinely unbuilt.
 ## 8. Rendering fidelity: fixed this round
 The file-options preview stretched 411×923 / 852×883 layouts to fill a large window,
 so the user judged a distorted render ("they don't look alright").
- Device candidates
+Device candidates
 now render inside a fixed device-size frame scaled to fit (cover-c,
- unf-d,
- unf-e,
+unf-d,
+unf-e,
 desc-d).
- **Every new device candidate must use this frame.**
- Also:
- html-to-image
+**Every new device candidate must use this frame.**
+Also:
+html-to-image
 screenshots do not show scroll position,
 verify scroll with a console probe.
 
 ## 8b. Consequences of "this is a product, not a personal tool" (2026-09-03): NEW
 
 None of these are built or decided;
- all follow from the project-context note at the top
+all follow from the project-context note at the top
 of decisions.md.
 
 - **Non-Latin folder names.**
@@ -1085,20 +1085,20 @@ of decisions.md.
 ### 11a. Light theme separation: settled (D34)
 
 **Verdict.**
- The user chose `1c`,
- then clarification option D2.
- Keep the 1dp letter-rail
+The user chose `1c`,
+then clarification option D2.
+Keep the 1dp letter-rail
 line in `outlineVariant`;
- make the 24dp vertical center spacer white.
- In the annotated
+make the 24dp vertical center spacer white.
+In the annotated
 screenshot `Screenshot_20260904_191909.png`,
- the user also marked the 16dp horizontal
+the user also marked the 16dp horizontal
 strip between the folder picker and transport,
- so that divider is white too.
+so that divider is white too.
 Candidates `light-a` / `light-b` / `light-c` (and `light-abc`,
- all three side by side).
+all three side by side).
 Each prints its own pros,
- cons and my read in the caption bar.
+cons and my read in the caption bar.
 
 - **1a:
   tonal ramp,
@@ -1139,8 +1139,8 @@ Each prints its own pros,
 ### 11b. Secondary text in light: settled (D35)
 
 **Verdict.**
- The user chose `3a`.
- Duration and true peak use one neutral
+The user chose `3a`.
+Duration and true peak use one neutral
 `onSurfaceVariant` line because planned custom display templating will let users
 choose other content and emphasis.
 
@@ -1174,36 +1174,36 @@ Candidates `dbtp-a` / `dbtp-b` / `dbtp-c` (and `dbtp-abc`).
 
 ### 11c. Order of the remaining work: recommendation, not a user decision
 The earlier recommendation was cover screen,
- accessibility pass,
- then command bar.
+accessibility pass,
+then command bar.
 Cover structure and unfolded-screen accessibility now have D41 to D45 and D39/D40
 respectively;
- D46
+D46
 sets a provisional cover picker baseline with 200% and L3 captures;
- TalkBack focus
+TalkBack focus
 remains unmeasured.
- The command-bar recommendation led to rejected I/G/R prototypes;
- D47 replaces that
+The command-bar recommendation led to rejected I/G/R prototypes;
+D47 replaces that
 surface with a Search button and page.
- The recorded Fold Search decisions and accessibility round are settled
- through D75 to D80;
- section 0b separates adopted goals,
- the template-aware filename-design work and deferred native
- acceptance.
- Reconsidering the picker
+The recorded Fold Search decisions and accessibility round are settled
+through D75 to D80;
+section 0b separates adopted goals,
+the template-aware filename-design work and deferred native
+acceptance.
+Reconsidering the picker
 remains a separate pre-1.x question,
 not a promise to replace it;
- the whole-map keyboard proposal is verified but not adopted;
- the remaining light surfaces are listed in section 11d;
- Android notification presentation is settled by D82;
-  desktop
-  window sizing follows the Fold design as developer-owned work (D49).
+the whole-map keyboard proposal is verified but not adopted;
+the remaining light surfaces are listed in section 11d;
+Android notification presentation is settled by D82;
+desktop
+window sizing follows the Fold design as developer-owned work (D49).
 
 ### 11d. Light-theme surfaces remaining to be drawn
 D45 settles the cover's flat L3 surface with hairlines at both seams,
 and the P2 picker
 was captured in that scheme.
- P4,
+P4,
 the provisional D46 choice,
 now has its own L3
 captures at 100% and 200% text.
@@ -1291,134 +1291,134 @@ no production implementation is authorized.
 ## 12. Existing-screen refinement, 3B settled and accepted
 
 The active round stays within the accepted screenshot.
- Centering and seek-value
+Centering and seek-value
 consistency are corrections,
- not choices:
- the old transport axis was 15dp toward the
+not choices:
+the old transport axis was 15dp toward the
 fold despite D18,
- and `1:06` of `4:35` requires 24% rather than 16%.
+and `1:06` of `4:35` requires 24% rather than 16%.
 
 The user chose matrix option 1B:
- 8dp spacing between playback groups plus outlined
+8dp spacing between playback groups plus outlined
 Previous and Next icon buttons,
- with Pause remaining filled.
+with Pause remaining filled.
 
 The user chose matrix option 3B.
- The current track uses a soft neutral
+The current track uses a soft neutral
 `surfaceContainerLow` row plus a bold title.
- Every row retains full title width with no
+Every row retains full title width with no
 play icon or reserved leading slot.
- The existing folder `Open` action uses a tonal
+The existing folder `Open` action uses a tonal
 Material button while retaining its folder icon and explicit label.
- Decisions D36 and
+Decisions D36 and
 D38 record these independent treatments.
 
 The completed matrix was the cross-product of four consequential current-track
 treatments and four consequential Open treatments.
- Matrix size was not capped to an
+Matrix size was not capped to an
 example count.
- No consequential visual decision remains on this screen.
+No consequential visual decision remains on this screen.
 
 The user accepted the final strict-12dp adaptive review on 2026-09-08.
- No visual
+No visual
 question remains in this round.
 
 No absent control or future feature is part of this round.
- The Search page (formerly the command-bar frontier),
- cover screen,
- notification (now standard platform presentation under D82),
- custom display templating,
- and every other unbuilt item remain
+The Search page (formerly the command-bar frontier),
+cover screen,
+notification (now standard platform presentation under D82),
+custom display templating,
+and every other unbuilt item remain
 outside the active form.
 
 Exact accepted 3B is now captured at every font scale exposed by the target's Android
 Settings UI:
- 0.85,
- 1.0,
- 1.15,
- 1.30,
- 1.50,
- 1.80,
- and 2.0.
- Measured overflow produces one connected content-sized row at 85%,
- connected 2×2 at
+0.85,
+1.0,
+1.15,
+1.30,
+1.50,
+1.80,
+and 2.0.
+Measured overflow produces one connected content-sized row at 85%,
+connected 2×2 at
 100%,
- 115%,
- and 130%,
- then four connected vertical rows at 150%,
- 180%,
- and
+115%,
+and 130%,
+then four connected vertical rows at 150%,
+180%,
+and
 200%.
- Every segment retains at least 12dp horizontal content padding;
- overflow adds
+Every segment retains at least 12dp horizontal content padding;
+overflow adds
 rows rather than reducing that floor.
- Every state shows `Shuffle Camellia`,
- uses no horizontal mode
+Every state shows `Shuffle Camellia`,
+uses no horizontal mode
 scrolling,
- and clears the navigation inset.
- Longer names retain the full `Shuffle`
+and clears the navigation inset.
+Longer names retain the full `Shuffle`
 prefix and middle-ellipsize only the subdirectory at rendered `Camellia` width;
 semantics retain the unshortened name.
- Shell-injected 50% and 75%
+Shell-injected 50% and 75%
 captures are historical diagnostics,
- not user-facing Android presets.
+not user-facing Android presets.
 
 Production accessibility verification must confirm every adaptive arrangement is
 announced as one mutually exclusive group.
- The pinned Compose artifact has no multi-row
+The pinned Compose artifact has no multi-row
 segmented wrapper,
- so UI Automator and raster inspection cannot settle
+so UI Automator and raster inspection cannot settle
 assistive-technology grouping.
- UI Automator exposes
+UI Automator exposes
 `Current track: Another Xronixle`,
- but production assistive technology must also
+but production assistive technology must also
 confirm that current-state announcement.
 
 ## 13. Unfolded accessibility pass, settled (D39 and D40)
 
 The user selected F1 and S1.
- TalkBack traverses the folder area,
- playback deck,
- then
+TalkBack traverses the folder area,
+playback deck,
+then
 track pane.
- The current row uses structured state speech:
- `Current track. Another
+The current row uses structured state speech:
+`Current track. Another
 Xronixle. 4:35 · −1.2 dBTP. Button.`
- Decisions D39 and D40 record the accepted
+Decisions D39 and D40 record the accepted
 behavior and rejected alternatives.
 
 Adaptive mode grouping remains a fixed requirement.
- The repaired prototype uses direct
+The repaired prototype uses direct
 Material-style radio segments inside one selectable group at every arrangement;
- TalkBack
+TalkBack
 announces accepted option order as one four-item list.
- Reduced motion also remains fixed:
+Reduced motion also remains fixed:
 the screen adds no autonomous or decorative motion.
- No accessibility design question
+No accessibility design question
 remains on the unfolded screen.
 
 ## 14. Unfolded dark dynamic color, settled (D41 and D42)
 
 The next design-only round applies the standing true-black dark requirement while
 following Android dynamic color.
- Preserve accepted layout 3B,
- transport 1B,
- current-row
+Preserve accepted layout 3B,
+transport 1B,
+current-row
 treatment T3,
- tonal Open O2,
- adaptive mode behavior,
- and accessibility decisions
+tonal Open O2,
+adaptive mode behavior,
+and accessibility decisions
 D39 and D40.
 
 The native 2 × 3 matrix is built across six Android palette environments.
- Wallpaper is
+Wallpaper is
 uncontrolled user input,
- not a choice to settle:
- Android users can and likely will
+not a choice to settle:
+Android users can and likely will
 change it.
- Every candidate retains pure black for the center spacer and track canvas,
+Every candidate retains pure black for the center spacer and track canvas,
 uses Android-generated component roles,
- and keeps the current row soft-neutral plus bold.
+and keeps the current row soft-neutral plus bold.
 
 Two separable decisions remain:
 
@@ -1434,27 +1434,27 @@ Two separable decisions remain:
   `surfaceContainerLow`.
 
 Personal rankings are R1 > R2 > R3 and C1 > C2.
- The active form shows every
+The active form shows every
 cross-product under the measured wallpaper seed,
- coral Tonal Spot,
- green Tonal Spot,
+coral Tonal Spot,
+green Tonal Spot,
 gold Vibrant,
- magenta Expressive at medium contrast,
- and Monochromatic at high
+magenta Expressive at medium contrast,
+and Monochromatic at high
 contrast.
- These environment rows are evidence,
- not user options.
+These environment rows are evidence,
+not user options.
 
 Resolution (2026-09-09):
- the user answered R1 and C2 in chat.
- Decisions D41 and D42 record
+the user answered R1 and C2 in chat.
+Decisions D41 and D42 record
 the settled policy and the rejected alternatives.
- The accepted appearance is the captured
+The accepted appearance is the captured
 `stable-dynamic` column across all six palette environments.
- No dark-color design question
+No dark-color design question
 remains on the unfolded screen.
- Production implementation stays unauthorized:
- design
+Production implementation stays unauthorized:
+design
 acceptance alone does not authorize production source changes,
- and issue #508 tracks the
+and issue #508 tracks the
 proposed durable rule.

@@ -1,22 +1,22 @@
 ## module-matcher-fork
 
 TypeScript fork of [`matcher`](https://github.com/sindresorhus/matcher),
- in-repo so its behavior is owned,
- tested,
- fuzzed,
- and mutation-tested here instead of trusted from a third-party package.
+in-repo so its behavior is owned,
+tested,
+fuzzed,
+and mutation-tested here instead of trusted from a third-party package.
 
 ### Attribution
 
 Derived from [`matcher`](https://github.com/sindresorhus/matcher) by
 [Sindre Sorhus](https://sindresorhus.com),
- released upstream under the [MIT License](LICENSES/MIT.txt).
+released upstream under the [MIT License](LICENSES/MIT.txt).
 Matching semantics,
- validation rules,
- and error message texts come from `matcher` 6.1.0.
+validation rules,
+and error message texts come from `matcher` 6.1.0.
 Upstream's copyright and permission notice are preserved verbatim in
 `LICENSES/MIT.txt`;
- this fork's own code is licensed `LGPL-3.0-or-later AND MIT`
+this fork's own code is licensed `LGPL-3.0-or-later AND MIT`
 as declared in `package.json`.
 
 ### Usage
@@ -122,7 +122,7 @@ collectable.
 
 Entry points take one destructured options object
 (`matcher({ inputs, patterns, options })`)
- instead of positional arguments
+instead of positional arguments
 (`matcher(inputs, patterns, options)`).
 Repository lint bans multi-positional-parameter declarations outright.
 
@@ -130,9 +130,9 @@ Repository lint bans multi-positional-parameter declarations outright.
 
 Invalid inputs throw `InvalidInputsError` and invalid patterns throw
 `InvalidPatternsError`
- instead of bare `TypeError`s.
+instead of bare `TypeError`s.
 Both extend `TypeError` and carry upstream's message text verbatim,
- so
+so
 migrating callers see identical diagnostics and the fuzz sidecar's
 differential oracle can compare both implementations directly.
 
@@ -140,26 +140,26 @@ differential oracle can compare both implementations directly.
 
 The single-file upstream is split into `inputs.ts` (normalization),
 `matcher-options.ts` (options),
- `case-fold.ts` (case folding),
- `pattern.ts`
+`case-fold.ts` (case folding),
+`pattern.ts`
 (splitting and matching),
- `pattern-cache.ts` (bounded cache),
- and `matcher.ts`
+`pattern-cache.ts` (bounded cache),
+and `matcher.ts`
 (set compilation),
- leaving the package with zero runtime dependencies.
+leaving the package with zero runtime dependencies.
 
 ### Layout
 
 `matcher.ts` owns set compilation,
- `pattern.ts` splitting and matching,
+`pattern.ts` splitting and matching,
 `case-fold.ts` case folding,
- `pattern-cache.ts` the bounded cache,
+`pattern-cache.ts` the bounded cache,
 `inputs.ts` normalization,
- `matcher-options.ts` options,
- and `errors.ts` the
+`matcher-options.ts` options,
+and `errors.ts` the
 error classes.
 Test files sit beside each module as `<stem>.unit.test.ts`,
- so mutation
+so mutation
 testing selects each module's tests automatically.
 
 ### Testing

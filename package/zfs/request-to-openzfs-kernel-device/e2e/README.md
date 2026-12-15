@@ -861,12 +861,12 @@ and does every cross-dataset add end in Git's own checkout?
 
 It needs the guest `prepare` made
 (Rust,
- `cargo-nextest`,
- OpenZFS 2.4.4 and the kernel BTF),
+`cargo-nextest`,
+OpenZFS 2.4.4 and the kernel BTF),
 and it pushes the wrapper crate's packages,
 whose manifests name `../../` paths,
 so the repository root is what `--wrapper-repository` names (default:
- the one
+the one
 this recipe lives in).
 The wrapper's tests are **built inside the guest** for the same reason the
 binding crate's are:
@@ -875,19 +875,19 @@ the host's glibc is newer than Ubuntu 24.04's.
 The pool is `zfsstep3` under `/home/zfs-step-3-fixture`,
 built the way the measurements' fixture was:
 1 GiB,
- `aes-256-gcm`,
- a raw key,
- `recordsize=32K`,
- `compression=zstd-3`.
+`aes-256-gcm`,
+a raw key,
+`recordsize=32K`,
+`compression=zstd-3`.
 Its datasets are
 `checkout` (the wrapper's fixture root),
 `second` (another dataset under the same key),
 `diffkey` (an encryption root of its own,
- so under another key),
+so under another key),
 and an empty snapshot `checkout@step-3-clone` for the controls that need a
 mounted clone.
 The controls read these variables,
- which only this step sets:
+which only this step sets:
 
 - `CLI_GIT_TEST_ROOT`:
  `/home/zfs-step-3-fixture/checkout`,
@@ -949,7 +949,7 @@ MEASUREMENT zfs clone saved 22979072 bytes of 34719432 in 2456 files over 2 alte
 ```
 
 That run of 2026-11-20 measured the tree as this crate's own `src`:
- 2,456 files
+2,456 files
 and 34,719,432 bytes,
 written by Git's checkout at 29,997,056 pool bytes and by the clone rung at
 7,017,984,
@@ -1001,10 +1001,10 @@ The file is the kernel's and the guest is thrown away with its pool.
 ### What the arm's logs are
 
 `step3-pool.log`,
- `step3-suite.log`,
- `step3-gate-7.log`,
+`step3-suite.log`,
+`step3-gate-7.log`,
 `step3-wrapper-build.log`,
- `step3-teardown.log` and `step3-versions.log`
+`step3-teardown.log` and `step3-versions.log`
 land in the log directory.
 The suite log is the whole nextest run rather than the tail the step prints,
 and `step3-teardown.log` shows the pool gone and the datasets gone,
@@ -1297,9 +1297,9 @@ From lines 43098 to 43099 of the old handover
 (`doc/handover/old-git-wrapper-handover-being-sorted-into-records-and-issues.md` at `c84e2f1dbf`),
 moved verbatim on 2026-11-23:
 
-  `main` too).
-  The author had set `CLI_GIT_ZFS_FIXTURE_GUEST=$(hostname)` on the host to run guarded controls,
-  which
-  defeats the guard (briefs now forbid it).
-  GOING:
-  the faster size reader's design and measurement
+`main` too).
+The author had set `CLI_GIT_ZFS_FIXTURE_GUEST=$(hostname)` on the host to run guarded controls,
+which
+defeats the guard (briefs now forbid it).
+GOING:
+the faster size reader's design and measurement

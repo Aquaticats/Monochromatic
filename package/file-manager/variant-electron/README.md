@@ -3,12 +3,12 @@
 Sticky-flow prototype of the Niri-like file manager.
 The GTK original (`package/file-manager/app`) positions panes on fixed canvases and
 re-implements scroll-following ("lanes"),
- clamping,
- and collision avoidance in a
+clamping,
+and collision avoidance in a
 400-plus-line layout engine.
 This prototype renders the same pane model as normal-flow HTML and lets two CSS declarations
 (`overflow: auto` on the strip,
- `position: sticky` on each pane) do all of that work.
+`position: sticky` on each pane) do all of that work.
 No script runs during scrolling.
 
 The full derivation and the behavioral differences against the original are recorded in
@@ -62,11 +62,11 @@ and the main-process listing confinement from `dist/main`.
 ## Pure Wayland verification
 
 The boundary test builds a throwaway fixture directory tree,
- launches the app through
+launches the app through
 `/usr/bin/env --unset=DISPLAY` inside the nested compositor,
- drives it purely with
+drives it purely with
 compositor keyboard input,
- and polls the state file the main process mirrors renderer
+and polls the state file the main process mirrors renderer
 state into (`MONOCHROMATIC_FILE_MANAGER_ELECTRON_STATE_PATH`),
 which the main process writes through the shared `writeJsonFileAtomically` of
 `@monochromatic-dev/electron-infra-core` that its bundle inlines.

@@ -24,58 +24,58 @@
 > Use `~/temp/agent` for current work.
 
 This is the source-of-truth plan for the toml-edit fuzzing work.
- It replaces the
+It replaces the
 brief-only version with resolved sequencing,
- explicit oracle design,
- and pass
+explicit oracle design,
+and pass
 criteria for each layer.
 
 ## Implementation status
 
 Updated 2026-06-12.
- Complete:
- phases 1 to 6 and 8 are landed,
- phase 7
+Complete:
+phases 1 to 6 and 8 are landed,
+phase 7
 (differential oracle) was attempted against the BurntSushi reference decoder and
 then dropped (see below),
- and phase 9 is done.
- The `toml-edit-fuzz` CI workflow
+and phase 9 is done.
+The `toml-edit-fuzz` CI workflow
 is green end to end (run 27390878270:
- build,
- type-check,
- unit suite,
- fuzz smoke,
+build,
+type-check,
+unit suite,
+fuzz smoke,
 conformance,
- and the coverage gate),
- the path filter is proven (a push under
+and the coverage gate),
+the path filter is proven (a push under
 `package/module/toml-edit/**` triggered it),
- and issue #198 is closed.
- Getting
+and issue #198 is closed.
+Getting
 CI green required four workflow fixes the prior session's untested workflow had
 masked:
- `mise-action` `install: false`,
- a job-level `MISE_AUTO_INSTALL=false`
+`mise-action` `install: false`,
+a job-level `MISE_AUTO_INSTALL=false`
 (the root config auto-installs the slint git crate,
- which fails on the runner)
+which fails on the runner)
 with node,
- pnpm,
- and toml-test installed explicitly,
- building the bundle before
+pnpm,
+and toml-test installed explicitly,
+building the bundle before
 type-check,
- and importing `module-logger` via `/ts` source so no logger build is
+and importing `module-logger` via `/ts` source so no logger build is
 needed.
- Most work lives under `package/module/toml-edit/src/fuzz/` and
+Most work lives under `package/module/toml-edit/src/fuzz/` and
 `src/conformance/`,
 plus package-source fixes (`src/parse-toml-edit.ts`,
- `src/emit-value-string.ts`,
+`src/emit-value-string.ts`,
 the shared `src/basic-escape.ts`,
- `src/value-encoders.ts`,
- `src/keys.ts`),
- the
+`src/value-encoders.ts`,
+`src/keys.ts`),
+the
 seam exports in `src/index.ts`,
- the decision doc
+the decision doc
 `doc/decision/toml-edit-fuzzing.md`,
- and the workflow
+and the workflow
 `.github/workflows/toml-edit-fuzz.yml`.
 
 Note 2026-12-06T15:42:00-05:00:
@@ -88,92 +88,92 @@ which runs the same tasks in the same order with the same budgets.
 The lines below that name the file record the campaign as it ran.
 
 Six real bugs found:
- four fixed in scope (the `RangeError` parse contract,
- the
+four fixed in scope (the `RangeError` parse contract,
+the
 parsed-node basic-string control-character escaping,
- the same gap on the
+the same gap on the
 from-scratch value and key encoders,
- and the bare carriage-return parser
+and the bare carriage-return parser
 laxity),
- and two deeper edit-machinery defects deferred to #252 (repeated
+and two deeper edit-machinery defects deferred to #252 (repeated
 path-create duplicate key,
- implicit-parent delete read/byte mismatch).
- Phase 6
+implicit-parent delete read/byte mismatch).
+Phase 6
 also changed the newline policy:
- `CRLF` normalizes to `LF` on parse with a
+`CRLF` normalizes to `LF` on parse with a
 warning (suppressible via `MONOCHROMATIC_WARN=false`,
- a mechanism added to
+a mechanism added to
 `@monochromatic-dev/module-logger`),
- and a bare `CR` is rejected.
- A follow-up
+and a bare `CR` is rejected.
+A follow-up
 landed full `LF` symmetry:
- the canonical builder's `lineBreak` output option was
+the canonical builder's `lineBreak` output option was
 dropped,
- so the package is `LF`-only end to end (commit 7c915f16).
+so the package is `LF`-only end to end (commit 7c915f16).
 
 ### Phase 7 dropped: BurntSushi proved unstable
 
 The phase 7 differential oracle (decode the same documents through our decoder
 and the BurntSushi Go `toml-test-decoder`,
- then compare) was built and run.
- It
+then compare) was built and run.
+It
 worked:
- it immediately found a real divergence,
- which minimized to a defect in
+it immediately found a real divergence,
+which minimized to a defect in
 the **reference**,
- not ours.
- BurntSushi v1.6.0's tagged decoder output loses data
+not ours.
+BurntSushi v1.6.0's tagged decoder output loses data
 on an empty key (`""`) near array structure:
- `[ { "" = 1 }, "z" ]` drops `"z"`,
+`[ { "" = 1 }, "z" ]` drops `"z"`,
 `[ [ { "" = 1 } ] ]` collapses a nesting level,
- and `"" = [ [ {} ] ]` diverges.
+and `"" = [ [ {} ] ]` diverges.
 Our parser is correct (no TOML reading drops `"z"`);
- a strip-and-recheck proof
+a strip-and-recheck proof
 confirmed empty-key was the sole cause.
- Decision (owner):
- drop BurntSushi
+Decision (owner):
+drop BurntSushi
 entirely rather than fight a growing carve-out against an unstable oracle (empty
 keys appear in ~60 percent of generated docs;
- the bug has several shapes).
- The
+the bug has several shapes).
+The
 differential adapters,
- the `go:` tool pin,
- and the `test:differential` task were
+the `go:` tool pin,
+and the `test:differential` task were
 removed.
- Phase 6 conformance (both TOML versions,
- zero failures,
- no allow-list)
+Phase 6 conformance (both TOML versions,
+zero failures,
+no allow-list)
 remains the parser-correctness oracle.
- A differential oracle against a different,
+A differential oracle against a different,
 stable reference is possible future work.
- Full detail in the decision doc.
+Full detail in the decision doc.
 
 ### Convention: naming an expensive fuzz/property test
 
 A property test that is genuinely a unit test but too expensive for the default
 suite (spawns external processes,
- heavy I/O) must be named
+heavy I/O) must be named
 `*.expensive.unit.test.ts`.
- The `*.unit.test.ts` suffix gives it the test-file
+The `*.unit.test.ts` suffix gives it the test-file
 lint relaxations (arrow callbacks,
- `require-await`,
- `require-tsdoc` on locals) and
+`require-await`,
+`require-tsdoc` on locals) and
 normal harness discovery;
- the `.expensive.` segment excludes it from the default
+the `.expensive.` segment excludes it from the default
 `test:unit` run (only `--all` includes it),
- so routine CI never pays its cost.
- Do
+so routine CI never pays its cost.
+Do
 not name such a file `*.property.ts` (it then falls under full production lint
 rules) nor plain `*.property.unit.test.ts` (it then runs in the default suite and
 CI).
- The everyday fuzz properties stay `*.property.unit.test.ts`;
- only the
+The everyday fuzz properties stay `*.property.unit.test.ts`;
+only the
 external-dependency ones take `.expensive.`.
 
 ### Landed
 
 Phase 1 (commit cd727e97),
- campaign scaffold:
+campaign scaffold:
 
 - `src/fuzz-budget.ts`:
    `TOML_EDIT_FUZZ_BUDGET_MS`,
@@ -193,7 +193,7 @@ Phase 1 (commit cd727e97),
   `src/effective-value.ts` so the package lints clean.
 
 Phase 2 (commit 05a039d6),
- generators and oracle:
+generators and oracle:
 
 - `src/fuzz/equality.ts`:
    `semanticModel` (the `getStaticTOMLValue` projection)
@@ -229,7 +229,7 @@ Phase 2 (commit 05a039d6),
   key-value blocks before any sectioned block.
 
 Phase 3 (commits 3a298325 and da3a8c59),
- parser and round-trip:
+parser and round-trip:
 
 - `src/fuzz/parse-toml-edit.property.unit.test.ts`:
    totality,
@@ -259,7 +259,7 @@ Phase 3 (commits 3a298325 and da3a8c59),
   silently wrapped.
 
 Phase 4 (commits 363945e5 and 98443361),
- emitter and seams:
+emitter and seams:
 
 - Internal encoders and emitters re-exported from `src/index.ts` as unstable
   `_`-prefixed seams (`_encodeKey`,
@@ -288,7 +288,7 @@ Phase 4 (commits 363945e5 and 98443361),
   single-line and multiline.
 
 Phase 5 (commit 974207b9),
- stateful edit model:
+stateful edit model:
 
 - `src/fuzz/stateful.property.unit.test.ts`:
    random `tomlSet` / `tomlDelete`
@@ -303,13 +303,13 @@ Phase 5 (commit 974207b9),
   property stays on single top-level segments to avoid those edges.
 
 Phase 6 (commits da1d3f7c,
- 2f42cf02,
- bd94b330,
- 5e8ae6d9,
- 36b18731,
- plus
+2f42cf02,
+bd94b330,
+5e8ae6d9,
+36b18731,
+plus
 `@monochromatic-dev/module-logger` fa785bfb),
- toml-test conformance:
+toml-test conformance:
 
 - `src/conformance/`:
    decode and encode node adapters satisfying the upstream
@@ -352,7 +352,7 @@ Phase 9 CI smoke (commit 7c5abf2a):
    Not yet proven by a real PR run.
 
 Phase 8 (commit b376c3b6),
- V8 coverage gate:
+V8 coverage gate:
 
 - A deterministic reachability driver (`src/fuzz/coverage-driver.ts`) imports the
   package source (not the bundle),
@@ -463,7 +463,7 @@ Phase 8 (commit b376c3b6),
 ## Evidence checked
 
 This plan was sharpened against current repository state,
- not written from memory:
+not written from memory:
 
 - `package/dev-script/file-enforcer/mise.toml` and
   `package/dev-script/file-enforcer/src/fuzz-budget.ts` show the existing
@@ -499,9 +499,9 @@ This plan was sharpened against current repository state,
   coverage without first adding a coverage dependency.
 
 No root `CONTEXT.md` or `CONTEXT-MAP.md` exists.
- No glossary file was created,
+No glossary file was created,
 because the terms here are TOML and fuzzing terms,
- not project-domain language.
+not project-domain language.
 
 ## Core diagnosis
 
@@ -535,18 +535,18 @@ measures whether the suite is still strong.
 
 Improve fuzzing coverage of `@monochromatic-dev/module-toml-edit` and install a
 repeatable method so future fuzzing cannot ship green-but-weak again.
- The work
+The work
 should close issue #198 after implementation and verification.
 
 The goal is not to request a hidden bug list.
- If the new properties,
- conformance
+If the new properties,
+conformance
 runs,
- or differential checks discover real toml-edit bugs,
- fix every surfaced bug
+or differential checks discover real toml-edit bugs,
+fix every surfaced bug
 in this scope,
- then pin each counterexample as a permanent regression example.
- The
+then pin each counterexample as a permanent regression example.
+The
 original “not fixing known bugs” rule means “do not depend on a supplied bug
 list,
 ” not “defer bugs that the suite finds.
@@ -620,20 +620,20 @@ Related issue boundaries:
 ### Scope relative to issue #198
 
 Optimize for preventing another green-but-weak fuzz suite,
- not merely for closing
+not merely for closing
 issue #198's original smoke-fuzz checklist.
- The smoke fuzzer and CI step remain
+The smoke fuzzer and CI step remain
 required,
- but they are the floor below grammar-complete generators,
- stronger
+but they are the floor below grammar-complete generators,
+stronger
 oracles,
- coverage feedback,
- and the reusable checklist.
+coverage feedback,
+and the reusable checklist.
 
 ### Campaign shape
 
 Use the file-enforcer pattern,
- but package-local:
+but package-local:
 
 - Add `package/module/toml-edit/src/fuzz-budget.ts` with
   `TOML_EDIT_FUZZ_BUDGET_MS`.
@@ -672,7 +672,7 @@ Use built-artifact imports for fuzzing:
   `doc/decision/toml-edit-fuzzing.md`.
 
 Document this choice in `doc/decision/toml-edit-fuzzing.md`,
- because it is a
+because it is a
 surprising deviation from the previous plan and from hiding internals.
 
 ### Corpus source
@@ -696,16 +696,16 @@ Use three corpus tiers:
 
 The existing fixture package remains the right home for reusable TOML corpus data
 that is useful without the upstream runner.
- Do not vendor the toml-test corpus as
+Do not vendor the toml-test corpus as
 this plan's primary integration path.
- Instead,
- add package-local decoder and
+Instead,
+add package-local decoder and
 encoder adapter commands that the upstream toml-test runner can invoke.
- BurntSushi
+BurntSushi
 TOML is the default differential oracle after conformance is wired;
- the decision
+the decision
 doc still must record source-audit evidence and rejected alternatives.
- Keep one-off shrunk
+Keep one-off shrunk
 counterexamples in the owning property via fast-check `examples`.
 
 ### External oracle order
@@ -732,28 +732,28 @@ Bring up the external oracles in this order:
     in a separate plan.
 
 Default differential parser:
- BurntSushi TOML,
- through its `toml-test-decoder` and
+BurntSushi TOML,
+through its `toml-test-decoder` and
 `toml-test-encoder` command tools.
- Acquire both Go and the BurntSushi tools through
+Acquire both Go and the BurntSushi tools through
 mise's Go support without pinning either version.
- The decision-doc record must call out this
+The decision-doc record must call out this
 moving-oracle trade-off and log the concrete tool versions used in every campaign
 run so later disagreements can be reproduced.
- Initial source evidence already
+Initial source evidence already
 found those commands,
- an internal toml-test runner,
- Go CI across Linux,
- macOS,
+an internal toml-test runner,
+Go CI across Linux,
+macOS,
 Windows,
- and OSS-Fuzz CIFuzz wiring.
- The implementation still must compare and
+and OSS-Fuzz CIFuzz wiring.
+The implementation still must compare and
 reject at least `smol-toml`,
- `@iarna/toml`,
- `@ltd/j-toml`,
- and any current npm TOML
+`@iarna/toml`,
+`@ltd/j-toml`,
+and any current npm TOML
 parser that appears from a fresh search;
- record the chosen path and rejected
+record the chosen path and rejected
 alternatives in the decision doc.
 
 ### Coverage gate
@@ -793,18 +793,18 @@ Use raw V8 coverage first:
   summarizer as a separate dependency decision rather than silently adding one.
 
 Call the task `fuzz:coverage` or make `fuzz --coverage` available.
- The task should
+The task should
 produce a text summary suitable for CI logs and a machine-readable baseline file
 under the package,
- not under a generated output directory.
+not under a generated output directory.
 
 ### Reusable checklist
 
 Record the reusable fuzz-target checklist as a section in
 `doc/decision/toml-edit-fuzzing.md` first.
- Do not create a project-local
+Do not create a project-local
 `fuzzing` skill in this plan.
- A skill becomes worthwhile after the checklist is
+A skill becomes worthwhile after the checklist is
 used on at least one more target and the wording proves stable.
 
 ## Implementation phases

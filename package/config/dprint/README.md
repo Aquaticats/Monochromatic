@@ -49,42 +49,42 @@ See `example.dprint.json` for a working reference.
 
 The `dprint` binary is managed by [mise](https://mise.jdx.dev/) (pinned in the
 workspace's `mise.toml`),
- not by pnpm.
- This package therefore does **not**
+not by pnpm.
+This package therefore does **not**
 declare `dprint` as a `peerDependency` or `dependency`,
- and the root
+and the root
 `package.json` does not depend on it either.
 
 The reason:
- the npm distribution of `dprint` is a Node wrapper that re-execs
+the npm distribution of `dprint` is a Node wrapper that re-execs
 the real native binary,
- adding multi-second startup overhead per invocation
+adding multi-second startup overhead per invocation
 even when the native binary itself returns in under 100ms. Running `dprint`
 through mise bypasses the wrapper.
- See
+See
 [`TROUBLESHOOTING.dprint.md`](../../../doc/troubleshooting/dprint.md#bug-1-dprint-installed-as-a-workspace-dev-dependency-causes-5-second-startup-overhead)
 for the full diagnosis and measurements.
 
 To enforce this decision,
- `pnpm-workspace.yaml` includes the override
+`pnpm-workspace.yaml` includes the override
 `'dprint': '-'`.
- Any attempt to add `dprint` as a direct or transitive
+Any attempt to add `dprint` as a direct or transitive
 dependency will be stripped at install time.
- If you find yourself reaching for
+If you find yourself reaching for
 that addition,
- read the troubleshooting doc first;
- the workflow already covers
+read the troubleshooting doc first;
+the workflow already covers
 the cases that motivate it.
 
 ## VSCode dprint extension setup
 
 The VSCode dprint extension resolves the `dprint` binary from `PATH` at
 extension activation.
- Because the binary lives under `~/.local/share/mise/...`
+Because the binary lives under `~/.local/share/mise/...`
 (not in the workspace's `node_modules/.bin/`),
- the extension cannot find it on
+the extension cannot find it on
 some setups (notably WSL,
- where the extension server starts before login-shell
+where the extension server starts before login-shell
 rc files run).
 
 Point the extension at the mise-managed binary in `.vscode/settings.json`:
@@ -96,10 +96,10 @@ Point the extension at the mise-managed binary in `.vscode/settings.json`:
 ```
 
 Or,
- if you prefer a workspace-relative override,
- run `mise which dprint` and
+if you prefer a workspace-relative override,
+run `mise which dprint` and
 paste the absolute path.
- Reload the VSCode window after editing.
+Reload the VSCode window after editing.
 
 See
 [`TROUBLESHOOTING.dprint.md`](../../../doc/troubleshooting/dprint.md#bug-2-dprint-vs-code-extension-cannot-find-dprint-in-wsl-with-pnpm-isolated-installs)

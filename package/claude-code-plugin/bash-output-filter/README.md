@@ -22,7 +22,7 @@ Bash tool outputs contain patterns that waste tokens without providing value to 
    spaces and tabs at end of lines
 
 Combined,
- these account for ~12% of all Bash tool output tokens across typical sessions.
+these account for ~12% of all Bash tool output tokens across typical sessions.
 
 ## How it works
 
@@ -295,11 +295,11 @@ The owner accepted this timing-dependent behavior.
 ### Follow-through
 
 Backgrounding does not finish the work:
- retain the task or run identifier,
- collect its terminal result,
- and investigate its failures.
- Starting a watcher is not completion.
- Resource containment and successful follow-through cannot be inferred from background execution alone.
+retain the task or run identifier,
+collect its terminal result,
+and investigate its failures.
+Starting a watcher is not completion.
+Resource containment and successful follow-through cannot be inferred from background execution alone.
 
 ### Verification
 

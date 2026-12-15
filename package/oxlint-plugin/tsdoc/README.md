@@ -2,13 +2,13 @@
 
 Oxlint JS plugin providing TSDoc validation rules adapted from eslint-plugin-jsdoc's recommended-typescript config.
 Uses an in-house TSDoc comment scanner;
- no external dependency on `@microsoft/tsdoc`.
+no external dependency on `@microsoft/tsdoc`.
 A bounded process-local cache shares one parsed model for each exact comment body across participating rules.
 
 ## Motivation
 
 eslint-plugin-jsdoc only runs inside ESLint,
- which is slow and cannot participate in oxlint's single-pass architecture.
+which is slow and cannot participate in oxlint's single-pass architecture.
 This plugin reimplements the recommended-typescript ruleset as an oxlint JS plugin,
 adapting all rules to conform to TSDoc (not JSDoc) conventions used in the monorepo.
 
@@ -30,7 +30,7 @@ The shared `@monochromatic-dev/config-oxlint` package enables the TSDoc rules it
 and keeps the yield rules off because `@yields` is not part of TSDoc.
 
 The package default export resolves to the prebuilt,
- self-contained
+self-contained
 `dist/final/node/index.mjs` (run `mise run //package/oxlint-plugin/tsdoc:build` first).
 TypeScript source is available at the `/ts` subpath (`/ts/*` for individual files) for
 development.
@@ -170,14 +170,14 @@ but the shared config keeps them off because `@yields` is not part of TSDoc.
 
 Files matching these extensions are skipped by all rules:
 `.test.ts`,
- `.spec.ts`,
- `.bench.ts`,
- `.js`,
- `.d.ts`,
- `.mjs`,
- `.cjs`,
- `.d.mts`,
- `.d.cts`
+`.spec.ts`,
+`.bench.ts`,
+`.js`,
+`.d.ts`,
+`.mjs`,
+`.cjs`,
+`.d.mts`,
+`.d.cts`
 
 ## Source files
 

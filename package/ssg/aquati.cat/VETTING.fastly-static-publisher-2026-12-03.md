@@ -821,17 +821,17 @@ test at test/unit/hono-build.test.js:243:3
       at waitFor (.../test/unit/hono-build.test.js:218:14)
 ```
 
-  The failing step is a five-second file-watch deadline in the Hono template's plugin bundler.
-  The site uses the `plain` template,
-  whose watched inputs are not this one;
-  the publisher's own CI is green on the same commit,
-  and a watcher deadline is the classic shape of a load- or filesystem-dependent test.
-  I did not re-run it:
-  repeating a failing test to see whether it is rare is the load the brief forbids.
-  **Reported,
-  not dismissed**:
-  a relevant suite that fails needs a diagnosis,
-  and this run has not produced one.
+The failing step is a five-second file-watch deadline in the Hono template's plugin bundler.
+The site uses the `plain` template,
+whose watched inputs are not this one;
+the publisher's own CI is green on the same commit,
+and a watcher deadline is the classic shape of a load- or filesystem-dependent test.
+I did not re-run it:
+repeating a failing test to see whether it is rare is the load the brief forbids.
+**Reported,
+not dismissed**:
+a relevant suite that fails needs a diagnosis,
+and this run has not produced one.
 
 ## Maintenance audit
 

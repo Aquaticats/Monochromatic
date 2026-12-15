@@ -2,13 +2,13 @@
 
 Sticky-band variant of the GTK file manager (`package/file-manager/app`).
 Same product model,
- reused verbatim from the original crate's public `model`/`fs`/`types`
+reused verbatim from the original crate's public `model`/`fs`/`types`
 modules,
- but the original's lane engine (per-lane scroll offsets,
- parent-chain accumulation,
+but the original's lane engine (per-lane scroll offsets,
+parent-chain accumulation,
 rail clamping,
- and forward/backward collision-relaxation passes,
- about 400 lines across
+and forward/backward collision-relaxation passes,
+about 400 lines across
 `layout/lane.rs` and `layout/lane/geometry.rs`) is replaced by one stateless rule per pane in
 `src/band.rs`:
 
@@ -23,18 +23,18 @@ Non-overlap needs no solver because the tidy tree layout makes bands within a co
 the unit tests sweep scroll offsets to hold that invariant and the boundary test asserts it live.
 
 The derivation,
- and the behavioral differences against the original,
- are recorded in
+and the behavioral differences against the original,
+are recorded in
 `doc/audit/file-manager-sticky-flow.md`.
 
 ## What is deliberately out of scope
 
 Thumbnails,
- drag-and-drop,
- and the Windows/macOS shims are the original's concern;
- this package
+drag-and-drop,
+and the Windows/macOS shims are the original's concern;
+this package
 exists to compare layout engines,
- so its preview panes show a typed icon plus filename only.
+so its preview panes show a typed icon plus filename only.
 
 ## Interaction model
 

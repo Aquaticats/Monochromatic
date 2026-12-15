@@ -2,20 +2,20 @@
 
 The macOS port (CoreAudio via cpal) is implemented and verified up to the boundary
 an agent can reach over SSH.
- This runbook is the last step:
- confirming on the Mac's
+This runbook is the last step:
+confirming on the Mac's
 own screen and speakers that the window renders,
- audio is audible,
- and transport
+audio is audible,
+and transport
 works.
- Run it in a Terminal on the Mac itself (a logged-in GUI session).
+Run it in a Terminal on the Mac itself (a logged-in GUI session).
 
 ## What this proves
 
 That the new `src/output_cpal.rs` backend plays sound through CoreAudio and
 that the winit window renders on macOS,
- end to end as a user experiences it.
- The
+end to end as a user experiences it.
+The
 code-level and launch-level layers are already verified (see "Already verified").
 
 ## Already verified (no action needed)
@@ -76,7 +76,7 @@ code-level and launch-level layers are already verified (see "Already verified")
 ## Setup
 
 Status:
- TODO
+TODO
 
 1. On the Mac,
     open **Terminal** (the real macOS Terminal app,
@@ -93,7 +93,7 @@ Status:
 ## Steps
 
 Status:
- TODO
+TODO
 
 1. Run `./target/debug/music-player fixture/tone.flac`.
     Expected:
@@ -136,7 +136,7 @@ Status:
 ## What to check
 
 Status:
- TODO
+TODO
 
 - A window actually appears and is interactive (not just a process that runs).
 - Sound is audible in step 1 or 2.
@@ -152,7 +152,7 @@ Status:
 ## Restore
 
 Status:
- TODO
+TODO
 
 1. If the app is still running,
     close its window or press **Ctrl+C** in the

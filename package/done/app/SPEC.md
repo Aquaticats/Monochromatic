@@ -3,28 +3,28 @@
 ## Elevator pitch
 
 A todo app that knows what you should do right now based on where you are and what matters to you,
- powered by a self-hosted AI model.
+powered by a self-hosted AI model.
 
 ## Core concept
 
 Done is a single-tenant PWA for task management.
 Each user runs their own instance,
- provisioned automatically on registration.
+provisioned automatically on registration.
 
 ### Authentication and instance lifecycle
 
 The orchestrator handles everything:
- auth,
- reverse proxy,
- and process management.
- No Caddy or AuthCrunch needed.
+auth,
+reverse proxy,
+and process management.
+No Caddy or AuthCrunch needed.
 Coolify's own reverse proxy terminates HTTPS upstream,
- so the orchestrator only listens on HTTP internally.
+so the orchestrator only listens on HTTP internally.
 Path-based routing (`done.app/u/<user-id>/`) instead of subdomains:
- avoids DNS API calls on registration,
- offensive subdomain risk,
- wildcard cert complexity,
- and registrar rate limits.
+avoids DNS API calls on registration,
+offensive subdomain risk,
+wildcard cert complexity,
+and registrar rate limits.
 
 1. User registers with email on the orchestrator's own registration page,
     verified via SMTP (through `@upyo/smtp`)
@@ -47,8 +47,8 @@ Path-based routing (`done.app/u/<user-id>/`) instead of subdomains:
 
 The Done app never sees unauthenticated requests.
 User IDs are opaque (ULIDs),
- not user-chosen names:
- no abuse vector for offensive URLs.
+not user-chosen names:
+no abuse vector for offensive URLs.
 
 Auth security considerations:
 
@@ -67,9 +67,9 @@ Auth security considerations:
 
 The AI is self-hosted via llama.
 cpp,
- giving full control over the model and eliminating provider ban risk from user content.
+giving full control over the model and eliminating provider ban risk from user content.
 It does not just organize tasks;
- it actively surfaces the right task at the right time and place.
+it actively surfaces the right task at the right time and place.
 
 ## Tech stack
 
@@ -142,24 +142,24 @@ AI-curated task recommendations filtered by two axes:
 
 **All** (bottom):
 Full task list,
- unfiltered.
+unfiltered.
 
 ### In progress
 
 Live dashboard of tasks the user has started tracking.
 All active timers increment in real time on the client using `setInterval(1s)` math
 against the server-provided `timerStartedAt` timestamp:
- no polling or SSE needed for display.
+no polling or SSE needed for display.
 Tasks blocked by other tasks are **not shown in Suggestions or All**;
- they appear only nested/indented under the tasks blocking them (in any view where the blocker is visible).
- This makes circular dependencies harmless by design:
- cycled tasks simply vanish from top-level lists.
- Search always returns blocked tasks (with a "blocked" badge) so nothing is truly lost.
+they appear only nested/indented under the tasks blocking them (in any view where the blocker is visible).
+This makes circular dependencies harmless by design:
+cycled tasks simply vanish from top-level lists.
+Search always returns blocked tasks (with a "blocked" badge) so nothing is truly lost.
 
 ### Task details (overlay)
 
 Opened from any task card.
- Contains:
+Contains:
 
 - **Title**:
    Editable text field
@@ -192,8 +192,8 @@ Opened from any task card.
 
 Full-text search across tasks.
 Two states:
- initial (empty query,
- recent/popular) and filtered (results matching query).
+initial (empty query,
+recent/popular) and filtered (results matching query).
 
 ### Settings
 
@@ -209,44 +209,44 @@ Two states:
 ### Drawer
 
 Navigation menu:
- Inbox,
- In Progress,
- Settings.
+Inbox,
+In Progress,
+Settings.
 
 ### Notification shade
 
 System-level notification display (not implemented in app:
- defers to OS/browser push notifications via PWA).
+defers to OS/browser push notifications via PWA).
 
 ## Email notifications (via `@upyo/smtp`)
 
 All email (verification,
- reminders,
- backups) goes through a generic SMTP transport configured by the operator.
+reminders,
+backups) goes through a generic SMTP transport configured by the operator.
 If the SMTP provider has issues,
- that's the provider's problem;
- the app fires and forgets.
+that's the provider's problem;
+the app fires and forgets.
 
 ### Reminder emails
 
 When a task has reminders configured,
- the server sends an email at the scheduled time.
+the server sends an email at the scheduled time.
 This is the primary notification mechanism:
- more reliable than browser push since the app may be suspended.
+more reliable than browser push since the app may be suspended.
 
 ### Daily database backup email
 
 Once daily,
- the server exports the user's task data as JSON and emails it to them.
+the server exports the user's task data as JSON and emails it to them.
 Attachment BLOBs (photos,
- files) are **excluded** from the backup email to stay within SMTP size limits.
+files) are **excluded** from the backup email to stay within SMTP size limits.
 The raw `.db` file is also excluded for the same reason:
- only the JSON export (tasks,
- settings,
- attachment metadata) is sent.
+only the JSON export (tasks,
+settings,
+attachment metadata) is sent.
 This is a caution-first data safety measure:
- if the instance dies,
- the user has a recent export.
+if the instance dies,
+the user has a recent export.
 
 ## Task model
 
@@ -300,7 +300,7 @@ Task {
 ### Task creation auto-fill
 
 As the user types a task title,
- the AI infers and pre-fills metadata:
+the AI infers and pre-fills metadata:
 
 - "Buy milk from Walmart" -> `#shopping`,
    `where: Walmart`,
@@ -328,7 +328,7 @@ Blocked tasks are excluded from suggestions (they only appear nested under their
 ### Task splitting
 
 When a task has multiple locations with AND semantics (needs to visit place A then place B),
- the AI suggests breaking it into sequential dependent tasks where each later task is blocked by the previous one.
+the AI suggests breaking it into sequential dependent tasks where each later task is blocked by the previous one.
 
 ## Connected apps (sync)
 
@@ -347,7 +347,7 @@ External metadata is preserved in `sourceMeta` for round-trip fidelity.
 
 Scan TODO/FIXME/HACK comments from configured repos and import them as tasks.
 Outbound writes (modifying source files) are deferred post-competition:
- too risky to auto-edit a user's codebase in week 1.
+too risky to auto-edit a user's codebase in week 1.
 
 - **Inbound**:
    Parse `TODO`,
@@ -379,7 +379,7 @@ Outbound writes (modifying source files) are deferred post-competition:
 ## Timer architecture
 
 The server is the authority for start/stop events;
- the client handles smooth display:
+the client handles smooth display:
 
 - Starting a timer:
    server sets `timerStartedAt` to current UTC timestamp,
@@ -418,22 +418,22 @@ The server is the authority for start/stop events;
 Each user's instance is a single Node process running an h3 server.
 The server handles HTML page routes and REST API routes under `/api/...`.
 Client pages use vanilla TypeScript bundles and h-css runtime-generated styles,
- read server-embedded JSON,
- and perform mutations through API handlers.
+read server-embedded JSON,
+and perform mutations through API handlers.
 The orchestrator reverse-proxies `done.app/u/<user-id>/*` to the user's h3 port,
- stripping the `/u/<user-id>` prefix before the request reaches the app.
+stripping the `/u/<user-id>` prefix before the request reaches the app.
 
 ### AI rate limiting
 
 Each Node process enforces a simple in-memory rate limit on AI proxy calls (e.g.,
- 30 requests/minute) to prevent runaway loops from overwhelming the shared llama.
+30 requests/minute) to prevent runaway loops from overwhelming the shared llama.
 cpp instance.
 
 ### Docker Compose deployment (Coolify)
 
 The entire stack ships as a `docker-compose.yml` deployable on Coolify.
 Coolify's own reverse proxy handles HTTPS termination:
- the orchestrator only listens on HTTP.
+the orchestrator only listens on HTTP.
 Two services:
 
 1. **orchestrator**:
@@ -478,9 +478,9 @@ Environment variables (configured in Coolify):
 ### FTS5 rowid note
 
 libsql uses TEXT primary keys (ULIDs),
- so `rowid` is SQLite's implicit auto-assigned integer,
- not the ULID.
+so `rowid` is SQLite's implicit auto-assigned integer,
+not the ULID.
 FTS5 search queries JOIN on `tasks.rowid`,
- not `tasks.id`.
- This is correct but easy to confuse:
- be careful in implementation.
+not `tasks.id`.
+This is correct but easy to confuse:
+be careful in implementation.

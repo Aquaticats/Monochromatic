@@ -1,14 +1,14 @@
 # Hall Monitor
 
 Local,
- privacy-first desktop productivity monitor for Linux.
+privacy-first desktop productivity monitor for Linux.
 Every 5 minutes it captures the screen and webcam,
 feeds both images to a local vision LLM ([LFM2.5-VL-1.6B][] via llama.
 cpp),
 and sends a desktop notification after 5 consecutive unproductive cycles.
 
 All computation runs locally;
- no data leaves the machine.
+no data leaves the machine.
 
 ## How it works
 
@@ -91,10 +91,10 @@ mise run build
 ```
 
 `build` runs two children:
- `build:binary` compiles the standalone `hall-monitor` binary above,
- and `build:js` bundles `src/testing.ts` to `dist/final/node/testing.mjs`.
+`build:binary` compiles the standalone `hall-monitor` binary above,
+and `build:js` bundles `src/testing.ts` to `dist/final/node/testing.mjs`.
 The suites import that bundle rather than sibling source,
- so `test:unit` and `lint:types` build it first.
+so `test:unit` and `lint:types` build it first.
 
 ### Flags
 
@@ -138,30 +138,30 @@ The main knobs:
 ## Logging
 
 All output goes to syslog via `logger -t hall-monitor`,
- one journal invocation per record at the priority matching its level
- (`debug`/`trace` as `debug`,
- `info` as `info`,
- `warn` as `warning`,
- `error` as `err`,
- `fatal` as `crit`).
- View logs with:
+one journal invocation per record at the priority matching its level
+(`debug`/`trace` as `debug`,
+`info` as `info`,
+`warn` as `warning`,
+`error` as `err`,
+`fatal` as `crit`).
+View logs with:
 
 ```bash
 journalctl -t hall-monitor -f
 ```
 
 `src/infra/syslog.ts` supplies that routing as a sink for the shared tagged
- logger,
- so each event is filed once.
- Each record carries the daemon tag and then the tags of the module and function
- that filed it,
- so `journalctl -t hall-monitor` shows lines like
- `[hall-monitor] [cycle] Verdict: UNPRODUCTIVE (streak: 2/5)`,
- and a filter can select one subsystem without parsing message text.
- When the journal utility is missing or refuses a message,
- the same line goes to stderr with the failure named,
- because a gap in a monitoring daemon's record is worse than a line routed
- elsewhere.
+logger,
+so each event is filed once.
+Each record carries the daemon tag and then the tags of the module and function
+that filed it,
+so `journalctl -t hall-monitor` shows lines like
+`[hall-monitor] [cycle] Verdict: UNPRODUCTIVE (streak: 2/5)`,
+and a filter can select one subsystem without parsing message text.
+When the journal utility is missing or refuses a message,
+the same line goes to stderr with the failure named,
+because a gap in a monitoring daemon's record is worse than a line routed
+elsewhere.
 
 ## Architecture
 

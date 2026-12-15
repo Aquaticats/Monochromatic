@@ -3,18 +3,18 @@
 Shared true-peak core for the desktop and Android music players.
 
 The two flavors used to carry separate copies of true-peak measurement,
- gain math,
- and
+gain math,
+and
 cache shape,
- so a track normalized on one flavor was not guaranteed to be normalized
+so a track normalized on one flavor was not guaranteed to be normalized
 under the same policy on the other.
- This crate is the single owner of that behavior:
- the meter,
- the gain math,
- the window-placement math,
- and the versioned policy identity
+This crate is the single owner of that behavior:
+the meter,
+the gain math,
+the window-placement math,
+and the versioned policy identity
 live here once,
- so both apps can share one measured-and-normalized result.
+so both apps can share one measured-and-normalized result.
 
 Both apps depend on this crate by path with the `service` and `fingerprint` features
 (`desktop-app/Cargo.toml`,
@@ -64,21 +64,21 @@ so its early entries describe earlier stages.
 
 True peak (also called inter-sample peak) is the highest level the analog waveform
 reaches after a converter reconstructs it between the stored samples.
- It can sit above
+It can sit above
 the largest stored sample.
- The meter estimates it by oversampling each channel about
+The meter estimates it by oversampling each channel about
 four times with a Catmull-Rom cubic at one quarter,
- one half,
- and three quarters between
+one half,
+and three quarters between
 samples,
- and tracks the largest magnitude.
- The same meter drives both full scans and
+and tracks the largest magnitude.
+The same meter drives both full scans and
 window probes,
- which is what makes their peaks comparable.
+which is what makes their peaks comparable.
 
 The gain math turns a measured peak into one constant per-track gain that brings the
 track down to a `-1 dBTP` ceiling and never amplifies,
- so playback cannot overflow the
+so playback cannot overflow the
 converter.
 
 ## Public surface
@@ -137,26 +137,26 @@ converter.
 ## Policy identity
 
 A cached decision is reusable only when the full identity matches:
- `policy_id` (the
+`policy_id` (the
 constants,
- gain math,
- and cache interpretation),
- `meter_id` (the meter
+gain math,
+and cache interpretation),
+`meter_id` (the meter
 behavior,
- including the chunk-seam and end-of-track rules),
- `decoder_stack_id` (the
+including the chunk-seam and end-of-track rules),
+`decoder_stack_id` (the
 platform's decoder behavior,
- supplied by the platform),
- and `schema_version` (the row
+supplied by the platform),
+and `schema_version` (the row
 layout and the fingerprint hash that fills the key column).
- These stay separate so a decoder bump does not churn unrelated rows.
- The
+These stay separate so a decoder bump does not churn unrelated rows.
+The
 `policy_id` is derived from the policy parameters,
- so changing a constant cannot silently
+so changing a constant cannot silently
 reuse a stale cache row.
- `DecisionCache::open` deletes every row whose `schema_version` is below the shipped one,
+`DecisionCache::open` deletes every row whose `schema_version` is below the shipped one,
 so rows left by a retired fingerprint hash do not accumulate.
- Version 2 is the switch from the gxhash fingerprint to XXH3-64.
+Version 2 is the switch from the gxhash fingerprint to XXH3-64.
 
 `default_policy` holds the shipped policy (`src/policy.rs`;
 each constant below is named there).

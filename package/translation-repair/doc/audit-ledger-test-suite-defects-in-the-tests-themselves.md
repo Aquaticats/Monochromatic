@@ -240,10 +240,10 @@ the DeepSeek test's 13,082 literal was its only cover.
 
 Status:
 resolved for issue #576 in `module-logger` `0.4.5`
- (decision record `doc/decision/module-logger-log-accumulation.md`):
- `MONOCHROMATIC_LOG_FILE=off` disables the file sink entirely,
- and redirecting `MONOCHROMATIC_LOG_DIRECTORY` to a per-run scratch directory
- keeps test runs hermetic even without the switch.
+(decision record `doc/decision/module-logger-log-accumulation.md`):
+`MONOCHROMATIC_LOG_FILE=off` disables the file sink entirely,
+and redirecting `MONOCHROMATIC_LOG_DIRECTORY` to a per-run scratch directory
+keeps test runs hermetic even without the switch.
 The issue 573 verification-timeout line recorded in this entry stays open.
 Owned by `module-logger` (issue #576,
 measurements added 2026-09-27).

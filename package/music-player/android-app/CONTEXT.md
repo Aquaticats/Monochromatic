@@ -3,38 +3,38 @@
 Android port of the music-player product.
 It shares the product glossary in `../desktop-app/CONTEXT.md`
 (Source Root,
- Track,
- Queue,
- Selected Track,
- Session,
- Live Updating,
- Restore Auto-Correction);
- this file records only the terms whose Android referent differs.
+Track,
+Queue,
+Selected Track,
+Session,
+Live Updating,
+Restore Auto-Correction);
+this file records only the terms whose Android referent differs.
 
 ## Language (Android-specific referents)
 
 **Source Root**:
 The dynamically resolved source,
- never persisted:
- a held SAF document-tree grant,
- else the device-wide MediaStore
+never persisted:
+a held SAF document-tree grant,
+else the device-wide MediaStore
 collection,
- else empty.
+else empty.
 _Avoid_:
- library folder,
- the path.
+library folder,
+the path.
 
 **Track identity**:
 A content URI (a SAF document URI or a MediaStore item URI),
- not a filesystem path.
+not a filesystem path.
 _Avoid_:
- path,
- filename.
+path,
+filename.
 
 **Live Updating**:
 On Android,
- a re-scan on app foreground and at launch,
- not a real-time watcher.
+a re-scan on app foreground and at launch,
+not a real-time watcher.
 
 ## Relationships
 

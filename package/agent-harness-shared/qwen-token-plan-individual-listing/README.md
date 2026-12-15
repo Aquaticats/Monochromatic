@@ -2,17 +2,17 @@
 
 Harness-neutral Qwen Token Plan individual listing core shared by the DSH and
 pi qwen-token-plan-individual plugins:
- the curated facts table,
- listing-to-models mapping with sibling-facts fallback,
- thinking-level expansion,
- the checked-in listing snapshot,
- and the bounded listing fetch.
+the curated facts table,
+listing-to-models mapping with sibling-facts fallback,
+thinking-level expansion,
+the checked-in listing snapshot,
+and the bounded listing fetch.
 It lives under `package/agent-harness-shared/` because two agent harnesses
 consume it
 (the DSH plugin `package/dsh-plugin/qwen-token-plan-individual`
 and the pi plugin `package/pi-plugin/qwen-token-plan-individual`),
 and it carries no Pi types and no DSH types:
- each harness projects the same facts
+each harness projects the same facts
 onto its own model profile shape.
 The design record is
 [`doc/planning/qwen-token-plan-individual-provider.md`](../../doc/planning/qwen-token-plan-individual-provider.md),
@@ -21,21 +21,21 @@ whose "Shared core export surface" pins the names below.
 ## Pi dependency trust
 
 PJM:
- Minimize Pi dependencies,
- including in Pi and DSH integrations.
+Minimize Pi dependencies,
+including in Pi and DSH integrations.
 Pi's dependency hygiene and code quality have not been cleared for high trust.
 
 This package takes the rule at its strongest reading:
- it has zero runtime dependencies,
+it has zero runtime dependencies,
 zero Pi peers,
 and zero DSH peers.
 
 It does read Pi when it builds,
 which is the one thing that trust note costs.
 Rule `OLR` of `AGENTS.md` forbids typing a limit someone else owns:
- the catalog rows of the facts table,
- the image-input limits every image row carries,
- and the window and output cap Pi gives a model that declares neither.
+the catalog rows of the facts table,
+the image-input limits every image row carries,
+and the window and output cap Pi gives a model that declares neither.
 All three come from the installed Pi,
 written by `src/generate-pi-owned-facts.ts` into the Git-ignored file
 `src/generated/pi-owned-model-facts.generated.ts`.
@@ -240,14 +240,14 @@ before `test:unit` after source changes,
 or run `buildAndTest` for both.
 
 `build` starts with `build:generate`:
- that step writes the generated module out of the installed Pi,
- at `src/generated/pi-owned-model-facts.generated.ts`,
- and prints one line saying how many rows came from which version.
- The line also names every catalog id the table leaves out.
+that step writes the generated module out of the installed Pi,
+at `src/generated/pi-owned-model-facts.generated.ts`,
+and prints one line saying how many rows came from which version.
+The line also names every catalog id the table leaves out.
 `lint:types` runs the same step first,
 so a fresh checkout type-checks without a missing-import trace.
 A bare `build:js` refuses while the file is absent,
- with one line naming `build:generate`.
+with one line naming `build:generate`.
 When the installed Pi cannot answer (it is not installed,
 its exported catalog module moved,
 or a row states no fact the table needs),

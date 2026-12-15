@@ -6,44 +6,44 @@ holding in it a record of the process that took it.
 `release()` removes the lock only while that record still names the releasing process.
 
 `pnpm-workspace.yaml` substitutes the abandoned upstream
- with this shim via `overrides: { 'proper-lockfile': 'link:package/pnpm-override/shim-proper-lockfile' }`.
+with this shim via `overrides: { 'proper-lockfile': 'link:package/pnpm-override/shim-proper-lockfile' }`.
 The upstream is hard-imported by `@earendil-works/pi-coding-agent@1.5.2`'s `dist/core/auth-storage.js` (line 7)
- and `dist/core/settings-manager.js` (line 4),
+and `dist/core/settings-manager.js` (line 4),
 both statically re-exported from the package's `dist/index.js` barrel.
 The pi CLI host constructs `SettingsManager.create(...)` at startup (`dist/main.js:377`)
- and resolves API keys via `await this.authStorage.getApiKey(...)`
- during model resolution (`dist/core/model-registry.js:519`);
+and resolves API keys via `await this.authStorage.getApiKey(...)`
+during model resolution (`dist/core/model-registry.js:519`);
 both paths invoke the shim's sync and async surfaces.
 The `openai-fast` extension of this workspace restores a provider model catalog through that async path
- (`FileModelsStore`,
+(`FileModelsStore`,
 `dist/core/models-store.js:30`),
- which is how one dead holder stopped every pi run on 2026-11-14,
+which is how one dead holder stopped every pi run on 2026-11-14,
 described in
- `doc/decision/proper-lockfile-removal.md`.
+`doc/decision/proper-lockfile-removal.md`.
 The release callback is synchronous from both entry points,
- so `await release()` in async callers resolves immediately because `await undefined` is non-blocking.
+so `await release()` in async callers resolves immediately because `await undefined` is non-blocking.
 
 ## Pi dependency trust
 
 PZG:
- Minimize Pi dependencies,
- including in Pi and DSH integrations.
+Minimize Pi dependencies,
+including in Pi and DSH integrations.
 Pi's dependency hygiene and code quality have not been cleared for high trust.
 
 ## A lock whose holder is gone
 
 The lock file records the process that took it:
 its pid,
- the process start tick the kernel reports at field 22 of `/proc/<pid>/stat`,
- the inode of the PID namespace it was in,
- and the boot id.
+the process start tick the kernel reports at field 22 of `/proc/<pid>/stat`,
+the inode of the PID namespace it was in,
+and the boot id.
 A later caller reads that record and asks the kernel whether the named process still exists at that start tick.
 A lock whose recorded process is gone is taken over by the caller that finds it;
- a lock whose recorded process is alive is never taken over,
- however old the lock file looks.
+a lock whose recorded process is alive is never taken over,
+however old the lock file looks.
 That is the proof,
 and it is why a holder blocked on this machine's stalled home drive for minutes keeps its lock:
- its process still exists,
+its process still exists,
 so nothing about the lock's age matters.
 
 There are exactly two proofs,
@@ -59,7 +59,7 @@ and both are about the process the record names:
 
 A lock is taken over on proof and alone,
 so every other lock is refused with an error whose message says what was found,
- why it cannot be told whether a run is still inside the lock,
+why it cannot be told whether a run is still inside the lock,
 and the one command that clears it.
 That covers:
 
@@ -105,17 +105,17 @@ that finds it.
 `release()` reads the record in the lock before removing it.
 When the record is another holding's,
 the lock belongs to someone else and is left alone;
- the caller's `onCompromised` callback is given an error with `code === 'ECOMPROMISED'`.
+the caller's `onCompromised` callback is given an error with `code === 'ECOMPROMISED'`.
 Each holding carries a nonce of its own,
 so a release callback kept from an earlier holding of the same file by the same
- process removes nothing either.
+process removes nothing either.
 While the lock is held,
 the same check runs every `stale / 2` milliseconds when the caller passed a callback,
- so a holder learns that its lock is no longer its own before it writes.
+so a holder learns that its lock is no longer its own before it writes.
 A read that fails is not a lost lock:
 the watch says nothing,
 and the release rethrows the read's error and stays
- un-released,
+un-released,
 so a later call retries rather than a live holder being told its lock is gone.
 
 ## Simplifications versus upstream
@@ -148,13 +148,13 @@ so a later call retries rather than a live holder being told its lock is gone.
   both pi runs of one workspace still share that one lock.
 
 `lockSync` throws `ELOCKED` on first conflict after taking over a dead holder's lock;
- callers handle retries themselves.
+callers handle retries themselves.
 `auth-storage.js`'s `acquireLockSyncWithRetry` and `settings-manager.js`'s matching helper both wrap `lockSync`
- in a sync retry loop.
+in a sync retry loop.
 `lock` retries internally per `options.retries` (number or object form),
- matching upstream's contract for the async callsite at `auth-storage.js:93`,
- which passes `retries: 0` and keeps its own thirty-second loop as the only retry.
+matching upstream's contract for the async callsite at `auth-storage.js:93`,
+which passes `retries: 0` and keeps its own thirty-second loop as the only retry.
 
 See `TROUBLESHOOTING.dependencies.md` for the audit trail,
- `doc/decision/proper-lockfile-removal.md` for the decision rationale and its amendment,
- and `doc/dependency-blocklist.md` for when to reach for a shim package versus a generic stub or removal.
+`doc/decision/proper-lockfile-removal.md` for the decision rationale and its amendment,
+and `doc/dependency-blocklist.md` for when to reach for a shim package versus a generic stub or removal.

@@ -89,12 +89,16 @@ The judge picks one of the following situations.
 - `waits_on_user` directs the agent to the host's question tool unless a question is already pending or unanswered.
 - `waits_on_background_work` initially blocks if Claude Code reports no running job and the current turn's
   transcript holds no host evidence of a live peer session.
-  A running job, Codex's unknown job state, or that evidence releases the wait.
+  A running job,
+  Codex's unknown job state,
+  or that evidence releases the wait.
   Without evidence it blocks and the reminder tells the agent to list the peer sessions.
-  A `ListAgents` result counts only when it lists a busy peer session, and evidence from before the last human turn
+  A `ListAgents` result counts only when it lists a busy peer session,
+  and evidence from before the last human turn
   does not count.
   The hook reads the Code Mode `ListAgents` record captured from Claude Code 2.1.347 (a virtual assistant call
-  answered by a virtual user record with `toolUseResult.sections`); the shape of a direct `ListAgents` call
+  answered by a virtual user record with `toolUseResult.sections`);
+  the shape of a direct `ListAgents` call
   outside Code Mode was not captured and is not recognized.
   A peer message counts from its queued `<cross-session-message>` record in the current turn.
 - `pauses_for_handoff` and `work_closed` release the turn.
@@ -361,7 +365,9 @@ For an admitted-gap phrase the reminder says the reply says a check was skipped,
 naming the matched phrase in its second sentence,
 and asks the agent to run the check now or say in the reply that it was skipped on purpose and why.
 An admitted-gap phrase is not raised when its own line also carries a citation the dismissal check
-recognises (a file path with an extension, a `:line` number, or `AGENTS.md`);
+recognises (a file path with an extension,
+a `:line` number,
+or `AGENTS.md`);
 a citation on another line does not exempt it,
 and the other hedges get no such exemption.
 

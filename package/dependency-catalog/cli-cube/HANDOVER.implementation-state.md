@@ -12,19 +12,19 @@
 
 The package `package/dev-script/deps-cube/` is being built per the approved plan at
 `/home/user/.claude/plans/make-a-new-workspace-serialized-puppy.md`.
- Read that plan first;
- it has the full design,
- the dimension mapping,
- the deck.
+Read that plan first;
+it has the full design,
+the dimension mapping,
+the deck.
 gl scene composition,
- the UI/UX spec,
- the data-acquisition pipeline,
- the library-audit rationale (deck.
+the UI/UX spec,
+the data-acquisition pipeline,
+the library-audit rationale (deck.
 gl approved at 72.7% TS as an explicit user-confirmed exception),
- and the verification checklist.
+and the verification checklist.
 
 Tool premise:
- scatter-plot every catalog entry in the `pnpm-workspace.yaml` in 3D feature space (6 dims = 3 spatial + color + shape
+scatter-plot every catalog entry in the `pnpm-workspace.yaml` in 3D feature space (6 dims = 3 spatial + color + shape
  + size),
  with deck.
 gl WebGL rendering and a custom HTML control panel for dim swapping,
@@ -41,25 +41,25 @@ gl WebGL rendering and a custom HTML control panel for dim swapping,
  exactly `Saved to <abs-path>`.
 
 **Status (2026-05-12,
- ninth handover;
- visual-fix iteration)**:
- tasks 1 through 12 done;
- task 13 still partial (headless verification done;
- manual Firefox interaction checks pending).
- The eighth handover described three Task-13 bugs that were fixed.
- THIS handover covers a second round of visual fixes (Tasks 14 to 22) addressing six visual issues found when actually
- opening the HTML in Firefox:
- stretched ellipses (flat 2D `ScatterplotLayer` glyphs foreshortened at 30° camera tilt),
- invisible wireframe,
- fragmented overlapping axis labels,
- indistinguishable leaf vs non-leaf,
- double scrollbar,
- single-handle range sliders.
- The user also pivoted the backdrop visual:
- scene should resemble a classic 3D coordinate-system diagram (three green coordinate planes + arrowed axes with tick
- marks + `X`/`Y`/`Z` capital labels + origin `O`),
- not a wireframe box with threshold planes.
- Implemented:
+ninth handover;
+visual-fix iteration)**:
+tasks 1 through 12 done;
+task 13 still partial (headless verification done;
+manual Firefox interaction checks pending).
+The eighth handover described three Task-13 bugs that were fixed.
+THIS handover covers a second round of visual fixes (Tasks 14 to 22) addressing six visual issues found when actually
+opening the HTML in Firefox:
+stretched ellipses (flat 2D `ScatterplotLayer` glyphs foreshortened at 30° camera tilt),
+invisible wireframe,
+fragmented overlapping axis labels,
+indistinguishable leaf vs non-leaf,
+double scrollbar,
+single-handle range sliders.
+The user also pivoted the backdrop visual:
+scene should resemble a classic 3D coordinate-system diagram (three green coordinate planes + arrowed axes with tick
+marks + `X`/`Y`/`Z` capital labels + origin `O`),
+not a wireframe box with threshold planes.
+Implemented:
 
 - New deps `@deck.gl/mesh-layers` + `@luma.gl/engine` (catalog + `package.json` + pnpm install).
 - New `src/deck-geometries.ts`:
@@ -109,31 +109,31 @@ gl WebGL rendering and a custom HTML control panel for dim swapping,
    six `range-row` classes via prefix match).
 
 Lint,
- types,
- and tests all clean (0 errors;
- ~454 stylistic warnings,
- all non-blocking).
- 9 PASS / 0 FAIL / 1 SKIP across the eight test files.
- The CLI runs end-to-end and produces a fresh `dist/deps-cube-*.html` (~826KB;
- slight uptick from the previous 803KB driven by the mesh-layers + luma.
+types,
+and tests all clean (0 errors;
+~454 stylistic warnings,
+all non-blocking).
+9 PASS / 0 FAIL / 1 SKIP across the eight test files.
+The CLI runs end-to-end and produces a fresh `dist/deps-cube-*.html` (~826KB;
+slight uptick from the previous 803KB driven by the mesh-layers + luma.
 gl/engine additions in the inlined controller bundle).
 
 **Status (2026-05-12,
- tenth handover;
- coordinate-system backdrop iteration 2)**:
- when the user opened the iteration-1 HTML in Firefox they could see only ONE green coordinate plane (back wall):
- the floor and side wall were missing entirely.
- Diagnosis via reading deck.
+tenth handover;
+coordinate-system backdrop iteration 2)**:
+when the user opened the iteration-1 HTML in Firefox they could see only ONE green coordinate plane (back wall):
+the floor and side wall were missing entirely.
+Diagnosis via reading deck.
 gl source:
- `SolidPolygonLayer`'s default tessellator runs earcut on the XY projection of the polygon.
- For our floor (constant `y`) and side wall (constant `x`) the XY projection collapses to a line,
- earcut produces zero triangles,
- and the layer renders nothing.
- The fix is `_full3d: true`,
- which permutes the largest-area plane onto XY before earcut and back after;
- that prop is exposed only by `SolidPolygonLayer`,
- not the high-level `PolygonLayer` wrapper.
- Implemented:
+`SolidPolygonLayer`'s default tessellator runs earcut on the XY projection of the polygon.
+For our floor (constant `y`) and side wall (constant `x`) the XY projection collapses to a line,
+earcut produces zero triangles,
+and the layer renders nothing.
+The fix is `_full3d: true`,
+which permutes the largest-area plane onto XY before earcut and back after;
+that prop is exposed only by `SolidPolygonLayer`,
+not the high-level `PolygonLayer` wrapper.
+Implemented:
 
 - `src/deck-planes.ts`:
    swapped `PolygonLayer` for `SolidPolygonLayer` and passed `_full3d: true` on each of the three plane layers.
@@ -177,29 +177,29 @@ gl source:
    (it was the only test referencing the flipped default).
 
 Lint,
- types,
- and tests all clean (0 errors;
- ~471 stylistic warnings,
- all non-blocking).
- 8 PASS / 0 FAIL / 1 SKIP across the eight test files.
- The CLI runs end-to-end and produces a fresh `dist/deps-cube-2026-05-13T02-18-53Z.html` (~822KB).
+types,
+and tests all clean (0 errors;
+~471 stylistic warnings,
+all non-blocking).
+8 PASS / 0 FAIL / 1 SKIP across the eight test files.
+The CLI runs end-to-end and produces a fresh `dist/deps-cube-2026-05-13T02-18-53Z.html` (~822KB).
 
 Pending:
- manual Firefox interaction verification;
- open the new HTML and confirm all three green planes render at every camera angle (drag-rotate to test);
- no brown threshold-guide lines by default;
- axes + capitals + origin in light gray on dark mode (or dark gray on light mode);
- subtitles in 10px at axis midpoints;
- no white-rectangle label backgrounds.
+manual Firefox interaction verification;
+open the new HTML and confirm all three green planes render at every camera angle (drag-rotate to test);
+no brown threshold-guide lines by default;
+axes + capitals + origin in light gray on dark mode (or dark gray on light mode);
+subtitles in 10px at axis midpoints;
+no white-rectangle label backgrounds.
 
 **Status (2026-05-12,
- eleventh handover;
- glyph-scale + per-glyph name labels)**:
- with iteration-2's coordinate-system backdrop reading correctly,
- the user asked for two further tweaks:
- shrink the spheres / octahedra by 0.5× so they no longer obscure each other in dense regions,
- and label every glyph (including the unknown-cluster spheres) with its npm name by default.
- Implemented:
+eleventh handover;
+glyph-scale + per-glyph name labels)**:
+with iteration-2's coordinate-system backdrop reading correctly,
+the user asked for two further tweaks:
+shrink the spheres / octahedra by 0.5× so they no longer obscure each other in dense regions,
+and label every glyph (including the unknown-cluster spheres) with its npm name by default.
+Implemented:
 
 - `src/deck-accessors.ts`:
    `RADIUS_MIN_WORLD_FRACTION` 0.005 → 0.0025 and `RADIUS_MAX_WORLD_FRACTION` 0.03 → 0.015;
@@ -222,28 +222,28 @@ Pending:
    labels.
 
 Lint,
- types,
- and tests all clean (0 errors;
- 471 stylistic warnings;
- 8 PASS / 0 FAIL / 1 SKIP).
- Fresh HTML at `dist/deps-cube-2026-05-13T02-28-46Z.html` (~822KB;
- no size delta from iteration-2 since the bundle contents are unchanged).
+types,
+and tests all clean (0 errors;
+471 stylistic warnings;
+8 PASS / 0 FAIL / 1 SKIP).
+Fresh HTML at `dist/deps-cube-2026-05-13T02-28-46Z.html` (~822KB;
+no size delta from iteration-2 since the bundle contents are unchanged).
 
 **Status (2026-05-12,
- fifteenth handover;
- both orientations per texture)**:
- iteration-6 added a single canvas-Y flip on the assumption that luma.
+fifteenth handover;
+both orientations per texture)**:
+iteration-6 added a single canvas-Y flip on the assumption that luma.
 gl would upload with `flipY: false`.
- luma.
+luma.
 gl's source does default to `flipY: false`,
- but the empirical result on the sphere was still inverted text;
- likely because the equirectangular UV mapping combines with the orientation of the canvas in a way the single flip
- didn't undo.
- Instead of chasing the math,
- the user proposed a guaranteed-correct workaround:
- print BOTH an upright and a rotated-180° copy on the same texture,
- so at least one is readable from any rotation.
- That is now the implementation in `src/deck-textures.ts`:
+but the empirical result on the sphere was still inverted text;
+likely because the equirectangular UV mapping combines with the orientation of the canvas in a way the single flip
+didn't undo.
+Instead of chasing the math,
+the user proposed a guaranteed-correct workaround:
+print BOTH an upright and a rotated-180° copy on the same texture,
+so at least one is readable from any rotation.
+That is now the implementation in `src/deck-textures.ts`:
 
 - Sphere textures get two stripes at `v = 0.35` (upright) and `v = 0.65` (rotated 180°),
    each with two horizontal repetitions at `u = 0.25 / 0.75`.
@@ -261,32 +261,32 @@ gl's source does default to `flipY: false`,
    `OCTAHEDRON_CENTROID_V` → `OCTAHEDRON_UPRIGHT_V` + `OCTAHEDRON_FLIPPED_V`.
 
 Lint,
- types,
- and tests all clean (0 errors;
- 8 PASS / 0 FAIL / 1 SKIP).
- Fresh HTML at `dist/deps-cube-2026-05-13T03-02-47Z.html`.
+types,
+and tests all clean (0 errors;
+8 PASS / 0 FAIL / 1 SKIP).
+Fresh HTML at `dist/deps-cube-2026-05-13T03-02-47Z.html`.
 
 **Status (2026-05-12,
- fourteenth handover;
- texture fixes:
- vertical flip + auto-shrink + 2-repeat)**:
- iteration-6 added a single canvas-Y flip on the assumption that luma.
+fourteenth handover;
+texture fixes:
+vertical flip + auto-shrink + 2-repeat)**:
+iteration-6 added a single canvas-Y flip on the assumption that luma.
 gl would upload with `flipY: false`.
- luma.
+luma.
 gl's source does default to `flipY: false`,
- but the empirical result on the sphere was still inverted text;
- likely because the equirectangular UV mapping combines with the orientation of the canvas in a way the single flip
- didn't undo.
- The previous attempt's contents follow.
+but the empirical result on the sphere was still inverted text;
+likely because the equirectangular UV mapping combines with the orientation of the canvas in a way the single flip
+didn't undo.
+The previous attempt's contents follow.
 
 **Status (2026-05-12,
- fourteenth handover;
- texture fixes:
- vertical flip + auto-shrink + 2-repeat)**:
- iteration-5 baked the names but two artefacts showed up:
- text rendered upside-down on the camera-facing side of every sphere,
- and at 4 repetitions on a 512 px texture long names like `happy-rusty` overflowed their 128 px slot and overlapped.
- Both fixed in `src/deck-textures.ts`:
+fourteenth handover;
+texture fixes:
+vertical flip + auto-shrink + 2-repeat)**:
+iteration-5 baked the names but two artefacts showed up:
+text rendered upside-down on the camera-facing side of every sphere,
+and at 4 repetitions on a 512 px texture long names like `happy-rusty` overflowed their 128 px slot and overlapped.
+Both fixed in `src/deck-textures.ts`:
 
 - Vertical flip:
    text is drawn with a `ctx.save() / translate / scale(1, -1) / draw / restore()` wrapper.
@@ -314,28 +314,28 @@ gl's source does default to `flipY: false`,
    nothing to change there.
 
 Lint,
- types,
- and tests all clean (0 errors;
- 500 stylistic warnings;
- 8 PASS / 0 FAIL / 1 SKIP).
- Fresh HTML at `dist/deps-cube-2026-05-13T02-54-15Z.html`.
+types,
+and tests all clean (0 errors;
+500 stylistic warnings;
+8 PASS / 0 FAIL / 1 SKIP).
+Fresh HTML at `dist/deps-cube-2026-05-13T02-54-15Z.html`.
 
 **Status (2026-05-12,
- thirteenth handover;
- names baked into the mesh textures)**:
- iteration-4's painted labels still used a billboard `TextLayer` with `depthCompare: 'always'`,
- so back-glyph labels rendered on top of nearer glyphs (clearly visible in a Firefox screenshot where a
- back-octahedron's name appeared larger than the front octahedron occluding it).
- The user identified the fix:
- "If you made the text part of mesh this would not happen.
- Are you able to bake text into mesh?
+thirteenth handover;
+names baked into the mesh textures)**:
+iteration-4's painted labels still used a billboard `TextLayer` with `depthCompare: 'always'`,
+so back-glyph labels rendered on top of nearer glyphs (clearly visible in a Firefox screenshot where a
+back-octahedron's name appeared larger than the front octahedron occluding it).
+The user identified the fix:
+"If you made the text part of mesh this would not happen.
+Are you able to bake text into mesh?
 " Yes;
- and that is now the implementation.
- The floating `TextLayer` is gone;
- each probe gets its own `SimpleMeshLayer` with a per-probe canvas texture that has the colour and the npm name baked
- in.
- Depth testing then handles occlusion the same way it does for any other mesh surface;
- a sphere behind a sphere shows only the parts not occluded.
+and that is now the implementation.
+The floating `TextLayer` is gone;
+each probe gets its own `SimpleMeshLayer` with a per-probe canvas texture that has the colour and the npm name baked
+in.
+Depth testing then handles occlusion the same way it does for any other mesh surface;
+a sphere behind a sphere shows only the parts not occluded.
 
 - New `src/deck-textures.ts`:
    `makeProbeTexture({ probe, fillColor, shape, withName })` renders a 512×512 canvas:
@@ -374,22 +374,22 @@ Lint,
    flattens the three scatter factories' `readonly Layer[]` returns directly into the layer groups.
 
 Per-probe layers (≈ 117 at the current catalog size) trade extra draw calls for correct depth-of-text rendering.
- A texture-atlas + per-instance UV transform extension would consolidate back to three draw calls but is not worth the
- complexity at this scale.
+A texture-atlas + per-instance UV transform extension would consolidate back to three draw calls but is not worth the
+complexity at this scale.
 
 Lint,
- types,
- and tests all clean (0 errors;
- 495 stylistic warnings;
- 8 PASS / 0 FAIL / 1 SKIP).
- Fresh HTML at `dist/deps-cube-2026-05-13T02-48-13Z.html` (~824KB).
+types,
+and tests all clean (0 errors;
+495 stylistic warnings;
+8 PASS / 0 FAIL / 1 SKIP).
+Fresh HTML at `dist/deps-cube-2026-05-13T02-48-13Z.html` (~824KB).
 
 **Status (2026-05-12,
- twelfth handover;
- names painted on the balls)**:
- iteration-3 floated the names just above each glyph as a HUD label;
- the user asked for them to feel painted onto the balls themselves (basketball-with-team-logo metaphor).
- Implemented in a single file:
+twelfth handover;
+names painted on the balls)**:
+iteration-3 floated the names just above each glyph as a HUD label;
+the user asked for them to feel painted onto the balls themselves (basketball-with-team-logo metaphor).
+Implemented in a single file:
 
 - `src/deck-labels.ts` `buildNameLabelsLayer`:
   - Position is the glyph center directly (no `+ nameOffset`).
@@ -423,13 +423,13 @@ Lint,
 `src/deck-config.ts` `buildLayers` updated call site (one less prop on `buildNameLabelsLayer`).
 
 Lint,
- types,
- and tests all clean (0 errors;
- 473 stylistic warnings;
- two more than the iteration-3 baseline,
- from the new SDF/outline declarations).
- 8 PASS / 0 FAIL / 1 SKIP.
- Fresh HTML at `dist/deps-cube-2026-05-13T02-35-01Z.html` (~823KB).
+types,
+and tests all clean (0 errors;
+473 stylistic warnings;
+two more than the iteration-3 baseline,
+from the new SDF/outline declarations).
+8 PASS / 0 FAIL / 1 SKIP.
+Fresh HTML at `dist/deps-cube-2026-05-13T02-35-01Z.html` (~823KB).
 
 **Last commits** (most recent first):
 
@@ -977,15 +977,15 @@ package/dev-script/deps-cube/
 
 The split (`probe.ts` / `probe-fields.ts` / `probe-transitive.ts` and `deck-config.ts` / `deck-accessors.ts` /
 `deck-layers.ts` / `deck-scatter.ts` / `deck-labels.ts`) is enforced by the `eslint/max-lines: 300` rule.
- Keep new files under that;
- the rule is configured with `skipBlankLines: true, skipComments: true`,
- so raw line counts can exceed 300 as long as code-only lines stay under (verified `render-controls.ts` at 402 raw
- lines passes cleanly).
+Keep new files under that;
+the rule is configured with `skipBlankLines: true, skipComments: true`,
+so raw line counts can exceed 300 as long as code-only lines stay under (verified `render-controls.ts` at 402 raw
+lines passes cleanly).
 
 ## Verification before declaring each task complete
 
 After every code change,
- run all five in sequence (none can be skipped):
+run all five in sequence (none can be skipped):
 
 ```sh
 mise run //package/dev-script/deps-cube:build
@@ -996,24 +996,24 @@ mise run //package/dev-script/deps-cube:run
 ```
 
 **Never invoke `bun test` directly**:
- the project rule "Never invoke raw tools (`bun test`,
- `oxlint`,
- etc.) directly;
- use the corresponding mise task" applies here.
- The `test:unit` task extends the root `task_templates."test:unit"` which runs `node <file>` per `*.unit.test.ts` in
- parallel;
- the harness (`@monochromatic-dev/module-test`) uses top-level `await describe(...)`,
- so each file is its own test process.
- Bun's built-in `bun test` runner has a separate result accumulator that doesn't track these harness-driven results;
- running through the template is the only way to get an accurate exit code and reporter output.
+the project rule "Never invoke raw tools (`bun test`,
+`oxlint`,
+etc.) directly;
+use the corresponding mise task" applies here.
+The `test:unit` task extends the root `task_templates."test:unit"` which runs `node <file>` per `*.unit.test.ts` in
+parallel;
+the harness (`@monochromatic-dev/module-test`) uses top-level `await describe(...)`,
+so each file is its own test process.
+Bun's built-in `bun test` runner has a separate result accumulator that doesn't track these harness-driven results;
+running through the template is the only way to get an accurate exit code and reporter output.
 
 The first two pass cleanly now.
- oxlint reports ~278 stylistic warnings on the package (mostly `argument-per-line`,
- `tuple-per-line`,
- `array-element-per-line` against multi-arg helpers and tuple literals,
- plus `tsdoc/tag-lines` against doc blocks with adjacent `@param` lines);
- ignore those unless tidying for release.
- The blocking errors caught across sessions were:
+oxlint reports ~278 stylistic warnings on the package (mostly `argument-per-line`,
+`tuple-per-line`,
+`array-element-per-line` against multi-arg helpers and tuple literals,
+plus `tsdoc/tag-lines` against doc blocks with adjacent `@param` lines);
+ignore those unless tidying for release.
+The blocking errors caught across sessions were:
 
 - `eslint/prefer-template` (two pre-existing in `catalog.ts` (string concat in error messages)) fixed by switching to
 - template literals.
@@ -1146,11 +1146,11 @@ The first two pass cleanly now.
    See `state.ts`'s `computeFullRanges` for the pattern.
 
 Plan,
- README,
- this handover,
- and the repo-root audit doc (`doc/decision/deps-cube.md`,
- task 11) are the source of truth.
- The README documents external behaviour;
- this handover documents in-progress state;
- the plan documents the design decisions;
- the audit doc documents the library trade-off.
+README,
+this handover,
+and the repo-root audit doc (`doc/decision/deps-cube.md`,
+task 11) are the source of truth.
+The README documents external behaviour;
+this handover documents in-progress state;
+the plan documents the design decisions;
+the audit doc documents the library trade-off.

@@ -5,20 +5,20 @@
 Decided by the owner during the first-release grilling recorded in `doc/planning/module-fs-path-release.md`.
 
 Before this change the package had one entry whose barrel re-exported `ensure.ts`,
- `empty.ts`,
- and `find-package-root.ts`,
- each with static `node:fs/promises` and `node:path` imports,
- while root discovery and the path operations probed the runtime and used dynamic imports
- (`import('node:fs/promises')`,
- `import('node:path')`,
- `import('happy-opfs')`) to stay cross-runtime.
+`empty.ts`,
+and `find-package-root.ts`,
+each with static `node:fs/promises` and `node:path` imports,
+while root discovery and the path operations probed the runtime and used dynamic imports
+(`import('node:fs/promises')`,
+`import('node:path')`,
+`import('happy-opfs')`) to stay cross-runtime.
 Both built artifacts therefore imported Node builtins statically and carried every dynamic import,
- so the `default` export condition handed a browser bundler `node:fs/promises`,
- and importing anything from the entry dragged Node into a client bundle
- (the done-postcss incident in `doc/troubleshooting/css-tooling.md`).
+so the `default` export condition handed a browser bundler `node:fs/promises`,
+and importing anything from the entry dragged Node into a client bundle
+(the done-postcss incident in `doc/troubleshooting/css-tooling.md`).
 
 The shape now follows `package/logger/core/DECISIONS.md`
- ("Platform-specific sinks live behind `./node` and `./browser`"):
+("Platform-specific sinks live behind `./node` and `./browser`"):
 
 - The root entry `.` is platform-neutral:
    `dirname`,
@@ -123,34 +123,34 @@ Accepted consequences:
 
 `ensureDir` and `ensureFile` repaired an inaccessible existing path with `chmod(path, R_OK | W_OK)`.
 `R_OK | W_OK` is 6,
- so the resulting mode was `0o006`:
- world read and write,
- owner nothing,
- and the caller stayed locked out.
+so the resulting mode was `0o006`:
+world read and write,
+owner nothing,
+and the caller stayed locked out.
 Surfaced by the first tests written for the family.
 The repair now keeps the existing permission bits and adds owner read and write,
- plus owner traverse for directories.
+plus owner traverse for directories.
 
 ## The walker and its filesystem seam are the root-discovery interface (2026-09-08)
 
 Decided by the owner during the architecture grilling recorded in `doc/planning/module-fs-path-deepening.md`.
 
 Before this change the package exposed four root finders
- (`findMiseMonorepoRoot`,
- `findGitRepoRoot`,
- `findPnpmWorkspaceRoot`,
- `findPackageRoot`),
- each with a cached twin,
- its own error text,
- its own memo,
- and its own log tag,
- while the upward walk they shared sat behind them where no caller or test could reach it.
+(`findMiseMonorepoRoot`,
+`findGitRepoRoot`,
+`findPnpmWorkspaceRoot`,
+`findPackageRoot`),
+each with a cached twin,
+its own error text,
+its own memo,
+and its own log tag,
+while the upward walk they shared sat behind them where no caller or test could reach it.
 `findPackageRoot` kept its own recursion and read `node:fs/promises` directly,
- so it shipped from `./node`.
+so it shipped from `./node`.
 The `RootFilesystem` seam had two real adapters and no test adapter,
- so every marker test built a directory tree under `mkdtemp`.
+so every marker test built a directory tree under `mkdtemp`.
 Error identity was a string compare on the message,
- rewrapped into `GitRepositoryRootNotFoundError` for one finder only.
+rewrapped into `GitRepositoryRootNotFoundError` for one finder only.
 
 The shape now:
 
@@ -240,12 +240,12 @@ Measured on 2026-09-08:
 ## ensureFile's create is exclusive, and the parent is created only when a create needs it (2026-11-09)
 
 `ensureFile` decided to create the file from a `stat` result and then opened
- it with flag `w`,
- which truncates.
+it with flag `w`,
+which truncates.
 The `stat` proved absence only at that moment:
 a second writer that created and wrote the file in between had its contents
- destroyed,
- measured as 40 truncations in 40 interleaved rounds against the previous code.
+destroyed,
+measured as 40 truncations in 40 interleaved rounds against the previous code.
 
 The shape now:
 
@@ -298,11 +298,11 @@ Rejected shapes:
 ## One `?query` suffix policy for the ensure and empty families (2026-11-09)
 
 `ensurePath` parsed the path as given,
- so `dist/x.js?raw` counted `.js?raw` as its extension and `ensureFile` created
- a file literally named `x.js?raw`,
- while `emptyPath` stripped the suffix and truncated the unrelated `dist/x.js`.
+so `dist/x.js?raw` counted `.js?raw` as its extension and `ensureFile` created
+a file literally named `x.js?raw`,
+while `emptyPath` stripped the suffix and truncated the unrelated `dist/x.js`.
 A caller that ensured a bundler-style spelling and then emptied it lost the
- contents of a file it never named.
+contents of a file it never named.
 
 The shape now:
 

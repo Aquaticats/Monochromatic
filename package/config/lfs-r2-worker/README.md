@@ -224,8 +224,8 @@ before the blank guard landed on 2026-10-01,
 a blank secret accepted an empty Basic-auth password and opened uploads to any anonymous caller.
 Redirect the value from a private file,
 then verify the live Worker against three credentials (correct,
- empty,
- wrong) before trusting a rotation.
+empty,
+wrong) before trusting a rotation.
 `doc/runbook/lfs-r2-worker.md` carries the procedure;
 `doc/troubleshooting/wrangler-secret-put-empty-stdin.md` carries the measurements and the source trace.
 
@@ -278,9 +278,9 @@ a keyring-backed helper is a drop-in replacement at the same setting.
 ### Git commands that may need a login
 
 AKP:
- Git and `git-lfs` commands this package's scripts,
+Git and `git-lfs` commands this package's scripts,
 runbooks or agents start that may reach a login set
- `GIT_ASKPASS` to the empty string and `GIT_TERMINAL_PROMPT=0`.
+`GIT_ASKPASS` to the empty string and `GIT_TERMINAL_PROMPT=0`.
 
 Set only `GIT_TERMINAL_PROMPT=0` and the desktop's password dialog still opens on a host whose `SSH_ASKPASS` names one:
 Git 2.56.0 and git-lfs 3.8.1 try `GIT_ASKPASS`,

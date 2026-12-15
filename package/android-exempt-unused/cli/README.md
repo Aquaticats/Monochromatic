@@ -2,10 +2,10 @@
 
 Interactive CLI to exempt (and un-exempt) third-party Android apps from
 permission auto-revoke,
- over adb.
+over adb.
 
 Android revokes permissions from apps you have not used for a while.
- This tool
+This tool
 sets each app's `AUTO_REVOKE_PERMISSIONS_IF_UNUSED` appops mode so chosen apps
 keep their permissions.
 
@@ -18,12 +18,12 @@ adb shell 'for p in $(pm list packages -3 | sed "s/package://"); do cmd appops s
 ```
 
 This CLI turns that into a reviewable,
- two-way operation.
+two-way operation.
 
 ## How it works
 
 The multiselect is a live mirror of device state,
- not a blank checklist:
+not a blank checklist:
 
 - Every third-party app is listed.
 - Apps already exempted are pre-checked and hinted `currently exempted`.
@@ -35,7 +35,7 @@ The multiselect is a live mirror of device state,
   are reverted to default (auto-revoke re-enabled).
 
 There is no separate exempt-vs-revert mode:
- the checkbox state is the intent.
+the checkbox state is the intent.
 
 ## Prerequisites
 
@@ -45,7 +45,7 @@ There is no separate exempt-vs-revert mode:
   `adb devices`.
 
 When more than one device is connected,
- the CLI prompts you to pick one.
+the CLI prompts you to pick one.
 
 ## Usage
 

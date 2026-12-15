@@ -3,21 +3,21 @@
 Tool-call guardrails for pi.
 
 The extension blocks misleading `bun test` Bash tool calls,
- refuses Bash tool calls that start an interactive editor whose call would never end,
- refuses Bash tool calls that run a mutating Git subcommand through a path to a
- real Git binary,
- refuses Bash,
- `write`,
- `edit` and `codemode` calls that delete a path the shell
- computes instead of spelling it,
- and refuses `edit` or `write` calls for protected paths matched with
- `.gitignore` semantics.
+refuses Bash tool calls that start an interactive editor whose call would never end,
+refuses Bash tool calls that run a mutating Git subcommand through a path to a
+real Git binary,
+refuses Bash,
+`write`,
+`edit` and `codemode` calls that delete a path the shell
+computes instead of spelling it,
+and refuses `edit` or `write` calls for protected paths matched with
+`.gitignore` semantics.
 
 ## Pi dependency trust
 
 PJY:
- Minimize Pi dependencies,
- including in Pi and DSH integrations.
+Minimize Pi dependencies,
+including in Pi and DSH integrations.
 Pi's dependency hygiene and code quality have not been cleared for high trust.
 
 ## Installation
@@ -49,20 +49,20 @@ mise run //package/<path>:test:unit
 ```
 
 When no such task exists,
- add one to the target package's `mise.toml` first.
+add one to the target package's `mise.toml` first.
 For ad-hoc single-file runs,
- use `node <file>` directly.
+use `node <file>` directly.
 
 ### Absolute-path real Git blocking
 
 `git` on `PATH` in this repository is a wrapper.
- It applies the repository's policies,
- runs the commit-time checks,
- and pushes after each commit.
+It applies the repository's policies,
+runs the commit-time checks,
+and pushes after each commit.
 A command that spells the Git binary by path,
- such as `/usr/bin/git commit`,
- starts the real binary instead,
- so every one of those policies is skipped.
+such as `/usr/bin/git commit`,
+starts the real binary instead,
+so every one of those policies is skipped.
 So does a command that takes the wrapper off the search path:
 `PATH=/usr/bin:$PATH git commit`,
 `export PATH=/usr/bin; git commit`,
@@ -72,42 +72,42 @@ and `env -u PATH git commit`.
 
 The guardrail therefore blocks a Bash tool call that runs a mutating Git
 subcommand outside that wrapper.
- The refusal names the subcommand to run instead:
+The refusal names the subcommand to run instead:
 
 ```sh
 git -C <repository-root> commit -m "message" path/to/file
 ```
 
 `git -C <root>` is the same `git` the wrapper provides,
- so it works from any directory.
+so it works from any directory.
 Without `-C`,
- plain `git` works from the repository root.
+plain `git` works from the repository root.
 
 Read-only probes through the same absolute path,
- or under any of those search-path forms,
- stay allowed,
- because they change nothing:
- `status`,
- `log`,
- `show`,
- `diff`,
- `rev-parse`,
- `for-each-ref`,
- `ls-remote`,
- `cat-file`,
- `ls-files`,
- and `merge-base`.
+or under any of those search-path forms,
+stay allowed,
+because they change nothing:
+`status`,
+`log`,
+`show`,
+`diff`,
+`rev-parse`,
+`for-each-ref`,
+`ls-remote`,
+`cat-file`,
+`ls-files`,
+and `merge-base`.
 A subcommand whose effect the analyzer cannot prove read-only counts as
 mutating,
- so only a proven read passes.
+so only a proven read passes.
 
 The check parses shell grammar rather than matching text,
- so quoting,
- chaining,
- and wrappers such as `env`,
- `sudo`,
- `timeout`,
- or a shell `-c` string do not hide a mutation.
+so quoting,
+chaining,
+and wrappers such as `env`,
+`sudo`,
+`timeout`,
+or a shell `-c` string do not hide a mutation.
 
 A Git path that only the shell knows at run time stays undetected:
 `bash -c "$CMD commit"` and `G=/usr/bin/git; $G commit` are not refused,
@@ -115,8 +115,8 @@ because the check reads command text and runs no shell evaluator.
 The shared analyzer README lists every undetected form.
 
 Unlike the `bun test` guard,
- this one has no config switch:
- running the real binary skips guards that protect committed work.
+this one has no config switch:
+running the real binary skips guards that protect committed work.
 
 ### Interactive editor blocking
 
@@ -434,7 +434,7 @@ The guardrail ships this protected-path rule:
 ```
 
 Because matching follows `.gitignore` semantics,
- `pnpm-lock.yaml` matches that
+`pnpm-lock.yaml` matches that
 basename anywhere under pi's current working directory.
 
 ## Global config
@@ -466,7 +466,7 @@ Advanced form can also disable the `bun test` guard:
 ```
 
 Rules are appended after built-in defaults.
- Use `.gitignore` negation to unguard
+Use `.gitignore` negation to unguard
 a built-in rule:
 
 ```json
@@ -518,30 +518,30 @@ mise run //package/pi-plugin/guardrail:verify:pi-runtime
 ```
 
 `verify:pi-runtime` drives a real Pi session in a throwaway repository.
- It runs three arms:
- the absolute real-Git sequence below,
- a literal-`rm` sequence that refuses a computed deletion on `bash`,
- refuses a `write` of a violating script and lands a literal one,
- refuses a `codemode` script that builds its command,
- and shows a nested `bash` call refused inside a script that reads its command
- from a file,
- and an editor arm that asks the `bash` tool to start `vim` on one file.
- A recorder extension beside the guardrail logs every dispatched `tool_call`,
- and the run prints them,
- which is how the codemode answer above was measured.
- The editor arm's call must come back refused with the refusal's own words,
- and no process naming that file may stand afterwards;
- the arm aborts its own prompt at a bound,
- because the state it tests is a call that never ends.
+It runs three arms:
+the absolute real-Git sequence below,
+a literal-`rm` sequence that refuses a computed deletion on `bash`,
+refuses a `write` of a violating script and lands a literal one,
+refuses a `codemode` script that builds its command,
+and shows a nested `bash` call refused inside a script that reads its command
+from a file,
+and an editor arm that asks the `bash` tool to start `vim` on one file.
+A recorder extension beside the guardrail logs every dispatched `tool_call`,
+and the run prints them,
+which is how the codemode answer above was measured.
+The editor arm's call must come back refused with the refusal's own words,
+and no process naming that file may stand afterwards;
+the arm aborts its own prompt at a bound,
+because the state it tests is a call that never ends.
 
 Pi loads the built file its manifest names,
- so a change to this package's source reaches the next Pi run only after
- `mise run //package/pi-plugin/guardrail:build`.
+so a change to this package's source reaches the next Pi run only after
+`mise run //package/pi-plugin/guardrail:build`.
 
 
- The session asks its Bash tool to run `/usr/bin/git commit`,
- which is refused with the remedy text,
- and then `/usr/bin/git status`,
- which runs and prints the fixture.
+The session asks its Bash tool to run `/usr/bin/git commit`,
+which is refused with the remedy text,
+and then `/usr/bin/git status`,
+which runs and prints the fixture.
 The same commit then runs through the PATH wrapper and lands,
- which shows the refused call would otherwise have committed.
+which shows the refused call would otherwise have committed.

@@ -45,20 +45,20 @@ rgffplay() {
 
 The bracket-case loop with substring extraction and parameter expansion
 (`${c^^}`,
- `${c,,}`,
- `${w:1}`) reads like line noise to anyone not fluent in bash-isms.
+`${c,,}`,
+`${w:1}`) reads like line noise to anyone not fluent in bash-isms.
 Add error handling for zero or ambiguous matches and it gets worse fast.
 
 Bash `${c^^}` and `${c,,}` also rely on the C locale's `toupper`/`tolower`,
 so accented characters (`é`,
- `ç`,
- `ü`) may not case-fold correctly depending on locale settings.
+`ç`,
+`ü`) may not case-fold correctly depending on locale settings.
 JavaScript's `toUpperCase()`/`toLowerCase()` uses Unicode-aware case mapping by default.
 
 The TypeScript version is more verbose,
 but `bracketFirst`,
- `buildGlob`,
- `findFiles` are self-documenting.
+`buildGlob`,
+`findFiles` are self-documenting.
 You can skim the function names and understand the pipeline
 without parsing cryptic sigils.
 
@@ -68,8 +68,8 @@ ffplay's in-place progress line (the `\r`-updating time position) does not displ
 Bun's `child_process.spawn` does not preserve TTY characteristics even with `stdio: 'inherit'`,
 so ffplay sees a pipe instead of a terminal and suppresses the progress output.
 The banner,
- metadata,
- and audio playback work normally.
+metadata,
+and audio playback work normally.
 
 ## Dependencies
 

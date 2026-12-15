@@ -1,12 +1,12 @@
 # Deepen the memoize cache-key seam
 
 Plan for turning the shallow,
- leaky cache-key handling into a deep,
- private seam,
+leaky cache-key handling into a deep,
+private seam,
 correcting the stale `undefined` documentation,
- and simplifying the one real consumer.
+and simplifying the one real consumer.
 Produced by an architecture grilling session;
- every decision below is locked.
+every decision below is locked.
 
 The companion decision `keep memoize sync and async as parallel implementations`
 lives at `doc/decision/memoize-sync-async-parallel-impls.md`.
@@ -15,25 +15,25 @@ lives at `doc/decision/memoize-sync-async-parallel-impls.md`.
 
 The cache key is built as `` `${argKey}:${salt}` `` in `src/cache-key.ts`.
 That builder is a shallow pass-through (one template literal in its own module,
- with no test),
+with no test),
 and the format it produces leaks out of the module two ways:
 `.delete(fullKey)` forces callers to reconstruct it,
- and `.store` exposes the raw keyed store.
+and `.store` exposes the raw keyed store.
 The bare colon join is not injective:
- `("user:1", "v2")` and `("user", "1:v2")` both yield `"user:1:v2"`,
+`("user:1", "v2")` and `("user", "1:v2")` both yield `"user:1:v2"`,
 so distinct argument-key and salt pairs can collide.
 This is latent today only because the single consumer keys on `''`.
 Separately,
- the package-level docs claim a stored `undefined` recomputes on every call,
+the package-level docs claim a stored `undefined` recomputes on every call,
 while the code,
- the function-level docs,
- and the passing tests all cache it.
+the function-level docs,
+and the passing tests all cache it.
 
 The only consumer (`package/rss/app/src/index.ts`)
 never touches `.delete`,
- `.clear`,
- `.store`,
- or `.size`,
+`.clear`,
+`.store`,
+or `.size`,
 so the entire cache-management surface has a test-only blast radius.
 
 ## Locked decisions
@@ -129,9 +129,9 @@ type MemoizedCallOptions<TArgs extends readonly unknown[]> =
 ## Tests
 
 The interface is the test surface;
- with the key format private,
- injectivity is observed through behavior,
- not by reading keys.
+with the key format private,
+injectivity is observed through behavior,
+not by reading keys.
 
 - [ ] Replace assertions that read the key format (`store.get('1:v1')`,
        `delete('1:v1')`,
@@ -169,7 +169,7 @@ The interface is the test surface;
 ## Deferred, not in scope
 
 Recorded as leads,
- not built now:
+not built now:
 
 - An `onEvent` observability hook (`hit`/`miss`/`join`):
    add it when a second consumer actually wants metrics.

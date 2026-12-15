@@ -3,8 +3,8 @@
 This workspace contains page-by-page companion material for
 [The Rust Programming Language: Experimental Edition](https://rust-book.cs.brown.edu/).
 It supplements the book with retrieval practice,
- TypeScript comparisons,
- and links into this monorepo's Rust source.
+TypeScript comparisons,
+and links into this monorepo's Rust source.
 It does not reproduce or replace the book.
 
 ## Use

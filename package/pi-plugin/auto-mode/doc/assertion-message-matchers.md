@@ -6,19 +6,19 @@ This note records one boundary distinction for the native test catalogs.
 
 A caught-error predicate passed to `node:assert` `throws` or `rejects` is a test
 seam:
- it matches a value the code under test already threw,
- after the observed behavior happened.
+it matches a value the code under test already threw,
+after the observed behavior happened.
 Replacing a legacy error-message matcher with such a predicate is a lint
 cleanup,
- not new validation.
+not new validation.
 
 Incoming SDK message inspection is a different boundary:
- parsing or categorizing live steering,
+parsing or categorizing live steering,
 prompt,
 or request text to decide what
- the fixture does next invents behavior the SDK never promised
- (for example,
- treating queued steering text as immediate cancellation).
+the fixture does next invents behavior the SDK never promised
+(for example,
+treating queued steering text as immediate cancellation).
 That class of message-category validation stays forbidden in these catalogs.
 
 ## Fixture values
@@ -52,8 +52,8 @@ This deliberately tightens those assertions to the expected diagnostic.
 It is not claimed to be equivalent to the former regex.
 A private discriminating check on `completed\ncompleted superseded`
 returned `{"regexTest":true,"firstOccurrence":false}`:
- the regex matches at the second `completed`,
- while a first-occurrence gap emulation rejected.
+the regex matches at the second `completed`,
+while a first-occurrence gap emulation rejected.
 The emulation was removed rather than extended,
 and the assertions now name the expected diagnostic literally.
 

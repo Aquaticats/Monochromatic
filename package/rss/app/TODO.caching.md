@@ -1,13 +1,13 @@
 # Caching Strategy
 
 **Priority**:
- Pending Research
+Pending Research
 
 ## 1. Objectives
 
 Implement efficient caching to reduce server load,
- improve performance,
- and provide resilience when external feeds are unavailable.
+improve performance,
+and provide resilience when external feeds are unavailable.
 
 ## 2. Recommended Solution: Caddy Proxy Caching
 
@@ -86,7 +86,7 @@ Implement efficient caching to reduce server load,
 </table>
 
 **Verdict**:
- Caddy proxy caching aligns perfectly with infrastructure-first philosophy
+Caddy proxy caching aligns perfectly with infrastructure-first philosophy
 
 ## 3. Implementation Tasks
 

@@ -8,29 +8,29 @@ tags:
 ---
 
 `<a>` and `<button>` look interchangeable:
- both are clickable,
- both can run JavaScript,
- both can be styled to look like whichever the designer prefers.
- The actual choice between them is a semantic and security decision,
- not a visual one.
- `<a>` means "go somewhere I can bookmark and share."
- `<button>` means "do something right now on this page."
- Get it wrong and you break the back button,
- break middle-click,
- break screen readers,
- or,
- in the worst case,
- open a hole that lets any page on the internet silently trigger destructive actions against your users.
+both are clickable,
+both can run JavaScript,
+both can be styled to look like whichever the designer prefers.
+The actual choice between them is a semantic and security decision,
+not a visual one.
+`<a>` means "go somewhere I can bookmark and share."
+`<button>` means "do something right now on this page."
+Get it wrong and you break the back button,
+break middle-click,
+break screen readers,
+or,
+in the worst case,
+open a hole that lets any page on the internet silently trigger destructive actions against your users.
 
 The scenarios below are the ones that trip people up.
- A few have a clean right answer,
- a few have more than one right answer,
- and some come down to how the feature actually behaves at runtime rather than how it looks in a mockup.
- Pick what you'd reach for:
- the explanation reveals as soon as you click,
- and you can change your pick at any time.
- Most questions expect a single choice;
- one question (the shuffle toggle) accepts multiple answers and uses checkboxes instead.
+A few have a clean right answer,
+a few have more than one right answer,
+and some come down to how the feature actually behaves at runtime rather than how it looks in a mockup.
+Pick what you'd reach for:
+the explanation reveals as soon as you click,
+and you can change your pick at any time.
+Most questions expect a single choice;
+one question (the shuffle toggle) accepts multiple answers and uses checkboxes instead.
 
 <QuestionRadio
   scenario={<>A "Sign out" option in the top navigation bar.</>}

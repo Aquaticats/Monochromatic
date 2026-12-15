@@ -1,9 +1,9 @@
 # module-fs-path
 
 POSIX path operations and repository-root discovery that run under Node,
- Bun,
- and browsers,
- plus Node-only directory and file helpers.
+Bun,
+and browsers,
+plus Node-only directory and file helpers.
 The package was extracted from `@monochromatic-dev/module-es`'s `path/` submodule so consumers that need only
 filesystem and path utilities can depend on it directly.
 
@@ -26,7 +26,7 @@ Path operations:
    strip one leading or trailing `/` unless the path is `/`.
 
 Root discovery,
- one walker driven by marker values:
+one walker driven by marker values:
 
 - `findRoot({ marker, cwd?, fs? })`:
    nearest ancestor of `cwd` (itself included) that `marker` accepts,
@@ -130,7 +130,7 @@ const manifest = join([repoRoot, 'package.json',],);
 ```
 
 A custom marker,
- and a test that walks a tree without touching a disk:
+and a test that walks a tree without touching a disk:
 
 ```ts
 import {
@@ -163,7 +163,7 @@ await emptyDir('dist',);
 ## Runtime support
 
 The backends are chosen when the package is resolved,
- not at runtime.
+not at runtime.
 `package.json` `imports` maps two private aliases by export condition:
 
 - `#posix-path`:
@@ -177,40 +177,40 @@ The backends are chosen when the package is resolved,
    so the finder rejects.
 
 Node and Bun resolve the `node` condition (Bun's order is `bun`,
- `node-addons`,
- `node`,
- `require`,
- `import`,
- `default`),
- so they get `dist/final/node/index.mjs`.
+`node-addons`,
+`node`,
+`require`,
+`import`,
+`default`),
+so they get `dist/final/node/index.mjs`.
 Browsers and bundlers targeting them resolve `default` and get `dist/final/neutral/index.mjs`,
- which names no `node:` module.
+which names no `node:` module.
 Neither build contains a dynamic `import()`;
- a unit test reads every built chunk and rejects leaks in either direction,
- and a Playwright test drives the neutral build over OPFS in Chromium and Firefox
- (headless WebKit refuses OPFS writes and reports itself skipped).
+a unit test reads every built chunk and rejects leaks in either direction,
+and a Playwright test drives the neutral build over OPFS in Chromium and Firefox
+(headless WebKit refuses OPFS writes and reports itself skipped).
 
 In browsers,
- paths are absolute POSIX strings rooted at the OPFS root:
- `/repo/mise.toml` is the file `mise.toml` in the directory `repo` under `navigator.storage.getDirectory()`.
+paths are absolute POSIX strings rooted at the OPFS root:
+`/repo/mise.toml` is the file `mise.toml` in the directory `repo` under `navigator.storage.getDirectory()`.
 Marker files must exist there to be found.
 
 A Node consumer whose bundler resolves the `default` condition gets the neutral build:
- path operations work,
- root discovery finds no filesystem and rejects.
+path operations work,
+root discovery finds no filesystem and rejects.
 Point the bundler at the `node` condition to keep `node:fs`.
 
 ## Logging
 
 Diagnostics go through `@monochromatic-dev/logger-core`,
- inlined into both builds under the tags `rootDiscovery` (one line per walk),
- `rootFilesystem`,
- `rootMarker`,
- `path/ensure`,
- and `path/empty`.
+inlined into both builds under the tags `rootDiscovery` (one line per walk),
+`rootFilesystem`,
+`rootMarker`,
+`path/ensure`,
+and `path/empty`.
 The inlined logger builds its default sinks on first use;
- a consumer that also installs `@monochromatic-dev/logger-core` runs a second,
- independent logger instance.
+a consumer that also installs `@monochromatic-dev/logger-core` runs a second,
+independent logger instance.
 
 ## Source files
 
@@ -242,4 +242,4 @@ The inlined logger builds its default sinks on first use;
    the remaining helpers.
 
 Decisions:
- `DECISIONS.md`.
+`DECISIONS.md`.

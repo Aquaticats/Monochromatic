@@ -3,81 +3,81 @@
 Records why the peak cache keeps using the high-level `turso` crate (the async `Builder`/`Connection`
 facade) instead of depending on `turso_core` directly to shed the protobuf and cloud-sync layer.
 The question was "can we remove cloud-sync plus protobuf from turso,
- and is it worth it?
+and is it worth it?
 "
 Answer:
- it is removable only by bypassing the facade,
- the savings are negligible,
- and the cost is a
+it is removable only by bypassing the facade,
+the savings are negligible,
+and the cost is a
 rewrite against a rougher BETA API,
- so we leave it.
- Written so a future session does not re-run this
+so we leave it.
+Written so a future session does not re-run this
 investigation.
- Companion to the manifest-level audit at `doc/audit/turso-cargo-toml-0.6.1.md`.
+Companion to the manifest-level audit at `doc/audit/turso-cargo-toml-0.6.1.md`.
 
 ## Decision
 
 Keep `turso = { version = "0.6", default-features = false }`
 (`Cargo.toml`,
- the cache dep) and the tokio-backed cache-service actor
+the cache dep) and the tokio-backed cache-service actor
 (`src/peakcache_service.rs`).
- Do not migrate to `turso_core`.
- Revisit only on the triggers below.
+Do not migrate to `turso_core`.
+Revisit only on the triggers below.
 
 ## Context
 
 The cache actor opens `peaks.db` through the `turso` facade:
- `Builder::new_local(...).build().await`,
+`Builder::new_local(...).build().await`,
 `db.connect()`,
- `conn.execute(sql, params).await`,
- `conn.query(sql, params).await`
+`conn.execute(sql, params).await`,
+`conn.query(sql, params).await`
 (`src/peakcache_service.rs:336`,
- `:350`,
- `:364`,
- `:409`,
- `:464`,
- `:509`).
- That facade is a thin async
+`:350`,
+`:364`,
+`:409`,
+`:464`,
+`:509`).
+That facade is a thin async
 wrapper over the actual engine crate `turso_core`,
- which it re-exports as `turso::core`.
+which it re-exports as `turso::core`.
 
 The facade pulls a sync and protobuf layer the player never calls:
- the `turso` crate declares
+the `turso` crate declares
 `turso_sync_sdk_kit` as a non-optional dependency,
- which pulls `turso_sync_engine`,
- which pulls `prost`
+which pulls `turso_sync_engine`,
+which pulls `prost`
 (protobuf).
- The `sync` cargo feature gates only the HTTP transport (`hyper` and friends),
- which
+The `sync` cargo feature gates only the HTTP transport (`hyper` and friends),
+which
 `default-features = false` already excludes,
- so the HTTP "cloud-sync" client is not even compiled.
- The
+so the HTTP "cloud-sync" client is not even compiled.
+The
 non-optional piece that remains is the protobuf codec plus the sync-engine state machine plus the
 SDK-kit wrapper layers.
- No feature flag removes them.
- See the manifest audit for the per-entry breakdown.
+No feature flag removes them.
+See the manifest audit for the per-entry breakdown.
 
 ## What was proven
 
 Removing the protobuf and sync layer is possible only one way:
- depend on `turso_core` directly.
+depend on `turso_core` directly.
 `turso_core`'s manifest has zero `prost`,
- `tokio`,
- `hyper`,
- or sync-engine dependencies;
- it is the pure
+`tokio`,
+`hyper`,
+or sync-engine dependencies;
+it is the pure
 engine.
- A throwaway spike crate depending on `turso_core` alone ran the full peak-cache round trip
+A throwaway spike crate depending on `turso_core` alone ran the full peak-cache round trip
 (`CREATE TABLE`,
- parameterized upsert with `ON CONFLICT DO UPDATE`,
- point read,
- fingerprint snapshot)
+parameterized upsert with `ON CONFLICT DO UPDATE`,
+point read,
+fingerprint snapshot)
 and `cargo tree` confirmed `prost`,
- `prost-derive`,
- `tokio`,
- `hyper`,
- the `turso` facade,
- and all three
+`prost-derive`,
+`tokio`,
+`hyper`,
+the `turso` facade,
+and all three
 SDK and sync kits were absent from its graph.
 
 Two caveats surfaced in the spike:
@@ -108,7 +108,7 @@ Two caveats surfaced in the spike:
 ## Measured savings (the reason we declined)
 
 All measured on this repo at turso 0.6.1,
- not estimated:
+not estimated:
 
 -   Shipped binary:
      negligible.
@@ -158,23 +158,23 @@ All measured on this repo at turso 0.6.1,
 
 Rewrite `src/peakcache_service.rs` (and the channel types in `src/peakcache_handle.rs`) against the
 lower-level BETA API above,
- then re-run full verification:
- the unit tests plus the user-boundary
+then re-run full verification:
+the unit tests plus the user-boundary
 indexing,
- playback,
- and durability checks.
- The cache feeds the audio gain path,
- so rewriting it against
+playback,
+and durability checks.
+The cache feeds the audio gain path,
+so rewriting it against
 a rougher API for ~0.1 MB and ~7 s of cold compile is a poor risk-reward.
- The actor and handle split
+The actor and handle split
 already isolates the cache,
- so the change would be contained,
- but contained is not the same as free.
+so the change would be contained,
+but contained is not the same as free.
 
 ## When to revisit
 
 Reconsider only if one of these becomes true,
- since none are about footprint or speed:
+since none are about footprint or speed:
 
 -   You want the unused BETA protobuf and networking dependency out of the supply chain on principle.
 -   You want async and tokio gone from the codebase entirely for architectural cleanliness (the cache

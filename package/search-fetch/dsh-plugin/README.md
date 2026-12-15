@@ -6,8 +6,8 @@ A configuration-only DeepSeek Harness bundle that connects
 ## Pi dependency trust
 
 PZJ:
- Minimize Pi dependencies,
- including in Pi and DSH integrations.
+Minimize Pi dependencies,
+including in Pi and DSH integrations.
 Pi's dependency hygiene and code quality have not been cleared for high trust.
 
 ## Why

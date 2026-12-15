@@ -4,13 +4,13 @@ Model-aware thinking default extension for pi.
 
 GPT-shaped models get `xhigh` thinking.
 Non-GPT models get `xhigh` thinking when the model supports it,
- and `high` thinking otherwise.
+and `high` thinking otherwise.
 
 ## Pi dependency trust
 
 PZE:
- Minimize Pi dependencies,
- including in Pi and DSH integrations.
+Minimize Pi dependencies,
+including in Pi and DSH integrations.
 Pi's dependency hygiene and code quality have not been cleared for high trust.
 
 ## Installation
@@ -33,17 +33,17 @@ The project settings file currently documents that user-specific workflow packag
 
 The extension applies the policy when pi starts or reloads a session,
 and whenever the active model changes through `/model`,
- Ctrl+P cycling,
- or session restore.
+Ctrl+P cycling,
+or session restore.
 
 Manual thinking changes remain in effect until the next session start or model selection.
 The extension skips `pi.setThinkingLevel()` when the current level already matches the policy target.
 
 Pi persists `pi.setThinkingLevel()` calls to global `defaultThinkingLevel`.
 After each model-aware application,
- this extension rewrites the persisted scalar default back to `high`,
- the safe fallback for models that do not expose `xhigh`,
- while still raising GPT and xhigh-capable sessions to `xhigh`.
+this extension rewrites the persisted scalar default back to `high`,
+the safe fallback for models that do not expose `xhigh`,
+while still raising GPT and xhigh-capable sessions to `xhigh`.
 
 Pi clamps requested thinking levels to the selected model capabilities.
 A non-reasoning model can therefore display `off` even though this extension requested `high`.

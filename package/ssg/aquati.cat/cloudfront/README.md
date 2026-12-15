@@ -70,9 +70,9 @@ after the first publish,
 with the throwaway distribution of runbook step 9 read first.
 
 **Applied,
- 2026-12-04**:
- runbook step 17 made this shape on the live distribution,
- recorded in the entry of 2026-12-04T08:15:11-05:00 of
+2026-12-04**:
+runbook step 17 made this shape on the live distribution,
+recorded in the entry of 2026-12-04T08:15:11-05:00 of
 [`TODO.site-update-decisions-and-open-questions.md`](../TODO.site-update-decisions-and-open-questions.md),
 with the two managed policies that runbook step names:
 `Managed-CachingOptimized` as the cache policy,
@@ -147,9 +147,9 @@ Actual requests through a disposable distribution with the original policies dem
 HTTP 502 without the function and matching origin content with it.
 The same published bytes were then deployed to `<distribution-id>` at `aws.aquati.cat`.
 That hostname moved to `amazon.aquati.cat` on 2026-10-09;
- this sentence keeps the name the deployment actually used.
+this sentence keeps the name the deployment actually used.
 Redacted on 2026-10-09;
- recover it with `aws cloudfront list-distributions`.
+recover it with `aws cloudfront list-distributions`.
 Live verification passed at `2026-09-07T21:42:12Z`;
 deployed distribution ETag:
 `<etag>`.

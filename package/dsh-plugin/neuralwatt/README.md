@@ -15,8 +15,8 @@ and never committed.
 ## Pi dependency trust
 
 PJN:
- Minimize Pi dependencies,
- including in Pi and DSH integrations.
+Minimize Pi dependencies,
+including in Pi and DSH integrations.
 Pi's dependency hygiene and code quality have not been cleared for high trust.
 
 ## How it serves
@@ -123,7 +123,7 @@ dispatches as the documented top-level `reasoning_effort` parameter.
 The pin
 stays for parity and determinism,
 not necessity:
- a dispatch-capture probe on
+a dispatch-capture probe on
 2026-11-07T23:45:20-05:00
 (commit `c6701d0112`)
 measured pi-ai 1.5.0 auto-detection
@@ -136,7 +136,7 @@ was measured against the DSH adapter's older pi-ai context
 and is retracted for pi-ai 1.5.0
 (correction recorded 2026-11-07T23:46:44-05:00).
 The pin remains as insurance because `detectCompat` is a URL heuristic:
- a host it special-cases,
+a host it special-cases,
 such as `api.together.ai`,
 would flip `supportsReasoningEffort` to `false`.
 
@@ -200,7 +200,7 @@ Credentials resolve the
 `NEURALWATT_API_KEY` credential reference exactly as the hand-written block did.
 That name is a credential reference,
 not an environment requirement:
- it addresses a record in the DSH credentials service
+it addresses a record in the DSH credentials service
 (`$DSH_HOME/.credentials.yaml`,
 written from the web Models page),
 and the launching environment is only the fallback source

@@ -2,7 +2,7 @@
 
 Generates a single self-contained HTML file that computes text statistics
 and word frequency live in the browser,
- with no server and no network
+with no server and no network
 requests after the page loads.
 
 ## Design
@@ -181,41 +181,41 @@ requests after the page loads.
 
 The full upstream Inter variable woff2 lives in `fonts-source/`
 (committed,
- never shipped).
- `mise run format:fonts` runs
+never shipped).
+`mise run format:fonts` runs
 `src/subset-fonts.ts`,
- which collects the charset from every `src/**/*.ts`
+which collects the charset from every `src/**/*.ts`
 file plus a printable-ASCII floor and an explicit figure space (U+2007),
 subsets via `hb-subset-wasm` (decode `wawoff2`,
- re-encode
+re-encode
 `woff2-encode-wasm`),
- and writes `public/inter.woff2`.
- The STAT table is
+and writes `public/inter.woff2`.
+The STAT table is
 dropped during subsetting:
- hb-subset-wasm's HarfBuzz build
+hb-subset-wasm's HarfBuzz build
 (`HB_NO_STYLE`) prunes the name records STAT's axis-value entries
 reference while passing STAT through,
- Firefox's font sanitizer logged
+Firefox's font sanitizer logged
 the dangling nameIDs as console errors before discarding the table
 anyway,
- and no browser renders from STAT (fvar/gvar carry the variable
+and no browser renders from STAT (fvar/gvar carry the variable
 axes);
- the full trace lives in
+the full trace lives in
 `doc/troubleshooting/hb-subset-stat-dangling-nameids.md`.
- That subset
+That subset
 is committed,
- and `src/build.ts` inlines it into the final HTML as a
+and `src/build.ts` inlines it into the final HTML as a
 base64 data URI.
- Re-run `format:fonts` after adding non-ASCII page text (the
+Re-run `format:fonts` after adding non-ASCII page text (the
 scan picks up literal characters,
- not escape sequences).
- Inter is
+not escape sequences).
+Inter is
 licensed under the SIL OFL 1.1 (`LICENSES/OFL-1.1.txt`).
 
 ## What is computed
 
 Paste or type text into the box;
- a debounced (150ms) recompute updates two
+a debounced (150ms) recompute updates two
 sections.
 
 ### Stats
@@ -264,74 +264,74 @@ sections.
 ### Frequency
 
 A table of every word that occurs 2 or more times,
- case-folded to
+case-folded to
 lowercase before counting (`The` and `the` count together,
- displayed as
+displayed as
 `the`).
- Sorted by count descending,
- ties broken alphabetically.
- The
+Sorted by count descending,
+ties broken alphabetically.
+The
 percentage is each word's count divided by the total word count in the
 text (not just the words shown in the table),
- to one decimal place.
- Words
+to one decimal place.
+Words
 that occur only once are omitted;
- an input with no repeated words shows a
+an input with no repeated words shows a
 placeholder row instead of an empty table.
 
 ## How it works
 
 The build script reads pre-bundled client JS from `dist/client/main.js`
 and the subsetted font from `public/inter.woff2`,
- then inlines HTML (via
+then inlines HTML (via
 `h-html`),
- CSS (via `h-css`),
- JS,
- the font,
- and the favicon into a single
+CSS (via `h-css`),
+JS,
+the font,
+and the favicon into a single
 `dist/final/index.html` file.
- The favicon is a `w<` wordmark drawn from
+The favicon is a `w<` wordmark drawn from
 first principles at build time (`src/favicon.ts`:
- no font;
- every stick
+no font;
+every stick
 shares one length and width,
- the w's turns close at 30 degrees and the
+the w's turns close at 30 degrees and the
 chevron at 60,
- near-white ink on the near-black palette stop) as an SVG
+near-white ink on the near-black palette stop) as an SVG
 document,
- which sharp rasterizes to a PNG so the raster can never drift
+which sharp rasterizes to a PNG so the raster can never drift
 from the vector;
- both ship as data-URI `<link rel="icon">` entries,
- the
+both ship as data-URI `<link rel="icon">` entries,
+the
 SVG (`sizes="any"`) for engines that take vector icons and the PNG as
 the fallback.
- `src/stat/` holds the pure,
- framework-free
+`src/stat/` holds the pure,
+framework-free
 tokenization and analysis logic (unit tested independently of the DOM);
 `src/client/main.ts` wires a debounced `input` listener on the textarea to
 that logic,
- writes results into the page,
- and auto-grows the textarea.
- It
+writes results into the page,
+and auto-grows the textarea.
+It
 also recomputes from the textarea's live value at startup and on
 `pageshow`,
- because browsers restore textarea values across reloads (F5)
+because browsers restore textarea values across reloads (F5)
 and back/forward navigations without firing `input`,
- at timings that vary
+at timings that vary
 by browser;
- without the re-sync,
- restored text would sit in the box while
+without the re-sync,
+restored text would sit in the box while
 every stat reads zero.
 
 Colors are CSS custom properties with light defaults,
- overridden inside a
+overridden inside a
 `prefers-color-scheme: dark` media query,
- so the page follows the OS theme
+so the page follows the OS theme
 automatically with no client-side toggle;
- `color-scheme: light dark` on
+`color-scheme: light dark` on
 `:root` also switches native form-control chrome (the textarea's resize
 handle,
- scrollbars).
+scrollbars).
 
 ## Build
 
@@ -341,16 +341,16 @@ mise run //package/wc/app:build
 
 This runs `build:js:client` first to bundle `src/client/main.ts` into
 `dist/client/main.js`,
- then runs `src/build.ts` to assemble the final HTML.
+then runs `src/build.ts` to assemble the final HTML.
 
 Output:
- `dist/final/index.html`.
+`dist/final/index.html`.
 
 ## Open
 
 The output is a single self-contained HTML file with no external
 dependencies,
- so any of these works:
+so any of these works:
 
 ```sh
 # native browser

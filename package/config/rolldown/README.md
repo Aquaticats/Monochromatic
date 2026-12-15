@@ -8,8 +8,8 @@ and `doc/philosophy/tool-choices.md` for the bundler decision.
 ## Pi dependency trust
 
 PJJ:
- Minimize Pi dependencies,
- including in Pi and DSH integrations.
+Minimize Pi dependencies,
+including in Pi and DSH integrations.
 Pi's dependency hygiene and code quality have not been cleared for high trust.
 
 ## Flavors
@@ -32,10 +32,10 @@ Pi's dependency hygiene and code quality have not been cleared for high trust.
   output `dist/client/[name].js`.
 
 AP5:
- Client-side bundling packages:
- add `rolldown.client.config.ts` extending `@monochromatic-dev/config-rolldown/.client.ts`,
- a `build:js:client` task,
- and this package as a devDependency.
+Client-side bundling packages:
+add `rolldown.client.config.ts` extending `@monochromatic-dev/config-rolldown/.client.ts`,
+a `build:js:client` task,
+and this package as a devDependency.
 
 ## Behavior notes
 

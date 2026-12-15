@@ -1,8 +1,8 @@
 ## module-pify-fork.fuzz
 
 Property-based fuzz campaign for [`module-pify-fork`](../pify/README.md):
- fork-only invariants against an independent settlement model,
- plus a differential oracle against upstream [`pify`](https://github.com/sindresorhus/pify) 6.1.0.
+fork-only invariants against an independent settlement model,
+plus a differential oracle against upstream [`pify`](https://github.com/sindresorhus/pify) 6.1.0.
 
 ### Properties
 
@@ -23,7 +23,7 @@ Fork-only invariants:
 #### `differential.property.unit.test.ts`
 
 Same generated spec on both implementations,
- outcomes compared structurally:
+outcomes compared structurally:
 
 - `wrapped-function settlements match upstream pify`
 - `module member selection and settlements match upstream pify`
@@ -36,38 +36,38 @@ Same generated spec on both implementations,
 Run one with `mise run //package/upstream-fork/pify.fuzz:<task>`.
 
 The run budget per property comes from `PIFY_FORK_FUZZ_RUNS`
- (`fuzz-budget.ts`),
- defaulting to `200` so the unit suite stays fast.
+(`fuzz-budget.ts`),
+defaulting to `200` so the unit suite stays fast.
 
 ### Coverage gate
 
 `coverage-driver.ts` drives every exported code path of
- [`module-pify-fork`](../pify/README.md) once under `NODE_V8_COVERAGE`,
- and `coverage-report.ts` projects that run to a covered-function count per
- runtime source file.
- The committed `coverage-baseline.json` freezes those counts;
- `fuzz:coverage` fails on any per-file regression and
+[`module-pify-fork`](../pify/README.md) once under `NODE_V8_COVERAGE`,
+and `coverage-report.ts` projects that run to a covered-function count per
+runtime source file.
+The committed `coverage-baseline.json` freezes those counts;
+`fuzz:coverage` fails on any per-file regression and
 `-- --write` refreezes.
- Counts,
- not percentages:
- a file whose reachable functions shrink fails even when another grows.
+Counts,
+not percentages:
+a file whose reachable functions shrink fails even when another grows.
 
 ### Differential notes
 
 The fork's call shape differs from upstream by design
- (`pify({ input, options })` and `member({ args })` versus
- `pify(input, options)` and `member(...args)`),
- so `pify-adapters.ts` maps one generated call through each shape before
- comparing outcomes.
+(`pify({ input, options })` and `member({ args })` versus
+`pify(input, options)` and `member(...args)`),
+so `pify-adapters.ts` maps one generated call through each shape before
+comparing outcomes.
 
 The one documented deviation is the error class for invalid input:
- the fork throws `InvalidInputError`
- (a `TypeError` subclass)
- where upstream throws a bare `TypeError`.
- Wrap failures therefore compare by `caughtValueText` and TypeError-ness.
+the fork throws `InvalidInputError`
+(a `TypeError` subclass)
+where upstream throws a bare `TypeError`.
+Wrap failures therefore compare by `caughtValueText` and TypeError-ness.
 
 Three upstream quirks are compared verbatim rather than normalized away,
- because the fork reproduces them on purpose:
+because the fork reproduces them on purpose:
 
 - the shared first-touch member-selection cache
  (a sequential-wraps property pins it),
@@ -76,6 +76,6 @@ Three upstream quirks are compared verbatim rather than normalized away,
  including the member-selection crash from `{ exclude: undefined, }`.
 
 Pattern values are rebuilt per implementation
- (`spec-fixtures.ts`),
- so a `RegExp`'s `lastIndex` state can never leak between the two runs and
- produce a false mismatch.
+(`spec-fixtures.ts`),
+so a `RegExp`'s `lastIndex` state can never leak between the two runs and
+produce a false mismatch.

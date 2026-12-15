@@ -1,10 +1,10 @@
 # statusline
 
 Claude Code status line package showing model name,
- effort level,
- context window token usage,
- API rate limit warnings,
- and a context-aware activity word.
+effort level,
+context window token usage,
+API rate limit warnings,
+and a context-aware activity word.
 
 ## What it displays
 
@@ -20,7 +20,7 @@ Opus     51,045/1,000,000    Searching
 ```
 
 **Approaching a limit** (session window at 72% used,
- 28% remaining):
+28% remaining):
 
 ```text
 Opus     51,045/1,000,000    28% left (1h23m)    Refactoring
@@ -33,22 +33,22 @@ Opus     51,045/1,000,000    28% left (1h23m) · 12% left (3d2h)    Compiling
 ```
 
 **Projected to exceed** (60% used in the first 2h of a 5h window;
- remaining looks fine but burn rate extrapolates to 150%):
+remaining looks fine but burn rate extrapolates to 150%):
 
 ```text
 Opus     51,045/1,000,000    40% left →150% (3h)    Refactoring
 ```
 
 The `→150%` marker shows the extrapolated end-of-window usage.
- The segment renders in red whenever projection exceeds 100%,
- even if remaining capacity is above the normal 50% threshold.
+The segment renders in red whenever projection exceeds 100%,
+even if remaining capacity is above the normal 50% threshold.
 
 The token counter is always 7 characters wide (`TTT,OOO` format) so the display never shifts.
 
 ## Activity word
 
 Replaces Claude Code's built-in spinner verbs,
- which pick random words from a flat list
+which pick random words from a flat list
 with no relation to what Claude is actually doing
 ([anthropics/claude-code#33057](https://github.com/anthropics/claude-code/issues/33057)).
 
@@ -56,7 +56,7 @@ The statusline extracts a gerund from the newest assistant prose and thinking su
 at the end of the session transcript instead.
 Since Claude's prose naturally contains gerunds that describe its current activity
 ("Let me search for...",
- "I'll try refactoring..."),
+"I'll try refactoring..."),
 the displayed word reflects what Claude was most recently talking about.
 
 ### How it works
@@ -90,13 +90,13 @@ the displayed word reflects what Claude was most recently talking about.
 ### Memory
 
 The statusline command is a new process on every render,
- so the last word is kept on disk:
- `~/.claude/statusline-activity/<session id>.txt`,
- where the session id is the transcript file name without `.jsonl`.
+so the last word is kept on disk:
+`~/.claude/statusline-activity/<session id>.txt`,
+where the session id is the transcript file name without `.jsonl`.
 A freshly extracted word replaces the stored one,
- and the file is only written when the word changed.
+and the file is only written when the word changed.
 A stored file that is not exactly one word the extractor could produce is ignored,
- and an unwritable directory never blocks rendering.
+and an unwritable directory never blocks rendering.
 Files are tiny and are not pruned.
 
 ### Noise filter categories
@@ -161,21 +161,21 @@ Thinking summaries only reach the transcript when Claude Code asks the API for t
 ```
 
 Claude Code's settings schema describes this key as a request for "API-side thinking summaries",
- shown in the conversation and in the transcript view.
+shown in the conversation and in the transcript view.
 With it on,
- assistant entries carry `"thinkingDisplay": "summarized"`
- and each `thinking` block's `thinking` field holds the summary text.
+assistant entries carry `"thinkingDisplay": "summarized"`
+and each `thinking` block's `thinking` field holds the summary text.
 With it off,
- entries carry `"thinkingDisplay": "omitted"`
- and that field is empty,
- so only `text` blocks supply the word.
+entries carry `"thinkingDisplay": "omitted"`
+and that field is empty,
+so only `text` blocks supply the word.
 A survey of the transcripts on one machine,
- written by Claude Code 2.1.296 to 2.1.328,
- found every `omitted` block empty
- and all but a handful of `summarized` blocks filled.
+written by Claude Code 2.1.296 to 2.1.328,
+found every `omitted` block empty
+and all but a handful of `summarized` blocks filled.
 Entries marked `updates` also occur,
- some filled and some empty;
- their text is scanned the same way.
+some filled and some empty;
+their text is scanned the same way.
 
 ### Limitations
 
@@ -191,8 +191,8 @@ Entries marked `updates` also occur,
 ## Model name
 
 The model family name (Opus,
- Sonnet,
- Haiku) is shown after the activity word.
+Sonnet,
+Haiku) is shown after the activity word.
 Version and context size are stripped when they match the current defaults:
 
 - **Opus**:
@@ -206,13 +206,13 @@ Version and context size are stripped when they match the current defaults:
    default 200K context
 
 Non-default values are kept:
- Sonnet with 1M context shows `Sonnet (1M)`,
+Sonnet with 1M context shows `Sonnet (1M)`,
 an older model shows `Opus 4.5`.
 
 ## Effort level
 
 When the effort level is below "high" (the default),
- a yellow symbol appears after the model name:
+a yellow symbol appears after the model name:
 
 - **low**:
    `Opus ○`
@@ -236,11 +236,11 @@ In-session toggles that skip the settings file will not be reflected.
 
 Rate limit warnings use a "remaining + time-to-reset" framing.
 Instead of "72% used,
- resets at 4pm,
+resets at 4pm,
 " the status line shows "28% left (1h23m).
 "
 This answers the natural question:
- "How much can I do before it refills?
+"How much can I do before it refills?
 "
 
 Indicators appear when either condition holds:
@@ -252,23 +252,23 @@ Indicators appear when either condition holds:
    exceeds 100%.
 
 When everything is comfortable and burn rate is sustainable,
- nothing extra is shown;
- no news is good news.
+nothing extra is shown;
+no news is good news.
 
 ### Projection
 
 Each tier's window has a fixed duration (5 hours for `five_hour`,
- 7 days for `seven_day`).
+7 days for `seven_day`).
 Elapsed time is recovered from `windowSize - (resets_at - now)`,
 burn rate is `used_percentage / elapsed`,
 and the projected end-of-window usage is `burn_rate * windowSize`.
 
 When projection exceeds 100%,
- the segment renders in red and appends a `→Z%` marker
+the segment renders in red and appends a `→Z%` marker
 showing the extrapolated total (e.g.,
- `40% left →150% (3h)`).
+`40% left →150% (3h)`).
 Projection is suppressed until usage reaches 5%,
- since extrapolating from a near-zero
+since extrapolating from a near-zero
 sample at the start of a window produces unstable estimates.
 
 Two tiers are tracked from the statusline JSON payload:
@@ -279,9 +279,9 @@ Two tiers are tracked from the statusline JSON payload:
    7-day rolling window
 
 If both tiers are constrained,
- both appear separated by a centered dot.
+both appear separated by a centered dot.
 If only one is constrained,
- only that one is shown.
+only that one is shown.
 Data is only available for Pro/Max subscribers after the first API response in a session.
 
 ## Color thresholds
@@ -313,9 +313,9 @@ Sums all token types from the current API state:
 `input_tokens + cache_creation_input_tokens + cache_read_input_tokens + output_tokens`
 from `context_window.current_usage`.
 This matches the built-in token counter (`SBH` in Claude Code's source),
- which includes output tokens.
+which includes output tokens.
 Note that `used_percentage` excludes output tokens,
- so this count is slightly higher.
+so this count is slightly higher.
 
 The count may briefly differ from the built-in counter during active tool use or subagent work.
 The built-in reads usage from the last message in the conversation,
@@ -329,28 +329,28 @@ This is built into Claude Code itself and cannot be configured from the script s
 
 The package builds a Node CLI at `dist/final/node/statusline.mjs`.
 Runtime code uses Node standard-library APIs and workspace packages only,
- and has no Bun dependency.
+and has no Bun dependency.
 
 ## Diagnostics
 
 Claude Code renders this command's stdout as the status line,
- so a diagnostic never goes there:
- a read that leaves the display incomplete is reported on stderr through the
- tagged logger in `src/diagnostic-logger.ts`.
+so a diagnostic never goes there:
+a read that leaves the display incomplete is reported on stderr through the
+tagged logger in `src/diagnostic-logger.ts`.
 
 Those reports are `debug` records,
- which the logger emits only when `MONOCHROMATIC_VERBOSE=true` is set for the
- command,
- so an ordinary render writes nothing to stderr.
- A degraded render reports the path it could not read and the caught value,
- which distinguishes a missing settings file from an unparsable one and names
- why an activity word is missing.
+which the logger emits only when `MONOCHROMATIC_VERBOSE=true` is set for the
+command,
+so an ordinary render writes nothing to stderr.
+A degraded render reports the path it could not read and the caught value,
+which distinguishes a missing settings file from an unparsable one and names
+why an activity word is missing.
 
 The logger uses the console sink alone.
- A render is a fresh process,
- so the default file sink would create one log file per render for a cause that
- repeats on every render,
- such as a home directory without a settings file.
+A render is a fresh process,
+so the default file sink would create one log file per render for a cause that
+repeats on every render,
+such as a home directory without a settings file.
 
 ## Installation
 

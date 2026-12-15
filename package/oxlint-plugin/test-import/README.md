@@ -3,7 +3,7 @@
 Oxlint JS plugin keeping test files pointed at the artifact their package ships.
 
 The convention it enforces is empirical,
- not aesthetic.
+not aesthetic.
 Defects have previously survived the whole test suite by existing only in built output,
 so a module tested through its source proves nothing about what consumers actually load.
 
@@ -16,9 +16,9 @@ so a module tested through its source proves nothing about what consumers actual
 ## Why this cannot be configuration
 
 Oxlint ships `no-restricted-imports` natively,
- and it can ban relative specifiers with negated allowances.
+and it can ban relative specifiers with negated allowances.
 It matches specifier strings with no per-file package context,
- though,
+though,
 so it cannot tell a package's own `/ts` subpath from a sibling package's `/ts` subpath.
 Banning `@monochromatic-dev/*/ts` outright would reject the sanctioned cross-package channel
 along with the harness imports every test file makes.
@@ -45,15 +45,15 @@ Two clauses narrow the second condition.
    A single asset entry such as `./dist/Face-Regular.otf` would otherwise make all of `dist/temp` eventual.
 
 Directory granularity,
- rather than exact-file matching,
- is what admits bundler siblings.
+rather than exact-file matching,
+is what admits bundler siblings.
 A package declaring `main: dist/app/main.mjs` ships all of `dist/app`,
 so its tests may import `../dist/app/strip.js`.
 
 ## What the rule checks
 
 The rule inspects every static `import` declaration,
- including `import type`,
+including `import type`,
 in files matching `**/*.{test,bench}.ts`.
 
 - Relative specifier landing inside an eventual directory:
@@ -80,11 +80,11 @@ so a specifier naming a not-yet-built artifact classifies identically before and
 Test-only fixtures and support modules are not package behavior.
 The `fixturePatterns` option holds globs naming them.
 Matching runs against resolved target paths,
- never raw specifier text.
+never raw specifier text.
 
 Allowlisted modules are themselves subject to the rule.
 Without that,
- a test could import a permitted module that re-exports straight from source,
+a test could import a permitted module that re-exports straight from source,
 bypassing the rule with no change to the test's own import.
 
 That second consequence is why every glob must identify test-only code by name alone.
@@ -96,19 +96,19 @@ Measured across this repository,
 all 22 files carrying those suffixes are imported by package behavior
 and none are test-only;
 the suffix describes what a module does,
- not who may load it.
+not who may load it.
 
 A package declaring no build task in its `mise.toml` is exempt entirely.
 Such a package ships no artifact,
- so the rule is vacuous there rather than merely inconvenient.
+so the rule is vacuous there rather than merely inconvenient.
 The exemption self-heals:
 adding a build task re-arms the rule with no change to this plugin.
 
 ## Forms not checked
 
 Dynamic `import()`,
- `require()`,
- and `export ... from` are out of scope,
+`require()`,
+and `export ... from` are out of scope,
 so `await import('./toml-set.ts')` remains a legal bypass.
 Adding the dynamic form later is a small change.
 

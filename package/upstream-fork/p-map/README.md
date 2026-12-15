@@ -1,22 +1,22 @@
 ## module-p-map-fork
 
 TypeScript fork of [`p-map`](https://github.com/sindresorhus/p-map),
- in-repo so its behavior is owned,
- tested,
- fuzzed,
- and mutation-tested here instead of trusted from a third-party package.
+in-repo so its behavior is owned,
+tested,
+fuzzed,
+and mutation-tested here instead of trusted from a third-party package.
 
 ### Attribution
 
 Derived from [`p-map`](https://github.com/sindresorhus/p-map) by
 [Sindre Sorhus](https://sindresorhus.com),
- released upstream under the [MIT License](LICENSES/MIT.txt).
+released upstream under the [MIT License](LICENSES/MIT.txt).
 Iteration semantics,
- validation rules,
- and error message texts come from `p-map` 7.1.1.
+validation rules,
+and error message texts come from `p-map` 7.1.1.
 Upstream's copyright and permission notice are preserved verbatim in
 `LICENSES/MIT.txt`;
- this fork's own code is licensed `LGPL-3.0-or-later AND MIT`
+this fork's own code is licensed `LGPL-3.0-or-later AND MIT`
 as declared in `package.json`.
 
 ### Usage
@@ -43,8 +43,8 @@ const results = await pMap({
 
 `pMap({ iterable, mapper, options })` walks a synchronous or asynchronous
 input,
- awaits each iterated element,
- and runs its mapper under the
+awaits each iterated element,
+and runs its mapper under the
 `concurrency` bound.
 At most `concurrency` mapper calls run at once;
 `Number.POSITIVE_INFINITY` removes the cap.
@@ -59,14 +59,14 @@ results.
 #### Failures
 
 With `stopOnError: true` (the default),
- the first mapper failure rejects the
+the first mapper failure rejects the
 run with that failure.
 With `stopOnError: false`,
- every failure is collected and the
+every failure is collected and the
 run rejects with an `AggregateError` of them once the input is exhausted.
 An input that throws mid-iteration rejects the run with that throw either
 way,
- because an iterable is likely to keep throwing after its first failure.
+because an iterable is likely to keep throwing after its first failure.
 The `AggregateError` lists the failures in input order,
 not in the order they
 happened.
@@ -90,22 +90,22 @@ A mapper returning `pMapStop` stops iterating,
 like `break` in a loop.
 The run resolves with the results of the elements before it,
 in order,
- without waiting for the elements after it.
+without waiting for the elements after it.
 An error from an earlier element still rejects;
- an error from a later element rejects only if it happens before the stop.
+an error from a later element rejects only if it happens before the stop.
 With `stopOnError: false`,
 only the errors from earlier elements are collected.
 `pMap` then reads no more elements from the input and closes it;
- running mappers are not canceled and their results are dropped.
+running mappers are not canceled and their results are dropped.
 
 #### pMapSettled
 
 `pMapSettled({ iterable, mapper, options })` is `pMap` for `Promise.allSettled()`:
- an error from the mapper,
+an error from the mapper,
 or an element that rejects,
 becomes a
 `{ status: 'rejected', reason }` result instead of rejecting the run,
- and the mapper is not called for a rejected element.
+and the mapper is not called for a rejected element.
 `pMapSkip` leaves a result out and `pMapStop` stops as in `pMap`.
 The run still rejects when iterating the input throws,
 and when the `signal` aborts.
@@ -140,9 +140,9 @@ or
 #### Abort signal
 
 Passing `options.signal` aborts the run:
- an already-aborted signal rejects
+an already-aborted signal rejects
 before the first pull,
- and a later abort rejects with the signal's reason and
+and a later abort rejects with the signal's reason and
 closes the source.
 
 #### pMapIterable
@@ -178,19 +178,19 @@ Skipped results count toward `backpressure` until the consumer steps over them.
 
 One destructured object replaces upstream's three positional parameters
 (`pMap(iterable, mapper, options)`),
- with `options` keeping its shape and
+with `options` keeping its shape and
 destructuring failure semantics.
 Repository lint bans multi-positional-parameter
 declarations outright.
 A non-object call argument therefore fails at the call
 destructuring,
- where upstream has no such argument to destructure.
+where upstream has no such argument to destructure.
 
 #### Keyed call shape
 
 The keyed maps name their first field `input`,
 like upstream's parameter,
- where `pMap`,
+where `pMap`,
 `pMapSettled`,
 and `pMapIterable` use `iterable`.
 Both are the one destructured object that replaces the positional parameters.
@@ -201,13 +201,13 @@ Invalid configuration throws `InvalidInputError`,
 `MapperRequiredError`,
 `InvalidConcurrencyError`,
 or `InvalidBackpressureError`
- instead of a bare
+instead of a bare
 `TypeError`,
 plus `InvalidKeyedInputError` for a keyed input that is not an object or a `Map`.
 All extend `TypeError` and carry upstream's message text verbatim
- (including the value and `typeof` interpolations and the symbol-interpolation
+(including the value and `typeof` interpolations and the symbol-interpolation
 failure),
- so migrating callers see identical diagnostics and the fuzz sidecar's
+so migrating callers see identical diagnostics and the fuzz sidecar's
 differential oracle compares both implementations directly.
 
 #### Skip sentinel
@@ -223,7 +223,7 @@ interchangeable.
 Upstream `p-map` swallows source-close failures outright.
 The fork logs them
 through `@monochromatic-dev/logger-core` instead of discarding them,
- then
+then
 continues the same way.
 Repository rules forbid silent catch blocks.
 
@@ -252,7 +252,7 @@ and an `await` in a helper function ends the walk there.
 #### Exports
 
 The entry point exports named symbols only
- (`pMap`,
+(`pMap`,
 `pMapSettled`,
 `pMapKeyed`,
 `pMapSettledKeyed`,
@@ -269,19 +269,19 @@ default export.
 ### Layout
 
 `p-map.ts` owns the concurrent engine with `pMap` and `pMapSettled`,
- `p-map-keyed.ts` the keyed variants,
- `p-map-iterable.ts` the streaming
+`p-map-keyed.ts` the keyed variants,
+`p-map-iterable.ts` the streaming
 variant,
- `map-options.ts` configuration,
- `map-iterator.ts` iterator selection
+`map-options.ts` configuration,
+`map-iterator.ts` iterator selection
 and shutdown,
- `mapper.ts` the input and mapper contracts,
- `p-map-skip.ts` and `p-map-stop.ts` the
+`mapper.ts` the input and mapper contracts,
+`p-map-skip.ts` and `p-map-stop.ts` the
 sentinels,
- and `errors.ts` the error classes.
+and `errors.ts` the error classes.
 Test files sit beside each
 module as `<stem>.unit.test.ts`,
- so mutation testing selects each module's
+so mutation testing selects each module's
 tests automatically.
 
 ### Testing

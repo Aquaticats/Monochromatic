@@ -6,7 +6,7 @@ AI-powered task aggregator that surfaces what to do next based on location and f
 
 Client JS is bundled by tsdown as a separate build step (`mise run build:js:client`).
 In development,
- `mise run dev:site` uses `mise watch` to restart the process on any source change.
+`mise run dev:site` uses `mise watch` to restart the process on any source change.
 
 ```sh
 mise run build:js:client  # bundle client scripts
@@ -59,16 +59,16 @@ on SQLite-specific features that Drizzle cannot model natively:
    etc.)
 
 Adopting Drizzle would mean writing some queries with the query builder and others as raw `sql` template escape hatches:
- two query styles in one codebase.
+two query styles in one codebase.
 That is worse than consistently using raw `@tursodatabase/database` everywhere.
 
 The current approach uses named SQL constants extracted to the top of each file,
- which keeps query text readable and scannable without introducing a second abstraction layer.
+which keeps query text readable and scannable without introducing a second abstraction layer.
 
 ## CSS framework comparison variants
 
 Done's UI is built with h-css (typed TypeScript composition;
- see `PHILOSOPHY.css.md`).
+see `PHILOSOPHY.css.md`).
 Sibling packages re-implement the same product against alternative CSS frameworks so the
 approaches can be diffed side by side at the same scale of UI.
 
@@ -76,12 +76,12 @@ approaches can be diffed side by side at the same scale of UI.
    PostCSS `@mixin` + `@apply` (via `@monochromatic-dev/css-cli`)
 
 These comparison packages exist purely as reference.
- They inherit product changes from
+They inherit product changes from
 this package;
- they are not intended to be shipped,
- and may be deleted once their
+they are not intended to be shipped,
+and may be deleted once their
 comparison value is exhausted.
- See each variant's README for the per-file differences.
+See each variant's README for the per-file differences.
 
 ## Further reading
 

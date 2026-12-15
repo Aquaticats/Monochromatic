@@ -1,24 +1,24 @@
 # @monochromatic-dev/dependency-catalog-cli-tighten.matrix
 
 Containerised end-to-end matrix for `catalog-tighten`.
- A sidecar of
+A sidecar of
 `package/dependency-catalog/cli-tighten`,
- it proves the tool resolves the active
+it proves the tool resolves the active
 installed version and tightens the catalog floor correctly across every pnpm
 install layout,
- in isolated containers.
+in isolated containers.
 
 ## What it covers
 
 Each scenario installs a tiny fixture workspace (two consumer packages,
- both
+both
 depending on a pinned `picomatch`) under one pnpm layout,
- applies an optional
+applies an optional
 post-install mutation,
- then asserts the tool tightens `picomatch` from `>=4.0.0`
+then asserts the tool tightens `picomatch` from `>=4.0.0`
 to `>=4.0.2`,
- reports a MISS or an UNDCL,
- or fails cleanly.
+reports a MISS or an UNDCL,
+or fails cleanly.
 
 Layout and settings (expect tighten):
 
@@ -77,7 +77,7 @@ Missing-X robustness:
 ## How it runs
 
 `test:matrix` runs the orchestrator,
- which for each combination launches a
+which for each combination launches a
 podman container:
 
 - The monorepo is bind-mounted read-only at `/repo`,
@@ -92,7 +92,7 @@ podman container:
    and pid caps bound resource use.
 
 Network is required (the fixture install pulls from the registry),
- so this is
+so this is
 not part of the standard `test:unit` run.
 
 ## Usage

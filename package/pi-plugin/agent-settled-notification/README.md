@@ -5,8 +5,8 @@ Pi extension that sends a Freedesktop desktop notification when an agent becomes
 ## Pi dependency trust
 
 PJP:
- Minimize Pi dependencies,
- including in Pi and DSH integrations.
+Minimize Pi dependencies,
+including in Pi and DSH integrations.
 Pi's dependency hygiene and code quality have not been cleared for high trust.
 
 This package runs `notify-send` through `node:child_process`,

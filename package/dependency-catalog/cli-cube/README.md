@@ -1,18 +1,18 @@
 # `@monochromatic-dev/dependency-catalog-cli-cube`
 
 Renders an interactive 3D scatter of every entry in the `pnpm-workspace.yaml` catalog.
- Each catalog package becomes a glyph positioned in a 6-dimensional feature space (3 spatial + color + shape + size);
- the audit-target octant,
- small + stale + small-footprint + non-TS + leaf + niche,
- is the corner you scroll the camera toward.
+Each catalog package becomes a glyph positioned in a 6-dimensional feature space (3 spatial + color + shape + size);
+the audit-target octant,
+small + stale + small-footprint + non-TS + leaf + niche,
+is the corner you scroll the camera toward.
 
 Naming note:
- the package name preserves user's original `depsUpset` intent.
- The actual visualisation is a 3D scatter rendered via deck.
+the package name preserves user's original `depsUpset` intent.
+The actual visualisation is a 3D scatter rendered via deck.
 gl (WebGL),
- not an UpSet plot.
- UpSet binarises continuous attributes that are more useful at full resolution.
- See `../../../doc/decision/deps-cube.md` for the design rationale.
+not an UpSet plot.
+UpSet binarises continuous attributes that are more useful at full resolution.
+See `../../../doc/decision/deps-cube.md` for the design rationale.
 
 ## Usage
 
@@ -25,15 +25,15 @@ mise run //package/dependency-catalog/cli-cube:run
 ```
 
 Output:
- `<package>/dist/deps-cube-<YYYY-MM-DDTHH-MM-SSZ>.html` (filename carries ISO 8601 UTC down to seconds,
- with `:` rewritten as `-` for filesystem safety;
- each run produces a distinct artifact).
- The package directory is located by walking up from `import.meta.dirname`
- until this package's own `package.json` is found,
- so the path is the same in source mode (`node src/cli.ts`) and built mode (`node dist/final/node/cli.mjs`).
- The package's `dist/` is gitignored.
- Stdout prints exactly `Saved to <abs-path>`.
- Open the HTML in any modern browser (Firefox ESR 140+ baseline).
+`<package>/dist/deps-cube-<YYYY-MM-DDTHH-MM-SSZ>.html` (filename carries ISO 8601 UTC down to seconds,
+with `:` rewritten as `-` for filesystem safety;
+each run produces a distinct artifact).
+The package directory is located by walking up from `import.meta.dirname`
+until this package's own `package.json` is found,
+so the path is the same in source mode (`node src/cli.ts`) and built mode (`node dist/final/node/cli.mjs`).
+The package's `dist/` is gitignored.
+Stdout prints exactly `Saved to <abs-path>`.
+Open the HTML in any modern browser (Firefox ESR 140+ baseline).
 
 ## Dimensions
 
@@ -89,26 +89,26 @@ Available additional dims selectable per channel:
 
 Camera (deck.
 gl `OrbitController`):
- drag rotates,
- shift-drag pans,
- scroll zooms,
- double-click resets.
+drag rotates,
+shift-drag pans,
+scroll zooms,
+double-click resets.
 
 Click any glyph to pin a tooltip beside the chart;
- click background to unpin.
+click background to unpin.
 
 URL hash encodes view state.
- Copy URL to share the exact camera + dim mapping + filter view.
+Copy URL to share the exact camera + dim mapping + filter view.
 
 ## Cache
 
 `~/.cache/monochromatic/deps-cube/<name>@<version>.json` per catalog entry.
- TTL:
- indefinite for language/SLOC bytes (immutable per published version);
- 30 days for last-commit data.
+TTL:
+indefinite for language/SLOC bytes (immutable per published version);
+30 days for last-commit data.
 
 To force refresh of one entry:
- `rm ~/.cache/monochromatic/deps-cube/<name>@*.json`.
+`rm ~/.cache/monochromatic/deps-cube/<name>@*.json`.
 
 ## Data acquisition
 
@@ -127,9 +127,9 @@ To force refresh of one entry:
    maintenance signal (path-scoped for monorepo-housed packages)
 
 Packages without a parseable GitHub `repository.url` (gitlab-hosted,
- private,
- missing) render with their TS/size/maintenance dims marked unknown.
- Their glyph lives in a separate "unknown" cluster at the edge of the scene.
+private,
+missing) render with their TS/size/maintenance dims marked unknown.
+Their glyph lives in a separate "unknown" cluster at the edge of the scene.
 
 ## Verification checklist (manual)
 

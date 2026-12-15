@@ -1,9 +1,9 @@
 # typeface-aquaticat
 
 Custom geometric typeface.
- Regular weight,
- uppercase only (`A` to `Q`,
- `X` to `Z`).
+Regular weight,
+uppercase only (`A` to `Q`,
+`X` to `Z`).
 
 ## Build pipeline
 

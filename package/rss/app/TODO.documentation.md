@@ -1,13 +1,13 @@
 # Documentation
 
 **Priority**:
- Critical
+Critical
 
 ## 1. Objectives
 
 Create comprehensive documentation to improve maintainability,
- onboarding,
- and usage of the RSS reader application.
+onboarding,
+and usage of the RSS reader application.
 
 ## 2. Tasks
 

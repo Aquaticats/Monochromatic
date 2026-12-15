@@ -679,6 +679,6 @@ because the shell reads those bytes as a script.
 ## Pi dependency trust
 
 PJE:
- Minimize Pi dependencies,
- including in Pi and DSH integrations.
+Minimize Pi dependencies,
+including in Pi and DSH integrations.
 Pi's dependency hygiene and code quality have not been cleared for high trust.

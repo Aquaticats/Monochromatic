@@ -1,13 +1,13 @@
 # @monochromatic-dev/i18n-compose-core
 
 Type-safe,
- no-codegen i18n composition library.
+no-codegen i18n composition library.
 
 Renders localized UI text from explicit semantic grammar nodes for `ca`,
- `en`,
- and `zh`.
+`en`,
+and `zh`.
 The library owns language mechanics;
- the consumer owns application semantics.
+the consumer owns application semantics.
 
 ## Ownership boundary
 
@@ -36,18 +36,18 @@ The consumer owns:
 
 The shared package never exports product-message APIs such as `confirmDelete`,
 `selectedCount`,
- `postedAt`,
- `siteName`,
- or `noResults`.
+`postedAt`,
+`siteName`,
+or `noResults`.
 Those belong in the consuming app,
- if they exist at all.
+if they exist at all.
 
 ## Shared vocabulary across locales
 
 Every locale spec passed to `createI18n` must expose the same label,
- subject,
+subject,
 verb,
- and noun keys.
+and noun keys.
 The package rejects mismatched spec records at the factory boundary,
 so adding `cat` to English without adding `cat` to Catalan and Chinese fails type checking.
 
@@ -82,20 +82,20 @@ i18n.fragment(locale, fragmentAst,);
 The library does not remember the current locale.
 Every render is a pure operation over explicit inputs.
 No `forLocale`,
- `bindLocale`,
- or `t(locale)` accessor is exported.
+`bindLocale`,
+or `t(locale)` accessor is exported.
 
 ## Labels are not nouns
 
 Static UI strings such as `siteName`,
- `noResults`,
- or `chooseALang`
+`noResults`,
+or `chooseALang`
 belong in the `label` vocabulary,
- not the `noun` vocabulary.
+not the `noun` vocabulary.
 Putting them in `noun` makes them available in grammatical slots
 (counted,
- definite,
- possessed),
+definite,
+possessed),
 which defeats the purpose of a typed composition API.
 
 ```ts
@@ -118,12 +118,12 @@ No `i18n.message(locale, 'Posted at {time}', { time })` and no `postedAt` method
 
 A consuming app composes generic grammar nodes directly;
 the library does not know what a confirmation,
- route,
- or product workflow is.
+route,
+or product workflow is.
 Nested complements preserve the full nested phrase,
 including objects,
- complements,
- and adverbials.
+complements,
+and adverbials.
 
 ```ts
 i18n.sentence(locale, {
@@ -209,10 +209,10 @@ i18n.sentence('en', {
 ## Locale scope
 
 Initial scope:
- `ca`,
- `en`,
- `zh`.
- All three are first-class v1 locales.
+`ca`,
+`en`,
+`zh`.
+All three are first-class v1 locales.
 
 ```ts
 import {

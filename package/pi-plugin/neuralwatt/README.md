@@ -24,8 +24,8 @@ The mapping facts live in
 ## Pi dependency trust
 
 PJT:
- Minimize Pi dependencies,
- including in Pi and DSH integrations.
+Minimize Pi dependencies,
+including in Pi and DSH integrations.
 Pi's dependency hygiene and code quality have not been cleared for high trust.
 
 This package takes the rule as two Pi peers and no others:
@@ -155,10 +155,10 @@ Add this package to global pi settings at `~/.pi/agent/settings.json`:
 
 Then supply the credential through one of the homes in
 [credential homes](#credential-homes):
- the repository `.env.local.json` store,
- pi's `auth.json`,
- `--api-key`,
- or `NEURALWATT_API_KEY`.
+the repository `.env.local.json` store,
+pi's `auth.json`,
+`--api-key`,
+or `NEURALWATT_API_KEY`.
 The `install:global` task applies the same settings edit with a guard that refuses
 to touch unrelated settings or packages.
 
@@ -202,12 +202,12 @@ and [`task.ts`](task.ts) mirrors the build and type-check ones for the mise-free
 ## Tests
 
 `src/*.unit.test.ts` covers the projection,
- the credential chain and store discovery,
- the provider refresh lifecycle,
- the serialized dispatch payload
- (including a positive control where the role pin is lifted),
- registration and session lifecycle,
- and a never-persist byte-identity guard over
+the credential chain and store discovery,
+the provider refresh lifecycle,
+the serialized dispatch payload
+(including a positive control where the role pin is lifted),
+registration and session lifecycle,
+and a never-persist byte-identity guard over
 `models-store.json`,
 `models.json`,
 and `enabledModels`.

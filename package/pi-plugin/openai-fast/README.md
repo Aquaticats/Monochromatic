@@ -2,29 +2,29 @@
 
 Genuine pi virtual models that request priority through existing native OpenAI authentication.
 Build,
- type checking,
- and the complete offline suite pass against pi `1.0.0`.
+type checking,
+and the complete offline suite pass against pi `1.0.0`.
 Lint and extension-host verification also pass.
 Legacy Codex ordinary and priority-request live checks passed on pi `1.0.0`,
- including discovery of the globally installed replacement.
+including discovery of the globally installed replacement.
 The additional native OpenAI mapping passes offline native HTTP and real CLI startup checks.
 No live new-sign-in or API-key billing verification was added.
 
 Note 2026-11-10:
 build,
- type checking,
- lint,
- and the complete offline unit suite were re-verified against pi `1.5.1`
- on the workspace lockfile.
+type checking,
+lint,
+and the complete offline unit suite were re-verified against pi `1.5.1`
+on the workspace lockfile.
 Pi stopped re-exporting TypeBox from `@earendil-works/pi-ai` at `1.5.0`,
- so the tool fixtures import `Type` from the host-provided `typebox` package.
+so the tool fixtures import `Type` from the host-provided `typebox` package.
 Extension-host verification was not re-run.
 
 ## Pi dependency trust
 
 PZA:
- Minimize Pi dependencies,
- including in Pi and DSH integrations.
+Minimize Pi dependencies,
+including in Pi and DSH integrations.
 Pi's dependency hygiene and code quality have not been cleared for high trust.
 
 ## Model selection
@@ -37,14 +37,14 @@ Each registered base chat model gets a selectable virtual companion:
    `openai-codex/<model-id>` becomes `openai-codex-fast/<model-id>`.
 
 Companions are discovered from each source provider's configured native catalog,
- not a manually maintained compatibility list.
+not a manually maintained compatibility list.
 `openai-fast` appears in available-model lists only when native `openai` chat models are available.
 `openai-codex-fast` appears only when legacy `openai-codex` chat models are available.
 Each namespace follows its own source's configuration,
- including startup,
- logout,
- and reconfiguration;
- one configured provider does not make the other provider's companions available.
+including startup,
+logout,
+and reconfiguration;
+one configured provider does not make the other provider's companions available.
 Selecting an unsupported model in fast mode surfaces the provider error.
 The extension does not silently change the model or retry with an ordinary tier.
 Normal native transient retries and transport recovery remain pi behavior.
@@ -52,15 +52,15 @@ Normal native transient retries and transport recovery remain pi behavior.
 The original upstream model ID is sent with `service_tier: "priority"`.
 No invented `-fast` upstream model ID is sent.
 Assistant history retains the original source provider and model identity;
- pi keeps the virtual selection separately.
+pi keeps the virtual selection separately.
 
 Defaults and `enabledModels` are not changed.
 Fast companions do not enter exact ordinary-model scopes.
 Existing wildcards that already match the fast namespace can include them.
 There are no added commands,
- footer widgets,
- badges,
- or selection notifications.
+footer widgets,
+badges,
+or selection notifications.
 Pi's standard virtual-model presentation remains host behavior.
 
 ## Authentication and transport
@@ -68,28 +68,28 @@ Pi's standard virtual-model presentation remains host behavior.
 `openai-fast` reuses the native `openai` provider's ChatGPT sign-in or API-key authentication.
 `openai-codex-fast` continues to reuse the legacy `openai-codex` login.
 There is no separate fast login,
- copied credential store,
- authentication-method restriction,
- or extension-owned billing logic.
+copied credential store,
+authentication-method restriction,
+or extension-owned billing logic.
 Native credential precedence remains pi behavior.
 
 The native provider still owns OAuth refresh,
- logout,
- ordinary model dispatch,
- and transport behavior.
+logout,
+ordinary model dispatch,
+and transport behavior.
 Priority requests use the source provider's native stream implementation,
- preserving reasoning,
- tools,
- callback replacement payloads,
- cache/session settings,
- abort signals,
- retries,
- timeouts,
- headers,
- and request instrumentation.
+preserving reasoning,
+tools,
+callback replacement payloads,
+cache/session settings,
+abort signals,
+retries,
+timeouts,
+headers,
+and request instrumentation.
 
 Priority targets are local physical entries under the fast adapter provider,
- excluded from normal filtered availability lists.
+excluded from normal filtered availability lists.
 Their IDs start with `__pi_openai_fast__/` and are never sent upstream.
 Do not use that reserved prefix for configured OpenAI models.
 The complete registry and pi's own routing display can still expose physical target identities.
@@ -97,11 +97,11 @@ The complete registry and pi's own routing display can still expose physical tar
 ## Backend contract
 
 The guarantee is **requesting priority**,
- not guaranteed acceleration or confirmed priority execution.
+not guaranteed acceleration or confirmed priority execution.
 Backend support,
- entitlement,
- rollout,
- and actual quota consumption can differ from request intent.
+entitlement,
+rollout,
+and actual quota consumption can differ from request intent.
 [OpenAI documents increased usage consumption for Fast][codex-speed].
 No compatibility list or served-tier reporting UI is maintained here.
 
@@ -112,13 +112,13 @@ Remove `npm:pi-openai-codex-fast` before loading this replacement:
 its physical model IDs conflict with the new virtual entries using the same companion identities.
 
 Keep installation in global `~/.pi/agent/settings.json`,
- not this repository's intentionally package-free project settings.
+not this repository's intentionally package-free project settings.
 The package manifest loads `dist/final/node/index.mjs`.
 The verified replacement is installed globally.
 Restart pi or run `/reload`,
- then select `openai-fast/<model-id>` or `openai-codex-fast/<model-id>` through the standard model picker.
+then select `openai-fast/<model-id>` or `openai-codex-fast/<model-id>` through the standard model picker.
 An existing installation of this local package needs only a rebuild and reload,
- not a new package declaration.
+not a new package declaration.
 Pi may store the package declaration relative to its settings directory.
 
 ## Development verification
@@ -137,8 +137,8 @@ mise run //package/pi-plugin/openai-fast:verify:installed
 ```
 
 Tests use built artifacts,
- synthetic provider responses,
- and disposable state.
+synthetic provider responses,
+and disposable state.
 `verify:extension` imports the built file,
 calls its factory against the shared fake host of `@monochromatic-dev/pi-shared-extension-verification`,
 under a throwaway `HOME` it puts back.
@@ -159,16 +159,16 @@ The real-SDK cases that drive actual sessions against synthetic providers stay i
 where a command or a tool the extension registered still fails a case.
 A native payload-construction check alone does not establish backend acceleration.
 Live validation must use isolated pi settings and synthetic prompts,
- never real project files or shared session state.
+never real project files or shared session state.
 `verify:installed` resolves the global declaration,
- preserves its resource filters,
- and exercises native relative package discovery in disposable settings.
+preserves its resource filters,
+and exercises native relative package discovery in disposable settings.
 The live tasks target legacy Codex.
 The full offline suite also exercises native OpenAI dispatch and both namespaces through the built default factory.
 Live probes do not prove acceleration,
- live OAuth refresh,
- network catalog refresh,
- or completed overflow compaction/retry.
+live OAuth refresh,
+network catalog refresh,
+or completed overflow compaction/retry.
 
 ## Source boundaries
 

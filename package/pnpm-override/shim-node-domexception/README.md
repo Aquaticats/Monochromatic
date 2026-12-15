@@ -4,8 +4,8 @@ Ready to publish.
 
 API-compatible shim for [`node-domexception`](https://www.npmjs.com/package/node-domexception).
 Its `index.cjs` is a single line:
- `module.exports = globalThis.DOMException`,
- identical to the final line of `node-domexception@1.0.0/index.js` after the Node-<17 fallback block runs.
+`module.exports = globalThis.DOMException`,
+identical to the final line of `node-domexception@1.0.0/index.js` after the Node-<17 fallback block runs.
 
 `pnpm-workspace.yaml` substitutes the deprecated upstream package with this shim
 via `overrides: { 'node-domexception': 'link:package/pnpm-override/shim-node-domexception' }`.

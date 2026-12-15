@@ -1,8 +1,8 @@
 # test-fixture-data-sequence
 
 Reusable numeric test data sequences for benchmarking,
- async pattern testing,
- and generator behavior validation.
+async pattern testing,
+and generator behavior validation.
 
 ## Exports
 

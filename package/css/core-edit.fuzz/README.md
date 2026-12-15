@@ -4,11 +4,11 @@ Property-based fuzz campaign for
 [`@monochromatic-dev/css-core-edit`](../core-edit/README.md).
 
 Non-runtime sidecar,
- mirroring `jsonc-edit.fuzz`:
+mirroring `jsonc-edit.fuzz`:
 the runtime package's `src` stays pure production code
 while the fuzz generators,
- properties,
- and campaign task live here.
+properties,
+and campaign task live here.
 
 ## Properties
 
@@ -48,7 +48,7 @@ so no build step is needed.
 file against the frozen `coverage-baseline.json`
 (mirroring `jsonc-edit.fuzz`'s gate).
 It measures the runtime package's `src/` reachability,
- not this sidecar:
+not this sidecar:
 its `SOURCE_MARKER` targets `package/css/core-edit/src`.
 The frozen baseline reaches every function in every runtime file,
 so any change that makes a function unreachable from the public API fails

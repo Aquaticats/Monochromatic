@@ -3,16 +3,16 @@
 Ephemeral VM manager with pluggable backends.
 Creates always-on virtual machines you can immediately shell into.
 VMs exist from creation until destruction;
- no pause,
- stop,
- or snapshot lifecycle.
+no pause,
+stop,
+or snapshot lifecycle.
 Clone replaces snapshot needs.
 
 ## Backends
 
 mvm selects a backend per invocation with `--backend <kind>` (or the
 `MVM_BACKEND` env var),
- and every command that needs a backend must name one.
+and every command that needs a backend must name one.
 There is no default:
 a command that names neither is refused before any backend is asked anything,
 with the words
@@ -63,10 +63,10 @@ and guest agent.
    metered by the second.
 
 There is no record of which backend a VM lives on,
- so pass the same `--backend`
+so pass the same `--backend`
 to follow-up commands (`exec`,
- `destroy`,
- etc.) that you used to create the VM.
+`destroy`,
+etc.) that you used to create the VM.
 
 ## Prerequisites
 
@@ -2049,8 +2049,8 @@ repository root.
 
 Select it per command with `--backend hetzner` (or `export MVM_BACKEND=hetzner`).
 It provisions real,
- billed Hetzner servers,
- so an `HCLOUD_TOKEN` must be set.
+billed Hetzner servers,
+so an `HCLOUD_TOKEN` must be set.
 
 Store `HCLOUD_TOKEN` through `mise run --raw secrets:edit`.
 Commands launched through the repository's mise tasks inherit the decrypted value.
@@ -2153,9 +2153,9 @@ Notes:
   follow-up commands as you used to create the VM.
 
 A live,
- billed integration test lives at
+billed integration test lives at
 `src/backend/hetzner/provision.expensive.unit.test.ts`.
- It is excluded from
+It is excluded from
 `test:unit` (the `.expensive.` marker) and only runs when `HCLOUD_TOKEN` is set:
 
 ```sh
@@ -2166,29 +2166,29 @@ mise run //package/mvm/cli:test:hetzner
 
 Select it per command with `--backend ovh` (or `export MVM_BACKEND=ovh`).
 It provisions real,
- billed OVHcloud Public Cloud instances,
- so the five names in [Making the keys](#making-the-keys) must be set.
+billed OVHcloud Public Cloud instances,
+so the five names in [Making the keys](#making-the-keys) must be set.
 
 Every instance this backend makes is on the **hourly** price.
 OVHcloud meters that price by the second,
- so its billing guide says "Every second of use is billed,
- beyond an initial 1-minute minimum",
- and the meter starts when the instance reaches the `ACTIVE` status
- ([Information regarding Public Cloud billing options][billing]).
+so its billing guide says "Every second of use is billed,
+beyond an initial 1-minute minimum",
+and the meter starts when the instance reaches the `ACTIVE` status
+([Information regarding Public Cloud billing options][billing]).
 The meter stops only when the instance is deleted:
 a machine that is merely stopped or paused still bills,
 and so does a snapshot left behind,
 which is billed per GB per month
 ([the same guide][billing]).
 For that reason mvm only ever creates,
- lists,
- connects to,
- and deletes;
- it never stops,
- pauses,
- shelves or resumes an instance,
- and it never asks for monthly billing,
- which bills each commenced month even if the instance is deleted first
+lists,
+connects to,
+and deletes;
+it never stops,
+pauses,
+shelves or resumes an instance,
+and it never asks for monthly billing,
+which bills each commenced month even if the instance is deleted first
 ([the same guide][billing]).
 The decision behind this backend is
 `doc/decision/mvm-gains-an-ovhcloud-backend-billed-by-the-second.md` in the
@@ -2198,7 +2198,7 @@ repository root.
 
 OVHcloud's own client names one page per API host for making keys
 (`README.rst` of [python-ovh][python-ovh],
- "Create script credentials"):
+"Create script credentials"):
 
 - Europe: <https://eu.api.ovh.com/createToken/>
 - North America,
@@ -2724,15 +2724,15 @@ and mvm names none.
    pass its whole name to `--image`.
 
 A live,
- billed integration test lives at
+billed integration test lives at
 `src/backend/ovh/provision.expensive.unit.test.ts`.
- It is excluded from
+It is excluded from
 `test:unit` (the `.expensive.` marker) and only runs when all five names are set.
- It creates one instance with at least two vCPUs and 4 GiB of memory,
- runs one command,
- pushes and pulls one file,
- destroys the instance,
- and fails if any mvm-owned machine is left:
+It creates one instance with at least two vCPUs and 4 GiB of memory,
+runs one command,
+pushes and pulls one file,
+destroys the instance,
+and fails if any mvm-owned machine is left:
 
 ```sh
 mise run //package/mvm/cli:test:ovh
@@ -2762,9 +2762,9 @@ A custom template is the local backend's own:
 a cloud backend boots an image from its catalogue instead.
 
 mvm uses the custom template as a qcow2 backing file directly,
- skipping the
+skipping the
 download-and-template-bake pipeline.
- The cloud-init seed defaults to `root`
+The cloud-init seed defaults to `root`
 with a `/bin/sh` shell for custom images.
 
 ## Free page reporting

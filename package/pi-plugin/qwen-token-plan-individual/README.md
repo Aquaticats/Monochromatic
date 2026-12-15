@@ -24,8 +24,8 @@ The mapping facts live in
 ## Pi dependency trust
 
 PJT:
- Minimize Pi dependencies,
- including in Pi and DSH integrations.
+Minimize Pi dependencies,
+including in Pi and DSH integrations.
 Pi's dependency hygiene and code quality have not been cleared for high trust.
 
 This package takes the rule as two Pi peers and no others:
@@ -295,10 +295,10 @@ Add this package to global pi settings at `~/.pi/agent/settings.json`:
 
 Then supply the credential through one of the homes in
 [credential homes](#credential-homes):
- pi's `auth.json`,
- `--api-key`,
- `QWEN_TOKEN_PLAN_INDIVIDUAL_API_KEY`,
- or `QWEN_TOKEN_PLAN_API_KEY`.
+pi's `auth.json`,
+`--api-key`,
+`QWEN_TOKEN_PLAN_INDIVIDUAL_API_KEY`,
+or `QWEN_TOKEN_PLAN_API_KEY`.
 The `install:global` task applies the same settings edit with a guard that
 refuses to touch unrelated settings or packages.
 
@@ -332,17 +332,17 @@ refuses to touch unrelated settings or packages.
 ## Tests
 
 `src/*.unit.test.ts` covers the projection
- (golden equality with the builtin rows,
- the three reasoning states,
- the compat pins,
- and the ids the builtin lacks),
- the credential chain and its trimming rules,
- the provider refresh lifecycle and its listing credential,
- the serialized dispatch payload
- (including a positive control that pins the developer role on a projected row
- and sees it travel),
- registration and session lifecycle,
- the never-persist byte-identity guard over `models-store.json`,
- `models.json`,
- and `enabledModels`,
- and the characterization fixture over the installed builtin rows.
+(golden equality with the builtin rows,
+the three reasoning states,
+the compat pins,
+and the ids the builtin lacks),
+the credential chain and its trimming rules,
+the provider refresh lifecycle and its listing credential,
+the serialized dispatch payload
+(including a positive control that pins the developer role on a projected row
+and sees it travel),
+registration and session lifecycle,
+the never-persist byte-identity guard over `models-store.json`,
+`models.json`,
+and `enabledModels`,
+and the characterization fixture over the installed builtin rows.

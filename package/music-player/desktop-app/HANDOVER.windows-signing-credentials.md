@@ -2,48 +2,48 @@
 
 The signing pipeline is built and runs today against a throwaway self-signed
 certificate (`mise run sign:windows` with no env vars).
- To produce a real,
+To produce a real,
 SmartScreen-recognized signed `music-player.exe`,
- an organization code-signing
+an organization code-signing
 certificate is needed,
- and only a human can buy it and pass identity validation.
+and only a human can buy it and pass identity validation.
 This runbook walks the acquisition,
- then points at the env vars `sign:windows`
+then points at the env vars `sign:windows`
 reads.
 
 The certificate is deliberately organization-validated,
- not individual:
- an
+not individual:
+an
 Authenticode signature's subject is shown to users in the Windows publisher
 prompt and in the file's **Digital Signatures** tab.
- An organization (OV)
+An organization (OV)
 certificate puts the Canadian org's legal name there,
- not the maintainer's.
+not the maintainer's.
 
 ## What this proves
 
 That `music-player.exe` signed by `sign:windows` shows the organization as a
 trusted publisher on Windows and accrues SmartScreen reputation,
- rather than
+rather than
 triggering an "unknown publisher" warning.
- The pipeline mechanics
+The pipeline mechanics
 (signing,
- timestamping,
- verifying via `osslsigncode`) are already proven with a
+timestamping,
+verifying via `osslsigncode`) are already proven with a
 self-signed cert;
- this runbook only supplies the real certificate.
+this runbook only supplies the real certificate.
 
 ## Bridges tried before handing this off
 
 Purchasing a certificate and passing a CA's organization identity validation
 (submitting business-registration documents,
- legal/phone verification) are
+legal/phone verification) are
 inherently human and cannot be automated.
- Everything downstream (driving the
+Everything downstream (driving the
 cloud key over PKCS#11,
- timestamping,
- signing,
- verifying) is already automated in
+timestamping,
+signing,
+verifying) is already automated in
 `sign:windows` and runs from Linux via `osslsigncode` in `Containerfile.sign`.
 
 ## Background: why this is not the cheap individual cert
@@ -90,7 +90,7 @@ Two constraints shape the choice (see
 ## Setup
 
 Status:
- TODO | DONE
+TODO | DONE
 
 1. Buy an organization OV code-signing certificate with a cloud key from the
    chosen CA.
@@ -114,7 +114,7 @@ Status:
 ## Steps
 
 Status:
- TODO | DONE
+TODO | DONE
 
 1. Discover the PKCS#11 object IDs for your certificate and key:
    ```bash
@@ -143,7 +143,7 @@ Status:
 ## What to check
 
 Status:
- TODO | DONE
+TODO | DONE
 
 - `sign:windows` ends with `osslsigncode verify` reporting a trusted chain.
   Expected:
@@ -174,7 +174,7 @@ Status:
 ## Restore
 
 Status:
- TODO | DONE
+TODO | DONE
 
 1. The cloud-signing account credentials and the PKCS#11 module are secrets.
    Keep the module and any PIN out of git (place them under the ignored `dist/`

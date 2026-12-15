@@ -1,7 +1,7 @@
 # @monochromatic-dev/jsonc-edit-core-ts.fuzz
 
 Fuzz and coverage-gate sidecar for `@monochromatic-dev/jsonc-edit-core-ts`,
- kept out of the
+kept out of the
 runtime package so its `src/` stays pure production code (and a whole-package mutation run
 stays scoped to real runtime files).
 
@@ -29,6 +29,6 @@ The unit suite runs each property 200 times by default.
 Refreeze the baseline after intentionally changing reachable runtime functions.
 
 The gate measures the runtime package's `src/` reachability,
- not this sidecar:
- its
+not this sidecar:
+its
 `SOURCE_MARKER` targets `package/jsonc-edit/core-ts/src`.

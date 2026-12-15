@@ -18,17 +18,17 @@ Generates a single self-contained HTML file with a canvas-based doodling widget.
 ## How it works
 
 The build script reads the default SVG,
- removes its white background rect,
+removes its white background rect,
 and inlines everything (HTML via h-html,
- CSS via h-css,
- JavaScript) into a single
+CSS via h-css,
+JavaScript) into a single
 `dist/final/index.html` file.
 
 For SVG backgrounds,
- the SVG is rendered as a `pointer-events: none` overlay
+the SVG is rendered as a `pointer-events: none` overlay
 above the canvas so that SVG strokes visually sit on top of doodle strokes.
 For raster backgrounds,
- the image is set as a CSS background-image beneath
+the image is set as a CSS background-image beneath
 the canvas.
 
 ## Build
@@ -38,12 +38,12 @@ mise run //package/doodle-widget/app:build
 ```
 
 Output:
- `dist/final/index.html`
+`dist/final/index.html`
 
 The build also writes `dist/final/node/index.mjs`,
- which re-exports the DOM-free stroke state,
- drawing configuration,
- and eraser modules of `src/index.ts`.
+which re-exports the DOM-free stroke state,
+drawing configuration,
+and eraser modules of `src/index.ts`.
 No consumer imports it:
 it exists so unit tests load a bundle rather than sibling source.
 
@@ -55,4 +55,4 @@ mise run //package/doodle-widget/app:test:unit
 
 Unit tests live beside the modules they cover as `*.unit.test.ts`
 and import `dist/final/node/index.mjs`,
- which the task rebuilds first.
+which the task rebuilds first.

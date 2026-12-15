@@ -32,7 +32,7 @@ bash: command not found: }
 **
 the sandbox appears to split `;`-separated segments and evaluate them independently.
 `{` alone is not a valid command:
- it must be parsed as part of `{ ...; }` compound syntax,
+it must be parsed as part of `{ ...; }` compound syntax,
 which requires the shell to see the entire construct as one unit.
 
 ### Constraint 2: shell state does not persist across `;` boundaries
@@ -58,7 +58,7 @@ and `exit "$_bof"` fails.
 
 Removing the intermediate variable (`(exit $PIPESTATUS)` directly) has the same
 root cause:
- `$PIPESTATUS` is still evaluated across a `;` boundary.
+`$PIPESTATUS` is still evaluated across a `;` boundary.
 
 ### Constraint 3: `bash -c` adds a quoting layer that corrupts special characters
 
@@ -84,7 +84,7 @@ error: Unexpected escape sequence
 the `!` inside the double-quoted `node -e` argument gets escaped to `\!`
 somewhere in the eval chain between the sandbox and the inner `bash -c`.
 In standard non-interactive bash,
- `!` inside double quotes is literal,
+`!` inside double quotes is literal,
 and single-quote escaping (`'\''`) preserves all characters verbatim.
 The sandbox's eval chain does not follow standard bash quoting semantics
 for nested shell invocations.
@@ -94,7 +94,7 @@ for nested shell invocations.
 The sandbox's eval chain appends `< /dev/null` to the last simple command
 in the command string.
 If the filter is the last command,
- `< /dev/null` overrides the pipe
+`< /dev/null` overrides the pipe
 that feeds filtered output from the left side of the pipeline.
 
 **Wrapper:
@@ -109,20 +109,20 @@ commands exit 141 (128 + SIGPIPE signal 13) and produce no output.
 the sandbox transforms the wrapper into
 `set -o pipefail && cmd 2>&1 | node filter < /dev/null`.
 Bash applies `< /dev/null` to the filter,
- replacing its pipe stdin with `/dev/null`.
+replacing its pipe stdin with `/dev/null`.
 The filter reads nothing,
- outputs nothing,
- and the left side of the pipe
+outputs nothing,
+and the left side of the pipe
 receives SIGPIPE when it tries to write.
 With `pipefail`,
- the pipeline surfaces the SIGPIPE exit code (141)
+the pipeline surfaces the SIGPIPE exit code (141)
 instead of the filter's exit code (0).
 
 ### Constraint 5: `$?` expands to empty in suffix positions
 
 Shell variable `$?` expands to an empty string in certain positions in the
 command string,
- rather than to the expected numeric exit code.
+rather than to the expected numeric exit code.
 
 **Wrapper:
 ** `set -o pipefail && cmd 2>&1 | node filter || (exit $?)`
@@ -140,8 +140,8 @@ the sandbox's eval chain either strips `$?` during preprocessing
 or evaluates the `|| (exit $?)` suffix in a context where `$?` is unset.
 The empty expansion causes `exit ""` which is not a valid numeric argument.
 This affects `$?`,
- `$PIPESTATUS`,
- and likely all shell variable expansions
+`$PIPESTATUS`,
+and likely all shell variable expansions
 in suffix positions after `||`.
 
 ## Working approach: `set -o pipefail && ... && true`
@@ -172,11 +172,11 @@ This avoids all five constraints:
 
 `set -o pipefail` makes the pipeline return the exit code of the first (leftmost)
 command that exits non-zero,
- rather than the rightmost (the filter,
- which always exits 0).
+rather than the rightmost (the filter,
+which always exits 0).
 The `&&` operator ensures the pipeline only runs after `pipefail` is enabled,
 and since `set -o pipefail` always succeeds,
- the pipeline always executes.
+the pipeline always executes.
 
 The `&& true` suffix propagates the pipeline's exit code through `&&` semantics:
 
@@ -190,13 +190,13 @@ The `&& true` suffix propagates the pipeline's exit code through `&&` semantics:
   overall exit code is the pipeline's exit code (N)
 
 No shell variables are read,
- expanded,
- or assigned.
+expanded,
+or assigned.
 
 ### Graceful degradation
 
 If the sandbox splits `&&` the same way it splits `;` (not observed,
- but possible):
+but possible):
 
 - `set -o pipefail` runs in its own context and its effect is lost
 - `cmd 2>&1 | node filter && true` runs without `pipefail`;
@@ -217,7 +217,7 @@ set -o pipefail && git pull && git push 2>&1 | node filter && true
 ```
 
 Parsed as:
- `set -o pipefail && git pull && (git push 2>&1 | node filter) && true`
+`set -o pipefail && git pull && (git push 2>&1 | node filter) && true`
 
 Only `git push`'s output is filtered.
 This is the same behavior as the original approach and all subsequent attempts:

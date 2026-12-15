@@ -3,16 +3,16 @@
 Observable value containers with method-based get and set and change notification.
 
 Two variants share one shape:
- a container holding a single value,
- read with `getValue()`
+a container holding a single value,
+read with `getValue()`
 and written with `setValue()`.
- Writing stores the value and notifies a change handler.
+Writing stores the value and notifies a change handler.
 The synchronous variant (`createObservable`) calls the handler synchronously;
 the asynchronous variant (`createObservableAsync`) awaits it.
 
 This is a method-based API.
- There is no `value` property;
- reads go through `getValue()`
+There is no `value` property;
+reads go through `getValue()`
 and writes through `setValue()`.
 
 ## Method-based API
@@ -28,7 +28,7 @@ Both variants expose the same two methods:
 
 `setValue` writes the new value into the container before it calls `onChange`.
 A handler that calls `getValue()` therefore observes the new value,
- not the previous one.
+not the previous one.
 The previous value is still available as the handler's second argument.
 
 ```ts
@@ -50,13 +50,13 @@ count.setValue(1,); // logs "0 -> 1, current 1"
 The two variants differ only in how `setValue` treats the handler.
 
 Both wrap one internal container core (`src/create-observable-core.ts`):
- the container and the order of
+the container and the order of
 its update are written once,
- and each side supplies only its handler discipline.
- Neither side is generated from the other.
+and each side supplies only its handler discipline.
+Neither side is generated from the other.
 
 Synchronous,
- `createObservable`:
+`createObservable`:
 
 - `setValue` returns `void`.
 - `onChange` is `(newValue, oldValue) => void`.
@@ -65,7 +65,7 @@ Synchronous,
   in a `try` or assert on the throwing call directly.
 
 Asynchronous,
- `createObservableAsync`:
+`createObservableAsync`:
 
 - Construction returns a promise;
    `await` it.

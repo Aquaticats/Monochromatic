@@ -15,9 +15,9 @@ inline in the terminal without corruption.
 
 Claude Code's "verbose output" setting controls turn-by-turn agentic flow visibility
 but does not display the actual content returned by tools (Read,
- Grep,
- Bash,
- etc.).
+Grep,
+Bash,
+etc.).
 The user sees "Read 200 lines" but never the 200 lines themselves.
 
 ### Attempted solution
@@ -97,24 +97,24 @@ not a bug that can be worked around from a hook.
 
 An upstream change to Claude Code's renderer that optionally displays
 tool output inline,
- controlled by a setting or verbosity level.
+controlled by a setting or verbosity level.
 The data is already present in the conversation;
- only the renderer suppresses it.
+only the renderer suppresses it.
 
 ## Original plan (preserved for reference)
 
 ### Motivation
 
 A PostToolUse hook plugin covering Read,
- Grep,
- and Bash tools,
+Grep,
+and Bash tools,
 writing formatted tool responses to `/dev/tty` with ANSI dim headers,
 line numbers,
- and configurable truncation.
+and configurable truncation.
 
 ### Package structure
 
 Would have followed the `terminal-title` plugin pattern:
 TypeScript entry point built with tsdown,
- distributed as a compiled JS hook,
+distributed as a compiled JS hook,
 using `hook-types` and `hook-utils` workspace dependencies.

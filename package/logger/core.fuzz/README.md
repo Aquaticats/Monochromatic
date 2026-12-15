@@ -4,24 +4,24 @@ Property-based verification campaign for
 [`@monochromatic-dev/logger-core`](../core/README.md).
 
 Non-runtime sidecar,
- mirroring `jsonc-edit.fuzz` and `css-edit.fuzz`:
+mirroring `jsonc-edit.fuzz` and `css-edit.fuzz`:
 the runtime package's `src` stays pure production code and ships in its tarball,
 while the scripted fake sinks,
- the reference model,
- the properties,
- the run-budget tooling,
- and the coverage gate live here and never publish.
+the reference model,
+the properties,
+the run-budget tooling,
+and the coverage gate live here and never publish.
 
 The logger differs from the parser campaigns in one structural way:
 its bugs are timing and interleaving bugs,
- not input bugs.
+not input bugs.
 So the generators are a scheduler over sink hook settlements,
- not a grammar,
- and every oracle is the reference model in `src/model.ts`.
+not a grammar,
+and every oracle is the reference model in `src/model.ts`.
 Decision record:
- `doc/decision/logger-fuzzing.md`.
+`doc/decision/logger-fuzzing.md`.
 Plan and grill record:
- `package/logger/core/bulletproofing.plan.md`.
+`package/logger/core/bulletproofing.plan.md`.
 
 ## Layout
 

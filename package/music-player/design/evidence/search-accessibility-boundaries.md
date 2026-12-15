@@ -30,7 +30,7 @@ production.
 The previously verified ordinary-player TalkBack transcript at
 `package/music-player/design/questions/evidence/a11y-browse-focus-100.json`
 starts with “Folders” and “Open.
- Button” and reaches the deck's current
+Button” and reaches the deck's current
 track state announcement at recorded step `45`.
 That demonstrates the player D39 path;
 it does **not** show what happens when a separate Search destination opens.
@@ -39,11 +39,11 @@ make the just-opened destination hard to reach by sequential exploration.
 The disposable debug Search A `cam` fixture was then launched with TalkBack
 17.0.0.889642762 and speech overlay enabled.
 Its **initial** spoken focus was “Folders”;
- one physical emulator-gRPC
+one physical emulator-gRPC
 right swipe spoke “Open.
- Button” and the next spoke
+Button” and the next spoke
 “Back to player.
- Button”.
+Button”.
 The subsequent physical-swipe segment spoke
 `cam. Edit box. Search music` at recorded step `3` and
 `Clear search. Button` at step `4`.

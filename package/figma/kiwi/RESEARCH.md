@@ -4,9 +4,9 @@
 
 All three Figma export formats (.
 fig,
- .
+.
 deck,
- .
+.
 jam) are ZIP archives containing:
 
 - `canvas.fig`:
@@ -47,17 +47,17 @@ jam) are ZIP archives containing:
 ### Format version is a number, not a letter
 
 The trailing "letter" in `fig-kiwie` and `fig-kiwij` is the low byte of the version uint32:
- 101 is ASCII `e` and 106 is ASCII `j`,
- and the three higher bytes are zero.
+101 is ASCII `e` and 106 is ASCII `j`,
+and the three higher bytes are zero.
 Reading the first nine bytes as a nine-character magic therefore broke the moment Figma raised the version.
 `parseCanvasHeader` now matches only the 8-byte prelude and returns the version (also exposed as
 `canvasVersion` on `FigmaFile`),
- accepting every uint32 value.
+accepting every uint32 value.
 Two real exports from 2026-10-18 (276 MB and 301 MB) carry version 106 in their `canvas.fig` header.
 `parseFigmaFile` decodes both through the package entry point:
- 5624 nodes and 207 images (403 s),
- and 5702 nodes and 335 images (407 s),
- matching an independent scratch decoder.
+5624 nodes and 207 images (403 s),
+and 5702 nodes and 335 images (407 s),
+matching an independent scratch decoder.
 
 Sources read for this finding:
 
@@ -79,18 +79,18 @@ Sources read for this finding:
    which shows that other version values exist and are not limited to the letters seen here.
 
 No source states what changed between versions.
- Treat the version as an opaque revision number.
+Treat the version as an opaque revision number.
 
 The zstd boundary is found by searching for the zstd frame magic bytes in the raw
 canvas.
 fig data.
- The 4 bytes immediately before the magic are the LE size prefix.
+The 4 bytes immediately before the magic are the LE size prefix.
 
 ## Schema binary format (STOCK KIWI, VERIFIED)
 
 Figma uses the stock Kiwi binary schema format from evanw/kiwi.
 There is NO custom header:
- the first bytes `AF 04` are simply the
+the first bytes `AF 04` are simply the
 varuint encoding of the definition count (559).
 
 ```text
@@ -180,12 +180,12 @@ for each definition:
 ### Difference from stock Kiwi schema
 
 In stock Kiwi,
- enum fields have type=null which zigzag-encodes as varint(-1).
+enum fields have type=null which zigzag-encodes as varint(-1).
 In Figma's schema,
- enum fields have type=0 (varint 0).
- This is a minor
+enum fields have type=0 (varint 0).
+This is a minor
 difference (type is unused for enum fields anyway).
- The rest matches exactly.
+The rest matches exactly.
 
 ## Document data encoding (FULLY DECODED, VERIFIED)
 
@@ -257,7 +257,7 @@ The varfloat format stores float32 values compactly:
 
 The document data is a `Message` struct with tagged fields.
 For exported files,
- it typically contains:
+it typically contains:
 
 - tag 1:
    type = MessageType.
@@ -272,10 +272,10 @@ For exported files,
 ### NodeChange encoding
 
 NodeChange is a MESSAGE (tagged,
- terminated by 0).
- It has 565 fields
+terminated by 0).
+It has 565 fields
 but most are absent in any given node.
- Only non-default fields are encoded.
+Only non-default fields are encoded.
 
 Key fields (by tag):
 
@@ -314,8 +314,8 @@ ParentIndex is a STRUCT (all fields present in order):
 The position string uses a custom encoding where "!
 " = first child,
 '"' = second child,
- " ~" = some other position,
- etc.
+" ~" = some other position,
+etc.
 
 ### GUID encoding
 
@@ -327,7 +327,7 @@ GUID is a STRUCT (all fields present in order):
     uint (varuint)
 
 For nodes created in the same session,
- sessionID is typically 0
+sessionID is typically 0
 (and may be omitted from the output since varuint(0) = byte 0x00).
 
 ## Key schema definitions
@@ -335,56 +335,56 @@ For nodes created in the same session,
 ### NodeType enum (62 values)
 
 DOCUMENT=1,
- CANVAS=2,
- GROUP=3,
- FRAME=4,
- BOOLEAN_OPERATION=5,
+CANVAS=2,
+GROUP=3,
+FRAME=4,
+BOOLEAN_OPERATION=5,
 VECTOR=6,
- STAR=7,
- LINE=8,
- ELLIPSE=9,
- RECTANGLE=10,
+STAR=7,
+LINE=8,
+ELLIPSE=9,
+RECTANGLE=10,
 REGULAR_POLYGON=11,
- ROUNDED_RECTANGLE=12,
- TEXT=13,
- SLICE=14,
+ROUNDED_RECTANGLE=12,
+TEXT=13,
+SLICE=14,
 SYMBOL=15,
- INSTANCE=16,
- STICKY=17,
- SHAPE_WITH_TEXT=18,
+INSTANCE=16,
+STICKY=17,
+SHAPE_WITH_TEXT=18,
 CONNECTOR=19,
- CODE_BLOCK=20,
- WIDGET=21,
- STAMP=22,
- MEDIA=23,
+CODE_BLOCK=20,
+WIDGET=21,
+STAMP=22,
+MEDIA=23,
 HIGHLIGHT=24,
- SECTION=25,
- SECTION_OVERLAY=26,
- WASHI_TAPE=27,
+SECTION=25,
+SECTION_OVERLAY=26,
+WASHI_TAPE=27,
 VARIABLE=28,
- TABLE=29,
- TABLE_CELL=30,
- VARIABLE_SET=31,
- SLIDE=32,
+TABLE=29,
+TABLE_CELL=30,
+VARIABLE_SET=31,
+SLIDE=32,
 ASSISTED_LAYOUT=33,
- INTERACTIVE_SLIDE_ELEMENT=34,
- ... (up to 61)
+INTERACTIVE_SLIDE_ELEMENT=34,
+... (up to 61)
 
 ### NodeChange message (565 fields)
 
 The main node change record containing all mutable node properties.
 Fields with "Tag" suffix (guidTag,
- phaseTag,
- etc.) store the original
+phaseTag,
+etc.) store the original
 field tag from the CRDT operation log.
 
 ### Message struct (44 fields)
 
 Top-level envelope.
- For exported files,
- only type,
- sessionID,
- ackID,
+For exported files,
+only type,
+sessionID,
+ackID,
 and nodeChanges are typically present.
 
 ## Verification results

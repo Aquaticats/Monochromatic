@@ -111,7 +111,7 @@ From source (`schema:page` in `common/src/app/common/types/page.cljc`):
 ## Shape JSON (`files/{fileId}/pages/{pageId}/{shapeId}.json`)
 
 Each shape is a separate JSON file.
- This is the core data model.
+This is the core data model.
 
 ### Common fields (all shape types)
 
@@ -166,62 +166,62 @@ Each shape is a separate JSON file.
 ### Type-specific fields
 
 **frame**:
- `shapes` (child IDs),
- `hideFillOnExport`,
- `showContent`,
- `hideInViewer`,
- `r1`-`r4` (border radius),
- layout fields (`layout`,
- `layoutGap`,
- `layoutPadding`,
- `layoutFlexDir`,
- `layoutAlignItems`,
- `layoutJustifyContent`,
- `layoutAlignContent`,
- `layoutWrapType`,
- `layoutItemHSizing`,
- `layoutItemVSizing`,
- `layoutGapType`,
- `layoutPaddingType`),
- constraints (`constraintsH`,
- `constraintsV`)
+`shapes` (child IDs),
+`hideFillOnExport`,
+`showContent`,
+`hideInViewer`,
+`r1`-`r4` (border radius),
+layout fields (`layout`,
+`layoutGap`,
+`layoutPadding`,
+`layoutFlexDir`,
+`layoutAlignItems`,
+`layoutJustifyContent`,
+`layoutAlignContent`,
+`layoutWrapType`,
+`layoutItemHSizing`,
+`layoutItemVSizing`,
+`layoutGapType`,
+`layoutPaddingType`),
+constraints (`constraintsH`,
+`constraintsV`)
 
 **group**:
- `shapes` (child IDs),
- `maskedGroup` (bool)
+`shapes` (child IDs),
+`maskedGroup` (bool)
 
 **bool**:
- `shapes` (child IDs),
- `boolType` ("union"|"difference"|"exclude"|"intersection"),
- `content` (SVG path data string)
+`shapes` (child IDs),
+`boolType` ("union"|"difference"|"exclude"|"intersection"),
+`content` (SVG path data string)
 
 **rect**:
- `r1`-`r4` (individual corner radii)
+`r1`-`r4` (individual corner radii)
 
 **circle**:
- no extra fields (x/y/width/height + selrect suffice)
+no extra fields (x/y/width/height + selrect suffice)
 
 **path**:
- `content` (SVG path data string),
- `growType` ("auto-width"|"auto-height"|"fixed"),
- `strokeCapStart`,
- `strokeCapEnd`
+`content` (SVG path data string),
+`growType` ("auto-width"|"auto-height"|"fixed"),
+`strokeCapStart`,
+`strokeCapEnd`
 
 **text**:
- `content` (rich text tree),
- `growType`,
- `positionData` (array),
- text layout fields
+`content` (rich text tree),
+`growType`,
+`positionData` (array),
+text layout fields
 
 **image**:
- `metadata` object with `{ name, width, height, mtype, id }`
+`metadata` object with `{ name, width, height, mtype, id }`
 
 **svg-raw**:
- `content` (parsed XML tree `{tag, attrs, content}`),
- `svgAttrs`,
- `svgViewbox`,
- `svgDefs`,
- `svgTransform`
+`content` (parsed XML tree `{tag, attrs, content}`),
+`svgAttrs`,
+`svgViewbox`,
+`svgDefs`,
+`svgTransform`
 
 ### Fill object
 
@@ -335,7 +335,7 @@ but this is stripped to just the above fields in the export file JSON.
 ## Storage Objects (`objects/`)
 
 Binary assets (images,
- fonts) stored as two files:
+fonts) stored as two files:
 
 1. `objects/{id}.json`:
     metadata:
@@ -351,8 +351,8 @@ Binary assets (images,
 
 The `hash` field uses format `"blake2b:{hex}"`.
 The `bucket` is one of the valid storage buckets (e.g.,
- "file-object-thumbnail",
- "file-media-object").
+"file-object-thumbnail",
+"file-media-object").
 
 ## Thumbnail JSON
 
@@ -387,7 +387,7 @@ Standard DTCG format:
 ## Color Library (`files/{fileId}/colors/{colorId}.json`)
 
 Not present in the sample file.
- From source (`schema:library-color`):
+From source (`schema:library-color`):
 
 - `id`,
    `name`,
@@ -402,7 +402,7 @@ Not present in the sample file.
 ## Typography Library (`files/{fileId}/typographies/{typographyId}.json`)
 
 Not present in the sample file.
- From source (`schema:typography`):
+From source (`schema:typography`):
 
 - `id`,
    `name`,
@@ -422,17 +422,17 @@ Not present in the sample file.
 
 Penpot uses camelCase in its JSON export (via `json/write-camel-key`).
 On import,
- keys are read as kebab-case (via `json/read-kebab-key`) and then decoded.
+keys are read as kebab-case (via `json/read-kebab-key`) and then decoded.
 So the JSON files use camelCase:
- `parentId`,
- `frameId`,
- `fillColor`,
- etc.
+`parentId`,
+`frameId`,
+`fillColor`,
+etc.
 Internally Penpot uses kebab-case:
- `:parent-id`,
- `:frame-id`,
- `:fill-color`,
- etc.
+`:parent-id`,
+`:frame-id`,
+`:fill-color`,
+etc.
 
 ## Source Code References
 
@@ -469,42 +469,42 @@ Internally Penpot uses kebab-case:
 ### .fig files (design)
 
 Each CANVAS node becomes a Penpot page.
- CANVAS nodes named
+CANVAS nodes named
 "Internal Only Canvas" (with `internalOnly: true`) are skipped.
 Child frames,
- groups,
- text,
- paths,
- etc. become Penpot shapes.
+groups,
+text,
+paths,
+etc. become Penpot shapes.
 
 ### .deck files (presentations)
 
 Each SLIDE node becomes a Penpot page.
- The CANVAS,
- SLIDE_GRID,
+The CANVAS,
+SLIDE_GRID,
 and SLIDE_ROW structural nodes are skipped (they are just
 Figma-internal containers).
- A deck with 10 slides produces
+A deck with 10 slides produces
 10 Penpot pages.
 
 ### .jam files (whiteboards)
 
 Same as .
 fig:
- each CANVAS becomes a page.
- STICKY notes are
+each CANVAS becomes a page.
+STICKY notes are
 converted as frames (Penpot has no sticky note type).
 SECTION,
- VECTOR,
- and ROUNDED_RECTANGLE nodes map normally.
+VECTOR,
+and ROUNDED_RECTANGLE nodes map normally.
 
 ### Paint type resolution
 
 Figma Paint objects have both `__type` (schema type name,
- e.g. "Paint")
+e.g. "Paint")
 and `type` (enum value,
- e.g. "PaintType.
+e.g. "PaintType.
 SOLID").
- Always check `type`
+Always check `type`
 first for the paint variant,
- not `__type`.
+not `__type`.

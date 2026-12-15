@@ -3,17 +3,17 @@
 ## Context
 
 The `make-asynchronous-fork.fuzz` differential oracle must feed both
- implementations structurally identical wrapped functions.
- Both sides serialize the wrapped function with
- `Function.prototype.toString` and run the source in a worker,
- so any fixture closing over spec state (payload objects,
- kind flags,
- value arrays)
- serializes into a worker-side `ReferenceError` instead of the specified
- outcome.
- Baking payloads in as JSON literals keeps fixtures self-contained,
- but building those literals needs `new Function` compilation in the
- fixture builders.
+implementations structurally identical wrapped functions.
+Both sides serialize the wrapped function with
+`Function.prototype.toString` and run the source in a worker,
+so any fixture closing over spec state (payload objects,
+kind flags,
+value arrays)
+serializes into a worker-side `ReferenceError` instead of the specified
+outcome.
+Baking payloads in as JSON literals keeps fixtures self-contained,
+but building those literals needs `new Function` compilation in the
+fixture builders.
 
 The repository's lint stack bans every obvious compilation mechanism:
 
@@ -30,9 +30,9 @@ The repository's lint stack bans every obvious compilation mechanism:
 ## Decision
 
 Compile fixture bodies through `new Function` inside
- `compileFixture` and `compileIterableFixture`
- (`package/upstream-fork/make-asynchronous.fuzz/src/spec-fixtures.ts`),
- carrying scoped
+`compileFixture` and `compileIterableFixture`
+(`package/upstream-fork/make-asynchronous.fuzz/src/spec-fixtures.ts`),
+carrying scoped
 `// oxlint-disable-next-line eslint/no-new-func, typescript/no-implied-eval, typescript/no-unsafe-type-assertion -- ...`
 suppresssions that name the worker-serialization boundary.
 
@@ -57,19 +57,19 @@ suppresssions that name the worker-serialization boundary.
 ## Why the scoped suppression fits
 
 The suppressed rules are third-party heuristics whose own messages
- ("define the function directly",
- "do not use the Function constructor")
- are unsatisfiable at a worker-serialization boundary:
- the fixture source must be constructed as text to stay closed-over
- nothing.
- The `no-disable-*` ban list covers repo-authored rules only,
- so these scoped suppressions stay available,
- following the
- `package/upstream-fork/pify/DECISION.callback-capture.md`
- precedent for external-boundary mirrors.
- Each suppression names the rule,
- the boundary,
- and why the text construction is the only remaining capture.
+("define the function directly",
+"do not use the Function constructor")
+are unsatisfiable at a worker-serialization boundary:
+the fixture source must be constructed as text to stay closed-over
+nothing.
+The `no-disable-*` ban list covers repo-authored rules only,
+so these scoped suppressions stay available,
+following the
+`package/upstream-fork/pify/DECISION.callback-capture.md`
+precedent for external-boundary mirrors.
+Each suppression names the rule,
+the boundary,
+and why the text construction is the only remaining capture.
 
 ## Consequences
 

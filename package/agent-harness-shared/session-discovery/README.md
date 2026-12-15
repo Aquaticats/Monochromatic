@@ -14,8 +14,8 @@ hide the host PID namespace.
 ## Pi dependency trust
 
 PJD:
- Minimize Pi dependencies,
- including in Pi and DSH integrations.
+Minimize Pi dependencies,
+including in Pi and DSH integrations.
 Pi's dependency hygiene and code quality have not been cleared for high trust.
 
 ## Interface

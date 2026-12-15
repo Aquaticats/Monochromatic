@@ -1,19 +1,19 @@
 # @monochromatic-dev/css-core-edit
 
 Byte-preserving CSS read,
- edit,
- and write utility.
+edit,
+and write utility.
 Free-function API over an immutable `CssEditState`;
 a stylesheet-structure CST over the
 [`@csstools/css-tokenizer`](https://github.com/csstools/postcss-plugins/tree/main/packages/css-tokenizer)
 spec tokenizer,
- with comments and formatting kept as first-class token data.
+with comments and formatting kept as first-class token data.
 
 Member of the workspace's format-editing family
 (`jsonc-edit`,
- `toml-edit`):
+`toml-edit`):
 immutable state,
- every edit returns a fresh tree,
+every edit returns a fresh tree,
 unchanged nodes shared by reference.
 
 ## Why this exists
@@ -22,8 +22,8 @@ The 2026-07 parser survey
 (recorded in [doc/troubleshooting/css-tooling.md](../../../doc/troubleshooting/css-tooling.md))
 found no established pure-JS CSS parser that is simultaneously
 lossless,
- nesting-correct,
- and maintained:
+nesting-correct,
+and maintained:
 css-tree corrupts relaxed nesting and drops comments,
 `@adobe/css-tools` throws on custom-property block values,
 `@projectwallace/css-parser` cannot emit CSS,

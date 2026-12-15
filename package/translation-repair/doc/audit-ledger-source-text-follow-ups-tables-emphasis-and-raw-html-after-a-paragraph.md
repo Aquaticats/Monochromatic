@@ -30,7 +30,7 @@ is in
 The third re-check of this work found no major finding,
 five minor ones (N1 to N5),
 three findings left partly fixed (F1,
- F7 and F8 of the block comparison work),
+F7 and F8 of the block comparison work),
 and five nits and observations (N6 to N10).
 Two rulings of the owner stand:
 a run always ships (2026-09-27),

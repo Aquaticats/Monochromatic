@@ -3,30 +3,30 @@
 Keeps IVPN's split-tunnel IPv6 rules usable on this machine.
 
 It is a program that the system's own timer runs once a minute,
-  as root.
-  It reads this machine's IPv6 default route and the IPv6 firewall chains the VPN client writes,
- and it rewrites one rule only when that rule names a network interface this machine does not have.
+as root.
+It reads this machine's IPv6 default route and the IPv6 firewall chains the VPN client writes,
+and it rewrites one rule only when that rule names a network interface this machine does not have.
 
 ## What it repairs, in plain words
 
 IVPN's split tunnelling puts the programs the owner chose into a group,
-  and writes firewall rules for every program outside that group,
-  so their traffic leaves through the ordinary network connection instead of the VPN.
- Some of those rules need the name of the network interface the machine's IPv6 traffic leaves by.
+and writes firewall rules for every program outside that group,
+so their traffic leaves through the ordinary network connection instead of the VPN.
+Some of those rules need the name of the network interface the machine's IPv6 traffic leaves by.
 
 IVPN builds those rules when it starts or when it reconnects.
-  If that moment comes before the machine has an IPv6 default route,
-  the client has no interface name to write,
-  and its own script slips:
-  a number lands where the interface name belongs,
-  so the rule reads `-o 1` or `-o 0` instead of `-o wlan0`.
-  A rule naming an interface that does not exist matches nothing,
-  so the packets it was meant to rewrite the source address of go out with an address that belongs to the VPN's own tunnel instead of to the physical link.
-  The network then drops them,
- and every program on this machine that is not in the VPN's group loses IPv6 while IPv4 keeps working.
+If that moment comes before the machine has an IPv6 default route,
+the client has no interface name to write,
+and its own script slips:
+a number lands where the interface name belongs,
+so the rule reads `-o 1` or `-o 0` instead of `-o wlan0`.
+A rule naming an interface that does not exist matches nothing,
+so the packets it was meant to rewrite the source address of go out with an address that belongs to the VPN's own tunnel instead of to the physical link.
+The network then drops them,
+and every program on this machine that is not in the VPN's group loses IPv6 while IPv4 keeps working.
 
 The same slip also leaves out the two rules that drop the VPN group's own packets while the VPN is disconnected,
- because the argument that would have set them is the number that slipped into the interface's place.
+because the argument that would have set them is the number that slipped into the interface's place.
 
 So the symptom the repair addresses is one of these:
 
@@ -79,93 +79,93 @@ Once a minute it:
 ## The lines it writes, and what to do with each
 
 Every line starts with `[ivpn-ipv6-rule-repair]`,
- then the level.
+then the level.
 
 ### `info: repaired: …`
 
 What it means:
-  a pass changed something.
-  The sentence names the interface the nat chain now masquerades with,
-  and the interface it named before;
-  and,
-  when it applied,
- that it added the group's drop rule to the two IPv6 chains.
+a pass changed something.
+The sentence names the interface the nat chain now masquerades with,
+and the interface it named before;
+and,
+when it applied,
+that it added the group's drop rule to the two IPv6 chains.
 
 What to do:
-  nothing.
-  The repaired rules are what the client's own script writes for this machine,
- and IVPN's next rebuild of its rules replaces them with its own.
+nothing.
+The repaired rules are what the client's own script writes for this machine,
+and IVPN's next rebuild of its rules replaces them with its own.
 
 ### `warn: refused: …`
 
 What it means:
-  the repair found IVPN's chains,
-  but at least one of them holds a rule the script does not write,
-  so it did nothing.
-  The sentence names the chain,
- the rule it met and the rule the script writes there (with the line of `splittun.sh` that writes it).
+the repair found IVPN's chains,
+but at least one of them holds a rule the script does not write,
+so it did nothing.
+The sentence names the chain,
+the rule it met and the rule the script writes there (with the line of `splittun.sh` that writes it).
 
 What to do:
-  read the chain the line names (`ip6tables -S <chain>`,
-  or `ip6tables -t nat -S IVPN_ST_POSTROUTING`).
-  If another firewall or a hand edit put that rule there,
-  remove it or leave the repair refused;
-  if the rule looks like a newer IVPN's way of writing the chain,
-  this package needs that shape added before it will act.
- Nothing is ever edited on this path.
+read the chain the line names (`ip6tables -S <chain>`,
+or `ip6tables -t nat -S IVPN_ST_POSTROUTING`).
+If another firewall or a hand edit put that rule there,
+remove it or leave the repair refused;
+if the rule looks like a newer IVPN's way of writing the chain,
+this package needs that shape added before it will act.
+Nothing is ever edited on this path.
 
 ### `warn: … The client rebuilt its chains through all 3 rounds of this pass …`
 
 What it means:
-  the repair kept finding the chains changed under it,
-  which is what a reconnect looks like from here.
-  It stopped rather than chase the client,
- and changed nothing on its last round.
+the repair kept finding the chains changed under it,
+which is what a reconnect looks like from here.
+It stopped rather than chase the client,
+and changed nothing on its last round.
 
 What to do:
-  nothing.
-  The next minute's pass reads the chains again;
- this line repeating for many minutes is worth looking at the client's own log for.
+nothing.
+The next minute's pass reads the chains again;
+this line repeating for many minutes is worth looking at the client's own log for.
 
 ### `debug: nothing to do: …`
 
 What it means:
-  one of the reasons a pass changes nothing:
-  the client's split tunnel is not on;
-  the chains name an interface of this machine;
-  the machine has no IPv6 default route,
-  so no interface is the right one to name;
-  or the client wrote the chains for a machine with no IPv6 route,
- which is its own blocking branch.
+one of the reasons a pass changes nothing:
+the client's split tunnel is not on;
+the chains name an interface of this machine;
+the machine has no IPv6 default route,
+so no interface is the right one to name;
+or the client wrote the chains for a machine with no IPv6 route,
+which is its own blocking branch.
 
 What to do:
-  nothing.
-  These lines appear only in the journal,
-  at debug,
- and are there to answer "why did it not act?"
- long after the fact.
+nothing.
+These lines appear only in the journal,
+at debug,
+and are there to answer "why did it not act?"
+long after the fact.
 
 ### `error: …`
 
 What it means:
-  the pass could not read the machine at all,
-  for example because `ip6tables` refused it.
-  The message holds the command,
- its status and what it printed.
+the pass could not read the machine at all,
+for example because `ip6tables` refused it.
+The message holds the command,
+its status and what it printed.
 
 What to do:
-  run the command the line names,
-  as root,
-  and read the answer.
-  The unit records a failed start for this,
- so `systemctl status ivpn-ipv6-rule-repair.service` shows it too.
+run the command the line names,
+as root,
+and read the answer.
+The unit records a failed start for this,
+so `systemctl status ivpn-ipv6-rule-repair.service` shows it too.
 
 ## How a change stays safe while the client rewrites the chains
 
 The client rewrites these chains whenever it reconnects,
-  so a repair that acted on a reading taken a moment earlier could remove a rule the client had just written,
-  or add a second copy of one.
- Two things keep that from happening:
+so a repair that acted on a reading taken a moment earlier could remove a rule the client had just written,
+or add a second copy of one.
+Two things keep that from happening:
 
 - The interface is repaired with `ip6tables -t nat -R IVPN_ST_POSTROUTING 1 <the rule, naming the right interface>`,
   which replaces the chain's only rule in place.
@@ -181,21 +181,21 @@ The client rewrites these chains whenever it reconnects,
  and the line the pass logs says so.
 
 Every round reads the chains again before it decides anything,
-  so no round acts on an earlier round's reading,
-  and a command the kernel refuses ends the round instead of being forced.
-  `control/repair-against-real-ip6tables.integration.test.ts` stages exactly those rebuilds against the real `ip6tables` and asserts the chains end with one rule,
- never two and never none.
+so no round acts on an earlier round's reading,
+and a command the kernel refuses ends the round instead of being forced.
+`control/repair-against-real-ip6tables.integration.test.ts` stages exactly those rebuilds against the real `ip6tables` and asserts the chains end with one rule,
+never two and never none.
 
 ## Install
 
 The install is three steps,
- and none of them reloads or re-executes the service manager.
+and none of them reloads or re-executes the service manager.
 
 The program under `/etc` is one built file,
-  not the package's source:
-  the build bundles the modules into `dist/final/node/repair.mjs`,
-  and that file is what the unit runs.
- Build it first:
+not the package's source:
+the build bundles the modules into `dist/final/node/repair.mjs`,
+and that file is what the unit runs.
+Build it first:
 
 ```bash
 mise run //package/firewall/ivpn-ipv6-rule-repair:build
@@ -221,7 +221,7 @@ sudo systemctl start ivpn-ipv6-rule-repair.timer
 ```
 
 Three steps,
- and no reload of the service manager anywhere in them:
+and no reload of the service manager anywhere in them:
 
 - `install` copies the files;
  a hand-placed unit file is the administrator's to load.
@@ -240,16 +240,16 @@ systemctl show ivpn-ipv6-rule-repair.service --property=FragmentPath,ExecStart
 ```
 
 `FragmentPath` names the installed file,
-  `NextElapseUSecRealtime` the minute the timer next fires,
-  and `ExecStart` the program the service runs.
-  `mise run //package/firewall/ivpn-ipv6-rule-repair:check:installed` compares all three installed files with the repository's and fails,
-  naming both paths,
- when they differ or when an installed unit is a link.
+`NextElapseUSecRealtime` the minute the timer next fires,
+and `ExecStart` the program the service runs.
+`mise run //package/firewall/ivpn-ipv6-rule-repair:check:installed` compares all three installed files with the repository's and fails,
+naming both paths,
+when they differ or when an installed unit is a link.
 
 After editing a file in this package,
-  copy it again with the same `install` line and run `systemctl restart ivpn-ipv6-rule-repair.timer`:
-  `restart` loads the timer's file as it now stands,
- and it is not a reload of the manager either.
+copy it again with the same `install` line and run `systemctl restart ivpn-ipv6-rule-repair.timer`:
+`restart` loads the timer's file as it now stands,
+and it is not a reload of the manager either.
 
 ### What this machine must have
 
@@ -279,8 +279,8 @@ sudo node /etc/ivpn-ipv6-rule-repair/repair.mjs --check
 ```
 
 In the repository,
-  before installing,
- the same answer comes from `src/bin/repair.ts`:
+before installing,
+the same answer comes from `src/bin/repair.ts`:
 
 ```bash
 mise run //package/firewall/ivpn-ipv6-rule-repair:check
@@ -297,19 +297,19 @@ sudo rm --recursive /etc/ivpn-ipv6-rule-repair
 ```
 
 `disable --now` stops the timer and removes its `timers.target.wants` link in one command and does not reload the manager;
- the next boot simply no longer starts it.
+the next boot simply no longer starts it.
 
 Remove it when the client writes these chains right on a machine with no IPv6 route yet,
-  which is the defect this package stands in front of:
-  after IVPN's own script quotes the interface word it passes to `init_iptables` (`splittun.sh:387` at tag `v3.15.15`),
-  nothing here has anything to repair.
-  Until then,
-  a machine that keeps its IPv6 is the better trade,
- and this package is one more thing to remove afterwards.
+which is the defect this package stands in front of:
+after IVPN's own script quotes the interface word it passes to `init_iptables` (`splittun.sh:387` at tag `v3.15.15`),
+nothing here has anything to repair.
+Until then,
+a machine that keeps its IPv6 is the better trade,
+and this package is one more thing to remove afterwards.
 
 Removing it leaves the client's chains exactly as the client last wrote them:
-  nothing else of this package stays behind,
- and it kept no state.
+nothing else of this package stays behind,
+and it kept no state.
 
 ## The tests, and the control that proves the rule texts
 
@@ -321,14 +321,14 @@ mise run //package/firewall/ivpn-ipv6-rule-repair:lint:oxlint
 ```
 
 The unit tests run the repair's own code against a stand-in firewall (`src/test-fixtures.ts`) that answers the way the kernel's programs answer,
-  and they stage a client rebuild between two of the repair's steps.
-  They touch nothing on this machine:
-  no rule,
-  no interface,
- no file.
+and they stage a client rebuild between two of the repair's steps.
+They touch nothing on this machine:
+no rule,
+no interface,
+no file.
 
 The rule texts are proved against the kernel by a control that runs the repair inside a container with no part of this machine's network (`--network=none`) and a network namespace of its own,
- where the real `ip6tables` takes each text or refuses it:
+where the real `ip6tables` takes each text or refuses it:
 
 ```bash
 # Wrap it in a capped scope of its own, as every command of a run is; the container carries its own limits.
@@ -338,16 +338,16 @@ systemd-run --user --scope --slice=agent-work.slice --property=MemoryMax=2G --pr
 ```
 
 It prints one line per control:
-  a pass that only reports leaves the wrong interface in place;
-  a pass that repairs names the interface the default route uses;
-  a rule naming `0` is repaired as well as one naming `1`;
-  chains naming an interface of the machine are left alone;
-  with no IPv6 default route nothing is changed;
-  a chain holding a rule IVPN never writes is refused by name;
-  a client rebuild between the read and the replace leaves one rule and not two;
-  one between the guard read and the insert leaves one drop rule per chain;
-  a second pass changes nothing;
- and the built program the unit runs repairs the chains by itself.
+a pass that only reports leaves the wrong interface in place;
+a pass that repairs names the interface the default route uses;
+a rule naming `0` is repaired as well as one naming `1`;
+chains naming an interface of the machine are left alone;
+with no IPv6 default route nothing is changed;
+a chain holding a rule IVPN never writes is refused by name;
+a client rebuild between the read and the replace leaves one rule and not two;
+one between the guard read and the insert leaves one drop rule per chain;
+a second pass changes nothing;
+and the built program the unit runs repairs the chains by itself.
 
 ## Layout
 
@@ -415,11 +415,11 @@ It prints one line per control:
 ## Status
 
 Unapproved and non-final;
-  the owner declares completion.
-  This round installed nothing,
-  started none of the units this package installs,
-  ran no command as root,
-  and ran no `ip6tables`,
-  `iptables`,
-  `nft` or `ivpn` command against this machine:
- every rule it wrote was written inside a container's own network namespace.
+the owner declares completion.
+This round installed nothing,
+started none of the units this package installs,
+ran no command as root,
+and ran no `ip6tables`,
+`iptables`,
+`nft` or `ivpn` command against this machine:
+every rule it wrote was written inside a container's own network namespace.

@@ -1,79 +1,79 @@
 # music-player
 
 Shared glossary for the music-player product (desktop here;
- the Android sibling at `package/music-player/android-app`
+the Android sibling at `package/music-player/android-app`
 shares this language,
- with the platform deltas noted below).
+with the platform deltas noted below).
 This file is a glossary of the product's language,
- not a spec and not an implementation record;
- decisions live in `doc/adr/`.
+not a spec and not an implementation record;
+decisions live in `doc/adr/`.
 
 ## Language
 
 **Source Root**:
 The single directory that identifies what is loaded:
- the directory a user opened,
- the auto-loaded music directory,
+the directory a user opened,
+the auto-loaded music directory,
 or the parent directory of a single file argument.
 Exactly one always exists (it is total),
- and the Queue is its scan.
+and the Queue is its scan.
 _Avoid_:
- library,
- watch root,
- folder,
- playlist.
+library,
+watch root,
+folder,
+playlist.
 
 **Track**:
 One playable audio file found under a Source Root (extension in the audio allowlist).
 _Avoid_:
- song,
- item,
- media.
+song,
+item,
+media.
 
 **Queue**:
 The in-memory,
- ordered,
- ad-hoc list of Tracks projected from the current Source Root.
+ordered,
+ad-hoc list of Tracks projected from the current Source Root.
 It is derived from disk,
- never persisted as a materialized list.
+never persisted as a materialized list.
 _Avoid_:
- library,
- playlist,
- database.
+library,
+playlist,
+database.
 
 **Selected Track**:
 The one Track the user has cued,
- if any (a Source Root can be loaded with nothing selected).
+if any (a Source Root can be loaded with nothing selected).
 It is both highlighted and followed in the list,
- and is the thing that plays.
+and is the thing that plays.
 _Avoid_:
- current track,
- now-playing.
+current track,
+now-playing.
 
 **Session**:
 The persisted snapshot used to restore on launch:
- the Source Root,
- the optional Selected Track,
- and playback
+the Source Root,
+the optional Selected Track,
+and playback
 settings (volume,
- shuffle mode,
- repeat-track) plus the Selected Track's resume position.
+shuffle mode,
+repeat-track) plus the Selected Track's resume position.
 It does not store the Queue.
 _Avoid_:
- playlist file,
- saved queue,
- state file.
+playlist file,
+saved queue,
+state file.
 
 **Live Updating**:
 Keeping the Queue in sync with on-disk changes to the Source Root while the app runs.
 
 **Restore Auto-Correction**:
 Re-deriving the Queue by re-scanning the Source Root at launch,
- so Tracks added,
- removed,
- or renamed inside the
+so Tracks added,
+removed,
+or renamed inside the
 root are reflected without a stale saved list;
- only the Selected Track can need explicit repair when its file moved.
+only the Selected Track can need explicit repair when its file moved.
 
 ## Relationships
 

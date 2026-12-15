@@ -1,17 +1,17 @@
 # music-player
 
 A minimal native music player built with the Slint GUI toolkit.
- On Linux it pairs a winit window (Wayland,
+On Linux it pairs a winit window (Wayland,
 or X11 when no Wayland display is set) with a native
 PipeWire client;
- on macOS (Apple Silicon) and Windows it pairs a winit window with the OS audio engine through
+on macOS (Apple Silicon) and Windows it pairs a winit window with the OS audio engine through
 cpal (CoreAudio on macOS,
- WASAPI on Windows).
- The window layer is winit on every platform,
- so only the audio
+WASAPI on Windows).
+The window layer is winit on every platform,
+so only the audio
 backend differs by target.
- Scope is deliberately small:
- a single watched Source Root and broad codec coverage.
+Scope is deliberately small:
+a single watched Source Root and broad codec coverage.
 
 ## Scope
 
@@ -154,7 +154,7 @@ backend differs by target.
 The player builds and runs on Alpine Linux (musl libc),
 on x86_64 and aarch64.
 The decision and every measurement behind it are
- in [`doc/decision/music-player-alpine.md`](../../../doc/decision/music-player-alpine.md).
+in [`doc/decision/music-player-alpine.md`](../../../doc/decision/music-player-alpine.md).
 The binary is dynamically linked against Alpine's musl and runs only on musl systems.
 A fully static binary is not possible:
 the PipeWire,
@@ -751,16 +751,16 @@ the git database and the target directory.
 ## Taskbar progress
 
 The taskbar bar (KDE `LauncherEntry` on Linux,
- `ITaskbarList3` on Windows,
- nothing on macOS) means one thing:
+`ITaskbarList3` on Windows,
+nothing on macOS) means one thing:
 where the current track is,
- as a whole percent.
+as a whole percent.
 `src/launcher/taskbar_state.rs` (`TaskbarProgress`) is a state machine that `src/ui_progress.rs` feeds with every engine
 message,
- never with the window's own position and duration,
- so a new track resets the position and sets its length in one step.
+never with the window's own position and duration,
+so a new track resets the position and sets its length in one step.
 It answers with the next value to send,
- or with nothing when the bar already shows the right thing.
+or with nothing when the bar already shows the right thing.
 
 - The bar is shown from the moment a track's bar has been used (playback started or the position moved),
   and it stays shown while paused,
@@ -829,7 +829,7 @@ rows,
 surfaces,
 outlines,
 text variants) carries the root hue at its own tint
- unless the root is
+unless the root is
 completely neutral,
 meaning its three 8-bit channels are equal (D118);
 an accent role is never less chromatic than the
@@ -1408,14 +1408,14 @@ only while the
 keyboard is in use:
 a key press turns the ring on and a pointer press turns it off.
 The template text field shows it
- for any focus,
+for any focus,
 as a browser does for a text input;
 the Search query field has no ring of its own,
- because its caret already shows where the typing goes.
+because its caret already shows where the typing goes.
 
 The ring is the pair Firefox paints for `:focus-visible`,
 hugging the element instead of its bounding box:
- a 2 px ring in
+a 2 px ring in
 the `primary` role flush against the element's edge and a 1 px ring in the `on-primary` role around it,
 so the ring is
 readable on any surface.
@@ -1563,13 +1563,13 @@ The template editor's code fields keep `Noto Sans Mono`.
 
 Wide windows show the folder picker beside the selected folder's rows as two independent scroll containers,
 so the picker and the track list scroll separately;
- narrow windows show one pane at a time with a folder button in the header.
+narrow windows show one pane at a time with a folder button in the header.
 In a header that is too narrow for the folder title,
 the `Open folder` button shows its glyph alone when that lets the title show whole,
 and keeps its label when the title would stay cut anyway (D139).
 The glyph-only button keeps its 48 px target,
 its tooltip and its spoken name `Open folder`.
- The picker lists every folder,
+The picker lists every folder,
 so late-alphabet artists stay discoverable.
 
 Rejected alternatives:
@@ -1641,7 +1641,7 @@ requests that arrive meanwhile merge into one follow-up that covers their union
 (`refresh_coalescer.rs`).
 The refresh sweep shows no progress and decodes no file twice,
 because the sweep of the load
- and the refresh sweeps share
+and the refresh sweeps share
 the fingerprints they have taken.
 A file that failed to decode has no stored result,
 so it is tried again at the next library change,
@@ -1665,10 +1665,10 @@ gain are worked out again,
 the seek bar takes the new length,
 and no message is shown;
 a replacement
- that does not open yet
+that does not open yet
 changes nothing until the next event.
 A paused selected track keeps its position when the new file has it
- and starts again
+and starts again
 from zero when it does not.
 
 A file that cannot be decoded is skipped by Next,
@@ -1849,60 +1849,60 @@ and it stands open until the owner has checked it against the running app.
 ## Session
 
 On exit the engine saves the Source Root path,
- the Selected Track path (if one was selected),
- the playback position,
- the playback mode,
- and the two saved template texts to a JSON file under the platform config directory (`$XDG_CONFIG_HOME/musicplayer`
- on Linux,
+the Selected Track path (if one was selected),
+the playback position,
+the playback mode,
+and the two saved template texts to a JSON file under the platform config directory (`$XDG_CONFIG_HOME/musicplayer`
+on Linux,
 `~/Library/Application Support/dev.monochromatic.musicplayer` on macOS,
- the roaming AppData config directory on
+the roaming AppData config directory on
 Windows,
- all resolved by the `directories` crate).
+all resolved by the `directories` crate).
 The file also carries a `volume` field,
 always `1.0` as written,
 because no in-app control sets it (D43);
- a hand-edited value is still restored and multiplies the output gain.
+a hand-edited value is still restored and multiplies the output gain.
 It deliberately does not save the queue or a current index:
- the queue is re-derived from the Source Root,
- so only the root and the chosen track need persisting,
- and an older session file written by a previous version (carrying a queue and index) degrades gracefully,
- its unknown fields ignored and its missing ones defaulted.
+the queue is re-derived from the Source Root,
+so only the root and the chosen track need persisting,
+and an older session file written by a previous version (carrying a queue and index) degrades gracefully,
+its unknown fields ignored and its missing ones defaulted.
 The file also carries the four text sizes of the Text size setting (see that section).
 Because `run` executes on the host,
- this is the real `~/.config/musicplayer`,
- persisting naturally across runs.
+this is the real `~/.config/musicplayer`,
+persisting naturally across runs.
 On launch,
- when no path
+when no path
 argument is given,
- the saved session is restored by re-scanning the saved Source Root to rebuild the queue from what is on disk now,
- reselecting the saved track by path when it still exists,
- and loading paused at the saved position.
- That launch rescan is the restore auto-correction:
- files added,
- removed,
- or renamed since the last run self-correct without a stale entry surviving.
- A command-line path takes precedence over a saved session.
- When the saved Source Root is missing or is no longer a directory,
- the user's music directory is restored instead (carrying the saved settings but no selection),
- so the queue is populated without playing.
- The directory is resolved from `XDG_MUSIC_DIR`,
- then the XDG
+the saved session is restored by re-scanning the saved Source Root to rebuild the queue from what is on disk now,
+reselecting the saved track by path when it still exists,
+and loading paused at the saved position.
+That launch rescan is the restore auto-correction:
+files added,
+removed,
+or renamed since the last run self-correct without a stale entry surviving.
+A command-line path takes precedence over a saved session.
+When the saved Source Root is missing or is no longer a directory,
+the user's music directory is restored instead (carrying the saved settings but no selection),
+so the queue is populated without playing.
+The directory is resolved from `XDG_MUSIC_DIR`,
+then the XDG
 user-dirs file,
- then the `xdg-user-dir MUSIC` command,
- then the `Music` folder inside the home folder (D95:
+then the `xdg-user-dir MUSIC` command,
+then the `Music` folder inside the home folder (D95:
 a library is always open),
- taking the first of these that is an existing folder;
- only when none exists does the window say that no folder is open;
- running on the host,
- these resolve directly,
- so no
+taking the first of these that is an existing folder;
+only when none exists does the window say that no folder is open;
+running on the host,
+these resolve directly,
+so no
 bind-mount or `XDG_MUSIC_DIR` injection is needed.
- On macOS the `directories` crate resolves `~/Music`
+On macOS the `directories` crate resolves `~/Music`
 directly,
- and the `xdg-user-dir` step simply falls through (that command does not exist there).
- On Windows the
+and the `xdg-user-dir` step simply falls through (that command does not exist there).
+On Windows the
 `directories` crate resolves the Music known-folder (`%USERPROFILE%\Music`) directly,
- and the `xdg-user-dir`
+and the `xdg-user-dir`
 fallback is compiled out entirely (it is gated `#[cfg(unix)]`).
 
 ## Owner answers of 2026-11-10

@@ -2,18 +2,18 @@
 
 Parser for Figma's exported binary file formats (.
 fig,
- .
+.
 deck,
- .
+.
 jam).
 
 These files use the Kiwi serialization format (github.
 com/evanw/kiwi)
 with a ZIP container.
- This package extracts and decodes the complete
+This package extracts and decodes the complete
 file contents including the scene graph,
- metadata,
- and embedded images.
+metadata,
+and embedded images.
 
 ## File structure
 
@@ -50,15 +50,15 @@ console.log(file.canvasVersion,); // e.g. 101 or 106
 ```
 
 Any `canvas.fig` format version is accepted and reported as `canvasVersion`;
- only the 8-byte prelude selects the file type.
+only the 8-byte prelude selects the file type.
 An unrecognized prelude throws an error that quotes it and lists the accepted ones.
 
 ## Decoded document structure
 
 The document is a `Message` struct containing `nodeChanges`:
- an array
+an array
 of `NodeChange` messages,
- each representing a node in the scene graph.
+each representing a node in the scene graph.
 Each node has fields like:
 
 - `guid`:

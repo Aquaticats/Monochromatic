@@ -1,7 +1,7 @@
 # @monochromatic-dev/deps-update-cli
 
 Runs `pnpm update --recursive --no-save`
- and explains the one refusal pnpm leaves unexplained.
+and explains the one refusal pnpm leaves unexplained.
 
 ```shell
 # /var/home/user/Monochromatic
@@ -11,8 +11,8 @@ mise run deps:update
 ## Why it exists
 
 With `minimumReleaseAgeStrict: true`,
- pnpm refuses `update --no-save` whenever it picks a version younger than `minimumReleaseAge`
- that `minimumReleaseAgeExclude` does not cover:
+pnpm refuses `update --no-save` whenever it picks a version younger than `minimumReleaseAge`
+that `minimumReleaseAgeExclude` does not cover:
 
 ```text
 Error: ERR_PNPM_STRICT_MIN_RELEASE_AGE_REQUIRES_SAVE
@@ -48,7 +48,7 @@ See `doc/troubleshooting/pnpm-update-no-save-strict-release-age.md`.
      or rerun after the latest maturity time.
 
 The real checkout's manifests are never modified by the diagnosis;
- the temporary copy is deleted afterwards.
+the temporary copy is deleted afterwards.
 
 Example report:
 
@@ -67,9 +67,9 @@ Choose one:
 ```
 
 When the loose resolution also fails after recording picks
- (for example `ERR_PNPM_PEER_DEP_ISSUES`),
- the report names that failure too,
- since the real update will stop on it next.
+(for example `ERR_PNPM_PEER_DEP_ISSUES`),
+the report names that failure too,
+since the real update will stop on it next.
 
 ## Limits
 

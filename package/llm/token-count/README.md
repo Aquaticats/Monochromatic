@@ -62,7 +62,7 @@ token-count --model claude-haiku-4-5 file1.md file2.md
 ```
 
 Output follows `wc`-style formatting (right-aligned count,
- path):
+path):
 
 ```text
 4700 CLAUDE.md

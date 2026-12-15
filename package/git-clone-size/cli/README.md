@@ -1,16 +1,16 @@
 # cli-git-clone-size
 
 Estimate a git repository's shallow-to-full clone size ratio,
- and the savings a
+and the savings a
 shallow clone buys,
- without ever doing a full clone.
+without ever doing a full clone.
 
 A shallow clone (`git clone --depth 1`) downloads only the tip snapshot;
- a full
+a full
 clone pulls every historical version of every blob.
- This tool quantifies that
+This tool quantifies that
 saving while staying cheaper than the full clone it estimates:
- the heaviest
+the heaviest
 operation it ever runs is a shallow or filtered clone plus a few small bounded
 `--deepen` probes.
 
@@ -21,7 +21,7 @@ git-clone-size [SOURCE] [flags]
 ```
 
 `SOURCE` is either a remote clone URL (any host) or a local path.
- When omitted,
+When omitted,
 the current directory is used.
 
 ```sh
@@ -41,20 +41,20 @@ git-clone-size --color=never . | jq .
 ## Output
 
 Output is JSONL only:
- one `EstimateSnapshot` object per line on stdout,
- nothing
+one `EstimateSnapshot` object per line on stdout,
+nothing
 else.
- The first snapshot is emitted the instant the cheapest signal lands,
- and a
+The first snapshot is emitted the instant the cheapest signal lands,
+and a
 refined snapshot is emitted on every further signal,
- ending with the tightest
+ending with the tightest
 fused estimate (`done: true`).
- Diagnostics go to stderr,
- so stdout stays valid
+Diagnostics go to stderr,
+so stdout stays valid
 for `jq` and other parsers.
 
 Each size carries both a raw byte count and a human string,
- so a line is both
+so a line is both
 machine- and human-readable:
 
 ```jsonl
@@ -67,29 +67,29 @@ machine- and human-readable:
 ### Color
 
 Color is automatic.
- When stdout is a TTY the JSONL is ANSI-highlighted for
+When stdout is a TTY the JSONL is ANSI-highlighted for
 humans;
- when piped or redirected the lines are plain so they stay valid JSON.
+when piped or redirected the lines are plain so they stay valid JSON.
 `--color=auto|always|never` forces the mode (default `auto`).
- `NO_COLOR` and
+`NO_COLOR` and
 `FORCE_COLOR` are honored under `auto`.
- Stripping the ANSI escapes from a colored
+Stripping the ANSI escapes from a colored
 line always yields the identical JSON.
 
 ## How to read the range and confidence
 
 Every estimate is a range,
- never a single number,
- because a generic remote's
+never a single number,
+because a generic remote's
 full size is not directly knowable cheaply:
- the git smart-protocol handshake
+the git smart-protocol handshake
 exposes refs and capabilities only,
- never total size.
- The tool fuses several
+never total size.
+The tool fuses several
 cheap,
- independent signals into a credible interval (`lo`,
- `point`,
- `hi`) and a
+independent signals into a credible interval (`lo`,
+`point`,
+`hi`) and a
 confidence level:
 
 - `very high`:
@@ -113,12 +113,12 @@ confidence level:
 
 Confidence drops one step when estimators conflict (their intervals do not
 overlap);
- the fused band then widens to their union rather than silently
+the fused band then widens to their union rather than silently
 averaging.
- The snapshot always reflects the current best belief,
- so ranges
+The snapshot always reflects the current best belief,
+so ranges
 generally tighten as signals arrive but a new signal may shift them;
- this is not
+this is not
 a monotonic guarantee.
 
 ## Metric contract
@@ -209,21 +209,21 @@ Probes are bounded so the tool stays cheaper than the clone it estimates:
   size-pack proxy instead of the heavy exact pack.
 
 A probe that fails (unsupported filter,
- missing API,
- detached HEAD) or trips a
+missing API,
+detached HEAD) or trips a
 budget folds into a wider range and lower confidence,
- named in `basis`;
- it never
+named in `basis`;
+it never
 crashes or refuses.
- SIGINT aborts the probes and finalizes with the current best
+SIGINT aborts the probes and finalizes with the current best
 snapshot.
 
 The byte-download and partial-object budgets in the original design are bounded
 indirectly here:
- the time budget kills slow clones,
- and the deepen-commit and
+the time budget kills slow clones,
+and the deepen-commit and
 pack-byte caps bound the heavy work.
- A mid-clone byte meter is not implemented.
+A mid-clone byte meter is not implemented.
 
 ## Caveats
 

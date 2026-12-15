@@ -9,14 +9,14 @@ running in GitHub Actions with a real Wayland compositor and terminal emulator.
 
 Unit tests for file coordination and hook handler branching did not catch the bugs
 that appeared in practice.
- Every bug found so far was an integration issue between
+Every bug found so far was an integration issue between
 components:
- stdout text not delivering from plugin hooks,
- stale env vars causing
+stdout text not delivering from plugin hooks,
+stale env vars causing
 cross-session contamination,
- `additionalContext` being silently dropped for certain
+`additionalContext` being silently dropped for certain
 hook events.
- These only surface when the full pipeline runs end-to-end through
+These only surface when the full pipeline runs end-to-end through
 Claude Code's actual hook system.
 
 ### Architecture
@@ -46,12 +46,12 @@ WLR_BACKENDS=headless WLR_RENDERER_ALLOW_SOFTWARE=1 WLR_LIBINPUT_NO_DEVICES=1 sw
 ```
 
 No GPU required.
- Mesa's `llvmpipe` or `softpipe` provides the OpenGL implementation.
+Mesa's `llvmpipe` or `softpipe` provides the OpenGL implementation.
 `wtype`,
- `foot`,
- and all Wayland clients work normally against this compositor.
+`foot`,
+and all Wayland clients work normally against this compositor.
 Package dependency:
- `mesa-dri-drivers` (or equivalent) for software OpenGL.
+`mesa-dri-drivers` (or equivalent) for software OpenGL.
 
 ### Terminal: foot
 
@@ -69,7 +69,7 @@ Claude Code TUI uses Enter to submit prompts.
 ### Plugin loading
 
 The plugin must be installed via the actual marketplace flow,
- not `--plugin-dir`:
+not `--plugin-dir`:
 
 ```bash
 claude plugin marketplace add Aquaticat/Monochromatic
@@ -87,7 +87,7 @@ which Claude Code reads on startup.
 ### Container image (`e2e.Containerfile`)
 
 Base:
- `fedora:latest`
+`fedora:latest`
 
 Packages:
 
@@ -159,12 +159,12 @@ Runs inside the container as the entrypoint.
 ### GitHub Actions workflow
 
 Trigger:
- manual dispatch + on push to paths under `package/claude-code-plugin/claude-spawn/`
+manual dispatch + on push to paths under `package/claude-code-plugin/claude-spawn/`
 
 The plugin is installed from the marketplace (Aquaticat/Monochromatic),
 so the workflow must run **after** the commit is pushed.
 This means the test always runs against the pushed commit,
- not a local build.
+not a local build.
 
 Steps:
 
@@ -264,25 +264,25 @@ Steps:
 ### Effort and cost estimate
 
 **Implementation time**:
- realistically ~1 month of intermittent work.
+realistically ~1 month of intermittent work.
 The optimistic 3-5 day estimate assumes everything works on first try.
 In practice,
- each layer (sway in container,
- CC first-run,
- buffer polling,
+each layer (sway in container,
+CC first-run,
+buffer polling,
 marketplace install,
- wtype focus management) is independently capable of
+wtype focus management) is independently capable of
 burning a full day.
- Debugging requires push-to-CI round-trips with no
+Debugging requires push-to-CI round-trips with no
 screen to look at:
- need `grim` screenshot capture for remote debugging,
+need `grim` screenshot capture for remote debugging,
 which is yet another component.
 
 **Per-run cost**:
- $0.05-0.10 (parent:
- 3-5 tool calls,
- child:
- 1 response).
+$0.05-0.10 (parent:
+3-5 tool calls,
+child:
+1 response).
 Inherently flaky due to LLM non-compliance with verification prompts.
 
 ### Open questions

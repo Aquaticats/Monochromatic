@@ -1,7 +1,7 @@
 # Claude Code plugins cluster
 
 Workspace packages for Claude Code plugins,
- plus the source package that owns
+plus the source package that owns
 their handler logic.
 
 ## Account-wide Claude Code native subagent model policy
@@ -115,11 +115,11 @@ await runHookPlugin({
 The standard rolldown build bundles the shim with the source package contents
 inlined via `alwaysBundle: [/^@monochromatic-dev\//]` in
 `@monochromatic-dev/config-rolldown/.node.ts`.
- The bundled output goes to
+The bundled output goes to
 `bundle/node/index.mjs` (a tracked directory,
- unlike gitignored `dist/`;
- see `doc/decision/gitignore-negations.md`),
- which is the path declared in
+unlike gitignored `dist/`;
+see `doc/decision/gitignore-negations.md`),
+which is the path declared in
 `.claude-plugin/plugin.json`.
 
 ## Adding or porting a plugin
@@ -201,7 +201,7 @@ source package:
    **
 
 `hook-utils` deleted.
- The runtime in
+The runtime in
 `source/src/runtime/handler-runtime.ts` absorbs the equivalent
 `readStdin`/`writeOutput` logic.
 
@@ -213,20 +213,20 @@ tsdown was replaced by raw rolldown through
 (`doc/planning/tsdown-removal.md`).
 The decision's shape carries over unchanged
 (per-plugin config wrappers,
- `perEntryNodeConfig`,
- committed `bundle/node/`),
+`perEntryNodeConfig`,
+committed `bundle/node/`),
 so tsdown mentions in the alternatives below are historical.
 
 ### Decision
 
 Each plugin keeps its own `rolldown.node.config.ts` (a few lines,
- spreading the
+spreading the
 shared `@monochromatic-dev/config-rolldown/.node.ts` with the committed
 `bundle/node` outDir override).
- The source package is
+The source package is
 source-only;
- it does not own a build orchestrator.
- A full build runs N rolldown
+it does not own a build orchestrator.
+A full build runs N rolldown
 invocations in parallel via `mise`'s task fanout.
 
 ### Context
@@ -269,18 +269,18 @@ Three layouts were considered for bundling N plugins from one source package:
 
 Tsdown's default `clean: true` recursively walks `outDir` and wipes
 hand-maintained sibling files.
- With `outDir: '..'`,
- it wiped not only
+With `outDir: '..'`,
+it wiped not only
 `package/claude-code-plugin/{plugin}/.claude-plugin/`,
- `README.md`,
- and
+`README.md`,
+and
 sibling source trees,
- but also `package/config/tsdown/src/`:
- the workspace
+but also `package/config/tsdown/src/`:
+the workspace
 package the build itself depended on.
- Recovery via `git checkout HEAD --` was
+Recovery via `git checkout HEAD --` was
 clean,
- but the footgun is severe.
+but the footgun is severe.
 
 Two workarounds exist:
 
@@ -302,43 +302,43 @@ Two workarounds exist:
 
 Honors the `clean: true` principle by making the install root entirely
 tsdown-owned,
- with `.claude-plugin/plugin.json`,
- `README.md`,
- and per-plugin
+with `.claude-plugin/plugin.json`,
+`README.md`,
+and per-plugin
 `package.json` all generated from per-plugin metadata modules.
- The trade is a
+The trade is a
 custom Rolldown plugin (~30 to 50 lines) shipping inside the tsdown config,
- a
+a
 new metadata source file per plugin (`source/src/plugin-config/{plugin}.ts`),
 `marketplace.json` path changes,
- and loss of git history for the `plugin.json` and
+and loss of git history for the `plugin.json` and
 README files.
- Functionally a build pipeline maintained inside the cluster.
+Functionally a build pipeline maintained inside the cluster.
 
 The trade saved roughly 14 trivial lines per plugin (the tsdown wrapper,
 tsconfig,
- and shim location) at the cost of about 30 to 50 lines of Rolldown
+and shim location) at the cost of about 30 to 50 lines of Rolldown
 plugin code plus a metadata module per plugin.
- Net cost increased;
- the design
+Net cost increased;
+the design
 got bigger,
- not smaller.
+not smaller.
 
 ### Why option 1 wins
 
 The maintained-logic-per-plugin in option 1 is the `bin` name in the
 `package.json` and the import names in the shim.
- About four lines of genuine
+About four lines of genuine
 content;
- the rest is mechanical scaffolding that does not drift.
- The N parallel
+the rest is mechanical scaffolding that does not drift.
+The N parallel
 tsdown invocations cost a few seconds of total build time,
- which the mise
+which the mise
 fanout already absorbs.
 
 The deepening that matters (handler logic centralized in one source package,
 runtime shared across plugins,
- tests colocated with handlers) is achieved
+tests colocated with handlers) is achieved
 without any of the trade-offs of options 2 or 3.
 
 ### Consequences

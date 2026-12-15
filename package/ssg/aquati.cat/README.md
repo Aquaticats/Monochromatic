@@ -65,15 +65,15 @@ They are derived from git history at build time in `src/lib/git-dates.ts`:
 
 Full post pages render both dates with `<time datetime="...">` elements,
 Open Graph article metadata exposes `article:published_time` and `article:modified_time`,
- and RSS feeds use git-derived `updated` dates
+and RSS feeds use git-derived `updated` dates
 for item `<pubDate>` plus channel `<pubDate>` and `<lastBuildDate>`.
 
 Legacy `date`,
- `published`,
- or `updated` frontmatter fields are ignored
+`published`,
+or `updated` frontmatter fields are ignored
 for rendering.
- When present,
- the build compares their calendar date against the corresponding git-derived date and logs a warning if they diverge.
+When present,
+the build compares their calendar date against the corresponding git-derived date and logs a warning if they diverge.
 This preserves git history as the source of truth while surfacing stale hand-authored metadata during migrations.
 
 Both queries use `--follow` so renames preserve the original publication date.
@@ -101,13 +101,13 @@ so the query drops it and its date never reaches `updated`.
 ### Caching
 
 Resolved dates are persisted in `.cache/build-manifest.json` alongside the current `HEAD` commit SHA.
- On the next build,
- if `HEAD` has not moved,
+On the next build,
+if `HEAD` has not moved,
 cached dates are reused without re-spawning `git log`.
- When `HEAD` has moved,
+When `HEAD` has moved,
 dates are re-derived for every post.
- An edit to the skip list or to the date code re-derives them too,
- because the pipeline fingerprint covers the mtimes of `src/lib`.
+An edit to the skip list or to the date code re-derives them too,
+because the pipeline fingerprint covers the mtimes of `src/lib`.
 
 ## Syntax highlighting
 
@@ -116,7 +116,7 @@ Lezer parsers run **at build time** in a rehype plugin (`src/lib/rehype-highligh
 which embeds per-group character offsets as `data-hl-<group>` attributes on `<code>` elements.
 The client script (`src/client/index.ts`) reads those offsets,
 maps them to DOM Range objects,
- and registers CSS Custom Highlights.
+and registers CSS Custom Highlights.
 
 No Lezer code ships to the browser.
 The client bundle is ~1.8 KB (single file) versus ~313 KB (9 files) when parsers ran client-side.
@@ -147,34 +147,34 @@ DNS and certificate authority records for both names are in
 ## Images
 
 Each photo lives under `src/content/` as a raster source paired with an AVIF counterpart of the same basename.
- `mise run format:images` scans for any raster format sharp can decode
+`mise run format:images` scans for any raster format sharp can decode
 (PNG,
- JPEG,
- TIFF,
- WebP,
- GIF,
- HEIC,
- JXL,
- JP2,
- PPM,
- PFM,
- EXR,
- HDR;
- see `RASTER_GLOB` in `src/image/format.ts`) and generates missing AVIFs via `src/image/convert.ts`.
+JPEG,
+TIFF,
+WebP,
+GIF,
+HEIC,
+JXL,
+JP2,
+PPM,
+PFM,
+EXR,
+HDR;
+see `RASTER_GLOB` in `src/image/format.ts`) and generates missing AVIFs via `src/image/convert.ts`.
 
 Both the source raster and its AVIF are copied to `dist/` and fingerprinted independently.
 Pages reference the AVIF for transfer efficiency;
- the source stays reachable under its fingerprinted URL so readers who want the original
+the source stays reachable under its fingerprinted URL so readers who want the original
 (for download,
- print,
- or closer inspection) can retrieve it directly.
+print,
+or closer inspection) can retrieve it directly.
 
 When committing an AVIF source by hand,
- encode with `yuv420p` chroma subsampling.
+encode with `yuv420p` chroma subsampling.
 `yuv444p` balloons file size with no perceivable benefit for photographic content:
 `winter-tree.avif` was originally shipped at `yuv444p` quality 100 and was 2.2 MB
 for a 2048x1365 image;
- re-encoding at CRF 28 yuv420p produced a 385 KB file with no visible quality loss.
+re-encoding at CRF 28 yuv420p produced a 385 KB file with no visible quality loss.
 
 ## Fonts
 
@@ -188,22 +188,22 @@ Four variable woff2 fonts ship with the site:
    icon font
 
 The full upstream files live in `fonts-source/` (committed,
- not copied to `dist/`).
- `mise run format:fonts` reads each upstream file,
- scans `src/**/*.{ts,mdx,md}` for the characters actually in use,
- runs each font through the three-stage `wawoff2` (WOFF2 decode) → `hb-subset-wasm`
+not copied to `dist/`).
+`mise run format:fonts` reads each upstream file,
+scans `src/**/*.{ts,mdx,md}` for the characters actually in use,
+runs each font through the three-stage `wawoff2` (WOFF2 decode) → `hb-subset-wasm`
 (harfbuzz subset) → `woff2-encode-wasm` (WOFF2 re-encode) pipeline,
- and writes the result to `public/` where `build:site` picks it up as a regular static asset.
- Variable axes (`wght`,
- `opsz`,
- `FILL`,
- `GRAD`) are preserved.
+and writes the result to `public/` where `build:site` picks it up as a regular static asset.
+Variable axes (`wght`,
+`opsz`,
+`FILL`,
+`GRAD`) are preserved.
 
 Subsetting is **not** part of `build`.
- It takes a few seconds and its input
+It takes a few seconds and its input
 (source files + upstream fonts) changes infrequently,
- so it is a format task run on demand.
- Re-run `format:fonts` when:
+so it is a format task run on demand.
+Re-run `format:fonts` when:
 
 - you add an `icon('name')` call for a new Material Symbols icon
 - you add non-ASCII characters (e.g. CJK) to MDX content or i18n strings
@@ -215,8 +215,8 @@ The subsetted `public/*.woff2` files are the artifacts the site ships and are co
 ### Material Symbols
 
 Icons render by **PUA codepoint**,
- not by ligature.
- A site-local helper at `src/lib/icon/icon.ts` resolves a ligature name (e.g. `'info'`) to
+not by ligature.
+A site-local helper at `src/lib/icon/icon.ts` resolves a ligature name (e.g. `'info'`) to
 the single-codepoint string it maps to in the upstream Material Symbols
 codepoints table (`src/lib/icon/material-symbols-outlined.codepoints`,
 one `name hex` pair per line):
@@ -233,25 +233,25 @@ h({
 
 Rendering by codepoint (rather than letting the browser shape a ligature
 from the icon name) is what makes tight subsetting possible:
- harfbuzz's layout closure would otherwise retain every icon whose name can be
+harfbuzz's layout closure would otherwise retain every icon whose name can be
 spelled from the letters present in source,
- which is essentially the whole font.
- With PUA codepoints as input,
- only the specific glyphs requested are retained;
- the subsetted icon font is a few KB regardless of how many icons the upstream font provides.
+which is essentially the whole font.
+With PUA codepoints as input,
+only the specific glyphs requested are retained;
+the subsetted icon font is a few KB regardless of how many icons the upstream font provides.
 
 `format:fonts` enumerates icons in use by scanning source for the literal pattern `icon('NAME')`.
- Keep call-site arguments as string literals (never `icon(variable)`) so the regex picks them up.
- An unknown icon name throws at `format:fonts` time.
+Keep call-site arguments as string literals (never `icon(variable)`) so the regex picks them up.
+An unknown icon name throws at `format:fonts` time.
 
 ## Asset fingerprinting
 
 All static assets in `dist/` are renamed with a 10-character content hash
 before their extension (e.g. `styles.f1da372f3a.css`,
- `inter.693b77d4f3.woff2`).
+`inter.693b77d4f3.woff2`).
 References in HTML,
- CSS,
- and `manifest.webmanifest` are rewritten to match.
+CSS,
+and `manifest.webmanifest` are rewritten to match.
 
 This runs as a post-processing step (`src/build/postprocess.ts`) in three phases
 to respect the dependency chain between assets:
@@ -273,18 +273,18 @@ without needing to parse HTML.
 
 **Excluded from fingerprinting**:
 HTML (entry points),
- MDX source files,
- `pagefind/` (manages its own hashing),
+MDX source files,
+`pagefind/` (manages its own hashing),
 `robots.txt`,
- RSS feeds,
- PDFs,
- `manifest.webmanifest` (rewritten but not renamed,
- since PWA expects a stable URL),
+RSS feeds,
+PDFs,
+`manifest.webmanifest` (rewritten but not renamed,
+since PWA expects a stable URL),
 and PDFs,
- which keep one stable address,
- because a resume or a CV is linked from a search result,
- an email or a saved page,
- and those keep pointing at the name they hold.
+which keep one stable address,
+because a resume or a CV is linked from a search result,
+an email or a saved page,
+and those keep pointing at the name they hold.
 
 **Cache headers**,
 set by the server block at [`caddy-site-block/Caddyfile`](caddy-site-block/Caddyfile):

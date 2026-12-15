@@ -2,7 +2,7 @@
 
 This plan no longer follows a competition deadline.
 The day-by-day sequence and hour estimates now serve as implementation guidance only,
- not as a hard timeline.
+not as a hard timeline.
 Items without a priority marker are implicitly highest priority.
 
 > Stale-warning,
@@ -21,8 +21,8 @@ Items without a priority marker are implicitly highest priority.
 ## Architecture overview
 
 No framework.
- Vanilla TypeScript on both server and client,
- unified by Node and tsdown.
+Vanilla TypeScript on both server and client,
+unified by Node and tsdown.
 
 - **Server:
   ** h3 `H3` route registration handles page and API routes.
@@ -48,8 +48,8 @@ No framework.
    so new/restarted processes immediately serve the latest code.
 
 See `FRAMEWORK_EVALUATION.md` for why this approach was chosen over SvelteKit,
- Vue Vapor,
- or Web Components frameworks.
+Vue Vapor,
+or Web Components frameworks.
 
 ## Day 1 (Tue): Scaffolding and data layer (~4h)
 
@@ -70,7 +70,7 @@ See `FRAMEWORK_EVALUATION.md` for why this approach was chosen over SvelteKit,
    and the mise dev task restarts on source changes
 
 Historical server-entry sketch,
- superseded by the current h3 implementation in `src/server.ts`:
+superseded by the current h3 implementation in `src/server.ts`:
 
 ```ts
 // src/server.ts -- entry point for each user's Done instance
@@ -162,12 +162,12 @@ Bun.serve({
 ### Page rendering pattern
 
 Each page handler queries the DB,
- serializes the data into a JSON script tag,
- and returns a full HTML document.
- The client TS reads the embedded data and builds the DOM.
- No client-side fetch on initial load.
- CSS is bundled into the JS (imported as text,
- injected at runtime) so no `<link>` tag is needed.
+serializes the data into a JSON script tag,
+and returns a full HTML document.
+The client TS reads the embedded data and builds the DOM.
+No client-side fetch on initial load.
+CSS is bundled into the JS (imported as text,
+injected at runtime) so no `<link>` tag is needed.
 
 ```ts
 // src/server/page/inbox.ts
@@ -232,9 +232,9 @@ export function injectCSS(css: string,): void {
    test FTS5 triggers manually
 
 libsql is SQLite-compatible,
- so all standard SQLite features work.
+so all standard SQLite features work.
 The schema below is the complete initial migration;
- run it once on first startup.
+run it once on first startup.
 
 ```sql
 -- ============================================================
@@ -674,8 +674,8 @@ src/
 ### Mutation pattern
 
 No form actions or progressive enhancement.
- Client-side `fetch()` to API routes,
- then re-render or navigate.
+Client-side `fetch()` to API routes,
+then re-render or navigate.
 
 ```ts
 // Client-side: create a task
@@ -716,7 +716,7 @@ export async function handleCreateTask(req: Request,): Promise<Response> {
 ### Error handling pattern
 
 Happy-path only for competition.
- All errors echo to the user in a toast.
+All errors echo to the user in a toast.
 
 ```ts
 // Client-side: src/client/lib/api.ts
@@ -751,8 +751,8 @@ catch (e) {
 ### Orchestrator database schema (orchestrator.db)
 
 The orchestrator maintains its own SQLite database for user accounts,
- sessions,
- and process tracking.
+sessions,
+and process tracking.
 This is separate from each user's `done.db`.
 
 ```sql
@@ -786,9 +786,9 @@ CREATE INDEX idx_sessions_expires ON sessions(expires_at);
 ### Session cookie format
 
 The session cookie is a simple lookup token,
- not a signed JWT.
+not a signed JWT.
 The `sessions` table is the source of truth;
- no crypto to get wrong.
+no crypto to get wrong.
 
 ```http
 Cookie: session=<session-id>; Path=/u/<user-id>/; HttpOnly; Secure; SameSite=Strict
@@ -864,8 +864,8 @@ function handleRequest(req: Request,): Response | Promise<Response> {
 
 The orchestrator serves plain HTML pages for auth flows.
 Minimal styling:
- these are functional forms,
- not the app itself.
+these are functional forms,
+not the app itself.
 
 **Registration (`/register`):
 **
@@ -927,10 +927,10 @@ Minimal styling:
 ### AI model recommendation
 
 For CPU-only inference on a competition server,
- use the smallest model that reliably produces structured JSON.
+use the smallest model that reliably produces structured JSON.
 Our prompts are simple (infer tags from a title,
- rank tasks by context):
- not hard reasoning problems.
+rank tasks by context):
+not hard reasoning problems.
 Speed matters more than capability here because autofill runs on every keystroke (debounced).
 
 #### Primary choice: Qwen3-1.7B (Q4_K_M quantization)
@@ -1005,7 +1005,7 @@ Time: {currentTime}
 **
 Handled by the autofill prompt above via the `splitSuggestion` field.
 When the autofill response includes a non-null `splitSuggestion`,
- the UI shows a confirmation dialog.
+the UI shows a confirmation dialog.
 
 ### UI specifications (reference for day 2)
 
@@ -1256,7 +1256,7 @@ When the autofill response includes a non-null `splitSuggestion`,
 ## Day 4 (Fri): AI integration; autofill and suggestions (~4h)
 
 AI is the core differentiator.
- Prompt engineering and structured output parsing are the focus.
+Prompt engineering and structured output parsing are the focus.
 
 ### 4.1 llama.cpp client and rate limiting (~2h) **done**
 
@@ -1328,7 +1328,7 @@ AI is the core differentiator.
 ## Day 5 (Mon): Suggestions, orchestrator, and deployment (~4h)
 
 Two-day gap (Sat-Sun) before this session.
- Budget time for context recovery.
+Budget time for context recovery.
 
 ### 5.1 Suggestion engine; server side (~3h)
 
@@ -1378,11 +1378,11 @@ Two-day gap (Sat-Sun) before this session.
 The orchestrator is a standalone Bun/TypeScript process that manages the entire multi-tenant lifecycle.
 It lives at `package/site/done/orchestrator/` with its own entry point.
 It handles auth,
- reverse proxy,
- and process management;
- no Caddy or AuthCrunch needed.
+reverse proxy,
+and process management;
+no Caddy or AuthCrunch needed.
 Coolify's reverse proxy terminates HTTPS upstream;
- the orchestrator listens on HTTP (port 3000).
+the orchestrator listens on HTTP (port 3000).
 
 #### 7.1a Registration and login (~1.5h)
 
@@ -1442,7 +1442,7 @@ Coolify's reverse proxy terminates HTTPS upstream;
 The entire stack deploys as a single `docker-compose.yml` at `package/site/done/docker-compose.yml`.
 Coolify picks it up and manages the deployment.
 Coolify's reverse proxy handles HTTPS termination;
- the orchestrator only listens on HTTP.
+the orchestrator only listens on HTTP.
 
 **Services:
 **
@@ -1471,10 +1471,10 @@ Coolify's reverse proxy handles HTTPS termination;
 
 The orchestrator container spawns per-user Bun processes as child processes within itself (not separate containers).
 Each child process runs `Bun.build()` at startup to bundle client assets;
- no separate build step in the Dockerfile.
+no separate build step in the Dockerfile.
 User data lives on a named volume mounted at `/data/` inside the orchestrator container.
 The orchestrator keeps all routing state in memory (rebuilt from `orchestrator.db` on startup):
- no external config files to manage.
+no external config files to manage.
 
 **Atomic tasks:
 **
@@ -1496,7 +1496,7 @@ The orchestrator keeps all routing state in memory (rebuilt from `orchestrator.d
 **
 
 No framework build step.
- The orchestrator runs TS directly via Bun.
+The orchestrator runs TS directly via Bun.
 Child processes run `bun src/server.ts` which calls `Bun.build()` at startup for client assets.
 The llama-cpp container auto-downloads the model on first start via `--hf-repo` + `--hf-file`.
 
@@ -1676,7 +1676,7 @@ volumes:
 ### 7.3 Codebase TODO sync (~0.5h) `priority:low`
 
 Read-only inbound for MVP.
- Outbound writes deferred post-competition.
+Outbound writes deferred post-competition.
 
 - (0.25h) Create `src/lib/sync/codebase.ts`:
    regex scanner for `TODO`,
@@ -1694,7 +1694,7 @@ Read-only inbound for MVP.
 
 A throwaway flashcard app was built pre-competition to validate the architecture.
 These patterns are confirmed working;
- no surprises expected during implementation.
+no surprises expected during implementation.
 
 <table>
 <thead>
@@ -1895,68 +1895,68 @@ WHERE tasks.status = 'inbox'
 
 Items without a marker are implicitly highest priority and form the 20h core plan.
 Marked items are built if time allows,
- in descending priority order.
+in descending priority order.
 
 **Core (done):
 ** 1.1,
- 1.2,
- 2.1,
- 2.2,
- 2.3,
- 2.4,
- 4.1,
- 4.2
+1.2,
+2.1,
+2.2,
+2.3,
+2.4,
+4.1,
+4.2
 **Core (partial):
 ** 1.3 (tasks + settings done;
- attachments/reminders not started)
+attachments/reminders not started)
 **Core (not started):
 ** 4.3,
- 4.4,
- 5.1,
- 5.2,
- 5.3,
- 7.1a,
- 7.1b,
- 7.1d,
- 7.4,
- 7.5
+4.4,
+5.1,
+5.2,
+5.3,
+7.1a,
+7.1b,
+7.1d,
+7.4,
+7.5
 Note:
- Dockerfile simplified (no framework build step):
- single stage,
- Bun runs TS directly.
+Dockerfile simplified (no framework build step):
+single stage,
+Bun runs TS directly.
 
 **`priority:medium`:
- done:
+done:
 ** 3.3 (blocking UI)
 **`priority:medium`:
- not started:
+not started:
 ** 6.4 (email reminders),
- 6.5 (daily backup)
+6.5 (daily backup)
 
 **`priority:low`:
- done:
+done:
 ** 3.1 (timer logic),
- 3.2 (in-progress screen),
- 3.4 (search)
+3.2 (in-progress screen),
+3.4 (search)
 **`priority:low`:
- partial:
+partial:
 ** 6.6 (settings screen;
- UI skeleton only)
+UI skeleton only)
 **`priority:low`:
- not started:
+not started:
 ** 6.1 (PWA),
- 6.2 (geolocation),
- 6.3 (camera),
- 7.2 (GitHub sync),
- 7.3 (codebase TODO sync)
+6.2 (geolocation),
+6.3 (camera),
+7.2 (GitHub sync),
+7.3 (codebase TODO sync)
 
 **`priority:min`:
 ** 7.1c (idle suspension)
 
 **Post-competition:
 ** Codebase TODO outbound writes,
- Linear sync,
- Calendar sync,
- full offline mode,
- comprehensive test suite,
- evaluate Vue Vapor rewrite once 3.6 stable
+Linear sync,
+Calendar sync,
+full offline mode,
+comprehensive test suite,
+evaluate Vue Vapor rewrite once 3.6 stable

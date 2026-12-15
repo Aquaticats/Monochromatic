@@ -3,18 +3,18 @@
 ### Context
 
 `@monochromatic-dev/test-harness-core` is a self-hosted test harness.
- Tests are defined via `it({ name, fn })` and grouped via `describe({ name, children })`.
- The harness logs pass/fail status through a tagged logger
+Tests are defined via `it({ name, fn })` and grouped via `describe({ name, children })`.
+The harness logs pass/fail status through a tagged logger
 and propagates failures via `throw new Error(name, { cause })`.
 
 ### Current behavior (verified)
 
 When a test fails,
- the harness emits only a summary line at `error` level.
- Full error content (message,
- stack trace,
- `.cause` chain,
- `AggregateError.errors`) is **not** logged by the harness.
+the harness emits only a summary line at `error` level.
+Full error content (message,
+stack trace,
+`.cause` chain,
+`AggregateError.errors`) is **not** logged by the harness.
 
 In `src/it.ts:216-219`:
 
@@ -26,13 +26,13 @@ if (threw) {
 ```
 
 The `l.error(...)` call outputs only the test name and duration.
- The `Error` object thrown here carries the full cause chain,
- but that chain is only visible when the rejection propagates uncaught to the runtime
+The `Error` object thrown here carries the full cause chain,
+but that chain is only visible when the rejection propagates uncaught to the runtime
 and the runtime's unhandled-rejection printer dumps it.
 
 Similarly,
- in `src/describe.ts:297-304`,
- suite-level failures emit only:
+in `src/describe.ts:297-304`,
+suite-level failures emit only:
 
 ```ts
 l.error(`FAIL${runLabel} (${durationMs.toFixed(0,)}ms)`,);
@@ -80,22 +80,22 @@ throw new Error(name, { cause, },);
 ### Problem
 
 The most informative diagnostic output is the least guaranteed to appear.
- It depends on:
+It depends on:
 
 - The rejection propagating uncaught through every parent layer.
 - The runtime (Bun) having a competent unhandled-rejection printer.
 
 If a consumer wraps `await describe(...)` in a custom reporter that catches the rejection,
- or runs in an environment without Bun's rich error printer,
- the log stream contains `FAIL` entries with zero diagnostic context.
+or runs in an environment without Bun's rich error printer,
+the log stream contains `FAIL` entries with zero diagnostic context.
 
 ### Desired behavior
 
 The harness should emit full error content inline,
- at `error` level,
- adjacent to the `FAIL` summary line,
- before re-throwing.
- The log stream alone should be sufficient to diagnose failures without depending on the runtime printer.
+at `error` level,
+adjacent to the `FAIL` summary line,
+before re-throwing.
+The log stream alone should be sufficient to diagnose failures without depending on the runtime printer.
 
 Example of the desired output for a real failure:
 
@@ -108,7 +108,7 @@ Example of the desired output for a real failure:
 ```
 
 The harness should still re-throw after logging,
- preserving the existing `Error(name, { cause })` contract for programmatic consumers.
+preserving the existing `Error(name, { cause })` contract for programmatic consumers.
 
 ### Acceptance criteria
 

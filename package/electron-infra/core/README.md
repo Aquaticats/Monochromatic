@@ -13,6 +13,6 @@ It centralizes the machinery that should not live in each demo app:
 - polling machine-readable state files from boundary tests.
 
 Apps keep their own runtime logic and tiny wrapper scripts,
- while this package owns the reusable process,
- filesystem,
- and control-socket code.
+while this package owns the reusable process,
+filesystem,
+and control-socket code.

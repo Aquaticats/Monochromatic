@@ -26,19 +26,19 @@ the published command is `dist/final/node/run.mjs`.
 
 `src/run.ts` stays the command line:
 it runs `main()` when it loads,
- so nothing re-exports it and an import of the package name never dispatches a task.
+so nothing re-exports it and an import of the package name never dispatches a task.
 `bin` names the built `dist/final/node/run.mjs`,
- which keeps the `#!/usr/bin/env node` shebang.
+which keeps the `#!/usr/bin/env node` shebang.
 
 Every `task.ts` file in this repository,
- including the root one,
- keeps importing `src/types.ts` and `src/load.ts` by relative path.
+including the root one,
+keeps importing `src/types.ts` and `src/load.ts` by relative path.
 The CLI loads those declarations before any dependency install:
 CI jobs bootstrap from a filtered `pnpm install`,
- so a package-name import there would need a workspace link those jobs never create.
+so a package-name import there would need a workspace link those jobs never create.
 See `.github/actions/task-cli-setup`,
- whose `install-filter` input exists because a task body importing a workspace package by name
- stopped with `ERR_MODULE_NOT_FOUND` when the link was missing.
+whose `install-filter` input exists because a task body importing a workspace package by name
+stopped with `ERR_MODULE_NOT_FOUND` when the link was missing.
 
 A CLI invocation shares each task's completion or failure for the same task name,
 arguments,

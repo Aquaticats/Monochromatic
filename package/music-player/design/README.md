@@ -218,23 +218,23 @@ questions.
 
 An earlier dark-color round applied the standing true-black dark requirement while
 following Android dynamic color.
- It preserved accepted option 3B,
- transport 1B,
- strict
+It preserved accepted option 3B,
+transport 1B,
+strict
 adaptive mode behavior,
- and the completed accessibility decisions.
- The native Compose
+and the completed accessibility decisions.
+The native Compose
 matrix separated three structural surface reaches from two current-row neutral sources
 across six representative Android palette environments at the target's opaque 2076 ×
 2152px panel resolution.
- Wallpaper rows were uncontrolled stress inputs,
- not choices.
+Wallpaper rows were uncontrolled stress inputs,
+not choices.
 The user settled the round with R1 stable black structure and C2 generated
 `surfaceContainerLow` current row;
- decisions D41 and D42 record the choices.
- The form
+decisions D41 and D42 record the choices.
+The form
 prepared a visible answer and directed the user to reply in chat;
- it intentionally has no
+it intentionally has no
 clipboard API or copy button.
 
 The folded-cover screen round compared four native subdirectory-picker prototypes:
@@ -242,64 +242,64 @@ P1 outlined text field plus floating menu panel,
 P2 the same field plus in-slot picker,
 P3 app-bar title plus floating panel,
 and P4 title plus in-slot picker.
- D46 selects P4
+D46 selects P4
 as a **temporary pre-1.x decision**:
 it is the current design baseline,
 but the user
 believes a better picker exists.
- Post-decision native P4 captures now cover dark at 200% and accepted L3 light at
+Post-decision native P4 captures now cover dark at 200% and accepted L3 light at
 100% and 200%,
 in addition to dark at 100%;
 the opened-state visuals fit without mode
 border clipping.
- A debug-only native interaction study verifies title open/close,
+A debug-only native interaction study verifies title open/close,
 Back,
 same-folder
 dismissal,
 and keyboard focus retained after Back at 200%;
 TalkBack focus remains
 unmeasured.
- The light surface itself is settled by D45 (flat with hairlines
+The light surface itself is settled by D45 (flat with hairlines
 at both seams).
- P4 remains provisional and a better picker may be explored before 1.x,
- without a promised replacement.
+P4 remains provisional and a better picker may be explored before 1.x,
+without a promised replacement.
 
 D47 replaces the command-bar presentation with a **Search button opening a separate
 page**.
- D48 merges Back,
- input and Clear into one baseline MD3 Search header.
+D48 merges Back,
+input and Clear into one baseline MD3 Search header.
 D49 corrects the design target:
- every platform follows the Pixel 9 Pro Fold cover
+every platform follows the Pixel 9 Pro Fold cover
 (1080 × 2424px) and unfolded inner display (2076 × 2152px).
- This AVD reports
+This AVD reports
 390dpi on both panels,
- so its native captures represent approximately 443 ×
+so its native captures represent approximately 443 ×
 994dp on the cover and 852 × 883dp on the inner display.
- The older 411 × 923dp
+The older 411 × 923dp
 cover estimate was not measured on the AVD.
- The earlier 360,
- 480 and 1100px desktop Slint scenes are
+The earlier 360,
+480 and 1100px desktop Slint scenes are
 not design evidence for these screens.
- The native Compose Search study captured both Fold panels,
- but its unfolded
+The native Compose Search study captured both Fold panels,
+but its unfolded
 page placed the Back/query/Clear header above an empty left pane and isolated
 results in the right pane.
- The user rejected that composition.
+The user rejected that composition.
 The withdrawn form and its captures remain archived at
 `questions/archive/search-rejected-fold-review.html`.
- Its empty connector
+Its empty connector
 passed a superseded geometric guard but did not make the page usable.
 D50 additionally requires the unfolded playback deck to stay visible during
 Search,
- including with a keyboard in view,
- except for the measured real-Gboard overlays accepted by D53 and D54.
- The user selected A (D51):
- Search stays on the unfolded right,
- and the
+including with a keyboard in view,
+except for the measured real-Gboard overlays accepted by D53 and D54.
+The user selected A (D51):
+Search stays on the unfolded right,
+and the
 bottom-left playback deck rises above the keyboard while typing.
 D52 removes the redundant positive-results `Results for “cam”` heading on
 both panels.
- The former three-way matrix remains at
+The former three-way matrix remains at
 `questions/archive/search-three-way-before-a.html`.
 `questions/current.html` now shows only the selected design in light/dark
 at 100% and 200% text.
@@ -406,68 +406,68 @@ These design recommendations have a chat correction/veto path;
 complete native accessibility acceptance is deferred,
 not demonstrated by the static screenshots.
 Selection does not authorize production implementation.
- Desktop implementation inherits
+Desktop implementation inherits
 the Fold visual choices even if its own proportions would suggest a different layout.
 The rejected command review remains at `questions/archive/command-igr-rejected.html`.
 D21's configurable global hotkey and extra Settings row belonged to the command bar;
 they do not silently move to Search.
- D25's Ctrl+F reservation is part of the keyboard map D102 accepted.
- Result actions and status truth conditions are settled design goals under
+D25's Ctrl+F reservation is part of the keyboard map D102 accepted.
+Result actions and status truth conditions are settled design goals under
 D69 to D74.
 Exact cause-specific recovery needs a future source-status owner;
 arbitrary-keyboard fit remains unverified and does not authorize further
 IME studies.
- Matcher grammar and tie-break implementation are deferred;
- the canned captures do not constitute a running search index.
- The live backlog and developer-owned items are in
+Matcher grammar and tie-break implementation are deferred;
+the canned captures do not constitute a running search index.
+The live backlog and developer-owned items are in
 `open-questions.md` section 0b.
 
 The preceding accessibility review settled pane-by-pane TalkBack traversal (F1) and
 structured current-track speech (S1).
- The prototype repairs the adaptive mode control as
+The prototype repairs the adaptive mode control as
 one four-item radio list at one row,
- 2×2,
- and four rows;
- reduced motion forbids
+2×2,
+and four rows;
+reduced motion forbids
 autonomous or decorative motion.
 
 The preceding accepted scale review covers every font scale exposed by the target Android
 Settings UI:
- 0.85,
- 1.0,
- 1.15,
- 1.30,
- 1.50,
- 1.80,
- and 2.0.
- The mode
+0.85,
+1.0,
+1.15,
+1.30,
+1.50,
+1.80,
+and 2.0.
+The mode
 group uses one content-sized row at 85%,
- 2×2 from 100% through 130%,
- and four
+2×2 from 100% through 130%,
+and four
 rows from 150% through 200%.
- Every segment retains at least 12dp horizontal content
+Every segment retains at least 12dp horizontal content
 padding.
- The `Shuffle` cell caps longer subdirectory names at rendered `Camellia`
+The `Shuffle` cell caps longer subdirectory names at rendered `Camellia`
 width with a middle ellipsis while retaining the full accessibility name.
- Since D135 the 2×2 block and the one-per-row arrangement give the name its whole cell,
- and since D136 a one-row `Shuffle` cell takes the width the other three segments leave,
- so the `Camellia` cap now decides only whether one row fits.
+Since D135 the 2×2 block and the one-per-row arrangement give the name its whole cell,
+and since D136 a one-row `Shuffle` cell takes the width the other three segments leave,
+so the `Camellia` cap now decides only whether one row fits.
 
 Each round embeds its visual evidence,
- option assessments,
- recommendation,
- and answer
+option assessments,
+recommendation,
+and answer
 controls in one file.
- Questionnaire HTML follows the viewer's light or dark system preference;
+Questionnaire HTML follows the viewer's light or dark system preference;
 never force a light review surface.
- Each review file is rendered and interaction-checked.
+Each review file is rendered and interaction-checked.
 Headless verification is sufficient unless the user explicitly asks for
 visible presentation;
 no KWin/window-management step is a completion gate.
- Android evidence comes from a non-functional Jetpack Compose prototype
+Android evidence comes from a non-functional Jetpack Compose prototype
 installed on the target emulator,
- not from CSS redraws.
- The active prototype is
+not from CSS redraws.
+The active prototype is
 preserved on `prototype/music-player-theme-compose`.
 
 After each correction,

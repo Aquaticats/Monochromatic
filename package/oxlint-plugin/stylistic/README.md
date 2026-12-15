@@ -334,7 +334,7 @@ export default defineConfig({
 ```
 
 The package default export resolves to the prebuilt,
- self-contained
+self-contained
 `dist/final/node/index.mjs` (run `mise run //package/oxlint-plugin/stylistic:build` first).
 TypeScript source is available at the `/ts` subpath (`/ts/*` for individual files) for
 development.
@@ -342,25 +342,25 @@ development.
 ## Design decisions
 
 **Union/intersection types excluded**:
- a `union-per-line` rule was prototyped but dropped.
+a `union-per-line` rule was prototyped but dropped.
 Inline type assertions like `Span & Record<string, unknown>` and `T | null | undefined`
 generated too much noise to be worth enforcing.
 
 **Blank-line rules excluded**:
- `lines-between-*`,
- `lines-around-*`,
- and `padding-line-between-*`
+`lines-between-*`,
+`lines-around-*`,
+and `padding-line-between-*`
 rules are intentionally out of scope.
 Vertical whitespace stays with dprint plus local judgment;
 this plugin enforces item boundaries and expression structure only.
 
 **Minimum 2 items for per-line rules**:
- single-item constructs are never flagged by per-line rules.
+single-item constructs are never flagged by per-line rules.
 An array with one element or a function with one parameter stays on one line.
 `comma-dangle` is separate and still requires a trailing comma for a supported single-item list.
 
 **Shared per-line implementation**:
- per-line rules delegate to `checkItemsPerLine` in the utility layer.
+per-line rules delegate to `checkItemsPerLine` in the utility layer.
 Each per-line visitor only extracts the relevant container and items from the AST,
 keeping those rule files minimal.
 

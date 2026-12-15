@@ -1,13 +1,13 @@
 # Configuration Management
 
 **Priority**:
- Low
+Low
 
 ## 1. Objectives
 
 Externalize hardcoded values to make the application more flexible and configurable without code changes.
- Current defaults are reasonable,
- so this is optional.
+Current defaults are reasonable,
+so this is optional.
 
 ## 2. Current Hardcoded Values
 

@@ -1,9 +1,9 @@
 # @monochromatic-dev/backup-path-cli
 
 Copies a file or directory into `./bak/<timestamp>/`,
- preserving file
+preserving file
 timestamps.
- Useful before destructive edits to a path you do not want
+Useful before destructive edits to a path you do not want
 to lose.
 
 ## What it does
@@ -34,7 +34,7 @@ node node_modules/@monochromatic-dev/backup-path-cli/dist/final/node/index.js ./
 ```
 
 There is no `mise run` task wrapper;
- invoke `node` directly.
+invoke `node` directly.
 
 ## Arguments
 

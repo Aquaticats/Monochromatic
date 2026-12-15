@@ -5,13 +5,13 @@ per-plugin handler modules,
 and CLI used by every Claude Code plugin in the `package/claude-code-plugin/` cluster.
 The per-plugin packages
 (`guardrail`,
- `bash-output-filter`,
- `terminal-title`,
- `claude-spawn`,
+`bash-output-filter`,
+`terminal-title`,
+`claude-spawn`,
 `stop-reminders`,
- `session-start-housekeeping`,
- `prompt-time`,
- `correction-reminder`)
+`session-start-housekeeping`,
+`prompt-time`,
+`correction-reminder`)
 are thin shims that import a handler trio from here and call the runtime;
 the cluster-level README documents that shim pattern and the migration history.
 
@@ -30,21 +30,21 @@ src/
 `handler-runtime.ts` exports `runHookPlugin`,
 the async shell each plugin entry script calls once at top level.
 It reads stdin to EOF,
- runs the parser,
- awaits the handler,
+runs the parser,
+awaits the handler,
 and writes the writer's serialised result to stdout (no trailing newline).
 It also exports `parseHookJson` (the trusted-JSON cast used by every plugin parser)
 and the `HookHandler`,
- `Parser`,
- `Writer` types.
+`Parser`,
+`Writer` types.
 
 ### handler/
 
 One handler module per plugin.
 Each module exports three named functions following the convention
 `{plugin}Handler`,
- `{plugin}Parser`,
- `{plugin}Writer`:
+`{plugin}Parser`,
+`{plugin}Writer`:
 
 - `Parser` turns the raw stdin string into the typed hook event.
 - `Handler` (sync or async) maps the event to the response payload.
@@ -90,13 +90,13 @@ The standard tsdown build inlines the source-package contents into the shim
 via `alwaysBundle: [/^@monochromatic-dev\//]`,
 producing a self-contained `bundle/node/index.mjs`
 (committed;
- see `doc/decision/gitignore-negations.md`)
+see `doc/decision/gitignore-negations.md`)
 that Claude Code's marketplace install can execute directly.
 
 ## Running the CLI
 
 After `pnpm install`,
- the `spawn-claude` bin is hoisted to `node_modules/.bin/spawn-claude`:
+the `spawn-claude` bin is hoisted to `node_modules/.bin/spawn-claude`:
 
 ```sh
 spawn-claude "implement feature X"

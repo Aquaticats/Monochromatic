@@ -9,7 +9,7 @@ Function arity wrappers for callbacks that receive more positional arguments tha
 ### `unary(fn)`
 
 Returns a one-argument wrapper.
- Use it when a host API passes extra arguments that would change
+Use it when a host API passes extra arguments that would change
 wrapped-function behavior.
 
 ```ts
@@ -22,8 +22,8 @@ const parsed = ['10', '10', '10'].map(unary(Number.parseInt,));
 ### `binary(fn)`
 
 Returns a two-argument wrapper.
- Use it when value and index should reach callback logic,
- but source
+Use it when value and index should reach callback logic,
+but source
 collection should not.
 
 ```ts

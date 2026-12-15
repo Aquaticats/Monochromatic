@@ -10,7 +10,7 @@ then executed in sharded disposable Podman containers with taint-aware re-runs.
 
 A mutant is arbitrary bad code.
 Once the first mutant executes in a container,
- that container is untrusted:
+that container is untrusted:
 
 - Mutants are grouped into shards,
    one disposable container per shard,
@@ -32,20 +32,20 @@ Once the first mutant executes in a container,
 ## Statuses and reporting
 
 Native versioned JSON report;
- no mutation score.
+no mutation score.
 Statuses:
- killed,
- survived,
- timeout,
- compileError,
- runtimeError.
+killed,
+survived,
+timeout,
+compileError,
+runtimeError.
 Each mutant record carries provenance:
- shard id,
- position,
- rerun count,
- confirmed flag.
+shard id,
+position,
+rerun count,
+confirmed flag.
 Exit code is zero when the run completes (survivors included);
- nonzero only on
+nonzero only on
 infrastructure failure.
 
 ## Work-tree copy
@@ -66,7 +66,7 @@ and generated directories such as `node_modules` and `dist` stay excluded as a s
 
 Each mutant is checked with `tsgo --noEmit --incremental --project` inside the
 shard container (warm `.tsbuildinfo` from the baseline check);
- non-compiling
+non-compiling
 mutants are reported as compileError and skip test execution.
 
 ## Usage
@@ -83,17 +83,17 @@ mutation-test --package package/fs-path/core src/trim.ts
 ```
 
 Flags:
- `--full-suite` (every unit test instead of stem-related selection),
+`--full-suite` (every unit test instead of stem-related selection),
 `--shard-size` (default 16),
- `--containers` (concurrent shard containers,
+`--containers` (concurrent shard containers,
 default 2),
- `--memory`/`--cpus`/`--pids-limit`/`--work-tmpfs-size`/
+`--memory`/`--cpus`/`--pids-limit`/`--work-tmpfs-size`/
 `--session-timeout-seconds` (per-container caps),
- `--timeout-ms` (per-mutant
+`--timeout-ms` (per-mutant
 floor) and `--timeout-factor` (multiple of baseline test time),
 `--selinux-relabel`,
- `--skip-image-build`,
- `--report <file>`.
+`--skip-image-build`,
+`--report <file>`.
 
 Every shard container also starts at the lowest disk weight,
 `--blkio-weight=10` and `--cgroup-conf=io.weight=10` (`LOWEST_DISK_WEIGHT` from `@monochromatic-dev/container-limit-core`,
@@ -105,12 +105,12 @@ which has no weight option) is bounded to 4 GiB and 4 CPUs
 (`RUNTIME_IMAGE_BUILD_LIMITS` in `src/host/image.ts`).
 
 Test selection:
- `<stem>.unit.test.ts` plus dot-sidecars
+`<stem>.unit.test.ts` plus dot-sidecars
 (`<stem>.regression.unit.test.ts`) plus package-level
 `src/integration.unit.test.ts` when present.
- Files no test selects skip
+Files no test selects skip
 containers entirely;
- their mutants report as confirmed survivors.
+their mutants report as confirmed survivors.
 
 ## Suppression
 
@@ -121,19 +121,19 @@ export const label = 'exact copy matters here';
 
 `mutation-test-disable-next-line [families] [-- reason]` suppresses the next
 line;
- `mutation-test-disable-file [families] [-- reason]` suppresses the whole
+`mutation-test-disable-file [families] [-- reason]` suppresses the whole
 file.
- Bare directives suppress every family;
- unknown family names throw at
+Bare directives suppress every family;
+unknown family names throw at
 enumeration.
- Suppressed mutants land in the report's `ignored` bucket with
+Suppressed mutants land in the report's `ignored` bucket with
 their reasons.
 
 ### Suppressing one replacement
 
 A family name followed by a colon and a replacement hides only the mutants
 that replace the code with exactly that text,
- so an equivalent mutant can be suppressed without hiding its siblings:
+so an equivalent mutant can be suppressed without hiding its siblings:
 
 ```ts
 // mutation-test-disable-next-line equality:>= -- the tie cannot happen
@@ -143,63 +143,63 @@ if (!isNeeded) return;
 ```
 
 The text is compared to the mutant's `replacement` field in the report,
- character for character.
- A bare family name keeps meaning every replacement of that family,
- and a bare mention wins over restricted mentions of the same family.
- Listing the same family with several replacements hides each of them,
- and repeating an entry changes nothing.
+character for character.
+A bare family name keeps meaning every replacement of that family,
+and a bare mention wins over restricted mentions of the same family.
+Listing the same family with several replacements hides each of them,
+and repeating an entry changes nothing.
 
 A replacement is written bare,
- as a run of characters without whitespace,
- commas,
- or double quotes (`equality:>=`,
- `update:--`),
- or as a JSON string literal that can hold any text:
- `string:"a, b: c -- d"` holds commas,
- a colon,
- spaces,
- and the reason separator,
- `method:"x.slice(\n  0,\n  1,\n)"` holds newlines,
- and `optional-chaining:""` is the empty string.
- These are rejected at enumeration with a message that says what to change:
- a colon with nothing after it
- (write `""` for the empty string),
- a bare replacement with a double quote,
- an unterminated or non-JSON quoted literal,
- text after a replacement that is neither a comma nor the reason separator
- (for example a bare replacement with a space),
- and an empty or trailing family entry.
+as a run of characters without whitespace,
+commas,
+or double quotes (`equality:>=`,
+`update:--`),
+or as a JSON string literal that can hold any text:
+`string:"a, b: c -- d"` holds commas,
+a colon,
+spaces,
+and the reason separator,
+`method:"x.slice(\n  0,\n  1,\n)"` holds newlines,
+and `optional-chaining:""` is the empty string.
+These are rejected at enumeration with a message that says what to change:
+a colon with nothing after it
+(write `""` for the empty string),
+a bare replacement with a double quote,
+an unterminated or non-JSON quoted literal,
+text after a replacement that is neither a comma nor the reason separator
+(for example a bare replacement with a space),
+and an empty or trailing family entry.
 
 Families:
- arithmetic,
- equality,
- logical,
- conditional,
- boolean,
- string,
- unary,
+arithmetic,
+equality,
+logical,
+conditional,
+boolean,
+string,
+unary,
 update,
- array,
- object,
- optional-chaining,
- block,
- method,
- arrow,
- regex.
+array,
+object,
+optional-chaining,
+block,
+method,
+arrow,
+regex.
 The regex family is a reduced-scope token mutator (quantifier swaps,
- anchor
+anchor
 drops,
- escape-class negations),
- not a weapon-regex port.
+escape-class negations),
+not a weapon-regex port.
 
 ## Design record
 
 <https://github.com/Aquaticat/Monochromatic/issues/247#issuecomment-4887670850>
 (one correction:
- parser JS bindings,
- oxc-parser then and yuku-parser now,
+parser JS bindings,
+oxc-parser then and yuku-parser now,
 return UTF-16 string offsets,
- so the
+so the
 splicer works on JS string slices,
- not Buffers).
+not Buffers).
 Integration expectations live in `package/mutation-test/cli.fixture`.

@@ -31,7 +31,7 @@ same narrow container:
   container.
 
 A textarea lets you enter arbitrary text,
- and a slider adjusts the container
+and a slider adjusts the container
 width (in `ch` units) so you can watch each strategy succeed or fail at
 different sizes.
 A "Break points" line shows the JS-inserted zero-width spaces rendered as
@@ -41,14 +41,14 @@ placed the boundaries.
 ## How it works
 
 The build script reads pre-bundled client JS from `dist/client/main.js`,
- then
+then
 inlines HTML (via `h-html`),
- CSS (via `h-css`),
- and JS into a single
+CSS (via `h-css`),
+and JS into a single
 `dist/final/index.html` file.
 The client script runs TeX patterns against the input text on every keystroke
 and updates all three output columns;
- the slider rewrites
+the slider rewrites
 `element.style.inlineSize` on each column.
 
 ## Build
@@ -59,10 +59,10 @@ mise run //package/syllable-break-demo/app:build
 
 This runs `build:js:client` first to bundle `src/client/main.ts` into
 `dist/client/main.js`,
- then runs `src/build.ts` to assemble the final HTML.
+then runs `src/build.ts` to assemble the final HTML.
 
 Output:
- `dist/final/index.html`.
+`dist/final/index.html`.
 
 ## Open
 

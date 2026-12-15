@@ -2,59 +2,59 @@
 
 The signing pipeline is built and runs today against a throwaway self-signed
 identity (`mise run sign:macos` with no env vars).
- To produce a real,
- notarized,
+To produce a real,
+notarized,
 Gatekeeper-trusted `Music Player.app`,
- three Apple credentials are needed,
- and
+three Apple credentials are needed,
+and
 only a human can obtain them.
- This runbook walks the acquisition,
- then points at
+This runbook walks the acquisition,
+then points at
 the env vars the `sign:macos` and `notarize:macos` tasks read.
 
 The identity is deliberately an organization,
- not an individual:
- a Developer ID
+not an individual:
+a Developer ID
 signature embeds the team's name and Gatekeeper shows it as
 `Developer ID Application: <name>`.
- Enrolling as an organization puts the
+Enrolling as an organization puts the
 Canadian org's legal name there,
- not the maintainer's personal name.
+not the maintainer's personal name.
 
 ## What this proves
 
 That a `Music Player.app` signed by `sign:macos` and submitted by
 `notarize:macos` is accepted by macOS Gatekeeper on a machine that has never seen
 it,
- with the signer shown as the organization.
- The pipeline mechanics
+with the signer shown as the organization.
+The pipeline mechanics
 (bundling,
- signing,
- stapling,
- verifying) are already proven with a self-signed
+signing,
+stapling,
+verifying) are already proven with a self-signed
 cert;
- this runbook only supplies the real identity.
+this runbook only supplies the real identity.
 
 ## Bridges tried before handing this off
 
 These steps are inherently human and legal,
- not automatable:
- creating an Apple
+not automatable:
+creating an Apple
 account,
- paying the membership fee,
- passing Apple's organization identity
+paying the membership fee,
+passing Apple's organization identity
 verification,
- and obtaining a D-U-N-S number for the Canadian entity.
- No CLI,
+and obtaining a D-U-N-S number for the Canadian entity.
+No CLI,
 token,
- or API bridges any of them.
- Everything downstream of holding the
+or API bridges any of them.
+Everything downstream of holding the
 credentials (CSR generation,
- certificate assembly,
- signing,
- notarization,
+certificate assembly,
+signing,
+notarization,
 stapling,
- verification) is already automated in the mise tasks and runs from
+verification) is already automated in the mise tasks and runs from
 Linux via `rcodesign`.
 
 ## Prerequisites
@@ -73,7 +73,7 @@ Linux via `rcodesign`.
 ## Setup
 
 Status:
- TODO | DONE
+TODO | DONE
 
 1. Confirm the Canadian entity's legal name,
     address,
@@ -90,7 +90,7 @@ Status:
 ## Steps
 
 Status:
- TODO | DONE
+TODO | DONE
 
 1. Go to <https://developer.apple.com/programs/enroll/> and start enrollment.
    Choose **Organization** (not Individual).
@@ -180,7 +180,7 @@ Status:
 ## What to check
 
 Status:
- TODO | DONE
+TODO | DONE
 
 - `sign:macos` ends with `rcodesign verify` printing no errors,
    and the signing
@@ -207,7 +207,7 @@ Status:
 ## Restore
 
 Status:
- TODO | DONE
+TODO | DONE
 
 1. The `.p12`,
     its password file,

@@ -5,13 +5,13 @@ Parse plus stringify benchmark for
 against postcss and css-tree,
 on a synthetic stylesheet shaped like this repository's real CSS
 (custom properties,
- `&` nesting,
- media queries,
- adversarial strings).
+`&` nesting,
+media queries,
+adversarial strings).
 
 Non-runtime sidecar,
- mirroring `jsonc-edit.bench`;
- timings via mitata.
+mirroring `jsonc-edit.bench`;
+timings via mitata.
 
 Caveat when reading numbers:
 the three parsers do different amounts of `work.css`-edit keeps bytes and produces token slices (lossless),

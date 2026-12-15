@@ -87,19 +87,19 @@ Relevant prior artifacts:
 
 A broader Exa `/search` `auto` versus `fast` benchmark was run across 18 documentation and debugging queries.
 The query set included KDE failure cases,
- Bazzite docs,
- Node,
- TypeScript,
- Rust,
- MDN,
- Playwright,
- Vite,
+Bazzite docs,
+Node,
+TypeScript,
+Rust,
+MDN,
+Playwright,
+Vite,
 pnpm,
- mise,
- TypeBox,
- GitHub CLI,
- systemd,
- and Kirigami.
+mise,
+TypeBox,
+GitHub CLI,
+systemd,
+and Kirigami.
 
 Measured fields:
 
@@ -254,8 +254,8 @@ Add coverage for these branches:
 ## Verification commands
 
 After implementation,
- run package-scoped tasks through mise,
- not raw tools.
+run package-scoped tasks through mise,
+not raw tools.
 Use the renamed package path once the directory moves:
 
 ```sh

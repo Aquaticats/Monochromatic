@@ -64,5 +64,5 @@ non-JavaScript files:
     so the scan covers what the transform could not rewrite.
 
 The `load` hook then intercepts tagged IDs,
- reads the file,
+reads the file,
 and returns the handler's output as a JavaScript module.

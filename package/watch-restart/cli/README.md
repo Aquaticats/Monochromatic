@@ -6,38 +6,38 @@ Watch source files and restart a long-running child process on content change.
 
 Replaces `watchexec` in editord's dev loop and is reusable as a library for any
 workspace dev server.
- Two failures the previous loop paid for are excluded by
+Two failures the previous loop paid for are excluded by
 construction:
- signal propagation through deep process trees (the watcher owns
+signal propagation through deep process trees (the watcher owns
 one child,
- not a tree),
- and the SIGINT hang from watchexec's `-j` filter (no
+not a tree),
+and the SIGINT hang from watchexec's `-j` filter (no
 filter DSL,
- no embedded interpreter).
+no embedded interpreter).
 
 ## Why a package
 
 editord originally shelled out to `watchexec -w src/server --no-meta -r --
 node src/server/index.ts`.
- Two failure modes documented in
+Two failure modes documented in
 the repo-root `TROUBLESHOOTING.mise-watch.md` motivated the
 replacement:
- a Tokio reference-cycle SIGINT hang in watchexec's jaq filter
+a Tokio reference-cycle SIGINT hang in watchexec's jaq filter
 mode,
- and SIGTERM not reaching grandchildren through the `watchexec → mise → sh
+and SIGTERM not reaching grandchildren through the `watchexec → mise → sh
 → node` chain.
- A workspace-local TypeScript implementation pins the runtime we
+A workspace-local TypeScript implementation pins the runtime we
 can audit (chokidar plus `child_process.spawn`) and exposes a library API that
 other dev servers in the workspace can reuse without learning a new tool.
 
 The save-side content-equality skip in
 `package/desktop-daemon/editord/src/server/operations/save.ts` is unchanged
 and complementary:
- editord's own writes never reach the watcher,
- and the
+editord's own writes never reach the watcher,
+and the
 watcher's content-hash filter catches byte-identical writes from external
 editors (vim,
- vscode) that bypass `save.ts` entirely.
+vscode) that bypass `save.ts` entirely.
 
 ## CLI
 
@@ -68,9 +68,9 @@ watch-restart -w src/server -- node src/server/index.ts
 ### Filter flags
 
 These flags shape which events fire a restart.
- Filters compose AND across
+Filters compose AND across
 categories,
- OR within a category.
+OR within a category.
 
 - `-w`,
    `--watch <dir>`:
@@ -139,7 +139,7 @@ categories,
 ### Watcher config flags
 
 These flags affect which events chokidar emits in the first place,
- not
+not
 which events fire a restart.
 
 - `--follow-symlinks` / `--no-follow-symlinks`:
@@ -195,8 +195,8 @@ These flags shape how the child is killed and relaunched once a match fires.
 
 The CLI compiles every flag dimension into a single filter that ANDs across
 categories with OR within each.
- Concretely,
- an event fires iff:
+Concretely,
+an event fires iff:
 
 ```text
 (any -w matches event.path) AND
@@ -214,10 +214,10 @@ categories with OR within each.
 
 Compositions beyond this shape (e.g. `(A AND B) OR (C AND D)`) fall back
 to the library API's `filter?` option,
- which accepts a TypeScript
+which accepts a TypeScript
 predicate function.
- This is a deliberate design choice;
- see
+This is a deliberate design choice;
+see
 `HANDOVER.custom-dev-server-watcher.md` for the analysis.
 
 ## Library

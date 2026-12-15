@@ -4,9 +4,9 @@ OLED black variant of the JetBrains Islands Dark theme for IntelliJ-based IDEs.
 
 Extends Islands Dark by overriding its four base gray tokens (`gray-10` through `gray-40`) to `#000000`,
 producing true black backgrounds across all UI panels,
- toolbars,
- borders,
- and editor areas.
+toolbars,
+borders,
+and editor areas.
 Warnings retain their yellow underline but lose the olive background fill.
 
 ![Islands Black theme](https://monochromatic-lfs.aquaticat.workers.dev/06d9081f0b8d7fdfeda6cf4332717973ef315a91752e69660745db8668d45e00/package/intellij-plugin/islands-black/screenshot/islands-black.png)

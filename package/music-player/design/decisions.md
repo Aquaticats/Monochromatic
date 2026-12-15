@@ -3,19 +3,19 @@
 ## Project context (stated 2026-09-03)
 
 **This is a product with users,
- not a personal tool.**
- The user:
- "this isn't a
+not a personal tool.**
+The user:
+"this isn't a
 one-person project.
- If it was just for me,
- I wouldn't have needed to support 3 desktop
+If it was just for me,
+I wouldn't have needed to support 3 desktop
 platforms."
- Read every decision below in that light,
+Read every decision below in that light,
 the library,
- hardware and habits
+hardware and habits
 behind them are a design target,
- not one person's setup.
- Practical consequences that
+not one person's setup.
+Practical consequences that
 now apply to all future work:
 
 - **Audience (stated 2026-09-03):**
@@ -59,14 +59,14 @@ now apply to all future work:
   motion have never been designed and are not covered by "MD3 gives it for free."
 
 Every entry below was decided by the user,
- in most cases by choosing between built
+in most cases by choosing between built
 candidates.
- Each has the decision,
- why it was chosen,
- what was rejected,
- and enough
+Each has the decision,
+why it was chosen,
+what was rejected,
+and enough
 implementation detail to rebuild it.
- **Do not re-open these without being asked.**
+**Do not re-open these without being asked.**
 
 ---
 
@@ -74,66 +74,66 @@ implementation detail to rebuild it.
 
 ### A1. Material Design 3 is the shared spec, on both platforms
 **Why.**
- Compose gives MD3 for free on Android,
+Compose gives MD3 for free on Android,
 theme,
- motion,
- touch targets,
- dynamic
+motion,
+touch targets,
+dynamic
 colour.
- Adopting anything else means hand-porting a system to Android as well as to
+Adopting anything else means hand-porting a system to Android as well as to
 desktop.
- MD3 is also a complete system:
- every state,
- disabled variant and focus ring
+MD3 is also a complete system:
+every state,
+disabled variant and focus ring
 is already specified,
- which an in-house system would have to invent.
+which an in-house system would have to invent.
 **Rejected.**
- Adobe Spectrum 2 (deliberately supplies platform-specific variants,
+Adobe Spectrum 2 (deliberately supplies platform-specific variants,
 the
 opposite of one identity,
 and is Adobe brand identity,
- not a neutral system);
+not a neutral system);
 Fluent 2;
- a "pro audio tool" aesthetic;
- a bespoke in-house system.
- The user’s own
+a "pro audio tool" aesthetic;
+a bespoke in-house system.
+The user’s own
 argument killed the in-house option:
- every state would have to be designed and
+every state would have to be designed and
 maintained by hand.
 
 ### A2. MD3 baseline, not MD3 Expressive
 **Why.**
- Expressive’s asymmetric radii,
- heavier type and larger controls spend
+Expressive’s asymmetric radii,
+heavier type and larger controls spend
 vertical space on personality that a dense track list cannot afford.
 **Note.**
- Both are free in Compose;
- the other identities explored were not.
+Both are free in Compose;
+the other identities explored were not.
 
 ### A3. One visual identity across Android, macOS, Windows and Linux
 No per-platform look.
- Both platforms follow the **OS accent colour** where one is
+Both platforms follow the **OS accent colour** where one is
 exposed (Android dynamic colour;
- desktop system accent),
+desktop system accent),
 the user pointed out that
 desktops expose an accent too,
- so this is not an Android-only feature.
+so this is not an Android-only feature.
 
 ### A4. Desktop toolkit = Slint (settled 2026-09-03)
 The hand-porting cost of MD3 components to Slint was accepted explicitly.
- Consequence:
+Consequence:
 every component used on desktop must be portable by hand,
 prefer the small set already
 in use (outlined segmented button,
- icon button,
- slider,
- list row,
- snackbar/toast,
- menu)
+icon button,
+slider,
+list row,
+snackbar/toast,
+menu)
 over reaching for more of the MD3 catalogue.
- A3 (one identity) and C1 (48dp targets on
+A3 (one identity) and C1 (48dp targets on
 desktop) still hold,
- and the desktop build owns its own scrollbar (D22).
+and the desktop build owns its own scrollbar (D22).
 
 ---
 
@@ -141,46 +141,46 @@ desktop) still hold,
 
 ### B1. Theme follows the OS; dark is true black: standing rule (revised 2026-09-04)
 The app follows the system light/dark setting.
- **The dark scheme's background is #000
+**The dark scheme's background is #000
 and this is a standing rule,
- not a preference**,
+not a preference**,
 the user,
- when it was re-offered as a
+when it was re-offered as a
 question:
- "true black is a standing rule!"
- It is never to be re-asked.
+"true black is a standing rule!"
+It is never to be re-asked.
 
 **Where the bound MD3 design system conflicts,
- MD3 loses.**
- MD3's dark `surface` role
+MD3 loses.**
+MD3's dark `surface` role
 is neutral6 (#141218) with a five-step container ramp above it;
- this project overrides
+this project overrides
 those roles rather than the rule.
- Everything else in the dark scheme,
+Everything else in the dark scheme,
 the primary,
 secondary-container,
- outline and on-surface roles,
+outline and on-surface roles,
 comes from MD3 unchanged.
- A light scheme is therefore now required,
+A light scheme is therefore now required,
 MD3 supplies one,
 but this project has never drawn a single light surface,
- so the light side of every
+so the light side of every
 component (outlines carrying separation on black do not translate) is unbuilt work.
 The original entry,
- which was argued from one person's OLED,
- follows:
+which was argued from one person's OLED,
+follows:
 
 ### B1 (superseded). A single theme: MD3 dark, true black
 **Why.**
- OLED.
- The user raised true black as a constraint that had not been asked
+OLED.
+The user raised true black as a constraint that had not been asked
 about.
- There is **no light theme**:
+There is **no light theme**:
 one theme only.
 
 ### B2. True-black surface ladder
 MD3’s dark surface levels are remapped so the base is pure black,
- and **outlines carry
+and **outlines carry
 the separation that lightness normally provides**:
 ```text
 surface            #000000
@@ -210,23 +210,23 @@ muted                   #8E8894   annotations (6.2:1 on black — passes AA)
 disabled                #5A5561   track numbers, inert glyphs
 ```
 **Accuracy caveat.**
- These are MD3 baseline dark values as applied in the candidates.
+These are MD3 baseline dark values as applied in the candidates.
 They resolve in the spec through `md-ref-palette`,
- which has not been read directly.
+which has not been read directly.
 One likely correction:
- MD3’s `on-secondary-container` in the baseline dark scheme is
+MD3’s `on-secondary-container` in the baseline dark scheme is
 **#E8DEF8** (secondary90);
- **#EADDFF** is primary90.
- Verify against the palette file
+**#EADDFF** is primary90.
+Verify against the palette file
 before treating these hexes as canonical.
- Also note that with dynamic/OS accent colour
+Also note that with dynamic/OS accent colour
 (A3) these hexes are only the fallback scheme.
 
 ### B4. Contrast rule
 Annotation and secondary text must pass AA on pure black.
- #8E8894 was chosen for this
+#8E8894 was chosen for this
 reason after a contrast failure was flagged;
- do not go lighter-dark than it for text.
+do not go lighter-dark than it for text.
 
 ---
 
@@ -234,44 +234,44 @@ reason after a contrast failure was flagged;
 
 ### C1. 48dp minimum touch target everywhere, including desktop
 **Why.**
- It is a hard Android constraint,
- and parity is the goal.
- The user accepted
+It is a hard Android constraint,
+and parity is the goal.
+The user accepted
 the desktop density cost explicitly.
 
 ### C2. Track rows are two-line, 72dp
 Per the MD3 list spec (one-line 56,
- two-line 72,
- three-line 88).
- Line one is the track
+two-line 72,
+three-line 88).
+Line one is the track
 title;
- line two is `duration · true-peak` (e.g.
- `4:35 · −1.2 dBTP`),
- tabular numerals.
+line two is `duration · true-peak` (e.g.
+`4:35 · −1.2 dBTP`),
+tabular numerals.
 Note added 2026-10-06:
- line two is now what the supporting-line template yields (D81),
- and its default is `$tf(mi(len), m:ss)$ $mi(peak)$`,
- which reads `4:35 −1.2 dBTP` without the dot (D93).
+line two is now what the supporting-line template yields (D81),
+and its default is `$tf(mi(len), m:ss)$ $mi(peak)$`,
+which reads `4:35 −1.2 dBTP` without the dot (D93).
 **Rejected.**
- Single-line rows (rows-a) and a columnar table layout (rows-b).
+Single-line rows (rows-a) and a columnar table layout (rows-b).
 
 ### C3. One spacing scale for both platforms
 No separate dense desktop scale.
 
 ### C4. Type
 Roboto 400/500.
- Sizes follow MD3 typescale roles (see md3-tokens.md):
- body-large 16px
+Sizes follow MD3 typescale roles (see md3-tokens.md):
+body-large 16px
 for row titles,
- body-medium 14px,
- body-small 12px for the supporting line,
+body-medium 14px,
+body-small 12px for the supporting line,
 label-large 14px/500 for buttons and segments.
- Annotation labels use 11 to 12px with
+Annotation labels use 11 to 12px with
 wide letter-spacing in a monospace face,
 but note that in the candidates,
- monospace
+monospace
 is used only for **demo annotations**,
- not for product UI.
+not for product UI.
 
 ---
 
@@ -280,98 +280,98 @@ is used only for **demo annotations**,
 ### D1. Mode control = adaptive outlined segmented button (revised 2026-09-08)
 Keep every option as a connected Material-style radio segment with an outlined container,
 48dp minimum target,
- selected fill,
- checkmark,
- radio role,
- and state behavior.
- Use
+selected fill,
+checkmark,
+radio role,
+and state behavior.
+Use
 the fewest connected rows whose complete labels fit:
- one horizontal row first,
- a
+one horizontal row first,
+a
 connected 2×2 block second,
- then four connected vertical rows.
- One-row cells use
+then four connected vertical rows.
+One-row cells use
 variable intrinsic widths because Compose `SegmentedButton` forces equal weights;
- the 2×2
+the 2×2
 and vertical fallbacks retain real `SegmentedButton` elements.
- Only outside corners round
+Only outside corners round
 in multi-row arrangements;
- internal edges remain shared.
- Never add horizontal scrolling
+internal edges remain shared.
+Never add horizontal scrolling
 or replace the control with plain radio rows or a single chip.
 
 Visible labels are `Repeat`,
- `In order`,
- `Shuffle <currentSubDir>`,
- and
+`In order`,
+`Shuffle <currentSubDir>`,
+and
 `Shuffle all`.
- Replace `<currentSubDir>` with the active subdirectory name;
- the current
+Replace `<currentSubDir>` with the active subdirectory name;
+the current
 prototype therefore says `Shuffle Camellia`.
- Cap one-row subdirectory content at the
+Cap one-row subdirectory content at the
 rendered width of `Camellia`,
- which now decides only whether one row fits:
- once a row is chosen the Shuffle segment takes the width the other three leave
- (D136).
- In the 2×2 block and the one-per-row arrangement the folder name uses the cell's whole label width
- (D135).
- A name wider than the room its segment has uses a middle ellipsis in the
+which now decides only whether one row fits:
+once a row is chosen the Shuffle segment takes the width the other three leave
+(D136).
+In the 2×2 block and the one-per-row arrangement the folder name uses the cell's whole label width
+(D135).
+A name wider than the room its segment has uses a middle ellipsis in the
 name only;
- the `Shuffle` prefix remains complete.
- D135 and D136 amend that cap (2026-12-02):
- in the 2×2 and one-per-row arrangements the name may use the cell's whole label width,
- and in a one-row control that has a row of its own the label takes the width the other three segments leave,
- while one row is still chosen only when that label holds the `Camellia` width.
- The shared transport line keeps the cap as written here.
- Accessibility descriptions retain the full
+the `Shuffle` prefix remains complete.
+D135 and D136 amend that cap (2026-12-02):
+in the 2×2 and one-per-row arrangements the name may use the cell's whole label width,
+and in a one-row control that has a row of its own the label takes the width the other three segments leave,
+while one row is still chosen only when that label holds the `Camellia` width.
+The shared transport line keeps the cap as written here.
+Accessibility descriptions retain the full
 subdirectory name and expand only where that adds meaning:
- `Repeat track`,
- `Play in order`,
- `Shuffle Camellia`,
- and
+`Repeat track`,
+`Play in order`,
+`Shuffle Camellia`,
+and
 `Shuffle all folders`.
 
 **Why.**
- The user explicitly replaced the fixed one-row-to-four-row transition with
+The user explicitly replaced the fixed one-row-to-four-row transition with
 one-to-two-to-four adaptive wrapping,
- required the current subdirectory in the Shuffle
+required the current subdirectory in the Shuffle
 label,
- and accepted the final strict-12dp scale review on 2026-09-08.
- The connected-group note below is history.
- The archive source is
+and accepted the final strict-12dp scale review on 2026-09-08.
+The connected-group note below is history.
+The archive source is
 `components/segmented-buttons/` under the user-supplied `m3.material.io` archive;
 this multi-row arrangement is an explicit product decision rather than baseline Material
 wrapping behavior.
 **Verified.**
- Installed Android Settings exposes 85%,
- 100%,
- 115%,
- 130%,
- 150%,
-180%,
- and 200%.
- Native captures use one content-sized row at 85%,
- 2×2 at 100%,
- 115%,
- and
+Installed Android Settings exposes 85%,
+100%,
+115%,
 130%,
- then four rows at 150%,
- 180%,
- and 200%.
- Every segment keeps at least
+150%,
+180%,
+and 200%.
+Native captures use one content-sized row at 85%,
+2×2 at 100%,
+115%,
+and
+130%,
+then four rows at 150%,
+180%,
+and 200%.
+Every segment keeps at least
 12dp horizontal content padding;
- the control adds rows instead of crossing that floor.
+the control adds rows instead of crossing that floor.
 All targets retain a 48dp minimum.
- A long-name probe renders `Shuffle Extr…ory` for
+A long-name probe renders `Shuffle Extr…ory` for
 `ExtraordinarilyLongDirectory` while exposing the unshortened name in semantics.
 
 ### D1 (superseded). Mode control = connected button group (candidate mode-d)
 Four options:
- **Repeat / In order / Shuffle folder / Shuffle all**.
+**Repeat / In order / Shuffle folder / Shuffle all**.
 **Why this component.**
- M3 marks the segmented button as no longer recommended and
+M3 marks the segmented button as no longer recommended and
 directs you to the connected button group.
- Verified token values:
+Verified token values:
 ```text
 container-height        56px   (medium size)
 between-space            2px
@@ -381,44 +381,44 @@ selected inner-corner    50%
 pressed inner-corner     4px   (corner-extra-small)
 ```
 It **wraps to a grid on narrow screens**,
- and when it wraps only the four outer corners
+and when it wraps only the four outer corners
 round,
 the block keeps flush sides.
- This wrapping behaviour was specified by the user
+This wrapping behaviour was specified by the user
 via uploads/segmented buttons.png.
 **Rejected.**
- Detached pills (mode-a/mode-b:
- read as four unrelated buttons);
+Detached pills (mode-a/mode-b:
+read as four unrelated buttons);
 the outlined segmented button (mode-c),
 kept as the fallback if the connected group
 proves impractical,
- and it is the one that matches the user’s reference image exactly.
+and it is the one that matches the user’s reference image exactly.
 
 ### D2. The mode control also defines end-of-folder behaviour
 **In order** = play to the end of the folder and stop.
- **Shuffle all** = cross folder
+**Shuffle all** = cross folder
 boundaries.
- **Repeat** = repeat.
- There is no separate end-of-folder setting and no
+**Repeat** = repeat.
+There is no separate end-of-folder setting and no
 "continue into the next folder?"
- prompt.
- Candidates o6-a and o6-b explored this as a
+prompt.
+Candidates o6-a and o6-b explored this as a
 separate question and are moot.
 
 ### D3. Folder picker = A to Z jump strip over a flat name-sorted grid
 ~1,000 artist folders,
- flat (no nesting in the picker),
- sorted by name.
- A 27-cell
+flat (no nesting in the picker),
+sorted by name.
+A 27-cell
 strip (A to Z plus #) jumps within it.
- Cells and folder rows are **wrapped 48dp targets**,
+Cells and folder rows are **wrapped 48dp targets**,
 not a single narrow column.
 **Rejected.**
- A thin iOS-style fast-scroller (too small for the 48dp rule);
- letter
+A thin iOS-style fast-scroller (too small for the 48dp rule);
+letter
 section headers alone (picker-a);
- a persistent sidebar (picker-c).
- Note the Android
+a persistent sidebar (picker-c).
+Note the Android
 fast-scroller drag-bubble idiom was discussed as a possible addition,
 a large bubble
 showing the current letter while dragging,
@@ -426,56 +426,56 @@ but was not settled.
 
 ### D4. Open shares the Folders app-bar line (revised 2026-09-04)
 `Open` changes the directory.
- It is a visible Material text-button action with the
+It is a visible Material text-button action with the
 folder-open icon on the left pane's `Folders` app bar.
- There is no separate
+There is no separate
 current-folder control on the left.
- The right-pane `Camellia` app-bar title and the
+The right-pane `Camellia` app-bar title and the
 selected folder target already communicate current-folder identity.
 **Why.**
- Session restore makes Open a mid-session action,
- so it does not need a
+Session restore makes Open a mid-session action,
+so it does not need a
 separate high-emphasis row.
- Removing the duplicate current-folder control gives the
+Removing the duplicate current-folder control gives the
 picker more vertical space while Open remains one tap away.
 **Rejected.**
- Open in the overflow menu next to Settings (o1-b);
- a lone current-folder
+Open in the overflow menu next to Settings (o1-b);
+a lone current-folder
 chip;
- a second `Camellia` button above the picker.
+a second `Camellia` button above the picker.
 
 ### D5. Subfolders are headers inside one flat list: not a layer (confirmed on desc-d, 2026-09-03)
 A folder containing subfolders shows **one flat list**:
- its own tracks first,
- then each
+its own tracks first,
+then each
 subfolder as a **header row** (name + count) followed by that subfolder's tracks.
 Subfolders "don't create another layer of interaction" (user's words),
 nothing to
 enter or leave,
- no breadcrumb,
- no Up.
- Candidate desc-d shows it.
+no breadcrumb,
+no Up.
+Candidate desc-d shows it.
 **Rejected.**
- Drill-in navigation with breadcrumb and Up (sub-b,
- desc-a);
- subfolders
+Drill-in navigation with breadcrumb and Up (sub-b,
+desc-a);
+subfolders
 as tappable rows above the tracks (sub-a as first read,
- desc-b,
- desc-c).
+desc-b,
+desc-c).
 
 ### D6. In order plays the parent's tracks first, then subfolders in name order
 Confirmed 2026-09-03 ("Tracks first",
- not interleaved by name).
- Because of D5 the
+not interleaved by name).
+Because of D5 the
 "does the list follow?"
- question dissolves:
- playback walks down the flat list and the
+question dissolves:
+playback walks down the flat list and the
 highlight follows.
- Deck subtitle counts across the whole folder ("6 of 10").
+Deck subtitle counts across the whole folder ("6 of 10").
 
 ### D7. Track context menu = candidate ctx-b
 Eight items in three groups,
- headed by the track name:
+headed by the track name:
 ```text
 Play
 Start shuffle from here
@@ -488,22 +488,22 @@ Copy filename
 Move to trash           (destructive, error colour)
 ```
 **Rejected.**
- A four-item minimal menu (ctx-a).
+A four-item minimal menu (ctx-a).
 
 ### D8. Move to trash = delete immediately, offer Undo (revised 2026-09-03)
 No confirmation dialog.
- Undo is a **compact toast,
- not a full-width snackbar**,
+Undo is a **compact toast,
+not a full-width snackbar**,
 the
 Todoist model:
- a small dark pill floating over the list near the bottom edge,
- content
+a small dark pill floating over the list near the bottom edge,
+content
 width,
- "Moved to trash · Undo",
- auto-dismissing after a few seconds.
- It does not span
+"Moved to trash · Undo",
+auto-dismissing after a few seconds.
+It does not span
 the window and does not push anything.
- Collision with the error bar is now settled by D29.
+Collision with the error bar is now settled by D29.
 
 Amended 2026-12-04 by the owner's answer of 2026-12-04T05:04:11-05:00
 ("Inverse colours (Recommended)"):
@@ -557,44 +557,44 @@ count-collapsed failures and renamed-folder behavior remain applicable.
 Historical accepted treatment:
 
 The list stays clean:
- a file that has vanished **drops out of the list**,
- and a
+a file that has vanished **drops out of the list**,
+and a
 dismissible bar explains what happened.
- When several files fail at once the bar
+When several files fail at once the bar
 **collapses to a count** rather than stacking one bar per file.
- A folder renamed while
+A folder renamed while
 playing changes nothing visible,
 the open file keeps playing and the folder list
 refreshes on the next read.
 **Rejected.**
- Errors in place (err-a),
- where the dead row kept its position,
- turned
+Errors in place (err-a),
+where the dead row kept its position,
+turned
 error-coloured and explained itself,
- and the folder chip carried its own failure state.
+and the folder chip carried its own failure state.
 
 ### D10. Empty state = candidate empty-a
 When nothing is open,
- the screen explains the **first-run analysis up front**:
+the screen explains the **first-run analysis up front**:
 an
 hour at high CPU,
- once,
- pausable,
- playback works throughout,
+once,
+pausable,
+playback works throughout,
 alongside a primary
 "Open a folder" button and Settings.
 **Why.**
- There is room here and nothing to interrupt;
- explaining it later means
+There is room here and nothing to interrupt;
+explaining it later means
 explaining it during.
 **Rejected.**
- A bare empty state with one line in the bottom bar and detail behind a
+A bare empty state with one line in the bottom bar and detail behind a
 "Why?"
- chip (empty-b).
+chip (empty-b).
 
 ### D11. Settings = candidate settings-a
 Three flat switch rows,
- and the pane says out loud that it is short:
+and the pane says out loud that it is short:
 ```text
 Strip common prefixes from filenames      ON
 Resume where I left off                   ON
@@ -603,11 +603,11 @@ Analyse true peak in the background       OFF in the mock
 "Strip common prefixes" shows `Another Xronixle` instead of
 `かめりあ(Camellia) - Another Xronixle.flac` and is **on by default**.
 "Resume where I left off" restores folder,
- track and position,
- **paused**.
+track and position,
+**paused**.
 "Analyse in the background" off means each track is measured just before it plays.
 **Rejected.**
- Grouped cards with section headers and an analysis-status row
+Grouped cards with section headers and an analysis-status row
 (settings-b).
 
 D84 (2026-10-05) removes the third row:
@@ -620,41 +620,41 @@ Nothing of settings-a's content is left.
 
 ### D12. Analysis status lives nowhere after the first run
 The user chose this explicitly:
- once analysis is done it never needs to be seen again.
+once analysis is done it never needs to be seen again.
 Consequence:
- the "10,412 of 10,412 analysed" row from settings-b is gone,
- and
+the "10,412 of 10,412 analysed" row from settings-b is gone,
+and
 **Re-analyse on the track context menu is the only remaining entry point** (removed by D113,
 2026-10-12).
 
 ### D13. The scan indicator is not permanent
 It appears while analysing and leaves afterwards.
- Final visual form unsettled
+Final visual form unsettled
 (scan-b and scan-d each show half of the intended behaviour).
- One known defect worth
+One known defect worth
 remembering:
- in scan-a the Pause button appears and disappears,
- so that variant is not
+in scan-a the Pause button appears and disappears,
+so that variant is not
 reflow-free;
- scan-b was the only one that never changes size.
+scan-b was the only one that never changes size.
 
 ---
 
 ### D16. Unfolded screen: picker + transport left, tracks right (candidate unf-g → unf-h)
 Chosen over transport-right (unf-f).
- unf-h is the assembled version with D1 applied.
+unf-h is the assembled version with D1 applied.
 
 ### D17. Folder picker = filter, never a list (candidate unf-f/unf-g)
 One-column letter rail (27 × 48dp,
- scrolls on its own,
+scrolls on its own,
 user asked for one column).
 The rule the picker must obey:
- **cope with 1k folders,
- never list 1k rows**
+**cope with 1k folders,
+never list 1k rows**
 (review-notes 5b).
 
 **Two hard NOs inside this,
- both stated by the user and both violated since,
+both stated by the user and both violated since,
 read them
 before touching the picker:**
 1. **No sub-letter segmentation,
@@ -694,48 +694,48 @@ before touching the picker:**
     Several names per line is what keeps the extent short.
 
 Settled presentation:
- **D31**.
+**D31**.
 
 The navigation precedent the design weighed:
- [MusicBee's library navigation elements](https://musicbee.fandom.com/wiki/Library_Navigation_Elements),
- [Roon's folder browsing](https://blog.roonlabs.net/folder-browsing/) and
- [foobar2000's Facets](https://www.foobar2000.org/components/view/foo_facets).
+[MusicBee's library navigation elements](https://musicbee.fandom.com/wiki/Library_Navigation_Elements),
+[Roon's folder browsing](https://blog.roonlabs.net/folder-browsing/) and
+[foobar2000's Facets](https://www.foobar2000.org/components/view/foo_facets).
 
 ### D18. Transport block layout (revised 2026-09-04; volume row removed by D20)
 Centred on the half's axis:
- title and subtitle centred;
- seek is a full-width Material
+title and subtitle centred;
+seek is a full-width Material
 slider row with elapsed and duration anchors;
- previous,
- pause,
- and next are centred
+previous,
+pause,
+and next are centred
 Material icon buttons with the recommended 8dp target spacing.
- The one-row mode control hugs its
+The one-row mode control hugs its
 content instead of stretching edge to edge.
- D136 amends that (2026-12-02):
- where the mode control has a row of its own,
- the control spans the seek row and its outer edges line up with the elapsed and total time labels,
- and only its Shuffle segment takes the width left.
- The control keeps hugging its content where it shares a line with the transport buttons,
- because the edge alignment cannot hold on a line that also holds those buttons.
- The earlier left-hugging version was
+D136 amends that (2026-12-02):
+where the mode control has a row of its own,
+the control spans the seek row and its outer edges line up with the elapsed and total time labels,
+and only its Shuffle segment takes the width left.
+The control keeps hugging its content where it shares a line with the transport buttons,
+because the edge alignment cannot hold on a line that also holds those buttons.
+The earlier left-hugging version was
 called "un-balanced."
- The earlier 24dp button gaps and full-width segmented control
+The earlier 24dp button gaps and full-width segmented control
 were replaced by the supplied Material component and target-spacing guidance.
 
 ### D14. Cover screen = full player (candidate cover-c); volume kept until D43 removed it
 Chip + Open on top,
- track list,
- deck at the bottom for thumb reach,
- volume inline,
+track list,
+deck at the bottom for thumb reach,
+volume inline,
 mode group wrapped 2×2.
- **Rejected.**
- Controls-only with the list behind a row
+**Rejected.**
+Controls-only with the list behind a row
 (cover-d).
 
 ### D15. The A to Z jump strip must NOT be a grid of boxed keys
 The 9×3 grid of rounded cells (unf-a/unf-b/unf-c) "looks like a keyboard,
- which
+which
 doesn't fly."
 The historical rail-with-bubble (`unf-d`) versus borderless-index (`unf-e`)
 comparison is not open:
@@ -749,22 +749,22 @@ not candidate instructions for a new fast-scroller round.
 
 ### E1. Target device: Pixel 9 Pro Fold
 See device-metrics.md for real dimensions.
- The hinge is **vertical** in portrait.
+The hinge is **vertical** in portrait.
 
 ### E2. Keep information off the fold connector (clarified 2026-09-23)
 The user corrected their initial 10mm estimate to a **visible crease width
 of about 7.5mm for this design**.
- At the panel's approximately 141.08mm
+At the panel's approximately 141.08mm
 active width,
- this is about **110 physical px** of the 2076px inner display,
+this is about **110 physical px** of the 2076px inner display,
 centered at x 1038:
- approximately x `[983,1093)`px.
- These are approximate
+approximately x `[983,1093)`px.
+These are approximate
 physical bounds because the published 8-inch diagonal and the user's dent
 width are approximate.
 
 Where information is arranged on opposing sides of the fold,
- its clearance
+its clearance
 is **`max(min_padding, crease_width)`** after both terms are expressed in the
 same physical coordinate system.
 The user reconfirmed **`min_padding = 7.5mm` as a minimum total gap between
@@ -774,65 +774,65 @@ For a wider crease,
 the physical crease width still governs.
 This is one total left-to-right information gap,
 not 7.5mm on each side and **not** a required empty surface gap between panes.
- Text,
- labels and other informative marks stay out;
+Text,
+labels and other informative marks stay out;
 backgrounds,
- borders,
- padding,
- field/row containers and hit regions may
+borders,
+padding,
+field/row containers and hit regions may
 span the center.
- The former fixed 24dp player spacer and fixed 414dp
+The former fixed 24dp player spacer and fixed 414dp
 pane geometry do not satisfy this rule.
- D34 white and D41 black remain
+D34 white and D41 black remain
 accepted player color treatments where those surfaces are used,
- not a
+not a
 mandated 24dp blank stripe.
 
 Do **not** store `crease_width` as a fixed dp value:
- dp varies with Android
+dp varies with Android
 display scaling while the physical dent does not.
- The current AVD density
+The current AVD density
 of 390dpi would convert about 110px to about 45dp,
- but that is only a
+but that is only a
 runtime conversion for this setting,
- not the design constant.
- The AVD's
+not the design constant.
+The AVD's
 zero-width hinge sensor area describes emulated occlusion,
- not the user's
+not the user's
 visible 7.5mm dent.
- No other page is required to become two panes.
+No other page is required to become two panes.
 
 Here "content" means **information the user must perceive**:
- keep readable
+keep readable
 text,
- result data,
- labels and other meaning-bearing marks visibly clear of the
+result data,
+labels and other meaning-bearing marks visibly clear of the
 crease itself.
- A continuous page or input surface,
- row background,
- divider
+A continuous page or input surface,
+row background,
+divider
 or interaction region may cross the centre.
- A hit region crossing it does
+A hit region crossing it does
 not by itself violate E2.
- Do not infer a fixed 24dp text exclusion from
+Do not infer a fixed 24dp text exclusion from
 the player's spacer,
- force every surface to its black/white colors,
- or
+force every surface to its black/white colors,
+or
 strand a Search query and results in different halves to clear the crease.
 Judge information placement against the physical crease band in native
 panel-pixel captures,
- then convert only the current layout's coordinates to
+then convert only the current layout's coordinates to
 dp for Compose.
- I
+I
 initially read the user's YouTube timestamp/title observation as praise;
 that was wrong.
- The captured characters approach the center closely enough
+The captured characters approach the center closely enough
 to fall within the approximate 7.5mm band,
- so YouTube is a **negative
+so YouTube is a **negative
 near-crease example** for this player's text placement.
- Android's system-owned bars are outside
+Android's system-owned bars are outside
 this app-content requirement.
- The earlier "no app-owned paint or hit region"
+The earlier "no app-owned paint or hit region"
 version of E2 was an erroneous interpretation and is withdrawn.
 
 The numeric floor was selected only after a debug-only Compose comparison
@@ -856,18 +856,18 @@ No production Search implementation was authorized.
 
 ### E3. Tabletop posture = candidate tabletop-c
 The user’s own proposal,
- and better than either option offered:
- the **track list stays
+and better than either option offered:
+the **track list stays
 continuous** and only the row that would fall in the crease moves out of it.
 **Platform note.**
- Compose can detect tabletop posture;
- desktop toolkits cannot,
+Compose can detect tabletop posture;
+desktop toolkits cannot,
 so
 this behaviour is Android-only by nature.
 **Rejected.**
- Splitting the screen into list-above / controls-below at the hinge
+Splitting the screen into list-above / controls-below at the hinge
 (tabletop-a),
- and a posture-agnostic layout (tabletop-b).
+and a posture-agnostic layout (tabletop-b).
 **Amended 2026-12-03 by the human.**
 Asked after a first build hid the text of the row on the hinge instead of moving the row,
 the human answered "Row hops the hinge,
@@ -946,7 +946,7 @@ and a folder-grid cell that the hinge crosses moves whole.
 ### F1. Keyboard map: draft only (candidate keys-a), superseded by D102
 Not reviewed by the user;
 the map the human accepted in D102 replaces it.
- Current draft:
+Current draft:
 ```text
 Space        play / pause
 Ctrl ←/→     previous / next track
@@ -960,10 +960,10 @@ any letter   type-to-jump in the folder grid
 Ctrl ,       settings
 ```
 Media keys are expected to work on both platforms (MPRIS on Linux,
- media session on
+media session on
 Android).
- D82 accepts Android's standard media notification presentation,
- with no custom notification design round.
+D82 accepts Android's standard media notification presentation,
+with no custom notification design round.
 
 ---
 
@@ -971,77 +971,77 @@ Android).
 
 ### D19. No album art, permanently
 Art-free utility is now an explicit decision,
- not an accident of the work so far.
- No
+not an accident of the work so far.
+No
 artwork in the deck,
- in track rows,
- on the cover screen,
- or in the picker.
- The fork
+in track rows,
+on the cover screen,
+or in the picker.
+The fork
 between "art-free utility" and "art-led moody" is closed in favour of the former,
- so
+so
 row treatment,
- deck and visual system stay as built.
- Do not propose artwork again.
+deck and visual system stay as built.
+Do not propose artwork again.
 
 ### D20. Volume = icon button + vertical popover slider, everywhere: superseded in-app by D43
 The YouTube model,
- chosen over the inline full-width slider row.
- Spec:
- a 48dp icon
+chosen over the inline full-width slider row.
+Spec:
+a 48dp icon
 button in the transport block;
- tapping/clicking it opens a vertical slider popover
+tapping/clicking it opens a vertical slider popover
 anchored to the button (MD3 menu surface,
 `surface container high` #1A1A1F,
- elevation
+elevation
 level 2,
- corner-extra-small container,
- 44px slider handle on a 16px track per
+corner-extra-small container,
+44px slider handle on a 16px track per
 md3-tokens.md).
- Same on Android and desktop;
- on desktop the popover also takes ↑/↓ and
+Same on Android and desktop;
+on desktop the popover also takes ↑/↓ and
 scroll.
- **Revises D18**:
+**Revises D18**:
 the transport block loses its volume row,
- which frees a full
+which frees a full
 row of vertical space in both the unfolded left half and the cover screen.
- **Revises
+**Revises
 D14**,
 the cover screen keeps volume,
- but as the icon,
- not the inline slider.
+but as the icon,
+not the inline slider.
 
 ### D21. Command bar: global hotkey, configurable, off by default
 A command bar exists.
- Its hotkey can be registered globally (works when the app is not
+Its hotkey can be registered globally (works when the app is not
 focused),
- that setting is **off by default**,
- and it is configurable.
- Consequences to
+that setting is **off by default**,
+and it is configurable.
+Consequences to
 design:
- a fourth Settings row (D11 said the pane is deliberately short,
+a fourth Settings row (D11 said the pane is deliberately short,
 it stays short
 at four),
- plus the in-app binding,
- which must not collide with F1's map.
- Global hotkey
+plus the in-app binding,
+which must not collide with F1's map.
+Global hotkey
 registration differs per platform (Android has no equivalent;
- on Linux/Wayland it is
+on Linux/Wayland it is
 compositor-dependent),
 check feasibility per platform before drawing the setting.
 
 ### D22. Scrollbars: desktop bar always visible; the letter rail has none
 Touch input keeps Material's non-interactive fading 4dp bar.
- Pointer input gets the
+Pointer input gets the
 same bar **always visible and draggable**,
- with a 12dp grab zone,
+with a 12dp grab zone,
 it does not fade.
 Chosen by last input,
- never the OS-native scrollbar.
- The letter rail (D17) shows **no
+never the OS-native scrollbar.
+The letter rail (D17) shows **no
 scrollbar at all** on either input,
- because its 27 cells are self-describing.
- Closes
+because its 27 cells are self-describing.
+Closes
 the two open sub-points on the scroll-a spec.
 
 Amended by D125 (2026-10-14):
@@ -1052,72 +1052,72 @@ Settings and the template editor keep the bars described here.
 
 ### D23. The picker shows no folder counts
 No library total ("1,043 folders") and no per-letter count.
- The picker is a filter
+The picker is a filter
 (D17),
- and a count is a list affordance,
+and a count is a list affordance,
 it implies a length the user is not meant to
 care about.
- Removes the header count from unf-h and the count beside the letter.
+Removes the header count from unf-h and the count beside the letter.
 
 ### D24. Track order within a folder = tag track number, filename as fallback
 Where files carry a track-number tag,
- that is the order and that is the number shown in
+that is the order and that is the number shown in
 the row.
- Where the tag is missing,
- the folder falls back to filename order.
- Mixed
+Where the tag is missing,
+the folder falls back to filename order.
+Mixed
 folders sort tagged tracks first by number,
- then untagged by filename.
- Folder order
+then untagged by filename.
+Folder order
 everywhere else stays name order.
 
 ### D25. Ctrl+F is reserved for a future search; Ctrl+O opens the folder picker
 Reverses F1's draft,
- which had Ctrl+F opening the picker on the grounds that there is
+which had Ctrl+F opening the picker on the grounds that there is
 no search.
- Search is now expected to arrive later and keeps its idiomatic binding.
+Search is now expected to arrive later and keeps its idiomatic binding.
 Ctrl+O,
 previously "open a directory",
 opens the **picker**;
- the map is to be aligned
+the map is to be aligned
 with IntelliJ IDEA conventions generally,
- which needs one pass over the whole list
+which needs one pass over the whole list
 (open-questions #6) before F1 comes off draft.
- Neither J/K nor Ctrl+arrows was ticked,
+Neither J/K nor Ctrl+arrows was ticked,
 so next/previous stays as drafted (Ctrl+arrows) pending that pass.
 
 ### D26. Scan indicator = scan-F (candidate scan-ef, right frame)
 A 56dp bar at the bottom edge:
- "Analysing true peak · 412 of 1,218" plus a
+"Analysing true peak · 412 of 1,218" plus a
 **fixed-width (100dp) Pause button that is always rendered**,
- so nothing appears,
+so nothing appears,
 disappears or reflows mid-scan,
 the defect that killed scan-a.
- The bar itself appears
+The bar itself appears
 when analysis starts and leaves when it finishes (D13).
- **Rejected.**
- scan-E,
- a 2dp
+**Rejected.**
+scan-E,
+a 2dp
 determinate line on the bottom edge with no text or control (too little for an
 hour-long operation);
- scan-b;
- scan-d.
+scan-b;
+scan-d.
 
 ### D27. First run opens the system music library and asks before analysing
 If the platform exposes a designated music library,
 Android MediaStore,
- XDG
+XDG
 `XDG_MUSIC_DIR` on Linux,
- Music on macOS/Windows,
+Music on macOS/Windows,
 the app **opens it automatically on
 first launch**;
- no empty state,
- no "Open a folder" step.
- Analysis does **not** start on
+no empty state,
+no "Open a folder" step.
+Analysis does **not** start on
 its own.
- The bottom edge asks once,
- with four answers,
- all 48dp:
+The bottom edge asks once,
+with four answers,
+all 48dp:
 ```text
 Scan once        analyse this library now, ask again next time
 Always scan      analyse now and whenever a new library appears — no more asking
@@ -1125,13 +1125,13 @@ Dismiss once     don't analyse; ask again next launch
 Dismiss forever  never ask; Re-analyse on the track menu is the only entry point (D12)
 ```
 Candidate first-run-a shows all four states.
- Until a library is analysed,
- rows show
+Until a library is analysed,
+rows show
 duration only and the deck subtitle omits the dB value,
 the absence is not an error
 and is never explained in place.
- Note this pushes against D10's empty state,
- which now
+Note this pushes against D10's empty state,
+which now
 only applies when no system library exists or the user declined it.
 
 D84 (2026-10-05) supersedes the ask-before-analysing prompt and its four
@@ -1141,23 +1141,23 @@ Automatic opening of the system music library stands.
 
 ### D28. The picker rail adapts to the library's writing systems (revises D3, D17)
 **Only writing systems present in the library get a section in the rail:**
- Latin A to Z,
+Latin A to Z,
 Japanese kana rows (+ 漢 for kanji),
- Cyrillic,
- Greek,
- Hangul,
- then #.
- A Latin-only
+Cyrillic,
+Greek,
+Hangul,
+then #.
+A Latin-only
 library shows no other section;
- a Japanese-only library opens on kana.
- Sections are
+a Japanese-only library opens on kana.
+Sections are
 separated by a hairline in the one-column rail.
- This replaces the single "#" bucket
+This replaces the single "#" bucket
 that every non-Latin name used to fall into.
- `candidates/buckets.js` holds the model.
+`candidates/buckets.js` holds the model.
 
 **This decision covers the rail only.**
- Presentation of the names is D31.
+Presentation of the names is D31.
 
 ### D29. Undo toast floats above the error bar, both visible (candidate toast-a)
 
@@ -1169,38 +1169,38 @@ left alignment,
 Historical collision treatment:
 
 Closes the collision.
- The toast is content-width,
- left-aligned,
- 48dp,
- over the list,
+The toast is content-width,
+left-aligned,
+48dp,
+over the list,
 16dp above whatever owns the bottom edge:
- it lifts when the error bar (D9) is up and
+it lifts when the error bar (D9) is up and
 drops when the bar is dismissed.
- It never pushes layout and never spans the window.
+It never pushes layout and never spans the window.
 
 ### D30. Design for ~1,000 folders; small and huge libraries degrade gracefully
 ~1k is the design scale.
- A 30-folder library and a 20,000-folder library must not
+A 30-folder library and a 20,000-folder library must not
 break,
- but neither is drawn,
- and neither gets special-cased UI for now.
+but neither is drawn,
+and neither gets special-cased UI for now.
 
 ### D31. Picker names = plain text, several per line: chosen (candidate pk-g, 2026-09-03)
 Chosen over pk-h (14px with middot separators,
- 2.0 screens):
- the 16px/24dp-gap version
+2.0 screens):
+the 16px/24dp-gap version
 reads as a set of targets rather than as running text,
- and the density gain was not
+and the density gain was not
 worth it.
- Selection marking uses **primary colour + a 2dp MD1-style indicator at the
+Selection marking uses **primary colour + a 2dp MD1-style indicator at the
 bottom edge of the whole 48dp target**,
- never underlined label text and never a filled
+never underlined label text and never a filled
 pill.
- The indicator is spatial state chrome,
- not link decoration.
- The accepted extent
+The indicator is spatial state chrome,
+not link decoration.
+The accepted extent
 is "2 to 2.5 screens per letter is not absurd",
- which finally closes the scroll-length
+which finally closes the scroll-length
 constraint that ran through six
 rejected candidates.
 The presentation that satisfies every constraint in D17 at once:
@@ -1215,40 +1215,40 @@ selected: primary + 500 + 2dp target-width indicator
 This is the unf-f/g/h/i layout with the chip styling removed,
 the layout was never the
 problem.
- **Measured** extent at 418dp (not estimated,
+**Measured** extent at 418dp (not estimated,
 review-notes #1):
- names pack
+names pack
 about 2.1 per line,
- so C (72 names) is 35 lines / 2.2 screens and the worst letter,
- S
+so C (72 names) is 35 lines / 2.2 screens and the worst letter,
+S
 (90 names),
- is 41 lines / 2.5 screens,
+is 41 lines / 2.5 screens,
 against 4+ screens for one name per row.
- pk-g
+pk-g
 reads these off the DOM and displays them,
- so the claim can be re-checked at any width.
+so the claim can be re-checked at any width.
 **Rejected on the way here:**
- wrapped chips (unf-f/g/h/i,
+wrapped chips (unf-f/g/h/i,
 the styling);
- one name per
+one name per
 row in one,
- two or three columns (pk-a,
- pk-b,
- pk-c,
- pk-e,
- pk-f);
- a rail accordion that
+two or three columns (pk-a,
+pk-b,
+pk-c,
+pk-e,
+pk-f);
+a rail accordion that
 re-introduced prefix ranges (pk-d).
 
 ### D32. The dark ramp is the project's own, measured down from black (candidate dark-b)
 Chosen over 2a (MD3's own dark containers sitting above the #000 window),
- because
+because
 MD3's steps are warmer and start higher,
 the panes read as grey cards floating on
 black,
- which defeats the point of true black.
- The ramp,
- in place of MD3's dark
+which defeats the point of true black.
+The ramp,
+in place of MD3's dark
 `surface-container-*` roles:
 ```text
 window / lowest      #000000     MD3 would be #0F0D13
@@ -1259,266 +1259,266 @@ highest              #22222A     MD3 #36343B
 ```
 Five token values now diverge from the bound design system and are this project's to
 maintain;
- everything else in the dark scheme (primary,
- secondary-container,
- outline,
+everything else in the dark scheme (primary,
+secondary-container,
+outline,
 on-surface) stays MD3's.
- This is the concrete form of B1's "where MD3 and true black
+This is the concrete form of B1's "where MD3 and true black
 disagree,
- the surface roles get overridden,
- not the rule".
+the surface roles get overridden,
+not the rule".
 
 ### D33. Only the surviving candidates get rebuilt on the design-system bundle
 unf-j,
- pk-g,
- first-run-a,
- toast-a and scan-ef,
- plus everything built from now on.
- The
+pk-g,
+first-run-a,
+toast-a and scan-ef,
+plus everything built from now on.
+The
 other ~60 candidates keep their hand-inlined values as history and are not touched.
 Every rebuilt file **pins its scheme inline on its own root**:
 the host sets
 `data-theme="dark"` on `<html>`,
- and inheriting that silently inverts a light design
+and inheriting that silently inverts a light design
 (review-notes 5g).
 
 ### D34. Light uses 1c with white pane spacers and a visible rail line
 Use the `1c` tonal structure.
- The vertical spacer between panes and the
+The vertical spacer between panes and the
 16dp horizontal divider between the folder picker and transport are white.
 The original 24dp vertical width does not establish safe placement of
 information across the user's 7.5mm crease.
- E2 applies
+E2 applies
 `max(min_padding, crease_width)` to informative material in physical space;
 borders,
- backgrounds and padding may cross.
- D34 settles spacer color where
+backgrounds and padding may cross.
+D34 settles spacer color where
 that surface is used,
- not a mandatory blank width.
- Keep the 1dp
+not a mandatory blank width.
+Keep the 1dp
 letter-rail boundary in dynamic `outlineVariant`;
- keep pane and track-row outlines
+keep pane and track-row outlines
 absent.
- The user chose clarification option D2 and marked the horizontal divider in
+The user chose clarification option D2 and marked the horizontal divider in
 `/var/home/user/Pictures/Screenshots/Screenshot_20260904_191909.png`.
 **Why.**
- White removes the two prominent gray bars while the thin rail boundary still
+White removes the two prominent gray bars while the thin rail boundary still
 separates the letter targets from folder names.
 **Rejected.**
- `1a`,
- which uses another tonal hierarchy;
- `1b`,
- which outlines panes and
+`1a`,
+which uses another tonal hierarchy;
+`1b`,
+which outlines panes and
 rows;
- a white rail line,
- which disappears against adjacent white surfaces;
- making all
+a white rail line,
+which disappears against adjacent white surfaces;
+making all
 three separators white.
 
 ### D35. Light supporting text uses one neutral role (candidate dbtp-a)
 Use one `onSurfaceVariant` supporting line for both duration and true peak.
- Do not give
+Do not give
 the true-peak substring a stronger role or move it to a trailing column by default.
 **Why.**
- Custom display templating is planned,
- so users will be able to choose what the
+Custom display templating is planned,
+so users will be able to choose what the
 row displays and emphasizes.
- The product default should remain neutral rather than
+The product default should remain neutral rather than
 hard-code true-peak emphasis.
 **Rejected.**
- `3b`,
- which strengthens true peak;
- `3c`,
- which creates a trailing
+`3b`,
+which strengthens true peak;
+`3c`,
+which creates a trailing
 true-peak column.
 
 ### D36. Current track uses a soft neutral container and bold title
 Do not prefix tracks with interface-generated numbers.
- Remove the play icon and its
+Remove the play icon and its
 reserved leading slot from every row so titles retain the full list width.
- Mark the
+Mark the
 current row with `surfaceContainerLow` plus a bold title,
- and expose current state
+and expose current state
 semantically.
- This is matrix treatment T3.
+This is matrix treatment T3.
 **Why.**
- The user selected 3B.
- The neutral container plus weight differentiates current
+The user selected 3B.
+The neutral container plus weight differentiates current
 state through more than one visible channel without reducing title width or restoring
 the rejected saturated fill.
 **Rejected.**
- Sequential UI ordinals;
- saturated `primaryContainer` current-row fill;
- play icon or reserved state column;
- color-only or shape-only treatment;
- T1,
- T2,
- and T4.
+Sequential UI ordinals;
+saturated `primaryContainer` current-row fill;
+play icon or reserved state column;
+color-only or shape-only treatment;
+T1,
+T2,
+and T4.
 
 ### D37. Transport uses tight spacing and outlined skip buttons
 Use 8dp spacing between the existing playback groups and outlined styling for the
 separate Previous and Next icon buttons.
- Pause remains filled.
- This is matrix choice 1B.
+Pause remains filled.
+This is matrix choice 1B.
 **Why.**
- The user explicitly chose 1B after reviewing all nine native candidates.
+The user explicitly chose 1B after reviewing all nine native candidates.
 **Rejected.**
- The other eight spacing and skip-button combinations from the existing-screen
+The other eight spacing and skip-button combinations from the existing-screen
 refinement matrix.
 
 ### D38. Open uses a tonal button
 Use the Material tonal button treatment for the existing folder `Open` action.
- Retain
+Retain
 both the folder icon and explicit `Open` label.
- This is matrix treatment O2 and completes
+This is matrix treatment O2 and completes
 selection 3B with D36.
 **Why.**
- The user selected 3B.
- Tonal treatment increases prominence through container fill,
+The user selected 3B.
+Tonal treatment increases prominence through container fill,
 shape,
- icon,
- and label while remaining calmer than the filled primary action.
+icon,
+and label while remaining calmer than the filled primary action.
 **Rejected.**
- Filled,
- elevated,
- and outlined Open treatments from this matrix.
+Filled,
+elevated,
+and outlined Open treatments from this matrix.
 
 ### D39. Unfolded TalkBack traversal is pane by pane
 Traverse the folder area first,
- the playback deck second,
- and the track pane last.
- Keep
+the playback deck second,
+and the track pane last.
+Keep
 the two left-pane regions contiguous before moving to the track pane.
- This is
+This is
 accessibility treatment F1.
 **Why.**
- The user selected F1.
- It is predictable from spatial layout and avoids jumping
+The user selected F1.
+It is predictable from spatial layout and avoids jumping
 between panes or placing playback before browsing context.
 **Rejected.**
- F2 browse first,
- which separates the two right-pane regions;
- F3 playback first,
- which front-loads controls before browsing context.
+F2 browse first,
+which separates the two right-pane regions;
+F3 playback first,
+which front-loads controls before browsing context.
 
 ### D40. Current track uses structured TalkBack state speech
 Announce `Current track. Another Xronixle. 4:35 · −1.2 dBTP. Button.` through a
 state description while retaining structured visible descendants.
- Do not repeat the title
+Do not repeat the title
 or replace row semantics with one hand-composed sentence.
- This is accessibility treatment
+This is accessibility treatment
 S1.
 **Why.**
- The user selected S1.
- It removes the baseline duplicate title while preserving
+The user selected S1.
+It removes the baseline duplicate title while preserving
 component structure and deriving speech from visible content.
 **Rejected.**
- S2,
- `Selected. Current track: Another Xronixle, 4:35, −1.2 dBTP. Button.`,
+S2,
+`Selected. Current track: Another Xronixle, 4:35, −1.2 dBTP. Button.`,
 because its single hand-composed label duplicates visible strings in code.
 
 ### D41. Dark structural surfaces remain stable black
 The folder canvas and navigation rail stay true black,
- the playback deck stays the fixed
+the playback deck stays the fixed
 `#0A0A0D` neutral,
- and only component roles follow Android's generated dynamic color.
+and only component roles follow Android's generated dynamic color.
 This is structural reach R1 from the native 2 × 3 dark matrix.
 **Why.**
- The user selected R1.
- Structural surfaces then read identically under every wallpaper,
+The user selected R1.
+Structural surfaces then read identically under every wallpaper,
 color style,
- and contrast setting while buttons,
- chips,
- seekbar,
- and text still honor
+and contrast setting while buttons,
+chips,
+seekbar,
+and text still honor
 Android's resolved roles.
- The true-black spacer and track canvas keep the screen identity.
+The true-black spacer and track canvas keep the screen identity.
 **Rejected.**
- R2 generated rail and deck,
- and R3 generated folder canvas,
- rail,
- and deck.
+R2 generated rail and deck,
+and R3 generated folder canvas,
+rail,
+and deck.
 Both let uncontrolled wallpaper hue occupy structural surfaces and move the structural
 contrast boundary with the palette.
 
 ### D42. The current row neutral follows Android surfaceContainerLow
 The current track's soft neutral container resolves from Android's generated
 `surfaceContainerLow` role per environment instead of a fixed hex,
- keeping D36's soft
+keeping D36's soft
 container plus bold title with no icon,
- ordinal,
- or reserved column.
- This is current-row
+ordinal,
+or reserved column.
+This is current-row
 source C2.
 **Why.**
- The user selected C2,
- overriding the C1 > C2 ranking.
- The row then belongs to
+The user selected C2,
+overriding the C1 > C2 ranking.
+The row then belongs to
 Android's generated container ramp under every wallpaper,
- and the captured role evidence
+and the captured role evidence
 shows its text pairs meeting the recorded contrast minima in all six environments.
 Combined with D41,
- the accepted appearance is the captured `stable-dynamic` column:
+the accepted appearance is the captured `stable-dynamic` column:
 fixed black structure carrying a generated current-row neutral.
 **Rejected.**
- C1 fixed `#0A0A0D` current row,
- which stays palette-independent but detaches the
+C1 fixed `#0A0A0D` current row,
+which stays palette-independent but detaches the
 row from the generated container ramp its surrounding text roles follow.
 
 ### D43. No in-app volume control (2026-09-17)
 The user removed the in-app volume control functionality.
- No volume icon,
- slider,
- or
+No volume icon,
+slider,
+or
 popover remains on any in-app surface:
- unfolded deck,
- cover deck,
- or desktop pane.
+unfolded deck,
+cover deck,
+or desktop pane.
 D20's icon plus popover treatment and D14's cover volume icon are superseded.
- Volume
+Volume
 adjustment belongs to the system:
- hardware keys,
- the system media session,
- and whatever
+hardware keys,
+the system media session,
+and whatever
 Android's standard notification presentation.
 D82 removes the custom media-notification design round;
 functional media-session integration remains separate.
 **Why.**
- The user's instruction of 2026-09-17.
- It removes a control the system already owns and
+The user's instruction of 2026-09-17.
+It removes a control the system already owns and
 frees a deck element on both Android surfaces.
 **Rejected.**
- Keeping D20's icon button and popover in-app.
+Keeping D20's icon button and popover in-app.
 
 ### D44. The cover deck takes its content height (2026-09-17)
 The cover deck carries no 440dp height cap:
- at 200% text the deck takes its content height and
+at 200% text the deck takes its content height and
 the track list absorbs the remainder.
- The unfolded deck keeps its cap and internal scroll.
+The unfolded deck keeps its cap and internal scroll.
 **Why.**
- User correction:
- the 200% cover capture clipped the segmented mode group's bottom
+User correction:
+the 200% cover capture clipped the segmented mode group's bottom
 border mid-target.
- On the single-pane cover a nested deck scroll hides control state,
- while a shrinking list keeps every control visible.
+On the single-pane cover a nested deck scroll hides control state,
+while a shrinking list keeps every control visible.
 **Rejected.**
- Keeping the 440dp cap on the cover,
- which clips controls at 200% text.
+Keeping the 440dp cap on the cover,
+which clips controls at 200% text.
 
 ### D45. Cover light surface = flat with hairlines at both seams (L3, 2026-09-17)
 The cover light scheme uses one flat `surfaceContainerLowest` surface with
 `outlineVariant` hairlines at the top-row and deck seams.
 **Why.**
- The user selected L3.
- L1's deck-seam hairline plus ramp can make a selected first
+The user selected L3.
+L1's deck-seam hairline plus ramp can make a selected first
 track read as detached from the list,
- because the current row's generated low container sits
+because the current row's generated low container sits
 between two separation cues.
- L3 keeps every row on one surface and separates structure only at
+L3 keeps every row on one surface and separates structure only at
 the seams.
 **Rejected.**
- L1 ramp with a deck-seam hairline,
- and L2 pure ramp without hairlines.
+L1 ramp with a deck-seam hairline,
+and L2 pure ramp without hairlines.
 
 ### D46. Cover picker opened state = P4, temporary pre-1.x decision (2026-09-23)
 D104 (2026-10-10) later adds the upward caret while open,
@@ -1526,94 +1526,94 @@ drops the pre-1.x revisit and defers further improvement to
 another major version.
 
 Use P4 as the current design baseline for the folded cover screen:
- the app-bar folder title
+the app-bar folder title
 and caret open the picker in the list slot,
- leaving the deck visible.
- This is explicitly a
+leaving the deck visible.
+This is explicitly a
 **temporary pre-1.x decision**,
 not final acceptance of the picker interaction or a
 production implementation authorization.
- The user chose P4 while believing a better
+The user chose P4 while believing a better
 solution exists;
- keep a dedicated improvement question open before 1.x rather than
+keep a dedicated improvement question open before 1.x rather than
 representing P4 as the ideal solution.
 
 **Why.**
- P4 is the user's selected working variant from the P1 to P4 native comparison.
+P4 is the user's selected working variant from the P1 to P4 native comparison.
 The form's P4 evidence covers dark at 100% text;
- its dark 200%,
+its dark 200%,
 L3 light 100%,
 and L3
 light 200% states were not captured.
- The dark 200% and L3 light 100% captures depict
+The dark 200% and L3 light 100% captures depict
 P2;
 no L3 light 200% picker capture exists.
 Check the selected variant in those states before claiming corresponding visual coverage;
 validate focus and return behavior through native interaction,
 not screenshots alone.
- The comparison's
+The comparison's
 recommendation was P2;
- the user's P4 selection takes precedence.
+the user's P4 selection takes precedence.
 
 **Post-decision visual check (2026-09-23).**
- Native folded captures now cover P4 in dark at 200% and L3 light at 100% and 200%
+Native folded captures now cover P4 in dark at 200% and L3 light at 100% and 200%
 (`questions/render/cover-round-cover-picker-p4-s200.png` and
 `cover-round-cover-picker-p4-light-s{100,200}.png`,
 with matching XML).
- All three are
+All three are
 opaque 1080 × 2424px cover rasters.
- The 200% mode group's final target ends at y=2326
+The 200% mode group's final target ends at y=2326
 of 2424,
 with its bottom border visible above the navigation bar.
- L3's top-row and
+L3's top-row and
 deck hairlines remain separate from the selected folder indicator.
- These are visual
+These are visual
 checks of the opened state.
- A separate debug-only interactive P4 study on the folded
+A separate debug-only interactive P4 study on the folded
 cover at 200% verified closed to open via the title,
 open to closed via the title and
 Android Back,
 and dismissal by selecting the current folder.
- Keyboard activation and
+Keyboard activation and
 Back preserved input focus on the trigger;
 touch dismissal left it unfocused in touch
 mode.
- `questions/evidence/cover-round-cover-picker-p4-interaction.json` links the native
+`questions/evidence/cover-round-cover-picker-p4-interaction.json` links the native
 hierarchies.
- TalkBack accessibility focus was not measured.
- D46 remains provisional.
+TalkBack accessibility focus was not measured.
+D46 remains provisional.
 
 **Not selected for the temporary baseline.**
- P1 and P3 use a floating panel;
- P2 uses
+P1 and P3 use a floating panel;
+P2 uses
 the MD3 outlined text-field trigger with the in-slot picker.
- These are comparison
+These are comparison
 alternatives,
- not permanent prohibitions on exploring a better pre-1.x solution.
+not permanent prohibitions on exploring a better pre-1.x solution.
 
 ### D47. Search button opens a separate search page (2026-09-23)
 The user rejected every I/G/R command-bar candidate and directed the design to a
 **separate search page opened by a Search button**.
- Do not restyle a command palette
+Do not restyle a command palette
 or offer a docked/floating command bar as another option in this round.
- Show the
+Show the
 button in the player context,
- then a coherent Search destination with its own
+then a coherent Search destination with its own
 identity,
- query entry,
- results and Back path.
- "Separate page" names the
+query entry,
+results and Back path.
+"Separate page" names the
 navigation/interaction destination,
- **not** a requirement to occupy the whole
+**not** a requirement to occupy the whole
 unfolded display.
- The user explicitly allows a one-half Search screen as one
+The user explicitly allows a one-half Search screen as one
 possible layout;
- other layouts remain open.
- This is a design-only direction,
+other layouts remain open.
+This is a design-only direction,
 not an authorization for production implementation.
 
 **Supersession.**
- D21's user-facing command-bar surface is superseded by this page.
+D21's user-facing command-bar surface is superseded by this page.
 Its configurable global hotkey and extra Settings row applied to that command bar;
 do not transfer them to Search or silently keep them as settled page requirements.
 Whether a global invocation exists for the new page is open if the user raises it.
@@ -1621,72 +1621,72 @@ D25's reservation of Ctrl+F for future search and Ctrl+O for the folder picker r
 but the full keyboard map is still a separate unfinished round.
 
 **Still open.**
- Search targets,
- result actions/ranking,
- the search button's exact
+Search targets,
+result actions/ranking,
+the search button's exact
 placement on each platform,
- and page empty/error behavior need visual and interaction
+and page empty/error behavior need visual and interaction
 evidence.
- These details are not determined merely by choosing a page.
+These details are not determined merely by choosing a page.
 
 ### D48. One integrated top bar on the Search page (2026-09-23)
 The user corrected the first Search-page prototype:
- it had a separate "Search"
+it had a separate "Search"
 app bar and query bar.
- Merge Back,
- query input,
- and Clear into **one page-level
+Merge Back,
+query input,
+and Clear into **one page-level
 search header**,
- with results directly beneath it.
- The Search region must not
+with results directly beneath it.
+The Search region must not
 stack a player header above the query or add another in-app title strip.
 Context outside a bounded Search region may remain visible if a candidate uses
 only part of the unfolded display;
- that layout is permitted,
- not selected.
- A baseline M3
+that layout is permitted,
+not selected.
+A baseline M3
 full-content Search header (72dp with a divider) supplies the visual anatomy.
 The player continues to expose a distinct Search button that opens the page
 (D47).
- This is a design decision,
- not a production implementation instruction.
+This is a design decision,
+not a production implementation instruction.
 
 ### D49. Pixel 9 Pro Fold is the visual source for every platform (2026-09-23)
 The user corrected the desktop Search-page round:
- all visual decisions follow the
+all visual decisions follow the
 Pixel 9 Pro Fold's **folded cover** and **unfolded inner** screens.
- The cover is
+The cover is
 1080 × 2424 physical px,
- and the inner panel is 2076 × 2152 physical px.
+and the inner panel is 2076 × 2152 physical px.
 The original cover estimate of about 411 × 923dp was derived from published
 pixel density,
- not device configuration.
- Direct AVD probing reports 390dpi on
+not device configuration.
+Direct AVD probing reports 390dpi on
 both panels,
- making its captured cover about 443 × 994dp and its inner display
+making its captured cover about 443 × 994dp and its inner display
 about 852 × 883dp;
- see `device-metrics.md`.
- This corrects the review scale,
+see `device-metrics.md`.
+This corrects the review scale,
 not the user's physical-panel choice.
- Desktop
+Desktop
 inherits those treatments even where that is less optimal for a desktop window.
 Do not substitute 360 × 640,
- 480 × 600,
- or 1100 × 640 desktop mock windows as
+480 × 600,
+or 1100 × 640 desktop mock windows as
 visual decision targets.
- The unfolded centre connector keeps **informational material** clear
+The unfolded centre connector keeps **informational material** clear
 under clarified E2;
- this does not ban continuous surfaces or hit regions.
- Those native Slint experiments are historical only.
+this does not ban continuous surfaces or hit regions.
+Those native Slint experiments are historical only.
 
 **Effect.**
- Redraw D47/D48's Search button and one-header Search page on both real
+Redraw D47/D48's Search button and one-header Search page on both real
 Fold panels in a debug-only native Android prototype,
- in light and dark.
- A desktop
+in light and dark.
+A desktop
 port or window-size selection does not overrule the chosen Fold geometry or create a
 parallel design vote.
- Production implementation remains unauthorized.
+Production implementation remains unauthorized.
 
 ### D50. The unfolded control deck remains visible (2026-09-24)
 The user requires the playback/control deck to **never be hidden while the
@@ -1694,52 +1694,52 @@ Fold is unfolded**.
 D53 and D54 permit only their explicitly measured floating-Gboard and
 font-update-banner exceptions;
 other keyboard states remain subject to this requirement.
- This includes the D47 Search destination,
- regardless
+This includes the D47 Search destination,
+regardless
 of whether Search occupies one side or more of the display.
- A Search layout
+A Search layout
 may replace folder or track content,
- use a temporary pane,
- or span a
+use a temporary pane,
+or span a
 surface,
- but it must reserve visible space for the existing deck instead
+but it must reserve visible space for the existing deck instead
 of drawing over it or replacing the whole player view.
- Verify its visibility
+Verify its visibility
 while the query is focused and Android's keyboard is present,
- not only in
+not only in
 keyboard-closed screenshots;
- "never" includes typing.
- A 200% text probe with real floating Gboard shows a counterexample:
- its x `[274,1180)`,
+"never" includes typing.
+A 200% text probe with real floating Gboard shows a counterexample:
+its x `[274,1180)`,
 y `[310,1081)` key surface overlaps the deck
- title at `[258,1042][781,1145]` on the 2076 × 2152px inner panel.
- Do not mark D50 fully validated from the debug bottom-IME captures.
+title at `[258,1042][781,1145]` on the 2076 × 2152px inner panel.
+Do not mark D50 fully validated from the debug bottom-IME captures.
 The real split-keyboard test passed after settling,
 while a Gboard font-update banner briefly clipped the final mode.
 D54 accepts that measured brief banner overlap;
 D50 still governs non-exempt keyboard states.
- D47's separate-page
+D47's separate-page
 interaction does not supersede this persistent control region.
 
 **Rejected evidence.**
- The debug-only `search-layout-docked` study overlays
+The debug-only `search-layout-docked` study overlays
 the deck;
- `search-layout-wide-list` and `search-layout-wide-grid` replace
+`search-layout-wide-list` and `search-layout-wide-grid` replace
 the view containing it.
- Their native captures do not qualify as review
+Their native captures do not qualify as review
 choices,
- regardless of their query/result placement.
- No production change
+regardless of their query/result placement.
+No production change
 is authorized.
 
 ### D51. Search uses the IME-lifted left deck (2026-09-24)
 
 The user selected **A** from the native Fold Search comparison.
- On the
+On the
 unfolded panel,
- Search's integrated Back/query/Clear header and results stay
+Search's integrated Back/query/Clear header and results stay
 together on the right;
- the existing playback/control deck remains at the
+the existing playback/control deck remains at the
 bottom-left when the keyboard is closed and lifts above the visible system
 keyboard while typing.
 The upper-left keeps the **same folder browser** when Search is open,
@@ -1755,14 +1755,14 @@ including around Open,
 rather than a different upper-left composition.
 Do not claim every folder target is reachable while that viewport is short;
 keep the full deck visible.
- The cover uses one
+The cover uses one
 full-width Search destination with the same integrated header.
- D49 makes
+D49 makes
 this Fold treatment the visual source for desktop too.
 
 B (fixed upper-left deck) and C (Search left with an upper-right deck) were
 not chosen.
- Their native captures remain historical comparison evidence,
+Their native captures remain historical comparison evidence,
 not active choices.
 The corrected A-only review was recaptured with the same folder browser
 visible in the shortened upper-left viewport under a 300dp debug IME;
@@ -1807,24 +1807,24 @@ its synthetic 415dp banner-height reflow is not a chosen replacement.
 its passing split and full-width states do not supersede the floating and
 banner counterexamples.
 This is a **design choice only**;
- it does not authorize production changes.
+it does not authorize production changes.
 
 ### D52. Remove the redundant positive-results heading (2026-09-24)
 
 The user directed removal of the separate `Results for “cam”` text after
 choosing A.
- Positive Search results start directly beneath the single
+Positive Search results start directly beneath the single
 Back/query/Clear header on both Fold panels;
- do not repeat the query as a
+do not repeat the query as a
 results heading.
- The query remains visible in the header,
- and folder/track
+The query remains visible in the header,
+and folder/track
 labels still identify result meaning.
- Keep the distinct no-results and
+Keep the distinct no-results and
 library-unavailable explanations,
- because they convey states rather than
+because they convey states rather than
 repeat a successful query.
- This is design-only until implementation is
+This is design-only until implementation is
 separately authorized.
 
 ### D53. Real floating Gboard may obscure the unfolded deck (2026-09-26)
@@ -5264,9 +5264,9 @@ Cause and the source reading:
    `open-questions.md` 11c.
 
 User's instruction closing the session:
- record the session,
- update the handover,
- and
+record the session,
+update the handover,
+and
 implement nothing further.
 
 ### D135. In a stacked mode control the folder name uses the whole Shuffle cell (2026-12-02)

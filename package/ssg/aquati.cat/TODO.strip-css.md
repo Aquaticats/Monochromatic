@@ -2,15 +2,15 @@
 
 Audit of `dist/styles.css` after the first round of fixes
 (@font-face additions,
- inline link revert,
- post-card bare-bones,
- theme-toggle label sizing,
+inline link revert,
+post-card bare-bones,
+theme-toggle label sizing,
 Material Symbols cleanup,
- double-calc fix).
+double-calc fix).
 
 Everything listed below is decorative,
- defensive,
- or redundant.
+defensive,
+or redundant.
 Removing it will not break functionality or basic readability.
 
 ## `.material-symbols-outlined` (`icons.ts:77-86`)
@@ -46,7 +46,7 @@ Removing it will not break functionality or basic readability.
    decorative separator
 
 After removing these,
- the `BORDER_WIDTH_REM` import from `site-header.ts` becomes unused.
+the `BORDER_WIDTH_REM` import from `site-header.ts` becomes unused.
 
 ## `site-header .brand` (`site-header.ts:53-72`)
 
@@ -174,4 +174,4 @@ Imports to clean up:
 ## Total
 
 47 declarations across 18 rules,
- plus 3 unused constants.
+plus 3 unused constants.

@@ -3,14 +3,14 @@
 ## Context
 
 `pify`'s `multiArgs` mode synthesizes a node-style callback that must capture
- a variadic result list:
- the wrapped function invokes the callback with a
- leading error argument plus any number of trailing result arguments
- (`callback(err, a, b, c, ...)`),
- and the promise resolves with that list.
- The wrapped functions are arbitrary node-style functions,
- so the callback's variadic signature is dictated by an external convention
- and cannot be reshaped the way this fork reshapes its own call surface.
+a variadic result list:
+the wrapped function invokes the callback with a
+leading error argument plus any number of trailing result arguments
+(`callback(err, a, b, c, ...)`),
+and the promise resolves with that list.
+The wrapped functions are arbitrary node-style functions,
+so the callback's variadic signature is dictated by an external convention
+and cannot be reshaped the way this fork reshapes its own call surface.
 
 The repository's lint stack bans every obvious capture mechanism:
 
@@ -32,8 +32,8 @@ The repository's lint stack bans every obvious capture mechanism:
 ## Decision
 
 Capture the result list through the `arguments` object inside one named
- collector function,
- carrying a scoped
+collector function,
+carrying a scoped
 `// oxlint-disable-next-line eslint/prefer-rest-params -- ...`
 suppression that names the external-boundary mirror.
 
@@ -56,15 +56,15 @@ suppression that names the external-boundary mirror.
 ## Why the scoped suppression fits
 
 `eslint/prefer-rest-params` is a third-party heuristic whose own message
- ("use the rest parameters instead") is unsatisfiable here.
- Its suppression is not in the `no-disable-*` ban list,
- and the repository already keeps documented scoped suppressions at
- external-boundary mirrors
- (for example `package/claude-code-plugin/hook-type/src/tool-inputs-union.ts`
- mirrors Claude Code tool schemas under a named suppression).
- The suppression names the rule,
- the boundary,
- and the sibling rule that makes `arguments` the only remaining capture.
+("use the rest parameters instead") is unsatisfiable here.
+Its suppression is not in the `no-disable-*` ban list,
+and the repository already keeps documented scoped suppressions at
+external-boundary mirrors
+(for example `package/claude-code-plugin/hook-type/src/tool-inputs-union.ts`
+mirrors Claude Code tool schemas under a named suppression).
+The suppression names the rule,
+the boundary,
+and the sibling rule that makes `arguments` the only remaining capture.
 
 ## Consequences
 

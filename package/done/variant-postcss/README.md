@@ -1,12 +1,12 @@
 # Done (PostCSS `@apply` comparison variant)
 
 PostCSS-pipeline implementation of `../app`,
- kept as a reference point for
+kept as a reference point for
 comparing CSS frameworks at full-app scale.
 Same product spec,
- AI prompts,
- database schema,
- and HTTP routes;
+AI prompts,
+database schema,
+and HTTP routes;
 the only axis that differs is the CSS authoring approach.
 
 See `../app/README.md` for the canonical product description.
@@ -72,7 +72,7 @@ It is not part of the shipped product and should not be extended with `done`-onl
 Client JS is bundled by tsdown as a separate build step (`mise run build:js:client`).
 CSS compilation (build-css) still runs at server startup.
 In development,
- `mise run dev:site` uses `mise watch` to restart the process on any source change.
+`mise run dev:site` uses `mise watch` to restart the process on any source change.
 
 ```sh
 mise run build:js:client  # bundle client scripts
@@ -115,7 +115,7 @@ This package runs only within the Monochromatic monorepo.
 ## Lifecycle
 
 This package is reference scaffolding.
- It exits in one of two ways:
+It exits in one of two ways:
 
 - **Mirrored away**:
    kept as long as the side-by-side comparison with `../app` is
@@ -128,14 +128,14 @@ This package is reference scaffolding.
   Record the rejection reason in a decision doc under `doc/decision/`.
 
 Until retired,
- mirror behaviour changes from `../app` only when the comparison's
+mirror behaviour changes from `../app` only when the comparison's
 coverage of the PostCSS surface needs to stay in sync.
 Do not extend this variant with features that have not landed in `../app` first.
 
 ## Decision: no ORM
 
 Inherited from `../app`.
- Drizzle ORM was evaluated as the strongest TypeScript ORM
+Drizzle ORM was evaluated as the strongest TypeScript ORM
 candidate and rejected because the database layer relies heavily on SQLite-specific
 features that Drizzle cannot model natively:
 

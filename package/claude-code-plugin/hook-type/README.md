@@ -29,30 +29,30 @@ giving you typed access to event-specific fields after a type guard.
 ## Covered events
 
 SessionStart,
- InstructionsLoaded,
- UserPromptSubmit,
- PreToolUse,
- PermissionRequest,
+InstructionsLoaded,
+UserPromptSubmit,
+PreToolUse,
+PermissionRequest,
 PostToolUse,
- PostToolUseFailure,
- Notification,
- SubagentStart,
- SubagentStop,
- Stop,
+PostToolUseFailure,
+Notification,
+SubagentStart,
+SubagentStop,
+Stop,
 TeammateIdle,
- TaskCompleted,
- ConfigChange,
- WorktreeCreate,
- WorktreeRemove,
+TaskCompleted,
+ConfigChange,
+WorktreeCreate,
+WorktreeRemove,
 PreCompact,
- SessionEnd.
+SessionEnd.
 
 ## Tool input types
 
 Built-in tool input shapes are exported individually
 (`BashToolInput`,
- `EditToolInput`,
- `ReadToolInput`,
- etc.)
+`EditToolInput`,
+`ReadToolInput`,
+etc.)
 and as a `BuiltInToolInputMap` for indexed access by tool name.
 MCP tool inputs remain `Record<string, unknown>`.

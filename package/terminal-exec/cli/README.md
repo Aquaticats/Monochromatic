@@ -7,7 +7,7 @@ It also reads KDE's `kdeglobals` as a fallback.
 
 [term-spec]: https://gitlab.freedesktop.org/terminal-wg/specifications/-/merge_requests/3
 On Windows,
- detects Windows Terminal or falls back to `cmd.exe`.
+detects Windows Terminal or falls back to `cmd.exe`.
 
 ## Motivation
 
@@ -24,7 +24,7 @@ empty or relative.
 Leave explicit IDs out if the launcher should follow future Plasma changes.
 
 On Windows,
- no equivalent of `xdg-terminal-exec` exists at all.
+no equivalent of `xdg-terminal-exec` exists at all.
 
 ## Resolution order
 
@@ -183,12 +183,12 @@ io.unfinished_works.odytty.desktop
 ```
 
 First valid entry wins.
- Entries listed here bypass `OnlyShowIn`/`NotShowIn` checks.
+Entries listed here bypass `OnlyShowIn`/`NotShowIn` checks.
 
 Config files are read in descending priority order:
 `$XDG_CONFIG_HOME` first,
- then each `$XDG_CONFIG_DIRS` entry,
- then `$XDG_DATA_DIRS`.
+then each `$XDG_CONFIG_DIRS` entry,
+then `$XDG_DATA_DIRS`.
 The first file naming an entry ID decides that ID's execarg default and its exclusion marker,
 so a file under `/etc/xdg` or `/usr/share` never overrides your own setting.
 

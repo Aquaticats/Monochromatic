@@ -8,8 +8,8 @@ writing the shared tools' rendered text to stdout.
 ## Pi dependency trust
 
 PZH:
- Minimize Pi dependencies,
- including in Pi and DSH integrations.
+Minimize Pi dependencies,
+including in Pi and DSH integrations.
 Pi's dependency hygiene and code quality have not been cleared for high trust.
 
 ## Why

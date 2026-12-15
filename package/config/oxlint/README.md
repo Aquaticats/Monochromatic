@@ -17,21 +17,21 @@ export default defineConfig({ ...base, },);
 
 Uses spread instead of `extends` because `extends` only merges rules:
 top-level fields like `categories`,
- `env`,
- `ignorePatterns`,
- `overrides`,
+`env`,
+`ignorePatterns`,
+`overrides`,
 and `plugins` are not inherited through `extends`.
 
 The package default export resolves to the prebuilt,
- self-contained
+self-contained
 `dist/final/node/index.mjs`,
- which bundles the config and references three
+which bundles the config and references three
 co-located plugin sidecars (`plugin-*.mjs`) by relative `file://` URL.
 It is publishing output for consumers outside this repository.
 A repository root lints through the `/ts` source subpath instead,
- and `/ts/*` names individual files.
- It needs no build before linting,
- and a lint run keeps reading live plugin source.
+and `/ts/*` names individual files.
+It needs no build before linting,
+and a lint run keeps reading live plugin source.
 Rule ST3 and `doc/decision/workspace-ts-source-imports.md` own that choice.
 
 ## Structure
@@ -57,17 +57,17 @@ src/
 
 The built entry (`index.node.ts` -> `dist/final/node/index.mjs`) points `jsPlugins`
 at co-located sidecar `.mjs` files via relative `file://` URLs,
- so no plugin
+so no plugin
 resolution happens at lint time (the optimization in issue #238).
 
 The development entry (`index.ts`,
- the `./ts` export) instead resolves each plugin's
+the `./ts` export) instead resolves each plugin's
 `/ts` source subpath with `import.meta.resolve()` at config evaluation time,
- because
+because
 oxlint's Rust resolver doesn't understand pnpm workspace package names (Node.
 js
 handles workspace resolution).
- This lets development linting track live plugin source
+This lets development linting track live plugin source
 without a rebuild.
 
 ## Type-aware options

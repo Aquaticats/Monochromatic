@@ -4,22 +4,22 @@ Property-based verification campaign for
 [`@monochromatic-dev/toml-edit-core`](../core/README.md).
 
 Non-runtime sidecar,
- mirroring `logger.fuzz`,
- `jsonc-edit.fuzz`,
- and `css-edit.fuzz`:
+mirroring `logger.fuzz`,
+`jsonc-edit.fuzz`,
+and `css-edit.fuzz`:
 the runtime package's `src` stays pure production code and ships in its tarball,
 while the generators,
- the semantic-equality oracle,
- the corpus loader,
- the properties,
- the run-budget tooling,
- and the coverage gate live here and never publish.
+the semantic-equality oracle,
+the corpus loader,
+the properties,
+the run-budget tooling,
+and the coverage gate live here and never publish.
 The campaign lived under `package/toml-edit/core/src/fuzz/` until 2026-09-06;
 the decision record and the implementation plan below predate the move and name that location in places.
 Decision record:
- `doc/decision/toml-edit-fuzzing.md`.
+`doc/decision/toml-edit-fuzzing.md`.
 Implementation plan and status:
- `HANDOVER.fuzzing.md` beside this file.
+`HANDOVER.fuzzing.md` beside this file.
 
 ## Layout
 

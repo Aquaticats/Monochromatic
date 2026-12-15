@@ -50,7 +50,7 @@ vmsync config alpine --memory 8G --cpus 8
 6. The overlay is committed back into `base.qcow2` and deleted
 
 For a 100 GB disk with 2 GB of changes,
- sync takes ~4 seconds instead of ~5 minutes.
+sync takes ~4 seconds instead of ~5 minutes.
 
 **On Windows (Hyper-V):
 **

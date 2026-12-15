@@ -6,17 +6,17 @@ Fuzz sidecars use `package/<category>/<name>.fuzz`.
 
 Coverage-guided fuzzing for the scanner's own surfaces after the engine swap
 (#383/#384/#385):
- the literal-to-verbose-dialect escaper,
- the strict two-form rule loader,
- and the columnless `PATH:LINE rule=N` scan output.
- Engine-level fuzzing (the `RegexSet` compile,
- serialize,
- and `line_matches`
+the literal-to-verbose-dialect escaper,
+the strict two-form rule loader,
+and the columnless `PATH:LINE rule=N` scan output.
+Engine-level fuzzing (the `RegexSet` compile,
+serialize,
+and `line_matches`
 paths) lives in the engine's own sidecar at
 `package/forbidden-strings/core.fuzz` and is not duplicated here.
- CI integration is **deferred**;
- targets are exercised locally and on demand only.
- The rationale and rejected alternatives are recorded in
+CI integration is **deferred**;
+targets are exercised locally and on demand only.
+The rationale and rejected alternatives are recorded in
 [`doc/decision/forbidden-strings-fuzzing.md`](../../../doc/decision/forbidden-strings-fuzzing.md).
 
 ## Prerequisites
@@ -42,101 +42,101 @@ paths) lives in the engine's own sidecar at
 ## Target list
 
 Each target encodes one invariant.
- Failures are libFuzzer crashes with a redacted reproducer message
+Failures are libFuzzer crashes with a redacted reproducer message
 (input length plus SHA-256,
- never raw bytes).
+never raw bytes).
 
 The targets share a single tuned dictionary at
 `dictionary/forbidden-strings.dict` (one dictionary,
- not per-target).
- Each target has its own per-target seed corpus under `seed/<target>/`
+not per-target).
+Each target has its own per-target seed corpus under `seed/<target>/`
 (tracked),
- separate from the gitignored scratch corpus under `corpus/<target>/`;
- fuzz invocations pass both as libFuzzer corpus dirs with scratch first,
- so new discoveries land only in scratch.
+separate from the gitignored scratch corpus under `corpus/<target>/`;
+fuzz invocations pass both as libFuzzer corpus dirs with scratch first,
+so new discoveries land only in scratch.
 
 ### `fuzz_literal_roundtrip`: syntax-boundary transformer
 
-   Drives the real `escape_literal` over arbitrary strings and compiles its
-  output as a single-pattern `RegexSet`:
-   the escaped pattern must compile,
-   must match the literal itself,
-   and must never match empty input (the comment-swallow / empty-matchable
-  regression guard).
-   A fixed adversarial battery runs once per process so the always-verbose
-  boundary cases (spaces,
-   leading `#`,
-   quotes,
-   backslashes,
-   metacharacters,
-  escape-sequence lookalikes,
-   newlines) are always exercised.
+Drives the real `escape_literal` over arbitrary strings and compiles its
+output as a single-pattern `RegexSet`:
+the escaped pattern must compile,
+must match the literal itself,
+and must never match empty input (the comment-swallow / empty-matchable
+regression guard).
+A fixed adversarial battery runs once per process so the always-verbose
+boundary cases (spaces,
+leading `#`,
+quotes,
+backslashes,
+metacharacters,
+escape-sequence lookalikes,
+newlines) are always exercised.
 ### `fuzz_scan_format`: columnless output contract
 
-   Loads a generated two-form ruleset and scans a generated multi-line buffer,
-   asserting every finding is exactly `PATH:LINE rule=N` (or the fail-closed
-  `PATH: engine error`),
-   the line index is 1-based and within the buffer,
-   findings arrive line-ascending,
-   and no content byte leaks into the finding (redaction is structural:
-   the formatter interpolates only the fixed path and two integers).
+Loads a generated two-form ruleset and scans a generated multi-line buffer,
+asserting every finding is exactly `PATH:LINE rule=N` (or the fail-closed
+`PATH: engine error`),
+the line index is 1-based and within the buffer,
+findings arrive line-ascending,
+and no content byte leaks into the finding (redaction is structural:
+the formatter interpolates only the fixed path and two integers).
 ### `fuzz_ruleset_scan_invariants`: strict loader plus scan invariants
 
-   Drives `load_from_text` and `scan_file` over a generated ruleset and buffer:
-   a rejected flag fails the load closed,
-   `m`/`x` are no-ops,
-   a file with no rule line loads nothing (a fixed loader-contract battery pins
-  the flag policy every process),
-   and reversing the rule order renumbers ids but never changes which positions
-  match (rule-order invariance).
+Drives `load_from_text` and `scan_file` over a generated ruleset and buffer:
+a rejected flag fails the load closed,
+`m`/`x` are no-ops,
+a file with no rule line loads nothing (a fixed loader-contract battery pins
+the flag policy every process),
+and reversing the rule order renumbers ids but never changes which positions
+match (rule-order invariance).
 ### `fuzz_embedding`: exact native snapshots
 
-  Drives the public scanner over arbitrary Unix pathname bytes and content snapshots.
-  Independent fixed-rule byte searches predict every content and pathname finding,
-  including binary-prefix cutoffs.
-  Unexpected `EngineError` records fail the oracle rather than being filtered away.
-  Positive controls cover both hybrid matcher subsets,
-  safe display encoding,
-  and matching-component redaction.
-  Committed seeds place NUL at either side of the 8192-byte boundary
-  and place a literal across the cutoff.
-  This target is Unix-only and deliberately does not exercise filesystem cache loading.
+Drives the public scanner over arbitrary Unix pathname bytes and content snapshots.
+Independent fixed-rule byte searches predict every content and pathname finding,
+including binary-prefix cutoffs.
+Unexpected `EngineError` records fail the oracle rather than being filtered away.
+Positive controls cover both hybrid matcher subsets,
+safe display encoding,
+and matching-component redaction.
+Committed seeds place NUL at either side of the 8192-byte boundary
+and place a literal across the cutoff.
+This target is Unix-only and deliberately does not exercise filesystem cache loading.
 ### `fuzz_cache_envelope`: hostile compiled-artifact framing
 
-  Drives the scanner-owned runtime cache decoder with arbitrary artifact bytes and
-  arbitrary authoritative source bytes.
-  Every malformed magic value,
-  length,
-  identity,
-  name marker,
-  digest,
-  and engine payload must return a verdict without panic or out-of-bounds access.
+Drives the scanner-owned runtime cache decoder with arbitrary artifact bytes and
+arbitrary authoritative source bytes.
+Every malformed magic value,
+length,
+identity,
+name marker,
+digest,
+and engine payload must return a verdict without panic or out-of-bounds access.
 
 ### `fuzz_rules_list`: rules-list grammar
 
-  Drives `forbidden_strings::parse_rules_list`,
-  the one parser behind `--rules`,
-  `FORBIDDEN_STRINGS_RULES`,
-  and `compile-rules --rules`,
-  with raw UTF-8 text and with lists built from delimiter,
-  marker,
-  and path tokens.
-  The oracle in `src/rules_list.rs` compares every verdict (entries,
-  optional flags,
-  refusal kind and position)
-  with an independently written reference parse,
-  requires a successful parse to render back to the exact input,
-  and pins the single-path case (no comma and no trailing `?`) to one required entry equal to the whole value.
-  Committed seeds cover the shared plus optional local pair,
-  a doubled marker,
-  an empty entry,
-  a repeated path,
-  and a plain path with a percent sign.
+Drives `forbidden_strings::parse_rules_list`,
+the one parser behind `--rules`,
+`FORBIDDEN_STRINGS_RULES`,
+and `compile-rules --rules`,
+with raw UTF-8 text and with lists built from delimiter,
+marker,
+and path tokens.
+The oracle in `src/rules_list.rs` compares every verdict (entries,
+optional flags,
+refusal kind and position)
+with an independently written reference parse,
+requires a successful parse to render back to the exact input,
+and pins the single-path case (no comma and no trailing `?`) to one required entry equal to the whole value.
+Committed seeds cover the shared plus optional local pair,
+a doubled marker,
+an empty entry,
+a repeated path,
+and a plain path with a percent sign.
 
 ## Local commands (via mise)
 
 All commands run on nightly automatically:
- the repo-root `rust = nightly` tool applies its toolchain to every task.
+the repo-root `rust = nightly` tool applies its toolchain to every task.
 
 [`mise.toml`](mise.toml) defines this package's tasks.
 Run one with `mise run //package/forbidden-strings/cli.fuzz:<task>`.
@@ -209,10 +209,10 @@ for exact campaign results and limitations.
 
 The local deny-list (`../cli/forbidden-strings.local.txt`)
 and its append sibling must NEVER enter the corpus,
- dictionary,
- or reproducer text.
- There is no automated seeder;
- hand-curated corpus / dictionary / reproducer edits are entirely the
+dictionary,
+or reproducer text.
+There is no automated seeder;
+hand-curated corpus / dictionary / reproducer edits are entirely the
 contributor's responsibility.
 
 ## Crash reproduction and minimization
@@ -242,14 +242,14 @@ When a target reports a crash:
 
 The scanner wraps every `RegexSet::line_matches` call in `std::panic::catch_unwind`
 (`src/frx_scan.rs`);
- the engine's own `Cargo.toml` documents that it deliberately installs no
+the engine's own `Cargo.toml` documents that it deliberately installs no
 internal panic guard and expects this caller to provide the boundary.
- A caught engine panic surfaces as the redacted synthetic finding
+A caught engine panic surfaces as the redacted synthetic finding
 `PATH: engine error`,
- which the format-driven targets accept as one of the two documented output
+which the format-driven targets accept as one of the two documented output
 shapes.
- A genuine panic in a target's own assertion code calls the default hook and
+A genuine panic in a target's own assertion code calls the default hook and
 `abort()`s,
- so libFuzzer records a crash.
- `panic = "unwind"` is pinned in this crate's `Cargo.toml` so that boundary keeps
+so libFuzzer records a crash.
+`panic = "unwind"` is pinned in this crate's `Cargo.toml` so that boundary keeps
 working under the sanitizer build.

@@ -8,7 +8,7 @@ Each helper narrows the static type when the runtime check passes,
 and throws an `Error` describing the offending value when the check fails.
 Use these wherever the non-null assertion operator (`!`) would otherwise be reached for:
 the runtime check turns a silent type lie into a loud,
- debuggable failure.
+debuggable failure.
 
 ## Helpers
 
@@ -59,23 +59,23 @@ the runtime check turns a silent type lie into a loud,
 </table>
 
 Recognized size shapes:
- strings,
- arrays,
- `Set`,
- `Map`,
- and plain objects
- (objects whose prototype is `Object.prototype` or `null`).
+strings,
+arrays,
+`Set`,
+`Map`,
+and plain objects
+(objects whose prototype is `Object.prototype` or `null`).
 `WeakSet` and `WeakMap` are intentionally rejected (no enumerable size).
 Bare iterables and async iterables are rejected (sizing requires consumption).
 Non-plain objects are rejected as well:
- `Date`,
- `RegExp`,
- boxed primitives,
- `Error`,
- promises,
- class instances,
- and object literals created in another realm,
- because their own keys are internal state rather than elements.
+`Date`,
+`RegExp`,
+boxed primitives,
+`Error`,
+promises,
+class instances,
+and object literals created in another realm,
+because their own keys are internal state rather than elements.
 
 ### Iterable protocols
 
@@ -213,8 +213,8 @@ Objects must have `Symbol.iterator` or `Symbol.asyncIterator` to pass.
 </table>
 
 Boxed-primitive wrappers (`new String(...)`,
- `new Number(...)`,
- etc.) are intentionally rejected.
+`new Number(...)`,
+etc.) are intentionally rejected.
 
 ### Numeric union
 
@@ -243,28 +243,28 @@ Boxed-primitive wrappers (`new String(...)`,
   satisfaction check fails.
 
 When `predicate` is omitted,
- both helpers use `Object.is(candidate, value)`.
+both helpers use `Object.is(candidate, value)`.
 Default equality narrows the successful return type to the intersection of the candidate type
 and the configured value type.
 
 When `predicate` is present,
- it receives one object parameter:
+it receives one object parameter:
 `{ candidate, value }`.
 A `true` result returns `candidate` unchanged.
 A `false` result throws an `Error`.
 Predicates may also throw their own error.
 That is a supported use case:
- the helper does not wrap or replace predicate-thrown errors,
+the helper does not wrap or replace predicate-thrown errors,
 so predicates can provide domain-specific diagnostics.
 Predicates must return literal booleans.
 The synchronous helper rejects Promise-returning predicates at runtime and points callers to
 `satisfiesOrThrowAsync`.
 The async helper accepts `boolean` or `Promise<boolean>`,
- then rejects resolved non-boolean values.
+then rejects resolved non-boolean values.
 Async predicate rejections also propagate unchanged.
 Custom predicates deliberately return the candidate type as-is because predicates can be fuzzy:
 for example,
- a case-insensitive predicate can accept `'READY'` for configured value `'ready'`,
+a case-insensitive predicate can accept `'READY'` for configured value `'ready'`,
 so typing the result as literal `'ready'` would lie about the runtime value.
 
 ## Usage
@@ -355,7 +355,7 @@ import type {
 but TypeScript cannot statically exclude `NaN` from a `number` parameter,
 so the returned type is the same `number`.
 `numberOrThrow` accepts `NaN`:
- it is a number-typed value.
+it is a number-typed value.
 Callers that need a NaN-narrowed type must use `Number.isNaN` separately.
 
 ## Design decisions

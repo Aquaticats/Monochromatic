@@ -1,7 +1,7 @@
 # vm-builder
 
 Builds the monochromatic-dev container image,
- converts it to a qcow2 disk image,
+converts it to a qcow2 disk image,
 and imports it as a libvirt VM accessible from virt-manager.
 
 ## Prerequisites
@@ -14,7 +14,7 @@ sudo usermod -aG libvirt $USER   # re-login after this
 ```
 
 The scripts define the VM through `qemu:///session`;
- root privileges are still
+root privileges are still
 needed for copying the qcow2 into `/var/lib/libvirt/images/`.
 
 ## Usage
@@ -89,13 +89,13 @@ The script runs five steps in sequence:
    and the document it reads is rendered into `$XDG_CACHE_HOME/monochromatic-dev/vm-builder/output/domain.xml`
 
 Every artifact stays in the account's cache folder,
- so the checkout and the worktree the script runs from keep the size they had;
- the copy QEMU boots is the only file it writes anywhere else,
+so the checkout and the worktree the script runs from keep the size they had;
+the copy QEMU boots is the only file it writes anywhere else,
 and that goes into `/var/lib/libvirt/images/`.
 See [Where the build's output lives](#where-the-builds-output-lives).
 
 After the script finishes,
- start the VM:
+start the VM:
 
 ```bash
 virsh --connect qemu:///session start monochromatic-dev
@@ -105,19 +105,19 @@ virsh --connect qemu:///session start monochromatic-dev
 ## Re-running
 
 The script is idempotent.
- If a VM named `monochromatic-dev` already exists,
+If a VM named `monochromatic-dev` already exists,
 it is forcibly stopped and undefined before the new image is imported,
 whatever state it is in:
 `virsh undefine` removes the definition of an active domain and leaves it running,
 so only a domain with no QEMU process behind it skips the stop
 ([`libvirt-undefine-leaves-an-active-domain-running.md`](../../../doc/troubleshooting/libvirt-undefine-leaves-an-active-domain-running.md)).
 The cache folder's `output` directory is created when a run needs it,
- and a run that builds an image replaces the one an earlier run promoted.
+and a run that builds an image replaces the one an earlier run promoted.
 
 ## Where the build's output lives
 
 The owner decided on 2026-11-29 that the builder writes its output under `$XDG_CACHE_HOME`,
- and that it does so from any checkout or worktree,
+and that it does so from any checkout or worktree,
 while the copy for libvirt keeps going to libvirt's own folder
 (`doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`,
 "The VM builder's output").
@@ -183,7 +183,7 @@ and the run that finishes last is the one `:import` copies.
 No lock is taken,
 so a run that crashes leaves none behind.
 The manifest is renamed after the image,
- which means two runs finishing close together can leave a manifest from one run beside the other's image;
+which means two runs finishing close together can leave a manifest from one run beside the other's image;
 the image itself is always whole.
 Both runs still define the same libvirt domain name,
 so the domain they leave behind is the last definition,
@@ -297,7 +297,7 @@ See the TODO comments in that file for ZFS encryption status.
    and its streaming variant that leaves the child on the terminal
 
 No build artifact is kept in this folder any more:
- every one of them is under the account's cache folder,
+every one of them is under the account's cache folder,
 and a `output/` folder a checkout still holds is left as it was.
 
 ## Owner answers of 2026-11-10

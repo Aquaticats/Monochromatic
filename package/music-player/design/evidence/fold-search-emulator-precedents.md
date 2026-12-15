@@ -3,32 +3,32 @@
 ## Scope and reproduction
 
 These are direct observations of installed Android apps,
- not an inference from
+not an inference from
 Material diagrams or web screenshots.
- The Pixel_9_Pro_Fold AVD used Android 17,
+The Pixel_9_Pro_Fold AVD used Android 17,
 390dpi on both panels,
- unfolded state `2` at 2076 × 2152 physical px and
+unfolded state `2` at 2076 × 2152 physical px and
 folded state `0` at 1080 × 2424px.
- I used `adb -s emulator-5554 shell
+I used `adb -s emulator-5554 shell
 cmd device_state base-state 2` or `0`,
- dismissed the keyguard,
- launched each
+dismissed the keyguard,
+launched each
 app,
- drove Search with `adb shell input`,
- and inspected native
+drove Search with `adb shell input`,
+and inspected native
 `uiautomator dump` bounds together with opaque `screencap -d <display-id> -p`
 images.
- The observations were made without signing into an account.
+The observations were made without signing into an account.
 
 The screenshots stayed in private agent scratch because Maps exposed third-party
 place photographs and names,
- and a complete status-bar/media sanitization
+and a complete status-bar/media sanitization
 was not performed for repository publication.
- The bounds and UI labels recorded
+The bounds and UI labels recorded
 here are enough to repeat the specific comparison;
- do not present the scratch
+do not present the scratch
 screenshots as reviewed design candidates.
- Package versions were read with
+Package versions were read with
 `adb shell dumpsys package <package>`.
 
 ## Google Messages
@@ -139,42 +139,42 @@ screenshots as reviewed design candidates.
 
 The user opened YouTube `com.google.android.youtube` version `20.10.41` on
 the unfolded emulator at a `dokibird` result page.
- A row placed a thumbnail
+A row placed a thumbnail
 and its duration near the left side of the physical center,
- and a title
+and a title
 beginning immediately to the right.
- I first interpreted the closeness as
+I first interpreted the closeness as
 safe-placement praise.
- The user's **corrected about 7.5mm visible dent** (superseding an initial
+The user's **corrected about 7.5mm visible dent** (superseding an initial
 10mm estimate) overturns that reading:
- on the approximately 141.08mm-wide
+on the approximately 141.08mm-wide
 inner panel,
- the dent spans roughly physical x `[983,1093)`px around center
+the dent spans roughly physical x `[983,1093)`px around center
 x 1038.
- In the private
+In the private
 native screenshot,
- the duration's right edge is near x 1000 and OCR placed
+the duration's right edge is near x 1000 and OCR placed
 a second-line title word start near x 1056;
- both are within that estimated
+both are within that estimated
 band.
- OCR positions are approximate,
- but the image is a clear **negative
+OCR positions are approximate,
+but the image is a clear **negative
 example for our information-clearance rule**,
- not a positive one.
- Its
+not a positive one.
+Its
 thumbnail and row surfaces can cross the center;
- the problem is readable
+the problem is readable
 time/title glyph placement.
- No user screenshot was copied into the repo.
+No user screenshot was copied into the repo.
 
 The crease width is physical.
- Converting about 110px to about 45dp is valid
+Converting about 110px to about 45dp is valid
 only at the emulator's current 390dpi configuration;
- Android display
+Android display
 scaling changes dp size without changing the physical 7.5mm.
 `max(min_padding, crease_width)` describes clearance between informative
 material,
- not a blank 45dp surface gutter.
+not a blank 45dp surface gutter.
 
 ## Apps that did not supply Search evidence
 
@@ -198,20 +198,20 @@ material,
 
 Messages demonstrates a continuous unfolded Search destination with query and
 hits in one coherent region;
- Maps demonstrates a bounded Search/results
+Maps demonstrates a bounded Search/results
 region beside useful context;
- Files demonstrates a full-width query/results
+Files demonstrates a full-width query/results
 page and adaptive result grid.
- These are **different** possible compositions,
+These are **different** possible compositions,
 not a vote for one.
- All retain a clear relationship between query and
+All retain a clear relationship between query and
 results.
- None settles the music player's result types,
- whether its other
+None settles the music player's result types,
+whether its other
 unfolded region should show player context,
- or how its meaning-bearing text
+or how its meaning-bearing text
 must be routed around `[414,438)`dp.
- Those remain design questions for native
+Those remain design questions for native
 prototype comparisons under D47,
- D48,
- D49 and clarified E2.
+D48,
+D49 and clarified E2.

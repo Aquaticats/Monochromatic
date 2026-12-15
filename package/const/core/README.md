@@ -5,8 +5,8 @@ Ready to publish.
 Universal constants for the Monochromatic monorepo.
 This package is the canonical home for values whose authority is context-free:
 mathematical relationships,
- physical unit relationships,
- and externally specified code or character sets.
+physical unit relationships,
+and externally specified code or character sets.
 App-specific defaults and domain-format sentinels stay with the package that owns that policy or parser.
 
 ## Exports
@@ -185,7 +185,7 @@ This package exports both with their spec-correct values:
    SI.
 
 Earlier callers used `BYTES_PER_KB = 1_024`,
- which conflated the two.
+which conflated the two.
 When migrating an inline `BYTES_PER_KB = 1_024` definition,
 rename to `BYTES_PER_KIB`.
 

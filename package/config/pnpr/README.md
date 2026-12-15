@@ -1,16 +1,16 @@
 # `@monochromatic-dev/config-pnpr`
 
 Deployment of the private pnpr npm registry at `https://pnpr.c.aquati.cat/`,
- which serves `@monochromatic-dev` workspace packages that are not public-release quality.
+which serves `@monochromatic-dev` workspace packages that are not public-release quality.
 Design and rationale:
- [`doc/decision/private-npm-registry.md`](../../../doc/decision/private-npm-registry.md).
+[`doc/decision/private-npm-registry.md`](../../../doc/decision/private-npm-registry.md).
 
 ## Install from the registry
 
 Reads are anonymous.
 Route only the scope to pnpr;
- every other package keeps coming from npmjs,
- because pnpr proxies nothing.
+every other package keeps coming from npmjs,
+because pnpr proxies nothing.
 
 ```ini
 # .npmrc
@@ -18,13 +18,13 @@ Route only the scope to pnpr;
 ```
 
 That route is the `0.1.0-alpha.16` surface
- (moved 2026-10-21 from `@monochromatic-dev:registry=https://pnpr.c.aquati.cat/~monochromatic-dev/`,
- the `0.1.0-alpha.11` root surface);
- see "To move to a newer pnpr" and
- [`doc/troubleshooting/pnpr-base-move.md`](../../../doc/troubleshooting/pnpr-base-move.md).
+(moved 2026-10-21 from `@monochromatic-dev:registry=https://pnpr.c.aquati.cat/~monochromatic-dev/`,
+the `0.1.0-alpha.11` root surface);
+see "To move to a newer pnpr" and
+[`doc/troubleshooting/pnpr-base-move.md`](../../../doc/troubleshooting/pnpr-base-move.md).
 
 pnpm 11 and later hold back versions younger than `minimumReleaseAge`,
- so exclude the scope or a fresh publish stays uninstallable for a day:
+so exclude the scope or a fresh publish stays uninstallable for a day:
 
 ```yaml
 # pnpm-workspace.yaml
@@ -33,12 +33,12 @@ minimumReleaseAgeExclude:
 ```
 
 `@monochromatic-dev/config-typescript` sets `types: ["node"]`,
- so a project extending it also installs `@types/node`;
- without it `tsc` stops with `TS2688: Cannot find type definition file for 'node'`.
+so a project extending it also installs `@types/node`;
+without it `tsc` stops with `TS2688: Cannot find type definition file for 'node'`.
 
 Through this route,
- versions that exist only on npmjs (older `module-logger` and `module-fs-path` releases,
- `@monochromatic-dev/mcp-nvim`) are not installable.
+versions that exist only on npmjs (older `module-logger` and `module-fs-path` releases,
+`@monochromatic-dev/mcp-nvim`) are not installable.
 
 ## Files
 
@@ -84,17 +84,17 @@ lists every workspace package that:
    the reviewed exclusion list with one reason per package.
 
 The list doubles as pnpr's OIDC trust list,
- because pnpr accepts only exact package names for workload publishing.
+because pnpr accepts only exact package names for workload publishing.
 This package has no entry points,
- so it never publishes itself.
+so it never publishes itself.
 
 ## Publishing
 
 `.github/workflows/pnpr-publish.yml` runs `task-run //package/config/pnpr:publish` on pushes to `main`
- that change a manifest,
- `config.yaml`,
- the script,
- or the workflow.
+that change a manifest,
+`config.yaml`,
+the script,
+or the workflow.
 `src/publish-missing-versions.ts` then:
 
 1.   reads the trusted names from `config.yaml`,
@@ -110,18 +110,18 @@ This package has no entry points,
 
 A failed package fails the run and blocks its dependents.
 The job sets `pnpm_config_dedupe_direct_deps=false`,
- because pnpm 12.3.4 ignores the `--config.` form
- (`doc/troubleshooting/pnpm-pack-dedupe-direct-deps.md`).
+because pnpm 12.3.4 ignores the `--config.` form
+(`doc/troubleshooting/pnpm-pack-dedupe-direct-deps.md`).
 
 Run a named subset from **Actions**,
- **pnpr-publish**,
- **Run workflow**,
- with a comma-separated **only** input.
+**pnpr-publish**,
+**Run workflow**,
+with a comma-separated **only** input.
 Locally,
- `PNPR_REGISTRY_ORIGIN`,
- `PNPR_PUBLISH_TOKEN`,
- and `PNPR_PUBLISH_ONLY` point the same script at a test registry;
- `mise run //package/config/pnpr:publish:dry-run` builds and packs without publishing.
+`PNPR_REGISTRY_ORIGIN`,
+`PNPR_PUBLISH_TOKEN`,
+and `PNPR_PUBLISH_ONLY` point the same script at a test registry;
+`mise run //package/config/pnpr:publish:dry-run` builds and packs without publishing.
 
 The workflow's `rebuild_check` input runs that same build-and-pack path against an empty disposable registry.
 Its `verify_image` input tests a digest-pinned image with real GitHub workload credentials
@@ -134,7 +134,7 @@ Neither mode publishes to production.
 ## Deploy and operate
 
 Deployment steps live in
- [`doc/runbook/deploy-pnpr-registry.md`](../../../doc/runbook/deploy-pnpr-registry.md).
+[`doc/runbook/deploy-pnpr-registry.md`](../../../doc/runbook/deploy-pnpr-registry.md).
 Coolify watches `config.yaml`,
 `Containerfile`,
 and `compose.yaml` under `package/config/pnpr/`.
@@ -168,5 +168,5 @@ curl http://127.0.0.1:17677/-/ping
 ```
 
 A local container cannot complete an OIDC publish,
- because GitHub issues workload tokens only inside Actions;
- unauthenticated and malformed-token publishes return HTTP 401.
+because GitHub issues workload tokens only inside Actions;
+unauthenticated and malformed-token publishes return HTTP 401.

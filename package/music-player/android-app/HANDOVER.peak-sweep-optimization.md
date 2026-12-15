@@ -6,45 +6,45 @@
 
 Cross-session state for the work that turned the Android true-peak sweep from "never finishes" into a
 parallel foreground index,
- and is now optimizing it to scan the full library in under 20 minutes.
+and is now optimizing it to scan the full library in under 20 minutes.
 Keep this updated as the optimization lands.
 
 ## Goal (active)
 
 Full-library true-peak scan in under 20 minutes on the owner's Pixel 6 (Tensor G1).
- A session goal
+A session goal
 loop is enforcing it.
- The baseline parallel sweep is ~30 minutes;
- the remaining gap needs the
+The baseline parallel sweep is ~30 minutes;
+the remaining gap needs the
 hot-versus-not-hot skip described below,
- because the decode itself is a throttle-bound floor.
+because the decode itself is a throttle-bound floor.
 
 ## Result
 
 Goal met.
- A clean end-to-end full sweep of all 3959 tracks completed in 6.7 minutes (404 s) on a
+A clean end-to-end full sweep of all 3959 tracks completed in 6.7 minutes (404 s) on a
 heat-soaked device,
- with the foreground service indexing the whole library and self-stopping (logcat:
+with the foreground service indexing the whole library and self-stopping (logcat:
 `PeakSweepService indexed 3959 of 3959 tracks`).
- That is roughly 3x under the 20-minute goal,
- and a
+That is roughly 3x under the 20-minute goal,
+and a
 cool first-launch is faster still.
- Windowed sampling (commit 9eea1b840) raised on-device throughput to
+Windowed sampling (commit 9eea1b840) raised on-device throughput to
 483 to 588 tracks/min from ~130,
- a 3.7x to 4.5x speedup.
- The accuracy tradeoff is deliberate and
+a 3.7x to 4.5x speedup.
+The accuracy tradeoff is deliberate and
 bounded,
- not zero:
- windowing can under-read a dynamic track whose only loud transient falls between
+not zero:
+windowing can under-read a dynamic track whose only loud transient falls between
 windows.
- Verified against ffmpeg true peak over the WHOLE library (the local mirror,
- see below):
- of
+Verified against ffmpeg true peak over the WHOLE library (the local mirror,
+see below):
+of
 3604 windowed tracks,
- 2 (0.06 percent) end above 0 dBFS and both by at most +0.6 dBTP,
- well inside the
+2 (0.06 percent) end above 0 dBFS and both by at most +0.6 dBTP,
+well inside the
 ~1 percent the owner accepts.
- See the validation below.
+See the validation below.
 
 ## Device and library facts (measured)
 
@@ -176,85 +176,85 @@ windows.
 ## The lever to under 20 minutes: skip non-hot tracks
 
 Normalization is attenuate-only:
- `normalizationGain(truePeak) = min(CEILING / truePeak, 1.0)` with
+`normalizationGain(truePeak) = min(CEILING / truePeak, 1.0)` with
 `CEILING = 0.8912509` (-1 dBTP,
- `core/Normalization.kt`).
- A track whose true peak is at or below
+`core/Normalization.kt`).
+A track whose true peak is at or below
 -1 dBTP gets gain 1.0,
- so its exact peak is irrelevant and it never needs measuring.
- Only hot masters
+so its exact peak is irrelevant and it never needs measuring.
+Only hot masters
 (true peak above -1 dBTP) need the full true-peak decode.
 
 The files carry NO ReplayGain/R128 tags (ffprobe confirmed across Opus,
- FLAC,
- MP3),
- so the cheap
+FLAC,
+MP3),
+so the cheap
 signal is a partial decode,
- not metadata.
- Hot (brickwalled) masters hit their ceiling throughout,
- so
+not metadata.
+Hot (brickwalled) masters hit their ceiling throughout,
+so
 decoding a few short windows spread across the track captures the peak;
- dynamic tracks read low and
+dynamic tracks read low and
 normalize to unity gain.
- The rare dynamic track whose only loud transient falls between windows is the
+The rare dynamic track whose only loud transient falls between windows is the
 ~1 percent the owner accepts (it plays at its original level,
- which is not clipping).
+which is not clipping).
 
 Implemented in `rust/src/truepeak.rs` (`measure_windowed_peak`):
- for tracks over 90 s,
- sample 4
+for tracks over 90 s,
+sample 4
 windows of 15 s at 0/33/66/100 percent,
- each with its own meter (no seam artifact),
- take the loudest,
+each with its own meter (no seam artifact),
+take the loudest,
 and inflate by +2 dB (`WINDOW_SAFETY_FACTOR`).
- The +2 dB margin plus the -1 dBTP ceiling's own 1 dB of
+The +2 dB margin plus the -1 dBTP ceiling's own 1 dB of
 headroom keep sub-1dB under-reads non-clipping;
- they do not make windowing exact.
+they do not make windowing exact.
 Validated against ffmpeg true peak over the ENTIRE library:
- the owner's `Plain/Music` on the Pixel 6
+the owner's `Plain/Music` on the Pixel 6
 mirrors `~/Seafile/Plain/Music` on the dev machine,
- so the check ran locally with ffmpeg (no adb
+so the check ran locally with ffmpeg (no adb
 sampling),
- `/tmp/agent/full-miss-check.mjs`.
- Of 3812 files,
- 3604 are over 90 s (the windowed path).
- For
+`/tmp/agent/full-miss-check.mjs`.
+Of 3812 files,
+3604 are over 90 s (the windowed path).
+For
 each,
- the metric is the final played true peak:
- an attenuated track ends at `FULL - (WMAX + 3 dB)` (the
+the metric is the final played true peak:
+an attenuated track ends at `FULL - (WMAX + 3 dB)` (the
 +2 dB margin plus the 1 dB ceiling headroom),
- a track the windows read at or below the ceiling plays at
+a track the windows read at or below the ceiling plays at
 unity so it ends at `FULL`.
- Result:
- 2 tracks (0.06 percent) end above 0 dBFS,
- both by at most +0.6 dBTP
+Result:
+2 tracks (0.06 percent) end above 0 dBFS,
+both by at most +0.6 dBTP
 (Imagine Dragons - My Life at +0.6,
- an Emiya piano cover at +0.2);
- 29 (0.80 percent) land between the
+an Emiya piano cover at +0.2);
+29 (0.80 percent) land between the
 -1 dBTP ceiling and 0 dBFS;
- 3573 sit safely at or under the ceiling.
- Both over-0 tracks are dynamic
+3573 sit safely at or under the ceiling.
+Both over-0 tracks are dynamic
 masters whose lone loud transient falls between windows.
- The Emiya piano cover reads quiet enough to
+The Emiya piano cover reads quiet enough to
 play at unity,
- so it ends at its own +0.2 dBTP source peak (the accepted "plays at original level"
+so it ends at its own +0.2 dBTP source peak (the accepted "plays at original level"
 case);
- Imagine Dragons - My Life IS attenuated but,
- under-read by the windows,
- lands at +0.6 dBTP
+Imagine Dragons - My Life IS attenuated but,
+under-read by the windows,
+lands at +0.6 dBTP
 instead of the -1 dBTP target (still below its own louder source peak,
- just short of the ceiling).
+just short of the ceiling).
 Neither is a clip the windowing introduced beyond a sub-1dB overshoot.
- No tuning is warranted:
- a
+No tuning is warranted:
+a
 larger `WINDOW_SAFETY_FACTOR` would over-attenuate all 3573 hot tracks (the whole library quieter) to
 claw back under 1 dB on 2 dynamic tracks.
- The brickwalled hot majority never misses (at ceiling
+The brickwalled hot majority never misses (at ceiling
 throughout every window).
- If stricter behavior is ever wanted,
- raising `WINDOW_COUNT` to 6 catches more
+If stricter behavior is ever wanted,
+raising `WINDOW_COUNT` to 6 catches more
 isolated transients at a modest scan-time cost,
- still far under the 20-minute goal.
+still far under the 20-minute goal.
 
 ## Next steps
 

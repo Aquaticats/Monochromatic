@@ -30,20 +30,20 @@ the keyboard-map design is settled by D102.
 ## Historical inventory
 
 66 files in **candidates/**.
- Every one is a standalone Design Component (.dc.html)
+Every one is a standalone Design Component (.dc.html)
 that opens in a browser at its declared preview size.
- Each demonstrates exactly one
+Each demonstrates exactly one
 question.
- Verdicts come from the user unless marked otherwise.
+Verdicts come from the user unless marked otherwise.
 
 All candidates were retro-fitted with verified MD3 values (72dp two-line rows,
- 40dp
+40dp
 segmented buttons,
- 4×44 slider handles on 16px tracks,
- circular transport buttons,
+4×44 slider handles on 16px tracks,
+circular transport buttons,
 max-content segmented controls) **except** md1,
- md2,
- md3-expressive and the id-* files,
+md2,
+md3-expressive and the id-* files,
 which were left as historical style comparisons.
 
 ---
@@ -172,14 +172,14 @@ on and are not settings.</td>
 ## Historical screen refinement matrix, settled with 1B
 
 The accepted `divider-final.png` remains the before-state evidence.
- Its transport
+Its transport
 content is 15dp toward the fold:
- the mode outline spans x=112 through x=969 and has
+the mode outline spans x=112 through x=969 and has
 axis x=540.5,
- while the 414dp pane has axis x=504.
- The nine native refinements correct
+while the 414dp pane has axis x=504.
+The nine native refinements correct
 that D18 violation and the seek-value mismatch in every cell.
- They vary only two
+They vary only two
 existing presentation details:
 
 - Rows:
@@ -195,63 +195,63 @@ existing presentation details:
    Pause remains filled.
 
 Candidate names are `refine-{tight|balanced|airy}-{standard|outlined|tonal}`.
- All are
+All are
 opaque 2076 × 2152px Pixel 9 Pro Fold captures from prototype commit `2b2ac2e88`.
 The mode outline spans x=73 through x=935 in every capture,
- giving axis x=504.
- The
+giving axis x=504.
+The
 transport surface starts at y=1487,
- y=1460,
- or y=1430 for tight,
- balanced,
- or airy
+y=1460,
+or y=1430 for tight,
+balanced,
+or airy
 spacing.
- No content,
- feature,
- state,
- component order,
- pane,
- color,
- divider,
- or list
+No content,
+feature,
+state,
+component order,
+pane,
+color,
+divider,
+or list
 rule changes.
 
 The designer's full-resolution ranking was
 `2A > 2C > 1A > 1C > 3A > 3C > 2B > 1B > 3B`.
 `2A`,
- balanced spacing with standard skip buttons,
- was recommended because it gave the filled
+balanced spacing with standard skip buttons,
+was recommended because it gave the filled
 pause action the clearest focal point without compressing the stack.
- The user chose
+The user chose
 `1B` instead:
- tight 8dp spacing with outlined Previous and Next buttons.
- This choice
+tight 8dp spacing with outlined Previous and Next buttons.
+This choice
 settles both matrix dimensions and supersedes the recommendation.
 
 ## Round 13: redundant current-track and Open cues
 
 All studies inherit chosen option 1B:
- centered deck,
- corrected 24% seek position,
+centered deck,
+corrected 24% seek position,
 8dp transport spacing,
- outlined Previous and Next buttons,
- filled Pause,
- and every
+outlined Previous and Next buttons,
+filled Pause,
+and every
 settled picker,
- track,
- spacer,
- and mode-control rule.
+track,
+spacer,
+and mode-control rule.
 
 The first current-track studies retained a play icon.
- The user rejected that entire
+The user rejected that entire
 approach before presentation because its reserved leading column reduced the width of
 every track.
- Those studies are evidence of a corrected failure,
- not active options.
+Those studies are evidence of a corrected failure,
+not active options.
 
 The active rows remove both the play icon and the leading slot from every list item.
 Current and ordinary titles share x=1107 at native resolution,
- proving equal text width.
+proving equal text width.
 Each row then combines cues without relying solely on color or shape:
 
 - **T1,
@@ -286,54 +286,54 @@ adding a button container:
 
 Prototype commits `e4f9d9484` and `4cae242a7` implement the corrected four-by-four
 matrix.
- Commit `ed04759ed` adds explicit current-track descriptions;
- evidence commit
+Commit `ed04759ed` adds explicit current-track descriptions;
+evidence commit
 `8203ecc12` preserves UI Automator hierarchies for every row treatment.
- All sixteen
+All sixteen
 opaque captures are 2076 × 2152px.
- At 200% text,
- every row
+At 200% text,
+every row
 treatment remains readable and the filled Open button fits beside `Folders`.
- No current
+No current
 candidate exposes a play-icon accessibility node.
 
 Every Open action exposes a 263 × 117 physical-pixel touch target,
- approximately
+approximately
 108 × 48dp.
- Measured foreground-to-container contrast is 6.065:1 for filled,
+Measured foreground-to-container contrast is 6.065:1 for filled,
 6.124:1 for tonal,
- 5.794:1 for elevated,
- and 6.359:1 for outlined text.
+5.794:1 for elevated,
+and 6.359:1 for outlined text.
 The soft current-row container resolves to 11.571:1 for its title and 5.757:1 for
 supporting text.
 
 Current-track ranking is T1 > T2 > T3 > T4:
- explicit text is clearest;
- accent is
+explicit text is clearest;
+accent is
 cleaner but less literal;
- the soft container changes more pixels;
- the outline resembles
+the soft container changes more pixels;
+the outline resembles
 a separate button.
- Open ranking is O1 > O2 > O3 > O4:
- filled communicates primary
+Open ranking is O1 > O2 > O3 > O4:
+filled communicates primary
 action most strongly;
- tonal is calmer;
- elevation is subtle on the flat app bar;
- the
+tonal is calmer;
+elevation is subtle on the flat app bar;
+the
 outlined boundary is weakest.
 
 **Selected:**
- 3B.
- T3 uses the soft neutral row container plus bold current title;
+3B.
+T3 uses the soft neutral row container plus bold current title;
 O2 uses the tonal folder `Open` button.
- This supersedes the recommendation for 1A
+This supersedes the recommendation for 1A
 without changing the settled transport treatment.
 
 ## Round 10: white-divider clarification
 
 Three native full-device captures keep the chosen `1c` tonal structure and `3a`
 neutral metadata treatment.
- They differ only in the two plausible separator colors:
+They differ only in the two plausible separator colors:
 
 - **divider-a:**
    white 1dp line between the letter rail and folder names;
@@ -351,19 +351,19 @@ neutral metadata treatment.
   leaves neither boundary visibly drawn.
 
 **Verdict:**
- D2,
- plus the 16dp horizontal picker/transport divider marked in
+D2,
+plus the 16dp horizontal picker/transport divider marked in
 `Screenshot_20260904_191909.png` must also be white.
- D34 is final:
- gray rail line,
+D34 is final:
+gray rail line,
 white vertical center spacer,
- and white horizontal section divider.
- The final native
+and white horizontal section divider.
+The final native
 recapture must also apply D36:
- no invented track ordinals,
- no saturated current-row
+no invented track ordinals,
+no saturated current-row
 fill,
- and a leading play icon as the current-track cue.
+and a leading play icon as the current-track cue.
 
 ## Round 9: theme work (all built on the bound MD3 bundle)
 
@@ -437,100 +437,100 @@ resolve them without `../`.</td>
 
 All light-side files are presented on a light desk with a light caption bar
 (review-notes 5g);
- the dark pair keeps a dark one.
- For the historical native theme questionnaire,
- the
+the dark pair keeps a dark one.
+For the historical native theme questionnaire,
+the
 six `.dc.html` files are now historical design records rather than screenshot sources.
 Branch `prototype/music-player-theme-compose` rebuilds the same six keys in native
 Compose and captures them from the unfolded Pixel 9 Pro Fold emulator with Android
 system bars.
- Prototype commit `8ec92ff7f` rebuilds them against the user-supplied
+Prototype commit `8ec92ff7f` rebuilds them against the user-supplied
 Material archive with Android dynamic color,
- role-mapped surfaces,
- two 414dp panes and
+role-mapped surfaces,
+two 414dp panes and
 a 24dp spacer,
- baseline Material list items,
- real app bars,
- buttons,
- icons,
- slider and
+baseline Material list items,
+real app bars,
+buttons,
+icons,
+slider and
 one-row segmented control.
- It also retains 30dp edge-gesture insets inside full-bleed
+It also retains 30dp edge-gesture insets inside full-bleed
 section backgrounds.
- The left app bar now places `Open` beside `Folders` and removes
+The left app bar now places `Open` beside `Folders` and removes
 the redundant current-folder control;
- the right `Camellia` title supplies current
+the right `Camellia` title supplies current
 folder identity.
- The visible segmented labels are `Repeat`,
- `In order`,
- `Shuffle`,
+The visible segmented labels are `Repeat`,
+`In order`,
+`Shuffle`,
 and `Shuffle all`;
- accessibility labels expand each mode's full meaning.
- Native
+accessibility labels expand each mode's full meaning.
+Native
 1038 × 2152px right-half captures now include 12dp of pane spacer and the 414dp detail
 pane.
- The letter rail begins at the physical start edge,
- while the app bar,
- source
+The letter rail begins at the physical start edge,
+while the app bar,
+source
 actions,
- and transport retain their measured system-gesture insets.
- Selected folder
+and transport retain their measured system-gesture insets.
+Selected folder
 state uses primary text,
- medium weight,
- and a separate 2dp MD1-style indicator spanning
+medium weight,
+and a separate 2dp MD1-style indicator spanning
 the bottom of the whole target;
- the text itself is not underlined.
- At 200% font scale,
+the text itself is not underlined.
+At 200% font scale,
 the mode control becomes one purely vertical segmented stack with four connected
 full-label segments.
- It retains segmented outlines,
- selected fill,
- checkmark,
- and
+It retains segmented outlines,
+selected fill,
+checkmark,
+and
 single-select semantics without horizontal scrolling.
- The corrected native evidence is
+The corrected native evidence is
 `questions/render/refine-large-text-segmented.png` from prototype commit `bf6830f4f`.
 The transport was scrolled vertically for that capture,
- placing the full control above
+placing the full control above
 the system navigation inset.
- That fixed large-text transition is now superseded by
+That fixed large-text transition is now superseded by
 prototype commits `f06971b1e`,
- `53fb648ee`,
- `bb5dad664`,
- `d8b2552b6`,
- and `538b71304`.
- Exact accepted 3B captures at every target Settings preset are preserved by prototype
+`53fb648ee`,
+`bb5dad664`,
+`d8b2552b6`,
+and `538b71304`.
+Exact accepted 3B captures at every target Settings preset are preserved by prototype
 commit `cedc2a668`:
- 85%,
- 100%,
- 115%,
- 130%,
- 150%,
- 180%,
- and 200%.
- The
+85%,
+100%,
+115%,
+130%,
+150%,
+180%,
+and 200%.
+The
 visible third option is `Shuffle Camellia`.
- Overflow-driven reflow uses one connected
+Overflow-driven reflow uses one connected
 content-sized row at 85%,
- connected 2×2 at 100%,
- 115%,
- and 130%,
- then four
+connected 2×2 at 100%,
+115%,
+and 130%,
+then four
 vertical rows at 150%,
- 180%,
- and 200%.
- Every segment keeps at least 12dp
+180%,
+and 200%.
+Every segment keeps at least 12dp
 horizontal content padding;
- overflow adds rows instead of reducing that floor.
- One-row subdirectory content is capped at
+overflow adds rows instead of reducing that floor.
+One-row subdirectory content is capped at
 rendered `Camellia` width;
- longer names middle-ellipsize the name only and retain full
+longer names middle-ellipsize the name only and retain full
 semantics.
- Earlier 50% and 75% captures are developer-injected diagnostics rather
+Earlier 50% and 75% captures are developer-injected diagnostics rather
 than ordinary Android states.
 The user's
 settled baseline combines the `light-c` tonal structure with `dbtp-a`.
- D34 makes the
+D34 makes the
 vertical center spacer and horizontal picker/transport divider white while retaining
 the visible dynamic rail line.
 
@@ -821,9 +821,9 @@ track&quot; beneath.</td>
 </table>
 
 All seven use the verified colour roles (md3-tokens.md):
- outline #938F99,
+outline #938F99,
 on-secondary-container #E8DEF8.
- The descend demos assume parent tracks play before
+The descend demos assume parent tracks play before
 subfolders (unconfirmed,
 see open-questions.md #3).
 
@@ -1101,14 +1101,14 @@ and L3 light 200%
 under the same folded native geometry;
 the original P form remains historical and does
 not contain those later rasters.
- A separate debug-only interactive P4 study at 200% verified title open/close,
+A separate debug-only interactive P4 study at 200% verified title open/close,
 Android
 Back,
 selection dismissal,
 and keyboard focus retained after Back;
 TalkBack focus is not
 covered (`questions/evidence/cover-round-cover-picker-p4-interaction.json`).
- Documented
+Documented
 P1/P3 deviation:
 the floating menu panel exceeds the baseline menu's 112 to 280dp width
 cap because the D31 name wall needs the full panel.
@@ -1116,15 +1116,15 @@ cap because the D31 name wall needs the full panel.
 ## Historical desktop command-bar visual drafts, withdrawn
 
 The I/G/R questions are independent,
- and no choice was made.
- The first S/C matrix
+and no choice was made.
+The first S/C matrix
 conflated in-app and global relationships;
- the second I/G/R native Slint form was
+the second I/G/R native Slint form was
 rejected as visibly non-MD3.
- The candidates recorded here are historical design
+The candidates recorded here are historical design
 probes,
- not current response options.
- The subsequent replacement used the Search bar/view
+not current response options.
+The subsequent replacement used the Search bar/view
 visual and token evidence in `material-3-compliance.md`.
 
 The withdrawn I/G/R variant roles were:
@@ -1158,123 +1158,123 @@ The withdrawn I/G/R variant roles were:
   not this choice.
 
 All in-app variants depict the same typed action query and selected result.
- Each
+Each
 candidate has opaque native Slint captures in both schemes at the current desktop
 app's preferred 480 × 600px size;
- I1 to I3 also appear at exploratory 1100 × 640px.
+I1 to I3 also appear at exploratory 1100 × 640px.
 I1 has a 360 × 640px larger-text/long-label stress capture.
- E1 no-results and E2
+E1 no-results and E2
 unavailable-action captures are contextual probes,
- not options.
- The rejected form was replaced in `questions/current.html` before another review;
- do not solicit codes from the withdrawn rasters.
- The withdrawn native rasters are
+not options.
+The rejected form was replaced in `questions/current.html` before another review;
+do not solicit codes from the withdrawn rasters.
+The withdrawn native rasters are
 `questions/render/command-round-{i,g,r,e}*`.
- The
+The
 first S × C draft was not shown to the user;
- its evidence is also historical in
+its evidence is also historical in
 `questions/evidence/command-round-prior-art.md`.
- Native static rasters
+Native static rasters
 do not prove keyboard operation,
- accessible semantics,
- focus return,
- hotkey feasibility,
+accessible semantics,
+focus return,
+hotkey feasibility,
 search indexing,
- or real second-window behavior.
+or real second-window behavior.
 
 ## Baseline MD3 divided Search command round (rejected by D47)
 
 The independent I1 to I3,
- G1 to G2 and R1 to R2 roles remain as documented for the
+G1 to G2 and R1 to R2 roles remain as documented for the
 withdrawn draft,
- but all active scenes have been redrawn under A2's baseline MD3
+but all active scenes have been redrawn under A2's baseline MD3
 policy.
- The native prototype on branch `prototype/music-player-theme-compose` uses
+The native prototype on branch `prototype/music-player-theme-compose` uses
 `command-md3-study.slint` with Roboto and official Material SVGs.
- It renders the
+It renders the
 baseline expanded docked Search container (28dp outer corners,
- 56dp flat header,
+56dp flat header,
 1dp divider),
- the sharp full-content variant (72dp header,
- divider),
- and baseline
+the sharp full-content variant (72dp header,
+divider),
+and baseline
 72dp two-line square list rows with a custom outline plus state-layer fill for the
 current keyboard result.
- The collapsed 56dp pill is not incorrectly nested inside the
+The collapsed 56dp pill is not incorrectly nested inside the
 expanded view.
- All color roles are sampled from the documented wallpaper-role
+All color roles are sampled from the documented wallpaper-role
 evidence.
 
 `questions/render/command-md3-{i,g,r,e}*` contains each light/dark native scene
 at the desktop app's preferred 480 × 600px size;
- I1 to I3 also cover 1100 × 640px,
+I1 to I3 also cover 1100 × 640px,
 and the I1 360 × 640px probe draws a proposed full-content larger-text fallback;
 its static `stress` input does not verify width-driven responsive behavior.
- E1 no-result and E2
+E1 no-result and E2
 unavailable-action scenes remain contextual probes,
- not independent choices.
+not independent choices.
 The rejected command questionnaire was archived at
 `questions/archive/command-igr-rejected.html` when D47 replaced it.
- Its normalized 56px baseline-spec versus native
+Its normalized 56px baseline-spec versus native
 header comparison is at
 `questions/evidence/command-md3-baseline-header-comparison.png`.
- None of these
+None of these
 alternatives has been selected by the user.
- The Slint surfaces are static and do not
+The Slint surfaces are static and do not
 verify working shortcuts,
- input focus,
- screen-reader semantics,
- real OS window
+input focus,
+screen-reader semantics,
+real OS window
 ownership,
- result execution,
- or search indexing.
+result execution,
+or search indexing.
 
 ## Search button to separate search page (D47/D48, desktop-size experiment retired by D49)
 
 The user rejected all I/G/R command-bar presentations.
- This earlier Slint prototype has one
+This earlier Slint prototype has one
 direction rather than an option matrix:
- a 48px Search button target with a 24px official icon in the player
+a 48px Search button target with a 24px official icon in the player
 opens a separate page,
- whose single 72px baseline MD3 header merges Back,
- query
+whose single 72px baseline MD3 header merges Back,
+query
 and Clear (D48).
- That retired desktop-sized Search experiment replaced the player entirely;
+That retired desktop-sized Search experiment replaced the player entirely;
 D50/D51 later required a persistent unfolded deck.
- No second in-app
+No second in-app
 title row remains in the selected Search destination.
- The throwaway Slint `search-page-study.slint` on the prototype
+The throwaway Slint `search-page-study.slint` on the prototype
 branch is committed at `1ecb1f3f7`,
- with top-bar geometry correction `773c8fc11`
+with top-bar geometry correction `773c8fc11`
 and merged-header correction `13b38f1f7`.
- Native 360 × 640 and 480 × 600px light/dark captures show the player trigger,
+Native 360 × 640 and 480 × 600px light/dark captures show the player trigger,
 empty page,
- illustrative `cam` results,
- no results and unavailable library;
+illustrative `cam` results,
+no results and unavailable library;
 1100 × 640px captures cover the trigger,
- empty page and illustrative results only
+empty page and illustrative results only
 (`questions/render/search-page-*`,
- main commit `c65154138`).
- Search button and Back
+main commit `c65154138`).
+Search button and Back
 TouchAreas are wired in the design prototype;
- the static captures do not by
+the static captures do not by
 themselves prove click delivery or focus restoration.
- The rejected I/G/R form is now archived at
+The rejected I/G/R form is now archived at
 `questions/archive/command-igr-rejected.html`;
- The formerly active desktop walkthrough is now retired;
+The formerly active desktop walkthrough is now retired;
 `questions/current.html` now embeds the selected A-only native Fold review.
 The old HTML
 flow was exercised,
- but it neither proves the native TouchAreas were activated nor
+but it neither proves the native TouchAreas were activated nor
 measures the target phone geometry.
 D21's global hotkey and Settings row are not inherited by the Search page.
 D25's Ctrl+F reservation is part of the keyboard map D102 accepted.
- At that retired round,
- Search targets and result effects/ranking were still design questions;
- D58 to D61 and D63 to D80 now settle the visible and interaction goals.
- Engine selection and native implementation remain deferred.
+At that retired round,
+Search targets and result effects/ranking were still design questions;
+D58 to D61 and D63 to D80 now settle the visible and interaction goals.
+Engine selection and native implementation remain deferred.
 D49 makes the Fold the visual source for every platform,
- and D51 later
+and D51 later
 selected A's unfolded pane placement.
 
 ## Rejected native Fold Search-page composition (D49)
@@ -1282,50 +1282,50 @@ selected A's unfolded pane placement.
 The debug-only Compose study on `prototype/music-player-theme-compose` captured
 the D47/D48 player trigger and separate one-header Search page on the cover
 (1080 × 2424px,
- approximately 443 × 994dp at the measured AVD 390dpi) and inner
+approximately 443 × 994dp at the measured AVD 390dpi) and inner
 display (2076 × 2152px,
- approximately 852 × 883dp) in both schemes.
- `questions/render/fold-search-{cover,inner}-*.png` contains opaque
+approximately 852 × 883dp) in both schemes.
+`questions/render/fold-search-{cover,inner}-*.png` contains opaque
 Android system bars and target-sized results,
- empty,
- no-results and unavailable
+empty,
+no-results and unavailable
 states at 100% text;
- player and results at 200% text are fit checks.
- Each PNG
+player and results at 200% text are fit checks.
+Each PNG
 has a paired XML hierarchy in `questions/evidence/` and each panel/scheme has a
 native role JSON;
- each frame now has measured panel,
- density,
- night-mode and
+each frame now has measured panel,
+density,
+night-mode and
 font-scale metadata in `questions/evidence/`.
- The rejected unfolded study put Back/query/Clear over an empty left body and
+The rejected unfolded study put Back/query/Clear over an empty left body and
 isolated results or instructions in the right body.
- The user rejected the
+The user rejected the
 composition despite the old guard passing.
- That guard also enforced a mistaken
+That guard also enforced a mistaken
 reading of connector "content" as all pixels and hit regions;
- it is not the
+it is not the
 new design acceptance gate.
- The captures are historical diagnostic evidence,
+The captures are historical diagnostic evidence,
 not a candidate for endorsement.
 
 The withdrawn split study is archived at
 `questions/archive/search-rejected-fold-review.html`.
 The active `questions/current.html` now shows selected A only,
- not that old
+not that old
 walkthrough,
- gallery or feedback form.
- The cover chassis preview uses approximately 443 ×
+gallery or feedback form.
+The cover chassis preview uses approximately 443 ×
 994 CSS px at 100% AVD dp;
- the old 411 × 923dp sizing was an unmeasured
+the old 411 × 923dp sizing was an unmeasured
 published-ppi estimate.
- The archived canned rows and HTML walkthrough never proved an actual index,
+The archived canned rows and HTML walkthrough never proved an actual index,
 result execution,
- native Back focus or TalkBack speech.
- D46's provisional P4 cover picker and accepted unfolded
+native Back focus or TalkBack speech.
+D46's provisional P4 cover picker and accepted unfolded
 baseline are contextual only;
- the desktop Slint captures are history,
- not a
+the desktop Slint captures are history,
+not a
 matrix to choose from.
 
 ## Selected Fold Search A after D52
@@ -1333,18 +1333,18 @@ matrix to choose from.
 The three-way keyboard-visible comparison is archived at
 `questions/archive/search-three-way-before-a.html`.
 The user selected A (D51):
- Search query and results stay together on the unfolded
+Search query and results stay together on the unfolded
 right pane,
- and the existing bottom-left deck lifts above the keyboard while
+and the existing bottom-left deck lifts above the keyboard while
 typing.
- D52 removes the duplicate `Results for “cam”` heading from positive
+D52 removes the duplicate `Results for “cam”` heading from positive
 results on the inner and cover panels.
- The initial A-only rasters in
+The initial A-only rasters in
 `questions/render/search-selected-review-*` are sanitized native captures
 at 100% and 200% text in light/dark.
- The self-contained
+The self-contained
 `questions/current.html` shows the selected state,
- not a new choice menu.
+not a new choice menu.
 Native query input was exercised with a measured 300dp debug-only system IME;
 Real-Gboard geometry is measured for the linked settled and overlay states;
 D53 to D55 accept the observed floating-deck,

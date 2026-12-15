@@ -6,39 +6,39 @@
 
 Records the design options for adding a filesystem-backed `StorageBackend` to
 `@monochromatic-dev/kv-store-core`,
- the constraints that eliminate some of them,
- and the rankings
+the constraints that eliminate some of them,
+and the rankings
 among the survivors.
- Written for a fresh reviewer:
- the mechanism choice and the sync-browser
+Written for a fresh reviewer:
+the mechanism choice and the sync-browser
 persistence choice are still open,
- and a second opinion is wanted before implementation.
+and a second opinion is wanted before implementation.
 
 ## Context
 
 kv-store ships a multi-backend key-value store (sync and async variants) whose default backend is a
 single in-memory `Map`.
- It advertises itself as runtime-neutral and exposes
+It advertises itself as runtime-neutral and exposes
 `configureDefaultBackendsBuilder` (`src/backends-async.ts:100`) as a hook for a platform to register
 persistent backends,
- but **no filesystem backend was ever shipped**.
- The README only gestures at one
+but **no filesystem backend was ever shipped**.
+The README only gestures at one
 ("for example a file or OPFS backend",
- `README.md`).
+`README.md`).
 
 The trigger:
- `package/file-enforcer/core` hand-rolled a persisted staleness manifest
+`package/file-enforcer/core` hand-rolled a persisted staleness manifest
 (in-memory cache,
- dirty-set,
- `process.on('exit')` flush,
- JSON read/write) to survive cold one-shot
+dirty-set,
+`process.on('exit')` flush,
+JSON read/write) to survive cold one-shot
 `mise run` invocations,
- which is the kind of persistence a kv-store filesystem backend abstracts.
- The
+which is the kind of persistence a kv-store filesystem backend abstracts.
+The
 immediate goal is shipping the backend for memoize's persistence story.
- Whether file-enforcer adopts
+Whether file-enforcer adopts
 memoize or this backend is undecided and may stay that way;
- the backend is built to stand on its own
+the backend is built to stand on its own
 regardless.
 
 ## Backend contracts
@@ -62,7 +62,7 @@ Both contracts live in `src/types.ts`:
 
 A filesystem backend that satisfies both contracts feeds `createStore` (async) and `createSyncStore`
 (sync),
- which back `memoizeAsync` and `memoize` respectively.
+which back `memoizeAsync` and `memoize` respectively.
 
 ## Constraints
 
@@ -107,9 +107,9 @@ Structural facts about the package:
 ## The logger precedent
 
 `package/logger/core` already ships browser-specific and node-specific backends,
- so it is the
+so it is the
 reference.
- What it actually does:
+What it actually does:
 
 -   One universal bundle.
      `src/logger.ts` statically imports every sink (`console`,
@@ -138,18 +138,18 @@ reference.
     builds carry every sink from the same source.
 
 The decisive limitation for this decision:
- **every logger sink is async** (`write` returns a Promise),
+**every logger sink is async** (`write` returns a Promise),
 and the node path depends on `await import('node:fs')`.
- A dynamic import is asynchronous,
- so the logger
+A dynamic import is asynchronous,
+so the logger
 pattern cannot implement a synchronous backend.
- A static `import { readFileSync } from 'node:fs'`
+A static `import { readFileSync } from 'node:fs'`
 would,
- in the neutral bundle,
- load `node:fs` at module evaluation and crash a browser on import.
- So a
+in the neutral bundle,
+load `node:fs` at module evaluation and crash a browser on import.
+So a
 sync filesystem backend forces `node:fs` entirely out of the neutral bundle,
- which only per-runtime
+which only per-runtime
 builds achieve.
 
 ## Options
@@ -157,11 +157,11 @@ builds achieve.
 ### Option 1: logger-style universal bundle plus runtime detection
 
 One `src/backend-fs.ts`,
- type-only node imports,
- dynamic guarded `import('node:fs')`,
- OPFS on the
+type-only node imports,
+dynamic guarded `import('node:fs')`,
+OPFS on the
 browser path.
- Mirrors logger exactly.
+Mirrors logger exactly.
 
 -   Pros:
     -   Maximum consistency with the established logger pattern.
@@ -181,11 +181,11 @@ browser path.
 ### Option 2: per-runtime conditioned builds
 
 `src/backend-fs.node.ts` (static `node:fs`) and `src/backend-fs.browser.ts` (OPFS),
- exporting identical
+exporting identical
 signatures.
- A `./fs` export maps the `node`,
- `browser`,
- and `default` conditions to the two builds with
+A `./fs` export maps the `node`,
+`browser`,
+and `default` conditions to the two builds with
 one shared `types`.
 
 -   Pros:
@@ -209,7 +209,7 @@ one shared `types`.
 ### Option 3: hybrid
 
 Async `createFileBackend` via Option 1 (universal plus dynamic import);
- sync `createSyncFileBackend` via
+sync `createSyncFileBackend` via
 Option 2 (per-runtime files).
 
 -   Pros:
@@ -222,28 +222,28 @@ Option 2 (per-runtime files).
 ### Option 4 (eliminated): node-only `./fs` subpath
 
 A `./fs` export exposing only a `node` condition.
- Eliminated by constraint 3:
- a browser importing
+Eliminated by constraint 3:
+a browser importing
 `./fs` hits a "no matching export condition" resolution error,
- so both runtimes cannot share the
+so both runtimes cannot share the
 specifier.
 
 ### Option 5 (eliminated): companion package
 
 A separate `@monochromatic-dev/module-kv-store-fs` depending on the core's `StorageBackend` type.
 Eliminated by constraints 1 and 3:
- a different specifier,
- plus a second `package.json`,
- `mise.toml`,
+a different specifier,
+plus a second `package.json`,
+`mise.toml`,
 README,
- version,
- and build to keep in sync against the core type.
+version,
+and build to keep in sync against the core type.
 
 ## Rankings
 
 Mechanism,
- for the chosen async-plus-sync scope:
- **Option 2 > Option 3 > Option 1.
+for the chosen async-plus-sync scope:
+**Option 2 > Option 3 > Option 1.
 **
 
 -   Option 2 over Option 3:
@@ -257,23 +257,23 @@ Mechanism,
     pattern cannot implement a sync backend at all.
 
 The tension a fresh reviewer should weigh:
- constraint toward logger consistency pulls up Option 1 and
+constraint toward logger consistency pulls up Option 1 and
 Option 3,
- but Option 1 fails the sync requirement outright,
- and Option 3 buys logger consistency for
+but Option 1 fails the sync requirement outright,
+and Option 3 buys logger consistency for
 the async half at the price of a split internal structure.
- If logger consistency is valued above
+If logger consistency is valued above
 internal uniformity,
- Option 3 is the logger-consistent option that still ships sync.
+Option 3 is the logger-consistent option that still ships sync.
 
 ## Sync browser persistence
 
 Relevant only because the sync variant ships.
- An earlier draft ranked "OPFS-Worker-only" first;
- that
+An earlier draft ranked "OPFS-Worker-only" first;
+that
 was a defect.
- A file-per-key sync OPFS backend is not implementable,
- for two independent reasons.
+A file-per-key sync OPFS backend is not implementable,
+for two independent reasons.
 
 -   Per-key handle acquisition is async.
      `navigator.storage.getDirectory()`,
@@ -300,13 +300,13 @@ was a defect.
      this blocker is browser-specific.
 
 The data-sharing-parity argument that drove the earlier ranking does not hold either.
- A sync OPFS
+A sync OPFS
 backend cannot use file-per-key,
- so its on-disk layout would differ from the async file-per-key OPFS
+so its on-disk layout would differ from the async file-per-key OPFS
 backend,
- and the two would not interoperate without also rewriting the async backend around the same
+and the two would not interoperate without also rewriting the async backend around the same
 container format.
- The cited parity benefit does not exist without a much larger redesign.
+The cited parity benefit does not exist without a much larger redesign.
 
 Implementable choices:
 
@@ -339,31 +339,31 @@ Implementable choices:
          still does not interoperate with the async file-per-key backend.
 
 Revised ranking:
- **localStorage > single-container OPFS**,
- decided by which option satisfies a
+**localStorage > single-container OPFS**,
+decided by which option satisfies a
 synchronously-constructible,
- main-thread sync backend for arbitrary keys.
- localStorage does;
- the
+main-thread sync backend for arbitrary keys.
+localStorage does;
+the
 container design is Worker-only and is a separate storage format,
- warranted only if browser sync must
+warranted only if browser sync must
 live in OPFS.
 
 Note on the factory shape:
- making `createSyncFileBackend` an async factory (returning a backend whose
+making `createSyncFileBackend` an async factory (returning a backend whose
 operations are sync) does not by itself rescue file-per-key OPFS,
- since a key first seen after
+since a key first seen after
 construction still needs an async handle.
- The async-setup-then-sync-ops shape only works combined with
+The async-setup-then-sync-ops shape only works combined with
 the single pre-opened container.
 
 ## Hidden hazards (verified against the running store)
 
 A probe ran the real `createStore` with stub backends to observe consensus,
- healing,
- and eviction.
+healing,
+and eviction.
 Setup,
- reproducible in the package directory:
+reproducible in the package directory:
 
 ```ts
 // seed a "file" backend with a real serialized value, then read it back behind a cold Map
@@ -403,56 +403,56 @@ Observed results:
 ### Hazard 1: safe only as the sole backend or the strictly-highest-priority one
 
 The natural "in-memory cache in front,
- file behind" layering (`[Map, file]`,
- equal priority) throws on
+file behind" layering (`[Map, file]`,
+equal priority) throws on
 the first cold read.
- Giving the cache higher priority is worse:
- a cold cache deletes the persisted
+Giving the cache higher priority is worse:
+a cold cache deletes the persisted
 value.
- For pure persistence,
- use the file backend as the **sole** backend (`backends: [fileBackend]`),
+For pure persistence,
+use the file backend as the **sole** backend (`backends: [fileBackend]`),
 which sidesteps consensus.
- Layer only with the file at strictly highest priority,
- and only for backend
+Layer only with the file at strictly highest priority,
+and only for backend
 redundancy,
- not caching.
+not caching.
 
 Confirmed against the real prototype backend:
- `[fileBackend]` alone round-trips a value persisted across
+`[fileBackend]` alone round-trips a value persisted across
 store instances;
- `[new Map(), fileBackend]` (equal priority) throws the same consensus failure;
- and
+`[new Map(), fileBackend]` (equal priority) throws the same consensus failure;
+and
 `[coldMap(priority 1), fileBackend(priority 0)]` returns ABSENT and physically deletes the on-disk file
 on a single read (`files before: 1`,
- `files after: 0`).
+`files after: 0`).
 
 ### Hazard 2: layering buys no read acceleration
 
 `get` queries every backend on every call (`src/backends-async.ts:43-55`,
- `src/backends-sync.ts:40-51`);
+`src/backends-sync.ts:40-51`);
 there is no try-fast-then-fallback short-circuit.
- A Map in front of the file does not avoid the disk
+A Map in front of the file does not avoid the disk
 read.
- "Map caches,
- file persists" is false for this store;
- every read hits the file.
+"Map caches,
+file persists" is false for this store;
+every read hits the file.
 
 ### Hazard 3: in-memory LRU does not bound a persistent backend
 
 The LRU key set is an in-memory `Set` created fresh per store construction (`src/create-store.ts:117`,
 `src/lru-key-set.ts`),
- so a one-shot process starts with an empty LRU while the file backend may already
+so a one-shot process starts with an empty LRU while the file backend may already
 hold many files.
- Eviction is driven by in-session access count against `maxSize`,
- so pre-existing files
+Eviction is driven by in-session access count against `maxSize`,
+so pre-existing files
 are never pruned across sessions and the directory grows without bound;
- eviction can also drop a
+eviction can also drop a
 just-relevant key while ancient files persist.
- An LRU policy gives a persistent backend no cross-session
+An LRU policy gives a persistent backend no cross-session
 capacity bound.
 
 Remediation ranking:
- **size cap > age cap > document-only > preload the store LRU.
+**size cap > age cap > document-only > preload the store LRU.
 **
 
 -   Size cap (backend counts entries and evicts oldest by mtime over a bound):
@@ -486,131 +486,131 @@ Remediation ranking:
      so it is the most fragile.
 
 Ranking reasons:
- size cap over age cap because a hard disk ceiling is what the hazard is about;
- age cap
+size cap over age cap because a hard disk ceiling is what the hazard is about;
+age cap
 over document-only because a default bound beats shipping a footgun;
- document-only over preload because
+document-only over preload because
 preload adds fragility (async readdir,
- ordering) for a result the others reach more simply.
+ordering) for a result the others reach more simply.
 
 ### Hazard 4: OPFS read-after-write visibility, and node write atomicity
 
 Verified empirically in headless Chrome 149 over an `http://127.0.0.1` origin (secure context,
- probe at
+probe at
 `/tmp/agent/opfs-probe.html`):
- after seeding a file with `OLD`,
- opening a fresh `createWritable`,
- and
+after seeding a file with `OLD`,
+opening a fresh `createWritable`,
+and
 writing `NEW`,
- `getFile().text()` returned `OLD` while the writable was open and `NEW` only after
+`getFile().text()` returned `OLD` while the writable was open and `NEW` only after
 `close()` (`seeded: OLD`,
- `whileOpen: OLD`,
- `afterClose: NEW`).
- So OPFS commits a write atomically on
+`whileOpen: OLD`,
+`afterClose: NEW`).
+So OPFS commits a write atomically on
 `close()` via a swap file (matching the spec and logger's `package/logger/core/src/sinks/opfs.ts:60`):
 a crash before `close()` loses the uncommitted write but leaves the prior committed content intact,
- with
+with
 no partial or torn file.
- This refutes the earlier "partial file" wording.
- Two consequences for the async
+This refutes the earlier "partial file" wording.
+Two consequences for the async
 OPFS backend:
- `set` must `await writable.close()` before the value is readable (a backend that keeps the
+`set` must `await writable.close()` before the value is readable (a backend that keeps the
 writable open for throughput returns stale reads),
- and it gets per-write atomicity for free.
- The node
+and it gets per-write atomicity for free.
+The node
 backend has no such default:
- a plain `writeFile` can leave a partial file on crash,
- so it must write a
+a plain `writeFile` can leave a partial file on crash,
+so it must write a
 temp sibling then `rename` to match OPFS's commit-on-close atomicity.
- Same atomicity reachable on both,
+Same atomicity reachable on both,
 but node must opt in;
- document the close-before-read rule for OPFS in the public contract.
+document the close-before-read rule for OPFS in the public contract.
 
 Verified on Linux:
- `renameSync` over an existing file atomically replaces it (`content: NEW`,
- only the
+`renameSync` over an existing file atomically replaces it (`content: NEW`,
+only the
 destination remains),
- so node's temp-plus-rename gives the same per-write atomicity OPFS has by default.
+so node's temp-plus-rename gives the same per-write atomicity OPFS has by default.
 
 ### Hazard 5: the backend must implement clear, and sync size hits disk
 
 `store.clear()` only clears a backend that exposes `clear` (`src/create-store.ts:226`);
- a file backend
+a file backend
 without `clear()` makes `store.clear()` a silent no-op.
- The sync store reports `.size` from
+The sync store reports `.size` from
 `backends[0].size` (`src/create-sync-store.ts:143`),
- so if the file backend exposes `size` via
+so if the file backend exposes `size` via
 `readdir`,
- every `.size` read (for example memoize's) performs disk IO.
+every `.size` read (for example memoize's) performs disk IO.
 
 `clear()` is mandatory.
- For `size`,
- remediation ranking:
- **lazy `readdir` on access > eager cached
+For `size`,
+remediation ranking:
+**lazy `readdir` on access > eager cached
 counter.
 ** Lazy pays the cost only when `.size` is read;
- an eager counter avoids the read but must stay
+an eager counter avoids the read but must stay
 consistent across external file changes and concurrent writers,
- reintroducing the staleness the backend
+reintroducing the staleness the backend
 exists to avoid.
 
 ### Hazard 6: file-per-key IO granularity versus bulk-load consumers
 
 A file-per-key backend turns a bulk read into one `stat`-plus-read per key.
- file-enforcer's manifest
+file-enforcer's manifest
 loads every entry from one JSON file once per process (`loadManifest`,
 `package/file-enforcer/core/src/io/staleness-manifest.ts:248`),
- and a no-op run reads all entries
+and a no-op run reads all entries
 to check staleness.
- Backing that with a file-per-key kv-store backend makes the same check N reads
+Backing that with a file-per-key kv-store backend makes the same check N reads
 instead of one.
- A no-op run writes nothing either way,
- so the cost is read fan-out,
- not writes.
- The fs
+A no-op run writes nothing either way,
+so the cost is read fan-out,
+not writes.
+The fs
 backend suits key-by-key access;
- a consumer that loads its whole keyspace at once may keep a single-file
+a consumer that loads its whole keyspace at once may keep a single-file
 store.
- Whether file-enforcer adopts memoize or this backend is undecided and may stay that way;
- if it
+Whether file-enforcer adopts memoize or this backend is undecided and may stay that way;
+if it
 ever does,
- this read fan-out is the property to weigh against its current single-manifest load.
+this read fan-out is the property to weigh against its current single-manifest load.
 Shipping the backend for memoize does not depend on that decision.
 
 ### Hazard 7: only node-family and browser-main-thread runtimes are served
 
 The export map resolves `node` to the node:
 fs build and everything else (`browser`,
- `default`) to the
+`default`) to the
 OPFS build.
- An edge runtime (for example Cloudflare Workers) resolves `default` to the OPFS build but
+An edge runtime (for example Cloudflare Workers) resolves `default` to the OPFS build but
 has neither `node:fs` nor main-thread OPFS,
- so the backend fails there at runtime.
- The async backend
+so the backend fails there at runtime.
+The async backend
 needs a browser main thread for OPFS,
- and the sync browser backend needs localStorage.
- State the
+and the sync browser backend needs localStorage.
+State the
 supported runtime matrix in the public contract.
 
 ### Hazard 8: empty keys collide (sync) or leave an orphan (async)
 
 The async store derives a key from the value hash when the key is empty (`src/create-store.ts:151`);
- the
+the
 sync store writes the literal empty key (`src/create-sync-store.ts:153`),
- so every empty-key sync `set`
+so every empty-key sync `set`
 collides on one file.
- The async path is no better against a persistent backend:
- verified that
+The async path is no better against a persistent backend:
+verified that
 `set('', { v: 1 })` writes one content-addressed file but `get('')` returns ABSENT,
- because the store
+because the store
 hashes the empty key on `set` but not on `get`,
- so the write is unreadable and leaks an orphan file.
+so the write is unreadable and leaks an orphan file.
 memoize requires a `keyFn`,
- so keys are non-empty in that path;
- the hazard is for direct store callers.
+so keys are non-empty in that path;
+the hazard is for direct store callers.
 
 Remediation ranking:
- **reject empty keys on both stores > symmetric content-addressing > document the
+**reject empty keys on both stores > symmetric content-addressing > document the
 quirk.
 **
 
@@ -637,13 +637,13 @@ quirk.
      leaves a silent orphan/collision footgun.
 
 Ranking reasons:
- reject-empty first because it removes both failure modes cleanly;
- symmetric
+reject-empty first because it removes both failure modes cleanly;
+symmetric
 content-addressing cannot work for `get` (no value to hash),
- so it ranks below rejection;
- documenting is
+so it ranks below rejection;
+documenting is
 the floor when no behavior change is wanted,
- acceptable only because memoize never passes empty keys.
+acceptable only because memoize never passes empty keys.
 
 The owner answered on 2026-11-10,
 in the question tool batch recorded at
@@ -655,34 +655,34 @@ whose copy of this section records it in place of this note.
 ### Hazard 9: a flat per-key directory degrades at large keyspaces
 
 `clear` and `size` `readdir` the whole directory,
- and a single flat directory holding many thousands of
+and a single flat directory holding many thousands of
 key files slows those operations and stresses some filesystems.
- Shard by a hash prefix (for example the
+Shard by a hash prefix (for example the
 first two hex characters as a subdirectory) if large keyspaces are expected.
- memoize's default LRU bound
+memoize's default LRU bound
 (1024) caps this for memoize,
- but a directly-constructed unbounded store does not (see Hazard 3).
+but a directly-constructed unbounded store does not (see Hazard 3).
 
 Remediation ranking:
- **shard by hash prefix > accept flat and document.
+**shard by hash prefix > accept flat and document.
 ** Sharding bounds `readdir` cost
 per directory at any scale,
- at a little path complexity;
- a flat directory is simpler but degrades at
+at a little path complexity;
+a flat directory is simpler but degrades at
 large N,
- acceptable only when an eviction bound (Hazard 3) keeps the count small.
+acceptable only when an eviction bound (Hazard 3) keeps the count small.
 
 ### Hazard 10: built-export wiring (verified working in a throwaway build)
 
 Prototyped end-to-end in a throwaway worktree (full `pnpm install`,
- real `mise run build:js`).
- Both
+real `mise run build:js`).
+Both
 configs spread the base and add a second entry (the `deps-cube` precedent):
- node entry
+node entry
 `['./src/index.ts', './src/backend-fs.node.ts']`,
- neutral entry `['./src/index.ts',
+neutral entry `['./src/index.ts',
 './src/backend-fs.browser.ts']`.
- Results:
+Results:
 
 -   Filenames are predictable:
      `dist/final/node/backend-fs.node.{mjs,d.mts}` and
@@ -710,58 +710,58 @@ configs spread the base and add a second entry (the `deps-cube` precedent):
     the two impls under the package's `/dom` config.
 
 So the wiring works.
- The built browser entry was also run directly in Chrome 149 (module import of
+The built browser entry was also run directly in Chrome 149 (module import of
 `backend-fs.browser.mjs` over `http://127.0.0.1`):
- the OPFS `createFileBackend` and the localStorage
+the OPFS `createFileBackend` and the localStorage
 `createSyncFileBackend` both round-tripped set/get and returned `undefined` after delete.
- The only
+The only
 unexercised step is a bundler picking the `browser` condition to reach that build,
- which is the standard
+which is the standard
 condition mechanism.
- Two placements are
+Two placements are
 possible:
- expose `./fs` as a new subpath (isolates the divergence,
- leaves the `.` entry untouched),
- or
+expose `./fs` as a new subpath (isolates the divergence,
+leaves the `.` entry untouched),
+or
 fold the backend into `.` (reuses the existing `node`/`default` conditions but requires splitting
 `index.ts` into per-runtime entry files).
 
 Remediation ranking:
- **`./fs` subpath > fold into `.`.
+**`./fs` subpath > fold into `.`.
 ** The subpath isolates the divergence and leaves
 the `.` entry and its single shared types untouched;
- folding into `.` reuses the existing `node`/`default`
+folding into `.` reuses the existing `node`/`default`
 conditions but forces splitting `index.ts` into per-runtime entry files,
- a larger change to the main
+a larger change to the main
 entry.
- The subpath wins as the smaller,
- lower-blast-radius change for the same result.
+The subpath wins as the smaller,
+lower-blast-radius change for the same result.
 
 ### Hazard 11: memoize salt rotation orphans persistent entries
 
 memoize composes the cache key as `${argKey}:${salt}` (`buildCacheKey`,
 `package/kv-store/memoize/src/cache-key.ts:24`) and never deletes the previous salt's entry;
- a salt
+a salt
 change writes a new key and stops reading the old one (`package/kv-store/memoize/src/memoize-async.ts:218`,
 and the README's `String(time % 3600000)` hourly-expiry pattern).
- With an in-memory store,
- orphaned
+With an in-memory store,
+orphaned
 entries evict under LRU.
- With a persistent file backend they do not (Hazard 3:
- an in-memory LRU does not
+With a persistent file backend they do not (Hazard 3:
+an in-memory LRU does not
 bound a persistent backend across sessions),
- so every salt rotation orphans a file that nothing removes.
+so every salt rotation orphans a file that nothing removes.
 The salt feature's headline use case,
- time-bucketed expiry,
- becomes one new dead file per key per bucket,
+time-bucketed expiry,
+becomes one new dead file per key per bucket,
 unbounded.
- memoize's `delete` takes the full `${argKey}:${salt}` key (`memoize-async.ts:235`),
- so there
+memoize's `delete` takes the full `${argKey}:${salt}` key (`memoize-async.ts:235`),
+so there
 is no "delete all salts for an argKey" operation;
- pruning superseded salts is manual.
+pruning superseded salts is manual.
 
 Remediation ranking:
- **backend eviction (Hazard 3) > memoize supersede-on-salt-change > memoize built-in
+**backend eviction (Hazard 3) > memoize supersede-on-salt-change > memoize built-in
 TTL > caller-managed deletion.
 **
 
@@ -798,38 +798,38 @@ TTL > caller-managed deletion.
      the footgun this hazard names.
 
 Ranking reasons:
- backend eviction first because one change bounds disk for all consumers and is the
+backend eviction first because one change bounds disk for all consumers and is the
 Hazard 3 fix already required;
- supersede-on-salt-change next because prompt semantic deletion beats a
+supersede-on-salt-change next because prompt semantic deletion beats a
 mere bound,
- at the cost of a new index or scan;
- built-in TTL over caller-managed because a library
+at the cost of a new index or scan;
+built-in TTL over caller-managed because a library
 default beats pushing the work onto every caller.
- memoize is changeable,
- so options two through four are
+memoize is changeable,
+so options two through four are
 on the table.
 
 ### Hazard 12: the backend contracts omit the optional `clear` and `size` the stores use
 
 `StorageBackend` (`src/types.ts:153`) and `SyncStorageBackend` (`src/types.ts:199`) declare only `get`,
 `set`,
- `delete`,
- and optional `priority`.
- Neither declares `clear`,
- yet `store.clear()` calls
+`delete`,
+and optional `priority`.
+Neither declares `clear`,
+yet `store.clear()` calls
 `backend.clear()` when `'clear' in backend` (`src/create-store.ts:226`,
- `src/create-sync-store.ts:239`),
+`src/create-sync-store.ts:239`),
 and `SyncStore.size` reads `backends[0].size` (`src/create-sync-store.ts:143`).
- Verified with
+Verified with
 `tsgo --build` in the prototype:
- an object-literal backend implementing `clear` typed as bare
+an object-literal backend implementing `clear` typed as bare
 `StorageBackend` fails with `TS2353: Object literal may only specify known properties, and 'clear' does
 not exist in type 'StorageBackend'`.
- So a conforming backend that implements the store-supported `clear`
+So a conforming backend that implements the store-supported `clear`
 (Hazard 5 requires it) cannot be written as a plain typed literal.
 
 Remediation ranking:
- **add optional `clear`/`size` to the contracts > widen at the backend via an
+**add optional `clear`/`size` to the contracts > widen at the backend via an
 intersection type > build off a non-literal binding.
 **
 
@@ -855,9 +855,9 @@ intersection type > build off a non-literal binding.
      a footgun for the next implementer.
 
 Ranking reasons:
- add-to-contracts first because the gap is in the contract and the package is pre-public,
+add-to-contracts first because the gap is in the contract and the package is pre-public,
 so fix it at the source;
- intersection over non-literal because an explicit local type is clearer than a
+intersection over non-literal because an explicit local type is clearer than a
 binding trick that silently sidesteps the check.
 
 ### Non-blockers confirmed

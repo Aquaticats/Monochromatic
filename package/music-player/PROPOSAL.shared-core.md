@@ -2,49 +2,49 @@
 
 A proposal to collapse the desktop and Android music players onto a single shared Rust core,
 then use that work to seed a published,
- reusable Rust package that builds one UI codebase into
+reusable Rust package that builds one UI codebase into
 both a Slint desktop app and a Jetpack Compose Android app.
 
 ## Status and audience
 
 Proposal and design document,
- dated 2026-06-21,
- refined 2026-07-03 with the slopo drift measurements.
- Not yet implemented.
+dated 2026-06-21,
+refined 2026-07-03 with the slopo drift measurements.
+Not yet implemented.
 
 Written to be passed around inside and outside the team.
- It assumes familiarity with Rust and
+It assumes familiarity with Rust and
 mobile or desktop app structure,
- but not with this repository.
- Internal references use relative
+but not with this repository.
+Internal references use relative
 links so a reader with the repo checked out can follow them.
 
 ## The endgame (north star)
 
 The ambition is larger than this one app.
- The endgame is a published,
- reusable Rust package
+The endgame is a published,
+reusable Rust package
 (working name "slint-or-jetpack") that **any Rust app can import to build one UI codebase into two
 native UIs**:
- a Slint desktop app and an Android Jetpack Compose app.
- You describe the UI and wire
+a Slint desktop app and an Android Jetpack Compose app.
+You describe the UI and wire
 it to your Rust logic once;
- the package's build step produces both the desktop Slint app and the
+the package's build step produces both the desktop Slint app and the
 Android Jetpack Compose app,
- each idiomatic on its platform.
+each idiomatic on its platform.
 
 The music player is the first consumer and the proving ground,
- not the published product.
- Its two
+not the published product.
+Its two
 apps already share most of their behavior,
- so refactoring it onto a shared core and then onto this
+so refactoring it onto a shared core and then onto this
 UI layer is what designs the package's API,
- surfaces the hard cases (a real audio engine,
- real
+surfaces the hard cases (a real audio engine,
+real
 platform integration,
- real persistence),
- and shows whether "write the UI once in Rust,
- get Slint
+real persistence),
+and shows whether "write the UI once in Rust,
+get Slint
 and Compose" holds up under a non-trivial app rather than a demo.
 
 Two distinct things come out of this work:
@@ -68,15 +68,15 @@ Two distinct things come out of this work:
    versioned package other Rust apps depend on.
 
 This is the direction,
- not a finished design.
- The central technical bet,
- that one UI description
+not a finished design.
+The central technical bet,
+that one UI description
 can render as idiomatic Slint on the desktop and idiomatic Jetpack Compose on Android,
- is also the
+is also the
 hardest part and the main open question.
- The staged plan below deliberately builds the shared core
+The staged plan below deliberately builds the shared core
 and thin per-platform adapters first,
- so the UI package has a real app to be extracted from and
+so the UI package has a real app to be extracted from and
 proven against before anyone else depends on it.
 
 ## Why: the same player, built twice
@@ -112,34 +112,34 @@ Today `package/music-player` ships the same player implemented twice.
   normalization in `core/*.kt`.
 
 The duplication is real and already drifting.
- The two Rust `truepeak.rs` files differ by
+The two Rust `truepeak.rs` files differ by
 +460/-251 lines (Android added a windowed scan for tracks over 90 seconds that desktop lacks),
 `opus.rs` by +229/-133,
- and `error.rs` by +219/-144.
- The pure logic lives in two languages with
+and `error.rs` by +219/-144.
+The pure logic lives in two languages with
 no shared source of truth,
- so a fix or a tweak has to be made,
- reviewed,
- and tested twice,
- and the
+so a fix or a tweak has to be made,
+reviewed,
+and tested twice,
+and the
 two copies quietly diverge between those moments.
 
 The original Android port decision (`../../doc/decision/music-player-android-port.md`,
- 2026-06-12)
+2026-06-12)
 already planned the fix:
- ship the whole engine,
- including queue,
- pagination,
- relpath,
- and session,
+ship the whole engine,
+including queue,
+pagination,
+relpath,
+and session,
 as a library reached through UniFFI,
- with Kotlin doing only Compose UI,
- audio output,
- and file
+with Kotlin doing only Compose UI,
+audio output,
+and file
 access.
- A later audit (`android-app/kotlin-rust-boundary.md`) reversed that and kept the pure logic
+A later audit (`android-app/kotlin-rust-boundary.md`) reversed that and kept the pure logic
 in Kotlin for simplicity.
- This proposal returns to the original direction and pushes past it.
+This proposal returns to the original direction and pushes past it.
 
 ## The drift is measured now
 
@@ -149,7 +149,7 @@ an embedding-based duplicate-code detector configured in `../../slopo.conf.yaml`
 across the whole monorepo.
 It groups near-identical code into clusters and reports this player's duplication on every run,
 which turns the drift from a one-time observation into a standing,
- measured signal.
+measured signal.
 
 The clusters for these two apps are kept visible on purpose.
 Every other by-design near-duplicate in the repo is dismissed in `../../slopo.ignore.txt`,
@@ -208,15 +208,15 @@ package/music-player/
 ```
 
 Within the music player,
- the core holds the behavior.
- Each app is a thin adapter that supplies a
+the core holds the behavior.
+Each app is a thin adapter that supplies a
 platform UI,
- an audio output backend,
- file access,
- and platform integration,
- and otherwise defers
+an audio output backend,
+file access,
+and platform integration,
+and otherwise defers
 to the core.
- These two adapters are also the raw material the "slint-or-jetpack" package is later
+These two adapters are also the raw material the "slint-or-jetpack" package is later
 factored out of.
 
 What the core owns (moves out of both apps):
@@ -356,8 +356,8 @@ What stays in each app (the thin adapter):
 ## Constraints that must not break
 
 These are correctness contracts,
- not preferences.
- Breaking one breaks both apps.
+not preferences.
+Breaking one breaks both apps.
 
 - **Fingerprint bit-parity.
   ** Both apps call the one `track_fingerprint` function in `truepeak-core`
@@ -471,7 +471,7 @@ These are correctness contracts,
 ## Staged plan
 
 Each stage ends with both apps building and their tests green,
- committed before the next.
+committed before the next.
 
 1.  Scaffold the core crate and prove the UniFFI multi-crate path with a throwaway spike before any
     binding design rests on it.
@@ -514,18 +514,18 @@ Each stage ends with both apps building and their tests green,
      and user-boundary verification on both platforms.
 
 Beyond stage 7,
- the framework endgame:
- factor out what the desktop Slint adapter and the Android
+the framework endgame:
+factor out what the desktop Slint adapter and the Android
 Compose adapter have in common into the standalone "slint-or-jetpack" package,
- prove its API against
+prove its API against
 a second consumer,
- and publish it.
- The music player stays its first user.
+and publish it.
+The music player stays its first user.
 
 ## Verification
 
 Verification must cross both build boundaries,
- not just compile.
+not just compile.
 
 - Core:
    run the full test suite plus the Rust linter (line budget and required documentation) and
@@ -596,11 +596,11 @@ Verification must cross both build boundaries,
 ## Supersedes
 
 This proposal supersedes the earlier `android-app/kotlin-rust-boundary.md` recommendation,
- which
+which
 argued for keeping the pure logic re-implemented in Kotlin.
- That document represented one team
+That document represented one team
 member's opinion,
- favoring simplicity;
- the team's direction is that maintainability beats
+favoring simplicity;
+the team's direction is that maintainability beats
 simplicity.
- See that file's superseded banner for the history.
+See that file's superseded banner for the history.

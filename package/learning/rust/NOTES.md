@@ -122,4 +122,4 @@ html { color: var(--fg); background-color: var(--bg); }
 
 The `oklch()` channels are space-separated because that is the current CSS syntax.
 Nested `@media` rules remain inside `:root`,
- as requested.
+as requested.

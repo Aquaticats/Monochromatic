@@ -9,9 +9,9 @@ cli-fy <specifier> <export> [args...]
 ```
 
 Dynamically imports `<specifier>`,
- accesses its named `<export>`,
+accesses its named `<export>`,
 calls it with the provided arguments (if it is a function),
- and prints the result.
+and prints the result.
 
 ## Examples
 

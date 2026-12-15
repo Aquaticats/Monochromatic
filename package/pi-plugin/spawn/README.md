@@ -1,14 +1,14 @@
 # Pi Spawn
 
 Pi Spawn provides `spawn-pi`,
- a visible child Pi session launcher with first-result forwarding
+a visible child Pi session launcher with first-result forwarding
 back into the parent Pi session.
 
 ## Pi dependency trust
 
 PZB:
- Minimize Pi dependencies,
- including in Pi and DSH integrations.
+Minimize Pi dependencies,
+including in Pi and DSH integrations.
 Pi's dependency hygiene and code quality have not been cleared for high trust.
 
 ## Prerequisites
@@ -27,7 +27,7 @@ pi install ./package/pi-plugin/spawn
 ```
 
 The repository root depends on this package as a workspace dev dependency,
- so `pnpm install`
+so `pnpm install`
 links `spawn-pi` into `node_modules/.bin` for normal repo shells.
 
 For local development without installing:
@@ -37,11 +37,11 @@ pi -e ./package/pi-plugin/spawn/src/index.ts
 ```
 
 When the extension starts in an interactive Pi session,
- it symlinks `spawn-pi` to
+it symlinks `spawn-pi` to
 `~/.local/bin/spawn-pi` if no `spawn-pi` command is already on `PATH`.
 Built package installs expose `dist/final/node/cli.mjs` as the command;
 source-mode development uses `src/cli.ts`,
- which has a Node shebang.
+which has a Node shebang.
 
 ## Usage
 
@@ -59,16 +59,16 @@ The command prints:
 
 A new terminal window opens with `pi` running the given prompt.
 After the child Pi agent loop finishes its first response,
- the parent extension
+the parent extension
 uses Pi's `sendMessage` API to inject a visible custom message containing the child session id,
 session file,
- and last assistant message.
+and last assistant message.
 
 If no parent Pi session mapping exists,
- `spawn-pi` prints a warning,
- launches the child Pi
+`spawn-pi` prints a warning,
+launches the child Pi
 without result forwarding,
- and prints:
+and prints:
 
 ```json
 {"resultForwarding":false}
@@ -102,18 +102,18 @@ terminal-exec --title="spawn-pi <short-id>" -- pi ...args "prompt"
 ```
 
 `--extra-arguments` is split on whitespace,
- matching `spawn-claude`.
+matching `spawn-claude`.
 Use it for Pi flags such as `--model`,
- `--thinking`,
- `--tools`,
- or `--name`.
+`--thinking`,
+`--tools`,
+or `--name`.
 
 ### Pi extension
 
 The extension runs in both parent and child Pi sessions.
 
 On `session_start`,
- it:
+it:
 
 - writes a PID mapping for parent discovery;
 - exports its extension path through `PI_SPAWN_EXTENSION_PATH`,
@@ -123,7 +123,7 @@ On `session_start`,
 - starts a lightweight monitor that consumes completed child state and calls `pi.sendMessage`.
 
 On child `agent_end`,
- it writes the first assistant result into the spawn state.
+it writes the first assistant result into the spawn state.
 
 The completed-child monitor consumes results by renaming `{spawnId}.json` to `{spawnId}.reported`,
 then delivers the formatted result as a `spawn-pi` custom message with `triggerTurn: true`.

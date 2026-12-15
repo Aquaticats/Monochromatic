@@ -10,22 +10,22 @@
 > Use `~/temp/agent` for current work.
 
 Working handover for the in-progress Slint music player.
- Read this top to bottom before continuing;
- it captures every
+Read this top to bottom before continuing;
+it captures every
 design decision,
- the build environment,
- what exists,
- and the exact next steps with the API research already done.
+the build environment,
+what exists,
+and the exact next steps with the API research already done.
 
 ## Goal
 
 A native Linux music player:
- Slint UI,
- Wayland + PipeWire only,
- broad codec support.
- Toy/personal scope.
+Slint UI,
+Wayland + PipeWire only,
+broad codec support.
+Toy/personal scope.
 Approved plan:
- `/home/user/.claude/plans/build-a-music-player-frolicking-nebula.md`.
+`/home/user/.claude/plans/build-a-music-player-frolicking-nebula.md`.
 
 ## Resolved decisions (do not relitigate)
 
@@ -117,9 +117,9 @@ Approved plan:
 
 The host is an immutable-style Fedora (`/home` -> `var/home`) and the user refused host package installs
 (`pipewire-devel`,
- `opus-devel`,
- `clang` are absent).
- All cargo work runs inside a Fedora podman container.
+`opus-devel`,
+`clang` are absent).
+All cargo work runs inside a Fedora podman container.
 
 > Superseded:
 > `opus-devel` is no longer needed anywhere.
@@ -188,17 +188,17 @@ Gotchas learned:
 ## What exists now (committed checkpoint)
 
 Build infra:
- `Cargo.toml`,
- `Containerfile`,
- `mise.toml`,
- `build.rs` (slint-build compiles `ui/app.slint`),
+`Cargo.toml`,
+`Containerfile`,
+`mise.toml`,
+`build.rs` (slint-build compiles `ui/app.slint`),
 `.gitignore`,
- `README.md` placeholder,
- `ui/app.slint` (placeholder window).
+`README.md` placeholder,
+`ui/app.slint` (placeholder window).
 
 Source modules (all carry the mandated `dum-dum-non-ts` TS-explainer comments;
- keep that style,
- it is enforced):
+keep that style,
+it is enforced):
 - `src/command.rs`:
    `RepeatMode` enum (Off/All/One,
    serde),
@@ -239,26 +239,26 @@ Source modules (all carry the mandated `dum-dum-non-ts` TS-explainer comments;
    Real wiring pending.
 
 Status:
- compilation not yet confirmed green,
- but close.
- A `cargo check` (mise `lint`) compiled the entire dependency
+compilation not yet confirmed green,
+but close.
+A `cargo check` (mise `lint`) compiled the entire dependency
 tree (slint,
- symphonia,
- pipewire,
- opus,
- all transitive) and failed only on a missing BUILD dep:
+symphonia,
+pipewire,
+opus,
+all transitive) and failed only on a missing BUILD dep:
 `yeslogic-fontconfig-sys` (a Slint font dependency) needs `fontconfig.pc`.
- Fixed by adding `fontconfig-devel` and
+Fixed by adding `fontconfig-devel` and
 `freetype-devel` to the Containerfile;
- the image is being rebuilt.
- The cargo cache volume `music-player-cargo` is now warm,
+the image is being rebuilt.
+The cargo cache volume `music-player-cargo` is now warm,
 so the next `lint`/`test` only recompiles from fontconfig-sys onward plus our crate.
- First action next session:
+First action next session:
 `mise run //package/music-player/desktop-app:image` if not already done,
- then `mise run //package/music-player/desktop-app:lint`
+then `mise run //package/music-player/desktop-app:lint`
 to confirm `command`/`queue`/`session`/`error` compile (high confidence;
- the failure was environmental,
- not source).
+the failure was environmental,
+not source).
 
 ## Next steps (in order)
 
@@ -435,14 +435,14 @@ pub fn decode_all(path: &Path) -> Result<(AudioSpec, Vec<f32>), PlayerError>;
 
 UI thread (Slint event loop) <-> mpsc `Command` channel <-> engine/controller thread (owns queue + current
 `Box<dyn Source>`,
- decodes into a `ringbuf` SPSC producer,
- applies volume gain) -> PipeWire `ThreadLoop` Stream
+decodes into a `ringbuf` SPSC producer,
+applies volume gain) -> PipeWire `ThreadLoop` Stream
 process callback (RT thread) drains the ringbuf consumer.
- Updates go engine -> UI via `slint::invoke_from_event_loop`.
+Updates go engine -> UI via `slint::invoke_from_event_loop`.
 On track change,
- tear down + recreate the PipeWire stream at the new track's native rate/channels (per-track native
+tear down + recreate the PipeWire stream at the new track's native rate/channels (per-track native
 rate;
- no gapless).
+no gapless).
 
 ## Conventions reminders
 

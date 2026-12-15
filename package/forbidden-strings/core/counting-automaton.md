@@ -2,26 +2,26 @@
 
 This note records the counting-automaton rebuild and the performance work that
 followed.
- It is historical architecture context,
- not an active handover.
+It is historical architecture context,
+not an active handover.
 
 The counting back-end is a Glushkov-style counting NFA (`CountingNfa`):
- it covers
+it covers
 concatenation,
- alternation,
- class repetition,
- and anchors,
- and intersection with
+alternation,
+class repetition,
+and anchors,
+and intersection with
 complement runs as a synchronized product of such NFAs.
- So the bounded-repetition
+So the bounded-repetition
 blowup is gone for plain patterns,
- alternation patterns,
- and `&`/`~` alike,
+alternation patterns,
+and `&`/`~` alike,
 including the real AWS rule.
- Counts live in fixed-width bitsets and the byte step
+Counts live in fixed-width bitsets and the byte step
 reuses ping-pong buffers,
- so matching never allocates per byte.
- Only a repetition of
+so matching never allocates per byte.
+Only a repetition of
 a non-class body (e.g. an optional group `(?:ab)?`) and nested set algebra inside an
 operand still route to the eager DFA.
 
@@ -51,16 +51,16 @@ Every mention below keeps the earlier path.
 ## Throughput status: BEAT regex on BOTH arches (x86 ~1.30-1.32x, arm64/m1 ~1.21-1.23x)
 
 Latest (post-u16):
- x86 dev box ~95-96M lines/s vs regex ~72-74M = ~1.30 to 1.32x;
- Apple
+x86 dev box ~95-96M lines/s vs regex ~72-74M = ~1.30 to 1.32x;
+Apple
 m1 arm64 (hot,
- back-to-back) ~56M vs regex ~46M = ~1.21 to 1.23x.
- The serialized matcher
+back-to-back) ~56M vs regex ~46M = ~1.21 to 1.23x.
+The serialized matcher
 is 1,383,726 bytes (was 2,376,598;
- a 42% drop from the u16 state-id change,
- verified
+a 42% drop from the u16 state-id change,
+verified
 neutral-to-better on both arches).
- Three tricks got here from the 1.07x single-pass fold:
+Three tricks got here from the 1.07x single-pass fold:
 
 0. u16 DFA state ids (`dfa/table.rs`):
     `trans`/`start`/`num_states`/`dead` are u16,
@@ -103,25 +103,25 @@ neutral-to-better on both arches).
     arm 1.16->1.22x.
 
 The historical milestones below trace the journey from 0.20x.
- The u16 state-id
+The u16 state-id
 shrink,
- fuzzing,
- and mutation testing are already done.
- The remaining practical
+fuzzing,
+and mutation testing are already done.
+The remaining practical
 optimization from this note is combining the marker line-start DFAs for the boolean
 path;
- the all-rules monolithic automaton was measured and rejected in "What is
+the all-rules monolithic automaton was measured and rejected in "What is
 deliberately not pursued".
 
 ## Batch API + across-lines SIMD exploration (measured; one opt-in win)
 
 `is_match_batch(&[&[u8]]) -> Vec<bool>` on `Regex`/`RegexSet` ships,
- scalar per-line by
+scalar per-line by
 default.
- On top of it every across-lines layout was raced against the per-line loop on the
+On top of it every across-lines layout was raced against the per-line loop on the
 real corpus,
- single table-backed pattern with no required literal,
- on x86 (AVX-512) and arm64/m1 (NEON):
+single table-backed pattern with no required literal,
+on x86 (AVX-512) and arm64/m1 (NEON):
 
 - Vertical SIMD across lines (one line per lane,
    gather the transition):
@@ -170,26 +170,26 @@ real corpus,
   `regex-automata`'s per-line prefilter is already SIMD-optimal on short lines.
 
 Scope:
- the win is for a single full-scan DFA (one `Regex`,
- or a ruleset's seedless group
+the win is for a single full-scan DFA (one `Regex`,
+or a ruleset's seedless group
 DFAs).
- The shipped `RegexSet` is gate-dominated with the seedless groups empty,
- so the
+The shipped `RegexSet` is gate-dominated with the seedless groups empty,
+so the
 bucketed kernel does not help the current set path.
 
 Kernels live in `src/dfa/batch.rs` (scalar/interleaved/tight,
- width-generic),
- `src/dfa/sheng.rs`
+width-generic),
+`src/dfa/sheng.rs`
 and `src/dfa/sheng2.rs` (the permute kernels),
- and `src/regex/batch.rs` (public plus
+and `src/regex/batch.rs` (public plus
 `#[doc(hidden)]` per-kernel hooks);
- bench sweep in `forbidden-regex.bench/src/kernels.rs`.
+bench sweep in `forbidden-regex.bench/src/kernels.rs`.
 The losing vertical SIMD gather kernel was deleted along with its `#![feature(portable_simd)]`,
 so the lib now builds on stable Rust again (`cargo +stable check --lib` is clean);
- only the
+only the
 fuzz crate needs nightly.
- The Sheng kernels use explicit `std::arch` intrinsics,
- which are
+The Sheng kernels use explicit `std::arch` intrinsics,
+which are
 stable.
 
 - Sheng in-register transition (`src/dfa/sheng.rs`):
@@ -243,30 +243,30 @@ stable.
    about 1.3x to 1.5x over the one-byte kernel.
 
 Still open if more is wanted:
- the composition ladder continues (Sheng3/Sheng4 with `nc^k`
+the composition ladder continues (Sheng3/Sheng4 with `nc^k`
 class-tuple tables,
- each halving the chain again with diminishing returns and tighter class
+each halving the chain again with diminishing returns and tighter class
 limits),
- and Sheng over 64 states via paired permutes.
- None of this touches the
+and Sheng over 64 states via paired permutes.
+None of this touches the
 gate-dominated `RegexSet` path;
- it accelerates single-pattern / seedless-rule scanning.
+it accelerates single-pattern / seedless-rule scanning.
 
 ## Correctness infrastructure (fuzzing + mutation testing) complete
 
 Fuzzing and mutation testing were completed before later risky changes,
- so future
+so future
 larger builds inherit a hardened suite.
- User-directed order,
- fuzzing plus mutation
+User-directed order,
+fuzzing plus mutation
 testing first,
- is satisfied.
+is satisfied.
 
 Fuzzing (`package/forbidden-strings/core.fuzz`,
- a SIBLING crate like `.bench`;
+a SIBLING crate like `.bench`;
 mirrors `package/forbidden-strings/cli.fuzz`;
- cargo-fuzz / libFuzzer,
- nightly from the
+cargo-fuzz / libFuzzer,
+nightly from the
 repo-root toolchain):
 - `fuzz_compile`:
    arbitrary bytes as pattern + ruleset;
@@ -322,34 +322,34 @@ repo-root toolchain):
    do ENOUGH fuzzing before starting mutation testing.
 
 Test suite:
- grew from ~20 ("laughably few") to 170,
- all sidecar `*_tests.rs` (max-lines
+grew from ~20 ("laughably few") to 170,
+all sidecar `*_tests.rs` (max-lines
 exempt) per module:
- charset,
- countset,
- parse,
- ast/smart,
- nullable,
- prefilter,
- derivative,
+charset,
+countset,
+parse,
+ast/smart,
+nullable,
+prefilter,
+derivative,
 gate,
- dfa/table,
- dfa/build,
- dfa/minimize,
- counting/element,
- counting/build,
- counting/nfa,
+dfa/table,
+dfa/build,
+dfa/minimize,
+counting/element,
+counting/build,
+counting/nfa,
 engine,
- error,
- build (routing),
- group,
- plus integration (from_bytes adversarial,
- fold
+error,
+build (routing),
+group,
+plus integration (from_bytes adversarial,
+fold
 routing,
- products,
- regex public surface,
- dialect semantics).
- The pathological-compile
+products,
+regex public surface,
+dialect semantics).
+The pathological-compile
 repro is `#[ignore]`d so it does not slow the default suite or per-mutant mutation runs.
 
 Mutation testing (cargo-mutants on the engine crate) -- DONE:
@@ -402,22 +402,22 @@ Mutation testing (cargo-mutants on the engine crate) -- DONE:
 ## Earlier status: 1.07x of regex on the real-repo corpus (BEAT regex; was 0.20x)
 
 Honest stable bench (16 threads;
- forbidden-regex SHARED across threads because it is
+forbidden-regex SHARED across threads because it is
 immutable,
- regex CLONED per-thread so its lazy-DFA cache scales not contends;
- both
+regex CLONED per-thread so its lazy-DFA cache scales not contends;
+both
 deployed at their best is the fair comparison).
- Corpus = EVERY non-gitignored line in
+Corpus = EVERY non-gitignored line in
 this repo (~747k lines) via `ignore::WalkBuilder`,
- the same walk the real scanner uses
+the same walk the real scanner uses
 (`bench/src/corpus.rs`).
- Ruleset = the shipped rules,
- ported to our dialect
+Ruleset = the shipped rules,
+ported to our dialect
 (`bench/src/port.rs` + `normalize.rs`),
- compile-filtered to ~251 rules both engines
+compile-filtered to ~251 rules both engines
 accept.
- Build+serialize ~28s (budget 60s;
- the non-anchorable rules now build DFAs).
+Build+serialize ~28s (budget 60s;
+the non-anchorable rules now build DFAs).
 
 - forbidden-regex:
    ~72M lines/s.
@@ -432,11 +432,11 @@ accept.
 
 The win came from collapsing the TWO-pass design (gate + a second literal-free pass,
 which capped at ~39M) into ONE gate pass,
- then making that pass faster than regex.
+then making that pass faster than regex.
 
 Per-line profile (`prefilter_only` / `candidates` / `anchored_only` / `gate_only` /
 `seedless_only` / `csa_union_only` hooks on `RegexSet`,
- surfaced in the bench):
+surfaced in the bench):
 
 - prefilter-only (regex-automata SIMD literal prefilter):
    ~160M (faster than regex).
@@ -460,65 +460,65 @@ Per-line profile (`prefilter_only` / `candidates` / `anchored_only` / `gate_only
 ### What got us from 0.55x to 1.07x: the single-pass fold (all committed)
 
 The seedless second pass was the whole gap (gate alone already beat regex).
- Folding
+Folding
 all literal-free rules into the one gate pass,
- then three perf fixes,
- crossed regex.
+then three perf fixes,
+crossed regex.
 See the "fold" section below for the full account;
- in short:
- weak/leading/line-start
+in short:
+weak/leading/line-start
 seeds put every rule in the gate;
- non-anchorable rules use the eager DFA (not the slow
+non-anchorable rules use the eager DFA (not the slow
 counting NFA) for their on-hit full-line check;
- the DFA match loop early-exits on the
+the DFA match loop early-exits on the
 dead sink;
- and the line-start marker checks are skipped by a first-byte set.
+and the line-start marker checks are skipped by a first-byte set.
 
 ### Cross-arch: WIN on both (the arm loss was the AC NFA, now fixed)
 
 The arm loss was diagnosed and FIXED.
- Diagnosis (m1 profile,
- before the fix):
+Diagnosis (m1 profile,
+before the fix):
 prefilter-only 95M (2.08x regex,
- our SIMD prefilter wins on arm),
- but candidates 49M
+our SIMD prefilter wins on arm),
+but candidates 49M
 (the aho-corasick `find_overlapping` NFA walk ate the whole lead,
- a 95->49 cliff),
+a 95->49 cliff),
 gate-only 38M,
- full 41M (0.90x,
- LOSE).
- The scalar AC failure-link walk on every flagged
+full 41M (0.90x,
+LOSE).
+The scalar AC failure-link walk on every flagged
 line was the bottleneck (worst on arm,
- but it cost ~15M on x86 too).
- Fix:
- force the DFA
+but it cost ~15M on x86 too).
+Fix:
+force the DFA
 aho-corasick kind (one lookup per byte).
- After:
- m1 candidates 66-75M,
- gate 46-50M,
- full
+After:
+m1 candidates 66-75M,
+gate 46-50M,
+full
 49-53M,
- 1.11-1.16x (WIN,
- hot,
- across 3 back-to-back runs);
- x86 candidates 118M,
- full
+1.11-1.16x (WIN,
+hot,
+across 3 back-to-back runs);
+x86 candidates 118M,
+full
 87M,
- 1.25x.
- So the same trick fixed both arches.
+1.25x.
+So the same trick fixed both arches.
 
 Methodology note:
- m1 is not sufficiently cooled,
- so keep it maximally HOT (no cooldown
+m1 is not sufficiently cooled,
+so keep it maximally HOT (no cooldown
 between runs) and read the back-to-back ratio,
- which is stable (~1.11-1.16x) even as
+which is stable (~1.11-1.16x) even as
 absolute throughput throttles down over consecutive runs.
- The m1 clone is at
+The m1 clone is at
 `/Volumes/MacData/Monochromatic-bench` (cloned from origin,
- which the auto-pushing `git`
+which the auto-pushing `git`
 wrapper keeps current,
- including FORCE pushes;
- m1's own `git` is stock `/usr/bin/git`,
+including FORCE pushes;
+m1's own `git` is stock `/usr/bin/git`,
 updated with `git fetch --depth 1 origin main && git reset --hard origin/main`).
 
 ### What got us from 0.20x to 0.55x (all committed)
@@ -565,70 +565,70 @@ updated with `git fetch --depth 1 origin main && git reset --hard origin/main`).
 ### Why two passes cannot beat regex, and the one-pass path
 
 `full = 1/(1/gate + 1/seedless)`.
- seedless is pinned at ~75M:
- the 2 union DFAs cannot
+seedless is pinned at ~75M:
+the 2 union DFAs cannot
 merge into one (the `{n,m}` overlap blows the eager DFA past any cap;
- measured at cap
+measured at cap
 60000 it still needs 2 groups).
- With seedless fixed at ~75M,
- NO gate value crosses
+With seedless fixed at ~75M,
+NO gate value crosses
 regex's ~73M.
- Both maxed (gate->~95M,
- seedless->~75M) caps at ~48M.
- The only way past
+Both maxed (gate->~95M,
+seedless->~75M) caps at ~48M.
+The only way past
 is ONE automaton over ALL rules,
- one lookup/byte,
- like regex's combined lazy DFA.
+one lookup/byte,
+like regex's combined lazy DFA.
 
 ### CsA finding (MEASURED, settled): a seedless second pass cannot win, at all
 
 Built and measured a single counting NFA over the union of all 5 seedless rules
 (`RegexSet.seedless_union`,
- `csa_only_is_match` hook,
- corpus-wide oracle check in the
+`csa_only_is_match` hook,
+corpus-wide oracle check in the
 bench).
- Result:
- the union pass is 0.82M lines/s (90x SLOWER than the 75M DFA groups),
+Result:
+the union pass is 0.82M lines/s (90x SLOWER than the 75M DFA groups),
 and it agreed with the DFA groups on all 747479 corpus lines (correct,
- just slow).
- The
+just slow).
+The
 46-position union is dominated by the per-byte closure over the `^`-anchored marker
 rule's ~25 literal positions.
 
 The determinized CsA would remove the closure-recompute but not the per-byte counter
 work,
- so at absolute best it MATCHES the DFA groups (a DFA is 1 lookup/byte;
- a CsA is 1
+so at absolute best it MATCHES the DFA groups (a DFA is 1 lookup/byte;
+a CsA is 1
 lookup + counter ops/byte).
- And that ceiling is irrelevant,
- because the arithmetic
+And that ceiling is irrelevant,
+because the arithmetic
 forbids ANY second-pass win:
- with the measured gate at 82M and
+with the measured gate at 82M and
 `full = 1/(1/gate + 1/seedless)`,
- beating regex (72M) needs
+beating regex (72M) needs
 `1/seedless < 1/72 - 1/82 = 0.001694`,
- i.e. seedless > 590M lines/s (~15.8 GB/s).
- No
+i.e. seedless > 590M lines/s (~15.8 GB/s).
+No
 byte-scanning automaton reaches that (the SIMD literal prefilter,
- which only SKIPS,
+which only SKIPS,
 peaks at 5.6 GB/s;
- a real per-byte DFA tops ~3 GB/s).
- So the seedless CsA is a
+a real per-byte DFA tops ~3 GB/s).
+So the seedless CsA is a
 dead end for the goal,
- and so is a single union DFA,
- and so is any second pass.
+and so is a single union DFA,
+and so is any second pass.
 
 ### The winning lever (DONE): fold every literal-free rule into the ONE gate pass
 
 The gate path alone (the seeded rules with the SIMD prefilter) already ran at ~82M,
 above regex.
- The entire deficit was the second literal-free pass.
- Folding every
+The entire deficit was the second literal-free pass.
+Folding every
 literal-free rule into the single gate pass (`src/build.rs`,
- `route_rule`/`fold_seedless`)
+`route_rule`/`fold_seedless`)
 deleted that pass;
- three perf fixes then made the one pass faster than regex.
- The 5
+three perf fixes then made the one pass faster than regex.
+The 5
 literal-free rules and how each folds in (signals measured by `rg` over the repo):
 
 - azure `[delim][..]{3}\dQ~[..]{31,34}`:
@@ -685,14 +685,14 @@ The three fixes that made `full = gate'` clear regex (all in the perf commit
     Full 68M -> 72M.
 
 Oracle (kept):
- `RegexSet.seedless_union` is the counting NFA over the original 5
+`RegexSet.seedless_union` is the counting NFA over the original 5
 literal-free rules;
- the bench asserts `seedless_union.is_match(line) => is_match(line)`
+the bench asserts `seedless_union.is_match(line) => is_match(line)`
 on all 747k lines (no literal-free match missed).
- The 246 seeded rules are unchanged by
+The 246 seeded rules are unchanged by
 construction (adding other rules' seeds to the shared gate never changes a rule's own
 check).
- Parity vs regex stays 15/15 on the sample.
+Parity vs regex stays 15/15 on the sample.
 
 ### Still in the tree (cleanup candidates)
 
@@ -749,18 +749,18 @@ check).
 
 A restricted regular-expression engine for the `forbidden-strings` secret
 scanner.
- It must support intersection (`&`) and complement (`~(...)`),
- which
+It must support intersection (`&`) and complement (`~(...)`),
+which
 plain NFA/backtracking engines do not handle as first-class operations.
- It matches one
+It matches one
 line as raw bytes and answers a boolean.
- A whole ruleset compiles into one `RegexSet`
+A whole ruleset compiles into one `RegexSet`
 that combines a set-level literal gate with per-rule exact engines.
 
 ## Locked design decisions (from the requirements interview)
 
 Do not relitigate these;
- they were settled with the user.
+they were settled with the user.
 
 - Output:
    boolean `is_match` only (no offsets).
@@ -847,10 +847,10 @@ Do not relitigate these;
 
 The first back-end compiled patterns to an eager byte-class DFA by desugaring
 `{n,m}` into unrolled copies and determinizing.
- That is correct but explodes
+That is correct but explodes
 exponentially in the repeat count whenever a pattern's literal prefix overlaps its
 repeated class.
- Measured serialized sizes (release):
+Measured serialized sizes (release):
 
 - `AKIA[A-Z]{2}` is 670 B,
    `{8}` is 3.7 KB,
@@ -860,30 +860,30 @@ repeated class.
 - A two-rule `RegexSet` already serialized to 1.8 MB.
 
 This is the classic `.*X.{k}` DFA blowup,
- and AWS-style keys
+and AWS-style keys
 (`AKIA[A-Z2-7]{16}`) are exactly that shape.
- Minimization (Moore,
- implemented)
+Minimization (Moore,
+implemented)
 does not help:
- those states are genuinely Myhill-Nerode-distinct because the
+those states are genuinely Myhill-Nerode-distinct because the
 determinized automaton tracks the set of overlapping active counts.
 
 ## The chosen fix: counting automaton (DFA structure + counter registers)
 
 User directive:
- "do NOT let DFA own the countings.
+"do NOT let DFA own the countings.
 " Decision:
- the resharp/RE#
+the resharp/RE#
 counting-set approach.
- Keep a small serializable automaton over byte-classes,
- but
+Keep a small serializable automaton over byte-classes,
+but
 represent `{n,m}` as a runtime counter register,
- never as unrolled states.
- The
+never as unrolled states.
+The
 overlapping active counts under unanchored search live in a counter-SET register
 (updated per byte),
- not in the structural state,
- so the structural automaton stays
+not in the structural state,
+so the structural automaton stays
 small and the count cannot blow it up.
 
 Sketch of the target model:
@@ -917,7 +917,7 @@ Sketch of the target model:
    counter-free operand and run it alongside.
 
 This is essentially reimplementing the counting core of RE#;
- build it
+build it
 incrementally.
 
 ## Current code state
@@ -1100,7 +1100,7 @@ Core regression coverage:
 ## Working notes
 
 Use mise tasks when editing this crate.
- Direct `cargo` commands drift from the repo task
+Direct `cargo` commands drift from the repo task
 contracts and should not be used for normal iteration.
 
 - Fast tests:
@@ -1205,12 +1205,12 @@ TDD targets:
 ## Benchmark scope and target hardware
 
 The throughput goal is narrow and explicit:
- beat the `regex` crate on the bench
+beat the `regex` crate on the bench
 sidecar (`package/forbidden-strings/core.bench`),
- on two machines,
- measured
+on two machines,
+measured
 only when each is otherwise idle.
- We do NOT need to beat `regex` universally.
+We do NOT need to beat `regex` universally.
 
 - This machine:
    AMD Ryzen 8700F,

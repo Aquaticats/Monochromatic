@@ -91,9 +91,9 @@ MCP server that exposes [mvm](../../mvm/cli/) VM management operations to AI age
 
 Every tool requires a `backend` argument (`libvirt`,
 `hetzner`,
- or
+or
 `ovh`).
- There is no default,
+There is no default,
 and a call that names none is refused before any backend is resolved:
 neither a local guest nor a rented machine starts by omission,
 which is the rule the owner's answer of 2026-11-28 set for the guest recipe
@@ -102,7 +102,7 @@ which is the rule the owner's answer of 2026-11-28 set for the guest recipe
 The argument is the only thing that may name a backend here:
 the `MVM_BACKEND` variable a server process inherits is not a caller's decision,
 so a call that leaned on it would make a machine on a backend its transcript never named.
- The refusal names the argument and every kind there is:
+The refusal names the argument and every kind there is:
 
 ```text
 no backend named: every mvm tool call names one with its `backend` argument, one of hetzner, libvirt, ovh
@@ -112,9 +112,9 @@ The advertised schema lists `backend` as required,
 so a client that validates locally refuses such a call too.
 It mirrors the CLI's `--backend` selection,
 which also has no default.
- Since
+Since
 nothing records which backend a VM lives on,
- pass the same `backend` to
+pass the same `backend` to
 follow-up tool calls that you used in `create_vm`.
 
 ## Backends

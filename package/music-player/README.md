@@ -850,11 +850,11 @@ Treat those downloads as unverified and report what you find as issues.
 
 Download the `.exe` that matches your processor and run it.
 On an x64 processor,
- `windows-x64.exe` (built with Visual Studio's linker) and `windows-x64-gnu.exe` (built with
+`windows-x64.exe` (built with Visual Studio's linker) and `windows-x64-gnu.exe` (built with
 MinGW-w64 and GNU ld) are built from the same source;
- choose the GNU file if you want a build without Microsoft's toolchain.
+choose the GNU file if you want a build without Microsoft's toolchain.
 On an arm64 processor,
- use `windows-arm64.exe`.
+use `windows-arm64.exe`.
 Each file is one standalone program that needs no installer and no Visual C++ runtime.
 It is not signed with a developer identity,
 so SmartScreen may show "Windows protected your PC":
@@ -979,10 +979,10 @@ and [`doc/decision/music-player-releases.md`](../../doc/decision/music-player-re
 ## Build from source
 
 [Mise](https://mise.jdx.dev/) owns the supported build,
- test,
- lint,
- install,
- and run commands.
+test,
+lint,
+install,
+and run commands.
 Run these commands from the repository root.
 
 ### The desktop application
@@ -1005,12 +1005,12 @@ and Windows builds target `x86_64` and `aarch64` (MSVC) and `x86_64` (GNU),
 all natively on Windows,
 with the GNU one also cross-compiling in a container.
 See [`desktop-app/README.md`](desktop-app/README.md) for platform prerequisites,
- codecs,
- container behaviour,
+codecs,
+container behaviour,
 Alpine builds,
 session locations,
- build verification,
- and signing work.
+build verification,
+and signing work.
 
 ### The Android application
 
@@ -1028,13 +1028,13 @@ mise run //package/music-player/android-app:test:unit
 
 The Android build produces `arm64-v8a` and `x86_64` native libraries.
 Use an API 26 or later device or emulator.
- The first application launch requests audio-library permission.
+The first application launch requests audio-library permission.
 
 See [`android-app/README.md`](android-app/README.md) for native-build details,
- release builds,
- instrumented tests,
- non-destructive device testing,
- lint commands and control-sizing guidance.
+release builds,
+instrumented tests,
+non-destructive device testing,
+lint commands and control-sizing guidance.
 
 ### The shared true-peak core
 
@@ -1044,9 +1044,9 @@ mise run //package/music-player/truepeak-core:lint:clippy
 ```
 
 [`truepeak-core/README.md`](truepeak-core/README.md) explains its policy identity,
- cache boundary,
- public surface and staged migration status.
- [`truepeak-core.bench/README.md`](truepeak-core.bench/README.md) documents
+cache boundary,
+public surface and staged migration status.
+[`truepeak-core.bench/README.md`](truepeak-core.bench/README.md) documents
 the corpus evaluation used to choose the current shared policy.
 
 ## Architecture
@@ -1086,10 +1086,10 @@ ensuring foreground playback and background peak work see the same library ident
 ### Shared true-peak core
 
 [`truepeak-core`](truepeak-core) holds the streaming true-peak meter,
- gain math,
- source contract,
+gain math,
+source contract,
 window-placement math,
- and versioned policy identity.
+and versioned policy identity.
 The shared core keeps meter and gain calculations aligned while leaving platform source access and higher-level
 playback policy at their appropriate boundaries.
 
@@ -1126,8 +1126,8 @@ and platform integration still have platform-specific implementations.
 ## Contributing
 
 Start with the child README for the component you are changing,
- then run its narrow test and lint tasks through Mise.
- The package boundaries are deliberate:
+then run its narrow test and lint tasks through Mise.
+The package boundaries are deliberate:
 
 - Change desktop UI,
    filesystem watching,

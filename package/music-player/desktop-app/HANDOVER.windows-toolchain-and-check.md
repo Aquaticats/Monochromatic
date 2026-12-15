@@ -1,15 +1,15 @@
 # Handover: Windows (x86_64, MSVC) toolchain + perceptual check
 
 The Windows port (WASAPI via cpal;
- opus via opusic-sys/libopus 1.6.1) is
+opus via opusic-sys/libopus 1.6.1) is
 implemented and verified up to the boundary an agent can reach over SSH.
- This
+This
 runbook is the last step:
- confirming on the Windows machine's own screen and
+confirming on the Windows machine's own screen and
 speakers that the window renders,
- audio is audible,
- and transport works.
- Run it
+audio is audible,
+and transport works.
+Run it
 from a terminal in your logged-in Windows desktop session (not the SSH session).
 
 ## Update 2026-10-14: the linker changed
@@ -42,17 +42,17 @@ Decision record:
 ## What this proves
 
 That `src/output_cpal.rs` plays sound through WASAPI,
- the winit window renders on
+the winit window renders on
 Windows,
- and the new `ITaskbarList3` taskbar progress bar actually moves,
- end to
+and the new `ITaskbarList3` taskbar progress bar actually moves,
+end to
 end as a user experiences it.
- The code-level layers (build,
- link,
- clippy,
- unit
+The code-level layers (build,
+link,
+clippy,
+unit
 tests) are already verified over SSH (see "Already verified");
- the audio and the
+the audio and the
 taskbar bar can only be confirmed on the real logged-in desktop.
 
 ## Already verified (no action needed)
@@ -119,7 +119,7 @@ taskbar bar can only be confirmed on the real logged-in desktop.
 ## Setup
 
 Status:
- TODO | DONE
+TODO | DONE
 
 1. In your logged-in Windows session,
     open **Windows Terminal** (or **PowerShell**
@@ -137,7 +137,7 @@ Status:
 ## Steps
 
 Status:
- TODO | DONE
+TODO | DONE
 
 1. Run `target\debug\music-player.exe fixtures\tone.opus`.
     Expected:
@@ -197,7 +197,7 @@ Status:
 ## What to check
 
 Status:
- TODO | DONE
+TODO | DONE
 
 - A window actually appears and is interactive (not just a process that runs).
 - Sound is audible in step 1 (the Opus fixture) or step 2.
@@ -220,7 +220,7 @@ Status:
 ## Restore
 
 Status:
- TODO | DONE
+TODO | DONE
 
 1. If the app is still running,
     close its window or press **Ctrl+C** in the

@@ -1,25 +1,25 @@
 # @monochromatic-dev/agent-harness-shared-neuralwatt-listing
 
 Harness-neutral NeuralWatt listing core shared by the DSH and pi NeuralWatt plugins:
- listing-to-facts mapping,
- thinking-level expansion,
- the recording a build writes from the live listing,
- and the bounded listing fetch.
+listing-to-facts mapping,
+thinking-level expansion,
+the recording a build writes from the live listing,
+and the bounded listing fetch.
 It lives under `package/agent-harness-shared/` because two agent harnesses consume it (the DSH plugin `package/dsh-plugin/neuralwatt` and the pi plugin `package/pi-plugin/neuralwatt`),
 and it carries no Pi types and no DSH types:
- each harness projects the same facts onto its own model profile shape.
+each harness projects the same facts onto its own model profile shape.
 The mapping moved here from `package/dsh-plugin/neuralwatt` on 2026-11-07,
 keeping its behavior and its test cases.
 
 ## Pi dependency trust
 
 PJM:
- Minimize Pi dependencies,
- including in Pi and DSH integrations.
+Minimize Pi dependencies,
+including in Pi and DSH integrations.
 Pi's dependency hygiene and code quality have not been cleared for high trust.
 
 This package takes the rule at its strongest reading:
- it has zero runtime dependencies,
+it has zero runtime dependencies,
 zero Pi peers,
 and zero DSH peers.
 
@@ -59,11 +59,11 @@ workspace consumers use `/ts` for their source (`doc/decision/workspace-ts-sourc
 ## The recording is generated at build
 
 No copy of the provider's catalog is checked in:
- the provider owns its model ids,
+the provider owns its model ids,
 windows and output caps,
 and this repository reads them rather than typing them (`AGENTS.md` rule `OLR`).
 The owner's answer of 2026-11-30 ("Both,
- build and read",
+build and read",
 [`doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`](../../../doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md)) replaced the answer of 2026-11-07 that a checked-in snapshot serves first.
 
 What that means in practice:

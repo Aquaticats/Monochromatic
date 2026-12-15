@@ -3,25 +3,25 @@
 Corpus evaluation and corrected-target parameter search for the shared true-peak policy.
 
 This is Stage two of the shared true-peak plan:
- durable,
- reproducible evidence built on
+durable,
+reproducible evidence built on
 the production [`truepeak-core`](../truepeak-core) meter,
- gain,
- window-placement,
- policy math,
- and probe selection,
- so the benchmark cannot diverge from what playback runs.
+gain,
+window-placement,
+policy math,
+and probe selection,
+so the benchmark cannot diverge from what playback runs.
 
 ## What it does
 
 It reads a per-track measurement corpus (`tracks.jsonl`) where each line is one track
 measured by the shared meter:
- the full true peak and per-second bin peaks.
- Because the
+the full true peak and per-second bin peaks.
+Because the
 bins are exact per-second meter peaks,
- any window policy can be simulated by re-slicing
+any window policy can be simulated by re-slicing
 them,
- so the search never re-decodes audio.
+so the search never re-decodes audio.
 
 The probe's bin selection is the shipped one:
 the frontier zoom and the bucket composite ask
@@ -48,9 +48,9 @@ For a candidate policy `(window_count, window_seconds, probe_margin_db)` it:
    then simplest classifier.
 
 It then prints the feature distributions of violators versus non-violators,
- fits a
+fits a
 probe-only full-scan classifier,
- and writes a per-track feature dump
+and writes a per-track feature dump
 (`out/long_features.jsonl`) so a metadata-aware classifier can be evaluated offline by
 joining on the track path.
 
@@ -65,15 +65,15 @@ mise run //package/music-player/truepeak-core.bench:run -- /path/to/tracks-fine.
 ```
 
 The target is computed from the corpus as `total decodable seconds / 4`,
- the corrected
+the corrected
 quarter-library benchmark target.
 
 ## Findings
 
 The full exploration and its evidence live in the plan's Stage-two section.
- The decided policy
+The decided policy
 is proportional coverage plus a fixed margin,
- with no classifier:
+with no classifier:
 
 - A fixed-length probe under-covers long tracks,
  so coverage FRACTION,

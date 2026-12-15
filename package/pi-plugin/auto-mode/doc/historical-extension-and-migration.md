@@ -163,48 +163,48 @@ tool_call -> flagger (signals.ts, wide-net boolean predicates)
 ### Session approval reuse
 
 Before resolving a judge model,
- auto-mode checks the current session branch for
+auto-mode checks the current session branch for
 an earlier verdict with the same action text and approval fingerprint.
- The
+The
 fingerprint hashes the tool name,
- current working directory,
- permission scope,
+current working directory,
+permission scope,
 and loaded project-context snapshot when context files are present.
 Changing `AGENTS.md` or another loaded context file requires a fresh judge
 decision instead of reusing approval made under older project guidance.
- For `read`,
- the scope is the path only,
- so a user approval for one
+For `read`,
+the scope is the path only,
+so a user approval for one
 `offset` or `limit` range also covers later reads of another range in the same
 file.
- For other tools,
- the scope is the full tool input,
- so a later write or
+For other tools,
+the scope is the full tool input,
+so a later write or
 edit to the same path with different content does not match.
- Only the
+Only the
 fingerprint digest is stored;
- full write or edit payloads are not added to
+full write or edit payloads are not added to
 custom entries.
- Older verdict entries without an approval fingerprint fail
+Older verdict entries without an approval fingerprint fail
 closed:
- they are not reused,
- and the newest same-action unkeyed verdict prevents
+they are not reused,
+and the newest same-action unkeyed verdict prevents
 older fingerprinted approvals from being reused.
 
 If the latest matching verdict is `approve` or `user-approve`,
- auto-mode allows
+auto-mode allows
 the action immediately and records a fresh `approve` verdict with the original
 approval reason plus `reusedFromVerdict` metadata for auditability.
- A later
+A later
 `deny`,
- `user-deny`,
- or `ask` verdict for the same
+`user-deny`,
+or `ask` verdict for the same
 action and fingerprint disables reuse,
- so stale approvals do not override newer
+so stale approvals do not override newer
 decisions.
 
 The flagger and judge are strictly separated:
- the flagger never provides reasons.
+the flagger never provides reasons.
 The judge receives the concise action summary,
 the complete current tool input encoded as untrusted JSON data,
 Pi's complete loaded project-context files,
@@ -293,36 +293,36 @@ This keeps transport behavior shared with other Pi plugins without coupling thei
 ### Verdict extraction
 
 Primary path:
- the judge is invoked through the shared package with forced `tool_choice` (`render_verdict`).
+the judge is invoked through the shared package with forced `tool_choice` (`render_verdict`).
 The pi-ai event stream's `toolcall_end` event carries the parsed `arguments`,
 which are translated to a `Verdict` by `parseVerdict`.
 
 Retry path:
- if the model finishes without calling `render_verdict`,
+if the model finishes without calling `render_verdict`,
 the shared structured-attempt runner retries without tools and asks for direct JSON.
- If that direct JSON
+If that direct JSON
 attempt returns no text,
- it makes one final direct JSON attempt.
- These attempts
+it makes one final direct JSON attempt.
+These attempts
 use the same safety context,
- then parse the retry response with
+then parse the retry response with
 `extractJsonVerdict`.
 
 Model fallback:
- if the selected judge model still fails after its transport attempts,
+if the selected judge model still fails after its transport attempts,
 auto-mode excludes that model and resolves up to two distinct authenticated fallback models
 before sending any request.
- It runs every selected complete judge attempt concurrently;
+It runs every selected complete judge attempt concurrently;
 the first valid structured verdict settles the guard decision.
- When only one fallback model can be selected,
+When only one fallback model can be selected,
 that model runs alone.
- A rejected contender does not settle the race while another contender can still return a verdict.
- This is an availability fallback,
- not consensus,
+A rejected contender does not settle the race while another contender can still return a verdict.
+This is an availability fallback,
+not consensus,
 so the winning fallback is timing-dependent when models disagree.
- After the first selected model fails,
+After the first selected model fails,
 automatic selection supplies the fallback contenders.
- If no fallback model can be selected or all complete attempts fail,
+If no fallback model can be selected or all complete attempts fail,
 auto-mode asks the user as before.
 
 No-content model health is tracked per canonical provider/model identity for the
@@ -340,10 +340,10 @@ then falls back to a balanced-brace scan that respects string-literal escapes.
 A `"reason"` field containing `{` or `}` therefore does not skew object boundaries.
 
 When a transport fallback fires,
- the shared review logger records the contract violation so an operator can see it.
- The primary contract remains "MUST call the
+the shared review logger records the contract violation so an operator can see it.
+The primary contract remains "MUST call the
 tool";
- the retry exists so an unexpected provider response degrades
+the retry exists so an unexpected provider response degrades
 gracefully rather than throwing.
 
 ## Bug fixes vs upstream pi-safeguard
@@ -402,7 +402,7 @@ by local speed-name heuristic:
 `highspeed` or `high-speed` > `fast` > `luna` > `flash` or `spark` > `terra` >
 `turbo` > `nano` > `mini` > `haiku` > `lite` or `light` > no signal.
 When no speed signal separates candidates,
- selection falls back to input cost.
+selection falls back to input cost.
 
 ### Effective scoped model set
 
@@ -438,19 +438,19 @@ for the reproduction and verification boundaries.
 ## Skill read allowlist
 
 Before each agent run,
- auto-mode reads Pi's loaded skill metadata from
+auto-mode reads Pi's loaded skill metadata from
 `before_agent_start` and allows `read` tool access to every loaded skill
 directory.
- This prevents guard prompts when the model loads `SKILL.md` or
+This prevents guard prompts when the model loads `SKILL.md` or
 referenced files from global,
- project,
- or package skills.
+project,
+or package skills.
 
 Auto-mode also allows `read` tool access to existing files under current
 `~/temp/agent` and historical `/tmp/agent` compatibility roots when each
 directory is owned by the current process user,
 has no group or other permission bits,
- and resolves without symlinks below canonical account home.
+and resolves without symlinks below canonical account home.
 The account home is canonicalized before deriving `~/temp/agent`,
 so operating-system aliases such as `/home/user` to `/var/home/user` preserve account identity.
 A symlink at `temp`,
@@ -459,7 +459,7 @@ or any descendant still cannot escape canonical scratch boundary.
 Agents should place new third-party source clones under `~/temp/agent` when they
 need repeated inspection outside the current project.
 The allowlist uses canonical filesystem paths,
- so symlinks that resolve outside
+so symlinks that resolve outside
 either root still go through the normal signal and judge pipeline.
 
 For Bash tool calls,
@@ -497,18 +497,18 @@ and paths outside trusted roots.
 
 When a Bash command passes a secret-looking environment variable to a trusted
 script or interpreter command under either root,
- auto-mode permits `grep` to
+auto-mode permits `grep` to
 source that key from a project-local `.env` file.
- This covers image-diff or
+This covers image-diff or
 model-check helpers such as
 `GEMINI_API_KEY="$KEY" node "${HOME}/temp/agent/check.mjs"`.
- It does not allow
+It does not allow
 arbitrary secret files,
- unrelated dotenv reads,
- home dotfiles,
- direct network
+unrelated dotenv reads,
+home dotfiles,
+direct network
 commands with secret parameter references,
- or untrusted script paths.
+or untrusted script paths.
 
 Auto-mode also allows `read` tool access to existing files in linked git
 worktrees attached to the current repository.
@@ -519,10 +519,10 @@ and each candidate root is classified with `rev-parse` so the main worktree is n
 allowlist.
 
 The allowlist preserves secret-path checks.
- `write` and `edit` calls targeting
+`write` and `edit` calls targeting
 skill directories,
- linked worktrees,
- or either agent scratch root still go through
+linked worktrees,
+or either agent scratch root still go through
 the normal signal and judge pipeline.
 
 ## Virtual input hard guard
@@ -819,11 +819,11 @@ Its export does not activate the private native runtime or replace the installed
 
 The package uses tagged loggers from `@monochromatic-dev/logger-core`.
 The root tag is `auto-mode`;
- each module composes a deeper tag
+each module composes a deeper tag
 (`auto-mode -> evaluate`,
- `auto-mode -> judge`,
- ...).
- At function entry
+`auto-mode -> judge`,
+...).
+At function entry
 and at branch decisions the log lines describe the flow so operators
 can audit verdicts without instrumenting the code further.
 
@@ -840,7 +840,7 @@ can audit verdicts without instrumenting the code further.
 
 `Shift+Tab` toggles bypass mode when pi has no built-in binding on that key.
 Stock pi binds `Shift+Tab` to `app.thinking.cycle`,
- so users who want the
+so users who want the
 bypass shortcut must unbind or remap that action in `~/.pi/agent/keybindings.json`:
 
 ```json
@@ -850,15 +850,15 @@ bypass shortcut must unbind or remap that action in `~/.pi/agent/keybindings.jso
 ```
 
 While bypass is enabled,
- auto-mode allows tool calls without flagger or judge
+auto-mode allows tool calls without flagger or judge
 evaluation.
 The fixed virtual-input guard remains active.
- The footer shows `auto-mode: bypass`,
- toggles are written as
+The footer shows `auto-mode: bypass`,
+toggles are written as
 `auto-mode:bypass` session entries,
- and each tool call allowed while bypass is
+and each tool call allowed while bypass is
 active is written as a bypass audit entry.
- Press `Shift+Tab` again to restore
+Press `Shift+Tab` again to restore
 guardrail checks.
 
 ## Tools

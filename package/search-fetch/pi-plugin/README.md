@@ -13,8 +13,8 @@ or per-call search-depth controls.
 ## Pi dependency trust
 
 PZM:
- Minimize Pi dependencies,
- including in Pi and DSH integrations.
+Minimize Pi dependencies,
+including in Pi and DSH integrations.
 Pi's dependency hygiene and code quality have not been cleared for high trust.
 
 ## Configuration
@@ -194,7 +194,7 @@ GitHub shapes with no `gh` mapping fall through to the paid provider chain:
 - release asset downloads
 
 One git reference may itself contain slashes,
- so blob and tree URLs are ambiguous.
+so blob and tree URLs are ambiguous.
 The planner builds one ordered attempt per split point with the shortest reference first,
 encodes the decoded reference as one whole `ref` query value,
 and the first attempt whose `gh` call exits zero answers.
@@ -204,8 +204,8 @@ so an environmental failure costs one attempt rather than one per split point.
 Each `gh` invocation runs in a temporary working directory so no ambient repository context reaches it.
 One invocation carries a fixed 60-second deadline and a 32 MiB captured output ceiling.
 The child environment pins `GH_HOST` to `github.com`,
- `GH_FORCE_TTY` to empty,
- `CLICOLOR_FORCE` to `0`,
+`GH_FORCE_TTY` to empty,
+`CLICOLOR_FORCE` to `0`,
 and `NO_COLOR` to `1`,
 so ambient values cannot redirect a fetch or switch gh to colored terminal-shaped output.
 Pull request diffs also pass `--color never`.
@@ -225,7 +225,7 @@ Tool-result details record every fallback step as `fallbackChain`.
 A cancelled tool call rethrows before every provider hop instead of continuing to the next provider.
 
 `gh` output returns in the same single-field `{ "markdown": ... }` shape Linkup uses,
- so the model sees raw text.
+so the model sees raw text.
 Output that is not renderable text returns a one-line notice naming the captured byte count instead of
 replacement characters.
 Font and image blobs take that path,

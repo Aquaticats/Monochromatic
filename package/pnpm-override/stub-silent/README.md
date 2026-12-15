@@ -7,13 +7,13 @@ A workspace stub package used by `.pnpmfile.mjs` to substitute for blocked depen
 When a package is blocklisted with `action: 'silent'`
 in the policy table at the repo root's `.pnpmfile.policies.json`
 (read by the hook in `.pnpmfile.mjs`),
- the pnpm install hook rewrites every transitive dependency entry pointing at the blocked package to point here instead.
+the pnpm install hook rewrites every transitive dependency entry pointing at the blocked package to point here instead.
 The stub exports a callable Proxy whose property access,
- function call,
- and `new` invocation return the Proxy itself,
- and whose `in` checks return `false`.
+function call,
+and `new` invocation return the Proxy itself,
+and whose `in` checks return `false`.
 Three property keys are answered differently,
- because returning the Proxy for them crashes or hangs a consumer instead of handing it a wrong value:
+because returning the Proxy for them crashes or hangs a consumer instead of handing it a wrong value:
 
 - `then`,
    `catch`,
@@ -33,16 +33,16 @@ Three property keys are answered differently,
    and the wrapped function's `prototype` is the only such property.
 
 This lets shape-probing code (`typeof X === 'function'`,
- `X.someMethod`,
- `new X()`,
- `X()`) run without throwing,
- at the cost of incorrect downstream behavior whenever the stub's value is actually used.
+`X.someMethod`,
+`new X()`,
+`X()`) run without throwing,
+at the cost of incorrect downstream behavior whenever the stub's value is actually used.
 
 Use this only for soft migrations where you want the build green
 and you accept incorrect-but-not-crashing runtime behavior.
 For a loud failure,
- use `@monochromatic-dev/pnpm-override-stub-throwing` instead.
+use `@monochromatic-dev/pnpm-override-stub-throwing` instead.
 For optional dependencies that consumers handle via `try { require } catch`,
- use global removal in `pnpm-workspace.yaml`.
+use global removal in `pnpm-workspace.yaml`.
 
 See `doc/dependency-blocklist.md` for the full mechanism and decision rule.

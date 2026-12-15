@@ -5,7 +5,7 @@ Shared TypeScript compiler configuration for Monochromatic packages.
 ## Presets
 
 Three entry points are exported,
- each extending the next:
+each extending the next:
 
 - `.` (default):
    environment-agnostic baseline.
@@ -29,7 +29,7 @@ Three entry points are exported,
 
 Pick the narrowest preset that covers your runtime surface.
 Most packages in this monorepo use `./dom`;
- agnostic libraries use `.`.
+agnostic libraries use `.`.
 
 ## Usage
 
@@ -66,10 +66,10 @@ and `astro.example.tsconfig.json`.
 
 The base config uses `${configDir}` substitution (TypeScript 5.5+)
 throughout (`include`,
- `exclude`,
- `rootDirs`,
- `paths`,
- `outDir`),
+`exclude`,
+`rootDirs`,
+`paths`,
+`outDir`),
 so these resolve to your consuming directory automatically.
 You do **not** need to repeat the default `paths` mappings:
 
@@ -104,11 +104,11 @@ and for tools that read tsconfig to locate declarations.
 ## Project references
 
 `composite: true` is inherited from the base,
- but no package in this monorepo uses
+but no package in this monorepo uses
 TypeScript project references and we have no plans to adopt them.
- `tsgo` reads source
+`tsgo` reads source
 directly via the `./ts` entry in each package's `exports` map,
- which short-circuits the
+which short-circuits the
 cold-rebuild cost references are meant to solve in classic-tsc workflows.
 
 See [`.out-of-scope/typescript-project-references.md`](../../../.out-of-scope/typescript-project-references.md)

@@ -21,11 +21,11 @@ Parsing sits on `@monochromatic-dev/css-core-edit`,
 the workspace's byte-preserving CSS CST over the `@csstools/css-tokenizer`
 spec tokenizer.
 Untouched CSS survives byte-exactly,
- comments and author formatting included.
+comments and author formatting included.
 
 See [doc/troubleshooting/css-tooling.md](../../../doc/troubleshooting/css-tooling.md)
 for the full tooling chronicle,
- including the 2026-07 parser survey that led
+including the 2026-07 parser survey that led
 here from postcss.
 
 ## Usage
@@ -67,11 +67,11 @@ const expanded = expandCssMixins({
 
 `expandCssMixins` collects definitions from `mixinCss` and from `css` itself
 (inline definitions win on name collision),
- expands nested references,
+expands nested references,
 replaces every `@apply`,
- and strips the definitions from the output.
+and strips the definitions from the output.
 No filesystem access,
- no process globals.
+no process globals.
 
 ## CSS syntax
 
@@ -99,9 +99,9 @@ A definition without a name or without structural body content is an error.
 
 `@apply` rules are replaced with the referenced mixin's body.
 Bodies may contain declarations,
- nested rules
+nested rules
 (with or without `&`),
- and further `@apply` references.
+and further `@apply` references.
 
 ### Nested mixins
 
@@ -123,7 +123,7 @@ naming the exact reference chain
 
 Imports resolve through package.json `exports` mappings,
 `node_modules` lookup,
- and direct file paths:
+and direct file paths:
 
 ```css
 /* Via exports field */
@@ -143,7 +143,7 @@ or `@supports` block,
 nested in the order CSS reads them,
 so a print-only or layer-scoped import stays print-only or layer-scoped.
 Each file inlines once;
- circular imports resolve to nothing on revisit.
+circular imports resolve to nothing on revisit.
 
 ## Build pipeline
 
@@ -217,8 +217,8 @@ packages:
 
 Both strategies run identical assertions:
 import resolution,
- mixin removal,
- `@apply` expansion,
+mixin removal,
+`@apply` expansion,
 nested mixin inlining,
- and output file writing.
+and output file writing.
 Error paths and import dedup run on disposable temp directories.

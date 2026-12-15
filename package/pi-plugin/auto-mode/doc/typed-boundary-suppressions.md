@@ -14,11 +14,11 @@ Rule source:
 `package/config/oxlint/src/rule/restriction.ts`
 configures `no-restricted-syntax/no-nullish-union` at `error`.
 The rule message lists five supported branches:
- optional properties,
- if-guards,
- `nonNullishOrThrow`,
- unique-symbol sentinels,
- and a scoped disable only for mirrors of an external `T | undefined` API.
+optional properties,
+if-guards,
+`nonNullishOrThrow`,
+unique-symbol sentinels,
+and a scoped disable only for mirrors of an external `T | undefined` API.
 
 Three scoped disables remain,
 all mirroring untyped owner modules whose `undefined` value must travel unchanged:
