@@ -34,12 +34,19 @@ malformed-header crashes).
 This package implements only the core.
 What you give it goes out as bytes;
 nothing reads bytes back in.
-The result is verified as a valid ZIP by the system `unzip` and `7z` tools.
+The result is verified as a valid ZIP by the system `unzip` tool.
 
 ## Install
 
-```sh
-pnpm add @monochromatic-dev/zip-writer-core
+The package is private to this workspace and is not published to a registry.
+Workspace consumers declare:
+
+```json
+{
+  "dependencies": {
+    "@monochromatic-dev/zip-writer-core": "workspace:*"
+  }
+}
 ```
 
 ## Usage
@@ -75,7 +82,7 @@ import {
 - Storing files uncompressed (compression method 0)
 - UTF-8 filenames (general purpose bit 11)
 - DOS modification timestamps (1980 epoch,
-   second granularity,
+   two-second granularity,
    clamped to the 1980-01-01 through 2107-12-31 range DOS can represent)
 - Path validation (no NUL,
    no backslash,
