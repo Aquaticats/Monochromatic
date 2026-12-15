@@ -53,7 +53,7 @@ export type TaskCardOptions = {
  @example
  ```ts
  const chips = buildChipTexts(task);
- // ['# shopping, errands', 'tracked: 1h30min0s', 'priority: high']
+ // ['# shopping, errands', 'tracked: 1:30:00', 'priority: high']
  ```
  */
 export function buildChipTexts(task: Task,): string[] {
