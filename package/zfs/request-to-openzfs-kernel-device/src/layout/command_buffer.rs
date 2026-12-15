@@ -3,26 +3,21 @@
 // MIT OR Apache-2.0.
 //! What:
 //!  A zeroed,
-//! 8-byte aligned buffer that holds one `zfs_cmd_t` and spare room
-//!  past it,
+//! 8-byte aligned buffer that holds one `zfs_cmd_t` and spare room past it,
 //! and the fixed-width address the ioctl call is given.
 //! Why:
-//!  The kernel copies its own `sizeof (zfs_cmd_t)` in and out of the address it
-//!  is handed,
+//!  The kernel copies its own `sizeof (zfs_cmd_t)` in and out of the address it is handed,
 //! so a buffer shorter than that would be overrun,
 //! and a buffer
 //!  that is not 8-byte aligned would be read at the wrong offsets.
 //!  The spare room is for a newer module whose struct grew:
-//! it reads zeros for
-//!  its new fields (every field's "unset") and writes them into the padding
+//! it reads zeros for its new fields (every field's "unset") and writes them into the padding
 //!  instead of past the allocation.
-//! A request never relies on that room being
-//!  a particular size,
+//! A request never relies on that room being a particular size,
 //! so a grown struct is reported by the start-time check,
 //!  not guessed at here.
 //!  The address is a `u64` because that is the width the ABI stores;
-//! a
-//!  pointer-sized integer would differ on a future 128-bit target.
+//! a pointer-sized integer would differ on a future 128-bit target.
 
 /// The size the mirrored struct must have.
 use super::abi_limits::COMMAND_STRUCT_SIZE;
@@ -38,8 +33,7 @@ use std::ops::{
 
 /// Bytes a command buffer holds when a caller asks for no size:
 /// the mirrored struct rounded up to the next power of two,
-/// one 16 KiB slab with room past the struct for a module whose
-/// `zfs_cmd_t` grew a little.
+/// one 16 KiB slab with room past the struct for a module whose `zfs_cmd_t` grew a little.
 /// It is also the largest size this crate accepts.
 pub const DEFAULT_COMMAND_BUFFER_SIZE: usize = COMMAND_STRUCT_SIZE.next_power_of_two();
 
@@ -51,8 +45,7 @@ pub const DEFAULT_COMMAND_BUFFER_SIZE: usize = COMMAND_STRUCT_SIZE.next_power_of
 /// it does not run against a module whose struct is bigger
 /// (`doc/planning/cli-git-zfs-worktree-design-proposal.md`,
 /// "ABI gate and tests",
-/// the check being step 6 of
-/// `doc/planning/cli-git-zfs-worktree-implementation-plan.md`),
+/// the check being step 6 of `doc/planning/cli-git-zfs-worktree-implementation-plan.md`),
 /// and a larger buffer is not meant to absorb that growth.
 pub const MAXIMUM_COMMAND_BUFFER_SIZE: usize = DEFAULT_COMMAND_BUFFER_SIZE;
 
@@ -61,8 +54,7 @@ pub const MAXIMUM_COMMAND_BUFFER_SIZE: usize = DEFAULT_COMMAND_BUFFER_SIZE;
 /// the default keeps room past the struct,
 /// and the maximum is that same slab.
 /// Why:
-///  A maximum given its own size would let a later growth narrow the default
-/// to the struct alone,
+///  A maximum given its own size would let a later growth narrow the default to the struct alone,
 /// costing the room a newer module's struct lands in
 /// while every runtime test still passes.
 const _: () = {
@@ -102,8 +94,7 @@ impl std::error::Error for CommandBufferSize {}
 
 /// What a command buffer is made of:
 /// whole 8-byte words,
-/// so the struct can be
-/// laid over every byte of it.
+/// so the struct can be laid over every byte of it.
 pub struct CommandBuffer {
     /// The whole words the struct is laid over.
     words: Box<[u64]>,
@@ -125,8 +116,7 @@ impl CommandBuffer {
     ///
     /// # Throws
     ///
-    /// [`CommandBufferSize`] when `bytes` exceeds
-    /// [`MAXIMUM_COMMAND_BUFFER_SIZE`].
+    /// [`CommandBufferSize`] when `bytes` exceeds [`MAXIMUM_COMMAND_BUFFER_SIZE`].
     pub fn with_size(bytes: usize) -> Result<CommandBuffer, CommandBufferSize> {
         if bytes > MAXIMUM_COMMAND_BUFFER_SIZE {
             return Err(CommandBufferSize {
@@ -148,16 +138,14 @@ impl CommandBuffer {
     }
 
     /// Whether the buffer holds no bytes at all,
-    /// which no constructed buffer
-    /// does.
+    /// which no constructed buffer does.
     pub fn is_empty(&self) -> bool {
         return self.words.is_empty();
     }
 
     /// The fixed-width address of the whole buffer,
     /// spare room included,
-    /// for
-    /// the ioctl call's argument.
+    /// for the ioctl call's argument.
     pub fn as_mut_abi_address(&mut self) -> u64 {
         return self.words.as_mut_ptr() as u64;
     }

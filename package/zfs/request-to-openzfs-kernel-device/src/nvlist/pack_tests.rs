@@ -10,14 +10,11 @@
 //! and every refusal (an interior NUL,
 //!  an unknown version,
 //! a name past the field width,
-//! nesting past the
-//!  bound).
+//! nesting past the bound).
 //! Why:
 //!  The native encoding is the only one the kernel accepts on input;
-//! a byte in
-//!  the wrong place is a kernel read at the wrong offset,
-//! and the fixed point
-//!  is what the fuzz target asserts over arbitrary input.
+//! a byte in the wrong place is a kernel read at the wrong offset,
+//! and the fixed point is what the fuzz target asserts over arbitrary input.
 //!  Each golden vector's hex is the wire bytes the cited OpenZFS C rules give
 //!  that shape,
 //! so the test fails when the encoder and the module disagree,

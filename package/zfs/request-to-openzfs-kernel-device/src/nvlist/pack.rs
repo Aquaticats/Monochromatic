@@ -4,16 +4,13 @@
 //! What:
 //!  Encode a whole list:
 //! the 4-byte stream header,
-//! the root list's version and
-//!  flag,
+//! the root list's version and flag,
 //! every pair,
 //! and the format's zero terminator.
 //! Why:
-//!  The kernel's ioctl interface accepts only the native encoding and only
-//!  version 0,
+//!  The kernel's ioctl interface accepts only the native encoding and only version 0,
 //! so the header is written here rather than left to a caller.
-//!  A list that claims another version would make the kernel read the pair
-//!  stream differently,
+//!  A list that claims another version would make the kernel read the pair stream differently,
 //! so it is refused before a byte is written.
 
 /// The version this codec reads and writes.
@@ -27,8 +24,7 @@ use super::value::NvList;
 
 /// The stream header the kernel expects on input:
 /// native encoding,
-/// little
-/// byte order,
+/// little byte order,
 /// two reserved zero bytes.
 const NATIVE_HEADER: [u8; 4] = [0, 1, 0, 0];
 
@@ -39,11 +35,9 @@ impl NvList {
     /// # Throws
     ///
     /// [`NvError`] on a version this crate does not write,
-    /// an interior NUL in
-    /// a name or string value,
+    /// an interior NUL in a name or string value,
     /// a size that does not fit its wire field,
-    /// or
-    /// nesting past `MAX_DEPTH`.
+    /// or nesting past `MAX_DEPTH`.
     pub fn pack(&self) -> Result<Vec<u8>, NvError> {
         check_version(self.version)?;
         let mut out: Vec<u8> = Vec::with_capacity(16 + self.pairs.len() * 32);

@@ -5,14 +5,11 @@
 //!  the statistics it filled,
 //! and the property list it put in the reply.
 //! Why:
-//!  Both list requests write the next name into `zc_name` in place and move
-//!  `zc_cookie`,
+//!  Both list requests write the next name into `zc_name` in place and move `zc_cookie`,
 //! so a caller cannot rebuild either from its own input;
-//! keeping them
-//!  together means a caller never reads a half-updated cursor.
+//! keeping them together means a caller never reads a half-updated cursor.
 //!  The statistics are the identity the design compares against,
-//! and the property
-//!  list carries each property's value and source.
+//! and the property list carries each property's value and source.
 
 /// The statistics both list requests fill.
 use crate::layout::DmuObjsetStats;
@@ -34,8 +31,7 @@ pub struct ListedObject {
 }
 
 /// What an identity read reports:
-/// the statistics the kernel filled and the
-/// property values with their sources.
+/// the statistics the kernel filled and the property values with their sources.
 pub struct DatasetIdentity {
     /// The dataset's statistics:
     /// type,

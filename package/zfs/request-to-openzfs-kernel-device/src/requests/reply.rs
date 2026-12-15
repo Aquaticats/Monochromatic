@@ -1,25 +1,19 @@
 //! What:
 //!  The reply buffer a request hands the kernel,
-//! the rule for growing it when
-//!  the kernel asks for more room,
+//! the rule for growing it when the kernel asks for more room,
 //! and the bounded decode of what came back.
 //! Why:
 //!  Two failures are possible on the way back,
 //! and they are not the same.
 //!  A read may be retried with a bigger buffer:
-//! the kernel writes the size it
-//!  needs into `zc_nvlist_dst_size`,
-//! and growing to that size costs one more
-//!  read of unchanged state.
+//! the kernel writes the size it needs into `zc_nvlist_dst_size`,
+//! and growing to that size costs one more read of unchanged state.
 //! A write may not:
 //! by the time the kernel asks,
-//! it
-//!  has already changed state,
-//! so a retry would run a snapshot or a destroy a
-//!  second time.
+//! it has already changed state,
+//! so a retry would run a snapshot or a destroy a second time.
 //!  A reported size is untrusted:
-//! a value past the cap is refused rather than
-//!  allocated,
+//! a value past the cap is refused rather than allocated,
 //! and a size longer than the buffer is refused rather than read.
 
 /// The codec list and refusal types.
@@ -32,8 +26,7 @@ use std::fmt;
 
 /// Initial reply capacity:
 /// 256 KiB,
-/// the buffer `libzfs` allocates when it is given no length for a
-/// `zc_nvlist_dst` (`zcmd_alloc_dst_nvlist`,
+/// the buffer `libzfs` allocates when it is given no length for a `zc_nvlist_dst` (`zcmd_alloc_dst_nvlist`,
 /// `lib/libzfs/libzfs_util.c:1200-1204`).
 /// `libzfs_core` starts at `MAX(size * 2, 128 * 1024)` instead
 /// (`lib/libzfs_core/libzfs_core.c:250`);
@@ -48,8 +41,7 @@ pub const INITIAL_REPLY_SIZE: usize = 256 * 1024;
 const LARGEST_CHANNEL_PROGRAM_REPLY: usize = 100 * 1024 * 1024;
 
 /// Most bytes a reply buffer may hold:
-/// the next power of two at or above the module's largest channel-program
-/// memory limit
+/// the next power of two at or above the module's largest channel-program memory limit
 /// (100 MiB,
 /// so 128 MiB),
 /// the largest reply this crate asks for.
@@ -71,8 +63,7 @@ pub const MAXIMUM_REPLY_SIZE: usize = LARGEST_CHANNEL_PROGRAM_REPLY.next_power_o
 /// and it is 128 MiB,
 /// the next power of two at or above that.
 /// Why:
-///  A changed derivation would otherwise ship a cap that no longer covers the
-///  reply it exists for.
+///  A changed derivation would otherwise ship a cap that no longer covers the reply it exists for.
 const _: () = {
     assert!(LARGEST_CHANNEL_PROGRAM_REPLY < MAXIMUM_REPLY_SIZE);
     assert!(MAXIMUM_REPLY_SIZE == 128 * 1024 * 1024);
@@ -86,8 +77,7 @@ pub enum ReplyUse {
     Read,
     /// A write:
     /// its reply is never requested again,
-    /// because the kernel may
-    /// already have changed state.
+    /// because the kernel may already have changed state.
     Mutation,
 }
 
@@ -177,8 +167,7 @@ impl ReplyBuffer {
     }
 
     /// The buffer's bytes,
-    /// for a live call's fault tests and for the fakes a
-    /// device-free test writes a reply into.
+    /// for a live call's fault tests and for the fakes a device-free test writes a reply into.
     pub fn as_mut_bytes(&mut self) -> &mut [u8] {
         return &mut self.bytes;
     }
@@ -198,19 +187,15 @@ impl ReplyBuffer {
     /// or refuse.
     ///
     /// A read grows to the next power of two at or above the request,
-    /// capped at
-    /// [`MAXIMUM_REPLY_SIZE`],
-    /// so a kernel asking for one more byte does not
-    /// cost an exact-size allocation on every call.
+    /// capped at [`MAXIMUM_REPLY_SIZE`],
+    /// so a kernel asking for one more byte does not cost an exact-size allocation on every call.
     /// A write never grows,
-    /// and a
-    /// size past the cap is refused for both.
+    /// and a size past the cap is refused for both.
     ///
     /// # Throws
     ///
     /// [`ReplyRefusal`] when the request is past the cap,
-    /// or when a write's
-    /// reply would have to be read again.
+    /// or when a write's reply would have to be read again.
     pub fn grow_to_requested(
         &mut self,
         requested: u64,
@@ -248,8 +233,7 @@ impl ReplyBuffer {
     /// Decode the reply the kernel says it wrote.
     ///
     /// `filled` is `zc_nvlist_dst_filled`,
-    /// and `reported` is the size the
-    /// kernel left in `zc_nvlist_dst_size`.
+    /// and `reported` is the size the kernel left in `zc_nvlist_dst_size`.
     /// No list is `None`;
     /// a list longer
     /// than the buffer,
@@ -258,8 +242,7 @@ impl ReplyBuffer {
     ///
     /// # Throws
     ///
-    /// [`ReplyError::LargerThanBuffer`] when the reported size exceeds the
-    /// buffer,
+    /// [`ReplyError::LargerThanBuffer`] when the reported size exceeds the buffer,
     /// and [`ReplyError::Decode`] when the bytes are not a native list.
     pub fn decode(
         &self,

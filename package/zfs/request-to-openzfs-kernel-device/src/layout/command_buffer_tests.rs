@@ -1,18 +1,13 @@
 //! What:
 //!  The device-free proof that a command buffer starts zeroed,
-//! is 8-byte
-//!  aligned,
+//! is 8-byte aligned,
 //! holds at least the struct with spare room past it,
-//! refuses a size
-//!  past the cap,
-//! and hands out the address of its first byte as a fixed-width
-//!  number.
+//! refuses a size past the cap,
+//! and hands out the address of its first byte as a fixed-width number.
 //! Why:
 //!  The kernel copies its whole struct in and out of this address;
-//! a short or
-//!  misaligned buffer would corrupt memory,
-//! and a nonzero byte would be read as
-//!  a request field the caller never set.
+//! a short or misaligned buffer would corrupt memory,
+//! and a nonzero byte would be read as a request field the caller never set.
 
 use super::*;
 use crate::layout::{

@@ -1,23 +1,17 @@
 //! What:
 //!  The four duties every reader owes the declaration,
-//! each one control through the
-//!  entry point:
+//! each one control through the entry point:
 //! a record whose kind flag is set and whose widths are zero is no bitfield,
 //!  a typedef that names itself refuses instead of looping,
-//! an array that names itself does
-//!  the same,
+//! an array that names itself does the same,
 //! a member whose name cannot be read refuses instead of vanishing from the list.
 //! Why:
 //!  Each duty came out of the cut's own history,
-//! and the migration to `btf-rs`
-//!  replaced the adapter that owed them,
-//! so each needs a control written against
-//!  `check_raw`:
+//! and the migration to `btf-rs` replaced the adapter that owed them,
+//! so each needs a control written against `check_raw`:
 //! a fixture this folder's writer builds and a verdict,
-//! and nothing from
-//!  the decoder that migration removed.
-//!  A reader that breaks a duty is refused by these
-//!  controls,
+//! and nothing from the decoder that migration removed.
+//!  A reader that breaks a duty is refused by these controls,
 //! which is how the declaration's contract outlives every adapter.
 
 use super::approved_module_fixture::{
@@ -36,8 +30,7 @@ use super::{
     Refusal,
 };
 
-/// The gate's verdict for one module file over the empty base file
-/// every writer here starts from.
+/// The gate's verdict for one module file over the empty base file every writer here starts from.
 fn verdict(
     name: &str,
     module: &Blob,
@@ -139,8 +132,7 @@ fn a_typedef_that_names_itself_refuses_and_returns() {
 /// an array whose element is itself ends in a refusal,
 /// and the call returns rather than descending for ever.
 ///
-/// A reader that asks its element for a size without a bound never answers
-/// here,
+/// A reader that asks its element for a size without a bound never answers here,
 /// and one that descends on the stack ends the process instead.
 #[test]
 fn an_array_that_names_itself_refuses_and_returns() {
@@ -156,8 +148,7 @@ fn an_array_that_names_itself_refuses_and_returns() {
 
 /// An unreadable member is a refusal,
 /// never a member dropped:
-/// the approved layout with one more member whose name no reader can read
-/// refuses naming the record it sits in,
+/// the approved layout with one more member whose name no reader can read refuses naming the record it sits in,
 /// where a dropped member would leave the count the comparison accepts.
 #[test]
 fn a_member_whose_name_cannot_be_read_refuses() {

@@ -6,8 +6,7 @@
 //! Why:
 //!  The format writes no name for either anonymous container,
 //! so the comparison matches them by kind and bit offset,
-//! and the padding the destroy control keeps is the one size no field of
-//!  this crate can name.
+//! and the padding the destroy control keeps is the one size no field of this crate can name.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts

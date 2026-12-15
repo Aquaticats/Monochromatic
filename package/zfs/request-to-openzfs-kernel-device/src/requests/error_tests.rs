@@ -1,19 +1,15 @@
 //! What:
 //!  The device-free proof of the failure type:
 //! it reports the operation,
-//! the
-//!  target,
+//! the target,
 //! the kernel's error number and any per-name errors,
-//! tells a
-//!  listing's end from a failure,
+//! tells a listing's end from a failure,
 //! and prints a hint for the common numbers.
 //! Why:
 //!  A removal or an add reports this text to a person;
-//! a hint printed for the
-//!  wrong operation,
+//! a hint printed for the wrong operation,
 //! or an end-of-listing taken for a failure,
-//! would send them
-//!  to the wrong remedy.
+//! would send them to the wrong remedy.
 
 use super::*;
 use crate::names::{

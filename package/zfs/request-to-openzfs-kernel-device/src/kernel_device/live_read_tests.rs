@@ -1,22 +1,16 @@
 //! What:
 //!  The live reads:
 //! the child listing and its cursor,
-//! the snapshot listing of an
-//!  unpromoted clone,
-//! the property values and sources one identity reply
-//!  carries,
+//! the snapshot listing of an unpromoted clone,
+//! the property values and sources one identity reply carries,
 //! the delegations the fixture granted,
-//! and a reply that outgrows the
-//!  initial buffer.
+//! and a reply that outgrows the initial buffer.
 //! Why:
 //!  The design asks for the cursor,
-//! property sources and output resize to be
-//!  checked against a real module,
-//! because only the kernel decides where a cursor
-//!  stops and how big a reply is.
+//! property sources and output resize to be checked against a real module,
+//! because only the kernel decides where a cursor stops and how big a reply is.
 //! Each arm builds its own pool,
-//! so a failure
-//!  leaves no state another arm depends on.
+//! so a failure leaves no state another arm depends on.
 
 use super::ZfsDevice;
 use super::fixture::Fixture;
@@ -42,8 +36,7 @@ use crate::requests::{
 };
 
 /// The bytes each padding property's value holds,
-/// so the count that outgrows
-/// the initial reply follows from the two sizes.
+/// so the count that outgrows the initial reply follows from the two sizes.
 const PAD_VALUE_BYTES: usize = 3_000;
 
 #[test]
@@ -208,8 +201,7 @@ fn the_granted_delegations_are_what_the_fixture_set() {
 
 /// Assert that the delegations under `key` are exactly `wanted`,
 /// by name,
-/// so a
-/// permission the fixture did not grant cannot hide in the reply.
+/// so a permission the fixture did not grant cannot hide in the reply.
 ///
 /// Returns the names in the reply,
 /// for the measurement line.

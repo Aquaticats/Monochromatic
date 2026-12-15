@@ -1,14 +1,11 @@
 //! What:
 //!  The request numbers this crate can send,
 //! and the range's two endpoints,
-//! as the
-//!  table the comparison asks for.
+//! as the table the comparison asks for.
 //! Why:
 //!   The numbers come from the crate's own operation list,
-//! so a request added to it
-//!  cannot go uncompared,
-//! and the two endpoints come from the header the design
-//!  pins.
+//! so a request added to it cannot go uncompared,
+//! and the two endpoints come from the header the design pins.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -36,8 +33,7 @@ pub const REQUEST_ENUM_BYTES: u32 = 4;
 ///  One enumerator the module must declare with the value this crate sends.
 /// Why:
 ///   A request number sent under another value arrives at another handler,
-/// so every
-///  operation this crate can send is compared,
+/// so every operation this crate can send is compared,
 /// and the range's two endpoints with it.
 ///
 /// In TS you'd write (pseudocode):

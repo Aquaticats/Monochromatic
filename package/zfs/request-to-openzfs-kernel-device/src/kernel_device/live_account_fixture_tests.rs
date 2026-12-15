@@ -1,29 +1,19 @@
 //! What:
 //!  The fixture the delegated-account arms run against,
-//! built by the root run before
-//!  the account process starts:
-//! one encrypted pool with the grants of the design's "Scoped
-//!  delegation",
+//! built by the root run before the account process starts:
+//! one encrypted pool with the grants of the design's "Scoped delegation",
 //! one clone per arm,
 //! each with exactly the snapshots that arm needs,
-//! and one of those
-//!  clones promoted,
-//! because item 17 measured the delegated batch on a promoted
-//!  clone and item 18 on an unpromoted one.
+//! and one of those clones promoted,
+//! because item 17 measured the delegated batch on a promoted clone and item 18 on an unpromoted one.
 //! Why:
 //!  A delegated arm proves nothing if root made its requests for it,
-//! and an
-//!  account cannot snapshot its clone's own names,
-//! so root must prepare the snapshots and then
-//!  leave the pool alone.
-//! Keeping the preparation in one test means the recipe has no
-//!  knowledge of the layout,
+//! and an account cannot snapshot its clone's own names,
+//! so root must prepare the snapshots and then leave the pool alone.
+//! Keeping the preparation in one test means the recipe has no knowledge of the layout,
 //! and the account tests assert what it built.
 //! The unpromoted arms clone the checkout's later snapshot,
-//! so promoting the
-//!  batch clone moves only its own origin history and leaves every other
-//!  arm's
-//!  origin where it was,
+//! so promoting the batch clone moves only its own origin history and leaves every other arm's origin where it was,
 //! and the account keeps exactly the design's grants.
 
 use super::ZfsDevice;
@@ -51,16 +41,14 @@ pub(crate) const PROPERTY_ARM: &str = "property-arm";
 /// The dependent clone of [`DEPENDENT_ARM`]'s `@with-dependent`.
 pub(crate) const DEPENDENT_CLONE: &str = "dependent-of-dependent";
 /// The dependent clone of [`PROMOTED_BATCH_ARM`]'s `@with-dependent`,
-/// which item 17's
-/// mixed set names.
+/// which item 17's mixed set names.
 pub(crate) const PROMOTED_DEPENDENT_CLONE: &str = "promoted-dependent";
 /// The snapshot of [`DEPENDENT_ARM`] that a clone pins.
 pub(crate) const PINNED_SNAPSHOT: &str = "with-dependent";
 /// The snapshot of [`DEPENDENT_ARM`] that nothing pins.
 pub(crate) const FREE_SNAPSHOT: &str = "without-dependent";
 /// The checkout snapshot every unpromoted arm clones from,
-/// which the promotion
-/// of [`PROMOTED_BATCH_ARM`] leaves on the checkout.
+/// which the promotion of [`PROMOTED_BATCH_ARM`] leaves on the checkout.
 pub(crate) const CHECKOUT_SNAPSHOT: &str = "checkout-later";
 /// The snapshots the promoted clone made itself,
 /// which the delegated batch destroys.

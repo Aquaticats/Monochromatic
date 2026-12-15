@@ -2,31 +2,23 @@
 //!  The layout the approved module declares,
 //! written as data:
 //! `zfs_cmd`,
-//! its
-//!  two records,
+//! its two records,
 //! the anonymous union and the structure inside it,
 //! and `enum zfs_ioc`,
-//! with one
-//!  field movable by a control.
+//! with one field movable by a control.
 //! Why:
-//!  The deviceless controls compare this declaration with the table this crate
-//! compiles,
-//! and then move one field to prove the gate refuses the module that moved
-//!  it.
-//!  Every offset below is the byte offset the design's `pahole` read of
-//!  `zfs-2.4.4` reports
+//!  The deviceless controls compare this declaration with the table this crate compiles,
+//! and then move one field to prove the gate refuses the module that moved it.
+//!  Every offset below is the byte offset the design's `pahole` read of `zfs-2.4.4` reports
 //! (`doc/planning/cli-git-zfs-runtime-layout-checker-design.md`,
 //!  "What the BTF carries"),
 //! so a test that passes says the crate agrees with that read,
-//! and a
-//!  test that refuses says the gate sees the one field the test moved.
+//! and a test that refuses says the gate sees the one field the test moved.
 //!  The fixture is written by hand rather than from the expectation table,
-//! so the
-//!  two are independent statements of the same layout.
+//! so the two are independent statements of the same layout.
 //!  What a member is belongs beside the member tables,
 //! `approved_module_member_fixture.rs`,
-//! and the pair that types one member
-//!  from a base file belongs to `base_file_fixture.rs`.
+//! and the pair that types one member from a base file belongs to `base_file_fixture.rs`.
 
 /// The one change a control makes,
 /// re-exported so a test names it beside the builder.
@@ -62,10 +54,8 @@ pub fn module_with(change: Change) -> Blob {
 ///  The approved declaration with one change over the base file given.
 /// Why:
 ///   A module's ids and string offsets start past its base file's,
-/// and this file's
-///  writer takes both from the base it is handed,
-/// so a control can move one member's
-///  type and its name into the base file without shifting another number.
+/// and this file's writer takes both from the base it is handed,
+/// so a control can move one member's type and its name into the base file without shifting another number.
 pub fn module_over(
     base: &Blob,
     change: Change,
@@ -95,12 +85,10 @@ pub fn module_with_an_unreadable_extra_member() -> Blob {
 
 /// What:
 ///  The approved declaration over the base file given,
-/// whose one member the caller
-///  types and names instead of this file's own entry.
+/// whose one member the caller types and names instead of this file's own entry.
 /// Why:
 ///   A split module may type and name a member from the file it extends,
-/// and the comparison
-///  reads the module through both files,
+/// and the comparison reads the module through both files,
 /// so a control hands the base file's own id
 ///  and name here and nothing else moves.
 pub(super) fn module_over_a_member(

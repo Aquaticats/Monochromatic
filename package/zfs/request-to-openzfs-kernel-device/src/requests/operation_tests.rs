@@ -1,15 +1,12 @@
 //! What:
-//!  The device-free proof that every operation carries the request number the
-//!  design quotes from OpenZFS `zfs-2.4.4`,
+//!  The device-free proof that every operation carries the request number the design quotes from OpenZFS `zfs-2.4.4`,
 //! that the numbers are unique,
 //! and
 //!  that the two queries (changes state,
-//! drives a listing) answer the design's
-//!  own classification.
+//! drives a listing) answer the design's own classification.
 //! Why:
 //!  The number is the whole request:
-//! a changed digit sends a snapshot where a
-//!  destroy was meant,
+//! a changed digit sends a snapshot where a destroy was meant,
 //! and no device-free test could see it from the fields.
 
 use super::*;

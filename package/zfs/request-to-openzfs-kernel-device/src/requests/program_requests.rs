@@ -1,20 +1,14 @@
 //! What:
 //!  `ZFS_IOC_CHANNEL_PROGRAM`:
-//! run one fixed root-owned program in the kernel
-//!  with an argument and limits,
-//! for the conditional destruction the root
-//!  removal alternative would need.
+//! run one fixed root-owned program in the kernel with an argument and limits,
+//! for the conditional destruction the root removal alternative would need.
 //! Why:
 //!  The project did not select that root alternative,
-//! so nothing in this
-//!  repository sends this request;
-//! the primitive exists in the binding because
-//!  the design asks for it to be testable in the disposable VM,
-//! never as a
-//!  production caller.
+//! so nothing in this repository sends this request;
+//! the primitive exists in the binding because the design asks for it to be testable in the disposable VM,
+//! never as a production caller.
 //!  The program is a caller-supplied string in the input list,
-//! so a live caller
-//!  must name a root-owned file;
+//! so a live caller must name a root-owned file;
 //! this crate has no way to guess one.
 
 /// The failure type these requests return.
@@ -59,10 +53,8 @@ pub struct ChannelProgramRequest<'a> {
 /// # Throws
 ///
 /// [`Error::Name`] when the pool does not fit `zc_name`,
-/// and
-/// [`Error::Encode`] when the program path,
-/// argument or limits cannot be
-/// packed.
+/// and [`Error::Encode`] when the program path,
+/// argument or limits cannot be packed.
 pub fn channel_program(
     ChannelProgramRequest {
         pool,

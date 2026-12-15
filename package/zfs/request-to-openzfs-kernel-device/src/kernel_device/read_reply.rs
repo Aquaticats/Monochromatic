@@ -6,12 +6,9 @@
 //! so one growth is normally enough;
 //!  state can change between two calls,
 //! so a second growth is allowed,
-//! and a
-//! third answer that still does not fit is a disagreement this crate refuses
-//!  rather than loops on.
+//! and a third answer that still does not fit is a disagreement this crate refuses rather than loops on.
 //! A read may be asked again because it changed nothing;
-//! the
-//!  write path never comes through here.
+//! the write path never comes through here.
 
 /// The failure type a live call returns.
 use super::device_error::DeviceError;
@@ -39,26 +36,20 @@ pub(crate) enum ReadAttempt {
 /// Most attempts one read makes:
 /// the first,
 /// and one per growth the kernel asks for.
-/// A
-/// third answer that still does not fit means the kernel and this crate
-///  disagree about the reply,
+/// A third answer that still does not fit means the kernel and this crate disagree about the reply,
 /// which is reported rather than asked again.
 pub(crate) const MAXIMUM_READ_ATTEMPTS: usize = 3;
 
 /// Read `request`,
-/// growing its reply and asking again while the kernel names a size
-/// the buffer does not hold.
+/// growing its reply and asking again while the kernel names a size the buffer does not hold.
 ///
 /// Yields `None` when the listing reached its end.
 ///
 /// # Throws
 ///
-/// [`DeviceError::UnstableReply`] when the kernel keeps naming a size the
-/// buffer already holds,
+/// [`DeviceError::UnstableReply`] when the kernel keeps naming a size the buffer already holds,
 /// or names one after [`MAXIMUM_READ_ATTEMPTS`] attempts,
-/// and
-/// [`DeviceError::Request`] when the kernel refuses the read or the grown reply
-/// is past the cap.
+/// and [`DeviceError::Request`] when the kernel refuses the read or the grown reply is past the cap.
 pub(crate) fn retry_read<F>(
     request: &mut Request,
     mut attempt: F,

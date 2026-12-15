@@ -1,7 +1,6 @@
 //! What:
 //!  Typed `/dev/zfs` requests for the Git wrapper's ZFS worktree route:
-//! the
-//!  OpenZFS 2.4.4 command struct,
+//! the OpenZFS 2.4.4 command struct,
 //! checked names,
 //! a native name-value list codec
 //!  and bounded replies.
@@ -16,19 +15,13 @@
 //! so a program
 //!  that links this crate still starts on a machine with no OpenZFS.
 //!  A request is built without a device,
-//! and `kernel_device` carries it to
-//!  `/dev/zfs` and reads the answer;
-//! the start-time kernel compatibility
-//!  gate is step 6,
-//! and it builds on the layout comparison the guest tests
-//!  make.
+//! and `kernel_device` carries it to `/dev/zfs` and reads the answer;
+//! the start-time kernel compatibility gate is step 6,
+//! and it builds on the layout comparison the guest tests make.
 //!
-//! The design and its evidence live in
-//! `doc/planning/cli-git-zfs-worktree-design-proposal.md`;
-//! the codec and the
-//! layout mirror `Ukko-Ylijumala/zfsdev-rs` at `4559ffc711`,
-//! whose provenance
-//! `PROVENANCE.md` records.
+//! The design and its evidence live in `doc/planning/cli-git-zfs-worktree-design-proposal.md`;
+//! the codec and the layout mirror `Ukko-Ylijumala/zfsdev-rs` at `4559ffc711`,
+//! whose provenance `PROVENANCE.md` records.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts

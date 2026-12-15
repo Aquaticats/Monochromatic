@@ -1,15 +1,11 @@
 //! What:
 //!  The device-free proof that a checked name refuses empty text,
-//! an interior
-//!  NUL and text one byte too long for its field,
-//! and that an accepted name is
-//!  copied into the field with its terminating NUL.
+//! an interior NUL and text one byte too long for its field,
+//! and that an accepted name is copied into the field with its terminating NUL.
 //! Why:
 //!  Truncating instead of refusing is the failure that retargets a write;
-//! the
-//!  boundary cases (exactly maximum minus one byte,
-//! exactly maximum) are where
-//!  an off-by-one would hide.
+//! the boundary cases (exactly maximum minus one byte,
+//! exactly maximum) are where an off-by-one would hide.
 
 use super::*;
 use crate::layout::ZfsCmd;

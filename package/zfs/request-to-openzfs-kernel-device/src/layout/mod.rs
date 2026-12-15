@@ -1,19 +1,14 @@
 //! What:
 //!  The bytes the kernel writes into and reads out of:
-//! the OpenZFS 2.4.4
-//!  `zfs_cmd_t`,
+//! the OpenZFS 2.4.4 `zfs_cmd_t`,
 //! the fixed name-field sizes,
-//! and the zeroed aligned buffer one
-//!  request owns.
+//! and the zeroed aligned buffer one request owns.
 //! Why:
 //!  The ioctl call is one system call with one address and one size,
-//! so the
-//!  whole ABI surface a request can get wrong is here:
-//! a field at another
-//!  offset,
+//! so the whole ABI surface a request can get wrong is here:
+//! a field at another offset,
 //! a buffer too short for the kernel's copy,
-//! or an address that is
-//!  not fixed-width.
+//! or an address that is not fixed-width.
 //!  Nothing in this folder knows what a request means;
 //! it only places bytes.
 //!
@@ -24,8 +19,7 @@
 //!   names the fixed field sizes and the struct size the module reported.
 //! - `zfs_cmd_t.rs`:
 //!   mirrors the struct field for field,
-//!   with the union and the size and
-//!   offset assertions that pin it.
+//!   with the union and the size and offset assertions that pin it.
 //! - `command_buffer.rs`:
 //!   a zeroed,
 //!   8-byte aligned buffer holding the struct and spare room.

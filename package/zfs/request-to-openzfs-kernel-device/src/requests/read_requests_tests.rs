@@ -1,16 +1,12 @@
 //! What:
 //!  The device-free proof of the read requests:
 //! the operation,
-//! the target
-//!  in `zc_name`,
+//! the target in `zc_name`,
 //! the cursor in `zc_cookie`,
-//! and the bookmark property list as
-//!  flags in the input.
+//! and the bookmark property list as flags in the input.
 //! Why:
 //!  A listing that replayed the wrong cursor would skip or repeat entries,
-//! and
-//!  a bookmark read that passed no property names returns a different shape than
-//!  the one the caller asked for.
+//! and a bookmark read that passed no property names returns a different shape than the one the caller asked for.
 
 use super::*;
 use crate::nvlist::{

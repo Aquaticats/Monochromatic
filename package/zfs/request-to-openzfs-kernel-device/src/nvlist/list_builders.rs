@@ -9,8 +9,7 @@
 //! Why:
 //!  The request packers build their input lists through these calls,
 //! and every one of them goes through `push`,
-//! so the `NV_UNIQUE_NAME` rule that a name appears once is stated in one
-//!  place.
+//! so the `NV_UNIQUE_NAME` rule that a name appears once is stated in one place.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -31,8 +30,7 @@ use super::value::{
 /// The builders of `NvList`.
 impl NvList {
     /// Append a pair,
-    /// replacing an earlier pair of the same name when
-    /// `NV_UNIQUE_NAME` is set,
+    /// replacing an earlier pair of the same name when `NV_UNIQUE_NAME` is set,
     /// as the kernel's own add does.
     pub fn push(
         &mut self,

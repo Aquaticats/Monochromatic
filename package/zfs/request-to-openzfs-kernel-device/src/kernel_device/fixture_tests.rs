@@ -1,15 +1,12 @@
 //! What:
 //!  The device-free proof of the fixture's own rules:
-//! which environment gets a
-//!  fixture,
+//! which environment gets a fixture,
 //! which is refused and how loudly,
-//! and the source strings `zfs get` prints
-//!  mapped to the ones the kernel writes.
+//! and the source strings `zfs get` prints mapped to the ones the kernel writes.
 //! Why:
 //!  The gate that keeps a live request away from this host is the one thing
 //!  standing between a test run and the host's own pool,
-//! so it is proven without
-//!  a device;
+//! so it is proven without a device;
 //! and a guest run that could not build its fixture used to return,
 //!  which a test runner counts as a pass,
 //! so the refusals are proven to panic instead.

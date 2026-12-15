@@ -1,16 +1,13 @@
 //! What:
 //!  The device-free proof of the per-name error reader and its diagnostic:
-//! the
-//!  three integer shapes the kernel uses,
+//! the three integer shapes the kernel uses,
 //! the property `{value, source}` shape,
 //!  a nested list,
 //! the ignored zero and non-error values,
-//! the cap on how many
-//!  names are kept,
+//! the cap on how many names are kept,
 //! and the suffix that summarises the rest.
 //! Why:
-//!  A removal that reports only the ioctl's error number cannot say which
-//!  snapshots survived;
+//!  A removal that reports only the ioctl's error number cannot say which snapshots survived;
 //! this reader is what makes the difference visible.
 
 use super::*;

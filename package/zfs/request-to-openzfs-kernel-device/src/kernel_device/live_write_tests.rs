@@ -1,22 +1,16 @@
 //! What:
 //!  The live writes that do not batch:
-//! a snapshot set one request creates with a
-//!  user property,
-//! a clone's accepted and refused
-//!  creation-time user properties,
+//! a snapshot set one request creates with a user property,
+//! a clone's accepted and refused creation-time user properties,
 //! a post-create `SET_PROP`,
-//! a head destroy and
-//!  the name reused afterwards,
+//! a head destroy and the name reused afterwards,
 //! and a clone taken while the pool's key is unloaded.
 //! Why:
-//!  The design asks for native name-value list encoding to be exercised on
-//!  creation and after it,
+//!  The design asks for native name-value list encoding to be exercised on creation and after it,
 //! and for a refused property to leave nothing behind.
 //!  The snapshot request is the add route's first write,
-//! so its creation and the
-//!  reply it answers with are exercised here too.
-//! A clone under an unloaded key is the measurement's item 5 repeated through
-//!  the binding:
+//! so its creation and the reply it answers with are exercised here too.
+//! A clone under an unloaded key is the measurement's item 5 repeated through the binding:
 //! the key decides mount readiness,
 //! never dataset identity.
 
@@ -43,8 +37,7 @@ const SNAPSHOT_NAME: &str = "from-binding";
 /// The user property the root arm sets at snapshot creation.
 const SNAPSHOT_PROPERTY: (&str, &str) = ("monochromatic:request", "snapshot");
 /// `ZAP_MAXVALUELEN` (`include/sys/fs/zfs.h` at `zfs-2.4.4`),
-/// the value length
-/// the clone path's property value check refuses with `E2BIG` at or past
+/// the value length the clone path's property value check refuses with `E2BIG` at or past
 /// (`dsl_props_set_check`,
 /// `module/zfs/dsl_prop.c`,
 /// which `zfs_ioc_clone`'s `zfs_set_prop_nvlist` reaches);

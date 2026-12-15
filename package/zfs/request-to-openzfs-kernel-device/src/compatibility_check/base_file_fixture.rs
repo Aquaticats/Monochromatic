@@ -1,16 +1,12 @@
 //! What:
-//!  The one module file a control builds over a base file the module does not
-//! own:
+//!  The one module file a control builds over a base file the module does not own:
 //!  its `zc_simple` member is the base file's own integer,
-//! written under the base file's own
-//!  name,
+//! written under the base file's own name,
 //! and the pair is the gate's two files.
 //! Why:
 //!  A split module numbers its ids and its name offsets past its base's,
-//! and
-//!  `btf-rs` answers a handle from either file,
-//! so an adapter that read the module's own
-//!  section alone would refuse this pair.
+//! and `btf-rs` answers a handle from either file,
+//! so an adapter that read the module's own section alone would refuse this pair.
 //!  The base file's integer and the name are one entry there,
 //!  which is why one call makes both.
 
@@ -27,8 +23,7 @@ use super::blob_fixture::Blob;
 /// which the base file holds and the module's member points at.
 const MEMBER_NAME: &str = "zc_simple";
 
-/// The base file and the approved module whose `zc_simple` member is the base
-/// file's own integer,
+/// The base file and the approved module whose `zc_simple` member is the base file's own integer,
 /// named by the base file's own string.
 pub fn module_typed_and_named_from_a_base_file() -> (Blob, Blob) {
     let mut base: Blob = Blob::new();

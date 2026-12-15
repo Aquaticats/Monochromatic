@@ -11,12 +11,9 @@
 //!  An embedded list's pairs follow the parent pair's blob,
 //! so writing a list
 //!  and writing a pair sequence call each other.
-//! Keeping both in one file
-//!  stops the file tree from showing a loop between two files;
-//! every non-list
-//!  value is written by the scalar writer beside this file.
-//!  A size that does not fit its wire field would wrap on the cast and desync
-//!  the kernel's framing of the whole list,
+//! Keeping both in one file stops the file tree from showing a loop between two files;
+//! every non-list value is written by the scalar writer beside this file.
+//!  A size that does not fit its wire field would wrap on the cast and desync the kernel's framing of the whole list,
 //! so it is refused before the patch.
 
 /// The wire constants,
@@ -48,8 +45,7 @@ use super::value::{
 /// # Throws
 ///
 /// [`NvError`] from [`encode_pair`],
-/// or [`NvError::TooDeep`] past
-/// [`MAX_DEPTH`].
+/// or [`NvError::TooDeep`] past [`MAX_DEPTH`].
 pub fn encode_pairs(
     out: &mut Vec<u8>,
     pairs: &[NvPair],

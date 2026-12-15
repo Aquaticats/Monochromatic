@@ -5,8 +5,7 @@
 //! Why:
 //!  A request reads the dataset's type,
 //! identity and origin out of this record,
-//! so a module whose record grew or moved a member would answer
-//!  another field's bytes,
+//! so a module whose record grew or moved a member would answer another field's bytes,
 //! and the comparison has to see it.
 //!
 //! In TS you'd write (pseudocode):

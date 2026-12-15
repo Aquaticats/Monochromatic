@@ -1,30 +1,22 @@
 //! What:
-//!  The walk that compares the loaded module's declared layout with the
-//! expectation,
+//!  The walk that compares the loaded module's declared layout with the expectation,
 //!  in a fixed order,
 //! and stops at the first difference.
 //! Why:
-//!  A gate that reported a different difference on every run would be one no
-//! test could
-//!  pin,
-//! and the arms that prove it refuses a changed module assert WHICH finding
-//! comes first.
+//!  A gate that reported a different difference on every run would be one no test could pin,
+//! and the arms that prove it refuses a changed module assert WHICH finding comes first.
 //!  The order is the design's:
 //! the container's own size,
-//! one pass over its members by name or
-//!  by kind and position,
+//! one pass over its members by name or by kind and position,
 //! the member count,
 //! then the interiors of the containers it covers,
 //!  in the order their containers stood in the parent.
 //!  A named member that meets an anonymous container where it stands,
-//! or the
-//!  reverse,
+//! or the reverse,
 //! is a `Type` mismatch,
-//! which is what a release that kept the total size and moved
-//!  four fields into an anonymous union meets first.
+//! which is what a release that kept the total size and moved four fields into an anonymous union meets first.
 //!  The walk reads the reader-neutral declaration alone,
-//! so a reader that replaces `btf-rs`
-//!  fills one adapter and changes no line here.
+//! so a reader that replaces `btf-rs` fills one adapter and changes no line here.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts

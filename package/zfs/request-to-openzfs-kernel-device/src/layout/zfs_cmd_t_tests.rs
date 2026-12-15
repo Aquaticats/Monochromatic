@@ -1,14 +1,11 @@
 //! What:
 //!  The device-free proof that the mirrored `zfs_cmd_t` sits where the loaded
 //!  module's BTF says it does on OpenZFS `zfs-2.4.4`,
-//! and that the union's
-//!  control fields and the fixed name fields read and write the bytes they name.
+//! and that the union's control fields and the fixed name fields read and write the bytes they name.
 //! Why:
-//!  A field at another offset would turn a destroy into another request's
-//!  arguments;
+//!  A field at another offset would turn a destroy into another request's arguments;
 //! the const assertions in the module already fail the build,
-//! and
-//!  these tests state the numbers the design quotes so a reader can compare
+//! and these tests state the numbers the design quotes so a reader can compare
 //!  them with `pahole`'s output without reading the assertions.
 
 use super::*;

@@ -1,36 +1,26 @@
 //! What:
 //!  The gate's one live arm in the throwaway guest:
-//! the layout checker reads the guest's own
-//!  `/sys/kernel/btf/vmlinux` and `/sys/kernel/btf/zfs`,
-//! compares the loaded module's
-//!  declaration with this crate's,
+//! the layout checker reads the guest's own `/sys/kernel/btf/vmlinux` and `/sys/kernel/btf/zfs`,
+//! compares the loaded module's declaration with this crate's,
 //! and answers what the arm under test states it must:
 //!  a pass on the approved module or the exact refusal a patched one earns.
 //! Why:
 //!  A pass alone shows nothing,
-//! so the arm names what it expects in
-//!  `MONOCHROMATIC_ZFS_FIXTURE_GATE_EXPECT`:
-//! `compatible` for the module the
-//!  recipe built,
-//! `member:dds_flags` for a module that lost the flag `zfs-2.4.4`
-//!  added,
-//! `member:zi_iotype` for one whose two same-size inject-record members were
-//!  swapped,
+//! so the arm names what it expects in `MONOCHROMATIC_ZFS_FIXTURE_GATE_EXPECT`:
+//! `compatible` for the module the recipe built,
+//! `member:dds_flags` for a module that lost the flag `zfs-2.4.4` added,
+//! `member:zi_iotype` for one whose two same-size inject-record members were swapped,
 //! and `type:zc_inject_record` for one whose anonymous union is gone.
 //!  The driver sets it per arm and reads the `MEASUREMENT gate` line,
-//! so a run that
-//!  never reached the arm is visible rather than green.
+//! so a run that never reached the arm is visible rather than green.
 //!  A pass also shows the header length the checker reports is the one the
 //! module's own file declares in its own header,
-//! read from that file and never
-//!  written as a number,
+//! read from that file and never written as a number,
 //! and that it is one of the two shapes the header reader knows,
-//! so
-//!  no accepted module is reported with a length no file stated.
+//! so no accepted module is reported with a length no file stated.
 //!  The arm opens no device:
 //! it reads two sysfs files,
-//! so a machine without
-//!  `/dev/zfs` runs it,
+//! so a machine without `/dev/zfs` runs it,
 //! and only the guest's own files are read.
 
 use super::bounded_read::{
@@ -180,26 +170,20 @@ fn the_running_modules_declaration_answers_what_the_arm_expects() {
 }
 
 /// What:
-///  `fn declared_header_bytes(bytes: &[u8])`
-/// is the header length one type-information file states,
+///  `fn declared_header_bytes(bytes: &[u8])` is the header length one type-information file states,
 ///  read from the four bytes after its magic,
 /// its version and its flags.
-/// `usize` here (not `u32`)
-///  is the width the checker's report uses,
+/// `usize` here (not `u32`) is the width the checker's report uses,
 /// so the two numbers compare without a cast;
 ///  `&[u8]` (not `Vec<u8>`) is a borrowed view of the bytes,
-/// which
-///  the caller keeps owning.
+/// which the caller keeps owning.
 /// Why:
 ///  The arm compares the checker's report against the file,
-/// and reading the field
-///  here rather than through the checker's own header reader keeps the two
-/// readings independent,
+/// and reading the field here rather than through the checker's own header reader keeps the two readings independent,
 ///  so one parser's mistake cannot agree with itself.
 /// Gotcha:
 ///  The field is little-endian on this target,
-/// and `&[u8]` is a view into the
-///  caller's buffer,
+/// and `&[u8]` is a view into the caller's buffer,
 /// not a copy of it.
 ///
 /// In TS you'd write (pseudocode):

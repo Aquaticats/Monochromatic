@@ -1,25 +1,17 @@
 //! What:
 //!  The delegated account's arms against the pool the root run prepared:
-//! the
-//!  identity and snapshot reads,
+//! the identity and snapshot reads,
 //! the two-snapshot batch one request destroys,
-//! the
-//!  batch a dependent clone keeps whole,
-//! the snapshot it creates and destroys on the
-//!  checkout,
+//! the batch a dependent clone keeps whole,
+//! the snapshot it creates and destroys on the checkout,
 //! the clone it makes with a creation-time user property,
-//! the
-//!  user property set on its own clone,
-//! and the same-name replacement whose
-//!  identity changes.
+//! the user property set on its own clone,
+//! and the same-name replacement whose identity changes.
 //! Why:
-//!  The design runs normal requests as the account with only the proposed
-//!  grants,
+//!  The design runs normal requests as the account with only the proposed grants,
 //! because a root-only pass proves nothing about delegation.
-//! Each arm
-//!  asserts what the kernel decided for that account,
-//! and a refusal names the
-//!  permissions it would have needed.
+//! Each arm asserts what the kernel decided for that account,
+//! and a refusal names the permissions it would have needed.
 
 use super::ZfsDevice;
 use super::fixture::Fixture;
@@ -53,16 +45,13 @@ const PROPS_CLONE: &str = "props-clone";
 
 /// The guest account the arm runs as,
 /// or `None` on a host run,
-/// where no live
-/// request may be made.
+/// where no live request may be made.
 ///
 /// # Panics
 ///
 /// When the guest is named but this process is not the delegated account:
-/// an arm that
-/// cannot run in the guest must fail,
-/// not look like a passing test that skipped its
-/// assertions.
+/// an arm that cannot run in the guest must fail,
+/// not look like a passing test that skipped its assertions.
 fn delegated_fixture(test: &str) -> Option<Fixture> {
     let fixture: Fixture = Fixture::from_environment(test)?;
     let (uid, _) = fixture.account_ids();

@@ -1,15 +1,12 @@
 //! What:
 //!  The entry point the root-run handler calls:
-//! a pair of files the approved module's
-//!  declaration passes,
+//! a pair of files the approved module's declaration passes,
 //! and a missing base file,
-//! a module that is not type information at
-//!  all and a module without the command structure each refuse with the file
+//! a module that is not type information at all and a module without the command structure each refuse with the file
 //! they  read.
 //! Why:
 //!  The refusal is what the caller and `doctor` print,
-//! so the file and the step it
-//!  names are part of the gate's contract,
+//! so the file and the step it names are part of the gate's contract,
 //! not a detail of the words.
 
 use super::approved_module_fixture::{

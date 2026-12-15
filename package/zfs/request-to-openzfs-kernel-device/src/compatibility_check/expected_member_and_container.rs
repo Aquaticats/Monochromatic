@@ -42,10 +42,8 @@ pub(super) const STRING_BYTES: usize = size_of::<[u8; MAXNAMELEN]>();
 ///  and bit offset,
 /// because the format writes it no name.
 ///  The byte size is the member type's own size,
-/// and `element_bytes` is the size of
-///  an array member's element,
-/// so a module that keeps a total size while changing the
-///  element cannot pass.
+/// and `element_bytes` is the size of an array member's element,
+/// so a module that keeps a total size while changing the element cannot pass.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -73,8 +71,7 @@ pub struct ExpectedMember {
 /// and the members it must hold.
 /// Why:
 ///   The container's own size is compared before any member,
-/// because a container that
-///  grew is the one fact a moved member alone would not show.
+/// because a container that grew is the one fact a moved member alone would not show.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

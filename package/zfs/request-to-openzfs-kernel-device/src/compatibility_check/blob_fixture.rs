@@ -1,17 +1,13 @@
 //! What:
 //!  A writer of the type-information bytes a test compares against:
 //! a header,
-//! a type
-//!  section and a string section,
+//! a type section and a string section,
 //! built from the kinds and members a test names.
 //! Why:
 //!  The deviceless tests need files that declare a layout,
-//! and no copy of a kernel
-//!  file belongs in the repository.
-//!  This writer states a module's layout as data a reader can check
-//!  against the design's `pahole` output,
-//! so a test that refuses a changed module is not asking
-//!  the same table twice.
+//! and no copy of a kernel file belongs in the repository.
+//!  This writer states a module's layout as data a reader can check against the design's `pahole` output,
+//! so a test that refuses a changed module is not asking the same table twice.
 //!  The writer is split across siblings because this file is over the line limit:
 //!  this one holds the numbers the format uses,
 //! the blob a test writes into with its bookkeeping,
@@ -76,8 +72,7 @@ pub struct Blob {
 /// Why:
 ///   A member is its name,
 /// the id of its type and the bits it sits at,
-/// which is
-///  everything the comparison reads.
+/// which is everything the comparison reads.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

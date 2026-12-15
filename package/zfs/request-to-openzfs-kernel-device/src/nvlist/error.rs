@@ -8,13 +8,10 @@
 //! pair or field the problem sits in.
 //! Why:
 //!  Every byte here can come from a kernel reply or from a caller's input,
-//! and
-//!  neither is trusted:
+//! and neither is trusted:
 //! a truncated buffer,
-//! a pair that claims a negative
-//!  element count or a name that runs past its blob must be refused,
-//! not read
-//!  past.
+//! a pair that claims a negative element count or a name that runs past its blob must be refused,
+//! not read past.
 //! The variants carry the offsets so a diagnostic points at the byte.
 
 /// The formatting traits the diagnostics implement.
@@ -49,8 +46,7 @@ pub enum NvError {
     },
     /// A pair's `nvp_size` is negative,
     /// shorter than its header,
-    /// or runs past
-    /// the buffer.
+    /// or runs past the buffer.
     BadPairSize {
         /// Offset of the pair's `nvp_size`.
         at: usize,
@@ -59,8 +55,7 @@ pub enum NvError {
     },
     /// A pair's name length is zero,
     /// runs past its blob,
-    /// or is not NUL
-    /// terminated.
+    /// or is not NUL terminated.
     BadName {
         /// The name length field that was read.
         name_length: i16,

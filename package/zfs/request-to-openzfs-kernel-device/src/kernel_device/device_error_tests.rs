@@ -1,14 +1,11 @@
 //! What:
 //!  The device-free proof of the live failure type:
-//! an unopenable device names its
-//!  path,
+//! an unopenable device names its path,
 //! a request failure keeps its operation,
 //! target and error number,
-//! and the two
-//!  disagreements say what the kernel asked for.
+//! and the two disagreements say what the kernel asked for.
 //! Why:
-//!  A caller tells a machine without OpenZFS from a refused request by this
-//!  type alone,
+//!  A caller tells a machine without OpenZFS from a refused request by this type alone,
 //! so each variant's text and error number must be its own.
 
 use super::device_error::DeviceError;

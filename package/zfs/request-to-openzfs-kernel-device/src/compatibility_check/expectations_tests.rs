@@ -1,14 +1,10 @@
 //! What:
 //!  The expectation table's own checks:
-//! every container's members tile its size
-//! with no gap and no overlap,
-//! the two members the language cannot name from this side are recomputed
-//!  from the Rust type,
-//! and the request list covers every operation this crate can send plus the
-//!  range's two endpoints.
+//! every container's members tile its size with no gap and no overlap,
+//! the two members the language cannot name from this side are recomputed from the Rust type,
+//! and the request list covers every operation this crate can send plus the range's two endpoints.
 //! Why:
-//!  A field added to `ZfsCmd` with no path here would leave one member
-//! uncompared,
+//!  A field added to `ZfsCmd` with no path here would leave one member uncompared,
 //!  and the tiling is what fails then;
 //! the counts alone would still agree.
 

@@ -8,10 +8,8 @@
 //! a union,
 //! and an enumeration.
 //! Why:
-//!  A test that refuses a changed module has to write the module's declaration
-//!  itself,
-//! so each entry is stated in the words the format uses rather than as raw
-//!  bytes,
+//!  A test that refuses a changed module has to write the module's declaration itself,
+//! so each entry is stated in the words the format uses rather than as raw bytes,
 //! and a reader can check one against the design's `pahole` output.
 //!
 //! In TS you'd write (pseudocode):

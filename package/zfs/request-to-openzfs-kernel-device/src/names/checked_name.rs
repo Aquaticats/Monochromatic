@@ -3,21 +3,17 @@
 // Copyright (c) 2026 Mikko Tanner, MIT OR Apache-2.0.
 //! What:
 //!  A name checked against the fixed field it will be copied into,
-//! and the
-//!  refusal that names the field,
+//! and the refusal that names the field,
 //! the reason and the bound.
 //! Why:
 //!  The kernel reads these fields as NUL-terminated C strings;
-//! text that is
-//!  empty,
+//! text that is empty,
 //! carries an interior NUL,
-//! or does not fit would be read as a
-//!  different string,
+//! or does not fit would be read as a different string,
 //! sometimes a *different existing dataset*.
 //!  Checking once,
 //! before the request is built,
-//! keeps the failure next to the
-//!  caller's input instead of turning it into a kernel error number.
+//! keeps the failure next to the caller's input instead of turning it into a kernel error number.
 //!  The text is owned so the request outlives the string it was built from.
 
 /// The field a name is bound for.
@@ -65,8 +61,7 @@ impl CheckedName {
     ///
     /// [`NameError`] when the text is empty,
     /// carries a NUL byte,
-    /// or does not
-    /// fit the field with its terminating NUL.
+    /// or does not fit the field with its terminating NUL.
     pub fn new(
         field: NameField,
         text: &str,
@@ -118,8 +113,7 @@ impl CheckedName {
     /// # Panics
     ///
     /// Never for a value built by [`CheckedName::new`]:
-    /// the constructor
-    /// guarantees the text fits,
+    /// the constructor guarantees the text fits,
     /// and the fields are private.
     pub fn write_into(
         &self,
@@ -150,8 +144,7 @@ pub struct NameError {
 /// The methods of `NameError`.
 impl NameError {
     /// The error number the kernel would have answered with for this text,
-    /// so
-    /// a caller can report an input refusal like a kernel refusal.
+    /// so a caller can report an input refusal like a kernel refusal.
     pub fn errno(&self) -> i32 {
         return match self.problem {
             NameProblem::TooLong {

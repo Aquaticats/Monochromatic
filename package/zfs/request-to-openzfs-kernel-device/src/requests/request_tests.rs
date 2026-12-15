@@ -1,17 +1,12 @@
 //! What:
 //!  The device-free proof that a request owns its command,
-//! input and reply
-//!  buffers and hands out the addresses of those owned bytes as fixed-width
-//!  numbers,
-//! that the input list survives independently of the list it was
-//!  packed from,
+//! input and reply buffers and hands out the addresses of those owned bytes as fixed-width numbers,
+//! that the input list survives independently of the list it was packed from,
 //! and that growing a reply rewrites the command's address.
 //! Why:
 //!  A temporary list or buffer would leave the kernel reading freed memory;
-//! the
-//!  addresses are the only thing the kernel sees,
-//! so they are what the tests
-//!  compare.
+//! the addresses are the only thing the kernel sees,
+//! so they are what the tests compare.
 
 use super::*;
 use crate::names::NameField;

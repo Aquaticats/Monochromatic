@@ -5,8 +5,7 @@
 //! Why:
 //!  The record is the union's largest member,
 //! so its size decides where the union ends,
-//! and a module that changed it would put every field after the union at a
-//!  different offset.
+//! and a module that changed it would put every field after the union at a different offset.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts

@@ -1,26 +1,19 @@
 //! What:
 //!  The typed operation list:
-//! one variant per `zfs_ioc_t` request this crate
-//!  can express,
-//! each with the request number OpenZFS `zfs-2.4.4` assigns in
-//!  `include/sys/fs/zfs.h`,
-//! and the two questions a caller asks of it (does it
-//!  change state,
+//! one variant per `zfs_ioc_t` request this crate can express,
+//! each with the request number OpenZFS `zfs-2.4.4` assigns in `include/sys/fs/zfs.h`,
+//! and the two questions a caller asks of it (does it change state,
 //! does it drive a listing cursor).
 //! Why:
 //!  The number is the whole request:
 //! a typo sends a destroy as a read,
-//! or a
-//!  read as a snapshot.
+//! or a read as a snapshot.
 //! Naming each number once,
-//! beside the variant that
-//!  carries it,
+//! beside the variant that carries it,
 //! makes the table reviewable,
-//! and the device-free tests pin every
-//!  number against the header the design cites.
+//! and the device-free tests pin every number against the header the design cites.
 //!  There is no general-purpose ioctl here and no generic property setter,
-//! so a
-//!  caller cannot reach an operation the design did not pick.
+//! so a caller cannot reach an operation the design did not pick.
 
 /// The formatting traits the diagnostics implement.
 use std::fmt;
@@ -138,8 +131,7 @@ impl Operation {
     }
 
     /// Whether the request can change pool or dataset state,
-    /// and so is never
-    /// replayed when its outcome is unknown.
+    /// and so is never replayed when its outcome is unknown.
     pub fn mutates(self) -> bool {
         return match self {
             Operation::ObjsetStats
@@ -158,8 +150,7 @@ impl Operation {
         };
     }
 
-    /// Whether the request advances the kernel's listing cursor in
-    /// `zc_cookie`,
+    /// Whether the request advances the kernel's listing cursor in `zc_cookie`,
     /// and so answers its end with `ESRCH` instead of a failure.
     pub fn lists(self) -> bool {
         return matches!(
@@ -169,8 +160,7 @@ impl Operation {
     }
 
     /// The C constant's name without the `ZFS_IOC_` prefix,
-    /// as the kernel's
-    /// registration table spells it.
+    /// as the kernel's registration table spells it.
     pub fn as_str(self) -> &'static str {
         return match self {
             Operation::ObjsetStats => "OBJSET_STATS",

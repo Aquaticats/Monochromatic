@@ -1,17 +1,13 @@
 //! What:
 //!  The bounded read's decisions:
 //! a file inside its bound reads whole,
-//! one past the bound
-//!  refuses,
+//! one past the bound refuses,
 //! a link refuses and a missing file refuses,
-//! and a failure names the step
-//!  the caller asked for.
+//! and a failure names the step the caller asked for.
 //! Why:
 //!  Every file the gate reads is root's,
-//! so a link below `/sys` is a path this
-//!  process must not follow,
-//! and a file that grew must not fill this process before a
-//!  byte is judged.
+//! so a link below `/sys` is a path this process must not follow,
+//! and a file that grew must not fill this process before a byte is judged.
 
 use super::blob_fixture::fixture_directory;
 use super::bounded_read::{

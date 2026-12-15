@@ -2,20 +2,15 @@
 //!  One request to `/dev/zfs`:
 //! which operation,
 //! which dataset or pool,
-//! the
-//!  packed input list it carries,
+//! the packed input list it carries,
 //! the reply buffer it owns,
 //! and the failure
 //!  that names all of them.
 //! Why:
 //!  The kernel's interface is one request number and one command struct,
-//! so
-//!  every operation this wrapper needs becomes a constructor here rather than a
-//!  call site assembling fields.
-//! A constructor cannot set a field the design
-//!  did not pick for that operation,
-//! and the device-free tests can check every
-//!  packed request without a device.
+//! so every operation this wrapper needs becomes a constructor here rather than a call site assembling fields.
+//! A constructor cannot set a field the design did not pick for that operation,
+//! and the device-free tests can check every packed request without a device.
 //!
 //! Files in this folder,
 //! each using only files listed before it:

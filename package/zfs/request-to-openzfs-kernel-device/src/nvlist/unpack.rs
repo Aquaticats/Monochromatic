@@ -4,15 +4,12 @@
 //! What:
 //!  The entry point of the native decoder:
 //! check the stream header,
-//! read the
-//!  root list's version and flag,
+//! read the root list's version and flag,
 //! then hand the pairs to the pair loop.
 //! Why:
 //!  The kernel's ioctl replies are native streams;
-//! anything else is refused
-//!  rather than guessed at,
-//! because another encoding would make every offset
-//!  in the loop mean something else.
+//! anything else is refused rather than guessed at,
+//! because another encoding would make every offset in the loop mean something else.
 
 /// The version this codec reads and writes.
 use super::data_type::check_version;
@@ -36,11 +33,9 @@ impl NvList {
     /// # Throws
     ///
     /// [`NvError`] when the header names another encoding or byte order,
-    /// the
-    /// version is not zero,
+    /// the version is not zero,
     /// a pair's framing is malformed,
-    /// a value runs past
-    /// its pair,
+    /// a value runs past its pair,
     /// or nesting passes `MAX_DEPTH`.
     pub fn unpack(buffer: &[u8]) -> Result<NvList, NvError> {
         let mut cursor: Cursor<'_> = Cursor::new(buffer);

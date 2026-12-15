@@ -1,21 +1,15 @@
 //! What:
 //!  The member lists the approved module declares,
 //! one table per record:
-//! `zfs_cmd`'s
-//!  members,
+//! `zfs_cmd`'s members,
 //! `dmu_objset_stats`'s and `zinject_record`'s,
-//! the anonymous structure
-//!  inside the union,
+//! the anonymous structure inside the union,
 //! and the one change a control makes in them.
 //! Why:
 //!  The byte offsets are the design's `pahole` read of `zfs-2.4.4`,
-//! and the file
-//!  beside this one assembles them,
-//! so the tables and the sizes they sit in are
-//!  separate statements a control can move one of.
-//!  Keeping them out of the file that assembles them keeps both under the
-//! package's
-//!  line limit,
+//! and the file beside this one assembles them,
+//! so the tables and the sizes they sit in are separate statements a control can move one of.
+//!  Keeping them out of the file that assembles them keeps both under the package's line limit,
 //! and nothing else reads them.
 
 /// The writer of the bytes.
@@ -86,8 +80,7 @@ const DESTROY_PAD_BYTES: u32 = 352;
 ///  The one field a control moves in the approved declaration.
 /// Why:
 ///   A refusal must name the field the module changed,
-/// so each test states the
-///  change it makes and the fixture writes every other member as the approved
+/// so each test states the change it makes and the fixture writes every other member as the approved
 ///  module declares it.
 ///
 /// In TS you'd write (pseudocode):
@@ -120,8 +113,7 @@ pub enum Change {
     /// with every layout kept.
     MissingChannelProgram,
     /// Every number this crate sends kept,
-    /// and `ZFS_IOC_LAST` moved by one as a release that appends a request
-    ///  does.
+    /// and `ZFS_IOC_LAST` moved by one as a release that appends a request does.
     AppendedRequest,
     /// `zc_name` as a 4,095-byte character array,
     /// one element short of the field this crate declares.
@@ -129,8 +121,7 @@ pub enum Change {
     /// `zc_name` as 1,024 four-byte integers,
     /// the same 4,096 bytes with an element size of its own.
     NameArrayWiderElements,
-    /// `zc_guid` under a typedef that names a typedef that names the
-    /// approved integer,
+    /// `zc_guid` under a typedef that names a typedef that names the approved integer,
     /// so the alias chain is this file's and not the entry's.
     TypedefChain,
     /// `zc_guid` under a type tag,

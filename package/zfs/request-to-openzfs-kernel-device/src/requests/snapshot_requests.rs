@@ -1,19 +1,14 @@
 //! What:
 //!  The two snapshot requests:
 //! create the named snapshots of one pool,
-//! and
-//!  destroy an explicit set of snapshot names.
+//! and destroy an explicit set of snapshot names.
 //! Why:
 //!  Both carry their names as boolean flags in an embedded `snaps` list,
-//! and the
-//!  destroy request deliberately has no `defer` member:
-//! a deferred destroy marks
-//!  a snapshot that later removal accounting would still meet,
-//! and the design
-//!  chose an immediate destroy for the names it verified.
+//! and the destroy request deliberately has no `defer` member:
+//! a deferred destroy marks a snapshot that later removal accounting would still meet,
+//! and the design chose an immediate destroy for the names it verified.
 //!  The encoder is where that absence is guaranteed,
-//! so the assertion belongs
-//!  here,
+//! so the assertion belongs here,
 //! on the bytes the kernel would receive.
 
 /// The failure type these requests return.
@@ -33,14 +28,12 @@ use crate::names::NameField;
 use crate::nvlist::NvList;
 
 /// `ZFS_IOC_SNAPSHOT` of `snapshots` in `pool`,
-/// with `properties` applied to
-/// the snapshots when they are given.
+/// with `properties` applied to the snapshots when they are given.
 ///
 /// # Throws
 ///
 /// [`Error::Name`] when the pool does not fit `zc_name`,
-/// and
-/// [`Error::Encode`] when a snapshot name or property list cannot be packed.
+/// and [`Error::Encode`] when a snapshot name or property list cannot be packed.
 pub fn snapshot(
     pool: &str,
     snapshots: &[&str],
@@ -60,15 +53,12 @@ pub fn snapshot(
 /// `ZFS_IOC_DESTROY_SNAPS` of the explicit set `snapshots` in `pool`.
 ///
 /// The request carries no `defer` member,
-/// so no snapshot is marked for
-/// deferred destroy and every name in the set is destroyed now or reported as
-/// failed.
+/// so no snapshot is marked for deferred destroy and every name in the set is destroyed now or reported as failed.
 ///
 /// # Throws
 ///
 /// [`Error::Name`] when the pool does not fit `zc_name`,
-/// and
-/// [`Error::Encode`] when a snapshot name cannot be packed.
+/// and [`Error::Encode`] when a snapshot name cannot be packed.
 pub fn destroy_snaps(
     pool: &str,
     snapshots: &[&str],

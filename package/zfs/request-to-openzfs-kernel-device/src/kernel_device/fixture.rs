@@ -1,23 +1,18 @@
 //! What:
 //!  The disposable guest a live test runs in:
 //! the environment that names it,
-//!  the
-//! OpenZFS userspace it carries,
+//!  the OpenZFS userspace it carries,
 //! the account that holds the proposed grants,
-//! and the
-//!  encrypted file-backed pools the root-side tests build.
+//! and the encrypted file-backed pools the root-side tests build.
 //! Why:
 //!  A live request opens `/dev/zfs`,
-//! so on this host it would reach the host's
-//!  pool,
+//! so on this host it would reach the host's pool,
 //! which no test may change.
 //! The fixture therefore refuses to run anywhere
 //!  but the guest the recipe names,
 //! and it says by name why it skipped.
-//! Every
-//!  pool it builds is a 1 GiB image inside the guest,
-//! destroyed when the test
-//!  ends,
+//! Every pool it builds is a 1 GiB image inside the guest,
+//! destroyed when the test ends,
 //! so the guest's own disks are the only thing a run touches.
 
 /// The codec list the creation-time properties travel in.
@@ -49,8 +44,7 @@ pub(crate) const ACCOUNT_VARIABLE: &str = "MONOCHROMATIC_ZFS_FIXTURE_ACCOUNT";
 /// The variable naming the pool the delegated-account tests use.
 pub(crate) const ACCOUNT_POOL_VARIABLE: &str = "MONOCHROMATIC_ZFS_FIXTURE_ACCOUNT_POOL";
 /// The variable naming the unpacked OpenZFS release tree,
-/// whose headers carry
-/// the request numbers.
+/// whose headers carry the request numbers.
 pub(crate) const SOURCE_VARIABLE: &str = "MONOCHROMATIC_ZFS_FIXTURE_SOURCE";
 /// The standard guest installs this release of OpenZFS from source.
 const OPENZFS_RELEASE: &str = "2.4.4-1";
@@ -108,10 +102,8 @@ impl Fixture {
     /// # Panics
     ///
     /// When the environment names a guest that is not this machine,
-    /// or names it
-    /// without the rest of the fixture's variables:
-    /// a run that was meant to be live
-    /// must not look like a passing test that skipped its assertions.
+    /// or names it without the rest of the fixture's variables:
+    /// a run that was meant to be live must not look like a passing test that skipped its assertions.
     pub(crate) fn from_environment(test: &str) -> Option<Fixture> {
         return resolve(test, env::var_os(GUEST_VARIABLE), hostname(), |name| {
             return env::var_os(name);
@@ -123,8 +115,7 @@ impl Fixture {
     /// # Panics
     ///
     /// When the guest lacks its source or the expected release differs from the module or headers,
-    /// because the request-number
-    /// assertions would then be silently absent.
+    /// because the request-number assertions would then be silently absent.
     pub(crate) fn source_tree(
         &self,
         test: &str,
@@ -153,8 +144,7 @@ impl Fixture {
     ///
     /// When the program fails,
     /// with its standard error in the message,
-    /// because a
-    /// fixture step that did not happen makes the assertions meaningless.
+    /// because a fixture step that did not happen makes the assertions meaningless.
     pub(crate) fn zfs(
         &self,
         arguments: &[&str],
@@ -171,8 +161,7 @@ impl Fixture {
     }
 
     /// Whether the fixture's `zfs` program accepts `arguments`,
-    /// asked without
-    /// panicking,
+    /// asked without panicking,
     /// which a test needs when the interesting answer is "no such dataset".
     pub(crate) fn zfs_succeeds(
         &self,
@@ -208,8 +197,7 @@ impl Fixture {
     }
 
     /// The value and source of each named property of `dataset`,
-    /// as `zfs get`
-    /// prints them.
+    /// as `zfs get` prints them.
     pub(crate) fn property_rows(
         &self,
         dataset: &str,
@@ -237,8 +225,7 @@ impl Fixture {
         return rows;
     }
 
-    /// The GUID and creation transaction group of every object `selection`
-    /// names,
+    /// The GUID and creation transaction group of every object `selection` names,
     /// as `zfs list` prints them.
     pub(crate) fn identity_rows(
         &self,
@@ -275,8 +262,7 @@ impl Fixture {
 
     /// The uid and gid of `name`,
     /// read from the guest's own account database,
-    /// so no
-    /// test hardcodes one.
+    /// so no test hardcodes one.
     pub(crate) fn account_ids(&self) -> (u32, u32) {
         let printed: String = std::fs::read_to_string("/etc/passwd").expect("/etc/passwd is read");
         for line in printed.lines() {
@@ -306,10 +292,8 @@ impl Fixture {
 /// which is the guest name mvm gives the VM.
 ///
 /// The kernel keeps the authoritative copy in `/proc/sys/kernel/hostname`,
-/// the same value
-/// the `hostname` program prints and the recipe's guard compares;
-/// `/etc/hostname` is only the
-/// file a boot reads,
+/// the same value the `hostname` program prints and the recipe's guard compares;
+/// `/etc/hostname` is only the file a boot reads,
 /// so a changed name would leave the two disagreeing.
 pub(crate) fn hostname() -> String {
     let printed: String = std::fs::read_to_string("/proc/sys/kernel/hostname")
@@ -320,8 +304,7 @@ pub(crate) fn hostname() -> String {
 /// The fixture `guest` names,
 /// or `None` when no guest is named at all.
 ///
-/// `this_machine` and `variable` are parameters rather than reads so each
-/// refusal can be
+/// `this_machine` and `variable` are parameters rather than reads so each refusal can be
 /// proven without a guest (see `fixture_tests.rs`).
 pub(super) fn resolve(
     test: &str,
@@ -390,8 +373,7 @@ pub(crate) fn properties(pairs: &[(&str, &str)]) -> NvList {
 }
 
 /// The directory a pool's image and key live in,
-/// which is the pool's own folder under
-/// the fixture root.
+/// which is the pool's own folder under the fixture root.
 pub(crate) fn pool_folder(
     root: &Path,
     pool: &str,

@@ -1,20 +1,15 @@
 //! What:
 //!  The device-free proof of the call-outcome rules:
-//! a listing's end is not a
-//!  failure,
+//! a listing's end is not a failure,
 //! a read that names a bigger size is asked again,
-//! a write that names
-//!  one is refused rather than replayed,
-//! per-name failures travel with the error
-//!  number,
+//! a write that names one is refused rather than replayed,
+//! per-name failures travel with the error number,
 //! a failed write whose reply does not decode keeps the error number,
 //! and a missing reply is a disagreement rather than an empty answer.
 //! Why:
 //!  These rules decide whether a mutating request is ever sent twice.
-//! A test over
-//!  the facts alone pins them without a pool,
-//! and the guest fixture then proves the
-//!  same rules against the kernel.
+//! A test over the facts alone pins them without a pool,
+//! and the guest fixture then proves the same rules against the kernel.
 
 use super::call_outcome::{
     AnswerFacts,

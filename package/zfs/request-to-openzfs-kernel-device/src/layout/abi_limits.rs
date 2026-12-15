@@ -1,7 +1,6 @@
 //! What:
 //!  The sizes the kernel's `zfs_cmd_t` gives each fixed name field,
-//! and the
-//!  size the whole struct has on OpenZFS `zfs-2.4.4`.
+//! and the size the whole struct has on OpenZFS `zfs-2.4.4`.
 //! Why:
 //!  The names module checks a caller's text against the field it will land in,
 //!  and the layout's own size assertions name these constants instead of

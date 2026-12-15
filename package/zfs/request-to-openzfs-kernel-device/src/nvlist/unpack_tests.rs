@@ -2,20 +2,17 @@
 // 4559ffc711; see PROVENANCE.md. Copyright (c) 2026 Mikko Tanner,
 // MIT OR Apache-2.0.
 //! What:
-//!  The device-free proof that the decoder refuses every malformed framing the
-//!  fuzz target can find:
+//!  The device-free proof that the decoder refuses every malformed framing the fuzz target can find:
 //! another encoding or byte order,
 //! an unknown version,
-//! a
-//!  truncated buffer,
+//! a truncated buffer,
 //! a pair that claims a wrong size or name,
 //! a negative count,
 //!  a value that runs past its pair,
 //! and nesting past the bound.
 //! Why:
 //!  These bytes can come from a kernel reply or from a fuzzer;
-//! a decoder that
-//!  read one past its buffer would be the defect this crate exists to avoid.
+//! a decoder that read one past its buffer would be the defect this crate exists to avoid.
 
 use super::*;
 use crate::nvlist::NvData;
@@ -34,8 +31,7 @@ fn one_string_pair(
 }
 
 /// Offset of the first pair's header,
-/// after the stream header and root list
-/// header.
+/// after the stream header and root list header.
 const FIRST_PAIR: usize = 4 + 4 + 4;
 
 #[test]

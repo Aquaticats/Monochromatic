@@ -1,22 +1,18 @@
 //! What:
 //!  The requests that change one dataset:
 //! set properties,
-//! destroy it with or
-//!  without the defer mark,
+//! destroy it with or without the defer mark,
 //! promote a clone,
 //! and clone from an origin.
 //! Why:
 //!  These are the writes the wrapper's snapshot,
 //! clone and removal steps make,
 //!  and each carries its parameters in a different place:
-//! properties in the
-//!  input list,
+//! properties in the input list,
 //! the defer mark in the command union,
-//! the origin inside the
-//!  input list.
+//! the origin inside the input list.
 //! Keeping them together shows the three shapes side by side,
-//! and
-//!  none of them takes a general-purpose property setter.
+//! and none of them takes a general-purpose property setter.
 
 /// The failure type these requests return.
 use super::error::Error;
@@ -38,8 +34,7 @@ use crate::nvlist::NvList;
 /// # Throws
 ///
 /// [`Error::Name`] when the target does not fit `zc_name`,
-/// and
-/// [`Error::Encode`] when the property list cannot be packed.
+/// and [`Error::Encode`] when the property list cannot be packed.
 pub fn set_prop(
     target: &str,
     properties: &NvList,
@@ -68,8 +63,7 @@ pub fn destroy(
 }
 
 /// `ZFS_IOC_PROMOTE` of the clone `name`;
-/// the kernel answers with any
-/// conflicting snapshot name in `zc_string`.
+/// the kernel answers with any conflicting snapshot name in `zc_string`.
 ///
 /// # Throws
 ///
@@ -80,14 +74,12 @@ pub fn promote(name: &str) -> Result<Request, Error> {
 }
 
 /// `ZFS_IOC_CLONE` of `origin` as the dataset `target`,
-/// with `properties`
-/// applied at creation when they are given.
+/// with `properties` applied at creation when they are given.
 ///
 /// # Throws
 ///
 /// [`Error::Name`] when the target does not fit `zc_name`,
-/// and
-/// [`Error::Encode`] when the origin or the property list cannot be packed.
+/// and [`Error::Encode`] when the origin or the property list cannot be packed.
 pub fn clone(
     target: &str,
     origin: &str,

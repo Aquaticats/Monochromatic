@@ -2,26 +2,18 @@
 //!  The live snapshot batches:
 //! a mixed set one name with a dependent clone refuses,
 //!  with per-name errors and every name kept,
-//! an own-snapshot set destroys
-//!  both names in one request while the checkout's history keeps its
-//!  identity,
+//! an own-snapshot set destroys both names in one request while the checkout's history keeps its identity,
 //!  and both sets again on a promoted clone,
-//! where the checkout's older
-//!  history has moved into the dataset the batch names.
+//! where the checkout's older history has moved into the dataset the batch names.
 //! Why:
-//!  Removal destroys a clone's own snapshots in one request and must know
-//!  exactly which name survived;
+//!  Removal destroys a clone's own snapshots in one request and must know exactly which name survived;
 //! items 14,
 //! 17 and 18 measured that through a helper,
-//! item 17 on a
-//!  promoted clone and item 18 on an unpromoted one,
-//! and these arms measure the
-//!  same requests through the binding,
-//! the delegated ones in the account arm beside
-//!  it.
+//! item 17 on a promoted clone and item 18 on an unpromoted one,
+//! and these arms measure the same requests through the binding,
+//! the delegated ones in the account arm beside it.
 //! A batch that only ever runs on an unpromoted clone never exercises the
-//!  transferred snapshots the promotion leaves in the dataset a removal
-//!  destroys.
+//!  transferred snapshots the promotion leaves in the dataset a removal destroys.
 
 use super::ZfsDevice;
 use super::fixture::Fixture;
@@ -110,8 +102,7 @@ fn an_own_snapshot_batch_destroys_both_and_keeps_the_checkout_history() {
 
 /// The origin a clone reports,
 /// read from `zfs get`,
-/// which the fixture uses as its own
-/// control of the dependency the batch refuses.
+/// which the fixture uses as its own control of the dependency the batch refuses.
 fn cli_origin(
     fixture: &Fixture,
     dataset: &str,

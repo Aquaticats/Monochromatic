@@ -1,15 +1,12 @@
 //! What:
 //!  The request contract:
 //! every number this crate can send,
-//! and the range's two
-//!  endpoints,
+//! and the range's two endpoints,
 //! compared with the loaded module's `enum zfs_ioc`.
 //! Why:
 //!  A request sent under another number arrives at another handler,
-//! and a renumbered
-//!  request is the one difference no struct size or member offset shows,
-//! so the
-//!  numbers are compared even when every layout fact matches.
+//! and a renumbered request is the one difference no struct size or member offset shows,
+//! so the numbers are compared even when every layout fact matches.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -32,8 +29,7 @@ use super::mismatch::Mismatch;
 /// The step one difference is reported as.
 use super::refusal::Step;
 
-/// Compare every request number this crate can send with the module's
-/// `enum zfs_ioc`.
+/// Compare every request number this crate can send with the module's `enum zfs_ioc`.
 ///
 /// # Errors
 /// A mismatch naming the enumerator and both values.

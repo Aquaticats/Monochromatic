@@ -1,20 +1,15 @@
 //! What:
 //!  The device-free proof of the read retry rule:
 //! a reply ends the read,
-//! a
-//!  listing's end is no list,
+//! a listing's end is no list,
 //! a named size grows the buffer and asks again,
-//! a size
-//!  the buffer already holds is a disagreement,
+//! a size the buffer already holds is a disagreement,
 //! a third attempt stops asking,
-//! and a
-//!  size past the cap is refused.
+//! and a size past the cap is refused.
 //! Why:
 //!  The rule decides how many times a read reaches the kernel.
-//! A test with
-//!  scripted answers pins every branch without a device,
-//! and the guest fixture then
-//!  proves the same rule against the kernel's real size report.
+//! A test with scripted answers pins every branch without a device,
+//! and the guest fixture then proves the same rule against the kernel's real size report.
 
 use super::device_error::DeviceError;
 use super::read_reply::{

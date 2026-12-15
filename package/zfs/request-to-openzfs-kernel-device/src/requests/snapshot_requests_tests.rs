@@ -1,16 +1,12 @@
 //! What:
 //!  The device-free proof of the two snapshot writes:
-//! both carry a `snaps` list
-//!  of boolean flags,
+//! both carry a `snaps` list of boolean flags,
 //! the create request carries optional `props`,
-//! and the
-//!  destroy request carries no `defer` member at all.
+//! and the destroy request carries no `defer` member at all.
 //! Why:
 //!  The absence of `defer` is the design's decision:
-//! a deferred destroy marks a
-//!  snapshot the removal's later accounting would still meet.
-//! Asserting it on
-//!  the encoder is where the request the kernel receives is decided.
+//! a deferred destroy marks a snapshot the removal's later accounting would still meet.
+//! Asserting it on the encoder is where the request the kernel receives is decided.
 
 use super::*;
 use crate::nvlist::{

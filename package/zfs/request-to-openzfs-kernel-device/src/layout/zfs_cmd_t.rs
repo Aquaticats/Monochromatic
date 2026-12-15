@@ -3,33 +3,23 @@
 // MIT OR Apache-2.0.
 //! What:
 //!  The OpenZFS 2.4.4 `zfs_cmd_t`,
-//! mirrored field for field as
-//!  `#[repr(C)]` Rust,
-//! including the union that lets `zc_inject_record`
-//!  overlap `zc_defer_destroy`,
+//! mirrored field for field as `#[repr(C)]` Rust,
+//! including the union that lets `zc_inject_record` overlap `zc_defer_destroy`,
 //! `zc_flags` and `zc_action_handle`.
 //! Why:
-//!  The kernel copies exactly its own `sizeof (zfs_cmd_t)` in and out of the
-//!  caller's buffer,
-//! so a field at a different offset would be read as another
-//!  field:
-//! `zc_defer_destroy` at 13648 is what marks a dataset or snapshot for
-//!  deferred destruction,
-//! and nothing in userspace can see a mismatch at
-//!  runtime without a device.
+//!  The kernel copies exactly its own `sizeof (zfs_cmd_t)` in and out of the caller's buffer,
+//! so a field at a different offset would be read as another field:
+//! `zc_defer_destroy` at 13648 is what marks a dataset or snapshot for deferred destruction,
+//! and nothing in userspace can see a mismatch at runtime without a device.
 //!  The size and offset assertions below are the device-free proof:
-//! they pin
-//!  the numbers the module's BTF reports for `zfs-2.4.4`
+//! they pin the numbers the module's BTF reports for `zfs-2.4.4`
 //!  (`sizeof 13744`,
 //! `zc_inject_record` at 13296 with size 368,
-//! and the three
-//!  control fields at 13648,
+//! and the three control fields at 13648,
 //! 13652 and 13656).
 //!  The union is why the struct cannot be fields alone:
-//! OpenZFS grew
-//!  `zinject_record_t` by 16 bytes without moving the fields after it,
-//! by
-//!  letting the inject record share their space.
+//! OpenZFS grew `zinject_record_t` by 16 bytes without moving the fields after it,
+//! by letting the inject record share their space.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -103,8 +93,7 @@ pub struct DmuObjsetStats {
 /// The methods of `DmuObjsetStats`.
 impl DmuObjsetStats {
     /// The origin snapshot's name when this object is a clone,
-    /// empty
-    /// otherwise,
+    /// empty otherwise,
     /// which is what the kernel leaves in `dds_origin`.
     pub fn origin(&self) -> String {
         return text_field(&self.dds_origin);
@@ -141,8 +130,7 @@ pub struct DrrBegin {
 
 /// `zinject_record_t` on OpenZFS `zfs-2.4.4`:
 /// 368 bytes,
-/// the union's largest
-/// member and the reason the control fields share its tail.
+/// the union's largest member and the reason the control fields share its tail.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ZinjectRecord {
@@ -191,8 +179,7 @@ pub struct ZinjectRecord {
 
 /// The overlay member of the union:
 /// 352 bytes of padding,
-/// then the three
-/// fields OpenZFS kept in place when the inject record grew.
+/// then the three fields OpenZFS kept in place when the inject record grew.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ZcDestroyControl {
@@ -366,8 +353,7 @@ impl ZfsCmd {
 }
 
 /// Decode one fixed C string field,
-/// stopping at its NUL and replacing invalid
-/// UTF-8 rather than failing:
+/// stopping at its NUL and replacing invalid UTF-8 rather than failing:
 /// the value is a kernel-written name,
 /// not input.
 fn text_field(field: &[u8]) -> String {
@@ -379,10 +365,8 @@ fn text_field(field: &[u8]) -> String {
 
 /// What:
 ///  The pinning assertions:
-/// a failure here means this mirror and the module the
-///  repository tested against disagree,
-/// so a request would land in the wrong
-///  bytes.
+/// a failure here means this mirror and the module the repository tested against disagree,
+/// so a request would land in the wrong bytes.
 /// Why:
 ///  One constant holds every assertion,
 /// so the proof is one item,

@@ -7,10 +7,8 @@
 //!  and that the encoder writes for the value it holds.
 //! Why:
 //!  A value and its type number must agree,
-//! so the number is answered from the variant itself rather than kept beside it
-//!  in the pair,
-//! and a variant this crate cannot name answers with the number the kernel
-//!  declared for it.
+//! so the number is answered from the variant itself rather than kept beside it in the pair,
+//! and a variant this crate cannot name answers with the number the kernel declared for it.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts

@@ -1,15 +1,12 @@
 //! What:
 //!  The device-free proof of the fixed-program request:
 //! the program path,
-//! the
-//!  argument and the limits land in the input list under the kernel's own key
-//!  names,
+//! the argument and the limits land in the input list under the kernel's own key names,
 //! and the optional ones are omitted when not given.
 //! Why:
 //!  The kernel's `zfs_keys_channel_program` table accepts exactly these names;
 //!  a misspelt key is a rejected request,
-//! and the primitive has no production
-//!  caller whose tests would find it.
+//! and the primitive has no production caller whose tests would find it.
 
 use super::*;
 use crate::nvlist::{

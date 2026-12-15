@@ -1,19 +1,14 @@
 //! What:
 //!  The failures a live call adds to the request failures:
-//! a device that cannot
-//!  be opened,
+//! a device that cannot be opened,
 //! the request failure the kernel answered,
-//! and the two answers that
-//!  show the kernel and this crate disagree about the reply.
+//! and the two answers that show the kernel and this crate disagree about the reply.
 //! Why:
 //!  A caller decides once whether it can use `/dev/zfs` at all,
-//! and after that
-//!  every failure is the request's own,
+//! and after that every failure is the request's own,
 //! carrying the operation,
-//! the
-//!  dataset and the kernel's error number.
-//! Keeping the device's failures in
-//!  one type means a caller never matches on an untyped `io::Error` to find
+//! the dataset and the kernel's error number.
+//! Keeping the device's failures in one type means a caller never matches on an untyped `io::Error` to find
 //!  out whether the device was merely absent.
 
 /// The failure type a packed request returns.
@@ -45,10 +40,8 @@ pub enum DeviceError {
         /// The request failure.
         source: Error,
     },
-    /// The kernel asked for a bigger reply after the buffer had already grown
-    /// to the size it named,
-    /// or kept asking past the number of attempts this crate
-    /// makes.
+    /// The kernel asked for a bigger reply after the buffer had already grown to the size it named,
+    /// or kept asking past the number of attempts this crate makes.
     UnstableReply {
         /// The request that was answered.
         operation: Operation,

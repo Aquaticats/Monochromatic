@@ -1,26 +1,19 @@
 //! What:
 //!  The six writes as methods on the open handle:
 //! set properties,
-//! destroy one
-//!  dataset,
+//! destroy one dataset,
 //! create snapshots,
 //! destroy an explicit snapshot set,
 //! clone,
-//! and the
-//!  promote primitive no production caller may reach.
+//! and the promote primitive no production caller may reach.
 //! Why:
 //!  A write's outcome is unknown the moment the kernel refuses it,
-//! so none of
-//!  these is ever sent twice;
+//! so none of these is ever sent twice;
 //! they differ only in what they name and pack,
-//! and
-//!  the per-name failures a batch returns travel back with the kernel's error
-//!  number.
+//! and the per-name failures a batch returns travel back with the kernel's error number.
 //! Promote is compiled for tests only:
-//! the design allows the primitive in
-//!  the binding and no production caller,
-//! so the live call is behind the test build
-//!  rather than behind a comment.
+//! the design allows the primitive in the binding and no production caller,
+//! so the live call is behind the test build rather than behind a comment.
 
 /// The handle they are methods of.
 use super::device::ZfsDevice;
@@ -57,10 +50,8 @@ impl ZfsDevice {
 
     /// `ZFS_IOC_DESTROY` of the dataset or snapshot `name`.
     ///
-    /// `defer` marks it for deferred destruction and is never set by this
-    /// crate's callers;
-    /// the parameter exists because the request shape has the
-    /// field.
+    /// `defer` marks it for deferred destruction and is never set by this crate's callers;
+    /// the parameter exists because the request shape has the field.
     ///
     /// # Throws
     ///
@@ -75,8 +66,7 @@ impl ZfsDevice {
     }
 
     /// `ZFS_IOC_SNAPSHOT` of `snapshots` in `pool`,
-    /// with `properties` applied to
-    /// the snapshots when they are given.
+    /// with `properties` applied to the snapshots when they are given.
     ///
     /// # Throws
     ///
@@ -92,15 +82,13 @@ impl ZfsDevice {
     }
 
     /// `ZFS_IOC_DESTROY_SNAPS` of the explicit set `snapshots` in `pool`,
-    /// with no
-    /// `defer` member,
+    /// with no `defer` member,
     /// so every name is destroyed now or reported as failed.
     ///
     /// # Throws
     ///
     /// What `ZfsDevice::write` throws,
-    /// including the per-name failures a
-    /// refused set returns.
+    /// including the per-name failures a refused set returns.
     pub fn destroy_snaps(
         &self,
         pool: &str,
@@ -111,8 +99,7 @@ impl ZfsDevice {
     }
 
     /// `ZFS_IOC_CLONE` of `origin` as the dataset `target`,
-    /// with `properties`
-    /// applied at creation when they are given.
+    /// with `properties` applied at creation when they are given.
     ///
     /// # Throws
     ///
@@ -130,14 +117,11 @@ impl ZfsDevice {
     /// `ZFS_IOC_PROMOTE` of the clone `name`.
     ///
     /// Compiled for tests only:
-    /// the design exposes the primitive and no product
-    /// path calls it,
-    /// because promoting a worktree clone moves checkout history into
-    /// a dataset ordinary removal destroys.
+    /// the design exposes the primitive and no product path calls it,
+    /// because promoting a worktree clone moves checkout history into a dataset ordinary removal destroys.
     /// A refusal is a value,
     /// not an error,
-    /// because the
-    /// kernel answers a name conflict with `EEXIST` and the conflicting
+    /// because the kernel answers a name conflict with `EEXIST` and the conflicting
     /// snapshot's name in `zc_string` (`dsl_dataset_promote`,
     /// `module/zfs/dsl_dataset.c` of `zfs-2.4.4`).
     #[cfg(test)]
@@ -175,8 +159,7 @@ pub enum Promotion {
     /// which moved its origin into it.
     Promoted,
     /// The kernel refused the promotion,
-    /// naming the snapshot that conflicts when
-    /// it is a name conflict.
+    /// naming the snapshot that conflicts when it is a name conflict.
     Refused {
         /// The conflicting snapshot's name,
         /// empty when the kernel named none.

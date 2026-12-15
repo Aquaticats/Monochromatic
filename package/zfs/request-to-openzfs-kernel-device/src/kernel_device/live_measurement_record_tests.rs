@@ -1,14 +1,12 @@
 //! What:
 //!  One arm that prints what the plan's VM items 5,
-//! 11 to 18 returned when
-//!  the same requests were re-run through this crate:
+//! 11 to 18 returned when the same requests were re-run through this crate:
 //! versions,
 //! layout sizes,
 //!  GUIDs,
 //! transaction groups,
 //! per-name errors,
-//! a grown reply's sizes and the key
-//!  state,
+//! a grown reply's sizes and the key state,
 //! each read from the kernel's own answer.
 //! Why:
 //!  A measurement record quotes values,
@@ -16,8 +14,7 @@
 //! the other arms assert
 //!  and stay quiet,
 //! so this one prints one block the record can cite,
-//! and it runs
-//!  only in the guest.
+//! and it runs only in the guest.
 
 use super::ZfsDevice;
 use super::fixture::Fixture;

@@ -1,11 +1,9 @@
 //! What:
-//!  The device-free proof that each name field's bound is the one the kernel's
-//!  struct gives it,
+//!  The device-free proof that each name field's bound is the one the kernel's struct gives it,
 //! and that a diagnostic names the C field.
 //! Why:
 //!  A bound one byte off would admit a name the kernel truncates,
-//! which is the
-//!  failure mode that can retarget a write to a different dataset.
+//! which is the failure mode that can retarget a write to a different dataset.
 
 use super::*;
 use crate::layout::{

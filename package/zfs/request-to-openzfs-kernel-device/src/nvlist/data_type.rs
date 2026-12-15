@@ -3,19 +3,15 @@
 // MIT OR Apache-2.0.
 //! What:
 //!  The wire constants of the native name-value list format:
-//! the flag the
-//!  kernel expects,
+//! the flag the kernel expects,
 //! the `data_type_t` numbers,
 //! the pair and list header sizes,
 //!  the alignment rule and the nesting bound.
 //! Why:
 //!  The numbers come from OpenZFS's `nvpair.h` and `nvpair.c`,
-//! and a wrong one
-//!  makes the kernel read a value as another type.
-//! Naming each here keeps the
-//!  encoder and decoder reading one table,
-//! and the tests pin the table against
-//!  the values OpenZFS documents.
+//! and a wrong one makes the kernel read a value as another type.
+//! Naming each here keeps the encoder and decoder reading one table,
+//! and the tests pin the table against the values OpenZFS documents.
 //!
 //! The native stream is a 4-byte header,
 //! then the root list's version and flag,
@@ -43,8 +39,7 @@ pub const NVPAIR_HDR_SIZE: usize = 16;
 pub const NVLIST_STRUCT_SIZE: usize = 24;
 
 /// Nested lists deeper than this are refused,
-/// so a hostile reply cannot
-/// recurse the decoder without bound.
+/// so a hostile reply cannot recurse the decoder without bound.
 /// 20 is the kernel module's own bound:
 /// `nvpair_max_recursion = 20` under `_KERNEL`
 /// (`module/nvpair/nvpair.c:152`);

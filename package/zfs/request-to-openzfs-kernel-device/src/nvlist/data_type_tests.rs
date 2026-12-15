@@ -3,16 +3,13 @@
 // MIT OR Apache-2.0.
 //! What:
 //!  The device-free proof that the `data_type_t` numbers,
-//! the alignment rule and
-//!  the version check match the table OpenZFS documents,
-//! rather than whatever
-//!  this crate happened to write.
+//! the alignment rule and the version check match the table OpenZFS documents,
+//! rather than whatever this crate happened to write.
 //! Why:
 //!  A wrong type number makes the kernel read a value's bytes as another type
 //!  (a `u64` as a string,
 //! or a list as a number),
-//! which no test with a device
-//!  would show without a live pool;
+//! which no test with a device would show without a live pool;
 //! the table is checkable here.
 
 use super::*;

@@ -1,21 +1,16 @@
 //! What:
 //!  The header and section checks:
 //! both header lengths pass,
-//! and a magic in the other
-//!  byte order,
+//! and a magic in the other byte order,
 //! a wrong version,
 //! flags that are not zero,
-//! a header length between the two
-//!  known ones,
+//! a header length between the two known ones,
 //! a gap,
-//! an overlap and a section that ends short of the file each
-//!  refuse at the header step.
+//! an overlap and a section that ends short of the file each refuse at the header step.
 //! Why:
-//!  A section list that does not add up is a file this process would read out
-//! of bounds,
+//!  A section list that does not add up is a file this process would read out of bounds,
 //!  and the kernel's own reader refuses that shape,
-//! so the refusal is the control
-//!  each arm needs.
+//! so the refusal is the control each arm needs.
 
 use super::blob_fixture::Blob;
 use super::btf_header::{

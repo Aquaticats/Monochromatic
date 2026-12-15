@@ -5,13 +5,10 @@
 //!  A decoded name-value list:
 //! its pairs,
 //! the typed value of each pair,
-//! and
-//!  the lookups and builders the request packers use.
+//! and the lookups and builders the request packers use.
 //! Why:
 //!  The kernel's replies are lists of pairs with no declared schema,
-//! so the
-//!  crate keeps every value it understands and the raw bytes of a type it does
-//!  not,
+//! so the crate keeps every value it understands and the raw bytes of a type it does not,
 //! rather than dropping what it cannot name.
 //!  Building and reading go through one pair type so the encoder and the
 //!  decoder cannot disagree about what a pair holds.
@@ -21,10 +18,8 @@
 //!  and `list_builders.rs` holds the calls that append a pair.
 //!
 //! `NV_UNIQUE_NAME` is the flag every list this crate builds carries,
-//! matching
-//! what the kernel expects on input:
-//! adding a name twice replaces the earlier
-//! pair instead of producing a list the kernel would refuse.
+//! matching what the kernel expects on input:
+//! adding a name twice replaces the earlier pair instead of producing a list the kernel would refuse.
 
 /// The flag every list this crate builds carries.
 use super::data_type::NV_UNIQUE_NAME;
@@ -235,8 +230,7 @@ impl NvList {
     }
 
     /// The value of the last pair named `name`,
-    /// which is the one the kernel's
-    /// `NV_UNIQUE_NAME` decode keeps when a list carries the name twice.
+    /// which is the one the kernel's `NV_UNIQUE_NAME` decode keeps when a list carries the name twice.
     pub fn get(
         &self,
         name: &str,

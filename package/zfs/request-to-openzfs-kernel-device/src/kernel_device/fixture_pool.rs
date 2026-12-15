@@ -1,21 +1,15 @@
 //! What:
 //!  The disposable encrypted pool a live test builds:
-//! a 1 GiB image under the
-//!  fixture root,
+//! a 1 GiB image under the fixture root,
 //! a raw key file beside it,
-//! the checkout and clone-parent
-//!  datasets the design names,
+//! the checkout and clone-parent datasets the design names,
 //! the grants of its delegated scope,
-//! and the
-//!  snapshots and clones each arm needs.
+//! and the snapshots and clones each arm needs.
 //! Why:
-//!  Every measurement of this route ran on a separate file-backed pool with
-//!  `aes-256-gcm`,
+//!  Every measurement of this route ran on a separate file-backed pool with `aes-256-gcm`,
 //! a raw key,
 //! `recordsize=32K` and `compression=zstd-3`;
-//! building
-//!  the same shape here means a live test never depends on a pool it did not
-//!  create,
+//! building the same shape here means a live test never depends on a pool it did not create,
 //! and the pool is destroyed as the test ends.
 
 /// The fixture that runs the programs.
@@ -34,8 +28,7 @@ const POOL_IMAGE_SIZE: &str = "1G";
 /// The bytes an `aes-256-gcm` raw key holds.
 const RAW_KEY_BYTES: usize = 32;
 /// The prefix every pool this fixture creates carries,
-/// so destroying a leftover
-/// can never reach a pool it did not make.
+/// so destroying a leftover can never reach a pool it did not make.
 pub(crate) const FIXTURE_POOL_PREFIX: &str = "zfsstep2";
 
 /// One file-backed encrypted pool in the guest fixture.
@@ -56,14 +49,12 @@ pub(crate) struct FixturePool<'a> {
 
 /// The methods of `FixturePool`.
 impl<'a> FixturePool<'a> {
-    /// Build `name` at the fixture root and create the three datasets the
-    /// design's layout names.
+    /// Build `name` at the fixture root and create the three datasets the design's layout names.
     ///
     /// # Panics
     ///
     /// When the guest's userspace cannot create the pool or a dataset,
-    /// with the
-    /// program's standard error in the message.
+    /// with the program's standard error in the message.
     pub(crate) fn create(
         fixture: &'a Fixture,
         name: &str,
@@ -148,8 +139,7 @@ impl<'a> FixturePool<'a> {
     }
 
     /// Take a handle on a pool another process created,
-    /// which the delegated-account
-    /// arms need and which nothing destroys on drop.
+    /// which the delegated-account arms need and which nothing destroys on drop.
     pub(crate) fn adopt(
         fixture: &'a Fixture,
         name: &str,
@@ -166,29 +156,22 @@ impl<'a> FixturePool<'a> {
     }
 
     /// Leave the pool in place when this handle drops,
-    /// so the account arm can use
-    /// what the root arm prepared.
+    /// so the account arm can use what the root arm prepared.
     pub(crate) fn keep(mut self) {
         self.armed = false;
     }
 
     /// The grants of the design's "Scoped delegation" and nothing else:
-    /// pool
-    /// `delegation` on,
+    /// pool `delegation` on,
     /// local `create,mount` on the clone parent,
-    /// local
-    /// `snapshot` on the checkout,
+    /// local `snapshot` on the checkout,
     /// descendent `clone` on the checkout,
-    /// descendent
-    /// `mount,destroy` on the checkout,
-    /// and descendent `mount,destroy,userprop` on the
-    /// clone parent.
+    /// descendent `mount,destroy` on the checkout,
+    /// and descendent `mount,destroy,userprop` on the clone parent.
     ///
-    /// The measurements' item 12 fixture deliberately omitted the checkout's
-    /// local `snapshot`
+    /// The measurements' item 12 fixture deliberately omitted the checkout's local `snapshot`
     /// (`doc/planning/cli-git-zfs-measurements-owed-before-acceptance.md`),
-    /// and it never set the
-    /// checkout-origin `mount,destroy` the design later decided on.
+    /// and it never set the checkout-origin `mount,destroy` the design later decided on.
     /// The plan's step 2 names the whole "Scoped delegation" list,
     /// and its note at the merge records both omissions,
     /// so the fixture carries the whole list and not item 12's subset:
@@ -224,8 +207,7 @@ impl<'a> FixturePool<'a> {
     /// Snapshot `dataset` with each name.
     ///
     /// One `zfs snapshot` call per name:
-    /// the program refuses several snapshots of
-    /// one filesystem in one command,
+    /// the program refuses several snapshots of one filesystem in one command,
     /// which is its own rule,
     /// not the kernel's.
     pub(crate) fn snapshot(
@@ -251,8 +233,7 @@ impl<'a> FixturePool<'a> {
     }
 
     /// Set `count` user properties of `length` bytes each on `dataset`,
-    /// so a read's
-    /// reply grows past the initial buffer.
+    /// so a read's reply grows past the initial buffer.
     pub(crate) fn pad_user_properties(
         &self,
         dataset: &str,
@@ -277,8 +258,7 @@ impl<'a> FixturePool<'a> {
             .zfs_succeeds(&["list", "-H", "-o", "name", dataset]);
     }
 
-    /// The GUID and creation transaction group of every object `selection`
-    /// names under `dataset`.
+    /// The GUID and creation transaction group of every object `selection` names under `dataset`.
     pub(crate) fn identity_rows(
         &self,
         selection: &str,
@@ -289,8 +269,7 @@ impl<'a> FixturePool<'a> {
 
     /// Destroy the pool,
     /// every dataset under it,
-    /// and the folder that held its
-    /// image and raw key,
+    /// and the folder that held its image and raw key,
     /// so a run leaves the guest's fixture root empty.
     pub(crate) fn destroy(&mut self) {
         if !self.armed {
@@ -308,8 +287,7 @@ impl<'a> FixturePool<'a> {
 
 /// The pool is destroyed when the test ends,
 /// however it ends,
-/// so a failed
-/// assertion leaves no dataset behind.
+/// so a failed assertion leaves no dataset behind.
 impl Drop for FixturePool<'_> {
     /// Destroys the pool unless the test already did.
     fn drop(&mut self) {

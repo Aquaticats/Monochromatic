@@ -1,24 +1,19 @@
 //! What:
 //!  One request in the state the kernel needs:
 //! the operation,
-//! the target it
-//!  names,
+//! the target it names,
 //! the zeroed command buffer,
 //! the packed input list,
-//! and the reply
-//!  buffer,
+//! and the reply buffer,
 //! all owned together so their addresses stay valid for the call.
 //! Why:
-//!  The kernel is given two addresses into the caller's memory and writes one
-//!  of them in place.
+//!  The kernel is given two addresses into the caller's memory and writes one of them in place.
 //! If the packed list or the reply buffer were a temporary,
 //!  the address would outlive the bytes;
-//! owning them in one value makes the
-//!  lifetime the request's,
+//! owning them in one value makes the lifetime the request's,
 //! not the caller's.
 //!  The addresses are fixed-width `u64`,
-//! and every one is re-derived from the
-//!  owned bytes after the reply grows,
+//! and every one is re-derived from the owned bytes after the reply grows,
 //! never hand-computed at a call site.
 
 /// The failure type these requests return.
@@ -102,15 +97,13 @@ impl Request {
     }
 
     /// The command struct,
-    /// for the fields a live call must restore after a
-    /// listing's reply was too small.
+    /// for the fields a live call must restore after a listing's reply was too small.
     pub fn command_mut(&mut self) -> &mut ZfsCmd {
         return self.command.command_mut();
     }
 
     /// The fixed-width address of the whole command buffer,
-    /// spare room
-    /// included:
+    /// spare room included:
     /// the ioctl call's third argument.
     pub fn command_abi_address(&mut self) -> u64 {
         return self.command.as_mut_abi_address();
@@ -127,8 +120,7 @@ impl Request {
     }
 
     /// The reply buffer,
-    /// for growing a read's reply after the kernel asked for
-    /// more room.
+    /// for growing a read's reply after the kernel asked for more room.
     pub fn reply_mut(&mut self) -> &mut ReplyBuffer {
         return &mut self.reply;
     }
@@ -156,8 +148,7 @@ impl Request {
     }
 
     /// Grow the reply buffer to the size the kernel asked for,
-    /// then rewrite the
-    /// command's reply address and size,
+    /// then rewrite the command's reply address and size,
     /// which a reallocation moved.
     ///
     /// # Throws
@@ -247,11 +238,9 @@ fn reply_use(operation: Operation) -> ReplyUse {
 }
 
 /// The fixed-width ABI address of a buffer's first byte,
-/// or zero when it has no
-/// bytes:
+/// or zero when it has no bytes:
 /// the kernel reads `(address, size)`,
-/// and a zero address with size zero
-/// is "no list".
+/// and a zero address with size zero is "no list".
 fn address_of(bytes: &[u8]) -> u64 {
     if bytes.is_empty() {
         return 0;
@@ -281,8 +270,7 @@ pub fn checked_name(
 }
 
 /// Build a list whose only pairs are boolean flags named by `names`,
-/// the shape
-/// `snaps` and a bookmark property list both take.
+/// the shape `snaps` and a bookmark property list both take.
 pub fn flag_list(names: &[&str]) -> NvList {
     let mut list: NvList = NvList::new();
     for name in names {

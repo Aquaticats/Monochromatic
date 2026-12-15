@@ -1,7 +1,6 @@
 //! What:
 //!  The one read the gate performs on a file root controls:
-//! open without
-//!  following a link,
+//! open without following a link,
 //! read to a bound,
 //! and refuse a file bigger than the bound.
 //! Why:
@@ -10,12 +9,9 @@
 //! `srcversion`,
 //!  the build-id note,
 //! and the two type-information files.
-//! A link below `/sys` would be
-//!  a path this process follows on root's instruction,
+//! A link below `/sys` would be a path this process follows on root's instruction,
 //! so the open refuses one,
-//! and
-//!  the read bound keeps a file that grew since it was measured from filling
-//! this
+//! and the read bound keeps a file that grew since it was measured from filling this
 //!  process's memory before a single byte is judged.
 //!  The three bounds are the writer's,
 //! pending the design's owed start-cost measurement,
@@ -50,14 +46,12 @@ pub const IDENTITY_FILE_BOUND: u64 = 4_096;
 ///
 /// The bound is the writer's,
 /// a multiple of the 6,579,400 bytes this host exposes,
-/// and the
-/// design's owed start-cost measurement sets it with the peak-memory threshold.
+/// and the design's owed start-cost measurement sets it with the peak-memory threshold.
 pub const BASE_BTF_BOUND: u64 = 64 * 1024 * 1024;
 /// The most bytes a loaded module's type information may hold.
 ///
 /// The bound is the writer's,
-/// a multiple of the 570,234 bytes this host's module
-/// exposes,
+/// a multiple of the 570,234 bytes this host's module exposes,
 /// and the design's owed start-cost measurement sets it with the base bound.
 pub const MODULE_BTF_BOUND: u64 = 16 * 1024 * 1024;
 
@@ -65,8 +59,7 @@ pub const MODULE_BTF_BOUND: u64 = 16 * 1024 * 1024;
 ///  One file the gate reads.
 /// Why:
 ///   The path and the bound are all a read needs;
-/// the step says which refusal a failure
-///  is reported as.
+/// the step says which refusal a failure is reported as.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

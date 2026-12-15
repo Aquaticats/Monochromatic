@@ -1,16 +1,13 @@
 //! What:
 //!  How a name becomes a value a request can carry:
-//! the fixed field it is
-//!  bound for,
+//! the fixed field it is bound for,
 //! the check against that field's bound,
 //! and the copy into it.
 //! Why:
 //!  Every request names a dataset,
 //! pool or snapshot,
-//! and the kernel reads that
-//!  name out of a fixed byte array rather than a length-prefixed string.
-//!  Keeping the check and the copy together means no request can write an
-//!  unchecked name,
+//! and the kernel reads that name out of a fixed byte array rather than a length-prefixed string.
+//!  Keeping the check and the copy together means no request can write an unchecked name,
 //! and no caller has to remember which field is which size.
 //!
 //! Files in this folder,

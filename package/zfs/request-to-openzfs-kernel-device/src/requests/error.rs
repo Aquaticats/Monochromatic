@@ -1,19 +1,14 @@
 //! What:
 //!  The one failure type a request returns:
 //! the operation,
-//! the dataset or pool
-//!  it named,
+//! the dataset or pool it named,
 //! the kernel's error number,
-//! and any per-name errors the kernel
-//!  supplied.
+//! and any per-name errors the kernel supplied.
 //! Why:
 //!  A caller of a snapshot batch needs to know which snapshot failed and why,
-//!  and an operator reading a refusal needs the dataset's name and the error in
-//!  `zfs`'s own words.
-//! One type carrying all of it means no caller has to
-//!  reconstruct the context,
-//! and the end-of-listing case can be told apart from
-//!  a lost read by the operation it belongs to.
+//!  and an operator reading a refusal needs the dataset's name and the error in `zfs`'s own words.
+//! One type carrying all of it means no caller has to reconstruct the context,
+//! and the end-of-listing case can be told apart from a lost read by the operation it belongs to.
 
 /// The per-name failures and their diagnostic suffix.
 use super::element_error::{
@@ -65,8 +60,7 @@ pub enum Error {
         source: ReplyError,
     },
     /// A reply would have to be read again with a bigger buffer,
-    /// which this
-    /// request may not do.
+    /// which this request may not do.
     Refuse {
         /// The request that was answered.
         operation: Operation,
@@ -84,8 +78,7 @@ pub enum Error {
         /// The kernel's error number.
         errno: i32,
     },
-    /// The kernel answered with an error number and named the elements that
-    /// failed.
+    /// The kernel answered with an error number and named the elements that failed.
     Elements {
         /// The request that failed.
         operation: Operation,
@@ -196,8 +189,7 @@ impl Error {
     /// which is not a failure.
     ///
     /// The kernel answers an exhausted cursor with `ESRCH`;
-    /// the same number on
-    /// an operation that does not list is a real failure.
+    /// the same number on an operation that does not list is a real failure.
     pub fn is_end_of_list(&self) -> bool {
         return self.operation().lists() && self.errno() == Some(libc::ESRCH);
     }
@@ -304,12 +296,10 @@ fn errno_text(errno: i32) -> String {
 }
 
 /// A short hint for the error numbers these requests commonly return,
-/// empty for
-/// the rest.
+/// empty for the rest.
 ///
 /// `ENOMEM` is also how the kernel asks for a bigger reply buffer:
-/// `put_nvlist` answers it when the list it has is larger than
-/// `zc_nvlist_dst_size`,
+/// `put_nvlist` answers it when the list it has is larger than `zc_nvlist_dst_size`,
 /// and leaves the size it needs there
 /// (`module/zfs/zfs_ioctl.c:1437-1447`),
 /// so the hint names both causes.

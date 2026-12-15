@@ -4,8 +4,7 @@
 //! one member whose name no reader can read,
 //! and one byte moved.
 //! Why:
-//!  A test that refuses a changed module has to hand the check a file no writer
-//!  would produce,
+//!  A test that refuses a changed module has to hand the check a file no writer would produce,
 //! so the change is stated as one write into the entry's own bytes rather than
 //!  as a second table.
 //!

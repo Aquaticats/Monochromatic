@@ -3,8 +3,7 @@
 // see PROVENANCE.md. Copyright (c) 2026 Mikko Tanner, MIT OR Apache-2.0.
 //! What:
 //!  The fixed `zfs_cmd_t` text field a checked name will occupy,
-//! and how many
-//!  bytes that field holds,
+//! and how many bytes that field holds,
 //! terminating NUL included.
 //! Why:
 //!  A name that is one byte too long for its field would be truncated to a

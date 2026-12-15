@@ -1,11 +1,9 @@
 //! What:
 //!  The start-time compatibility gate's layout half:
-//! the bounded read of the
-//!  kernel's base type information and the ZFS module's own,
+//! the bounded read of the kernel's base type information and the ZFS module's own,
 //! the pre-scan that runs
 //!  before any type is decoded,
-//! the `btf-rs` 2.0.1 adapter that reads the two files
-//!  behind the declaration,
+//! the `btf-rs` 2.0.1 adapter that reads the two files behind the declaration,
 //! the expected layout compiled from this crate's `#[repr(C)]` type,
 //!  the comparison that refuses the first difference,
 //! and the one call the root-run handler makes
@@ -13,10 +11,8 @@
 //! which the wrapper gains when its request route lands.
 //! Why:
 //!  The kernel copies its whole `zfs_cmd_t` in and out of one ioctl,
-//! so a module whose
-//!  field moved,
-//! grew or vanished reads another request's bytes and writes another
-//!  request's fields.
+//! so a module whose field moved,
+//! grew or vanished reads another request's bytes and writes another request's fields.
 //! Nothing in userspace can see that without a device,
 //! so a program that sends a raw request compares the loaded module's declared
 //!  layout with the one this crate compiles,
@@ -69,13 +65,11 @@
 //! - `mismatch.rs`:
 //!   the step and the detail of one difference.
 //! - `comparison.rs`:
-//!   the fixed-order walk that compares the module's declaration and stops at
-//!   the first difference.
+//!   the fixed-order walk that compares the module's declaration and stops at the first difference.
 //! - `comparison_requests.rs`:
 //!   the request numbers and the range's two endpoints.
 //! - `btf_rs_declaration.rs`:
-//!   the one adapter that reads the two files with `btf-rs` 2.0.1 and maps
-//!   them onto the declaration.
+//!   the one adapter that reads the two files with `btf-rs` 2.0.1 and maps them onto the declaration.
 //! - `check_module_layout.rs`:
 //!   the entry point the root-run handler calls,
 //!   and what a pass read.

@@ -1,6 +1,5 @@
 //! What:
-//!  The one adapter that maps `btf-rs` 2.0.1 onto the reader-neutral
-//! declaration:
+//!  The one adapter that maps `btf-rs` 2.0.1 onto the reader-neutral declaration:
 //!  the two files the gate read,
 //! parsed by the crate the project adopted,
 //! and the walk
@@ -10,32 +9,23 @@
 //! (`doc/decision/cli-git-zfs-runtime-layout-checker.md`,
 //!  "The reader adopted:
 //!  `btf-rs` 2.0.1"),
-//! so this file is the reader behind
-//!  `declaration.rs` and the only file a later reader replaces.
+//! so this file is the reader behind `declaration.rs` and the only file a later reader replaces.
 //!  `btf-rs` resolves a named type,
-//! a chained type and a record's members and
-//!  enumerators,
+//! a chained type and a record's members and enumerators,
 //! and it leaves one piece of arithmetic to this crate:
-//! an array's byte
-//!  size,
+//! an array's byte size,
 //! which is the element's own size times the count this file multiplies out.
 //!  The crate has no section validation,
-//! so `btf_header.rs` keeps the pre-scan that
-//!  refuses a header or a section list before `btf-rs` sees the bytes
+//! so `btf_header.rs` keeps the pre-scan that refuses a header or a section list before `btf-rs` sees the bytes
 //! (the vet report's integration note,
 //!  `doc/audit/tech-btf-reader-for-the-zfs-layout-checker-vet-2026-11-20.md`).
 //!  The release's own masks lag its main branch on the widened fields:
-//! 2.0.1 reads a
-//!  type entry's kind in five bits and its member count in sixteen,
-//! and the pre-scan
-//!  reads the header and the section list and no type entry,
-//! so a kernel that
-//!  widens either field is misread where the high bits only extend a kind,
-//! and refused
-//!  only when that reader's own parse fails.
+//! 2.0.1 reads a type entry's kind in five bits and its member count in sixteen,
+//! and the pre-scan reads the header and the section list and no type entry,
+//! so a kernel that widens either field is misread where the high bits only extend a kind,
+//! and refused only when that reader's own parse fails.
 //!  No kernel on record writes one,
-//! and the
-//!  adoption record names the lag as a revisit trigger
+//! and the adoption record names the lag as a revisit trigger
 //! (`doc/decision/cli-git-zfs-runtime-layout-checker.md`,
 //!  "Exit,
 //!  rollback and revisit triggers").
@@ -76,8 +66,7 @@ use btf_rs::{
 /// The borrowed path type a refusal names.
 use std::path::Path;
 
-/// The most aliases one handle resolves through before this adapter answers
-/// nothing,
+/// The most aliases one handle resolves through before this adapter answers nothing,
 /// so a typedef that reaches itself ends in a refusal rather than a loop.
 /// The same budget bounds the array elements one handle descends through,
 /// so an array whose element is itself ends the same way.
@@ -135,15 +124,12 @@ struct BtfRsDeclaration {
 /// What:
 ///  The reading one module's file owes the declaration:
 /// the type entries it owns,
-/// one record's
-///  members,
+/// one record's members,
 /// one enumeration's values and the array size the reader leaves here.
 /// Why:
-///   A name or an id the kernel's base file alone carries is not the module's
-/// declaration,
+///   A name or an id the kernel's base file alone carries is not the module's declaration,
 /// and the gate compares the module's,
-/// so every lookup is answered
-///  from the module's own section.
+/// so every lookup is answered from the module's own section.
 impl BtfRsDeclaration {
     /// One type entry the module's own section holds,
     /// and nothing for a handle only the base file answers.
@@ -177,12 +163,9 @@ impl BtfRsDeclaration {
     /// One record member,
     /// or nothing when its name or its type handle cannot be read.
     ///
-    /// A member the string section holds no name at makes the whole record
-    /// unreadable and never a gap:
-    /// a shortened list would compare a record that gained a member as the
-    /// record it was,
-    /// and the comparison's member count is the only control that would
-    /// notice.
+    /// A member the string section holds no name at makes the whole record unreadable and never a gap:
+    /// a shortened list would compare a record that gained a member as the record it was,
+    /// and the comparison's member count is the only control that would notice.
     fn member(
         &self,
         member: &Member,
@@ -209,8 +192,7 @@ impl BtfRsDeclaration {
     /// through every alias over it and every array element under it,
     /// inside one hop budget the two chains share.
     /// Why:
-    ///   A typedef that reaches itself and an array whose element is itself are
-    /// the same walk,
+    ///   A typedef that reaches itself and an array whose element is itself are the same walk,
     /// so one budget bounds both and neither ends in a loop:
     /// the answer is nothing,
     /// and the comparison refuses the size it cannot compute.

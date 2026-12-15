@@ -1,15 +1,11 @@
 //! What:
 //!  The comparison's decisions:
 //! the approved declaration passes,
-//! and each change a
-//!  release made or a patch makes refuses at the step and the field the design
-//!  says comes first.
+//! and each change a release made or a patch makes refuses at the step and the field the design says comes first.
 //! Why:
-//!  A gate that refused everything would pass every arm here that expects a
-//! refusal,
+//!  A gate that refused everything would pass every arm here that expects a refusal,
 //!  so the first test is the control:
-//! the declaration the module publishes passes the
-//!  same call.
+//! the declaration the module publishes passes the same call.
 
 use super::approved_module_fixture::{
     Change,

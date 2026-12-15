@@ -4,21 +4,16 @@
 //! the descriptor it owns,
 //!  one attempt at a request,
 //! and the two finished paths a caller uses,
-//! a read that
-//!  may be asked again and a write that never is.
+//! a read that may be asked again and a write that never is.
 //! Why:
-//!  Opening the device is the one step a program cannot skip when OpenZFS is
-//!  absent,
+//!  Opening the device is the one step a program cannot skip when OpenZFS is absent,
 //! so it is separate from sending,
-//! and the descriptor closes with the
-//!  handle.
+//! and the descriptor closes with the handle.
 //! A read's answer is either a list,
 //! the end of a listing,
-//! or a
-//!  request for a bigger buffer;
+//! or a request for a bigger buffer;
 //! a write's answer is a list or a failure,
-//! because a
-//!  replayed write could create a second snapshot or destroy a second time.
+//! because a replayed write could create a second snapshot or destroy a second time.
 
 /// The facts one answer supplies.
 use super::call_outcome::{
@@ -83,8 +78,7 @@ impl ZfsDevice {
     }
 
     /// Open an OpenZFS device at `path`,
-    /// which a test uses when it must name
-    /// the file itself.
+    /// which a test uses when it must name the file itself.
     ///
     /// # Throws
     ///
@@ -117,22 +111,19 @@ impl ZfsDevice {
     }
 
     /// Send `request` once and report what one answer means,
-    /// without growing the
-    /// reply.
+    /// without growing the reply.
     ///
     /// This is the seam the reply-growth test reads:
     /// it sees the kernel ask
     /// for a bigger buffer,
     /// grows it,
     /// and asks once more,
-    /// where a caller uses
-    /// `ZfsDevice::read` and never sees the growth.
+    /// where a caller uses `ZfsDevice::read` and never sees the growth.
     ///
     /// # Throws
     ///
     /// [`DeviceError::Request`] when the kernel refuses the read,
-    /// and
-    /// [`DeviceError::MissingReply`] when it finished without a list.
+    /// and [`DeviceError::MissingReply`] when it finished without a list.
     pub(crate) fn attempt_read(
         &self,
         request: &mut Request,
@@ -166,8 +157,7 @@ impl ZfsDevice {
     }
 
     /// Read `request`,
-    /// growing its reply and asking again while the kernel names
-    /// a size the buffer does not hold.
+    /// growing its reply and asking again while the kernel names a size the buffer does not hold.
     ///
     /// Yields `None` when a listing reached its end.
     ///
@@ -187,14 +177,12 @@ impl ZfsDevice {
     /// if any.
     ///
     /// A write is never sent twice,
-    /// so a reply the kernel says was too small is
-    /// reported rather than asked for again.
+    /// so a reply the kernel says was too small is reported rather than asked for again.
     ///
     /// # Throws
     ///
     /// [`DeviceError::Request`] when the kernel refuses the write,
-    /// with the
-    /// per-name failures it supplied,
+    /// with the per-name failures it supplied,
     /// and when the reply it wrote does not decode.
     pub(crate) fn write(
         &self,

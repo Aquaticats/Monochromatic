@@ -1,18 +1,14 @@
 //! What:
 //!  The readers the live tests use on a kernel answer:
-//! one property's value and
-//!  source out of an identity reply,
+//! one property's value and source out of an identity reply,
 //! one bookmark's identity,
-//! every name a
-//!  listing returns,
+//! every name a listing returns,
 //! and the dataset name a `zfs get` source stands for.
 //! Why:
 //!  The reply shapes are the kernel's,
 //! not this crate's,
-//! so a test that read them
-//!  inline would spread the same assumptions through every arm;
-//! one reader with
-//!  the shape's source beside it keeps them in one place.
+//! so a test that read them inline would spread the same assumptions through every arm;
+//! one reader with the shape's source beside it keeps them in one place.
 
 /// The live failure type the listing reader passes through.
 use super::device_error::DeviceError;
@@ -26,8 +22,7 @@ use crate::nvlist::NvList;
 /// The kernel nests each property as `{value, source}`
 /// (`dsl_prop_get_all_impl`,
 /// `module/zfs/dsl_prop.c` of `zfs-2.4.4`),
-/// and `dmu_objset_stats` adds its
-/// own numeric entries the same way.
+/// and `dmu_objset_stats` adds its own numeric entries the same way.
 ///
 /// # Panics
 ///
@@ -65,8 +60,7 @@ pub(crate) fn property_str<'a>(
 ///
 /// The kernel writes the dataset the value was set on,
 /// `received`,
-/// or a
-/// source keyword;
+/// or a source keyword;
 /// `zfs get` then prints it as `local`,
 /// `inherited from <dataset>`
 /// or the keyword.
@@ -87,8 +81,7 @@ pub(crate) fn property_source<'a>(
 }
 
 /// The dataset the kernel's source string stands for,
-/// read from what `zfs get`
-/// prints for the same property.
+/// read from what `zfs get` prints for the same property.
 ///
 /// `local` is the dataset the property was read from.
 ///
@@ -138,8 +131,7 @@ where
 }
 
 /// The identity a bookmark reply reports for `name`,
-/// as the GUID and
-/// creation transaction group the kernel keeps.
+/// as the GUID and creation transaction group the kernel keeps.
 ///
 /// # Panics
 ///
@@ -182,8 +174,7 @@ pub(crate) fn cli_value(
     return cli_value_and_source(fixture, dataset, property).0;
 }
 
-/// The exact value and the source `zfs get` prints for `property` of
-/// `dataset`.
+/// The exact value and the source `zfs get` prints for `property` of `dataset`.
 ///
 /// # Panics
 ///

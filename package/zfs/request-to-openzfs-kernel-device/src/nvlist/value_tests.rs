@@ -3,18 +3,13 @@
 // MIT OR Apache-2.0.
 //! What:
 //!  The device-free proof of the list's in-memory rules:
-//! `NV_UNIQUE_NAME`
-//!  replaces an earlier pair of the same name,
-//! a lookup answers with the last
-//!  pair the kernel would keep,
+//! `NV_UNIQUE_NAME` replaces an earlier pair of the same name,
+//! a lookup answers with the last pair the kernel would keep,
 //! a mistyped lookup answers `None`,
-//! and each
-//!  builder produces the variant its name promises.
+//! and each builder produces the variant its name promises.
 //! Why:
 //!  The request packers build lists from these calls;
-//! a lookup that answered
-//!  the first duplicate instead of the last would read a different GUID than
-//!  the kernel stored.
+//! a lookup that answered the first duplicate instead of the last would read a different GUID than the kernel stored.
 
 use super::*;
 use crate::nvlist::NvData;

@@ -2,14 +2,11 @@
 // 4559ffc711; see PROVENANCE.md. Copyright (c) 2026 Mikko Tanner,
 // MIT OR Apache-2.0.
 //! What:
-//!  A position in a packed list whose every read is checked against the
-//!  buffer before it indexes.
+//!  A position in a packed list whose every read is checked against the buffer before it indexes.
 //! Why:
 //!  Every offset in a packed reply is attacker-controlled,
-//! so a read that
-//!  trusted its own arithmetic would index past the buffer.
-//! One cursor that
-//!  owns the position keeps the check in one place.
+//! so a read that trusted its own arithmetic would index past the buffer.
+//! One cursor that owns the position keeps the check in one place.
 
 /// The codec own refusal type.
 use super::error::NvError;

@@ -1,29 +1,23 @@
 //! What:
 //!  The one call the root-run handler makes before its first ioctl,
 //!  and the wrapper makes when its request route lands:
-//! read the kernel's
-//!  base type information and the loaded module's own,
-//! compare the module's declared
-//!  layout and request numbers with this crate's,
+//! read the kernel's base type information and the loaded module's own,
+//! compare the module's declared layout and request numbers with this crate's,
 //! and answer a pass or the first refusal.
 //! Why:
 //!  The caller owns the device check,
 //! the module's identity,
-//! the target allowlist and
-//!  the words it prints;
+//! the target allowlist and the words it prints;
 //! this call owns the two files and what they declare,
 //! so every caller refuses on the same evidence,
-//! and no caller reads the module's release
-//!  string as a rule:
+//! and no caller reads the module's release string as a rule:
 //! what each program prints stays that program's own.
 //!  A missing or unreadable file,
 //! a short read,
-//! a header or a type entry this reader cannot
-//!  represent,
+//! a header or a type entry this reader cannot represent,
 //! or any difference disables every raw request,
 //! reads included,
-//! and there
-//!  is no force flag and no environment override.
+//! and there is no force flag and no environment override.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -57,10 +51,8 @@ use std::path::Path;
 /// Why:
 ///   The paths are the caller's:
 /// the wrapper and the root handler name them,
-/// because the
-///  binding performs no write and owns no configuration,
-/// and a test names copies of them
-///  instead of the live ones.
+/// because the binding performs no write and owns no configuration,
+/// and a test names copies of them instead of the live ones.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -79,10 +71,8 @@ pub struct LayoutRequest<'a> {
 /// so a caller can print it and compare it before a reuse.
 /// Why:
 ///   `doctor` prints each file and its size beside the verdict,
-/// and the
-///  per-process cache re-reads each file's own facts,
-/// so a pass states what it saw rather than
-///  only that it saw something.
+/// and the per-process cache re-reads each file's own facts,
+/// so a pass states what it saw rather than only that it saw something.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

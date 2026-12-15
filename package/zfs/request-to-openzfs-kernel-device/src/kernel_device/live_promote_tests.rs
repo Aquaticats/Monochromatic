@@ -1,20 +1,14 @@
 //! What:
 //!  The live promote controls item 11 measured through the binding:
-//! a promotion
-//!  moves the origin and the older checkout snapshots into the clone without
+//! a promotion moves the origin and the older checkout snapshots into the clone without
 //!  changing their GUIDs or transaction groups,
-//! the checkout becomes a clone of
-//!  it,
+//! the checkout becomes a clone of it,
 //! a bookmark travels with the moved history,
-//! and the reverse promotion
-//!  restores the snapshot map.
+//! and the reverse promotion restores the snapshot map.
 //! Why:
 //!  The project included promote as a test-only primitive,
-//! because promoting a
-//!  worktree clone moves protected checkout history into a dataset ordinary
-//!  removal destroys.
-//! These arms prove the primitive does exactly that and no
-//!  more,
+//! because promoting a worktree clone moves protected checkout history into a dataset ordinary removal destroys.
+//! These arms prove the primitive does exactly that and no more,
 //! and that a name conflict is refused with the conflicting snapshot named.
 
 use super::ZfsDevice;

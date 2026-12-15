@@ -1,21 +1,14 @@
 //! What:
 //!  One element a write request reported as failed,
-//! with the name the kernel
-//!  keyed it by and its own error number,
-//! and the reader that turns a reply
-//!  list into those elements.
+//! with the name the kernel keyed it by and its own error number,
+//! and the reader that turns a reply list into those elements.
 //! Why:
-//!  A batch such as `DESTROY_SNAPS` fails as a whole while succeeding or
-//!  failing per snapshot name,
-//! and a caller that only saw the ioctl's error
-//!  number could not tell which snapshots survived.
+//!  A batch such as `DESTROY_SNAPS` fails as a whole while succeeding or failing per snapshot name,
+//! and a caller that only saw the ioctl's error number could not tell which snapshots survived.
 //!  The reply is kernel-written and untrusted:
-//! a nested list that is not the
-//!  `{value, source}` property shape could recurse without bound,
-//! so the
-//!  reader reads any other nested list in turn,
-//! bounded by the codec's depth
-//!  limit of 20 for a decoded reply,
+//! a nested list that is not the `{value, source}` property shape could recurse without bound,
+//! so the reader reads any other nested list in turn,
+//! bounded by the codec's depth limit of 20 for a decoded reply,
 //! caps how many names it keeps,
 //! and ignores a zero error number.
 
@@ -30,10 +23,8 @@ use std::fmt;
 /// Most elements kept from one reply.
 ///
 /// A batch's names come from the caller's own request,
-/// so four (the number a
-/// diagnostic shows) is too few to report a failed set,
-/// while an untrusted
-/// reply must not grow the error without bound.
+/// so four (the number a diagnostic shows) is too few to report a failed set,
+/// while an untrusted reply must not grow the error without bound.
 pub const MAXIMUM_ELEMENTS_KEPT: usize = 64;
 
 /// The number of elements a diagnostic prints before summarising the rest.
@@ -66,11 +57,9 @@ impl fmt::Display for ElementError {
 /// A value under a name is the element's error number (`i32`,
 /// `i64` or `u64`).
 /// A nested list shaped `{value, source}` is a property error,
-/// whose `value` is
-/// the number.
+/// whose `value` is the number.
 /// Any other nested list is read in turn.
-/// A zero number means that
-/// element succeeded.
+/// A zero number means that element succeeded.
 pub fn element_errors(list: &NvList) -> Vec<ElementError> {
     let mut elements: Vec<ElementError> = Vec::new();
     collect(list, &mut elements);
@@ -133,8 +122,7 @@ fn property_error_value(nested: &NvList) -> Option<i32> {
 }
 
 /// The text `strerror` gives an error number,
-/// or the number itself for ZFS's
-/// private range,
+/// or the number itself for ZFS's private range,
 /// which `strerror` does not know.
 fn errno_text(errno: i32) -> String {
     let error: std::io::Error = std::io::Error::from_raw_os_error(errno);
@@ -143,8 +131,7 @@ fn errno_text(errno: i32) -> String {
 }
 
 /// The suffix a write error's message adds for its elements,
-/// empty when there
-/// are none.
+/// empty when there are none.
 pub fn elements_suffix(elements: &[ElementError]) -> String {
     if elements.is_empty() {
         return String::new();

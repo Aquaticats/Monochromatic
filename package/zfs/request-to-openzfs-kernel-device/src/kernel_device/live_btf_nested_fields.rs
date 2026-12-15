@@ -1,17 +1,13 @@
 //! What:
 //!  The field tables of the records `zfs_cmd` holds:
 //! the share record,
-//! the legacy
-//!  stat record,
+//! the legacy stat record,
 //! the send-stream header and the inject record,
-//! each field at the
-//!  offset the Rust mirror compiles to.
+//! each field at the offset the Rust mirror compiles to.
 //! Why:
 //!  The layout test compares every one of them against the running module,
-//! and a
-//!  table written twice would drift;
-//! keeping them beside `zfs_cmd`'s table
-//!  would pass the folder's line limit.
+//! and a table written twice would drift;
+//! keeping them beside `zfs_cmd`'s table would pass the folder's line limit.
 
 /// The mirrored records and the name-field size.
 use crate::layout::{

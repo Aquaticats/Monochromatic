@@ -1,15 +1,11 @@
 //! What:
 //!  The one unsafe call in this crate:
-//! `libc::ioctl` on the opened device with the
-//!  request's number and command address.
+//! `libc::ioctl` on the opened device with the request's number and command address.
 //! Why:
 //!  The design keeps the unsafe call in one place.
-//! Everything the kernel needs
-//!  is already in the request's owned buffers,
-//! so this file only carries two
-//!  numbers and reports the kernel's error number,
-//! and every rule about what that
-//!  answer means lives in `call_outcome.rs` where a test can read it.
+//! Everything the kernel needs is already in the request's owned buffers,
+//! so this file only carries two numbers and reports the kernel's error number,
+//! and every rule about what that answer means lives in `call_outcome.rs` where a test can read it.
 
 /// The packed request the call carries.
 use crate::requests::Request;
@@ -19,8 +15,7 @@ use std::os::fd::RawFd;
 /// Send one request to the device.
 ///
 /// Yields the error number the call failed with,
-/// or `None` when the kernel
-/// accepted the request.
+/// or `None` when the kernel accepted the request.
 pub(crate) fn perform(
     descriptor: RawFd,
     request: &mut Request,

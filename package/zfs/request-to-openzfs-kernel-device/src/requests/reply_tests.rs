@@ -1,16 +1,13 @@
 //! What:
 //!  The device-free proof of the reply rule:
-//! a read grows to the kernel's
-//!  requested size up to the cap,
+//! a read grows to the kernel's requested size up to the cap,
 //! a write never grows,
-//! a reported size past the
-//!  cap or past the buffer is refused,
+//! a reported size past the cap or past the buffer is refused,
 //! and an unfilled reply is no list rather
 //!  than a failure.
 //! Why:
 //!  Growing a write's buffer would replay a snapshot or a destroy;
-//! refusing to
-//!  grow a read would turn a large property list into a failed read.
+//! refusing to grow a read would turn a large property list into a failed read.
 
 use super::*;
 use crate::nvlist::NvList;

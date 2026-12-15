@@ -8,32 +8,24 @@
 //!  the flags,
 //! the header length,
 //! and one sorted section list with no gap,
-//! no overlap and
-//!  the last section ending at the read length.
+//! no overlap and the last section ending at the read length.
 //! Why:
-//!  A file whose sections overlap or stop short of its own length is a file
-//! this
+//!  A file whose sections overlap or stop short of its own length is a file this
 //!  process would read out of bounds or short,
-//! and the kernel's own reader refuses that
-//!  shape,
+//! and the kernel's own reader refuses that shape,
 //! so this one does too:
 //! the sections are sorted by offset,
-//! compared with one
-//!  another,
+//! compared with one another,
 //! and the last of them must end where the file ends.
 //!  Two header lengths exist:
 //! the 24 bytes Linux 6.8 wrote,
-//! whose string section must end
-//!  the file,
+//! whose string section must end the file,
 //! and the 32 bytes a current tool writes,
-//! whose layout section may sit
-//!  between the types and the strings.
+//! whose layout section may sit between the types and the strings.
 //! Both are read,
-//! and nothing infers a kernel release from
-//!  either.
+//! and nothing infers a kernel release from either.
 //!  `btf-rs` has no section validation of its own,
-//! so these checks are this
-//!  crate's and run before it parses a byte.
+//! so these checks are this crate's and run before it parses a byte.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -50,8 +42,7 @@ use super::refusal::{
 use std::path::Path;
 
 /// The two bytes every type-information file starts with,
-/// read little-endian on this
-/// target.
+/// read little-endian on this target.
 pub const MAGIC: u16 = 0xeb9f;
 /// The version of the format this reader represents.
 pub const VERSION: u8 = 1;
@@ -70,14 +61,11 @@ pub const SECTION_COUNT: usize = 3;
 /// What:
 ///  What one file's header states:
 /// its own length,
-/// which every section offset is counted
-///  from.
+/// which every section offset is counted from.
 /// Why:
 ///   A caller prints the header length beside a pass,
-/// and the sections themselves are
-///  validated here rather than handed on,
-/// so the header is the one fact a reader of this
-///  file keeps.
+/// and the sections themselves are validated here rather than handed on,
+/// so the header is the one fact a reader of this file keeps.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -93,11 +81,9 @@ pub struct Sections {
 ///  One named section before it is cut out of the file.
 /// Why:
 ///   The order the sections sit in is not the order the header lists them,
-/// so each is
-///  read as a name,
+/// so each is read as a name,
 /// an offset counted from the header's end and a length,
-/// then sorted
-///  by offset.
+/// then sorted by offset.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

@@ -5,19 +5,14 @@
 //!  The recursive half of the decoder:
 //! the pair loop,
 //! one pair's framing,
-//! and
-//!  the two value arms (an embedded list and an array of them) that read their
-//!  children from the stream.
+//! and the two value arms (an embedded list and an array of them) that read their children from the stream.
 //! Why:
 //!  The format puts an embedded list's pairs after the parent pair's own blob,
 //!  so a list value and the pair loop call each other.
-//! Keeping both in one file
-//!  is what stops the file tree from showing a loop between two files:
-//! the
-//!  recursion is the format's,
+//! Keeping both in one file is what stops the file tree from showing a loop between two files:
+//! the recursion is the format's,
 //! contained here,
-//! and every other value is
-//!  decoded by the bounded scalar decoder beside this file.
+//! and every other value is decoded by the bounded scalar decoder beside this file.
 
 /// The wire constants,
 /// type numbers,
@@ -49,8 +44,7 @@ use std::mem::size_of;
 /// # Throws
 ///
 /// [`NvError`] on a malformed pair header or name,
-/// or on nesting past
-/// `MAX_DEPTH`.
+/// or on nesting past `MAX_DEPTH`.
 pub fn decode_pairs(
     cursor: &mut Cursor<'_>,
     depth: usize,
@@ -82,8 +76,7 @@ pub fn decode_pairs(
 ///
 /// [`NvError`] on a malformed name,
 /// a negative element count,
-/// or a value that
-/// runs past the pair.
+/// or a value that runs past the pair.
 fn decode_pair(
     cursor: &mut Cursor<'_>,
     depth: usize,
@@ -134,8 +127,7 @@ fn decode_pair(
 /// # Throws
 ///
 /// [`NvError`] from the scalar decoder,
-/// or on an unknown embedded list
-/// version.
+/// or on an unknown embedded list version.
 fn decode_value(
     cursor: &mut Cursor<'_>,
     name: &str,
@@ -174,16 +166,14 @@ fn decode_value(
 
 /// `DATA_TYPE_NVLIST_ARRAY`:
 /// `elements` 8-byte placeholders,
-/// then that many
-/// 24-byte list headers,
+/// then that many 24-byte list headers,
 /// whose pair streams follow in the stream in order.
 ///
 /// # Throws
 ///
 /// [`NvError`] on a value region too short,
 /// an unknown version,
-/// or a malformed
-/// child stream.
+/// or a malformed child stream.
 fn decode_list_array(
     cursor: &mut Cursor<'_>,
     name: &str,

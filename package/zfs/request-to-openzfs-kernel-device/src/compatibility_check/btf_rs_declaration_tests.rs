@@ -1,38 +1,27 @@
 //! What:
 //!  The `btf-rs` adapter's own controls:
 //! an array's byte size,
-//! which the reader
-//!  leaves to this crate,
+//! which the reader leaves to this crate,
 //! the one file the reader itself refuses,
-//! and the five branches the
-//!  reader's own structure hands this file:
-//! a member typed and named by the base
-//!  file,
+//! and the five branches the reader's own structure hands this file:
+//! a member typed and named by the base file,
 //! a typedef chain and a qualifier chain over a member's type,
-//! a base file the
-//!  reader refuses,
+//! a base file the reader refuses,
 //! and a negative enumerator whose sign the comparison prints.
 //! Why:
 //!  `btf-rs` states an array's element and count and its byte size nowhere,
-//! so the
-//!  multiplication is this crate's arithmetic and needs the same controls as
-//! any other:
+//! so the multiplication is this crate's arithmetic and needs the same controls as any other:
 //!  the approved array passes,
 //! one element short refuses at the member's size,
-//! and
-//!  the same bytes as wider elements refuse at the element's size,
-//! which together say
-//!  the product is neither the count alone nor the element alone.
-//!  A file whose own type name no section holds passes the pre-scan and stops
-//! the reader
+//! and the same bytes as wider elements refuse at the element's size,
+//! which together say the product is neither the count alone nor the element alone.
+//!  A file whose own type name no section holds passes the pre-scan and stops the reader
 //!  while it parses,
 //! so the refusal names the module file rather than a type entry,
 //! which is the one branch of this adapter no comparison reaches.
 //!  Every other branch below is a lookup the reader answers for this file,
-//! and each
-//!  control runs on a machine with no kernel type information,
-//! where only the
-//!  guest arms would otherwise reach it.
+//! and each control runs on a machine with no kernel type information,
+//! where only the guest arms would otherwise reach it.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -100,8 +89,7 @@ fn passed(
     return compatible;
 }
 
-/// The approved module's first type entry renamed to an offset no section
-/// holds,
+/// The approved module's first type entry renamed to an offset no section holds,
 /// so the reader cannot parse the file at all.
 fn module_with_an_unreadable_type_name() -> Vec<u8> {
     let mut bytes: Vec<u8> = module_with(Change::None).bytes();
@@ -112,8 +100,7 @@ fn module_with_an_unreadable_type_name() -> Vec<u8> {
 
 /// An array member reads its element size times its count:
 /// `zc_name` is `unsigned char[4096]`,
-/// so the approved module passes only if the adapter
-///  multiplies the element's one byte by the array's 4,096 elements.
+/// so the approved module passes only if the adapter multiplies the element's one byte by the array's 4,096 elements.
 #[test]
 fn an_array_member_reads_its_element_size_times_its_count() {
     let module: Blob = module_with(Change::None);
@@ -150,8 +137,7 @@ fn an_array_of_wider_elements_refuses_at_the_element_size() {
 /// `zc_guid` under a chain of typedefs passes,
 /// so every hop of the alias walk is the module's own entry.
 ///
-/// A reader that answers nothing for a typedef refuses here at `zc_guid`'s
-/// size,
+/// A reader that answers nothing for a typedef refuses here at `zc_guid`'s size,
 /// naming the member whose alias chain it could not follow.
 #[test]
 fn a_member_under_a_typedef_chain_reads_its_integer() {
@@ -178,8 +164,7 @@ fn a_member_under_a_qualifier_chain_reads_its_integer() {
 /// written under the base file's own name,
 /// and the pair passes.
 ///
-/// A reader that answers a handle from the module's own section alone refuses
-/// here,
+/// A reader that answers a handle from the module's own section alone refuses here,
 /// because the base file's id and name are not the module's.
 #[test]
 fn a_member_typed_and_named_from_the_base_file_reads_through_it() {
@@ -195,8 +180,7 @@ fn a_member_typed_and_named_from_the_base_file_reads_through_it() {
     assert_eq!(compatible.base_bytes, base.bytes().len());
 }
 
-/// A base file the pre-scan passes and the reader cannot parse refuses at the
-/// base file,
+/// A base file the pre-scan passes and the reader cannot parse refuses at the base file,
 /// so a caller reads which of the two files stopped the gate.
 #[test]
 fn a_base_file_the_reader_cannot_parse_refuses_at_the_base_file() {
@@ -226,8 +210,7 @@ fn a_base_file_the_reader_cannot_parse_refuses_at_the_base_file() {
 /// `ZFS_IOC_OBJSET_STATS` holding `0xffff_fffe` refuses as `-2`,
 /// not as the unsigned value its 32 bits also spell.
 ///
-/// A reader that widens the value without the sign prints the unsigned number
-/// here.
+/// A reader that widens the value without the sign prints the unsigned number here.
 #[test]
 fn a_negative_enumerator_is_compared_signed() {
     let refusal: Refusal = refused("adapter-negative-enumerator", Change::SignedEnumerator);
@@ -240,8 +223,7 @@ fn a_negative_enumerator_is_compared_signed() {
     assert!(refusal.detail.contains("is -2 "), "{}", refusal.detail);
 }
 
-/// A file the pre-scan passes and the reader cannot parse refuses at the
-/// module file,
+/// A file the pre-scan passes and the reader cannot parse refuses at the module file,
 /// naming the reader's own reason.
 #[test]
 fn a_file_the_reader_cannot_parse_refuses_at_the_module_file() {

@@ -1,31 +1,21 @@
 //! What:
 //!  The layout the loaded module must declare,
-//! compiled from this crate's own
-//!  `#[repr(C)]` type:
+//! compiled from this crate's own `#[repr(C)]` type:
 //! the struct's size,
 //! every member's bit offset and byte size,
-//! the
-//!  anonymous union and the anonymous structure inside it,
-//! every member of
-//!  `dmu_objset_stats` and `zinject_record`,
-//! and every request number this crate can send with the
-//!  range's two endpoints.
+//! the anonymous union and the anonymous structure inside it,
+//! every member of `dmu_objset_stats` and `zinject_record`,
+//! and every request number this crate can send with the range's two endpoints.
 //! Why:
 //!  The two sides must move together:
-//! a field added to `ZfsCmd` gains a path here in
-//!  the same commit,
+//! a field added to `ZfsCmd` gains a path here in the same commit,
 //! and a test proves the table covers every byte of the struct,
 //!  so a module cannot pass a field nothing compared.
 //!  The offsets come from `offset_of!` and the sizes from `size_of!`,
-//! so the
-//!  compiler answers what the module must declare,
-//! and only the two members the
-//!  language cannot name from this side carry a literal with a test that
-//! recomputes
-//!  them.
+//! so the compiler answers what the module must declare,
+//! and only the two members the language cannot name from this side carry a literal with a test that recomputes them.
 //!  The request numbers come from the crate's own operation list,
-//! so a request
-//!  added to it cannot go uncompared.
+//! so a request added to it cannot go uncompared.
 //!  The table is split across siblings because this file is over the line limit:
 //!  this one holds the `zfs_cmd` row the walk starts at and the structures it descends into,
 //!  `expected_member_and_container.rs` holds the two record types,

@@ -1,18 +1,13 @@
 //! What:
 //!  The device-free proof of the four dataset writes:
-//! properties travel in the
-//!  input list,
+//! properties travel in the input list,
 //! the defer mark travels in the command union,
-//! promote names only
-//!  the clone,
-//! and clone carries the origin and optional properties inside its
-//!  input list.
+//! promote names only the clone,
+//! and clone carries the origin and optional properties inside its input list.
 //! Why:
 //!  A defer mark set on the wrong request,
-//! or an origin packed as a name field
-//!  instead of a list member,
-//! would make the kernel answer with an error the
-//!  caller could not map back to its own input.
+//! or an origin packed as a name field instead of a list member,
+//! would make the kernel answer with an error the caller could not map back to its own input.
 
 use super::*;
 use crate::nvlist::NvList;

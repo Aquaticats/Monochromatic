@@ -5,18 +5,14 @@
 //!  Decode every non-list value:
 //! the scalars,
 //! strings,
-//! arrays and unknown
-//!  types whose bytes all live inside their own pair.
+//! arrays and unknown types whose bytes all live inside their own pair.
 //! Why:
 //!  Only an embedded list reads past its pair,
 //! from the stream cursor;
-//! every
-//!  other value is bounded by the pair's size,
-//! so its decoder needs neither the
-//!  cursor nor recursion.
+//! every other value is bounded by the pair's size,
+//! so its decoder needs neither the cursor nor recursion.
 //! Keeping it separate is what lets the recursive pair
-//!  loop and this bounded decoder sit in files that do not call back into one
-//!  another.
+//!  loop and this bounded decoder sit in files that do not call back into one another.
 
 /// The wire constants,
 /// type numbers,
@@ -60,8 +56,7 @@ use std::mem::size_of;
 /// # Throws
 ///
 /// [`NvError`] when the value region is shorter than the type needs,
-/// or a
-/// count overflows the size arithmetic.
+/// or a count overflows the size arithmetic.
 pub fn decode_scalar_value(
     name: &str,
     data_type: i32,
@@ -200,14 +195,12 @@ pub fn decode_scalar_value(
 
 /// `DATA_TYPE_STRING_ARRAY`:
 /// `elements` 8-byte placeholders,
-/// then that many
-/// NUL-terminated strings packed one after another.
+/// then that many NUL-terminated strings packed one after another.
 ///
 /// # Throws
 ///
 /// [`NvError::ValueOverflow`] when the placeholders do not fit,
-/// and
-/// [`NvError::BadString`] when a string has no NUL.
+/// and [`NvError::BadString`] when a string has no NUL.
 fn decode_string_array(
     name: &str,
     elements: usize,
@@ -237,8 +230,7 @@ fn decode_string_array(
 }
 
 /// Read a NUL-terminated string from the start of `buffer`,
-/// returning it with
-/// the bytes consumed,
+/// returning it with the bytes consumed,
 /// terminating NUL included.
 ///
 /// # Throws

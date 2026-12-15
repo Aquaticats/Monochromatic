@@ -1,23 +1,19 @@
 //! What:
 //!  One refusal of the start-time compatibility gate:
 //! the step that failed,
-//! the file it
-//!  read,
+//! the file it read,
 //! and the detail that names what differs,
 //! or why the step could not run.
 //! Why:
 //!  A refusal is what disables every raw request,
 //! reads included,
-//! and it is also
-//!  what the caller and `doctor` print,
-//! so it carries the facts a person needs to tell a
-//!  missing file from a module whose layout moved:
+//! and it is also what the caller and `doctor` print,
+//! so it carries the facts a person needs to tell a missing file from a module whose layout moved:
 //! a step that could not run,
 //! a file,
 //!  and the expected and actual values.
 //!  The words a person reads are the RENDERING of these facts,
-//! so the gate's
-//!  two programs do not word the same failure twice.
+//! so the gate's two programs do not word the same failure twice.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -37,11 +33,9 @@ use std::path::{
 /// Why:
 ///   The step is the first thing a reader needs:
 /// a missing `/dev/zfs`,
-/// a module that changed
-///  under the check,
+/// a module that changed under the check,
 /// a file that could not be read,
-/// a header or a type entry the reader cannot
-///  represent,
+/// a header or a type entry the reader cannot represent,
 /// a type whose shape moved,
 /// a member,
 /// an enumerator or a base type size.
@@ -108,10 +102,8 @@ impl Step {
 /// Why:
 ///   Every refusal a caller prints is this one value,
 /// so a missing device,
-/// a short
-///  read and a moved field cannot be worded three different ways;
-/// the detail names
-///  the field path and both values where a comparison refused.
+/// a short read and a moved field cannot be worded three different ways;
+/// the detail names the field path and both values where a comparison refused.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

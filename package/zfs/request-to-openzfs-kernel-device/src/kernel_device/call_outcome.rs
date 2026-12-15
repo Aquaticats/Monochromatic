@@ -2,19 +2,14 @@
 //!  What one call's answer means before anything is read again:
 //! the error number,
 //!  the size the kernel left in the command struct,
-//! the bytes the reply buffer
-//!  holds,
+//! the bytes the reply buffer holds,
 //! and the per-name failures the reply carried.
 //! Why:
 //!  The kernel answers a listing's end with `ESRCH`,
-//! asks a read for a bigger
-//!  buffer with `ENOMEM` and the size it needs,
-//! and answers a failed batch with
-//!  `EEXIST` plus an entry per name it refused.
-//! Telling those apart is the whole
-//!  retry rule,
-//! so it is one pure function per path and the device-free tests
-//!  pin every branch without a pool.
+//! asks a read for a bigger buffer with `ENOMEM` and the size it needs,
+//! and answers a failed batch with `EEXIST` plus an entry per name it refused.
+//! Telling those apart is the whole retry rule,
+//! so it is one pure function per path and the device-free tests pin every branch without a pool.
 
 /// The failure type a live call returns.
 use super::device_error::DeviceError;
@@ -97,18 +92,13 @@ pub(crate) fn interpret_read_failure(facts: AnswerFacts<'_>) -> ReadFailure {
 /// by the time the kernel asks,
 /// it may already have changed state.
 /// That branch answers before any reply is decoded,
-/// so it reports the size the
-/// kernel asked for and the size the buffer held,
+/// so it reports the size the kernel asked for and the size the buffer held,
 /// and it carries no error number
 /// and no per-name failures:
 /// the kernel's `ENOMEM` is what the branch recognised,
-/// not a
-/// separate field,
+/// not a separate field,
 /// and a reply that was not read has no names to show.
-/// A refusal the kernel
-/// answered with per-name failures instead travels as [`Error::Elements`]
-/// with
-/// its error number.
+/// A refusal the kernel answered with per-name failures instead travels as [`Error::Elements`] with its error number.
 pub(crate) fn interpret_write_failure(
     facts: AnswerFacts<'_>,
     elements: Vec<ElementError>,
@@ -167,10 +157,8 @@ pub(crate) fn require_reply(
 /// A reply that does not decode yields none,
 /// and its decode error is dropped on purpose:
 /// the kernel's error number is the fact a caller acts on,
-/// and a list that did
-/// not decode has no names to report,
-/// so the failure keeps the kernel's answer instead of
-/// replacing it with a decode error.
+/// and a list that did not decode has no names to report,
+/// so the failure keeps the kernel's answer instead of replacing it with a decode error.
 pub(crate) fn write_failure_elements(
     reply: Result<Option<crate::nvlist::NvList>, Error>
 ) -> Vec<ElementError> {
@@ -184,12 +172,9 @@ pub(crate) fn write_failure_elements(
 /// read from the reply its request holds.
 ///
 /// This is the whole failed-write path of a live call,
-/// so the device-free tests can
-/// pin it with a request whose reply bytes do not decode,
-/// and the call site has no
-/// second copy of the rule to drift from it.
-/// The reply is read only when the size the kernel left is one the
-/// buffer holds:
+/// so the device-free tests can pin it with a request whose reply bytes do not decode,
+/// and the call site has no second copy of the rule to drift from it.
+/// The reply is read only when the size the kernel left is one the buffer holds:
 /// a bigger size names bytes that are not there,
 /// and those are not read.
 pub(crate) fn write_failure(

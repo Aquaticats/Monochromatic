@@ -8,13 +8,10 @@
 //! array and unknown value.
 //! Why:
 //!  A value's width decides the pair's `nvp_value_elem`,
-//! and the pair's size
-//!  decides where the next pair starts;
-//! one table for every non-list type
-//!  keeps the encoder's widths and the decoder's in step.
+//! and the pair's size decides where the next pair starts;
+//! one table for every non-list type keeps the encoder's widths and the decoder's in step.
 //!  Embedded lists are written by the pair encoder beside this file,
-//! because
-//!  their children go into the parent pair's own stream.
+//! because their children go into the parent pair's own stream.
 
 /// The wire constants,
 /// type numbers,
@@ -52,8 +49,7 @@ use super::value::NvData;
 use std::mem::size_of;
 
 /// Append the unpadded value bytes of a non-list `data`,
-/// returning its
-/// `(data_type_t, nvp_value_elem)`.
+/// returning its `(data_type_t, nvp_value_elem)`.
 pub fn write_scalar_value(
     out: &mut Vec<u8>,
     data: &NvData,

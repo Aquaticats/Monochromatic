@@ -6,12 +6,9 @@
 //! delegations and bookmarks.
 //! Why:
 //!  A read never changes state,
-//! so its reply may be read again with a bigger
-//!  buffer.
-//! The listing requests are the only ones whose end is the kernel's
-//!  `ESRCH` rather than a failure,
-//! which is why the cursor travels in the
-//!  request and not on the handle.
+//! so its reply may be read again with a bigger buffer.
+//! The listing requests are the only ones whose end is the kernel's `ESRCH` rather than a failure,
+//! which is why the cursor travels in the request and not on the handle.
 
 /// The failure type these requests return.
 use super::error::Error;
@@ -61,8 +58,7 @@ pub fn objset_stats(target: &str) -> Result<Request, Error> {
 }
 
 /// `ZFS_IOC_DATASET_LIST_NEXT` for `target`,
-/// asking for the entry after
-/// `cursor`.
+/// asking for the entry after `cursor`.
 ///
 /// # Throws
 ///
@@ -83,8 +79,7 @@ pub fn dataset_list_next(
 }
 
 /// `ZFS_IOC_SNAPSHOT_LIST_NEXT` for `target`,
-/// asking for the snapshot after
-/// `cursor`.
+/// asking for the snapshot after `cursor`.
 ///
 /// # Throws
 ///
@@ -105,15 +100,13 @@ pub fn snapshot_list_next(
 }
 
 /// `ZFS_IOC_GET_BOOKMARKS` for `target`,
-/// optionally naming the properties to
-/// read;
+/// optionally naming the properties to read;
 /// each name travels as a boolean flag in the input list.
 ///
 /// # Throws
 ///
 /// [`Error::Name`] when the target does not fit `zc_name`,
-/// and
-/// [`Error::Encode`] when a property name cannot be packed.
+/// and [`Error::Encode`] when a property name cannot be packed.
 pub fn get_bookmarks(
     target: &str,
     properties: &[&str],
@@ -132,8 +125,7 @@ pub fn get_bookmarks(
 }
 
 /// `ZFS_IOC_GET_FSACL` for `target`:
-/// the delegations granted on it and its
-/// ancestors.
+/// the delegations granted on it and its ancestors.
 ///
 /// # Throws
 ///

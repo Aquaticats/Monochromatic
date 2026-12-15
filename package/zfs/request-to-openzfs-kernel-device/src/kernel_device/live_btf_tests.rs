@@ -1,24 +1,16 @@
 //! What:
 //!  The live proof of the ABI gate's first half:
-//! the running module's own type
-//!  information reports the size,
-//! alignment and every field offset the Rust mirror
-//!  compiles to,
-//! and its pinned header assigns every request the number this
-//!  crate sends.
+//! the running module's own type information reports the size,
+//! alignment and every field offset the Rust mirror compiles to,
+//! and its pinned header assigns every request the number this crate sends.
 //! Why:
 //!  A field at the wrong offset is read as another field,
-//! and a wrong request
-//!  number sends a destroy as a read;
-//! neither can be seen from userspace without
-//!  the module.
-//! The test reads the type information of the module the kernel loaded from
-//!  `/sys/kernel/btf/<module>` with `pahole`,
-//! the file and the command the design's ABI gate
-//!  names and the start-time checker will read,
+//! and a wrong request number sends a destroy as a read;
+//! neither can be seen from userspace without the module.
+//! The test reads the type information of the module the kernel loaded from `/sys/kernel/btf/<module>` with `pahole`,
+//! the file and the command the design's ABI gate names and the start-time checker will read,
 //! and the numbers from the release header,
-//! so a
-//!  release that moved either is refused here before step 6's gate exists.
+//! so a release that moved either is refused here before step 6's gate exists.
 
 use super::fixture::Fixture;
 use super::fixture_pool::FixturePool;
@@ -49,8 +41,7 @@ const MODULE_BTF_DIRECTORY: &str = "/sys/kernel/btf";
 /// The module whose types this crate mirrors.
 const MODULE_NAME: &str = "zfs";
 /// The kernel's own type information,
-/// which supplies the base types `pahole` needs to read
-/// a module's file (`--btf_base`).
+/// which supplies the base types `pahole` needs to read a module's file (`--btf_base`).
 const VMLINUX_BTF: &str = "/sys/kernel/btf/vmlinux";
 /// Where the guest keeps `pahole`,
 /// from the `dwarves` package.
@@ -194,8 +185,7 @@ fn module_btf() -> PathBuf {
 }
 
 /// The type information `pahole` prints for `structure` in `module`,
-/// read with the
-/// kernel's own types as the base.
+/// read with the kernel's own types as the base.
 fn pahole(
     module: &std::path::Path,
     structure: &str,
@@ -215,8 +205,7 @@ fn pahole(
 }
 
 /// The structure's size and its named members,
-/// read from `pahole`'s default
-/// layout output.
+/// read from `pahole`'s default layout output.
 fn parse_layout(printed: &str) -> (usize, Vec<Member>) {
     let mut size: usize = 0;
     let mut members: Vec<Member> = Vec::new();
@@ -269,8 +258,7 @@ fn member_name(text: &str) -> Option<String> {
 }
 
 /// The offset and size a trailing comment states,
-/// accepting a bitfield's
-/// `offset:bit` form.
+/// accepting a bitfield's `offset:bit` form.
 fn offset_and_size(comment: &str) -> Option<(usize, usize)> {
     let mut columns = comment.split_whitespace();
     let offset_column: &str = columns.next()?;
@@ -297,8 +285,7 @@ fn member<'a>(
 }
 
 /// Assert each expected field is reported at its offset and size,
-/// and that the
-/// module reports no member the mirror lacks.
+/// and that the module reports no member the mirror lacks.
 fn assert_fields(
     members: &[Member],
     expected: &[(&str, usize, usize)],

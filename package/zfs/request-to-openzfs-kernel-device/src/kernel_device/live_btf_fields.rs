@@ -1,17 +1,13 @@
 //! What:
 //!  The field tables the layout test compares against the running module:
-//! each
-//!  field's name,
+//! each field's name,
 //! its offset in the Rust mirror,
 //! and the bytes it holds.
 //! Why:
 //!  A table written twice would drift from the struct it mirrors.
-//! Every offset here
-//!  comes from `offset_of!` on the Rust field and every size from
-//!  `size_of` of its type,
+//! Every offset here comes from `offset_of!` on the Rust field and every size from `size_of` of its type,
 //! so the numbers are the compiler's,
-//! and a changed
-//!  struct changes the table.
+//! and a changed struct changes the table.
 
 /// The mirrored structs and the field bounds.
 use crate::layout::{
@@ -37,8 +33,7 @@ pub(crate) const COMMAND_STRUCT_BYTES: usize = 13_744;
 
 /// Every named member of `zfs_cmd`,
 /// in declaration order,
-/// as the C header spells
-/// them.
+/// as the C header spells them.
 pub(crate) fn zfs_cmd_fields() -> Vec<(&'static str, usize, usize)> {
     let union_base: usize = offset_of!(ZfsCmd, zc_inject_overlay);
     let control = |name: &'static str, offset: usize, size: usize| {

@@ -3,18 +3,14 @@
 //! the opened `/dev/zfs` handle,
 //! the one `ioctl` call,
 //!  the bounded growth of a read's reply,
-//! and one typed method per request the crate
-//!  can express.
+//! and one typed method per request the crate can express.
 //! Why:
 //!  A packed request is only half of a conversation:
-//! the kernel owns the other
-//!  half,
+//! the kernel owns the other half,
 //! and it answers in one call whose result is an error number and,
 //!  for a read,
 //! a list written into the caller's buffer.
-//! Keeping the unsafe call in one
-//!  file and every retry rule in another lets the device-free tests prove the
-//!  decisions,
+//! Keeping the unsafe call in one file and every retry rule in another lets the device-free tests prove the decisions,
 //! while the guest fixture proves the calls against the running module.
 //!
 //! Files in this folder,

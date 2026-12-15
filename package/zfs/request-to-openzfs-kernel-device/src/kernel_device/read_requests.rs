@@ -1,19 +1,15 @@
 //! What:
 //!  The read methods on the open handle:
 //! the storage pool's GUID,
-//! a dataset's identity and property
-//!  values and sources,
+//! a dataset's identity and property values and sources,
 //! a step of the child or snapshot listing with its cursor,
-//! the
-//!  delegations on a dataset,
+//! the delegations on a dataset,
 //! and its bookmarks.
 //! Why:
 //!  Every read may be asked again with a bigger reply,
-//! so each goes through
-//!  the one retry rule;
+//! so each goes through the one retry rule;
 //! what differs is only how the answer is read back,
-//! and the
-//!  listing steps also carry the kernel's cursor and statistics.
+//! and the listing steps also carry the kernel's cursor and statistics.
 
 /// The check that a finished read wrote a list.
 use super::call_outcome::require_reply;
@@ -88,14 +84,12 @@ impl ZfsDevice {
 
     /// `ZFS_IOC_OBJSET_STATS` on `target`:
     /// the identity,
-    /// the origin and the
-    /// property values with their sources.
+    /// the origin and the property values with their sources.
     ///
     /// # Throws
     ///
     /// What `ZfsDevice::read` throws,
-    /// and [`DeviceError::MissingReply`] when the
-    /// kernel finished without a property list.
+    /// and [`DeviceError::MissingReply`] when the kernel finished without a property list.
     pub fn objset_stats(
         &self,
         target: &str,
@@ -111,14 +105,12 @@ impl ZfsDevice {
 
     /// `ZFS_IOC_DATASET_LIST_NEXT`:
     /// the child of `target` after `cursor`,
-    /// or
-    /// `None` when the listing reached its end.
+    /// or `None` when the listing reached its end.
     ///
     /// # Throws
     ///
     /// What `ZfsDevice::read` throws,
-    /// and [`DeviceError::MissingReply`] when a
-    /// step arrived without its property list.
+    /// and [`DeviceError::MissingReply`] when a step arrived without its property list.
     pub fn dataset_list_next(
         &self,
         target: &str,
@@ -135,8 +127,7 @@ impl ZfsDevice {
     /// # Throws
     ///
     /// What `ZfsDevice::read` throws,
-    /// and [`DeviceError::MissingReply`] when a
-    /// step arrived without its property list.
+    /// and [`DeviceError::MissingReply`] when a step arrived without its property list.
     pub fn snapshot_list_next(
         &self,
         target: &str,
@@ -147,14 +138,12 @@ impl ZfsDevice {
     }
 
     /// `ZFS_IOC_GET_FSACL` on `target`:
-    /// the delegations granted on it and its
-    /// ancestors.
+    /// the delegations granted on it and its ancestors.
     ///
     /// # Throws
     ///
     /// What `ZfsDevice::read` throws,
-    /// and [`DeviceError::MissingReply`] when the
-    /// kernel finished without a delegation list.
+    /// and [`DeviceError::MissingReply`] when the kernel finished without a delegation list.
     pub fn get_fsacl(
         &self,
         target: &str,
@@ -165,14 +154,12 @@ impl ZfsDevice {
     }
 
     /// `ZFS_IOC_GET_BOOKMARKS` on `target`,
-    /// asking for `properties` when any are
-    /// named.
+    /// asking for `properties` when any are named.
     ///
     /// # Throws
     ///
     /// What `ZfsDevice::read` throws,
-    /// and [`DeviceError::MissingReply`] when the
-    /// kernel finished without a bookmark list.
+    /// and [`DeviceError::MissingReply`] when the kernel finished without a bookmark list.
     pub fn get_bookmarks(
         &self,
         target: &str,
@@ -185,14 +172,12 @@ impl ZfsDevice {
 
     /// Read one listing step and rebuild the name,
     /// cursor,
-    /// statistics and
-    /// properties the kernel wrote.
+    /// statistics and properties the kernel wrote.
     ///
     /// # Throws
     ///
     /// What `ZfsDevice::read` throws,
-    /// and [`DeviceError::MissingReply`] when a
-    /// step arrived without its property list.
+    /// and [`DeviceError::MissingReply`] when a step arrived without its property list.
     fn read_listing_step(
         &self,
         request: &mut Request,
