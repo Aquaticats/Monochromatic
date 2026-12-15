@@ -6,6 +6,7 @@
 // source could not be read.
 
 import { btrfsPass, } from './btrfs-health.ts';
+import { POOL_COMMAND_DEADLINE_MS, } from './constants.ts';
 import { poolPass, } from './pool-health.ts';
 import type { TreeReader, } from './read-tree.ts';
 import type {
@@ -63,6 +64,7 @@ export async function healthPass({
   previous,
   at,
   signal,
+  poolDeadlineMs,
 }: Readonly<{
   tree: TreeReader;
   paths: Paths;
@@ -72,6 +74,10 @@ export async function healthPass({
   }>;
   at: string;
   signal: AbortSignal;
+  /**
+   How long the pool command may run; absent means the shipped constant, which a test may shorten.
+   */
+  poolDeadlineMs?: number;
 }>): Promise<HealthPassResult> {
   /**
    The pool health snapshot, finding and any first notice.
@@ -81,6 +87,7 @@ export async function healthPass({
     ...(previous.poolHealth === undefined ? {} : { previous: previous.poolHealth, }),
     at,
     signal,
+    deadlineMs: poolDeadlineMs ?? POOL_COMMAND_DEADLINE_MS,
   },);
   /**
    The Btrfs snapshot, finding and any first notice.

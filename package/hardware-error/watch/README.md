@@ -259,6 +259,14 @@ A pool command or a Btrfs file that cannot be read is said once on the watcher's
 for the next readable one. The source inventory names `zfs-pool-health` and `btrfs-error-stats` among the
 sources the watcher reads.
 
+The counter rows, machine-check block counters and PCIe AER counters are recorded before the pool and Btrfs
+reads run, so a health read that waits cannot delay a counter finding. `zpool status -x` gets a deadline of
+10 seconds (`POOL_COMMAND_DEADLINE_MS` in `src/constants.ts`); when it passes, the command is killed, the pass
+says once that the pool did not answer within 10 s, keeps the last readable pool line as baseline, and the
+next pass tries again. The 10 seconds is about 1,400 times the worst of ten runs measured on this workstation
+on 2026-12-15: each printed `all pools are healthy`, exited 0, and took 6, 6, 7, 7, 7, 7, 7, 7, 7, 7 ms
+(worst 7 ms); it is also well under the 60 second counter interval.
+
 ### What a counted record is, and where its count is read
 
 A counted record is not dropped.

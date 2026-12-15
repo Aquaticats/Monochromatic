@@ -205,6 +205,7 @@ export async function counterPass({
   previous,
   at,
   signal,
+  poolDeadlineMs,
 }: Readonly<{
   context: PassContext;
   previous: CounterSnapshot;
@@ -213,6 +214,10 @@ export async function counterPass({
    Aborts the health reads when the watch ends; absent in a single direct pass.
    */
   signal?: AbortSignal;
+  /**
+   How long the pool command may run; absent means the shipped constant, which a test may shorten.
+   */
+  poolDeadlineMs?: number;
 }>): Promise<CounterSnapshot> {
   /**
    The raw counters, read now.
@@ -221,33 +226,13 @@ export async function counterPass({
     tree: context.tree,
     paths: context.paths,
   },);
-  /**
-   The pool health and Btrfs error counts, read now and compared with the last pass's.
-   */
-  const health = await healthPass({
-    tree: context.tree,
-    paths: context.paths,
-    previous,
+  // The counter findings are recorded before the health reads run: a health read that waits cannot delay the
+  // kernel counters the watcher exists to see.
+  for (const finding of counterFindings({
+    before: previous,
+    after: counters,
     at,
-    signal: signal ?? new AbortController().signal,
-  },);
-  /**
-   Every counter and health reading, for the next pass to compare with.
-   */
-  const now: CounterSnapshot = {
-    ...counters,
-    poolHealth: health.poolHealth,
-    btrfsErrorStats: health.btrfsErrorStats,
-  };
-  for (const notice of health.notices) context.warn?.(notice,);
-  for (const finding of [
-    ...counterFindings({
-      before: previous,
-      after: now,
-      at,
-    },),
-    ...health.findings,
-  ]) {
+  },)) {
     /* oxlint-disable eslint/no-await-in-loop -- one append per finding keeps the log in the order the counters were read. */
     /**
      Whether this finding is news, which a counter that rose twice is not.
@@ -258,7 +243,7 @@ export async function counterPass({
   }
   for (const [name, from, to,] of countersThatFell({
     before: previous,
-    after: now,
+    after: counters,
   },)) {
     context.say({
       verdict: 'observed',
@@ -268,6 +253,35 @@ export async function counterPass({
       reason: 'A counter that goes backwards means the kernel or the machine restarted it, so the readings before this pass cannot be compared with the ones after it.',
       source: 'counter',
     },);
+  }
+  /**
+   The pool health and Btrfs error counts, read now and compared with the last pass's.
+   */
+  const health = await healthPass({
+    tree: context.tree,
+    paths: context.paths,
+    previous,
+    at,
+    signal: signal ?? new AbortController().signal,
+    ...(poolDeadlineMs === undefined ? {} : { poolDeadlineMs, }),
+  },);
+  /**
+   Every counter and health reading, for the next pass to compare with.
+   */
+  const now: CounterSnapshot = {
+    ...counters,
+    poolHealth: health.poolHealth,
+    btrfsErrorStats: health.btrfsErrorStats,
+  };
+  for (const notice of health.notices) context.warn?.(notice,);
+  for (const finding of health.findings) {
+    /* oxlint-disable eslint/no-await-in-loop -- one append per finding keeps the log in the order the health sources were read. */
+    /**
+     Whether this finding is news, which a reading that changed twice is not.
+     */
+    const news = await context.record(finding,);
+    /* oxlint-enable eslint/no-await-in-loop */
+    if (news) context.say(finding,);
   }
   return now;
 }

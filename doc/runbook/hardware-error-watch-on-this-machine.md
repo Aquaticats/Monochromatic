@@ -407,6 +407,12 @@ of `/sys/fs/btrfs/*/devinfo/*/error_stats` at every pass, beside the interrupt r
 counters and PCIe AER counters.
 So the transient `hardware-error-watch-counters.service` is no longer needed, and after a boot the one
 installed unit does all of the watch with no person or session starting anything.
+The counter findings are recorded before the pool and Btrfs reads run, and `zpool status -x` has a 10 second
+deadline: when a pool command does not return in that time, the pass ends it, says once that the pool did not
+answer within 10 s, keeps the last readable pool line as baseline, and the next pass tries again.
+The bound rests on ten runs of `zpool status -x` on this workstation on 2026-12-15, each printing
+`all pools are healthy` and exiting 0, taking 6, 6, 7, 7, 7, 7, 7, 7, 7, 7 ms (worst 7 ms), so 10 s is about
+1,400 times the worst measured run and under the 60 second pass interval.
 
 What a session on this workstation must do once the branch is merged into `main`:
 
@@ -424,7 +430,8 @@ What a session on this workstation must do once the branch is merged into `main`
    `SOURCES-READ` names `zfs-pool-health,btrfs-error-stats` beside the other sources,
    and no `SOURCES-FAILED` line names either of them.
    A source the watcher could not read there would be said once as `SOURCES-FAILED zfs-pool-health` or
-   `SOURCES-FAILED btrfs-error-stats` with its reason, and is never read as clean.
+   `SOURCES-FAILED btrfs-error-stats` with its reason, and is never read as clean; a `zpool status -x` that
+   did not return says `it did not answer within 10 s; it was ended`.
 5.  After at least one counter pass (a minute), confirm the live readings in
    `~/.local/state/hardware-error-watch/state.json`:
    `lastCounters.poolHealth.lastLine` reads `all pools are healthy` and

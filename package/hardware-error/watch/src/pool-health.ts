@@ -5,6 +5,7 @@
 import { runCommand, } from './commands.ts';
 import {
   MAX_SHOWN_LINE_CHARS,
+  POOL_COMMAND_DEADLINE_MS,
   POOL_HEALTHY_LINE,
 } from './constants.ts';
 import {
@@ -76,16 +77,19 @@ function whyNoAnswer(output: Extract<Awaited<ReturnType<typeof runCommand>>, { o
 async function readPoolLine({
   words,
   signal,
+  deadlineMs,
 }: Readonly<{
   words: readonly string[];
   signal: AbortSignal;
+  deadlineMs: number;
 }>): Promise<Attempt<string>> {
   /**
-   What the command printed and whether it answered.
+   What the command printed and whether it answered inside the bound.
    */
   const output = await runCommand({
     words,
     signal,
+    deadlineMs,
   },);
   if (!output.ok) {
     return {
@@ -180,7 +184,7 @@ function poolReading({
 
  @example
  ```ts
- await poolPass({ words: ['zpool', 'status', '-x'], previous: {}, at, signal, },);
+ await poolPass({ words: ['zpool', 'status', '-x'], previous: {}, at, signal, deadlineMs: 10_000, },);
  ```
  */
 export async function poolPass({
@@ -188,11 +192,13 @@ export async function poolPass({
   previous,
   at,
   signal,
+  deadlineMs,
 }: Readonly<{
   words: readonly string[];
   previous?: PoolHealthSnapshot;
   at: string;
   signal: AbortSignal;
+  deadlineMs: number;
 }>): Promise<Readonly<{
   snapshot: PoolHealthSnapshot;
   finding: Found<Finding>;
@@ -204,6 +210,7 @@ export async function poolPass({
   const attempt = await readPoolLine({
     words,
     signal,
+    deadlineMs,
   },);
   if (!attempt.ok) {
     return {

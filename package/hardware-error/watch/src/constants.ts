@@ -8,6 +8,15 @@
 export const COUNTER_INTERVAL_MS = 60_000;
 
 /**
+ How long `zpool status -x` may run before the pass ends it and reports that the pool did not answer.
+ Measured on this workstation on 2026-12-15, ten consecutive runs of `zpool status -x` printed
+ `all pools are healthy`, exited 0, and took 6, 6, 7, 7, 7, 7, 7, 7, 7, 7 ms (worst 7 ms).
+ 10 seconds is about 1,400 times that worst measured time: far more than a real pool read needs, and well
+ under the 60 second counter interval, so a pool whose I/O is suspended cannot hold a pass past the next one.
+ */
+export const POOL_COMMAND_DEADLINE_MS = 10_000;
+
+/**
  How often the heartbeat file is rewritten.
  The next start reads it to say whether the machine went down without a clean shutdown, so the file
  must be newer than the last thing the watcher did: half a minute bounds the window it cannot explain,

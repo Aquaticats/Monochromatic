@@ -4,12 +4,14 @@ import {
   writeFile,
 } from 'node:fs/promises';
 import { join, } from 'node:path';
+import { setTimeout as delay, } from 'node:timers/promises';
 import { scratchRoot, } from '@monochromatic-dev/test-harness-core/ts/scratch-root.ts';
 import {
   describe,
   expect,
   it,
 } from '@monochromatic-dev/test-harness-core/ts';
+import { MILLISECONDS_PER_SECOND, } from './constants.ts';
 import {
   DENIED,
   type Found,
@@ -97,10 +99,18 @@ type Recorded = {
 function pathsFor({
   stateDir,
   poolFile,
+  markerFile,
 }: Readonly<{
   stateDir: string;
   poolFile: string;
+  markerFile?: string;
 }>): Paths {
+  /**
+   The stand-in's words: its output file and, when a control passes one, its hang marker file.
+   */
+  const command = markerFile === undefined
+    ? `/usr/bin/env node ${ZPOOL_STAND_IN} ${poolFile}`
+    : `/usr/bin/env node ${ZPOOL_STAND_IN} ${poolFile} ${markerFile}`;
   return resolvePaths({
     env: {
       HOME: stateDir,
@@ -117,7 +127,7 @@ function pathsFor({
       HARDWARE_ERROR_WATCH_DMESG_RESTRICT_FILE: '/proc/restrict',
       HARDWARE_ERROR_WATCH_JOURNALCTL: '/bin/true',
       HARDWARE_ERROR_WATCH_BTRFS_ROOT: '/sys/btrfs',
-      HARDWARE_ERROR_WATCH_ZPOOL_STATUS_COMMAND: `/usr/bin/env node ${ZPOOL_STAND_IN} ${poolFile}`,
+      HARDWARE_ERROR_WATCH_ZPOOL_STATUS_COMMAND: command,
     },
     home: stateDir,
   },);
@@ -660,6 +670,127 @@ await describe({
             },);
             expect(report.findings,).toHaveLength(1,);
             expect(report.lines.join('\n',),).toContain('1 attested zfs-pool-health',);
+          },
+        },),
+        it({
+          name: 'records a rising counter before a pool command that never exits reaches its deadline, says so once, and later passes run',
+          timeout: 15_000,
+          fn: async function poolDeadline() {
+            /**
+             The deadline this control gives the pool command, short so the test runs quickly.
+             */
+            const TEST_POOL_DEADLINE_MS = 500;
+            await using folder = await mkdtempDisposable(join(scratchRoot(), 'health-pool-deadline-',),);
+            const stateDir = join(folder.path, 'state',);
+            const poolFile = join(folder.path, 'pool.txt',);
+            const markerFile = join(folder.path, 'pool.marker',);
+            await writeFile(poolFile, `${HEALTHY_POOL_LINE}\n`, 'utf8',);
+            await writeFile(markerFile, 'hang\n', 'utf8',);
+            const paths = pathsFor({
+              stateDir,
+              poolFile,
+              markerFile,
+            },);
+            const cleanHost = recordedHost({
+              ...HOST,
+              [ERROR_STATS_PATH]: errorStats(0,),
+            },);
+            const baseline = await readCounters({
+              tree: cleanHost.tree,
+              paths,
+            },);
+            /**
+             The snapshot the pass compares with, whose last readable pool line must survive a hang.
+             */
+            const previous: CounterSnapshot = {
+              ...baseline,
+              poolHealth: { lastLine: HEALTHY_POOL_LINE, },
+            };
+            /**
+             A host whose MCE row rose between the baseline and this pass.
+             */
+            const risingHost = recordedHost({
+              ...HOST,
+              '/proc/interrupts': 'MCE: 1 0 x\nMCP: 6 6 y\nTHR: 0 0 z\nDFR: 0 0 w\n',
+              [ERROR_STATS_PATH]: errorStats(0,),
+            },);
+            const recorded = { findings: [], notifications: [], warnings: [], said: [], } as Recorded;
+            const controller = new AbortController();
+            const pass = counterPass({
+              context: contextFor({
+                tree: risingHost.tree,
+                paths,
+                recorded,
+              },),
+              previous,
+              at: '2026-11-29T06:00:00-05:00',
+              signal: controller.signal,
+              poolDeadlineMs: TEST_POOL_DEADLINE_MS,
+            },);
+            /**
+             Whether the pass returned before six times its own pool deadline.
+             */
+            const completed = await Promise.race([
+              pass.then(function settled(snapshot,) {
+                return { timedOut: false, snapshot, };
+              },),
+              delay(TEST_POOL_DEADLINE_MS * 6,)
+                .then(function timedOut() {
+                  return { timedOut: true, snapshot: previous, };
+                },),
+            ],);
+            if (completed.timedOut) controller.abort();
+            const snapshot = completed.timedOut
+              ? await pass
+              : completed.snapshot;
+            expect(completed.timedOut,).toBe(false,);
+            expect(recorded.findings
+              .some(function isRisingMce(finding,) {
+                return (finding.kind === 'interrupt-counter') && (finding.message === 'MCE: 0 -> 1');
+              },),).toBe(true,);
+            expect(recorded.warnings,).toHaveLength(1,);
+            expect(recorded.warnings[0],).toContain('zfs-pool-health',);
+            expect(recorded.warnings[0],).toContain('did not answer within');
+            expect(recorded.warnings[0],).toContain(`${String(TEST_POOL_DEADLINE_MS / MILLISECONDS_PER_SECOND,)} s`,);
+            expect(snapshot.poolHealth?.lastLine,).toBe(HEALTHY_POOL_LINE,);
+            expect(snapshot.poolHealth?.unreadable ?? '',).toContain('did not answer within');
+            /**
+             A second pass while the pool still hangs, proving the following pass runs and the failure is said once.
+             */
+            const second = await counterPass({
+              context: contextFor({
+                tree: risingHost.tree,
+                paths,
+                recorded,
+              },),
+              previous: snapshot,
+              at: '2026-11-29T06:01:00-05:00',
+              poolDeadlineMs: TEST_POOL_DEADLINE_MS,
+            },);
+            expect(recorded.warnings,).toHaveLength(1,);
+            expect(recorded.findings,).toHaveLength(1,);
+            expect(second.poolHealth?.lastLine,).toBe(HEALTHY_POOL_LINE,);
+            await writeFile(markerFile, 'answer\n', 'utf8',);
+            await writeFile(poolFile, '  pool: zpcachyos\n state: DEGRADED\n', 'utf8',);
+            /**
+             A third pass once the pool answers, which compares with the last readable line the hangs kept.
+             */
+            const third = await counterPass({
+              context: contextFor({
+                tree: risingHost.tree,
+                paths,
+                recorded,
+              },),
+              previous: second,
+              at: '2026-11-29T06:02:00-05:00',
+              poolDeadlineMs: TEST_POOL_DEADLINE_MS,
+            },);
+            expect(recorded.warnings,).toHaveLength(1,);
+            expect(third.poolHealth?.lastLine,).toContain('pool: zpcachyos',);
+            expect(recorded.findings
+              .some(function isChangedPool(finding,) {
+                return (finding.kind === 'zfs-pool-health') && finding.message.includes('changed from');
+              },),).toBe(true,);
           },
         },),
       ],
