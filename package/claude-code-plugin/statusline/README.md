@@ -9,14 +9,14 @@ and a context-aware activity word.
 ## What it displays
 
 Model info appears first,
-followed by a fixed-width token counter,
+followed by a token counter,
 rate limit indicators when approaching limits,
 and an activity word extracted from conversation context.
 
 **Normal usage** (rate limits comfortable):
 
 ```text
-Opus     51,045/1,000,000    Searching
+Opus     51,045/1,000,000    Refactoring
 ```
 
 **Approaching a limit** (session window at 72% used,
@@ -43,7 +43,9 @@ The `→150%` marker shows the extrapolated end-of-window usage.
 The segment renders in red whenever projection exceeds 100%,
 even if remaining capacity is above the normal 50% threshold.
 
-The token counter is always 7 characters wide (`TTT,OOO` format) so the display never shifts.
+The token counter is 7 characters wide (`TTT,OOO` format) under 1,000,000 tokens,
+so the display does not shift there;
+from 1,000,000 tokens up the thousands group grows past `TTT` and the counter widens with it.
 
 ## Activity word
 
@@ -84,7 +86,7 @@ the displayed word reflects what Claude was most recently talking about.
 9. When no gerund is found,
     the word from an earlier render of the same session is shown instead;
     see Memory below
-10. Falls back to "Thinking" when the session has never produced a gerund or the transcript is unavailable
+10. Shows no activity word when the session has never produced a gerund or the transcript is unavailable
 
 ### Memory
 
@@ -146,7 +148,7 @@ Disable the built-in spinner verbs and tips so they don't compete with the statu
 
 ```json
 {
-  "spinnerVerbs": { "mode": "replace", "verbs": [] },
+  "spinnerVerbs": { "mode": "replace", "verbs": [""] },
   "spinnerTipsEnabled": false
 }
 ```
@@ -185,13 +187,15 @@ their text is scanned the same way.
 - The word reflects the most recent gerund in assistant prose and thinking summaries,
   which may lag behind the current activity by one or more tool calls.
 - At the start of a session (empty transcript),
-   the fallback "Thinking" is shown.
+   no activity word is shown.
 
 ## Model name
 
 The model family name (Opus,
 Sonnet,
-Haiku) is shown after the activity word.
+Haiku) is shown first,
+before the context counter,
+rate limit indicators and activity word.
 Version and context size are stripped when they match the current defaults:
 
 - **Opus**:
@@ -354,7 +358,7 @@ then add the built command to `~/.claude/settings.json`:
 {
   "statusLine": {
     "type": "command",
-    "command": "node /path/to/packages/claude-code-plugin/statusline/dist/final/node/statusline.mjs"
+    "command": "node /path/to/package/claude-code-plugin/statusline/dist/final/node/statusline.mjs"
   },
   "spinnerVerbs": { "mode": "replace", "verbs": [""] },
   "spinnerTipsEnabled": false
