@@ -12,7 +12,7 @@
  ```typescript
  // Auto-discovered from ~/.pi/agent/extensions/terminal-title/index.ts
  // or loaded via pi install / pi -e
- pi -e ./packages/pi-plugin/terminal-title/src/index.ts
+ pi -e ./package/pi-plugin/terminal-title/src/index.ts
  ```
  
  @module
@@ -185,7 +185,7 @@ function setTerminalTitle(
  @example
  ```typescript
  // In ~/.pi/agent/settings.json:
- { "packages": ["./packages/pi-plugin/terminal-title"] }
+ { "packages": ["./package/pi-plugin/terminal-title"] }
  ```
  */
 export default function terminalTitle(pi: ForeignBorrowed<ExtensionAPI>,): void {

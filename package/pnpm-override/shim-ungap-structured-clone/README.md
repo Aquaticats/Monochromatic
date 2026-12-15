@@ -1,15 +1,18 @@
 # @monochromatic-dev/pnpm-override-shim-ungap-structured-clone
 
-Ready to publish.
+Not published:
+`.changeset/config.json` ignores this package,
+and it exists only as a `link:` target inside this workspace.
 
-API-compatible shim for [`@ungap/structured-clone`](https://www.npmjs.com/package/@ungap/structured-clone).
+Shim for [`@ungap/structured-clone`](https://www.npmjs.com/package/@ungap/structured-clone)
+covering the one-argument default call this workspace uses.
 Its `index.cjs` is a single line:
 `module.exports = globalThis.structuredClone`,
 identical to what the upstream package's default export resolves to
 on every runtime where native `structuredClone` exists
 (Node 17+,
 Bun,
-all modern browsers per the Firefox ESR 140 baseline in `PHILOSOPHY.browser-support.md`).
+all modern browsers per the Firefox ESR 140 baseline in `doc/philosophy/browser-support.md`).
 
 `pnpm-workspace.yaml` substitutes the deprecated upstream package with this shim
 via `overrides: { '@ungap/structured-clone': 'link:package/pnpm-override/shim-ungap-structured-clone' }`.
@@ -22,11 +25,13 @@ and `lib/index.js`) working unchanged.
 
 The upstream is a ponyfill that exists for environments without native `structuredClone`.
 No supported environment in this workspace falls into that category,
-so re-exporting the global is API-equivalent.
+so re-exporting the global is API-equivalent for the one-argument default call.
 Only the default export is consumed by either transitive parent;
-named exports (`serialize`,
-`deserialize`) are intentionally omitted and can be added if a future transitive dep reaches in.
+the declaration narrows the call to one value argument and declares no namespace,
+so upstream's `lossy` and `json` options and `serialize` and `deserialize` named exports are intentionally omitted
+and can be added if a future transitive dep reaches in.
 
-See `TROUBLESHOOTING.dependencies.md` for the audit trail
+See the `@ungap/structured-clone` override comment in `pnpm-workspace.yaml`
+for the version evidence and consumer analysis,
 and `doc/dependency-blocklist.md` for when to reach for a shim package
 versus a generic stub or removal.

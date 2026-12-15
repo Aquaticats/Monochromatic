@@ -168,7 +168,7 @@ whose configuration pi will not return,
 and builtins whose models carry no `baseUrl`,
 which a configuration registration cannot re-declare because pi throws.
 
-A provider is skipped only when pi exposes neither a configuration nor a composed provider
+A provider is skipped only when pi exposes neither a configuration it can re-declare nor a composed provider
 for it.
 Measured in the real host on 2026-10-02,
 when the catalog held retirements in 39 providers:

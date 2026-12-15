@@ -1,6 +1,9 @@
 # @monochromatic-dev/pnpm-override-stub-silent
 
-Ready to publish.
+Workspace-only stub,
+not published:
+`.changeset/config.json` lists it in `ignore`,
+so no version or changelog is produced for it.
 
 A workspace stub package used by `.pnpmfile.mjs` to substitute for blocked dependencies whose policy is `silent`.
 
@@ -36,6 +39,14 @@ This lets shape-probing code (`typeof X === 'function'`,
 `new X()`,
 `X()`) run without throwing,
 at the cost of incorrect downstream behavior whenever the stub's value is actually used.
+
+The no-throw promise does not cover ESM named imports:
+the package is CommonJS and assigns `module.exports` from a `new Proxy(...)` expression,
+so Node's CommonJS named-export scanner finds no names,
+and `import { name } from '<blocked package>'` fails at link time with
+`SyntaxError: Named export '<name>' not found. The requested module '<stub path>' is a CommonJS module`.
+Only a default import or `require` reaches the stub;
+a consumer that needs ESM named imports needs an API-compatible shim or global removal instead.
 
 Use this only for soft migrations where you want the build green
 and you accept incorrect-but-not-crashing runtime behavior.

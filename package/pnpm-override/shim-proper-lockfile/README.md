@@ -7,16 +7,24 @@ holding in it a record of the process that took it.
 
 `pnpm-workspace.yaml` substitutes the abandoned upstream
 with this shim via `overrides: { 'proper-lockfile': 'link:package/pnpm-override/shim-proper-lockfile' }`.
-The upstream is hard-imported by `@earendil-works/pi-coding-agent@1.5.2`'s `dist/core/auth-storage.js` (line 7)
-and `dist/core/settings-manager.js` (line 4),
-both statically re-exported from the package's `dist/index.js` barrel.
-The pi CLI host constructs `SettingsManager.create(...)` at startup (`dist/main.js:377`)
-and resolves API keys via `await this.authStorage.getApiKey(...)`
-during model resolution (`dist/core/model-registry.js:519`);
-both paths invoke the shim's sync and async surfaces.
+The upstream is hard-imported by these files of `@earendil-works/pi-coding-agent@1.10.0`:
+`dist/core/auth-storage.js`,
+`dist/core/settings-manager.js`,
+`dist/core/trust-manager.js`,
+`dist/extensions/mcp/oauth.js`,
+and `dist/package-manager-cli.js`.
+`dist/core/auth-storage.js`,
+`dist/core/settings-manager.js`,
+and `dist/core/trust-manager.js` are reached from the package's `dist/index.js` barrel.
+The pi CLI host constructs `SettingsManager.create(...)` at startup
+and resolves credentials through `ModelRuntime.create(...)` during model resolution;
+those paths invoke the shim's sync and async surfaces.
+The MCP OAuth refresh lock in `dist/extensions/mcp/oauth.js` passes a `stale` interval
+for killed-process takeover,
+which the shim provides by proving the recorded process gone rather than by age.
 The `openai-fast` extension of this workspace restores a provider model catalog through that async path
 (`FileModelsStore`,
-`dist/core/models-store.js:30`),
+`dist/core/models-store.js`),
 which is how one dead holder stopped every pi run on 2026-11-14,
 described in `doc/decision/proper-lockfile-removal.md`.
 The release callback is synchronous from both entry points,
@@ -119,9 +127,12 @@ so a later call retries rather than a live holder being told its lock is gone.
 - **No realpath resolution.
   ** The shim calls `path.resolve` on the target,
    never `fs.realpath`.
-  Both pi-coding-agent callsites pass `{ realpath: false }` (verified at `auth-storage.js:51`
-   and `settings-manager.js:132`),
-   so the shim's behavior matches the only contract exercised in this workspace.
+  `settings-manager.js`,
+  `trust-manager.js`,
+  `oauth.js`,
+  and `package-manager-cli.js` pass `{ realpath: false }`;
+  `auth-storage.js` omits it and relies on the upstream default resolving symlinked auth paths to one lock,
+  which this shim does not do.
 - **No freshness writes.
   ** Upstream rewrites the lock's mtime on a `stale` interval and treats a lock older than `stale` as abandoned.
   The shim never writes while it holds,
@@ -143,9 +154,9 @@ callers handle retries themselves.
 `auth-storage.js`'s `acquireLockSyncWithRetry` and `settings-manager.js`'s matching helper both wrap `lockSync`
 in a sync retry loop.
 `lock` retries internally per `options.retries` (number or object form),
-matching upstream's contract for the async callsite at `auth-storage.js:93`,
+matching upstream's contract for the async callsite in `auth-storage.js`,
 which passes `retries: 0` and keeps its own thirty-second loop as the only retry.
 
-See `TROUBLESHOOTING.dependencies.md` for the audit trail,
+See `doc/troubleshooting/dependencies.md` for the audit trail,
 `doc/decision/proper-lockfile-removal.md` for the decision rationale and its amendment,
 and `doc/dependency-blocklist.md` for when to reach for a shim package versus a generic stub or removal.
