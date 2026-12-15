@@ -20,10 +20,11 @@ name = "monochromatic-file-manager-qt"
 path = "src/main.rs"
 
 [dependencies]
-# cxx-qt 0.9.1 bridges Rust <-> Qt6. The UI is real Qt/QtQuick, so native OS
+# cxx-qt bridges Rust <-> Qt6. The UI is real Qt/QtQuick, so native OS
 # drag-and-drop (including native Wayland, which winit/Slint lack) comes from Qt
-# itself. Versions match the cxx-qt 0.9.1 release family; cxx is pinned to the
-# same 1.0.176 the cxx-qt workspace uses so the generated bridge stays compatible.
+# itself. The versions are floors rendered into [workspace.dependencies] from
+# rust-catalog.toml, not pins; cxx must stay compatible with the cxx-qt release
+# family, so the generated bridge compiles.
 cxx = { workspace = true }
 cxx-qt = { workspace = true }
 # `full` pulls the complete cxx-qt-lib type surface (QString, QUrl, QList, the
