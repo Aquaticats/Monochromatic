@@ -23,8 +23,7 @@ use slint::{
 };
 
 /// Slint emits implicit returns and shadowing in generated Rust.
-/// Keep the exemptions inside
-/// this module so the maintained source follows the crate lints.
+/// Keep the exemptions inside this module so the maintained source follows the crate lints.
 /// See `doc/troubleshooting/slint-generated-rust-implicit-return.md` for the include boundary.
 #[allow(
     clippy::implicit_return,
