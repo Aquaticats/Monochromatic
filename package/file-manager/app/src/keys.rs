@@ -1,10 +1,8 @@
 //! Keyboard column navigation for the pane strip.
 //!
 //! Left/Right move keyboard focus between columns (walking the lineage),
-//!  captured before the
-//! focused list so its Up/Down row navigation is untouched.
-//!  Split into its own module so `strip.rs`
-//! stays under the max-lines budget;
+//!  captured before the focused list so its Up/Down row navigation is untouched.
+//!  Split into its own module so `strip.rs` stays under the max-lines budget;
 //!  it reaches into `StripInner`'s shared state.
 
 /// What:
@@ -42,12 +40,10 @@ use gtk4::{
 use crate::strip::StripInner;
 
 /// What:
-///  install a capture-phase key controller on the scroller that moves keyboard focus between
-///       columns on Left/Right.
+///  install a capture-phase key controller on the scroller that moves keyboard focus between columns on Left/Right.
 /// Why:
 ///  horizontal navigation is keyboard-primary;
-///  capture phase intercepts Left/Right before the
-///      focused list,
+///  capture phase intercepts Left/Right before the focused list,
 ///  leaving its Up/Down row navigation untouched.
 pub(crate) fn install_column_nav(inner: &Rc<StripInner>) {
     let keys = EventControllerKey::new();
@@ -69,8 +65,7 @@ pub(crate) fn install_column_nav(inner: &Rc<StripInner>) {
 /// What:
 ///  move keyboard focus to the first pane of the column `delta` away,
 ///  if it exists,
-///  and record
-///       it as the focused column.
+///  and record it as the focused column.
 /// Why:
 ///  Left/Right walk the lineage;
 ///  an out-of-range move is ignored and the key passes through.

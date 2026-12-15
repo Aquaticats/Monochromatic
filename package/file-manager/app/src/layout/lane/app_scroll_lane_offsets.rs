@@ -65,8 +65,7 @@ impl StripLayout {
     ///  sync lane offsets whenever the whole-app vertical scroller moves.
     /// Why:
     ///  wheel input should scroll the entire app first;
-    ///  lanes then independently try to remain
-    ///      visible within their green-box limits.
+    ///  lanes then independently try to remain visible within their green-box limits.
     pub(in crate::layout) fn install_app_scroll_sync(self: &Rc<Self>) {
         let weak = Rc::downgrade(self);
         self.outer.vadjustment().connect_value_changed(move |_| {
@@ -189,8 +188,7 @@ impl StripLayout {
     ///  visible viewport height in pixels.
     /// Why:
     ///  lane max offsets and reveal behavior clamp against the actual window,
-    ///  with startup
-    ///      fallback before GTK has allocated a height.
+    ///  with startup fallback before GTK has allocated a height.
     fn viewport_height(&self) -> f64 {
         let height = self.outer.height();
         if height > 0 {

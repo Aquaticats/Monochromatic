@@ -1,19 +1,14 @@
 //! Off-thread thumbnail decoding with a bounded,
 //!  evicting texture cache.
 //!
-//! A dedicated worker thread decodes image files with the `image` crate (never on the render
-//! path:
+//! A dedicated worker thread decodes image files with the `image` crate (never on the render path:
 //!  synchronous per-frame decode collapses the frame rate),
-//!  sending back raw RGBA pixels
-//! over an async channel drained on the GTK main context.
-//!  The main thread wraps the pixels in a
-//! `MemoryTexture`,
+//!  sending back raw RGBA pixels over an async channel drained on the GTK main context.
+//!  The main thread wraps the pixels in a `MemoryTexture`,
 //!  caches it,
 //!  and fulfils every `Picture` that requested that path.
-//!  The cache is a
-//! least-recently-used map bounded by total bytes,
-//!  so browsing many images keeps decoded memory
-//! bounded and an evicted preview simply re-decodes on scroll-back.
+//!  The cache is a least-recently-used map bounded by total bytes,
+//!  so browsing many images keeps decoded memory bounded and an evicted preview simply re-decodes on scroll-back.
 
 /// What:
 ///  imports the interior-mutability cells used for the main-thread cache and counters.
@@ -125,8 +120,7 @@ struct Cached {
 ///  shared main-thread thumbnail state:
 ///  the request sender,
 ///  the cache,
-///  the pending-requesters
-///       map,
+///  the pending-requesters map,
 ///  the running byte total,
 ///  and the use counter.
 /// Why:
@@ -269,12 +263,10 @@ pub fn is_image(path: &Path) -> bool {
 ///  block for a path,
 ///  decode it,
 ///  send the result back,
-///  until the
-///       request channel closes.
+///  until the request channel closes.
 /// Why:
 ///  keeps every image decode off the render thread;
-///  a decode failure sends `None` so the
-///      requesters are cleared rather than left pending forever.
+///  a decode failure sends `None` so the requesters are cleared rather than left pending forever.
 fn worker_loop(
     request_rx: &async_channel::Receiver<PathBuf>,
     result_tx: &async_channel::Sender<(PathBuf, Option<Decoded>)>,
@@ -292,8 +284,7 @@ fn worker_loop(
 /// Why:
 ///  `thumbnail` fast-downscales preserving aspect,
 ///  so a huge image costs little memory;
-///  returns
-///      `None` on any decode error (unsupported format,
+///  returns `None` on any decode error (unsupported format,
 ///  unreadable file).
 fn decode(path: &Path) -> Option<Decoded> {
     let image = image::open(path).ok()?;
@@ -368,8 +359,7 @@ fn build_texture(decoded: &Decoded) -> Texture {
 
 /// What:
 ///  insert `texture` for `path`,
-///  then evict least-recently-used entries until the cache is
-///       under its byte budget.
+///  then evict least-recently-used entries until the cache is under its byte budget.
 /// Why:
 ///  keeps decoded-image memory bounded regardless of how many previews are opened.
 fn insert_evicting(

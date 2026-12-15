@@ -1,19 +1,14 @@
 //! Native AppKit drag source for outbound file drag on macOS.
 //!
 //! GTK4's GDK macOS (Quartz) backend cannot hand a file out to Finder:
-//!  a `GtkDragSource` that
-//! offers a correct `text/uri-list` still bounces,
-//!  because the backend never writes the file to
-//! the `NSPasteboard` as an `NSURL`.
-//!  Here we start a real AppKit dragging session from the GTK
-//! window's `NSView`,
+//!  a `GtkDragSource` that offers a correct `text/uri-list` still bounces,
+//!  because the backend never writes the file to the `NSPasteboard` as an `NSURL`.
+//!  Here we start a real AppKit dragging session from the GTK window's `NSView`,
 //!  with the file's `NSURL` as the pasteboard writer,
-//!  so Finder accepts the
-//! drop.
+//!  so Finder accepts the drop.
 //!  Everything runs on the GTK main thread,
 //!  which is also the AppKit main thread.
-//!  Compiled
-//! only on macOS.
+//!  Compiled only on macOS.
 //!  See doc/troubleshooting/gtk4-macos-file-dnd.md.
 
 /// What:
@@ -35,8 +30,7 @@ use objc2::runtime::{
 ///  class-definition macro,
 ///  and message-send macro.
 /// Why:
-///  the drag source is a main-thread-only class defined with `define_class!` and initialised
-///      with `msg_send!`.
+///  the drag source is a main-thread-only class defined with `define_class!` and initialised with `msg_send!`.
 use objc2::{
     AnyThread,
     MainThreadMarker,
@@ -85,8 +79,7 @@ const DRAG_ICON_SIZE: f64 = 32.0;
 
 define_class!(
     /// Minimal `NSDraggingSource` that always allows a copy.
-    ///  The dragging session needs a source
-    /// object to answer the operation-mask query;
+    ///  The dragging session needs a source object to answer the operation-mask query;
     ///  this one owns no state,
     ///  so it carries no ivars.
     /// `NSDraggingSource` is a main-thread-only protocol,
@@ -117,10 +110,8 @@ define_class!(
 ///  so the handle may drop after starting it.
 impl DragSource {
     /// Allocate and initialise a fresh drag source on the main thread.
-    ///  AppKit retains it for the
-    /// life of the dragging session,
-    ///  so the returned handle may be dropped once the session has
-    /// started.
+    ///  AppKit retains it for the life of the dragging session,
+    ///  so the returned handle may be dropped once the session has started.
     fn new(mtm: MainThreadMarker) -> Retained<Self> {
         unsafe { msg_send![Self::alloc(mtm), init] }
     }
@@ -130,11 +121,9 @@ impl DragSource {
 ///  start a native AppKit dragging session that offers `path` to Finder as a file `NSURL`.
 /// Why:
 ///  GTK4's macOS backend never writes the file to the pasteboard,
-///  so `GtkDragSource` cannot
-///      drop onto Finder;
+///  so `GtkDragSource` cannot drop onto Finder;
 ///  an AppKit `NSDraggingSession` begun from the key window's view can.
-///  Bails
-///      with a warning when off the main thread or without a key window,
+///  Bails with a warning when off the main thread or without a key window,
 ///  content view,
 ///  or event.
 pub fn start_file_drag(path: &str) {

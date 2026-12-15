@@ -9,8 +9,7 @@
 //! Horizontal reveal,
 //!  static canvases,
 //!  app-owned vertical scrolling,
-//!  and lane sticky offsets live
-//! behind that layout interface.
+//!  and lane sticky offsets live behind that layout interface.
 
 /// What:
 ///  imports the single-slot cell used for the directory-read generation.
@@ -112,8 +111,7 @@ pub(crate) struct StripInner {
 ///  owning handle to a built strip.
 /// Why:
 ///  the activation closures hold only `Weak<StripInner>`,
-///  so this strong handle must outlive
-///      the window or spawning would silently stop working.
+///  so this strong handle must outlive the window or spawning would silently stop working.
 pub struct StripController {
     /// The shared inner state.
     inner: Rc<StripInner>,
@@ -122,14 +120,12 @@ pub struct StripController {
 /// What:
 ///  public surface for constructing the strip,
 ///  exposing its root widget,
-///  and driving
-///       verification hooks.
+///  and driving verification hooks.
 /// Why:
 ///  callers build a strip,
 ///  place its widget,
 ///  and keep the handle alive;
-///  all interaction flows
-///      through the controller.
+///  all interaction flows through the controller.
 impl StripController {
     /// What:
     ///  build a strip rooted at `root`,
@@ -169,8 +165,7 @@ impl StripController {
     ///  programmatically spawn the first sub-directory's child pane from the root,
     ///  then close it.
     /// Why:
-    ///  exercises the real activation -> spawn -> reconcile -> close path for unattended
-    ///      verification;
+    ///  exercises the real activation -> spawn -> reconcile -> close path for unattended verification;
     ///  gated behind the autospawn env var by the caller.
     pub fn autospawn_first_dir_for_test(&self) {
         let inner = &self.inner;
@@ -193,8 +188,7 @@ impl StripController {
     /// What:
     ///  programmatically spawn a preview pane for the first image file in the start directory.
     /// Why:
-    ///  exercises the real activation -> preview -> off-thread decode -> cache path for
-    ///      unattended verification;
+    ///  exercises the real activation -> preview -> off-thread decode -> cache path for unattended verification;
     ///  gated behind the autopreview env var by the caller.
     pub fn autopreview_first_image_for_test(&self) {
         let inner = &self.inner;
@@ -304,8 +298,7 @@ impl PaneWidgetBuilder for Rc<StripInner> {
 /// Why:
 ///  a directory becomes a listing pane wired to spawn;
 ///  a preview becomes a thumbnail pane;
-///  a
-///      missing pane degrades to a label.
+///  a missing pane degrades to a label.
 fn build_pane_widget(
     inner: &Rc<StripInner>,
     id: PaneId,
@@ -331,8 +324,7 @@ fn build_pane_widget(
 ///  wiring row activation to spawn a child.
 /// Why:
 ///  activating a row spawns `path`'s child from this pane via a weak back-reference,
-///  so the
-///      closure never keeps the strip alive.
+///  so the closure never keeps the strip alive.
 fn build_directory_pane(
     inner: &Rc<StripInner>,
     id: PaneId,
@@ -370,14 +362,12 @@ fn build_directory_pane(
 ///  spawn a child pane from `source` for the activated `entry`,
 ///  reconcile,
 ///  reveal it,
-///  and
-///       return the new pane id;
+///  and return the new pane id;
 ///  `force_duplicate` skips dedup to mint a fresh pane.
 /// Why:
 ///  a directory (following symlinks) spawns a listing,
 ///  anything else a preview;
-///  dedup-and-focus
-///      lives in the model,
+///  dedup-and-focus lives in the model,
 ///  so a revisit focuses the existing pane unless Ctrl forced a duplicate.
 fn spawn_from(
     inner: &Rc<StripInner>,

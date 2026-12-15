@@ -68,8 +68,7 @@ impl StripLayout {
     ///  redraw debug child-lane overlays from the latest placement snapshot.
     /// Why:
     ///  lane rectangles live over the visible column viewports,
-    ///  so scroll changes require moving
-    ///      them even when pane placements have not changed.
+    ///  so scroll changes require moving them even when pane placements have not changed.
     pub(in crate::layout) fn refresh_child_lanes(&self) {
         self.clear_child_lanes();
         if !debug_tint::enabled() {
@@ -88,8 +87,7 @@ impl StripLayout {
     ///  clear every debug child-lane overlay.
     /// Why:
     ///  lane geometry depends on placement and current offsets,
-    ///  so redraw is simpler and less
-    ///      error-prone than incremental geometry updates.
+    ///  so redraw is simpler and less error-prone than incremental geometry updates.
     fn clear_child_lanes(&self) {
         for (_, lane) in self.lanes.borrow_mut().drain() {
             self.strip_overlay.remove_overlay(&lane);
@@ -101,8 +99,7 @@ impl StripLayout {
     /// Why:
     ///  green boxes are rails in the broader layout;
     ///  panes may stick inside them,
-    ///  but the boxes
-    ///      themselves must not receive sticky offsets.
+    ///  but the boxes themselves must not receive sticky offsets.
     fn lane_rect(
         &self,
         parent: PanePlacement,

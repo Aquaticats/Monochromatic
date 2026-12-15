@@ -1,11 +1,9 @@
 //! Horizontal reveal helpers for `StripLayout`.
 //!
 //! Vertical movement belongs to lane groups (`layout/lane.rs`).
-//!  This child module keeps the small
-//! amount of remaining scroll work:
+//!  This child module keeps the small amount of remaining scroll work:
 //!  reveal a newly spawned column horizontally,
-//!  ask the lane module
-//! to reveal the pane vertically,
+//!  ask the lane module to reveal the pane vertically,
 //!  and expose the shared row-to-pixel helper.
 
 /// What:
@@ -64,8 +62,7 @@ use super::placement_queries::placement_by_id;
 ///  how many timed passes to retry revealing a spawned pane before giving up.
 /// Why:
 ///  scroll bounds settle a layout pass after content changes;
-///  the retry must terminate even if a
-///      pane can never fully fit.
+///  the retry must terminate even if a pane can never fully fit.
 const MAX_REVEAL_ATTEMPTS: u32 = 20;
 
 /// What:

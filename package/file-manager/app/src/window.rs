@@ -43,13 +43,11 @@ use crate::strip::StripController;
 /// What:
 ///  build the top-level window over a strip rooted at the start directory,
 ///  present it,
-///  and
-///       return the controller so the caller keeps it (and the strip state) alive for the app.
+///  and return the controller so the caller keeps it (and the strip state) alive for the app.
 /// Why:
 ///  the Pane-strip milestone:
 ///  the window shows the fixed-canvas strip.
-///  The controller must
-///      outlive this function because the pane activation closures hold only a weak reference.
+///  The controller must outlive this function because the pane activation closures hold only a weak reference.
 pub(crate) fn build_window(app: &Application) -> StripController {
     let start = start_directory();
     let controller = StripController::new(&start);
@@ -76,13 +74,11 @@ pub(crate) fn build_window(app: &Application) -> StripController {
 ///  choose the directory the app opens on:
 ///  `FM_START_DIR`,
 ///  else `$HOME`,
-///  else the current
-///       directory,
+///  else the current directory,
 ///  else `.`.
 /// Why:
 ///  the env override lets a verification run point at a fixture directory;
-///  otherwise `$HOME` is
-///      a sensible default until OS-open integration and a path argument arrive.
+///  otherwise `$HOME` is a sensible default until OS-open integration and a path argument arrive.
 fn start_directory() -> PathBuf {
     if let Some(dir) = std::env::var_os(START_DIR_ENV) {
         return PathBuf::from(dir);

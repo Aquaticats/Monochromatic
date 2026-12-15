@@ -38,11 +38,9 @@ use crate::types::{
 /// What:
 ///  read `path` into a sorted `DirectorySnapshot` tagged with `generation`.
 /// Why:
-///  per-entry metadata is best-effort (a failed stat yields `None` fields rather than
-///      dropping the row),
+///  per-entry metadata is best-effort (a failed stat yields `None` fields rather than dropping the row),
 ///  and an unreadable single entry is skipped with a warning,
-///  so one bad
-///      child never fails the whole read;
+///  so one bad child never fails the whole read;
 ///  only a failure to open the directory itself propagates.
 pub fn read_directory(
     path: &Path,
@@ -66,8 +64,7 @@ pub fn read_directory(
 /// What:
 ///  convert one `read_dir` entry into a `FileEntry`.
 /// Why:
-///  resolves kind without following symlinks (`file_type`) and reads size/modified
-///      best-effort (`metadata`),
+///  resolves kind without following symlinks (`file_type`) and reads size/modified best-effort (`metadata`),
 ///  lossily decoding the name so non-UTF-8 entries still show.
 fn to_file_entry(entry: &fs::DirEntry) -> FileEntry {
     let metadata = entry.metadata().ok();
@@ -92,8 +89,7 @@ fn modified_of(metadata: &fs::Metadata) -> Option<std::time::SystemTime> {
 /// What:
 ///  classify a std `FileType` into the domain `EntryKind`.
 /// Why:
-///  symlink is checked first because a symlink also answers `is_dir`/`is_file`
-///      inconsistently across platforms;
+///  symlink is checked first because a symlink also answers `is_dir`/`is_file` inconsistently across platforms;
 ///  an unresolved link stays its own kind.
 fn kind_of(file_type: fs::FileType) -> EntryKind {
     if file_type.is_symlink() {
@@ -111,8 +107,7 @@ fn kind_of(file_type: fs::FileType) -> EntryKind {
 /// Why:
 ///  deterministic,
 ///  stable order so the same directory always renders identically;
-///  symlinks
-///      sort with files since their target is unresolved.
+///  symlinks sort with files since their target is unresolved.
 pub fn sort_entries(entries: &mut [FileEntry]) {
     entries.sort_by(compare_entries);
 }

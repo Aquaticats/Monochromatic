@@ -1,10 +1,8 @@
 //! Debug-only visual labels for every layout region that matters while tuning scroll behavior.
 //!
 //! `FM_DEBUG_TINT=1` turns structural GTK regions into explicitly named screenshot artifacts.
-//!  Each
-//! visible badge carries a fresh three-character code plus a plain-English description,
-//!  so a user can
-//! point at a screenshot and name the exact widget,
+//!  Each visible badge carries a fresh three-character code plus a plain-English description,
+//!  so a user can point at a screenshot and name the exact widget,
 //!  lane,
 //!  or scroll surface that looks wrong.
 

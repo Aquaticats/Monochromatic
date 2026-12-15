@@ -73,8 +73,7 @@ impl StripLayout {
     ///  move every pane widget to its resolved non-overlapping visual row.
     /// Why:
     ///  columns are static canvases,
-    ///  so lane sticky offsets are implemented by moving panes while
-    ///      preserving row order and rail bounds.
+    ///  so lane sticky offsets are implemented by moving panes while preserving row order and rail bounds.
     pub(in crate::layout) fn position_all_widgets(&self) {
         let placements = self.placements.borrow().clone();
         let positions = self.resolved_y_positions(&placements);
@@ -112,8 +111,7 @@ impl StripLayout {
     ///  resolve all pane y positions without overlap inside every green rail.
     /// Why:
     ///  individual clamping can collapse siblings onto one boundary;
-    ///  resolving per column keeps
-    ///      the row stack ordered while respecting each pane's rail interval.
+    ///  resolving per column keeps the row stack ordered while respecting each pane's rail interval.
     fn resolved_y_positions(
         &self,
         placements: &[PanePlacement],
@@ -219,8 +217,7 @@ impl StripLayout {
     /// Why:
     ///  non-root panes use their parent lane;
     ///  root panes have no parent lane,
-    ///  so they use their
-    ///      own root lane.
+    ///  so they use their own root lane.
     fn effective_offset_for_pane(
         &self,
         id: PaneId,

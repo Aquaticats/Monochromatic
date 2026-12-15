@@ -1,15 +1,12 @@
 //! The pane-strip state machine:
 //!  a tree of panes laid out on a `(column, row)` grid.
 //!
-//! Pure and GTK-free so the Niri spawn/dedup/close rules (doc/planning/file-manager.md) unit-test
-//! directly.
+//! Pure and GTK-free so the Niri spawn/dedup/close rules (doc/planning/file-manager.md) unit-test directly.
 //!  Each pane knows its parent;
 //!  `column` is lineage depth and `row` is assigned by a tidy
-//! tree layout so a child aligns to its parent's row and a sibling starts below the previous
-//! sibling's whole subtree.
+//! tree layout so a child aligns to its parent's row and a sibling starts below the previous sibling's whole subtree.
 //!  Any spawn or close re-lays-out,
-//!  so existing panes shift down as
-//! subtrees grow.
+//!  so existing panes shift down as subtrees grow.
 //!  The UI layer renders this state and calls its mutators.
 
 /// What:
@@ -36,8 +33,7 @@ use crate::types::{
 /// Why:
 ///  `column` is lineage depth (set at spawn);
 ///  `row` is recomputed by the tree layout;
-///  `parent`
-///      ties the tree together and orders siblings by spawn (id) order.
+///  `parent` ties the tree together and orders siblings by spawn (id) order.
 #[derive(Clone, Debug)]
 pub struct Pane {
     /// Stable identity,
@@ -66,8 +62,7 @@ pub struct Pane {
 /// Why:
 ///  panes die only on explicit close,
 ///  with no automatic pruning;
-///  `Default` gives the empty
-///      strip a fresh session starts from.
+///  `Default` gives the empty strip a fresh session starts from.
 #[derive(Default)]
 pub struct PaneStripState {
     /// Next id to mint;
@@ -105,8 +100,7 @@ impl PaneStripState {
     ///  deduplicating first.
     /// Why:
     ///  the initial directory (and any OS-detached open handled elsewhere) has no parent;
-    ///  if a
-    ///      pane already shows this location,
+    ///  if a pane already shows this location,
     ///  focus it instead of spawning a second.
     pub fn open_root(
         &mut self,
@@ -168,8 +162,7 @@ impl PaneStripState {
     ///  close one pane and re-lay-out.
     /// Why:
     ///  explicit close is the only way a pane dies;
-    ///  the layout closes the gap and any children
-    ///      of the closed pane become roots (no automatic pruning,
+    ///  the layout closes the gap and any children of the closed pane become roots (no automatic pruning,
     ///  per the plan).
     pub fn close(
         &mut self,
@@ -293,8 +286,7 @@ impl PaneStripState {
     /// What:
     ///  remove pane `id` from the panes map,
     ///  the dedup index (when canonical),
-    ///  and the active
-    ///       slot,
+    ///  and the active slot,
     ///  without re-laying-out.
     /// Why:
     ///  the shared removal step for `close`/`close_column`/`close_right_of`,
@@ -357,8 +349,7 @@ impl PaneStripState {
     ///  in spawn order.
     /// Why:
     ///  the layout visits siblings top-to-bottom by spawn order;
-    ///  a pane whose parent was closed
-    ///      counts as a root.
+    ///  a pane whose parent was closed counts as a root.
     fn ordered_children(
         &self,
         parent: Option<PaneId>,
@@ -393,13 +384,10 @@ impl PaneStripState {
     ///  recompute every pane's `row` with a tidy tree layout (iterative pre-order walk).
     /// Why:
     ///  a node's row is the next free leaf-row at the moment the walk enters it,
-    ///  so it aligns
-    ///      with its leftmost leaf (its first child),
+    ///  so it aligns with its leftmost leaf (its first child),
     ///  leaves consume rows in order,
-    ///  and a node's
-    ///      whole subtree occupies a contiguous block below the previous sibling.
-    ///  Iterative with a
-    ///      work-stack so a deep lineage never recurses over a spine.
+    ///  and a node's whole subtree occupies a contiguous block below the previous sibling.
+    ///  Iterative with a work-stack so a deep lineage never recurses over a spine.
     fn relayout(&mut self) {
         let mut next_row = 0usize;
         let mut stack: Vec<PaneId> = self.ordered_children(None);

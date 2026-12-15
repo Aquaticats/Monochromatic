@@ -1,16 +1,12 @@
 //! Library entry point for the Monochromatic file manager.
 //!
 //! The product is a Niri-like infinite horizontal strip of columns,
-//!  each column stacking panes
-//! vertically (see doc/planning/file-manager.md for the full interaction model,
-//!  and
-//! doc/handover/file-manager-gtk-build.md for build state).
-//!  `run` installs non-blocking
-//! logging,
+//!  each column stacking panes vertically (see doc/planning/file-manager.md for the full interaction model,
+//!  and doc/handover/file-manager-gtk-build.md for build state).
+//!  `run` installs non-blocking logging,
 //!  creates the GTK `Application`,
 //!  and drives its event loop;
-//!  `main.rs` is a thin bin
-//! over it so the plain-Rust domain modules stay unit-testable without spinning up GTK.
+//!  `main.rs` is a thin bin over it so the plain-Rust domain modules stay unit-testable without spinning up GTK.
 
 /// What:
 ///  the shared-constants module (application id,
@@ -164,9 +160,7 @@ use crate::constants::{
 /// Why:
 ///  the `Application` owns the GDK backend;
 ///  `run` blocks until the last window closes.
-///  The
-///      tracing writer guard is held for the whole run so a slow stderr never blocks the UI
-///      thread.
+///  The tracing writer guard is held for the whole run so a slow stderr never blocks the UI thread.
 ///  Returns GTK's process exit code for `main` to propagate.
 pub fn run() -> glib::ExitCode {
     let (writer, _guard) = tracing_appender::non_blocking(std::io::stderr());
@@ -200,8 +194,7 @@ pub fn run() -> glib::ExitCode {
 ///  on Windows,
 ///  opt into DirectComposition so GTK's GL renderer runs on the GPU.
 /// Why:
-///  gvsbuild patches DirectComposition to opt-in and GTK's GL renderer hard-requires a
-///      DComp device;
+///  gvsbuild patches DirectComposition to opt-in and GTK's GL renderer hard-requires a DComp device;
 ///  without it GTK falls back to the Cairo software renderer at 3-6 fps (see
 ///      doc/troubleshooting/gtk4-windows-gvsbuild-directcomposition.md).
 ///  Set before GDK init,

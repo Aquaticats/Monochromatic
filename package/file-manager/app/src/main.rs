@@ -4,8 +4,7 @@
 /// What:
 ///  imports the library crate's `run` entry point.
 /// Why:
-///  all startup and UI logic lives in the library so the domain modules unit-test without
-///      the binary;
+///  all startup and UI logic lives in the library so the domain modules unit-test without the binary;
 ///  the bin exists only to hand the process to `run`.
 use file_manager::run;
 

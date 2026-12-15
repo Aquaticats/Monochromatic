@@ -2,16 +2,13 @@
 //!
 //! The product model only says that a pane has a `(column, row)` placement and an optional parent.
 //! This module hides every GTK detail needed to render that placement graph:
-//!  the outer horizontal
-//! scroller,
+//!  the outer horizontal scroller,
 //!  static per-column fixed canvases,
 //!  pane-widget map,
 //!  app-owned vertical scrolling,
-//!  lane
-//! sticky offsets,
+//!  lane sticky offsets,
 //!  and reveal retries.
-//!  `strip.rs` now only mutates the pane model and asks this
-//! adapter to reconcile a placement snapshot.
+//!  `strip.rs` now only mutates the pane model and asks this adapter to reconcile a placement snapshot.
 
 /// What:
 ///  imports cells for closure-captured GTK state.
@@ -41,8 +38,7 @@ use std::rc::Rc;
 ///  controller installation,
 ///  focus,
 ///  fixed positioning,
-///  and overlays use
-///      prelude methods.
+///  and overlays use prelude methods.
 use gtk4::prelude::*;
 /// What:
 ///  imports concrete GTK layout and event-controller types.
@@ -86,8 +82,7 @@ use crate::types::PaneId;
 /// What:
 ///  app-owned vertical scroll sync and debug-lane implementation for `StripLayout`.
 /// Why:
-///  keeps the layout interface file under the max-lines budget while making lanes react to the
-///      whole-app scroll.
+///  keeps the layout interface file under the max-lines budget while making lanes react to the whole-app scroll.
 mod lane;
 /// What:
 ///  pure placement queries (lookups,
@@ -153,8 +148,7 @@ struct ColumnView {
 ///  deep layout module for the pane strip.
 /// Why:
 ///  callers only provide pane placements and widget builders;
-///  this implementation owns GTK
-///      canvases,
+///  this implementation owns GTK canvases,
 ///  focus bookkeeping,
 ///  app scroll,
 ///  lane sticky offsets,
@@ -281,13 +275,11 @@ impl StripLayout {
     ///  building missing panes through `builder`.
     /// Why:
     ///  one idempotent pass after each model mutation grows/shrinks columns,
-    ///  removes stale
-    ///      widgets,
+    ///  removes stale widgets,
     ///  creates missing widgets,
     ///  clamps lane offsets,
     ///  positions live widgets,
-    ///  and
-    ///      redraws debug lanes.
+    ///  and redraws debug lanes.
     pub(crate) fn reconcile(
         self: &Rc<Self>,
         placements: Vec<PanePlacement>,
@@ -369,8 +361,7 @@ impl StripLayout {
     ///  ensure `placement.id` has a widget in its target column.
     /// Why:
     ///  missing widgets are built and inserted;
-    ///  lane positioning happens in one later pass so
-    ///      existing and new widgets use the same offset calculation.
+    ///  lane positioning happens in one later pass so existing and new widgets use the same offset calculation.
     fn ensure_pane_widget(
         &self,
         placement: &PanePlacement,
@@ -390,8 +381,7 @@ impl StripLayout {
     /// What:
     ///  size each static column canvas to that column's deepest pane row.
     /// Why:
-    ///  columns keep the shared row coordinate for alignment without adding vertical scroll
-    ///      state of their own.
+    ///  columns keep the shared row coordinate for alignment without adding vertical scroll state of their own.
     fn set_content_height(
         &self,
         live: &HashMap<PaneId, (usize, usize)>,

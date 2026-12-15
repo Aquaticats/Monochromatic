@@ -4,8 +4,7 @@
 //!  The outer scroller owns vertical wheel input for the whole app.
 //! Each sibling-group lane,
 //!  one parent pane plus its direct children,
-//!  reacts to that global app
-//! scroll and independently applies a bounded sticky offset inside its green-box range.
+//!  reacts to that global app scroll and independently applies a bounded sticky offset inside its green-box range.
 //!
 //! Files in this folder,
 //! each using only files listed before it:
@@ -28,23 +27,20 @@
 ///  app-scroll sync and vertical reveal for the layout adapter.
 /// Why:
 ///  the whole-app scroll decides each lane's sticky offset,
-///  and a spawn asks for one lane
-///      member to be brought into view.
+///  and a spawn asks for one lane member to be brought into view.
 mod app_scroll_lane_offsets;
 /// What:
 ///  debug child-lane overlays for the layout adapter.
 /// Why:
 ///  debug mode draws one green box per sibling group,
-///  and that drawing is unrelated to the
-///      offsets themselves.
+///  and that drawing is unrelated to the offsets themselves.
 mod debug_child_lane_overlays;
 /// What:
 ///  lane geometry helpers.
 /// Why:
 ///  grouping,
 ///  rectangles,
-///  and lane dimensions are pure calculations split out to keep this file
-///      under the max-lines budget.
+///  and lane dimensions are pure calculations split out to keep this file under the max-lines budget.
 mod geometry;
 /// What:
 ///  pane row resolution for the layout adapter.

@@ -2,17 +2,13 @@
 //!  a virtualized `ListView` over a `DirectorySnapshot`'s entries.
 //!
 //! Only visible rows are realized (`GtkListView` virtualizes the model),
-//!  so a large directory
-//! stays cheap.
+//!  so a large directory stays cheap.
 //!  Each row is a themed icon plus the entry name;
-//!  a single click (or Enter) activates
-//! a row,
+//!  a single click (or Enter) activates a row,
 //!  which the strip turns into a spawned child pane,
 //!  and holding Ctrl forces a duplicate.
-//!  A
-//! close button in the header explicitly closes the pane.
-//!  Real previews come with the thumbnail
-//! milestone.
+//!  A close button in the header explicitly closes the pane.
+//!  Real previews come with the thumbnail milestone.
 
 /// What:
 ///  imports the single-slot interior-mutability cell.
@@ -133,8 +129,7 @@ const PREVIEW_ICON_SIZE: i32 = 96;
 ///  build a directory-listing pane from `snapshot`,
 ///  calling `on_activate(entry, force_dup)`
 ///       when a row is single-clicked or Enter-activated (`force_dup` true when Ctrl was held),
-///  and
-///       `on_close` when the header close button is pressed.
+///  and `on_close` when the header close button is pressed.
 /// Why:
 ///  single-click-activate makes selecting a row the spawn trigger;
 ///  Ctrl forces a duplicate pane
@@ -181,8 +176,7 @@ where
 ///       click gesture and a key controller feeding a shared cell that activation reads and clears.
 /// Why:
 ///  `connect_activate` carries no modifier state,
-///  so the last pointer/key press before it
-///      records Ctrl;
+///  so the last pointer/key press before it records Ctrl;
 ///  both controllers run before activation (capture phase / key-pressed).
 fn install_force_duplicate_tracking<A>(
     list: &ListView,
@@ -230,8 +224,7 @@ fn install_force_duplicate_tracking<A>(
 ///  the pane's title path (ellipsized) beside a close button.
 /// Why:
 ///  the close button is the explicit-close lifecycle trigger;
-///  the title expands so the button
-///      sits at the pane's right edge.
+///  the title expands so the button sits at the pane's right edge.
 ///  Shared by listing panes and preview panes.
 pub(crate) fn build_pane_header<C>(
     path: &str,
@@ -258,13 +251,11 @@ where
 
 /// What:
 ///  build a preview pane for `path`:
-///  a header (path + close) over a thumbnail (images) or a
-///       typed icon (other files),
+///  a header (path + close) over a thumbnail (images) or a typed icon (other files),
 ///  decoding off-thread through `thumbs`.
 /// Why:
 ///  images get a real decoded preview from the bounded cache;
-///  other files get a cheap OS-icon
-///      stand-in.
+///  other files get a cheap OS-icon stand-in.
 ///  `on_close` closes the pane.
 pub(crate) fn build_preview_pane<C>(
     thumbs: &Thumbnails,
@@ -284,8 +275,7 @@ where
 /// What:
 ///  build a preview pane's body:
 ///  an off-thread thumbnail `Picture` for an image,
-///  or a large
-///       typed icon plus filename for any other file.
+///  or a large typed icon plus filename for any other file.
 /// Why:
 ///  only images request a decode;
 ///  the request deduplicates and caches,
@@ -328,8 +318,7 @@ fn build_preview_body(
 ///  build the factory that creates and binds one row (icon + name label).
 /// Why:
 ///  `setup` builds an empty row once per realized slot;
-///  `bind` fills it from the row's boxed
-///      `FileEntry`,
+///  `bind` fills it from the row's boxed `FileEntry`,
 ///  so only visible rows ever touch a `FileEntry`.
 fn build_row_factory() -> SignalListItemFactory {
     let factory = SignalListItemFactory::new();
@@ -387,8 +376,7 @@ fn bind_row(
 ///  map an `EntryKind` to a freedesktop icon-theme name.
 /// Why:
 ///  uses the OS icon theme for a real,
-///  cheap glyph per kind until the thumbnail milestone adds
-///      per-file previews.
+///  cheap glyph per kind until the thumbnail milestone adds per-file previews.
 fn icon_name(kind: EntryKind) -> &'static str {
     match kind {
         EntryKind::Directory => return "folder",

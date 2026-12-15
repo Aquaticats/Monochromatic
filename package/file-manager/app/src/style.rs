@@ -29,8 +29,7 @@ use crate::constants::DEBUG_TINT_ENV;
 ///  a pure-black background across the window and its views.
 /// Why:
 ///  black is easier on the eyes than the theme's dark grey;
-///  row selection and text keep the
-///      theme's colors so highlighting and readability are unaffected.
+///  row selection and text keep the theme's colors so highlighting and readability are unaffected.
 const APP_CSS: &str =
     "window, scrolledwindow, viewport, listview, .view { background-color: #000000; }";
 
@@ -68,8 +67,7 @@ const DEBUG_CSS: &str = "
 ///  plus the debug tint when its env is set.
 /// Why:
 ///  installed once at startup (the display exists only after GTK init);
-///  a missing display is
-///      logged and skipped rather than panicking.
+///  a missing display is logged and skipped rather than panicking.
 pub(crate) fn install() {
     let Some(display) = Display::default() else {
         tracing::warn!("no default display; skipping stylesheet");
