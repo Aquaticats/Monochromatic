@@ -3,9 +3,9 @@
  
  Reads default SVG backgrounds for each page, reads the pre-bundled
  client JS from tsdown output, then assembles HTML/CSS/JS into a
- single file. SVG backgrounds are embedded unmodified; white fill
- removal for user-uploaded SVGs happens at runtime via size-based
- detection in the client background module.
+ single file. SVG backgrounds are embedded unmodified; the client
+ overlay uses `mix-blend-mode: multiply` so white fills in user-uploaded
+ SVGs become transparent.
  
  Requires `mise run build:js:client` to have run first so
  `dist/client/main.js` exists.
@@ -45,9 +45,9 @@ console.error('[doodle-widget] building...',);
 
 /**
  SVG backgrounds passed through unmodified; the bundled SVGs already
- have transparent backgrounds (`fill:none`). White fill removal only
- applies to user-uploaded SVGs at runtime via {@link setSvgBackground},
- which uses size-based detection to target actual backgrounds.
+ have transparent backgrounds (`fill:none`). User-uploaded SVGs rely
+ on the client overlay's `mix-blend-mode: multiply` to make white fills
+ transparent.
  */
 const svgBackgrounds = [
   await readFile(

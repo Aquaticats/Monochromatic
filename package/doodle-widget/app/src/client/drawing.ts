@@ -1,7 +1,7 @@
 /**
  Canvas drawing state and rendering for the doodle widget.
  
- Manages stroke data as normalized [0..1] coordinate pairs so strokes
+ Manages stroke data as coordinates normalized to the canvas rect so strokes
  persist through canvas resizes. Each stroke captures its color and
  width at creation time. Provides functions for pointer event
  handling and full canvas redraws.
@@ -20,7 +20,8 @@ import { renderStrokes, } from './stroke-renderer.ts';
 //region Types
 
 /**
- Normalized coordinate pair [x, y] in [0..1] range
+ Coordinate pair [x, y] normalized to the canvas rect and not clamped,
+ so values can fall outside [0..1]
  */
 export type NormalizedPoint = readonly [
   number,
@@ -185,7 +186,7 @@ export function redraw(
 }
 
 /**
- Converts pointer event coordinates to normalized [0..1] canvas coordinates.
+ Converts pointer event coordinates to canvas-normalized coordinates without clamping.
  
  Uses `getBoundingClientRect()` dimensions rather than the raw canvas
  pixel size so that CSS transforms (zoom/pan) on ancestor elements
@@ -195,7 +196,7 @@ export function redraw(
  
  @param canvas - canvas element for bounding rect calculation
  
- @returns normalized [x, y] coordinate pair
+ @returns canvas-normalized [x, y] coordinate pair, possibly outside [0..1]
  
  @example
  ```ts
@@ -226,7 +227,7 @@ export function normalizePointer({
 }
 
 /**
- Converts a normalized [0..1] point to CSS pixel coordinates.
+ Converts a normalized point to CSS pixel coordinates.
  
  Inverse of the normalization performed by {@link normalizePointer}.
  
@@ -270,7 +271,7 @@ export function denormalizePoint({
  Captures the active color and width at stroke creation time so
  each stroke retains its original settings.
  
- @param point - starting coordinate in normalized [0..1] space
+ @param point - starting coordinate in normalized space
  
  @example
  ```ts
@@ -310,7 +311,7 @@ export const NO_SEGMENT: unique symbol = Symbol('doodle-widget/no-stroke-segment
 /**
  Appends a point to the current stroke.
  
- @param point - coordinate to append in normalized [0..1] space
+ @param point - coordinate to append in normalized space
  
  @returns segment from previous to current point for incremental
    rendering, or {@link NO_SEGMENT} if no drawing gesture is active

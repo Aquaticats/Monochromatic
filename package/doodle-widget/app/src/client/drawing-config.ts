@@ -10,7 +10,7 @@
 /**
  Default stroke color as hex, approximating oklch(0.6 0.25 27).
  
- Must match the `value` attribute on `#color-picker` in page.ts.
+ Must match the `value` attribute on `#color-picker` in page-toolbar.ts.
  */
 const DEFAULT_STROKE_COLOR = '#c24e2e';
 
