@@ -15,7 +15,7 @@
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
-//! const best = (matches: Ranked[]) => matches.sort(byTierLengthKeyPathKindIndex).slice(0, 501);
+//! const best = (matches: Ranked[]) => matches.sort(byTierLengthKeyPathKindIndex).slice(0, SEARCH_RESULT_LIMIT);
 //! ```
 
 /// Imports the ordering type that ranked candidates compare with.

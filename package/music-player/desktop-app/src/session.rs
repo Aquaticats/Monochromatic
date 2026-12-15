@@ -222,7 +222,6 @@ impl Session {
         return session;
     }
 
-    /// Writes only the current session shape to the app config directory.
     /// What:
     /// `load_templates` reads the two saved template texts,
     /// None where the user kept the default.
@@ -254,7 +253,7 @@ impl Session {
     /// Why:
     /// the window starts from the saved choice (D129),
     /// and a session file written before the setting existed must keep loading,
-    /// with the setting off.
+    /// with the setting on.
     #[must_use]
     pub fn load_auto_play_on_select() -> bool {
         return Session::load().auto_play_on_select;

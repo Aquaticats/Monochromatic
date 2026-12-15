@@ -424,15 +424,16 @@ pub fn is_current_track_result(
 }
 
 /// What:
-///      `pub fn search_row_action_label(result: &SearchResult, current_track_index: Option<usize>, is_playing: Option<bool>) -> &'static str`.
+///      `pub fn search_row_action_label(result: &SearchResult, current_track_index: Option<usize>, is_playing: Option<bool>, auto_play_on_select: bool) -> &'static str`.
 ///  Names what activating a row does.
 /// Why:
 ///       D77 requires the real action in the spoken row.
-///  The current track's label depends on its playing state.
+///  The current track's label depends on its playing state;
+///  another track's label is Play track when Auto-play on select is on and Select track otherwise.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const searchRowActionLabel = (r, idx, playing) => ...; // folder, select, play, pause, or toggle
+/// const searchRowActionLabel = (r, idx, playing, autoPlayOnSelect) => ...; // folder, select, play, pause, or toggle
 /// ```
 pub fn search_row_action_label(
     result: &SearchResult,
@@ -495,7 +496,7 @@ pub fn search_row_state_label(
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const searchRowSemantics = (r, idx, playing) => ({ kindLabel, actionLabel, stateLabel });
+/// const searchRowSemantics = (r, idx, playing, autoPlayOnSelect) => ({ kindLabel, actionLabel, stateLabel });
 /// ```
 pub fn search_row_semantics(
     result: &SearchResult,

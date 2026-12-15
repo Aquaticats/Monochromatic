@@ -27,7 +27,7 @@ use crate::disk_view::{
 };
 
 /// What:
-/// `TempTree` is a unique folder under the system temporary directory that is removed when it drops.
+/// `TempTree` is a unique folder under the build directory's test scratch root that is removed when it drops.
 /// Why:
 /// tests change files,
 /// so they must never touch the user's music or each other's files.
@@ -127,7 +127,7 @@ impl Drop for TempTree {
 }
 
 /// What:
-/// `folder_names_ignore_case` is true when this machine's temporary folder treats `a` and `A` as one name.
+/// `folder_names_ignore_case` is true when the build directory's test scratch folder treats `a` and `A` as one name.
 /// Why:
 /// Windows and default macOS volumes do;
 /// the random trees below then must not hold two names that differ only by case.

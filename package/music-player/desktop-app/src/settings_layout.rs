@@ -17,7 +17,8 @@
 pub const WIDE_FROM_WIDTH: f32 = 600.0;
 
 /// Share of the window width that the list pane takes in the wide form:
-/// the stock Settings `config_activity_embed_split_ratio` (D110).
+/// the stock Settings `config_activity_embed_split_ratio` (D110),
+/// 0.3636 rather than the 0.3632 the stock panes measure.
 /// A desktop has no crease,
 /// so no other split applies.
 pub const LIST_SPLIT_RATIO: f32 = 0.3636;

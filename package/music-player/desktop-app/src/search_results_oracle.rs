@@ -112,7 +112,7 @@ fn utf16_length(text: &str) -> usize {
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const parentContextFor = (path: string) => path.includes("/") ? path.slice(0, path.lastIndexOf("/")) : null;
+/// const parentContextFor = (path: string) => { const i = path.lastIndexOf("/"); return i > 0 ? path.slice(0, i) : null; };
 /// ```
 fn parent_context_for(display_path: &str) -> Option<String> {
     let parent: &str = display_path

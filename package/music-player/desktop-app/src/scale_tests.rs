@@ -155,7 +155,7 @@ fn read_kb(field: &str) -> u64 {
 
 /// What:
 /// `screen_state` builds the state the window holds after a queue update,
-/// with every track measured.
+/// with every track measured in release builds and only the first 200,000 paths in debug builds.
 /// Why:
 /// a finished sweep leaves one measure per path,
 /// which is the heaviest state a projection reads.

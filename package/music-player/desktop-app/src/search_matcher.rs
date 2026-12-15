@@ -259,7 +259,7 @@ pub fn normalize_for_search(text: &str) -> String {
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const searchTerms = (query: string) => normalizeForSearch(query).split(/\s+/).filter(Boolean);
+/// const searchTerms = (query: string) => normalizeForSearch(query).split(/[ \t\n\v\f\r]+/).filter(Boolean);
 /// ```
 pub fn search_terms(query: &str) -> Vec<String> {
     let normalized: String = normalize_for_search(query);
