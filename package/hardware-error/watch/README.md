@@ -156,8 +156,7 @@ the next pass tries again.
 The counter findings are recorded before this read runs,
 so a buffer command that waits cannot delay them.
 
-Each pass reads the whole buffer and hands each line to the same stamp-and-text key as the journal's
-copies,
+Each pass reads the whole buffer and hands each line to the same stamp-and-text key as the journal's copies,
 so a line both sources hold is one finding,
 a line the kernel really wrote twice at two stamps stays two findings,
 and a restart inside one boot does not record the buffer's lines again.
@@ -167,11 +166,11 @@ so a line pushed out by later lines between two passes is never read and only a 
 The cost beside the 10 second bound:
 measured with the tests' stand-in command on 2026-12-15,
 ten runs printing one recorded ring line took 41.1 to 67.6 ms (worst 67.6 ms).
-This workstation's real `sudo --non-interactive dmesg --color=never` prints a larger buffer and was not
-measured by the round that added this read,
-because it ran no `sudo`;
-the coordinating session measures it on the workstation after the merge
-(`doc/runbook/hardware-error-watch-on-this-machine.md`).
+This workstation's real `sudo --non-interactive dmesg --color=never` took 10 to 36 ms,
+from the line sudo logs for the command to the end of its session,
+in the four reads after the installed watcher's restart of 2026-12-15T16:41:43-05:00.
+Each read adds three lines of sudo's own to the system journal,
+so about 4,300 a day.
 
 ### The measurement behind that split (2026-11-29, this machine)
 
@@ -280,8 +279,7 @@ and why that is acceptable:
 ### Pool health and Btrfs error counts
 
 At every counter pass (every 60 seconds),
-the watcher reads two sources the first watcher's transient
-`hardware-error-watch-counters` unit used to read:
+the watcher reads two sources the first watcher's transient `hardware-error-watch-counters` unit used to read:
 
 - the first line of `zpool status -x`,
   which is `all pools are healthy` only when no pool is degraded,
@@ -314,22 +312,18 @@ A pool command or a Btrfs file that cannot be read is said once on the watcher's
 is never read as clean,
 and keeps the last readable reading as the baseline
 for the next readable one.
-The source inventory names `zfs-pool-health` and `btrfs-error-stats` among the
-sources the watcher reads.
+The source inventory names `zfs-pool-health` and `btrfs-error-stats` among the sources the watcher reads.
 
 The counter rows,
-machine-check block counters and PCIe AER counters are recorded before the pool and Btrfs
-reads run,
+machine-check block counters and PCIe AER counters are recorded before the pool and Btrfs reads run,
 so a health read that waits cannot delay a counter finding.
-`zpool status -x` gets a deadline of
-10 seconds (`POOL_COMMAND_DEADLINE_MS` in `src/constants.ts`);
+`zpool status -x` gets a deadline of 10 seconds (`POOL_COMMAND_DEADLINE_MS` in `src/constants.ts`);
 when it passes,
 the command is killed,
 the pass says once that the pool did not answer within 10 s,
 keeps the last readable pool line as baseline,
 and the next pass tries again.
-The 10 seconds is about 1,400 times the worst of ten runs measured on this workstation
-on 2026-12-15:
+The 10 seconds is about 1,400 times the worst of ten runs measured on this workstation on 2026-12-15:
 each printed `all pools are healthy`,
 exited 0,
 and took 6,
@@ -571,8 +565,7 @@ the source document names the kernel page or command behind it.
   so an account's `dmesg` answers `read kernel buffer failed: Operation not permitted`.
   The watcher reads the buffer only through the command the unit names
   (`HARDWARE_ERROR_WATCH_KERNEL_BUFFER_COMMAND`,
-  `sudo --non-interactive dmesg --color=never` on this
-  workstation),
+  `sudo --non-interactive dmesg --color=never` on this workstation),
   at every start and every counter pass;
   without that command it sees no line the journal never stored.
   The journal holds the kernel's lines from about twenty seconds after userspace starts onward,
@@ -588,10 +581,8 @@ the source document names the kernel page or command behind it.
   `smartctl` is installed and needs root to open the device,
   so a SATA or NVMe error the drive records privately is not read.
 - The ZFS pool's deeper counters and event log:
-  `/dev/zfs` is readable and writable by every account on this workstation and `zpool status -x` answers
-  an account,
-  so the watcher reads the pool's health line at every counter pass (see "Pool health and Btrfs
-  error counts").
+  `/dev/zfs` is readable and writable by every account on this workstation and `zpool status -x` answers an account,
+  so the watcher reads the pool's health line at every counter pass (see "Pool health and Btrfs error counts").
   It does not decode the pool's event log or per-vdev counters;
   those go through an optional command.
   The watcher also reads the pool's kernel log lines and `/proc/spl/kstat/zfs/`,
@@ -655,15 +646,13 @@ which holds one journal follower and one counter pass.
 
 The watcher does the whole watch itself:
 its counter pass reads the interrupt rows,
-the machine-check
-counters,
+the machine-check counters,
 the PCIe AER counters,
 the kernel's ring buffer through the command the unit names,
 the pool health line and the Btrfs error counts.
 No second unit is shipped,
 because the installed watcher already returns after a boot with no session starting it,
-and leaving a
-transient or second unit outside the installed unit's lifecycle is what let the poll go unrun for three
+and leaving a transient or second unit outside the installed unit's lifecycle is what let the poll go unrun for three
 hours on 2026-12-15 (issue 6968).
 
 ## State
@@ -765,12 +754,10 @@ and the closing sentence that gives the number and the log's path.
 
 The kernel buffer at every counter pass has controls red before issue 6970 was fixed,
 in `src/kernel-buffer.unit.test.ts`:
-a running watcher given a buffer line only the buffer holds records it at its next counter pass with no
-restart;
+a running watcher given a buffer line only the buffer holds records it at its next counter pass with no restart;
 two kernel stamps of one text stay two findings;
 a restart inside the boot does not record the buffer's lines again;
-a line the journal and the buffer both hold stays one finding when the buffer line arrives at a later
-pass;
+a line the journal and the buffer both hold stays one finding when the buffer line arrives at a later pass;
 and a buffer command that never exits is ended at its deadline,
 the rising counter is recorded before it,
 the failure is said once,
@@ -840,8 +827,7 @@ and put no notification on this machine's screen:
 the notifier its controls pass is a collector.
 Unapproved and non-final.
 
-The round for issue 6968 gave the installed watcher's counter pass the pool health line and the Btrfs error
-counts,
+The round for issue 6968 gave the installed watcher's counter pass the pool health line and the Btrfs error counts,
 so one installed unit does all of the watch and no transient unit has to be started after a reboot.
 It ran the package's unit tests and linters,
 rendered this file and the runbook,
@@ -858,16 +844,14 @@ A follow-up round passed over `/sys/fs/btrfs/features`,
 which is not a file system,
 and reads each Btrfs file system separately so one unreadable file system never hides another's reading.
 It ran the package's unit tests and linters,
-read the workstation's `/sys/fs/btrfs` entries and `error_stats` files without writing the identifier
-anywhere,
+read the workstation's `/sys/fs/btrfs` entries and `error_stats` files without writing the identifier anywhere,
 installed nothing,
 started no unit,
 restarted no unit,
 and put no notification on this machine's screen.
 Unapproved and non-final.
 
-The round for issue 6970 made the watcher read the kernel's ring buffer at every start and every counter
-pass,
+The round for issue 6970 made the watcher read the kernel's ring buffer at every start and every counter pass,
 under a 10 second deadline,
 so a line journald never stored is recorded within one pass with no restart.
 It ran the package's unit tests and both linters,
