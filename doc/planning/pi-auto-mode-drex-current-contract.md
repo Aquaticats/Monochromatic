@@ -1,5 +1,18 @@
 # Drex hosted contract recheck
 
+Note 2026-12-15T18:55:06-05:00:
+This document records checks made on 2026-10-14,
+under the five-second production assessment budget at that time.
+On 2026-10-15 the user raised the preparation-inclusive assessment budget to 15 seconds,
+superseding the five-second deadline
+(`doc/planning/pi-auto-mode-axioms.md`,
+`Authority and current status`).
+On 2026-10-16 the user clarified that fifteen seconds is an implementation guideline,
+not an enforced review deadline
+(`doc/decision/pi-auto-mode-semantic-admission.md`,
+`Current Luna decision`).
+The five-second statements throughout this document describe the earlier budget.
+
 ## Scope and result
 
 Checked on 2026-10-14 after the user reiterated that `drex.nace.ai` looks promising.
@@ -274,6 +287,16 @@ The request took 4,419.861 ms.
 The observed adjacent boundary agrees with the backend's named 139,264-token row limit.
 The generic adjacent error alone would not establish that number;
 the larger request's explicit backend diagnostic supplies it.
+
+Note 2026-12-15T18:55:06-05:00:
+A reading of the retained probe records found a row probe,
+`row-131072`,
+omitted from the itemized probes in `Measured state-plus-longest-question boundary`:
+it returned HTTP 200 with `model: drex-v2.0`,
+131,100 reported input tokens,
+and 4,338.536537 ms elapsed.
+It is counted in the initial schedule's 20 requests
+and in the extended phase's 12 HTTP 200 responses.
 
 The initial schedule and adjacent controls consumed 20 requests.
 The remaining bounded investigation adds three combined cases:

@@ -92,6 +92,14 @@ These results remain separate from general claims about model quality.
 
 ## Current ranking and limits
 
+Note 2026-12-15T18:55:06-05:00:
+This section is the historical ranking from before the user excluded Perplexity and selected Luna
+with the `0.80` cutoff,
+as the `Adopted direction` section records.
+Perplexity is not a current first choice and further Perplexity trials are not authorized.
+The [semantic admission decision](../decision/pi-auto-mode-semantic-admission.md#current-luna-decision)
+governs implementation.
+
 For the next new-model experiment,
 Perplexity remains first:
 its published capacity and familiar request contract offer an untested path through the current compatibility problem.
