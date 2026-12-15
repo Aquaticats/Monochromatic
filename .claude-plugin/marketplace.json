@@ -11,7 +11,7 @@
   "plugins": [
     {
       "name": "terminal-title",
-      "source": "./packages/claude-code-plugin/terminal-title",
+      "source": "./package/claude-code-plugin/terminal-title",
       "description": "Sets the terminal tab title to reflect current Claude Code activity.",
       "version": "0.0.1",
       "category": "productivity",
@@ -19,7 +19,7 @@
     },
     {
       "name": "stop-reminders",
-      "source": "./packages/claude-code-plugin/stop-reminder",
+      "source": "./package/claude-code-plugin/stop-reminder",
       "description": "Detects uncertain language in Claude's responses and reminds it to investigate before guessing.",
       "version": "0.0.1",
       "category": "quality",
@@ -27,7 +27,7 @@
     },
     {
       "name": "session-start-housekeeping",
-      "source": "./packages/claude-code-plugin/session-start-housekeeping",
+      "source": "./package/claude-code-plugin/session-start-housekeeping",
       "description": "Creates temp directories, cleans stale dist artifacts, and removes ephemeral config files on session start.",
       "version": "0.0.1",
       "category": "maintenance",
@@ -35,15 +35,15 @@
     },
     {
       "name": "guardrail",
-      "source": "./packages/claude-code-plugin/guardrail",
-      "description": "Blocks general-purpose Agent calls (redirecting to spawn-claude) and Agent resume calls (preventing polling loops).",
+      "source": "./package/claude-code-plugin/guardrail",
+      "description": "Blocks Agent resume calls (preventing polling loops), bun test invocations (which misreport under the module-test harness), process-name wait loops, and mutating Git commands that spell the real Git binary by path (which skip the repository Git wrapper and its policies).",
       "version": "0.0.1",
       "category": "quality",
       "tags": ["agent", "guard", "spawn-claude", "polling"]
     },
     {
       "name": "bash-output-filter",
-      "source": "./packages/claude-code-plugin/bash-output-filter",
+      "source": "./package/claude-code-plugin/bash-output-filter",
       "description": "Filters Bash output, applies a one-second foreground timeout to eligible main-agent commands, and warns when native background tasks are disabled.",
       "version": "0.0.1",
       "category": "productivity",
@@ -51,15 +51,15 @@
     },
     {
       "name": "claude-spawn",
-      "source": "./packages/claude-code-plugin/claude-spawn",
-      "description": "Spawns steerable child Claude Code sessions in terminal windows with automatic result forwarding via hooks. Requires the spawn-claude CLI to be on PATH.",
+      "source": "./package/claude-code-plugin/claude-spawn",
+      "description": "Spawns steerable child Claude Code sessions in terminal windows with automatic result forwarding. Auto-symlinks the spawn-claude CLI (from @monochromatic-dev/claude-code-plugin-source) into ~/.local/bin/ when it is not on PATH.",
       "version": "0.0.1",
       "category": "productivity",
       "tags": ["spawn", "subagent", "terminal", "mcp", "hooks"]
     },
     {
       "name": "prompt-time",
-      "source": "./packages/claude-code-plugin/prompt-time",
+      "source": "./package/claude-code-plugin/prompt-time",
       "description": "Injects the current local system time into Claude's context as <time>HH:MM</time> on every user prompt.",
       "version": "0.0.1",
       "category": "productivity",
@@ -67,15 +67,15 @@
     },
     {
       "name": "correction-reminder",
-      "source": "./packages/claude-code-plugin/correction-reminder",
-      "description": "Detects correction phrases in user prompts and reminds Claude to call advisor before its next substantive response.",
+      "source": "./package/claude-code-plugin/correction-reminder",
+      "description": "Detects correction phrases in user prompts and reminds Claude to re-check evidence before its next substantive response.",
       "version": "0.0.1",
       "category": "quality",
       "tags": ["correction", "advisor", "user-prompt-submit", "hooks", "quality"]
     },
     {
       "name": "research-agent",
-      "source": "./packages/claude-code-plugin/research-agent",
+      "source": "./package/claude-code-plugin/research-agent",
       "description": "Provides a research subagent with anti-hallucination guardrails for investigating external projects, GitHub discussions, and technical questions.",
       "version": "0.0.1",
       "category": "quality",
