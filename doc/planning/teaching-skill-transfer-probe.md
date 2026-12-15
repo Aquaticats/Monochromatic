@@ -403,4 +403,4 @@ Do not ask for a generic falsifying example,
 checklist approval,
 or a choice between more questions and implementation.
 
-[rotisserie-definition]: https://www.merriam-webster.com/dictionary/rotisserie#:~:text=an%20appliance%20fitted%20with%20a%20spit%20on%20which%20food%20is%20rotated%20before%20or%20over%20a%20source%20of%20heat
+[rotisserie-definition]: https://www.merriam-webster.com/dictionary/rotisserie
