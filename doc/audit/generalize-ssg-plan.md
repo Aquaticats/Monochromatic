@@ -40,6 +40,11 @@ user-configurable arbitrary languages,
 is a documented non-goal of the chosen architecture (`doc/planning/module-i18n-compose.md:1104`:
 "no support for arbitrary languages until a real consumer needs them").
 
+Note 2026-12-15T18:13:04-05:00:
+that quoted sentence now sits in the explicit non-goals section of `doc/planning/module-i18n-compose.md`,
+at line 1346 when this note was written;
+the cited line `1104` no longer holds.
+
 This reframes the verdict from "a plan with bugs" to "a plan written without knowledge of the committed architecture.
 " The i18n cluster below (defects 1 to 5) are facets of that one root failure.
 
@@ -54,6 +59,15 @@ cited by repo-relative path and line.
      Phase 6 (the `ssg-test` migration) is the pending step.
      The plan's entire i18n section rests on a removed foundation.
 
+    Note 2026-12-15T18:13:04-05:00:
+    the Phase 6 migration has since landed,
+    in commit `d2ec137b5a` (2026-07-05);
+    `doc/planning/module-i18n-compose.md`,
+    section "Implementation status",
+    records it;
+    `package/ssg/aquati.cat/src/i18n/index.ts` wraps `@monochromatic-dev/i18n-compose-core`,
+    and `package/ssg/aquati.cat/src/i18n-util.ts` and `package/ssg/aquati.cat/src/pages/` are gone.
+
 2.  "Configurable languages" contradicts a closed-set architecture.
     The config schema advertises `languages` as a record of arbitrary language codes.
     The chosen design ships hand-written grammar builders for exactly `ca`,
@@ -65,6 +79,11 @@ cited by repo-relative path and line.
     `doc/planning/module-i18n-compose.md:322-328`).
     Adding a language means writing a new grammar renderer module,
      not editing config.
+
+    Note 2026-12-15T18:13:04-05:00:
+    the locale builders now sit in the locale scope section of `doc/planning/module-i18n-compose.md`,
+    at lines 500 to 517 when this note was written;
+    the cited lines `322-328` no longer hold.
 
 3.  `config.languages[lang].i18n` as a runtime override map is incompatible with the new model.
     UI strings are a compile-time `Label` union rendered via `i18n.label(locale, key)`
@@ -114,12 +133,25 @@ cited by repo-relative path and line.
      `src/templates/head.ts`.
     The plan never redirects them.
 
+    Note 2026-12-15T18:13:04-05:00:
+    the landed Phase 6 migration removed `package/ssg/aquati.cat/src/i18n-util.ts` and `src/pages/`;
+    the paths in this list now live under `package/ssg/aquati.cat/src/` with singular folder names
+    (`component`,
+    `page`,
+    `template`),
+    and `src/templates/head.ts` is `package/ssg/aquati.cat/src/template/head.ts`.
+
 9.  `PIPELINE_GLOB` is misclassified as a safe-to-leave default.
     The plan lists "Pipeline source paths for cache invalidation" under "stays as SSG default (not configurable).
     " But `PIPELINE_GLOB = 'src/{lib,components,client}/**/*.ts'` (`src/build.ts:73`) is cwd-relative to the
     SSG's own source.
      When the SSG is a `node_modules` dependency it matches nothing in the consumer's cwd,
     so the cache never invalidates on an SSG change.
+
+    Note 2026-12-15T18:13:04-05:00:
+    `PIPELINE_GLOB` now lives in `package/ssg/aquati.cat/src/lib/pipeline-glob.ts`
+    and reads `src/{lib,component,client,i18n}/**/*.ts`;
+    `src/build.ts` no longer defines it.
 
 10. The same glob is broken for a second,
      independent reason.
@@ -128,6 +160,11 @@ cited by repo-relative path and line.
     (`doc/planning/module-i18n-compose.md:139`,
      acceptance at `:1089`).
     The plan's "leave it as a default" is wrong twice over.
+
+    Note 2026-12-15T18:13:04-05:00:
+    the landed Phase 6 migration widened the glob to include `src/i18n`;
+    the cited lines `139` and `1089` of `doc/planning/module-i18n-compose.md` have moved,
+    to the Phase 6 task list and to the acceptance criteria.
 
 11. Phase 5 ("publishable to npm") ignores private dependencies.
     The SSG depends on `module-logger` (`private: true`) and `module-fs-path` (`private: true`).
@@ -140,6 +177,12 @@ cited by repo-relative path and line.
      which assumes a mise monorepo root.
     A third-party consumer is not in one,
      so the date pipeline breaks regardless of how the dependency is packaged.
+
+    Note 2026-12-15T18:13:04-05:00:
+    `findMiseMonorepoRootCached` no longer exists;
+    since commit `80302aa1f6` (2026-09-08) the calls are
+    `findRootCached({ marker: MISE_MONOREPO },)` at `package/ssg/aquati.cat/src/lib/git-dates.ts:245` and `:545`,
+    which still assumes a mise monorepo root.
 
 13. `git-dates.ts` assumes this exact environment and is never mentioned by the plan.
     It uses `git log --follow`,
@@ -182,6 +225,14 @@ cited by repo-relative path and line.
      and no consumer CSS injection point exists in `src/build/assets.ts` (scope of the search:
      `assets.ts`,
      not every styles path).
+
+    Note 2026-12-15T18:13:04-05:00:
+    `src/templates/head.ts` is now `package/ssg/aquati.cat/src/template/head.ts`,
+    where the `theme-color` meta tags read `PRIMARY_LIGHT` and `PRIMARY_DARK` from
+    `package/ssg/aquati.cat/src/style/tokens.ts`;
+    the constants hold `#bf97e3` and `#4e318f`,
+    the folders were singularized 2026-07-15 in `b688bd9679`,
+    and `src/build/assets.ts` is now `package/ssg/aquati.cat/src/build/assets.ts`.
 
 18. Co-located content images are not in the move list.
     `src/content/*.{avif,jpg,png}` sit beside,

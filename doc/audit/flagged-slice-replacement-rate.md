@@ -1,6 +1,14 @@
 # Does the pipeline replace the archive more often where content looks displaced?
 
 The reading `#107` waited on.
+
+Note 2026-12-15T18:13:04-05:00:
+`#107` is an item of a session's task tracker,
+not a repository GitHub issue
+(`doc/handover/translation-repair-document-map.md`,
+"Task numbers in these documents");
+the repository issue `#107` is an unrelated dependency audit.
+
 Answered 2026-08-18 over `~/translation-repair-runs-flagged-20260818/artifacts`,
 five entries hand picked because `displacement-probe` flags them,
 42 slices,
@@ -21,6 +29,10 @@ repair       12 of 16  0.7500   18 of 26  0.6923
 translate    14 of 16  0.8750   20 of 26  0.7692
 pooled       26 of 32  0.8125   38 of 52  0.7308
 ```
+
+Note 2026-12-15T18:13:04-05:00:
+`#107` here is a session task-tracker item,
+not repository issue `#107`.
 
 Flagged slices replace more often,
 by about eight points pooled.
@@ -44,6 +56,10 @@ by about seven points.
 
 Stated as archive survival,
 which is the quantity `#107` cares about:
+
+Note 2026-12-15T18:13:04-05:00:
+`#107` here is a session task-tracker item,
+not repository issue `#107`.
 
 ```text
 flagged slices, this pool         2 of 16   0.125
@@ -109,3 +125,13 @@ which needs a human and is what `relocation-sheet.md` asks:
 30 items,
 15 flagged against 15 unflagged controls,
 blinded and stratified.
+
+Note 2026-12-15T18:13:04-05:00:
+`#107` here is a session task-tracker item,
+not repository issue `#107`.
+`relocation-sheet.md` was overwritten wholesale by a later generator;
+`doc/handover/two-lane-outcome-vocabulary.md` records it as sheet two,
+items 8 to 21,
+and records the earlier sheet's copies as `relocation-sheet.graded-v1.md` and `relocation-manifest.v1.json`.
+The run folder is no longer on this machine,
+so the current sheets were not re-read for this note.

@@ -97,6 +97,14 @@ Original audit (2026-05-10):
 Total original violations:
  1883.
 
+Note 2026-12-15T18:15:00-05:00:
+the file counts in this table disagree with the audit's own catalogs:
+section A lists 87 file headings against the 91 files recorded here,
+and section C lists 365 against the 369;
+the en-dash (3) and ASCII `-` (58) rows match their catalogs.
+No record reconciles the four-file differences,
+so both figures are kept.
+
 Post-sweep counts (2026-05-14,
 issue #55):
 
@@ -183,6 +191,12 @@ TSDoc `@param name - description` separators (per TSDoc convention),
 and mid-prose dashes the conservative marker-after-close heuristic skipped to avoid false positives.
 
 The remaining `forbidden-strings` rule to prevent regressions is tracked in a separate follow-up issue.
+
+Note 2026-12-15T18:15:00-05:00:
+that issue is repository issue `#200`,
+"Add forbidden-strings rule to prevent em-dash regressions".
+It was open when checked on 2026-12-15,
+and the tree holds no forbidden-strings rule for em-dash or en-dash prose as of that check.
 
 ## A. Em-dash (`—`) prose asides
 
@@ -1276,6 +1290,14 @@ Replace with proper punctuation or restructure sentence.
    `cargo:llmfit` --
 - Line 125:
    The monorepo already has [file-enforcer](../../package/dev-script/file-enforcer) --
+
+   Note 2026-12-15T18:13:04-05:00:
+   the link names the TypeScript file-enforcer,
+   which moved to `package/file-enforcer/core` on 2026-10-29 in `592d78b143`
+   and was deleted on 2026-10-31 in `e7b5130459`;
+   `package/file-enforcer` now holds `cli` and `core-rust`,
+   the Rust rewrite and its CLI.
+
 - Line 147:
    send/receive,
    and compression -- encrypted data stays encrypted in snapshots and
@@ -6063,6 +6085,12 @@ Replace with proper punctuation or restructure sentence.
 
 ### package/module/es/TODO.2-week-presentability.md
 
+Note 2026-12-15T18:13:04-05:00:
+this file is now `package-paused/module/es/TODO.2-week-presentability.md`.
+The package moved from `package/module/es` to `package-paused/module/es` on 2026-06-10,
+in `73997634ea`.
+its `TODO.missing-implementations.md` link resolves to `package-paused/module/es/TODO.missing-implementations.md`.
+
 - Line 5:
    Timeline:
    August 16 - August 30,
@@ -6091,6 +6119,12 @@ Replace with proper punctuation or restructure sentence.
    - Focus is on quality over quantity - 10 excellent functions vs 50 mediocre ones
 
 ### package/module/es/TODO.3-month-aggressive-plan.md
+
+Note 2026-12-15T18:13:04-05:00:
+this file is now `package-paused/module/es/TODO.3-month-aggressive-plan.md`.
+The package moved from `package/module/es` to `package-paused/module/es` on 2026-06-10,
+in `73997634ea`.
+its `TODO.missing-implementations.md` links resolve to `package-paused/module/es/TODO.missing-implementations.md`.
 
 - Line 5:
    Timeline:
@@ -6143,6 +6177,16 @@ Replace with proper punctuation or restructure sentence.
    Unification phase - critical for launch readiness
 
 ### package/module/es/TODO.api-refactors.md
+
+Note 2026-12-15T18:13:04-05:00:
+this file is now `package-paused/module/es/TODO.api-refactors.md`.
+The package moved from `package/module/es` to `package-paused/module/es` on 2026-06-10,
+in `73997634ea`.
+its `TODO.missing-implementations.md`,
+`TODO.testing.md` and `TODO.tsdoc-improvements.md` links resolve under `package-paused/module/es/`,
+its `../../TODO.build-system.md` link is now `doc/todo/build-system.md`,
+and its `src/*.ts` links point to files that no longer exist in the tree.
+Those files left the tree on 2025-10-24 in `eea23d0824`.
 
 - Line 15:
    Status:
@@ -6316,6 +6360,13 @@ Replace with proper punctuation or restructure sentence.
 
 ### package/module/es/TODO.exports-fixes.md
 
+Note 2026-12-15T18:13:04-05:00:
+this file is now `package-paused/module/es/TODO.exports-fixes.md`.
+The package moved from `package/module/es` to `package-paused/module/es` on 2026-06-10,
+in `73997634ea`.
+its `../../TODO.build-system.md` and `../../TODO.code-quality.md` links are now
+`doc/todo/build-system.md` and `doc/todo/code-quality.md` (moved 2026-05-24 in `0a16d0fed4`).
+
 - Line 7:
    Status:
    Critical - Blocking TypeScript compilation
@@ -6405,6 +6456,17 @@ Replace with proper punctuation or restructure sentence.
 
 ### package/module/es/TODO.improvements.md
 
+Note 2026-12-15T18:13:04-05:00:
+this file is now `package-paused/module/es/TODO.improvements.md`.
+The package moved from `package/module/es` to `package-paused/module/es` on 2026-06-10,
+in `73997634ea`.
+its `src/*.ts` links point to files that no longer exist in the tree.
+Those files left the tree on 2025-10-24 in `eea23d0824`.
+The `../../TODO.*.md` links resolve under `doc/todo/`
+(the root TODO files moved there 2026-05-24 in `0a16d0fed4`),
+namely `doc/todo/performance.md`,
+`doc/todo/security.md` and `doc/todo/code-quality.md`.
+
 - Line 9:
    - [ ] **[`boolean.equal.ts`](src/boolean.equal.ts:174)** - [`equal()`](src/boolean.equal.ts:174) function
 - Line 15:
@@ -6471,6 +6533,12 @@ Replace with proper punctuation or restructure sentence.
    - [**Code Quality Todo**](../../TODO.code-quality.md#typescript-standards-and-patterns) - Code quality standards
 
 ### package/module/es/TODO.md (53 occurrences, first 20 shown)
+
+Note 2026-12-15T18:13:04-05:00:
+this file is now `package-paused/module/es/TODO.md`.
+The package moved from `package/module/es` to `package-paused/module/es` on 2026-06-10,
+in `73997634ea`.
+each `TODO.*.md` link in this excerpt resolves under `package-paused/module/es/`.
 
 - Line 15:
    - [**Export Fixes**](TODO.exports-fixes.md) - Critical TypeScript compilation errors
@@ -6570,6 +6638,13 @@ Replace with proper punctuation or restructure sentence.
 
 ### package/module/es/TODO.package-infrastructure.md (108 occurrences, first 20 shown)
 
+Note 2026-12-15T18:13:04-05:00:
+this file is now `package-paused/module/es/TODO.package-infrastructure.md`.
+The package moved from `package/module/es` to `package-paused/module/es` on 2026-06-10,
+in `73997634ea`.
+its `jsr.json:1` and `package.json:6` links resolve to
+`package-paused/module/es/jsr.json` and `package-paused/module/es/package.json`.
+
 - Line 9:
    Status:
    Normal Priority - Modern JavaScript registry
@@ -6623,6 +6698,13 @@ Replace with proper punctuation or restructure sentence.
 
 ### package/module/es/TODO.testing.md (128 occurrences, first 20 shown)
 
+Note 2026-12-15T18:13:04-05:00:
+this file is now `package-paused/module/es/TODO.testing.md`.
+The package moved from `package/module/es` to `package-paused/module/es` on 2026-06-10,
+in `73997634ea`.
+its `src/*.ts` links point to files that no longer exist in the tree.
+Those files left the tree on 2025-10-24 in `eea23d0824`.
+
 - Line 18:
    Status:
    Critical Priority - ALL exports need type testing
@@ -6675,6 +6757,13 @@ Replace with proper punctuation or restructure sentence.
 - ... and 108 more
 
 ### package/module/es/TODO.tsdoc-improvements.md (53 occurrences, first 20 shown)
+
+Note 2026-12-15T18:13:04-05:00:
+this file is now `package-paused/module/es/TODO.tsdoc-improvements.md`.
+The package moved from `package/module/es` to `package-paused/module/es` on 2026-06-10,
+in `73997634ea`.
+its `src/*.ts` links point to files that no longer exist in the tree.
+Those files left the tree on 2025-10-24 in `eea23d0824`.
 
 - Line 9:
    - [ ] **[`any.echo.ts`](src/any.echo.ts:26)** - [`echo()`](src/any.echo.ts:26)
@@ -6769,6 +6858,12 @@ Replace with proper punctuation or restructure sentence.
    - [ ] `schema.basic.ts` - Refactor to new pattern
 
 ### package/module/es/src/types/README.md
+
+Note 2026-12-15T18:13:04-05:00:
+this file is now `package-paused/module/es/src/types/README.md`.
+The package moved from `package/module/es` to `package-paused/module/es` on 2026-06-10,
+in `73997634ea`.
+its `../../../../../bak/20251014/type` link points to a directory that no longer exists.
 
 - Line 73:
    - `type string/` - Functions returning `string` or `Promise<string>`
