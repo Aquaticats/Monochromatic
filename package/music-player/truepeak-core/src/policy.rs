@@ -1,31 +1,23 @@
 //! The versioned policy and the identity tuple that keys cache rows.
 //!
 //! The app ships ONE active policy.
-//!  A cached decision is reusable only when the full
-//! identity matches:
+//!  A cached decision is reusable only when the full identity matches:
 //!  the `policy_id` (constants,
 //!  gain math,
-//!  cache
-//! interpretation),
-//!  the `meter_id` (Catmull-Rom behavior including the chunk-seam and
-//! end-of-track rules),
-//!  the `decoder_stack_id` (the platform's Symphonia and libopus
-//! behavior,
+//!  cache interpretation),
+//!  the `meter_id` (Catmull-Rom behavior including the chunk-seam and end-of-track rules),
+//!  the `decoder_stack_id` (the platform's Symphonia and libopus behavior,
 //!  supplied by the platform),
 //!  and the `schema_version` (row layout).
-//!  Keeping
-//! these as separate values,
+//!  Keeping these as separate values,
 //!  not collapsed into `policy_id`,
-//!  means a decoder bump does
-//! not needlessly churn unrelated rows.
-//!  The `policy_id` is DERIVED from the policy
-//! parameters,
+//!  means a decoder bump does not needlessly churn unrelated rows.
+//!  The `policy_id` is DERIVED from the policy parameters,
 //!  so changing a constant cannot silently reuse a stale cache row.
 
 /// What:
 ///      `use crate::bucketpolicy::{BucketProbe, BucketTable};`.
-///  The per-provenance
-///           probe dial and the table of them.
+///  The per-provenance probe dial and the table of them.
 /// Why:
 ///       The policy carries the allocation layer,
 ///  and its id must hash every dial.
@@ -41,10 +33,8 @@ use crate::bucketpolicy::{
 
 /// What:
 ///      `const FNV_OFFSET: u64 = 0xcbf2_9ce4_8422_2325;`.
-///  The 64-bit FNV-1a offset
-///           basis (its standard starting value).
-///  `u64` (siblings `u32`/`u128`) is the
-///           width of this hash variant.
+///  The 64-bit FNV-1a offset basis (its standard starting value).
+///  `u64` (siblings `u32`/`u128`) is the width of this hash variant.
 ///  The `_` digit separators are ignored.
 /// Why:
 ///       The seed for the small dependency-free hash that derives the identity ids.
@@ -57,8 +47,7 @@ const FNV_OFFSET: u64 = 0xcbf2_9ce4_8422_2325;
 
 /// What:
 ///      `const FNV_PRIME: u64 = 0x0000_0100_0000_01b3;`.
-///  The 64-bit FNV-1a prime
-///           multiplier.
+///  The 64-bit FNV-1a prime multiplier.
 ///  `u64` to match `FNV_OFFSET`.
 /// Why:
 ///       The per-byte multiply that spreads input bits across the hash.
@@ -76,16 +65,12 @@ const FNV_PRIME: u64 = 0x0000_0100_0000_01b3;
 ///           (sibling `u64` overkill) is plenty for a slowly-changing schema counter.
 /// Why:
 ///       A read is a hit only when the stored version matches;
-///  bump this when the row columns
-///           change OR when the fingerprint that fills the key column changes.
-///  Version 2 is the
-///           switch from the gxhash `u64` fingerprint to XXH3-64
+///  bump this when the row columns change OR when the fingerprint that fills the key column changes.
+///  Version 2 is the switch from the gxhash `u64` fingerprint to XXH3-64
 ///           (`doc/decision/music-player-fingerprint-hash.md`):
-///  the column keeps its type but
-///           holds different values,
+///  the column keeps its type but holds different values,
 ///  so version 1 rows can never match again.
-///  `DecisionCache::open`
-///           deletes every row below this version.
+///  `DecisionCache::open` deletes every row below this version.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -97,12 +82,10 @@ pub const SCHEMA_VERSION: u32 = 2;
 ///      `const METER_DESCRIPTION: &str = "...";`.
 ///  A string naming every behavior
 ///           that defines the shared meter's numeric output.
-///  `&str` (sibling `String`
-///           would needlessly own) is a literal baked into the binary.
+///  `&str` (sibling `String` would needlessly own) is a literal baked into the binary.
 /// Why:
 ///       `meter_id` is the hash of this string,
-///  so any change to meter behavior must
-///           edit this description,
+///  so any change to meter behavior must edit this description,
 ///  which bumps `meter_id` and invalidates stale rows.
 ///
 /// In TS you'd write (pseudocode):
@@ -113,11 +96,9 @@ const METER_DESCRIPTION: &str = "catmull-rom q/h/tq; 4-sample window; per-channe
 
 /// What:
 ///      `const SHORT_SCAN_MAX_SECS: f64 = 90.0;`.
-///  Tracks at or below this length are
-///           scanned in full for an exact peak;
+///  Tracks at or below this length are scanned in full for an exact peak;
 ///  longer tracks are probed.
-///  `f64` (sibling
-///           `f32`) to compare against the source duration.
+///  `f64` (sibling `f32`) to compare against the source duration.
 /// Why:
 ///       Short tracks are cheap to scan exactly,
 ///  so they never carry probe error.
@@ -131,8 +112,7 @@ const SHORT_SCAN_MAX_SECS: f64 = 90.0;
 /// What:
 ///      `const PROBE_WINDOW_SECS: f64 = 0.1;`.
 ///  The length of one probe bin,
-///  the
-///           zoom's measurement unit.
+///  the zoom's measurement unit.
 ///  `f64` (sibling `f32`) for precision.
 /// Why:
 ///       Tenth-second bins maximize distinct regions per decoded second and match
@@ -146,8 +126,7 @@ const PROBE_WINDOW_SECS: f64 = 0.1;
 
 /// What:
 ///      `const PASS1_COVERAGE_FRACTION: f64 = 0.1;`.
-///  The even pass's share of a long
-///           track's bins before the climb spends the rest.
+///  The even pass's share of a long track's bins before the climb spends the rest.
 ///  `f64` (sibling `f32`).
 /// Why:
 ///       A tenth was the measured sweet spot:
@@ -162,13 +141,11 @@ const PASS1_COVERAGE_FRACTION: f64 = 0.1;
 
 /// What:
 ///      `const BONES_EVEN_COVERAGE_FRACTION: f64 = 0.05;`.
-///  The even pass used when
-///           bones seeds already cover the hot slots.
+///  The even pass used when bones seeds already cover the hot slots.
 ///  `f64` (sibling `f32`).
 /// Why:
 ///       Bones point the climb at the loud passages,
-///  so the safety even pass can be
-///           half as dense inside the lossless-bones bucket's smaller budget.
+///  so the safety even pass can be half as dense inside the lossless-bones bucket's smaller budget.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -178,12 +155,10 @@ const BONES_EVEN_COVERAGE_FRACTION: f64 = 0.05;
 
 /// What:
 ///      `const BONES_TOP_SLOTS: usize = 40;`.
-///  How many byte-rate hot slots seed the
-///           lossless probe.
+///  How many byte-rate hot slots seed the lossless probe.
 ///  `usize` (sibling `u32`) to index slot vectors directly.
 /// Why:
-///       Forty seeds with neighbors cost about one percent coverage and start the
-///           climb on the right hills;
+///       Forty seeds with neighbors cost about one percent coverage and start the climb on the right hills;
 ///  more seeds measured no better on the corpus.
 ///
 /// In TS you'd write (pseudocode):
@@ -194,8 +169,7 @@ const BONES_TOP_SLOTS: usize = 40;
 
 /// What:
 ///      `const LOSSLESS_PROBE: BucketProbe = ...;`.
-///  The lossless bucket without
-///           bones:
+///  The lossless bucket without bones:
 ///  a tenth coverage with a 0.45 dB margin.
 /// Why:
 ///       Lossless tails are thin;
@@ -212,8 +186,7 @@ const LOSSLESS_PROBE: BucketProbe = BucketProbe {
 
 /// What:
 ///      `const LOSSLESS_BONES_PROBE: BucketProbe = ...;`.
-///  The lossless bucket with
-///           frame-size bones seeds:
+///  The lossless bucket with frame-size bones seeds:
 ///  seven hundredths coverage at the same margin.
 /// Why:
 ///       Bones locate the loud passages,
@@ -231,12 +204,10 @@ const LOSSLESS_BONES_PROBE: BucketProbe = BucketProbe {
 /// What:
 ///      `const STORE_PROBE: BucketProbe = ...;`.
 ///  Store-tagged lossy tracks:
-///  high
-///           coverage with a 0.30 dB margin.
+///  high coverage with a 0.30 dB margin.
 /// Why:
 ///       Mastered releases probe cleanly,
-///  so the deep probe buys a small margin and
-///           the loudest playback of any bucket.
+///  so the deep probe buys a small margin and the loudest playback of any bucket.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -267,12 +238,10 @@ const YOUTUBE_PROBE: BucketProbe = BucketProbe {
 /// What:
 ///      `const BARE_PROBE: BucketProbe = ...;`.
 ///  Untagged lossy tracks:
-///  the deepest
-///           coverage with the 0.50 dB margin.
+///  the deepest coverage with the 0.50 dB margin.
 /// Why:
 ///       Every measured clamp-tail track is untagged lossy;
-///  the coverage freed from
-///           the other buckets is spent exactly here.
+///  the coverage freed from the other buckets is spent exactly here.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -287,8 +256,7 @@ const BARE_PROBE: BucketProbe = BucketProbe {
 ///      `const CEILING_DBTP: f64 = -1.0;`.
 ///  The normalization ceiling in dBTP.
 ///           `-1.0` is inside the always-allowed `-2..=2` range.
-///  `f64` (sibling `f32`)
-///           for dB math.
+///  `f64` (sibling `f32`) for dB math.
 /// Why:
 ///       Hashed into `policy_id` so a ceiling change re-keys the cache.
 ///
@@ -318,8 +286,7 @@ const MAX_TOO_LOUD_DB: f64 = 1.0 / 2.0;
 ///      `const MAX_TOO_QUIET_DB: f64 = -2.0;`.
 ///  The `-2.0 dB` too-quiet bound.
 ///           `-2.0` is the edge of the always-allowed `-2..=2` range.
-///  `f64` (sibling
-///           `f32`) for dB math.
+///  `f64` (sibling `f32`) for dB math.
 /// Why:
 ///       The hard lower error bound;
 ///  hashed into `policy_id`.
@@ -341,12 +308,10 @@ fn fold_byte(
 
 /// What:
 ///      `fn mix(hash: u64, word: u64) -> u64`.
-///  Fold one 64-bit word into a running
-///           FNV-1a hash,
+///  Fold one 64-bit word into a running FNV-1a hash,
 ///  one little-endian byte at a time.
 /// Why:
-///       One reusable step so both the word hash and the string hash share the same
-///           byte mixing.
+///       One reusable step so both the word hash and the string hash share the same byte mixing.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -432,12 +397,10 @@ fn hash_bytes(bytes: &[u8]) -> u64 {
 /// What:
 ///      `pub fn meter_id() -> u64`.
 ///  The id of the shared meter's behavior,
-///  the hash
-///           of `METER_DESCRIPTION`.
+///  the hash of `METER_DESCRIPTION`.
 /// Why:
 ///       A cache row is reusable only if it was produced by this exact meter;
-///  the id
-///           changes whenever the description (and thus the behavior) changes.
+///  the id changes whenever the description (and thus the behavior) changes.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -457,14 +420,11 @@ pub fn meter_id() -> u64 {
 
 /// What:
 ///      `pub fn stack_id(description: &str) -> u64`.
-///  The id of a platform's decoder
-///           stack,
+///  The id of a platform's decoder stack,
 ///  the hash of its behavior description.
 /// Why:
-///       Both platforms key their cache identity on a description string exactly the
-///           way `meter_id` does;
-///  owning the derivation here removes each platform's
-///           private hash plumbing and keeps every identity id on one hash.
+///       Both platforms key their cache identity on a description string exactly the way `meter_id` does;
+///  owning the derivation here removes each platform's private hash plumbing and keeps every identity id on one hash.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -483,17 +443,14 @@ pub fn stack_id(description: &str) -> u64 {
 
 /// What:
 ///      `#[derive(Clone, Copy, Debug, PartialEq)] pub struct Policy { ... }`.
-///  The
-///           shipped policy's tunable parameters.
+///  The shipped policy's tunable parameters.
 ///  The derives give value copy,
-///  debug
-///           printing,
+///  debug printing,
 ///  and equality.
 ///  All fields are `Copy`,
 ///  so the whole struct is.
 /// Why:
-///       One place holding the constants that define normalization behavior and that
-///           feed the `policy_id` hash.
+///       One place holding the constants that define normalization behavior and that feed the `policy_id` hash.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -503,11 +460,9 @@ pub fn stack_id(description: &str) -> u64 {
 pub struct Policy {
     /// What:
     ///      `pub short_scan_max_secs: f64`.
-    ///  Tracks at or below this length are scanned
-    ///           in full;
+    ///  Tracks at or below this length are scanned in full;
     ///  longer tracks are probed.
-    ///  `f64` (sibling `f32`) for the duration
-    ///           compare.
+    ///  `f64` (sibling `f32`) for the duration compare.
     /// Why:
     ///       Short tracks are cheap to scan exactly,
     ///  so they carry no probe error.
@@ -520,8 +475,7 @@ pub struct Policy {
     /// What:
     ///      `pub probe_window_secs: f64`.
     ///  Length of one probe bin,
-    ///  the zoom's
-    ///           measurement unit.
+    ///  the zoom's measurement unit.
     ///  `f64` (sibling `f32`) for precision.
     /// Why:
     ///       The bin grid every probe phase (bones,
@@ -535,8 +489,7 @@ pub struct Policy {
     pub probe_window_secs: f64,
     /// What:
     ///      `pub pass1_coverage_fraction: f64`.
-    ///  The even pass's share of a long
-    ///           track's bins before the climb spends the rest.
+    ///  The even pass's share of a long track's bins before the climb spends the rest.
     ///  `f64` (sibling `f32`).
     /// Why:
     ///       Balances discovering distinct regions against climb depth.
@@ -548,8 +501,7 @@ pub struct Policy {
     pub pass1_coverage_fraction: f64,
     /// What:
     ///      `pub bones_even_coverage_fraction: f64`.
-    ///  The even pass used when bones
-    ///           seeds already cover the hot slots.
+    ///  The even pass used when bones seeds already cover the hot slots.
     ///  `f64` (sibling `f32`).
     /// Why:
     ///       Bones-seeded probes need only a light safety net under the seeds.
@@ -561,8 +513,7 @@ pub struct Policy {
     pub bones_even_coverage_fraction: f64,
     /// What:
     ///      `pub bones_top_slots: usize`.
-    ///  How many byte-rate hot slots seed a
-    ///           lossless probe.
+    ///  How many byte-rate hot slots seed a lossless probe.
     ///  `usize` (sibling `u32`) to index slot vectors.
     /// Why:
     ///       The bones budget;
@@ -579,8 +530,7 @@ pub struct Policy {
     /// Why:
     ///       The allocation layer:
     ///  lossless coverage is nearly free to cut,
-    ///  and the
-    ///           untagged lossy bucket receives what the cut frees.
+    ///  and the untagged lossy bucket receives what the cut frees.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -626,8 +576,7 @@ pub struct Policy {
 /// What:
 ///      `impl Policy { ... }`.
 ///  The policy's behavior:
-///  derive its `policy_id` and
-///           bundle the full cache identity.
+///  derive its `policy_id` and bundle the full cache identity.
 /// Why:
 ///       Keep the id derivation next to the fields it hashes.
 ///
@@ -640,8 +589,7 @@ impl Policy {
     ///      `pub fn policy_id(&self) -> u64`.
     ///  The hash of every tunable parameter,
     ///           so two policies share an id only when all parameters match.
-    ///  `&self`
-    ///           borrows read-only.
+    ///  `&self` borrows read-only.
     /// Why:
     ///       Deriving the id from the parameters makes a stale-cache reuse bug
     ///           impossible rather than merely discouraged.
@@ -693,8 +641,7 @@ impl Policy {
     /// What:
     ///      `pub fn cache_identity(&self, decoder_stack_id: u64) -> CacheIdentity`.
     ///           Bundle the four-part identity a cache row must match.
-    ///  The platform
-    ///           supplies `decoder_stack_id` (its Symphonia and libopus behavior).
+    ///  The platform supplies `decoder_stack_id` (its Symphonia and libopus behavior).
     /// Why:
     ///       A read is a hit only when all four parts match;
     ///  this assembles them.
@@ -726,16 +673,12 @@ impl Policy {
 }
 
 /// What:
-///      `#[derive(Clone, Copy, Debug, PartialEq, Eq)] pub struct CacheIdentity
-///           { ... }`.
+///      `#[derive(Clone, Copy, Debug, PartialEq, Eq)] pub struct CacheIdentity { ... }`.
 ///  The four values a cache row must match to be reused.
-///  `Eq` (the
-///           total-equality marker,
-///  valid because every field is an integer) lets it be
-///           used as a map key later.
+///  `Eq` (the total-equality marker,
+///  valid because every field is an integer) lets it be used as a map key later.
 /// Why:
-///       Keep decoder identity separate from policy identity so a decoder bump does
-///           not churn unrelated rows.
+///       Keep decoder identity separate from policy identity so a decoder bump does not churn unrelated rows.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -797,8 +740,7 @@ pub struct CacheIdentity {
 ///           built from the provisional starting constants above.
 /// Why:
 ///       A single entry point for the shipped policy;
-///  Stage two replaces the
-///           starting constants with the searched values,
+///  Stage two replaces the starting constants with the searched values,
 ///  which re-keys the cache.
 ///
 /// In TS you'd write (pseudocode):
@@ -835,8 +777,7 @@ pub fn default_policy() -> Policy {
 
 /// What:
 ///      `#[cfg(test)] #[path = "policy_tests.rs"] mod tests;`.
-///  Test-only submodule
-///           in the sibling file `policy_tests.rs`,
+///  Test-only submodule in the sibling file `policy_tests.rs`,
 ///  gated to test builds.
 /// Why:
 ///       Keep this file to production code;

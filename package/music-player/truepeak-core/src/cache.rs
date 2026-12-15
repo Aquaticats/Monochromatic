@@ -7,16 +7,12 @@
 //!  meter,
 //!  decoder stack,
 //!  and schema version),
-//!  so a row is reused only when its
-//! whole production environment matches.
+//!  so a row is reused only when its whole production environment matches.
 //!  Writes upsert,
-//!  but an exact decision is never
-//! overwritten by a probe estimate for the same key,
-//!  because the exact decision is strictly
-//! better evidence.
+//!  but an exact decision is never overwritten by a probe estimate for the same key,
+//!  because the exact decision is strictly better evidence.
 //!  The whole module compiles only with the `service` feature,
-//!  so the
-//! meter-only build never pulls Turso or Tokio.
+//!  so the meter-only build never pulls Turso or Tokio.
 
 /// What:
 ///      `use crate::decision::{Decision, DecisionKind};`.
@@ -35,13 +31,11 @@ use crate::decision::{
 
 /// What:
 ///      `use crate::policy::{CacheIdentity, SCHEMA_VERSION};`.
-///  The four-part identity a row must
-///           match,
+///  The four-part identity a row must match,
 ///  and the current row-and-key version.
 /// Why:
 ///       The identity supplies the non-fingerprint half of the primary key;
-///  the version drives
-///           the stale-row cleanup on open.
+///  the version drives the stale-row cleanup on open.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -57,8 +51,7 @@ use crate::policy::{
 ///  A set of owned `u64` fingerprints.
 /// Why:
 ///       `exact_fingerprints` returns every fingerprint whose decision is exact,
-///  for a
-///           warming sweep's bulk skip-check.
+///  for a warming sweep's bulk skip-check.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -81,8 +74,7 @@ use std::fmt;
 
 /// What:
 ///      `use turso::{Builder, Connection};`.
-///  The Turso database builder and an open
-///           connection.
+///  The Turso database builder and an open connection.
 ///  A stored cell is a `turso::Value` (`Integer(i64)`,
 ///  `Real(f64)`,
 ///           `Text`,
@@ -104,10 +96,8 @@ use turso::{
 /// What:
 ///      `const CREATE_TABLE: &str = "...";`.
 ///  The decisions table:
-///  the fingerprint and
-///           the four identity columns form the primary key.
-///  `&str` (sibling `String`) is a
-///           baked-in literal.
+///  the fingerprint and the four identity columns form the primary key.
+///  `&str` (sibling `String`) is a baked-in literal.
 /// Why:
 ///       A row is reusable only when all five key columns match.
 ///
@@ -123,8 +113,7 @@ const CREATE_TABLE: &str = "CREATE TABLE IF NOT EXISTS decisions (\
 
 /// What:
 ///      `const SELECT_DECISION: &str = "...";`.
-///  Read the four decision columns for one
-///           exact key.
+///  Read the four decision columns for one exact key.
 ///  `&str` literal.
 /// Why:
 ///       A cache hit returns the stored gain and its evidence.
@@ -140,9 +129,7 @@ const SELECT_DECISION: &str = "SELECT kind, gain, measured_peak, duration_secs F
 /// What:
 ///      `const UPSERT_DECISION: &str = "...";`.
 ///  Insert or update,
-///  but the `WHERE` on the
-///           update clause skips overwriting an exact row (kind 0 or 2) with a probe (kind
-///           1).
+///  but the `WHERE` on the update clause skips overwriting an exact row (kind 0 or 2) with a probe (kind 1).
 ///  `&str` literal.
 /// Why:
 ///       An exact decision must never be downgraded to a probe estimate.
@@ -177,14 +164,12 @@ const DELETE_DECISION: &str = "DELETE FROM decisions WHERE fingerprint = ?1 AND 
 
 /// What:
 ///      `const SELECT_EXACT: &str = "...";`.
-///  Read every fingerprint whose stored decision
-///           is exact (kind 0 short or 2 full),
+///  Read every fingerprint whose stored decision is exact (kind 0 short or 2 full),
 ///  for the identity tuple.
 ///  `&str` literal.
 /// Why:
 ///       A warming sweep skips tracks that already carry an exact gain,
-///  and re-scans only
-///           those with no row or a mere probe estimate (kind 1).
+///  and re-scans only those with no row or a mere probe estimate (kind 1).
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -196,17 +181,13 @@ const SELECT_EXACT: &str = "SELECT fingerprint FROM decisions \
 
 /// What:
 ///      `const DELETE_STALE: &str = "...";`.
-///  Remove every row written under an older
-///           schema version.
+///  Remove every row written under an older schema version.
 ///  `&str` literal.
 /// Why:
 ///       A version bump (a new row layout,
-/// or a new fingerprint hash that fills the same
-///           column) makes older rows unreachable,
-///  because every read and write keys on the current
-///           version.
-///  Deleting them on open stops a retired hash's rows from accumulating forever
-///           in the user's database.
+/// or a new fingerprint hash that fills the same column) makes older rows unreachable,
+///  because every read and write keys on the current version.
+///  Deleting them on open stops a retired hash's rows from accumulating forever in the user's database.
 ///  The comparison is `<` so a newer app's rows survive a downgrade
 ///           and are simply never matched.
 ///
@@ -232,8 +213,7 @@ pub const WRITE_BATCH_LIMIT: usize = 256;
 
 /// What:
 ///      `pub struct CacheError { pub message: String }`.
-///  A turso-free error wrapping a
-///           message.
+///  A turso-free error wrapping a message.
 ///  `String` (sibling `&str`) owns the text past the turso error's life.
 /// Why:
 ///       The public cache API does not name a turso type,
@@ -338,8 +318,7 @@ fn kind_to_int(kind: DecisionKind) -> i64 {
 
 /// What:
 ///      `fn kind_from_int(value: i64) -> Result<DecisionKind, CacheError>`.
-///  Decode a
-///           stored integer back to a tag,
+///  Decode a stored integer back to a tag,
 ///  rejecting anything unexpected.
 /// Why:
 ///       A corrupt or future row must not silently become the wrong kind.
@@ -373,11 +352,9 @@ fn kind_from_int(value: i64) -> Result<DecisionKind, CacheError> {
 
 /// What:
 ///      `fn real_at(row: &turso::Row, index: usize) -> Result<f64, CacheError>`.
-///  Read a
-///           `REAL` column,
+///  Read a `REAL` column,
 ///  failing if the cell is not a real.
-///  `usize` is the column index
-///           type Turso's `get_value` wants.
+///  `usize` is the column index type Turso's `get_value` wants.
 /// Why:
 ///       A NULL or wrong-typed cell is corruption,
 ///  not a value to coerce.
@@ -415,8 +392,7 @@ fn real_at(
 
 /// What:
 ///      `pub struct DecisionCache { conn: Connection }`.
-///  An open connection to the
-///           decision database.
+///  An open connection to the decision database.
 ///  `Connection` is Turso's per-database handle.
 /// Why:
 ///       All reads and writes go through one connection the platform owns.
@@ -534,8 +510,7 @@ impl DecisionCache {
     /// What:
     ///      `pub async fn get(&self, fingerprint: u64, identity: CacheIdentity) ->
     ///           Result<Option<Decision>, CacheError>`.
-    ///  Look up the decision for one exact
-    ///           key.
+    ///  Look up the decision for one exact key.
     ///  `&self` borrows the cache read-only.
     /// Why:
     ///       A hit lets playback apply a cached gain immediately.
@@ -626,8 +601,7 @@ impl DecisionCache {
     ///      `pub async fn put(&self, fingerprint: u64, identity: CacheIdentity, decision:
     ///           &Decision) -> Result<(), CacheError>`.
     ///  Store or upgrade a decision,
-    ///  never
-    ///           downgrading an exact row to a probe.
+    ///  never downgrading an exact row to a probe.
     ///  `&Decision` borrows it read-only.
     /// Why:
     ///       Persist a resolved decision so later plays hit the cache.
@@ -808,8 +782,7 @@ impl DecisionCache {
     }
 
     /// What:
-    ///      `pub async fn remove(&self, fingerprint: u64, identity: CacheIdentity) ->
-    ///           Result<bool, CacheError>`.
+    ///      `pub async fn remove(&self, fingerprint: u64, identity: CacheIdentity) -> Result<bool, CacheError>`.
     ///  Delete the stored decision for one exact key,
     ///  and report whether a row was there.
     ///  `&self` borrows the cache;
@@ -861,16 +834,12 @@ impl DecisionCache {
     }
 
     /// What:
-    ///      `pub async fn exact_fingerprints(&self, identity: CacheIdentity) ->
-    ///           Result<HashSet<u64>, CacheError>`.
-    ///  Collect every fingerprint whose stored
-    ///           decision is exact (short or full scan) for this identity.
-    ///  `&self` borrows the
-    ///           cache read-only.
+    ///      `pub async fn exact_fingerprints(&self, identity: CacheIdentity) -> Result<HashSet<u64>, CacheError>`.
+    ///  Collect every fingerprint whose stored decision is exact (short or full scan) for this identity.
+    ///  `&self` borrows the cache read-only.
     /// Why:
     ///       A warming sweep seeds its skip-check from this set,
-    ///  so it re-scans only tracks
-    ///           with no decision or a mere probe estimate,
+    ///  so it re-scans only tracks with no decision or a mere probe estimate,
     ///  upgrading them to exact over time.
     ///
     /// In TS you'd write (pseudocode):
@@ -955,8 +924,7 @@ impl DecisionCache {
 
 /// What:
 ///      `#[cfg(test)] #[path = "cache_tests.rs"] mod tests;`.
-///  Test-only submodule in the
-///           sibling file,
+///  Test-only submodule in the sibling file,
 ///  gated to test builds of the `service` feature.
 /// Why:
 ///       Keep this file to production code;

@@ -2,25 +2,20 @@
 //!  provenance and bones without platform tag readers.
 //!
 //! The bucket policy needs two zero-cost inputs per track:
-//!  its provenance (which bucket)
-//! and,
+//!  its provenance (which bucket) and,
 //!  for lossless files,
 //!  the frame-size bones seeds.
-//!  Sniffing a FLAC container and
-//! walking its framing is file-format knowledge,
+//!  Sniffing a FLAC container and walking its framing is file-format knowledge,
 //!  not platform knowledge,
-//!  so it lives
-//! here;
+//!  so it lives here;
 //!  platforms hand over a path or the raw bytes and get the resolver's inputs back.
 //! Degradation contract:
 //!  any read or parse failure yields the uninformed provenance
 //! (the bare bucket,
 //!  the deepest coverage) with no bones,
-//!  so a failure can only make the
-//! probe more thorough,
+//!  so a failure can only make the probe more thorough,
 //!  never less safe.
-//!  Store and youtube provenance need real tag
-//! readers,
+//!  Store and youtube provenance need real tag readers,
 //!  which stay platform-side;
 //!  platforms that have them set the flags themselves.
 
@@ -67,11 +62,9 @@ fn sniff_flac(bytes: &[u8]) -> bool {
 ///  FLAC bytes yield lossless provenance plus bones hot bins (bones drop to None
 /// when the walk fails,
 ///  keeping the lossless bucket);
-///  anything else yields the
-/// uninformed provenance.
+///  anything else yields the uninformed provenance.
 ///  Why:
-///  one call turns bytes into everything
-/// `resolve_decision_for` needs beyond the decoded source.
+///  one call turns bytes into everything `resolve_decision_for` needs beyond the decoded source.
 pub fn probe_inputs_from_bytes(
     bytes: &[u8],
     policy: &Policy,
@@ -105,8 +98,7 @@ pub fn probe_inputs_from_bytes(
 ///
 /// What:
 ///  reads the file and delegates to `probe_inputs_from_bytes`;
-///  an unreadable file
-/// yields the uninformed provenance.
+///  an unreadable file yields the uninformed provenance.
 ///  Why:
 ///  the one-line form platforms with paths call.
 ///
@@ -133,8 +125,7 @@ pub fn probe_inputs_from_file(
 
 /// What:
 ///      `#[cfg(test)] #[path = "inputs_tests.rs"] mod tests;`.
-///  Test-only submodule in
-///           the sibling file,
+///  Test-only submodule in the sibling file,
 ///  gated to test builds.
 /// Why:
 ///       Keep this file to production code;

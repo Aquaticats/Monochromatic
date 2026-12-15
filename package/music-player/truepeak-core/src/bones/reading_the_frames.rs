@@ -3,11 +3,9 @@
 //!  the frame headers,
 //!  and the walk that confirms every start.
 //!
-//! Every frame start is confirmed by
-//! header field validation against STREAMINFO plus the header CRC-8 plus the coded
+//! Every frame start is confirmed by header field validation against STREAMINFO plus the header CRC-8 plus the coded
 //! frame/sample number matching the previous frame's expectation,
-//! so false syncs inside
-//! compressed payloads are rejected.
+//! so false syncs inside compressed payloads are rejected.
 
 /// Smallest plausible frame byte span;
 ///  the walk skips ahead by this after each frame.
@@ -89,8 +87,7 @@ pub(super) struct WalkedFrame {
 ///  returns the value and its byte length,
 ///  or None when malformed.
 ///  Why:
-///  the walk
-/// chains frames by expecting the next coded number,
+///  the walk chains frames by expecting the next coded number,
 ///  killing false syncs.
 pub(super) fn decode_coded_number(
     buf: &[u8],
@@ -139,8 +136,7 @@ pub(super) struct FrameHeader {
 ///  14-bit sync,
 ///  reserved-field checks,
 ///  STREAMINFO cross-checks,
-///  then CRC-8 over
-/// the header bytes.
+///  then CRC-8 over the header bytes.
 ///  Why:
 ///  every check that fails here is a false sync avoided.
 pub(super) fn parse_frame_header(
@@ -219,11 +215,9 @@ pub(super) fn parse_frame_header(
 /// What:
 ///  skips a nonstandard leading ID3v2 tag,
 ///  requires the fLaC magic,
-///  walks blocks
-/// to the last-block flag.
+///  walks blocks to the last-block flag.
 ///  Why:
-///  the frame walk needs the stream's ground truth and its
-/// starting offset.
+///  the frame walk needs the stream's ground truth and its starting offset.
 pub(super) fn parse_metadata(buf: &[u8]) -> Result<(StreamInfo, usize), BonesError> {
     let mut offset = 0usize;
     if buf.len() >= 10 && &buf[0..3] == b"ID3" {
@@ -314,8 +308,7 @@ pub(super) fn is_sync_byte(byte: &u8) -> bool {
 ///
 /// What:
 ///  chains confirmed headers by the expected coded number;
-///  frame byte size is the
-/// distance between consecutive confirmed starts.
+///  frame byte size is the distance between consecutive confirmed starts.
 ///  Why:
 ///  the byte spans are the profile.
 pub(super) fn walk_frames(

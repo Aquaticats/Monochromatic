@@ -3,35 +3,26 @@
 //! "True peak" (a.k.a.
 //!  inter-sample peak) is the highest level the analog waveform
 //! reaches AFTER a DAC reconstructs it between the stored samples;
-//!  it can sit above
-//! the largest stored sample.
+//!  it can sit above the largest stored sample.
 //!  This crate estimates it by oversampling each channel
-//! ~4x with a cubic (Catmull-Rom) interpolation and taking the largest magnitude
-//! seen,
+//! ~4x with a cubic (Catmull-Rom) interpolation and taking the largest magnitude seen,
 //!  then turns that estimate into one constant per-track gain that brings the
 //! track down to a -1 dBTP ceiling (never up),
-//!  so playback cannot overflow the
-//! converter.
+//!  so playback cannot overflow the converter.
 //!
 //! Both flavors used to carry their own copy of this logic,
-//!  with the Android copy
-//! adding an older windowing policy and a `1.26` safety factor that this crate does
-//! NOT ship.
+//!  with the Android copy adding an older windowing policy and a `1.26` safety factor that this crate does NOT ship.
 //!  The crate owns the meter,
 //!  the gain math,
-//!  the decoded-audio source
-//! contract,
+//!  the decoded-audio source contract,
 //!  the window-placement math,
-//!  and the versioned policy identity that keys
-//! the persistent decision cache.
-//!  Platform crates supply decoded audio through
-//! [`TruePeakSource`] and drive the policy;
+//!  and the versioned policy identity that keys the persistent decision cache.
+//!  Platform crates supply decoded audio through [`TruePeakSource`] and drive the policy;
 //!  the measurement and gain rules live here.
 //!
 //! The probe resolver,
 //!  the track fingerprint (feature `fingerprint`),
-//!  and the Turso decision cache (feature `service`)
-//! sit on top of that foundation.
+//!  and the Turso decision cache (feature `service`) sit on top of that foundation.
 //!  There is no classifier:
 //!  the shipped policy is classifier-free.
 
@@ -127,8 +118,7 @@ pub use crate::window::{
 /// Re-exports the policy type,
 ///  its identity tuple,
 ///  the shipped default policy,
-///  and the
-/// decoder-stack id derivation.
+///  and the decoder-stack id derivation.
 pub use crate::policy::{
     CacheIdentity,
     Policy,
@@ -176,8 +166,7 @@ pub use crate::decision::{
 
 /// Re-exports the policy resolver,
 ///  its provenance-aware form,
-///  and the always-exact
-/// full-scan resolver (warming upgrade).
+///  and the always-exact full-scan resolver (warming upgrade).
 pub use crate::resolve::{
     resolve_decision,
     resolve_decision_for,

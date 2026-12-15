@@ -12,8 +12,7 @@
 //!  and the bench sidecar looks a precomputed bin peak up,
 //!  so the shape lives here and neither caller keeps a copy.
 //!  Two copies had already drifted:
-//!  the bench seeded bones slots differently and never capped the budget at the bin
-//!  count,
+//!  the bench seeded bones slots differently and never capped the budget at the bin count,
 //!  which let corpus evidence diverge from what playback runs.
 //!
 //! The selection is a hill climb over measurement:
@@ -135,8 +134,7 @@ struct Frontier {
 ///  and report whether the budget has room.
 /// Why:
 ///  every phase records through this one step,
-///  so the three phases cannot disagree about what
-/// "measured" means.
+///  so the three phases cannot disagree about what "measured" means.
 impl Frontier {
     /// Fold one measured bin into the frontier.
     ///

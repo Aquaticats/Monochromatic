@@ -202,13 +202,11 @@ fn samples_from_bin_peaks(
 }
 
 /// What:
-///  the production probe and the bench's lookup over a precomputed bin corpus
-///  measure the same bins,
+///  the production probe and the bench's lookup over a precomputed bin corpus measure the same bins,
 ///  in the same order,
 ///  for the same peak and the same count.
 /// Why:
-///  the bench's evidence is only playback's behaviour if both paths come through the
-///  one selection function;
+///  the bench's evidence is only playback's behaviour if both paths come through the one selection function;
 ///  a private copy in the bench would drift silently.
 #[test]
 fn the_production_probe_and_the_bench_lookup_agree_on_a_bin_corpus() {

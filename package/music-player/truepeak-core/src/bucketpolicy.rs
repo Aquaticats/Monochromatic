@@ -6,12 +6,10 @@
 //!  iTunNORM,
 //! youtube provenance;
 //!  never path text).
-//!  Measured on the corpus their probe tails
-//! diverge hard:
+//!  Measured on the corpus their probe tails diverge hard:
 //!  lossless tracks keep their accuracy at a fraction of the coverage
 //! (and at an even smaller fraction when frame-size bones seed the probe),
-//!  while the
-//! untagged lossy bucket carries all the risk and receives the freed coverage.
+//!  while the untagged lossy bucket carries all the risk and receives the freed coverage.
 
 /// One bucket's probe dial:
 ///  how much of a long track to measure and the margin to add.
@@ -44,8 +42,7 @@ pub struct BucketTable {
 ///
 /// Every flag false is the safe default:
 ///  the track lands in the bare bucket,
-///  which has
-/// the most coverage,
+///  which has the most coverage,
 ///  so an uninformed caller never under-probes anything.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub struct TrackProvenance {

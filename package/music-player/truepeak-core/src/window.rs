@@ -2,37 +2,28 @@
 //!  in interleaved frames.
 //!
 //! For a track longer than the policy threshold,
-//!  the policy probes a few short windows
-//! instead of decoding the whole file.
-//!  The windows are spread evenly from the very
-//! beginning to the final legal start (`total_frames - window_frames`),
-//!  so the last
-//! window covers the ending:
-//!  a placement that misses the final start can under-read a
-//! track that peaks near its end.
+//!  the policy probes a few short windows instead of decoding the whole file.
+//!  The windows are spread evenly from the very beginning to the final legal start (`total_frames - window_frames`),
+//!  so the last window covers the ending:
+//!  a placement that misses the final start can under-read a track that peaks near its end.
 //!  A single window therefore sits at the final legal start,
 //!  not at frame 0:
 //!  with one window there is no spacing,
 //!  and the ending is the part the contract protects.
 //!  Each window is measured with its own meter so the
-//! discontinuity between two non-adjacent windows cannot fabricate an inter-sample
-//! spike at the seam.
+//! discontinuity between two non-adjacent windows cannot fabricate an inter-sample spike at the seam.
 //!  This module is pure frame arithmetic;
-//!  driving the source lives
-//! in the service.
+//!  driving the source lives in the service.
 
 /// What:
 ///      `pub fn window_frames(window_seconds: f64, rate: u32) -> u64`.
-///  The number
-///           of per-channel frames in one probe window:
+///  The number of per-channel frames in one probe window:
 ///  `floor(window_seconds * rate)`,
 ///           never below 1.
-///  `u64` (sibling `usize` is platform-width) is explicit and
-///           wide enough for any window.
+///  `u64` (sibling `usize` is platform-width) is explicit and wide enough for any window.
 /// Why:
 ///       Window placement and the meter both need the window length in frames;
-///  the
-///           floor-then-clamp keeps a tiny window or a tiny rate from yielding zero.
+///  the floor-then-clamp keeps a tiny window or a tiny rate from yielding zero.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -75,19 +66,15 @@ pub fn window_frames(
 }
 
 /// What:
-///      `pub fn window_frame_starts(total_frames: u64, window_count: usize,
-///           window_frames: u64) -> Vec<u64>`.
+///      `pub fn window_frame_starts(total_frames: u64, window_count: usize, window_frames: u64) -> Vec<u64>`.
 ///  The start frame of each probe window,
 ///           evenly spaced from 0 to the final legal start;
 ///  a single window sits at the final legal start.
-///  `Vec<u64>` (sibling
-///           `[u64; N]` would need a const N;
-///  `&[u64]` cannot own) returns one start
-///           per window.
+///  `Vec<u64>` (sibling `[u64; N]` would need a const N;
+///  `&[u64]` cannot own) returns one start per window.
 /// Why:
 ///       The service seeks to each start and measures one window there;
-///  spreading
-///           them to include both ends is what makes the probe representative.
+///  spreading them to include both ends is what makes the probe representative.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -187,17 +174,14 @@ pub fn window_frame_starts(
 
 /// What:
 ///      `#[derive(Clone, Debug, PartialEq)] pub struct WindowPlacement { ... }`.
-///  A
-///           bundled probe plan:
-///  the window length in frames and the per-window start
-///           frames.
+///  A bundled probe plan:
+///  the window length in frames and the per-window start frames.
 ///  The derives give cloning,
 ///  debug printing,
 ///  and equality for tests.
 /// Why:
 ///       The service wants both numbers together;
-///  computing them in one place keeps
-///           the window length and the starts consistent.
+///  computing them in one place keeps the window length and the starts consistent.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -233,8 +217,7 @@ pub struct WindowPlacement {
 
 /// What:
 ///      `impl WindowPlacement { ... }`.
-///  The one constructor that derives a plan
-///           from a track's frame count and the policy's window knobs.
+///  The one constructor that derives a plan from a track's frame count and the policy's window knobs.
 /// Why:
 ///       Keep the floor/spacing rules in a single entry point.
 ///
@@ -244,10 +227,8 @@ pub struct WindowPlacement {
 /// ```
 impl WindowPlacement {
     /// What:
-    ///      `pub fn plan(total_frames: u64, window_count: usize, window_seconds:
-    ///           f64, rate: u32) -> WindowPlacement`.
-    ///  Compute the window length and the
-    ///           even starts for a long track.
+    ///      `pub fn plan(total_frames: u64, window_count: usize, window_seconds: f64, rate: u32) -> WindowPlacement`.
+    ///  Compute the window length and the even starts for a long track.
     /// Why:
     ///       The service calls one function to get the whole probe plan.
     ///
@@ -289,8 +270,7 @@ impl WindowPlacement {
 
 /// What:
 ///      `#[cfg(test)] #[path = "window_tests.rs"] mod tests;`.
-///  Test-only submodule
-///           in the sibling file `window_tests.rs`,
+///  Test-only submodule in the sibling file `window_tests.rs`,
 ///  gated to test builds.
 /// Why:
 ///       Keep this file to production code;

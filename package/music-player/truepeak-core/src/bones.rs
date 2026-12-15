@@ -3,20 +3,15 @@
 //!
 //! Lossless bits track residual entropy,
 //!  which tracks signal level,
-//!  so a FLAC file's
-//! per-time compressed byte-rate points at its loud passages (the crest's slot ranks at
+//!  so a FLAC file's per-time compressed byte-rate points at its loud passages (the crest's slot ranks at
 //! the 8th byte-rank percentile at the median on the corpus).
-//!  Perceptual codecs were
-//! measured useless for this (bits follow busyness,
+//!  Perceptual codecs were measured useless for this (bits follow busyness,
 //!  not height),
-//!  so this module is
-//! FLAC-only.
+//!  so this module is FLAC-only.
 //!  The walk reads only container framing:
-//!  every frame start is confirmed by
-//! header field validation against STREAMINFO plus the header CRC-8 plus the coded
+//!  every frame start is confirmed by header field validation against STREAMINFO plus the header CRC-8 plus the coded
 //! frame/sample number matching the previous frame's expectation,
-//!  so false syncs inside
-//! compressed payloads are rejected.
+//!  so false syncs inside compressed payloads are rejected.
 //!  Frames last ~0.095 s,
 //!  nearly one whole 0.1 s slot,
 //! so frame bytes are spread overlap-proportionally across the slots they cover;
@@ -64,12 +59,10 @@ pub use reading_the_frames::BonesError;
 /// What:
 ///  parses metadata,
 ///  walks every frame,
-///  and spreads each frame's bytes across the
-/// 0.1 s slots it overlaps,
+///  and spreads each frame's bytes across the 0.1 s slots it overlaps,
 ///  proportionally to time overlap.
 ///  Why:
-///  the profile's hot
-/// slots seed the probe;
+///  the profile's hot slots seed the probe;
 ///  spreading avoids the start-bin sawtooth artifact.
 pub fn flac_bones_profile(buf: &[u8]) -> Result<Vec<f64>, BonesError> {
     let (info, first_frame_offset) = parse_metadata(buf)?;
@@ -135,8 +128,7 @@ pub fn bones_hot_bins(
 
 /// What:
 ///      `#[cfg(test)] #[path = "bones_tests.rs"] mod tests;`.
-///  Test-only submodule in
-///           the sibling file,
+///  Test-only submodule in the sibling file,
 ///  gated to test builds.
 /// Why:
 ///       Keep this file to production code;

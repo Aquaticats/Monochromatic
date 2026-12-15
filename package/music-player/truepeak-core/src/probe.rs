@@ -2,13 +2,10 @@
 //!  measure a sparse even pass,
 //!  then climb every heard hill.
 //!
-//! A probe's under-read is set by how many short windows anywhere in the track come
-//! near its crest;
+//! A probe's under-read is set by how many short windows anywhere in the track come near its crest;
 //!  most misses land on the shoulder of a loud passage.
-//!  The climb turns
-//! every measured loud window into a path:
-//!  repeatedly measure the windows on either
-//! side of the loudest window measured so far,
+//!  The climb turns every measured loud window into a path:
+//!  repeatedly measure the windows on either side of the loudest window measured so far,
 //!  until the track's bin budget is spent.
 //! Optional bones seeds (byte-rate hot slots from a lossless file's framing) start the
 //! climb on the right hills at a fraction of the coverage.
@@ -55,8 +52,7 @@ pub(crate) struct ZoomPlan<'hot> {
 /// What:
 ///  reads up to `window_frames` frames and returns their true peak.
 ///  Why:
-///  each
-/// window gets its own meter so a seek seam cannot fabricate an inter-sample spike.
+///  each window gets its own meter so a seek seam cannot fabricate an inter-sample spike.
 pub(crate) fn measure_window(
     source: &mut dyn TruePeakSource,
     channels: usize,
@@ -83,8 +79,7 @@ pub(crate) fn measure_window(
 ///  Why:
 ///  the one fallible step the selection asks for,
 ///  once per bin it decides to measure;
-///  the failures name the bin at debug before they propagate (the service fold warns on
-///  the typed error).
+///  the failures name the bin at debug before they propagate (the service fold warns on the typed error).
 fn measure_bin(
     source: &mut dyn TruePeakSource,
     channels: usize,
@@ -147,8 +142,7 @@ impl ProbeBins for SourceBins<'_, '_> {
 ///  bones seeds (each with neighbors),
 ///  then the even pass,
 ///  then the climb,
-///  all
-/// capped by the bin budget.
+///  all capped by the bin budget.
 ///  Why:
 ///  this is the probe the resolver uses for long tracks.
 pub(crate) fn zoom_probe(
@@ -183,8 +177,7 @@ pub(crate) fn zoom_probe(
 
 /// What:
 ///      `#[cfg(test)] #[path = "probe_tests.rs"] mod tests;`.
-///  Test-only submodule in
-///           the sibling file,
+///  Test-only submodule in the sibling file,
 ///  gated to test builds.
 /// Why:
 ///       Keep this file to production code;

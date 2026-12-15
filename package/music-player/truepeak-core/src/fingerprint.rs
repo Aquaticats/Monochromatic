@@ -5,28 +5,20 @@
 //!
 //! One function owns the hashed byte layout and the hash,
 //!  so the desktop and Android flavors cannot drift apart:
-//!  identical `(path,
-//!  size,
-//!  mtime)` inputs hash to identical keys on both by construction.
-//!  The hash is XXH3-64
-//! from `twox-hash` with its default seed 0.
+//!  identical `(path, size, mtime)` inputs hash to identical keys on both by construction.
+//!  The hash is XXH3-64 from `twox-hash` with its default seed 0.
 //!  XXH3 seeds are not domain separators,
-//!  so the domain
-//! tag and the field encoding live inside the hashed bytes instead:
+//!  so the domain tag and the field encoding live inside the hashed bytes instead:
 //!  a fixed tag,
-//!  then the
-//! path length as 8 little-endian bytes,
+//!  then the path length as 8 little-endian bytes,
 //!  the path bytes,
 //!  the size as 8 little-endian bytes,
-//!  and
-//! the mtime nanoseconds as 16 little-endian bytes.
+//!  and the mtime nanoseconds as 16 little-endian bytes.
 //!  Privacy is unchanged:
-//!  only the one-way
-//! digest is stored,
+//!  only the one-way digest is stored,
 //!  never a filename or path.
 //!
-//! The known-answer tests in `fingerprint_tests.rs` pin the digests to the xxHash reference C
-//! implementation,
+//! The known-answer tests in `fingerprint_tests.rs` pin the digests to the xxHash reference C implementation,
 //!  so a change of crate,
 //!  seed,
 //!  tag,
@@ -37,15 +29,13 @@
 /// What:
 ///      `use twox_hash::XxHash3_64;`.
 ///  The XXH3-64 hasher type;
-///  its associated
-///           `oneshot(input: &[u8]) -> u64` hashes a whole slice with the default seed 0.
+///  its associated `oneshot(input: &[u8]) -> u64` hashes a whole slice with the default seed 0.
 ///           Run-time AVX2,
 /// SSE2,
 /// or NEON selection comes from the crate's `std` feature.
 /// Why:
 ///       The one hash behind every fingerprint,
-///  identical on x86_64 and aarch64 for the same
-///           bytes,
+///  identical on x86_64 and aarch64 for the same bytes,
 ///  with no CPU target-feature build flag.
 ///
 /// In TS you'd write (pseudocode):
@@ -56,18 +46,14 @@ use twox_hash::XxHash3_64;
 
 /// What:
 ///      `pub const FINGERPRINT_DOMAIN_TAG: &[u8] = b"...";`.
-///  The fixed domain tag every
-///           fingerprint's hashed bytes start with.
-///  `&[u8]` (sibling `&str`) because it is
-///           hashed as raw bytes.
+///  The fixed domain tag every fingerprint's hashed bytes start with.
+///  `&[u8]` (sibling `&str`) because it is hashed as raw bytes.
 /// Why:
 ///       Separates this key space from any other XXH3-64 digest of similar bytes.
 ///           A seed cannot do that job:
 ///  XXH3 seeds are not domain separators,
-///  so the tag
-///           rides inside the hashed bytes and the seed stays at the default 0.
-///  The value is
-///           part of the on-disk key format;
+///  so the tag rides inside the hashed bytes and the seed stays at the default 0.
+///  The value is part of the on-disk key format;
 ///  changing it re-keys every cache.
 ///
 /// In TS you'd write (pseudocode):
@@ -81,16 +67,13 @@ pub const FINGERPRINT_DOMAIN_TAG: &[u8] = b"monochromatic.music-player.track-fin
 ///           Build the exact bytes that get hashed:
 ///  tag,
 ///  path length (`u64` little-endian),
-///  path
-///           bytes,
+///  path bytes,
 ///  size (`u64` little-endian),
 ///  mtime nanoseconds (`u128` little-endian).
 ///  Module-private.
 /// Why:
 ///       The length prefix and the fixed-width integers make the encoding unambiguous:
-///           no two different `(path,
-///  size,
-///  mtime)` triples produce the same byte string.
+///           no two different `(path, size, mtime)` triples produce the same byte string.
 ///           Only the owner of the layout builds it,
 ///  so a layout change is one edit.
 ///
@@ -244,8 +227,7 @@ pub fn track_fingerprint(
 
 /// What:
 ///      `#[cfg(test)] #[path = "fingerprint_tests.rs"] mod tests;`.
-///  Test-only submodule in the
-///           sibling file.
+///  Test-only submodule in the sibling file.
 /// Why:
 ///       Keep this file to production code;
 ///  sibling `*_tests.rs` is max-lines exempt.
