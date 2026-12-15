@@ -447,6 +447,28 @@ their ranking
 and the decisions waiting for the owner are in the planning record.
 [Control law proposal][control-law-plan]
 
+## Workstation configuration change 2026-12-15T08:01:29-05:00
+
+The owner chose to have this session reconfigure the running service with no code change.
+[Owner answers of 2026-12-15][owner-answers]
+
+- `/etc/set-max-cpu-temp.conf` now holds `CPU_TEMPERATURE_SENSORS=k10temp:Tctl`,
+  where it held all three `k10temp` readings.
+- The drop-in `/etc/systemd/system/set-max-cpu-temp.service.d/tctl-alone-margin-one-degree.conf`
+  replaces the watch command with one that adds `--margin 1`.
+- The unit was restarted.
+  The target of 90 °C stayed,
+  because the unit preserves its runtime directory.
+
+To undo it,
+remove the drop-in,
+restore the earlier line,
+run `systemctl daemon-reload`
+and restart the unit.
+
+By `adjust_ceiling` the service now cuts from one degree under the target and restores from two under,
+so `Tctl` is predicted to rest one to two degrees under the target.
+
 [amd-7950x]: https://www.amd.com/en/products/processors/desktops/ryzen/7000-series/amd-ryzen-9-7950x.html
 [hwmon-temps]: https://docs.kernel.org/hwmon/sysfs-interface.html#temperatures
 [k10temp]: https://docs.kernel.org/hwmon/k10temp.html#:~:text=Tctl%20is%20the%20processor%20temperature%20control%20value
@@ -475,5 +497,6 @@ and the decisions waiting for the owner are in the planning record.
 [skadron-2002]: https://www.cs.virginia.edu/~skadron/Papers/thermal_ct_hpca02.abstract.html#:~:text=This%20cuts%20the%20performance%20loss%20of%20DTM%20by%2065%25
 [intel-tcc]: https://github.com/torvalds/linux/blob/v7.3/drivers/thermal/intel/intel_tcc_cooling.c#L3-L4
 [control-law-plan]: ../planning/cpu-temperature-service-control-law-that-settles-on-its-target.md
+[owner-answers]: ../decision/owner-answers-of-2026-12-15-on-the-cpu-temperature-target-and-its-control-law.md
 [thermald-conf]: https://github.com/intel/thermal_daemon/blob/710b9a2c4b08f332325d128c0ef7853a70738191/man/thermal-conf.xml.5
 [processor-thermal]: https://github.com/torvalds/linux/blob/v7.3/drivers/acpi/processor_thermal.c#L32-L40
