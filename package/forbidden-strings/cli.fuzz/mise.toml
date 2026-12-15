@@ -1,7 +1,7 @@
-# No [tools] here: the Rust toolchain (nightly + rust-src + llvm-tools-preview)
-# is managed repo-wide in the root mise.toml [tools], so every crate
-# shares one channel. mise still applies that toolchain to tasks run in this
-# directory; cargo-fuzz needs the nightly it provides.
+# No [tools] here: the Rust toolchain (nightly + rust-src + llvm-tools)
+# is managed repo-wide in chromapm.plan.jsonc and locked in chromapm.lock.json,
+# so every crate shares one channel. chromapm install writes its RUSTUP_TOOLCHAIN
+# for tasks run in this directory; cargo-fuzz needs the nightly it provides.
 
 [tasks."lint:clippy:container"]
 description = "Check all fuzz sidecar targets with Clippy in the bounded mount-free offline snapshot"
@@ -19,8 +19,8 @@ description = "cargo nextest run --lib (unit tests for the structured generator)
 # (src/generators_tests.rs). The fuzz_targets/* bins are libFuzzer harnesses
 # that only link under cargo-fuzz's injected sanitizer-coverage RUSTFLAGS, so a
 # plain `cargo nextest run` over all targets would fail to build them. nextest
-# is inherited from the repo-root [tools]; the nightly toolchain declared there
-# applies, which nextest runs under without issue.
+# comes from chromapm.plan.jsonc and chromapm.lock.json; the locked nightly
+# toolchain applies, which nextest runs under without issue.
 run = "cargo nextest run --lib --release"
 
 [tasks."format:clippy"]
@@ -79,7 +79,7 @@ for (const target of targets) {
 [tasks.run]
 description = "Run or replay one fuzz target. Pass libFuzzer flags (e.g. -max_total_time=30) and/or input paths (a crash artifact or corpus dir) after --."
 usage = """
-arg "target" help="Fuzz target name (e.g. fuzz_extract_gate_soundness)"
+arg "target" help="Fuzz target name (e.g. fuzz_literal_roundtrip)"
 arg "[args]" var=#true help="libFuzzer flags (-flag=v) and/or input paths to replay (artifacts/<target>/crash-...)"
 """
 # `--target x86_64-unknown-linux-gnu` rationale: see build.

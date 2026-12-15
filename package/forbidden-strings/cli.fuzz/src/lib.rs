@@ -1,6 +1,6 @@
 // What:     `forbidden_strings_fuzz` is a tiny library crate that
 //           hosts only the shared structured generator. Every fuzz
-//           target in `fuzz/fuzz_targets/*.rs` imports from here so
+//           target in `fuzz_targets/*.rs` imports from here so
 //           the bounded `Arbitrary` types live in exactly one place.
 // Why:      Without a `[lib]` entry plus this `lib.rs`, each target
 //           would have to inline the generator -- or worse, drift
