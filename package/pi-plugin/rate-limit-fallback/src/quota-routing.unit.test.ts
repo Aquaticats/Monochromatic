@@ -8,6 +8,7 @@ import { syntheticWeeklyWindow, } from './synthetic-quota-fixture.ts';
 import { createAssistantMessageEventStream, isRetryableAssistantError, lazyStream, } from '@earendil-works/pi-ai';
 import { describe, expect, it, } from '@monochromatic-dev/test-harness-core/ts';
 import extension, { headerReset, neuralWattEvidence, QUOTA_READ_INTERVAL_MS, } from '../dist/final/node/index.mjs';
+import { NEURALWATT_DEEPSEEK_STANDARD_MODEL, plainFlexIdOf, } from '@monochromatic-dev/pi-shared-model-pool/ts';
 import {
   assistant,
   collect,
@@ -54,7 +55,7 @@ const STANDARD_LANE_CEILING = 7;
 const OVERAGE_CAP = 6;
 
 /**
- Reviewer's NeuralWatt member, the flex lane of the two NeuralWatt members the pools ask,
+ Reviewer's NeuralWatt member, the flex lane on its `flex-10` tier,
  with the full catalog record the stand-in registry returns.
  */
 const NEURALWATT_FLEX = REVIEWER_TARGETS.at(-1,);
@@ -108,12 +109,12 @@ const BODY_DELAY_HOUR_SECONDS = 3_600;
 const SINGLE_SLOT = 1;
 
 /**
- The standard NeuralWatt lane's catalog record: the member the owner re-opened just before the flex lane
- on 2026-12-04 (`doc/decision/writer-rounds-take-qwen-first-through-the-virtual-writer.md`,
- "Neuralwatt's standard pool is open again, just before the flex pool").
+ The standard NeuralWatt lane's catalog record, which no pool asks since the owner closed it on 2026-12-15
+ (`doc/decision/writer-rounds-take-qwen-first-through-the-virtual-writer.md`, "Synthetic's member is its
+ 1214 checkpoint, and Neuralwatt's flex pool is flex-10").
  */
 const NEURALWATT_STANDARD = PHYSICAL_MODELS.find(function isTheStandardLane(model,) {
-  return (model.provider === 'neuralwatt') && (model.id === 'deepseek-v4.1-flash');
+  return (model.provider === NEURALWATT_DEEPSEEK_STANDARD_MODEL.provider) && (model.id === NEURALWATT_DEEPSEEK_STANDARD_MODEL.id);
 },);
 if (NEURALWATT_STANDARD === undefined)
   throw new Error('Expected the stand-in catalog to hold NeuralWatt\'s standard DeepSeek record',);
@@ -475,51 +476,16 @@ await describe({
         },);
         const model = poolModel({ provider, id: 'writer-pool', },);
         await collect(provider.streamSimple(model, TRANSCRIPT, options,),);
-        // The row names the canonical model, so the query carries the id of the member the pool reached,
-        // which is the flex lane's own id rather than the standard lane's.
-        expect(queries.filter(query => query !== '',),).toEqual([NEURALWATT_FLEX.id,],);
-      },
-    },),
-    it({
-      name: 'asks the standard lane\'s own model id and reads its own ceiling when the pool asks that member',
-      fn: async function standardLaneQuery() {
-        /**
-         Model ids the quota read asked about, in the order it asked them.
-         */
-        const queries: string[] = [];
-        const { provider, calls, options, } = await fixture({
-          extension,
-          models: [NEURALWATT_STANDARD,],
-          play({ model, }) { return immediate({ model, errorMessage: rateLimitRefusal({ model, },), },); },
-          async fetchQuota(input,) {
-            const url = new URL(quotaUrl(input,),);
-            if (url.pathname !== '/v1/rate_limits')
-              return Response.json({},);
-            queries.push(url.searchParams.get('model',) ?? '',);
-            // The standard lane's row carries both fields, told apart: a reading of the flex floor beside the
-            // effective ceiling would leave this member admitting requests instead of excluding it.
-            return rateLimitsReading({ flex: PUBLISHED_CAP, effective: NO_FLEX_REQUESTS, },);
-          },
-        },);
-        const model = poolModel({ provider, id: 'writer-pool', },);
-        const first = await collect(provider.streamSimple(model, TRANSCRIPT, options,),);
-        // The lane is asked under its own model id, which is the one that names no flex lane.
-        expect(queries,).toEqual([NEURALWATT_STANDARD.id,],);
-        expect(calls.at(0,)
-          ?.model.id,).toBe(NEURALWATT_STANDARD.id,);
-        expect(first.result.errorMessage,).toContain('429',);
-        const second = await collect(provider.streamSimple(model, TRANSCRIPT, options,),);
-        // The ceiling the refusal read is the row's `effective_concurrency`, and not the flex floor beside it.
-        expect(calls.length,).toBe(FIRST_ATTEMPT,);
-        expect(second.result.errorMessage,)
-          .toContain(`${NEURALWATT_STANDARD.provider}/${NEURALWATT_STANDARD.id} has a published concurrency ceiling of zero`,);
+        // The row names the canonical model, so the query names the lane of the member the pool reached. The
+        // endpoint answers 400 to the tier's own id, so the lane is asked about under its plain flex id.
+        expect(queries.filter(query => query !== '',),).toEqual([plainFlexIdOf(NEURALWATT_FLEX.id,),],);
       },
     },),
     it({
       name: 'reads the standard lane\'s ceiling for a member id that names no flex lane',
       fn: async function standardLaneKey() {
-        // The field is read by the member id: an id that names no flex lane is read from `effective_concurrency`,
-        // and this case holds that reading against a row that carries both fields.
+        // No dispatch names an id of this lane since 2026-12-15, so the reading is checked directly: an id that
+        // names no flex lane is read from `effective_concurrency`, against a row that carries both fields.
         const evidence = neuralWattEvidence({
           limits: { models: [{ effective_concurrency: STANDARD_LANE_CEILING, flex_floor: NO_FLEX_REQUESTS, },], },
           quota: {},
@@ -720,7 +686,7 @@ await describe({
             const url = new URL(quotaUrl(input,),);
             endpoints.push(url.pathname,);
             if (url.pathname === '/v1/rate_limits') {
-              if (url.searchParams.get('model',) !== 'deepseek-v4.1-flash-flex')
+              if (url.searchParams.get('model',) !== plainFlexIdOf(NEURALWATT_FLEX.id,))
                 throw new Error('The quota query did not name the flex model',);
               return rateLimitsReading({ flex: PUBLISHED_CAP, },);
             }

@@ -132,6 +132,7 @@ auth:
             - '@monochromatic-dev/pi-plugin-terminal-title'
             - '@monochromatic-dev/pi-plugin-thinking-default'
             - '@monochromatic-dev/pi-shared-extension-verification'
+            - '@monochromatic-dev/pi-shared-model-pool'
             - '@monochromatic-dev/pi-shared-model-review'
             - '@monochromatic-dev/pi-shared-subagent-driver'
             - '@monochromatic-dev/pipe-core'

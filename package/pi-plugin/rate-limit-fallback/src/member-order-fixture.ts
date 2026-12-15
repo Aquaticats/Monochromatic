@@ -1,5 +1,5 @@
 /**
- Pool orders the project decided, spelled out for tests that must not read the package's own table.
+ Pool members as the stand-in registry returns them, in the order the one record of them gives.
  @module
  */
 
@@ -7,6 +7,7 @@ import type {
   Api,
   Model,
 } from '@earendil-works/pi-ai';
+import { WRITER_AND_REVIEWER_MODELS, } from '@monochromatic-dev/pi-shared-model-pool/ts';
 import { PHYSICAL_MODELS, } from './stand-in-pi-fixture.ts';
 
 /**
@@ -40,73 +41,31 @@ function targetOf({
 }
 
 /**
- Writer members, the reviewer's list the owner asked for on 2026-11-27
- (`doc/decision/writer-rounds-take-qwen-first-through-the-virtual-writer.md`,
- "The writer's members become the reviewer's": "Change writer's list to match the reviewer's list."),
- with Neuralwatt's standard DeepSeek lane re-opened just before its flex lane on 2026-12-04
- (the same record, "Neuralwatt's standard pool is open again, just before the flex pool").
- Spelled out here rather than read from the package's pool table, so a pool change fails a test.
+ Members both pools ask, each by its place in the one record of them.
+ */
+const [FIRST, SECOND, THIRD, FOURTH,] = WRITER_AND_REVIEWER_MODELS;
+
+/**
+ Writer members as the stand-in registry returns them, in the order of
+ `@monochromatic-dev/pi-shared-model-pool`. Read from that record and not spelled out, so the list lives in one
+ place; `src/writer-order.unit.test.ts` holds the built package to it.
  */
 export const WRITER_TARGETS: readonly [
   Model<Api>,
   Model<Api>,
   Model<Api>,
   Model<Api>,
-  Model<Api>,
 ] = [
-  targetOf({
-    provider: 'qwen-token-plan-individual',
-    id: 'deepseek-v4.1-flash-1214',
-  },),
-  targetOf({
-    provider: 'synthetic',
-    id: 'hf:deepseek-ai/DeepSeek-V4.1-Flash-1214',
-  },),
-  targetOf({
-    provider: 'opencode-go',
-    id: 'deepseek-v4.1-flash',
-  },),
-  targetOf({
-    provider: 'neuralwatt',
-    id: 'deepseek-v4.1-flash',
-  },),
-  targetOf({
-    provider: 'neuralwatt',
-    id: 'deepseek-v4.1-flash-flex',
-  },),
+  targetOf(FIRST,),
+  targetOf(SECOND,),
+  targetOf(THIRD,),
+  targetOf(FOURTH,),
 ];
 
 /**
- Reviewer members in preference order, which the writer's list now matches.
+ Reviewer members in preference order, which are the writer's.
  */
-export const REVIEWER_TARGETS: readonly [
-  Model<Api>,
-  Model<Api>,
-  Model<Api>,
-  Model<Api>,
-  Model<Api>,
-] = [
-  targetOf({
-    provider: 'qwen-token-plan-individual',
-    id: 'deepseek-v4.1-flash-1214',
-  },),
-  targetOf({
-    provider: 'synthetic',
-    id: 'hf:deepseek-ai/DeepSeek-V4.1-Flash-1214',
-  },),
-  targetOf({
-    provider: 'opencode-go',
-    id: 'deepseek-v4.1-flash',
-  },),
-  targetOf({
-    provider: 'neuralwatt',
-    id: 'deepseek-v4.1-flash',
-  },),
-  targetOf({
-    provider: 'neuralwatt',
-    id: 'deepseek-v4.1-flash-flex',
-  },),
-];
+export const REVIEWER_TARGETS: typeof WRITER_TARGETS = WRITER_TARGETS;
 
 /**
  Exact member label, as the pool logs it and the terminal record names it.

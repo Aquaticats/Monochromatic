@@ -546,3 +546,33 @@ Read that day:
   which the driver's `qwen-token-plan` pool names.
   Nothing was changed there:
   the owner's words name the DeepSeek member alone.
+
+### The pool list is written in one place
+
+The owner added,
+in the same session:
+
+> Make sure we only record the model/pool list in one place for driver, virtual model, and whatever.
+
+That place is `package/pi-shared/model-pool/src/models-the-pi-pools-run.ts`,
+a package with no dependency.
+It holds the provider and model of each pool,
+the order both virtual selections ask them in,
+and the names of those selections.
+The router plugin,
+the subagent driver,
+the Neuralwatt plugin and their test fixtures read it,
+and the packages' pages and the `pi-as-subagent` skill name that file instead of repeating its ids.
+The router's `BOTH_POOLS_MEMBERS` and the driver's typed `memberPools` are gone:
+the driver's copy had existed because its round could not regenerate the lockfile,
+and nothing held the two to each other.
+
+How many runs a pool takes,
+and why one is closed,
+was already written once,
+in the driver's `src/pool-limits.ts`,
+and stays there.
+`enabledModels` in Pi's own settings file is a choice of what the model picker shows,
+not a pool list,
+and no package writes it.
+The records of past days in this file keep the ids they were written with.

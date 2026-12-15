@@ -134,7 +134,9 @@ The owner the same day:
 "You can use -flex postfix on neuralwatt models.
 They have their own separate pool of 22 slots.
 They're around 100% slower than standard in practice."
-So `neuralwatt/deepseek-v4.1-flash-flex` is a pool of its own.
+So Neuralwatt's DeepSeek flex lane is a pool of its own,
+and since 2026-12-15 it runs the `flex-10` tier,
+which waits a minute at most for capacity.
 Picking all three pools,
 standard Neuralwatt,
 flex and `opencode-go`,
@@ -347,11 +349,15 @@ section "Two instructions of 2026-12-01T21:22:10-05:00".
   which supersedes for the writer the order of 2026-11-26,
   "Qwen,
   opencode-go,
-  flex (Recommended)"):
-  `qwen-token-plan-individual/deepseek-v4.1-flash-1017`,
-  then `synthetic/hf:deepseek-ai/DeepSeek-V4.1-Flash-1017`,
-  then `opencode-go/deepseek-v4.1-flash`,
-  then `neuralwatt/deepseek-v4.1-flash-flex`.
+  flex (Recommended)").
+  The members and their order are written in one place,
+  `package/pi-shared/model-pool/src/models-the-pi-pools-run.ts`,
+  which the router and the driver both read:
+  read that file for the model ids,
+  never a copy of them.
+  The 1214 checkpoints and the `flex-10` tier there are the owner's of 2026-12-15
+  ("Synthetic's member is its 1214 checkpoint,
+  and Neuralwatt's flex pool is flex-10" in the decision record).
   The same record has the owner answer "Use the virtual writer (Recommended)" to whether rounds start on it,
   so a launcher names the virtual writer rather than one pool.
   A `429` before any output moves the request on to the next member with the same transcript
@@ -361,7 +367,7 @@ section "Two instructions of 2026-12-01T21:22:10-05:00".
   and the next member that can hold it answers,
   so Synthetic's member takes the requests its 524,288-token window holds and no others.
   The selection advertises its head member's window,
-  1,000,000 tokens over those four members,
+  1,000,000 tokens over those members,
   so a writer round may fill a million tokens before Pi compacts
   (`doc/decision/writer-rounds-take-qwen-first-through-the-virtual-writer.md`,
   section "Skip a member too small for the request,
@@ -373,7 +379,7 @@ section "Two instructions of 2026-12-01T21:22:10-05:00".
   asked how the driver's pool gate counts a run on the virtual writer,
   "No count (Recommended)",
   so the gate counts only the runs pinned to one pool and no member's room bounds such a run.
-- **Standard Neuralwatt DeepSeek** (`--provider=neuralwatt --model=deepseek-v4.1-flash`) is closed,
+- **Standard Neuralwatt DeepSeek** is closed,
   and no run names it.
   The owner,
   2026-11-11:
@@ -386,11 +392,15 @@ section "Two instructions of 2026-12-01T21:22:10-05:00".
   2026-11-23:
   "I'm seeing a lot of deepseek-v4.1-flash (standard) calls in neuralwatt which has drained a lot of my quota.
   This shouldn't happen."
+  It was open from 2026-12-04 until 2026-12-15,
+  when the owner closed it again as the flex pool moved to `flex-10`.
 - **A reviewer**,
   a run that reviews a change outside a gate (the short,
   frequent kind),
-  is DeepSeek V4.1 Flash from one pool in the owner's order:
-  `--provider=qwen-token-plan-individual --model=deepseek-v4.1-flash-1017` first
+  is DeepSeek V4.1 Flash from one pool in the owner's order,
+  which is the member order of that same file,
+  each entry's `provider` and `id` being the words after `--provider=` and `--model=`:
+  the qwen plan first
   (the owner,
   2026-11-18:
   "Add my qwen individual token plan deepseek-v4.1-flash-1017 to the deepseek pool."
@@ -405,9 +415,9 @@ section "Two instructions of 2026-12-01T21:22:10-05:00".
   so the session that starts a run on it watches that run until it ends),
   then the earlier order ("Synthetic and C and B,
   as a pool with preference."):
-  `--provider=synthetic --model=hf:deepseek-ai/DeepSeek-V4.1-Flash-1017`,
-  then `--provider=opencode-go --model=deepseek-v4.1-flash`,
-  then `--provider=neuralwatt --model=deepseek-v4.1-flash-flex` with the doubled wall clock flex runs get.
+  Synthetic,
+  then `opencode-go`,
+  then Neuralwatt's flex lane with the doubled wall clock flex runs get.
 - **The provider `deepseek` is never used**,
   for any run.
 - **Gate reviews and long-horizon audits** stay on Claude Sonnet,
@@ -435,10 +445,6 @@ The owner,
 because we're running long reviews and audits (with other vendor(s)) anyway."
 This replaces reviews on Claude Sonnet subagents and GPT runs through `codex`
 (rules `KRV` and `XVW` in `AGENTS.md`).
-The provider order belongs in the driver package:
-once its pool table holds these pools,
-this list shrinks to a pointer there.
-
 Synthetic now refuses on concurrency too:
 on 2026-11-17,
 with about ten DeepSeek runs going,

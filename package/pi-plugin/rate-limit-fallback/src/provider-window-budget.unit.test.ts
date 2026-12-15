@@ -44,9 +44,9 @@ import {
 //region The members, the windows and the budget these cases use
 
 /**
- The five writer members, in the pool's order.
+ The four writer members, in the pool's order.
  */
-const [HEAD, SECOND, THIRD, FOURTH, LAST,] = WRITER_TARGETS;
+const [HEAD, SECOND, THIRD, LAST,] = WRITER_TARGETS;
 
 /**
  Every writer member registered with the window and output limit it reports.
@@ -135,7 +135,6 @@ const EVERY_MEMBER_ONE_WINDOW_OFF = {
   [labelOf(HEAD,)]: WINDOW_SECONDS,
   [labelOf(SECOND,)]: WINDOW_SECONDS,
   [labelOf(THIRD,)]: WINDOW_SECONDS,
-  [labelOf(FOURTH,)]: WINDOW_SECONDS,
   [labelOf(LAST,)]: WINDOW_SECONDS,
 };
 
@@ -146,7 +145,6 @@ const EVERY_MEMBER_FAR_OFF = {
   [labelOf(HEAD,)]: FAR_WINDOW_SECONDS,
   [labelOf(SECOND,)]: FAR_WINDOW_SECONDS,
   [labelOf(THIRD,)]: FAR_WINDOW_SECONDS,
-  [labelOf(FOURTH,)]: FAR_WINDOW_SECONDS,
   [labelOf(LAST,)]: FAR_WINDOW_SECONDS,
 };
 
@@ -237,7 +235,7 @@ const REQUEST = normalizeContext({
 
  @example
  ```ts
- askedLabels({ calls }); // ['neuralwatt/deepseek-v4.1-flash-flex']
+ askedLabels({ calls }); // ['neuralwatt/deepseek-v4.1-flash-flex-10']
  ```
  */
 function askedLabels(calls: readonly MemberCall[],): string[] {

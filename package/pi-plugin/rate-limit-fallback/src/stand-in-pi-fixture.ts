@@ -22,6 +22,14 @@ import type {
   ExtensionVirtualModel,
   ModelRegistry,
 } from '@earendil-works/pi-coding-agent';
+import {
+  NEURALWATT_DEEPSEEK_FLEX_MODEL,
+  NEURALWATT_DEEPSEEK_STANDARD_MODEL,
+  OPENCODE_GO_DEEPSEEK_MODEL,
+  type PooledModel,
+  QWEN_PLAN_DEEPSEEK_MODEL,
+  SYNTHETIC_DEEPSEEK_MODEL,
+} from '@monochromatic-dev/pi-shared-model-pool/ts';
 import type builtExtension from '../dist/final/node/index.mjs';
 import type { RetryWaitSettings, } from '../dist/final/node/index.mjs';
 
@@ -54,7 +62,10 @@ export const RATE_LIMIT_STATUS = 429;
  (`package/pi-plugin/qwen-token-plan-individual/src/constants.ts:46`), and the quota tests never
  reach it because that provider has no quota endpoint.
  */
-export const TARGETS = [
+export const TARGETS: readonly (PooledModel & Readonly<{
+  api: string;
+  baseUrl: string
+}>)[] = [
   {
     provider: 'openai',
     api: 'openai-responses',
@@ -62,36 +73,31 @@ export const TARGETS = [
     baseUrl: 'https://api.openai.com/v1',
   },
   {
-    provider: 'qwen-token-plan-individual',
+    ...QWEN_PLAN_DEEPSEEK_MODEL,
     api: 'openai-completions',
-    id: 'deepseek-v4.1-flash-1214',
     baseUrl: 'https://qwen.example/v1',
   },
   {
-    provider: 'synthetic',
+    ...SYNTHETIC_DEEPSEEK_MODEL,
     api: 'openai-completions',
-    id: 'hf:deepseek-ai/DeepSeek-V4.1-Flash-1214',
     baseUrl: 'https://api.synthetic.new/v2',
   },
   {
-    provider: 'opencode-go',
+    ...OPENCODE_GO_DEEPSEEK_MODEL,
     api: 'openai-completions',
-    id: 'deepseek-v4.1-flash',
     baseUrl: 'https://opencode.ai/inference/go/v1',
   },
   {
-    provider: 'neuralwatt',
+    ...NEURALWATT_DEEPSEEK_STANDARD_MODEL,
     api: 'openai-completions',
-    id: 'deepseek-v4.1-flash',
     baseUrl: 'https://api.neuralwatt.com/v1',
   },
   {
-    provider: 'neuralwatt',
+    ...NEURALWATT_DEEPSEEK_FLEX_MODEL,
     api: 'openai-completions',
-    id: 'deepseek-v4.1-flash-flex',
     baseUrl: 'https://api.neuralwatt.com/v1',
   },
-] as const;
+];
 
 /**
  Transcript that must survive fallback unchanged.

@@ -19,14 +19,9 @@
  @module
  */
 
-//region Constants
+import { plainFlexIdOf, } from '@monochromatic-dev/pi-shared-model-pool/ts';
 
-/**
- The suffix Neuralwatt puts on the model id of its flex lane. The endpoint reports `flex_floor` for the lane of the model id it was
- asked about, and the plugin reads the publication's field by the id the pool asked for rather than by the row's own name
- (`memberId.endsWith('-flex')` in `quota-endpoints.ts`), so this is the same rule.
- */
-export const FLEX_LANE_MODEL_SUFFIX = '-flex';
+//region Constants
 
 /**
  The host Neuralwatt's endpoint answers on, which is the only address other than this machine's own that the account's key is sent
@@ -435,13 +430,14 @@ export async function readFlexFloorOfAModel({
   readonly milliseconds?: number;
 },): Promise<FlexFloorReading> {
   /**
-   The endpoint asked about this exact model, which is how the plugin scopes its own read.
+   The endpoint asked about this model's lane, under the plain flex id: it refuses the id of a flex tier with HTTP 400. The
+   plugin scopes its own read the same way, through the same function.
    */
   const url = new URL(endpoint,);
   url.searchParams
     .set(
     'model',
-    model,
+    plainFlexIdOf(model,),
     );
   /**
    The signal the transport is handed, which is what cancels a request that is already open when the bound passes.

@@ -97,56 +97,37 @@ with its raw lines in `doc/quota-read-latency-records/live-check-2026-11-26.json
 ## Order and refusal policy
 
 Both pools ask one list of members,
-`BOTH_POOLS_MEMBERS` in `src/model-pools.ts`,
-in this order:
-
-- `qwen-token-plan-individual/deepseek-v4.1-flash-1214`
-- `synthetic/hf:deepseek-ai/DeepSeek-V4.1-Flash-1214`
-- `opencode-go/deepseek-v4.1-flash`
-- `neuralwatt/deepseek-v4.1-flash`
-- `neuralwatt/deepseek-v4.1-flash-flex`
+`WRITER_AND_REVIEWER_MODELS` in
+[`package/pi-shared/model-pool/src/models-the-pi-pools-run.ts`](../../pi-shared/model-pool/src/models-the-pi-pools-run.ts),
+in the order it gives them.
+That file is the one record of which model each pool runs,
+and the subagent driver reads it too,
+so this page names no id.
 
 The owner set the reviewer's order,
 and on 2026-11-27 typed
 "Change writer's list to match the reviewer's list."
 (`doc/decision/writer-rounds-take-qwen-first-through-the-virtual-writer.md`,
 "The writer's members become the reviewer's").
-That section supersedes for the writer the order of 2026-11-26,
-"Qwen,
-opencode-go,
-flex (Recommended)",
-which asked three members and left Synthetic's out,
-and it replaces the writer order of 2026-11-19 in [the subagent skill][writers]
-(section "Who writes and who reviews"),
-which asked standard NeuralWatt first and dropped GPT 6.2 Sol as a writer.
 One list carries both pools' order,
-so a match with the reviewer's cannot drift apart from it,
-and `src/writer-order.unit.test.ts` fails if either pool stops asking it.
+so a match with the reviewer's cannot drift apart from it.
+`src/writer-order.unit.test.ts` fails if the built router asks anything but that record,
+if either pool stops asking it,
+or if the provider named `deepseek` comes back to either pool.
 
-Standard NeuralWatt's `neuralwatt/deepseek-v4.1-flash` is a member again since 2026-12-04,
-placed just before the flex lane.
-The owner typed:
-"Re-open the Neuralwatt standard pool,
-placed just before the flex pool.
-Retire it whenever flex-10 goes live."
+NeuralWatt's member runs the `flex-10` tier of its flex lane since 2026-12-15,
+and its standard lane is no member since that day.
+The owner wrote:
+"Change Neuralwatt's flex to flex 10,
+closing the standard Neuralwatt pool."
 (the same record,
-"Neuralwatt's standard pool is open again,
-just before the flex pool").
-The lane had closed on 2026-11-11,
-when the owner replaced it with the qwen plan's DeepSeek pool,
-and left this list on 2026-11-26.
-
-When `flex-10` goes live,
-the owner's instruction retires it in one commit:
-remove the `{ provider: 'neuralwatt', id: 'deepseek-v4.1-flash' }` entry from `BOTH_POOLS_MEMBERS`,
-so both pools ask the flex lane
-(or the `flex-10` id the owner names that day) alone,
-and close the driver's `neuralwatt` entry again:
-`package/pi-shared/subagent-driver/src/pool-limits.ts`,
-with `limit: CLOSED_POOL_LIMIT`
-and a `closed` reason saying the owner retired it when `flex-10` went live,
-which is the one place that pool's room is carried.
-`src/writer-order.unit.test.ts` fails if the provider named `deepseek` comes back to either pool.
+"Synthetic's member is its 1214 checkpoint,
+and Neuralwatt's flex pool is flex-10").
+No NeuralWatt listing names the tier's id,
+so `package/pi-plugin/neuralwatt` adds it to Pi's catalog,
+and a session without that plugin skips the member as unregistered.
+NeuralWatt's rate-limit endpoint refuses the id too,
+so a refusal's quota read asks about the plain flex lane (`src/quota-endpoints.ts`).
 
 No request is sent to the provider named `deepseek`.
 An unregistered member
@@ -404,7 +385,7 @@ The answer and the body measured to compose it are in `doc/captures.md`,
 under the capture of the spent-balance answer.
 The pool read the status as no refusal it knew,
 so its last branch handed the answer up and the run ended,
-although the other four members could still serve requests;
+although the other members could still serve requests;
 one of the two rounds had a rented machine standing.
 The request goes on with the same transcript,
 and the member is passed over for the time its answer names when it names one,
@@ -733,7 +714,7 @@ because an unregistered member is passed over the same way.
 Pi compacts on a threshold
 taken from that pair,
 so a writer or reviewer run may fill the head member's window,
-1,000,000 tokens over the five members this package asks,
+1,000,000 tokens over the members this package asks,
 before Pi compacts.
 A run started after the built copy was rebuilt on 2026-11-27T17:28:33-05:00 recorded a context window of
 1,000,000 tokens in its `summary.json`,
@@ -1315,14 +1296,14 @@ a member's own non-size error still ends the turn at that member either way.
   and the six transport failures,
   which each adapter reports in its own text and which the pool moves on from before output.
   The pool's own rules for a member too small for the request are held there too,
-  over stand-in members that report the five members' real windows:
+  over stand-in members that report the members' real windows:
   `src/too-small-member.unit.test.ts` proves such a member is passed over,
   with the owner's two examples,
   a request no member can hold,
   the same member asked again on the next request,
   the edge where the input fits and the output limit does not,
   the output limit clamped at the small member,
-  and a request only Neuralwatt's standard lane can hold,
+  and a request only Neuralwatt's flex lane can hold,
   `src/request-size.unit.test.ts` pins the size the router compares with a window.
   `src/member-server-error.unit.test.ts` holds a member's 500,
   502 and 504 before any output:

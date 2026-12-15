@@ -25,7 +25,6 @@ import {
   scratchRoot,
 } from '@monochromatic-dev/test-harness-core/ts/scratch-root.ts';
 import {
-  neuralWattListingRecording,
   NEURALWATT_ROUTE,
   type NeuralWattListingEntry,
   type NeuralWattListingResponse,
@@ -45,6 +44,7 @@ import {
   createNeuralWattProvider,
   ENV_LOCAL_JSON_PATH_VARIABLE,
   type NeuralWattPiProvider,
+  recordingCatalog,
 } from '../dist/final/node/index.mjs';
 
 //region Fixtures
@@ -298,7 +298,7 @@ await describe({
           },
         },)(api as ForeignBorrowed<ExtensionAPI>,);
         const provider = registeredProvider(capture);
-        expect(provider.getModels(),).toHaveLength(neuralWattListingRecording.length,);
+        expect(provider.getModels(),).toHaveLength(recordingCatalog().length,);
         expect(lines,).toHaveLength(1,);
         expect(lines[0],).toContain('the live listing read failed',);
         expect(lines[0],).toContain('the catalog generated at build serves this start',);
@@ -325,7 +325,7 @@ await describe({
           },
         },)(api as ForeignBorrowed<ExtensionAPI>,);
         const provider = registeredProvider(capture);
-        expect(provider.getModels(),).toHaveLength(neuralWattListingRecording.length,);
+        expect(provider.getModels(),).toHaveLength(recordingCatalog().length,);
         expect(lines,).toHaveLength(1,);
         expect(lines[0],).toContain('timed out after 5 ms',);
       },
@@ -346,7 +346,7 @@ await describe({
           },
         },)(api as ForeignBorrowed<ExtensionAPI>,);
         const provider = registeredProvider(capture);
-        expect(provider.getModels(),).toHaveLength(neuralWattListingRecording.length,);
+        expect(provider.getModels(),).toHaveLength(recordingCatalog().length,);
         expect(lines,).toHaveLength(1,);
         expect(lines[0],).toContain('mapped to no serviceable model',);
       },
@@ -490,7 +490,7 @@ await describe({
         const [seenSignal] = seenSignals;
         expect(seenSignal?.aborted).toBe(true);
         expect(runtime.provider.getModels())
-          .toHaveLength(neuralWattListingRecording.length);
+          .toHaveLength(recordingCatalog().length);
       },
     }),
   ],

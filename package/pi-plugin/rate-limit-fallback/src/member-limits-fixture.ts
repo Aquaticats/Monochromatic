@@ -3,6 +3,13 @@
  @module
  */
 
+import {
+  NEURALWATT_DEEPSEEK_FLEX_MODEL,
+  OPENCODE_GO_DEEPSEEK_MODEL,
+  QWEN_PLAN_DEEPSEEK_MODEL,
+  SYNTHETIC_DEEPSEEK_MODEL,
+} from '@monochromatic-dev/pi-shared-model-pool/ts';
+
 /**
  Limits one member reports to Pi's registry.
  */
@@ -12,16 +19,16 @@ export type MemberLimits = Readonly<{
 }>;
 
 /**
- Limits the five pool members report, in the pool's order.
+ Limits the four pool members report, in the pool's order.
 
  Measured over the members Pi 1.6.0 registers on this machine on 2026-11-27 and recorded in
  `doc/decision/writer-rounds-take-qwen-first-through-the-virtual-writer.md`, "The writer's members
  become the reviewer's": qwen's member 1,000,000 and 384,000, Synthetic's 524,288 and 65,536,
  opencode-go's 1,000,000 and 384,000, and Neuralwatt's flex lane 1,048,560 and 393,216. Neuralwatt's
- standard lane, which the owner re-opened just before the flex lane on 2026-12-04, reports the pair
- Neuralwatt publishes for that model: `GET https://api.neuralwatt.com/v1/models` answers
+ member is the `flex-10` tier of that lane since 2026-12-15, which no listing names, so the Neuralwatt
+ plugin serves it the plain flex lane's pair: `GET https://api.neuralwatt.com/v1/models` answers
  `metadata.limits.max_context_length` 1,048,560 and `max_output_tokens` 393,216 for
- `deepseek-v4.1-flash`, read on 2026-12-04T10:08:47-05:00, the same pair the flex lane reports.
+ `deepseek-v4.1-flash-flex`, read that day.
  Synthetic's member is the 1214 checkpoint since 2026-12-15, whose `context_length` 524,288 and
  `max_output_length` 65,536 in `GET https://api.synthetic.new/openai/v1/models`, read that day, are the
  pair the 1017 checkpoint reported. Qwen's member is its 1214 checkpoint since the same day; the plan's
@@ -34,32 +41,22 @@ export const MEMBER_LIMITS: readonly (MemberLimits & {
   readonly id: string
 })[] = [
   {
-    provider: 'qwen-token-plan-individual',
-    id: 'deepseek-v4.1-flash-1214',
+    ...QWEN_PLAN_DEEPSEEK_MODEL,
     contextWindow: 1_000_000,
     maxTokens: 384_000,
   },
   {
-    provider: 'synthetic',
-    id: 'hf:deepseek-ai/DeepSeek-V4.1-Flash-1214',
+    ...SYNTHETIC_DEEPSEEK_MODEL,
     contextWindow: 524_288,
     maxTokens: 65_536,
   },
   {
-    provider: 'opencode-go',
-    id: 'deepseek-v4.1-flash',
+    ...OPENCODE_GO_DEEPSEEK_MODEL,
     contextWindow: 1_000_000,
     maxTokens: 384_000,
   },
   {
-    provider: 'neuralwatt',
-    id: 'deepseek-v4.1-flash',
-    contextWindow: 1_048_560,
-    maxTokens: 393_216,
-  },
-  {
-    provider: 'neuralwatt',
-    id: 'deepseek-v4.1-flash-flex',
+    ...NEURALWATT_DEEPSEEK_FLEX_MODEL,
     contextWindow: 1_048_560,
     maxTokens: 393_216,
   },
@@ -78,7 +75,7 @@ export const MEMBER_LIMITS: readonly (MemberLimits & {
 
  @example
  ```ts
- memberLimitsOf({ provider: 'synthetic', id: 'hf:deepseek-ai/DeepSeek-V4.1-Flash-1214' });
+ memberLimitsOf(SYNTHETIC_DEEPSEEK_MODEL);
  ```
  */
 export function memberLimitsOf({

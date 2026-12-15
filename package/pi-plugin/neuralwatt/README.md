@@ -58,6 +58,13 @@ which would persist model metadata this plugin refuses to write.
  leaves the catalog untouched.
 - On `session_shutdown`,
  aborts the in-flight refresh and keeps the served catalog.
+- Adds the one model a Pi pool runs that the listing never names,
+  the `flex-10` tier of a flex lane,
+  with that lane's limits and 0.90 of the standard price
+  (`src/flex-10-entry-neuralwatt-serves-and-does-not-list.ts`;
+  which model it is comes from `package/pi-shared/model-pool`).
+  Pi's `model-retirement` plugin then stops offering that model's plain flex lane in the picker,
+  because it reads the tier as a newer version of it.
 - Projects each listing entry into pi's `Model`:
   declared context and output limits,
   Pi's own defaults when the listing is silent,

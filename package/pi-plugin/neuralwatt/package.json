@@ -17,7 +17,9 @@
     "./ts": "./src/index.ts"
   },
   "pi": {
-    "extensions": ["./dist/final/node/index.mjs"]
+    "extensions": [
+      "./dist/final/node/index.mjs"
+    ]
   },
   "files": [
     "dist/final",
@@ -32,7 +34,8 @@
     "@monochromatic-dev/caught-value-core": "workspace:*",
     "@monochromatic-dev/env-local-json-core": "workspace:*",
     "@monochromatic-dev/logger-core": "workspace:*",
-    "@monochromatic-dev/ownership-marker-foreign-borrowed": "workspace:*"
+    "@monochromatic-dev/ownership-marker-foreign-borrowed": "workspace:*",
+    "@monochromatic-dev/pi-shared-model-pool": "workspace:*"
   },
   "devDependencies": {
     "@earendil-works/pi-ai": "catalog:",

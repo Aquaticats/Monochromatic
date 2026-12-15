@@ -26,6 +26,7 @@ import type {
   ModelCost,
   OpenAICompletionsCompat,
 } from '@earendil-works/pi-ai';
+import { withFlex10Entry, } from './flex-10-entry-neuralwatt-serves-and-does-not-list.ts';
 import {
   NEURALWATT_COST_RATE_ZERO,
   PI_SCHEMA_DEFAULT_CONTEXT_WINDOW,
@@ -171,7 +172,8 @@ export function projectNeuralWattModel({
 }
 
 /**
- Project one facts list onto the pi catalog the provider serves.
+ Project one facts list onto the pi catalog the provider serves, with the `flex-10` entry the listing
+ does not name ({@link withFlex10Entry}).
 
  @param facts - serviceable model facts the listing mapping produced
 
@@ -187,7 +189,7 @@ export function projectNeuralWattModels({
 }: {
   readonly facts: readonly NeuralWattModelFacts[];
 },): NeuralWattPiModel[] {
-  return facts.map(function toPiModel(one,) {
+  return withFlex10Entry({ facts, },).map(function toPiModel(one,) {
     return projectNeuralWattModel({ facts: one, },);
   },);
 }

@@ -48,6 +48,11 @@ export {
   type NeuralWattPiModel,
 } from './projection.ts';
 export {
+  FLEX_10_PRICE_MULTIPLIER,
+  POOL_FLEX_MODEL_ID,
+  withFlex10Entry,
+} from './flex-10-entry-neuralwatt-serves-and-does-not-list.ts';
+export {
   readStartCatalog,
   recordingCatalog,
   type StartCatalog,

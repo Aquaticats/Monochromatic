@@ -19,9 +19,9 @@
  @module
  */
 
+import { runsOnAFlexLane, } from '@monochromatic-dev/pi-shared-model-pool/ts';
 import {
   FLEX_LANE_MARGIN,
-  FLEX_LANE_MODEL_SUFFIX,
   type FlexFloorReading,
   limitOfAFlexFloor,
 } from './flex-floor-of-a-lane.ts';
@@ -36,8 +36,8 @@ import { NEURALWATT_PROVIDER, } from './neuralwatt-key-of-the-account.ts';
 //region Which lanes a start reads
 
 /**
- Says whether a pool is one of Neuralwatt's flex lanes, which are the two rows this reading governs: the model id carries the lane's
- suffix, and the provider is the account the endpoint belongs to.
+ Says whether a pool is one of Neuralwatt's flex lanes, which are the two rows this reading governs: the model id names the lane, at
+ any tier, and the provider is the account the endpoint belongs to.
 
  @param pool - the pool to ask about
 
@@ -52,8 +52,7 @@ export function isAFlexLane({ pool, }: { readonly pool: ProviderPool },): boolea
   if (pool.provider !== NEURALWATT_PROVIDER) {
     return false;
   }
-  return pool.model
-    .endsWith(FLEX_LANE_MODEL_SUFFIX,);
+  return runsOnAFlexLane(pool.model,);
 }
 
 /**
