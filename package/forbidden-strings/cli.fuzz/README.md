@@ -24,12 +24,14 @@ The rationale and rejected alternatives are recorded in
    `cargo-fuzz` injects `-Cllvm-args=-sanitizer-coverage-*` flags that only work on nightly,
    and its default AddressSanitizer path emits nightly-only `-Zsanitizer`
   (see [`doc/troubleshooting/cargo-fuzz-nightly-rust.md`](../../../doc/troubleshooting/cargo-fuzz-nightly-rust.md)).
-   The toolchain is managed repo-wide in the root [`mise.toml`](../../../mise.toml) `[tools]` entry
-  (`rust = { version = "nightly", components = "rust-src,llvm-tools-preview" }`),
-   so `mise install` provisions nightly (with std sources and the llvm coverage tools) for every crate,
-   and tasks run here inherit it.
+   The toolchain is managed repo-wide in [`chromapm.plan.jsonc`](../../../chromapm.plan.jsonc),
+  whose nightly `rust` tool declares the `rust-src` and `llvm-tools` components,
+  and pinned in [`chromapm.lock.json`](../../../chromapm.lock.json),
+   so `mise run chromapm:install` provisions nightly (with std sources and the llvm coverage tools) for every crate,
+   and tasks run here inherit its `RUSTUP_TOOLCHAIN`.
 - `cargo-fuzz`.
-   Installed automatically by `mise install` from the root [`mise.toml`](../../../mise.toml) `[tools]` entry.
+   Installed by `mise run chromapm:install` from the `cargo:cargo-fuzz` tool
+   [`chromapm.lock.json`](../../../chromapm.lock.json) records.
 - A C++ toolchain (clang or gcc).
    `libfuzzer-sys` builds a small C++ runtime that the targets link against.
 - `podman` (or `docker`) for the bounded-container wrapper described below.
@@ -122,7 +124,8 @@ and a plain path with a percent sign.
 ## Local commands (via mise)
 
 All commands run on nightly automatically:
-the repo-root `rust = nightly` tool applies its toolchain to every task.
+the `RUSTUP_TOOLCHAIN` that `chromapm install` writes from
+[`chromapm.lock.json`](../../../chromapm.lock.json) applies its nightly toolchain to every task.
 
 [`mise.toml`](mise.toml) defines this package's tasks.
 Run one with `mise run //package/forbidden-strings/cli.fuzz:<task>`.

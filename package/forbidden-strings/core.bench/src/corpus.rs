@@ -6,8 +6,10 @@
 //! real forbidden-strings scanner uses,
 //!  reads each text file,
 //!  and collects its lines up to a cap.
+//!  Unlike the scanner it does not union paths from `.git/index`,
+//!  so tracked-but-ignored files are omitted.
 //!  Why:
-//!  a secret scanner runs over exactly this file set,
+//!  a secret scanner runs over this file set,
 //!  so the honest throughput is the one measured on real source lines (mixed case,
 //!  punctuation,
 //! identifiers,
@@ -50,9 +52,10 @@ fn repo_root() -> PathBuf {
 /// Lists every non-gitignored file under the repo root.
 ///
 /// What:
-///  the same walk the scanner uses,
+///  the walker config the scanner uses,
 ///  `WalkBuilder::new(root).hidden(false) .ignore(false)` skipping the `.git`/`.jj` subtrees,
-///  keeping only files.
+///  keeping only files,
+///  without the scanner's union with `.git/index` paths.
 ///  Why:
 /// `hidden(false)` includes tracked dotfiles,
 ///  `ignore(false)` leaves `.ignore` re-exclusions out so `.gitignore` alone decides the set,

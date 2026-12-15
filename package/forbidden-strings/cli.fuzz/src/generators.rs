@@ -593,7 +593,7 @@ pub fn redacted_fingerprint(content: &[u8]) -> String {
 //endregion Redacted fingerprint
 
 /// Registers the generator unit tests (sidecar;
-///  the fuzz crate does not lint them).
+///  linted like every other target).
 #[cfg(test)]
 #[path = "generators_tests.rs"]
 mod tests;

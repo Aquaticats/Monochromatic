@@ -146,7 +146,7 @@ width-generic),
 `src/dfa/sheng.rs`
 and `src/dfa/sheng2.rs` (the permute kernels),
 and `src/regex/batch.rs` (public plus `#[doc(hidden)]` per-kernel hooks);
-bench sweep in `forbidden-regex.bench/src/kernels.rs`.
+bench sweep in `../core.bench/src/kernels.rs`.
 The losing vertical SIMD gather kernel was deleted along with its `#![feature(portable_simd)]`,
 so the lib now builds on stable Rust again (`cargo +stable check --lib` is clean);
 only the fuzz crate needs nightly.
@@ -919,7 +919,8 @@ Direct `cargo` commands drift from the repo task contracts and should not be use
 - Release test gate:
    `mise run //package/forbidden-strings/core:test`.
 - Lint gates before declaring a milestone done:
-   `mise run //package/forbidden-strings/core:lint:rust` and `mise run //package/forbidden-strings/core:lint:clippy`.
+   `mise run lint:monochromatic-lint -- package/forbidden-strings/core` and
+   `mise run //package/forbidden-strings/core:lint:clippy`.
 - Stage scoped pathspecs (`git commit package/forbidden-strings/core ...`),
   never `-A`/`.`.
 
@@ -1026,8 +1027,8 @@ We do NOT need to beat `regex` universally.
 
 ## Verification end state (unchanged from the plan)
 
-- Lint clean (`lint:rust`,
-   `lint:clippy`),
+- Lint clean (`mise run lint:monochromatic-lint -- package/forbidden-strings/core`,
+   `mise run //package/forbidden-strings/core:lint:clippy`),
    all nextest tests pass.
 - `tests/integration.rs` crosses the crate boundary:
    build a `RegexSet`,

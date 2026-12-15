@@ -131,7 +131,7 @@ pub fn check_rules_list_value(value: &str) {
     }
 }
 
-// Registers the oracle's controls (sidecar, lint-exempt).
+// Registers the oracle's controls (sidecar, linted like every other target).
 #[cfg(test)]
 #[path = "rules_list_tests.rs"]
 mod tests;
