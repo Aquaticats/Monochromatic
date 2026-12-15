@@ -24,7 +24,7 @@ and `plugins` are not inherited through `extends`.
 
 The package default export resolves to the prebuilt,
 self-contained `dist/final/node/index.mjs`,
-which bundles the config and references three co-located plugin sidecars (`plugin-*.mjs`) by relative `file://` URL.
+which bundles the config and references five co-located plugin sidecars (`plugin-*.mjs`) by relative `file://` URL.
 It is publishing output for consumers outside this repository.
 A repository root lints through the `/ts` source subpath instead,
 and `/ts/*` names individual files.
@@ -43,6 +43,7 @@ src/
   plugin-no-restricted-syntax.ts          -- sidecar entry, bundles syntax plugin source
   plugin-prefer-readonly-parameter-type.ts -- sidecar entry, bundles semantic readonly plugin source
   plugin-stylistic.ts                     -- sidecar entry, bundles stylistic plugin source
+  plugin-test-import.ts                   -- sidecar entry, bundles test-import plugin source
   overrides.ts      -- file-pattern overrides (.d.ts, .test.ts, .config.*, etc.)
   rules/
     tsdoc.ts        -- tsdoc jsPlugin rule severity configuration
@@ -83,16 +84,18 @@ so mise tasks do not need equivalent CLI flags.
    one-item-per-line,
    semicolon,
    and expression-structure formatting
+- **@monochromatic-dev/oxlint-plugin-test-import**:
+   jsPlugin requiring test files to import their package's built artifact instead of its source
 - **@monochromatic-dev/oxlint-plugin-shared**:
    shipped runtime helpers imported by plugin rules
 - **@monochromatic-dev/oxlint-plugin-test-support**:
    private fixture-test helpers for plugin unit tests
 
-The first four packages are JS plugins (`jsPlugins`),
+The first five packages are JS plugins (`jsPlugins`),
 not config packages.
 They implement rule logic;
 this package configures rule severity and options.
-Those four plugin packages are declared as dependencies of this package:
+Those five plugin packages are declared as dependencies of this package:
 the development entry resolves their `/ts` source via `import.meta.resolve()`,
 and the build bundles that source into the sidecars.
 The shared package is a runtime dependency of plugin packages;
