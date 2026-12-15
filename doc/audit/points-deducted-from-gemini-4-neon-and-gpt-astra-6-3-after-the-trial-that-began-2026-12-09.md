@@ -66,8 +66,8 @@ and the ZFS route.
 
 ## Totals
 
-Read at 2026-12-15T13:21:40-05:00:
-Gemini 4 Neon 8 points,
+Read at 2026-12-15T15:10:51-05:00:
+Gemini 4 Neon 9 points,
 GPT Astra 6.3 21 points.
 Neon worked two days and Astra four,
 so the totals are not rates.
@@ -103,6 +103,22 @@ so the totals are not rates.
 - One point.
   Its own commit `53a943d74d` turned two source guards red on `main`.
   Commit `2c201cc2c0` mended them about an hour and a half later.
+
+### Recorded at 2026-12-15T15:10:51-05:00
+
+- One point.
+  It labelled its merges by a counter in public issue comments,
+  against rule `WHN`,
+  which asks for what the work covers and a time,
+  "never a round number".
+  Seven comments on issues 6376,
+  6380,
+  6420 and 6474 begin "Merged Round 854" to "Merged Round 864",
+  posted between 2026-12-11T04:19:56Z and 2026-12-11T11:23:04Z.
+  The first Codex session file of that day is named for 11:32:47 local time,
+  five hours after the last of them,
+  so the comments are Neon's.
+  A reader of an issue cannot tell from "Round 862" what was merged or when without opening the commit.
 
 ## GPT Astra 6.3
 
@@ -219,3 +235,15 @@ so the totals are not rates.
 - The 18,496 line-break findings in the wrapper's Rust doc comments:
   they are warnings,
   and the tree held 19,139 of them at the handover.
+
+### Recorded at 2026-12-15T15:10:51-05:00
+
+- Neon's comments on issues 6380,
+  6420 and 6435 name rented machines by their labels:
+  each comment says the machine was destroyed,
+  and the workstation's rule forbids the label of a machine that stands.
+- The refused ZFS worktree add of issue 6969,
+  a second time:
+  one add started alone at 2026-12-15T14:52:53-05:00 returned status 0,
+  so the fault needs adds that run together,
+  and its two points are already counted.
