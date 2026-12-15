@@ -543,6 +543,9 @@ Document the uncertainty without treating it as a request for investigation or a
 
 ## Setup
 
+The `ccgr` bin name resolves only after a workspace install links the package bin;
+a marketplace install instead runs the committed `bundle/node/index.mjs` through the plugin manifest.
+
 Add to `.claude/settings.json`:
 
 ```jsonc
