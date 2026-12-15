@@ -6,6 +6,8 @@ It checks the proposed final reply and can keep the current turn going.
 A block gives the agent a reason to continue.
 Codex can display the proposed answer before the hook runs.
 A block adds a continuation to that turn and cannot retract text already shown.
+The plugin id in `.claude-plugin/plugin.json` and in the marketplace catalog is `stop-reminders`,
+while this directory and the workspace package name use `stop-reminder`.
 
 See [Setup](#setup) for the user-level Codex registration and how to disable it.
 Automatic continuation is opt-in.
