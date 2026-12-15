@@ -155,9 +155,11 @@ This avoids all five constraints:
 
 ### Exit code propagation
 
-`set -o pipefail` makes the pipeline return the exit code of the first (leftmost) command that exits non-zero,
-rather than the rightmost (the filter,
+`set -o pipefail` makes the pipeline return the exit code of the last (rightmost) command that exits non-zero,
+rather than the exit code of the last command (the filter,
 which always exits 0).
+Because the filter always exits 0,
+the original command's non-zero status is the pipeline's status.
 The `&&` operator ensures the pipeline only runs after `pipefail` is enabled,
 and since `set -o pipefail` always succeeds,
 the pipeline always executes.

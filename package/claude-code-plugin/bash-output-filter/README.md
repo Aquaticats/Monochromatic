@@ -35,10 +35,12 @@ set -o pipefail && original_command 2>&1 | node filter.mjs && true
 
 **Key design decisions:**
 
-- **Filter-by-default with denylist**:
-   all commands are filtered unless they match a denylist (binary tools,
+- **Allowlist gate with denylist**:
+   commands whose first character is not ASCII alphanumeric or one of `_/.~"'-` are left alone;
+   the rest are filtered unless they match a denylist (binary tools,
    file redirects,
    background processes,
+   state-changing builtins,
    double-wrapping)
 - **Runs inside the sandbox**:
    the filter executes as the right side of a pipe,
@@ -56,11 +58,14 @@ The retired wrapper replayed `PIPESTATUS[0]` after a `;` boundary instead;
 
 ## Filter transformations
 
+Each line first has trailing whitespace removed,
+then these transformations run in order:
+
 1. **Git file mode lines**:
     strips `create mode`,
     `delete mode`,
     `copy mode`,
-   `rename`,
+   `rename mode`,
     `mode change` lines from commit output
 2. **Git transport progress**:
     strips `Enumerating objects`,
@@ -70,16 +75,28 @@ The retired wrapper replayed `PIPESTATUS[0]` after a `;` boundary instead;
     `Total`,
     `Resolving deltas`,
    `Unpacking objects`,
+    `Delta compression`,
     and their `remote:` prefixed variants
-3. **Long line truncation**:
-    lines over 500 characters are truncated with `... [N chars]` marker
-4. **Consecutive duplicate collapsing**:
-    3+ identical consecutive lines become `line (x6 repeated lines)` notation
-5. **Trailing whitespace**:
-    spaces and tabs at end of lines are removed
+3. **Mise and sandbox noise**:
+    strips `[//:bootstrap] $` echoes,
+    `mise all tools are installed` and `mise All tools are up to date` summaries,
+    `minimum_release_age` warnings,
+    and the sandbox's read-only `mise WARN failed to write cache file` warnings
+4. **Repeated character collapsing**:
+    runs of 10 or more identical non-word,
+    non-whitespace characters become three copies of the character followed by `(xN repeated characters)`
+5. **Path collapsing**:
+    a line-initial path under the working directory becomes relative,
+    and a line-initial path under the user's home directory becomes `~/...`
+6. **Long line truncation**:
+    lines over 500 characters are truncated with a `... [N chars]` marker
+7. **Consecutive duplicate collapsing**:
+    3+ identical consecutive lines become `line (xN repeated lines)` notation
 
 ## Denylist
 
+Commands whose first character is not ASCII alphanumeric or one of `_/.~"'-`
+are skipped by the allowlist before these checks.
 Commands matching these patterns are **not** filtered:
 
 - Binary/hex tools (`xxd`,
@@ -91,10 +108,22 @@ Commands matching these patterns are **not** filtered:
 - Output redirections (`> file`,
    `>> file`)
 - Commands already piping through the filter (`filter.mjs`,
-   `filter.ts`)
+   `filter.ts`) or carrying the retired `___BOF_EC:` marker
 - Background commands (`&`,
    `nohup`,
    `setsid`)
+- State-changing shell builtins (`cd`,
+   `pushd`,
+   `popd`,
+   `export`,
+   `unset`,
+   `source`,
+   `.`)
+- `eval`
+- Commands with command substitution,
+   process substitution,
+   or heredocs
+- Commands the shell analyzer cannot parse or that use syntax it does not understand
 - Interactive docker/podman exec/run
 - `bun build` (structured output needed for verification)
 

@@ -7,7 +7,7 @@
  
  Thin shim; handler logic, validation, and the filter pipeline live in
  `@monochromatic-dev/claude-code-plugin-source/handler/bash-output-filter`.
- This file exists so the standard tsdown build produces an installable plugin
+ This file exists so the standard rolldown build produces an installable plugin
  entry at `bundle/node/index.mjs`. The companion shim `src/filter.ts`
  builds to `bundle/node/filter.mjs`, which the rewritten command pipes
  Bash output through.
@@ -17,13 +17,13 @@
  "SessionStart": [
    {
      "matcher": "startup",
-     "hooks": [{ "type": "command", "command": "ccbof" }]
+     "hooks": [{ "type": "command", "command": "${CLAUDE_PLUGIN_ROOT}/bundle/node/index.mjs" }]
    }
  ],
  "PreToolUse": [
    {
      "matcher": "Bash",
-     "hooks": [{ "type": "command", "command": "ccbof" }]
+     "hooks": [{ "type": "command", "command": "${CLAUDE_PLUGIN_ROOT}/bundle/node/index.mjs" }]
    }
  ]
  ```
