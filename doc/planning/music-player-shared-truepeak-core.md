@@ -19,6 +19,15 @@ desktop migration,
 Android migration,
 and cleanup) are not started.
 
+Note of 2026-12-15T18:15:50-05:00:
+the `Revised staging` section of this document records stages zero to six done;
+stage two's finer-bin `collect` regeneration and exact-window verification and
+stage seven's decoder-sharing follow-up remain.
+The shared service is in `package/music-player/truepeak-core` behind its `service` feature,
+the desktop migration is in `package/music-player/desktop-app/src/peakcache_service.rs`,
+and the Android migration is in `package/music-player/android-app/rust/src/service.rs` and
+`package/music-player/android-app/app/src/main/kotlin/dev/monochromatic/musicplayer/TruePeakGain.kt`.
+
 Audience:
 a reviewer who has never seen this product.
 This document explains the product context,
@@ -773,6 +782,13 @@ The search should work like this:
 3.  Use full truth only in the harness to label tracks whose probe gain violates `+0.5 / -2.0 dB`.
 4.  Search for a non-opaque classifier that exactly catches those labels from probe-only features.
 5.  Retune window seconds and margin until decoded seconds are at or below `221974.46657878053`.
+    Note of 2026-12-15T18:15:50-05:00:
+    the current corpus is the fine-bin one recorded in the fifth finding under
+    `Stage two evidence and the feasible no-classifier finding` (`4114` tracks,
+    `916861` full decodable seconds,
+    corrected target `229215`);
+    the figure in this step is the superseded 3,991-track budget,
+    and the shipped policy is classifier-free.
 6.  Verify every decodable track against full truth.
 7.  Commit the harness and summarized evidence.
 
@@ -1102,6 +1118,12 @@ Acceptance:
 
 - Target denominator is `887897.8663151221` decodable seconds unless the library or decoder support changed.
 - Target budget is `221974.46657878053` decoded seconds.
+  Note of 2026-12-15T18:15:50-05:00:
+  these two figures belong to the 3,991-track corpus;
+  the fifth finding under `Stage two evidence and the feasible no-classifier finding`
+  records the current fine-bin corpus as `4114` tracks,
+  `916861` full decodable seconds and corrected target `229215`,
+  because ffmpeg decoded the formerly-unsupported HE-AAC track plus more files.
 - Gain-error bounds are `+0.5 dB` too loud and `-2.0 dB` too quiet.
 - Production classifier uses no paths and no full-track truth.
 - Every decodable track stays inside the gain-error bounds.
@@ -1202,6 +1224,15 @@ the pure-Rust SQLite rewrite (`turso_core`,
 not the libsql C fork.
 There is no bundled C SQLite to cross-compile,
 which is the usual source of Android native-database pain.
+
+Note of 2026-12-15T18:15:50-05:00:
+the tree has since moved:
+`package/music-player/desktop-app/Cargo.toml` depends on `truepeak-core` with the `service` feature,
+and no longer names `turso`;
+`package/music-player/truepeak-core/Cargo.toml` carries `turso` optionally on the `service` feature,
+with catalog floor `>=0.8.4`,
+and the tracked `Cargo.lock` files resolve `turso` `0.8.4`.
+The spike recorded in this section proved `turso` `0.6` only.
 
 A throwaway spike confirmed the build and runtime path.
 It changed no production code and ran outside the repo.
@@ -1310,8 +1341,7 @@ The plan calls a full scan "exact gain from the full true peak" and uses "full-t
 The meter samples Catmull-Rom interpolation at one quarter,
 one half,
 and three quarters between samples in `package/music-player/desktop-app/src/truepeak.rs`,
-not the oversampling filter of ITU-R BS.
-1770 true-peak metering.
+not the oversampling filter of ITU-R BS.1770 true-peak metering.
 Both probe and full scan share that meter,
 so the system is internally consistent and the gain-error bounds hold against this meter.
 But "truth" here is the shared meter's estimate,

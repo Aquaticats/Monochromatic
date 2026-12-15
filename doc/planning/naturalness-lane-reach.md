@@ -65,6 +65,12 @@ Breaking those 702 multi-line PARAGRAPH blocks down:
   PLAIN PROSE that merely soft-wraps              620
 ```
 
+Note of 2026-12-15T18:16:26-05:00:
+the skip table under `The measurement, at production scope` gives `691` skipped multi-line blocks
+while this sentence gives `702`;
+no record in this document reconciles the eleven-block difference,
+and both figures are kept as measured.
+
 Those 620 blocks run to a median of 212 characters,
 p90 413,
 max 1063:

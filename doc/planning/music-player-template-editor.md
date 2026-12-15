@@ -17,6 +17,19 @@ The human answered that question on 2026-10-05;
 D89 and D90 record the answers.
 No production implementation is authorized.
 
+Note of 2026-12-15T18:16:39-05:00:
+the design is settled and the editor is in the tree:
+`package/music-player/design/open-questions.md` records that custom display templating (11e) is settled,
+through D89 to D96,
+D98 and D99;
+the `11e. Custom display templating` section of that ledger still repeats the details-open wording,
+and commit `cc2b1c49ea0ff76b87303509b6a569ea0ac0cc06` ported D89 to D99 to
+`package/music-player/android-app/app/src/main/kotlin/dev/monochromatic/musicplayer/core/TrackTemplate.kt`
+with `TemplateEditor.kt`,
+`TemplateEditorState.kt`,
+and their tests;
+`doc/planning/music-player-production-implementation.md` lists the template editor and Settings page as landed.
+
 ## What is already settled
 
 - D81:
@@ -503,6 +516,11 @@ A small reference evaluator beside the builder computes what each authored templ
 and the builder refuses a capture whose drawn text differs from it,
 so no screenshot can show a result the grammar does not produce.
 No production implementation is authorized.
+
+Note of 2026-12-15T18:16:39-05:00:
+an editor now ships in the tree;
+see the note under `Purpose` for its files and commits,
+and `doc/planning/music-player-production-implementation.md` for the record.
 
 ### First look at the baseline
 

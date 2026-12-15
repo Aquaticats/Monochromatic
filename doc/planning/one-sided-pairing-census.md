@@ -193,6 +193,14 @@ which is the 94.5 the bed reported.
 The dense ratio is 75.9.
 Either way it is an order of magnitude outside the band every other slice sits in.
 
+Note of 2026-12-15T18:16:59-05:00:
+the preparation check under `What the checks found` reports the same chunk 1
+as `3886` standing English characters with `3672` characters in the two declined blocks,
+against `3875` and `3664` under `The slicer swept the declined blocks back in`;
+no record reconciles the differing masses,
+so both readings stand as measured,
+and the `93 percent` and `94.5` shares follow the figures beside them.
+
 ## What this changes
 
 The fix `#157` proposed,
@@ -509,3 +517,9 @@ and the preparation emits
 into the channel that was empty when the entry settled.
 The judges now compare 41 characters of original against 211 of English rather than against 3886,
 of which 3672 had already been declined.
+
+Note of 2026-12-15T18:16:59-05:00:
+this check gives `3886` and `3672`,
+where `The slicer swept the declined blocks back in` gives `3875` and `3664`;
+no record reconciles the two readings,
+and both stand as measured.

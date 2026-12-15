@@ -1246,6 +1246,15 @@ stated so they are not mistaken for omissions:
 
 ## Handoff to the linter port
 
+Note of 2026-12-15T18:16:52-05:00:
+this handoff is completed;
+commit `c463961092d6c9cff98cc4634af9f94153e6f60c` landed the port in
+`package/linter/monochromatic-lint/src/markdown_lfs_endpoint.rs` and `markdown_lfs_config.rs`,
+and `markdown_lfs_endpoint_tests.rs` embeds `fixtures/lfs-url-parity.json` with `include_str!`
+and asserts `868` bases and `73` configs.
+The steps under `What to do with it` stand as a record,
+not as pending work.
+
 Purpose:
 give the port of `markdown/lfs-image-url` an owner for the endpoint normalization and a measured specification.
 

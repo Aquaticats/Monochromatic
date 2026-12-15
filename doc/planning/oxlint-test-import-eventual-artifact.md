@@ -202,6 +202,11 @@ and 3 such sites exist today in `package/toml-edit/core/src/toml-get-raw.unit.te
 and `package/pi-plugin/thinking-default/src/index.unit.test.ts`.
 Adding the dynamic form later is a small change.
 
+Note of 2026-12-15T18:17:26-05:00:
+one such site remains in the tree:
+`await import('./index.ts')` in `package/pi-plugin/thinking-default/src/index.unit.test.ts`;
+the two `package/toml-edit/core` test files named here contain no `await import`.
+
 ## Migration
 
 Measured when the rule landed,
