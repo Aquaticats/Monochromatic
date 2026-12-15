@@ -52,6 +52,9 @@ Additionally this server records the full response and adds:
 
 Hosts read the full text with `resources/read`,
 or list what is available with `resources/list`.
+The resource index holds at most the 32 most recent responses (`RESPONSE_STORE_CAPACITY` in `src/index.ts`);
+recording another response evicts the oldest,
+so a host that reads an evicted URI gets a read error.
 Hosts without resource support can still use the temp path when their tools can read files.
 Hosts that render only text content show one placeholder line for the `resource_link` block;
 OpenCodeReview is such a host.
