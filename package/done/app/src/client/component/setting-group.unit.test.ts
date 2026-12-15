@@ -1,0 +1,269 @@
+/**
+ Tests for the `<setting-group>` component's rendered action control.
+
+ @module
+ */
+
+import {
+  describe,
+  expect,
+  it,
+} from '@monochromatic-dev/test-harness-core/ts';
+
+//region Fakes
+
+/**
+ Element node the DOM factory stand-in creates, exposing the fields the component writes.
+ */
+type FakeElement = {
+  readonly tagName: string;
+  className: string;
+  textContent: string;
+  innerHTML: string;
+  readonly style: Record<string, string>;
+  readonly attributes: Map<string, string>;
+  readonly children: FakeElement[];
+  setAttribute: (name: string, value: string,) => void;
+  addEventListener: () => void;
+  append: (...nodes: FakeElement[]) => void;
+};
+
+/**
+ Build a DOM element stand-in recording the properties and children the component sets.
+
+ @param tagName - tag name the DOM factory asked for
+
+ @returns element stand-in the component can populate
+ */
+function createFakeElement(tagName: string,): FakeElement {
+  const attributes = new Map<string, string>();
+  const children: FakeElement[] = [];
+  return {
+    tagName,
+    className: '',
+    textContent: '',
+    innerHTML: '',
+    style: {},
+    attributes,
+    children,
+    setAttribute: function setAttribute(name: string, value: string,): void {
+      attributes.set(name, value,);
+    },
+    addEventListener: function addEventListener(): void {
+      // The component only renders here; listeners are not under test.
+    },
+    append: function append(...nodes: FakeElement[]): void {
+      children.push(...nodes,);
+    },
+  };
+}
+
+/**
+ Constructor stand-in for the DOM base class the custom elements extend.
+ */
+class FakeHTMLElement {
+  /**
+   Attributes set on the element, read by `connectedCallback`.
+   */
+  readonly attributes = new Map<string, string>();
+
+  /**
+   Children passed to the shadow root's `replaceChildren`.
+   */
+  readonly shadowChildren: unknown[] = [];
+
+  /**
+   Creates a shadow root stand-in recording its rendered children.
+
+   @returns shadow root stand-in
+   */
+  attachShadow() {
+    return {
+      replaceChildren: (...children: unknown[]): void => {
+        this.shadowChildren
+          .splice(0, this.shadowChildren.length, ...children,);
+      },
+    };
+  }
+
+  /**
+   Reads an attribute from the stand-in map.
+
+   @param name - attribute name
+
+   @returns attribute value, or null when absent
+   */
+  getAttribute(name: string,): string | null {
+    return this.attributes.get(name,)
+      ?? null;
+  }
+
+  /**
+   Sets an attribute in the stand-in map.
+
+   @param name - attribute name
+
+   @param value - attribute value
+   */
+  setAttribute(name: string, value: string,): void {
+    this.attributes.set(
+      name,
+      value,
+    );
+  }
+
+  /**
+   Reports whether an attribute is present.
+
+   @param name - attribute name
+
+   @returns true when the attribute is set
+   */
+  hasAttribute(name: string,): boolean {
+    return this.attributes.has(name,);
+  }
+
+  /**
+   Removes an attribute from the stand-in map.
+
+   @param name - attribute name
+   */
+  removeAttribute(name: string,): void {
+    this.attributes.delete(name,);
+  }
+
+  /**
+   Lifecycle hook stand-in, overridden by the component class.
+   */
+  connectedCallback(): void {
+    // The base class has no rendering of its own.
+  }
+}
+
+/**
+ Install the browser globals the component modules need before they load.
+
+ @returns registered custom element constructors and a disposal restoring the previous globals
+ */
+function installFakePage() {
+  const originalDocument = Reflect.get(globalThis, 'document',);
+  const originalHTMLElement = Reflect.get(globalThis, 'HTMLElement',);
+  const originalCustomElements = Reflect.get(globalThis, 'customElements',);
+  const definitions = new Map<string, new () => FakeHTMLElement>();
+
+  Reflect.set(globalThis, 'HTMLElement', FakeHTMLElement,);
+  Reflect.set(globalThis, 'customElements', {
+    define: function define(
+      name: string,
+      constructor: new () => FakeHTMLElement,
+    ): void {
+      definitions.set(
+        name,
+        constructor,
+      );
+    },
+  },);
+  Reflect.set(globalThis, 'document', {
+    createElement: function createElement(tagName: string,) {
+      return createFakeElement(tagName,);
+    },
+  },);
+
+  return {
+    definitions,
+    [Symbol.dispose](): void {
+      Reflect.set(globalThis, 'document', originalDocument,);
+      Reflect.set(globalThis, 'HTMLElement', originalHTMLElement,);
+      Reflect.set(globalThis, 'customElements', originalCustomElements,);
+    },
+  };
+}
+
+/**
+ Reports whether a rendered child is an element stand-in.
+
+ @param value - child value read from a stand-in
+
+ @returns true when the value is an element stand-in
+ */
+function isFakeElement(value: unknown,): value is FakeElement {
+  return ((typeof value) === 'object')
+    && (value !== null)
+    && ('children' in value);
+}
+
+/**
+ Narrow a rendered child to an element stand-in.
+
+ @param value - child value read from a stand-in
+
+ @returns the element stand-in
+
+ @throws Error when the child is not an element stand-in
+ */
+function asFakeElement(value: unknown,): FakeElement {
+  if (!isFakeElement(value,))
+    throw new Error('Expected the component to render an element',);
+  return value;
+}
+
+/**
+ Read the action control the component rendered into its header.
+
+ @param element - rendered setting group instance
+
+ @returns the header's second child, the action control
+ */
+function actionElementOf(element: FakeHTMLElement,): FakeElement {
+  const header = asFakeElement(element.shadowChildren[1],);
+  return asFakeElement(header.children[1],);
+}
+
+//endregion Fakes
+
+using page = installFakePage();
+await import('./setting-group.ts');
+const SettingGroup = page.definitions.get('setting-group',);
+if (SettingGroup === undefined)
+  throw new Error('setting-group did not register its element',);
+
+await describe({
+  name: 'setting-group',
+  children: [
+    it({
+      name: 'labels a button-mode action slot with the action it connects',
+      fn: async function runButtonMode() {
+        const element = new SettingGroup();
+        element.setAttribute('label', 'System calendar',);
+        element.setAttribute(
+          'description',
+          'Connect to start two-way auto-syncing.',
+        );
+        element.setAttribute('mode', 'button',);
+
+        element.connectedCallback();
+
+        const button = actionElementOf(element,);
+        expect(button.tagName,).toBe('button',);
+        const slot = asFakeElement(button.children[0],);
+        expect(slot.tagName,).toBe('slot',);
+        expect(slot.attributes.get('name',),).toBe('action',);
+        expect(slot.textContent,).toBe('Connect',);
+      },
+    },),
+    it({
+      name: 'renders a toggle switch in the default toggle mode',
+      fn: async function runToggleMode() {
+        const element = new SettingGroup();
+        element.setAttribute('label', 'Dark theme',);
+        element.setAttribute('on', '',);
+
+        element.connectedCallback();
+
+        const toggle = actionElementOf(element,);
+        expect(toggle.tagName,).toBe('toggle-switch',);
+        expect(toggle.attributes.has('on',),).toBe(true,);
+      },
+    },),
+  ],
+},);
