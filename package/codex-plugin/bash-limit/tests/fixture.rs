@@ -58,8 +58,7 @@ const GROUP_READABLE_MODE: u32 = 0o755;
 
 /// What:
 /// `fn fresh_home() -> io::Result<PathBuf>` declares a helper that makes an empty,
-/// unused home directory under
-/// Cargo's per-target temporary directory.
+/// unused home directory under Cargo's per-target temporary directory.
 /// Why:
 /// A test of the scratch root's creation needs a home where that directory does not exist yet,
 /// and `mktemp` creates its own directory owner-only,
