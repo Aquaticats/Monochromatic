@@ -1,7 +1,13 @@
 # @monochromatic-dev/pnpm-override-shim-readable-stream
 
 API-compatible shim for [`readable-stream@3.x`](https://www.npmjs.com/package/readable-stream)
-and [`readable-stream@4.x`](https://www.npmjs.com/package/readable-stream).
+and [`readable-stream@4.x`](https://www.npmjs.com/package/readable-stream),
+covering the root entry,
+the `lib/_stream_*.js` paths its `exports` map serves,
+and `package.json`.
+Other upstream internal paths,
+such as `lib/stream/promises.js` and `lib/internal/streams` entries,
+are intentionally absent and fail with `ERR_PACKAGE_PATH_NOT_EXPORTED`.
 Its `index.cjs` re-exports `node:stream`
 with the same end-state shape upstream's READABLE_STREAM=disable branch produces (default export is `Stream.Readable`
 with every `node:stream` property defined as an own property on it,
@@ -15,8 +21,11 @@ The package declares `"type": "module"` so its unit test loads as ESM,
 and every file a consumer loads (`index.cjs`,
 `lib/*.cjs`) stays CommonJS by its extension.
 The shim uses `Object.defineProperty` instead of upstream's `Object.assign`
-because Node 22+'s `Stream.Readable` inherits a getter-only `promises` accessor from the legacy `Stream` prototype,
-which makes the upstream pattern throw `TypeError: Attempted to assign to readonly property` at module load;
+because Node 22+'s legacy `Stream` constructor object
+(the `node:stream` module object,
+and the function prototype `Stream.Readable` inherits from) carries a getter-only own `promises` accessor,
+which makes the upstream pattern throw at module load
+with Node's V8 message `Cannot set property promises of function Stream(opts)` and `which has only a getter`;
 see `doc/decision/readable-stream-shim.md` for the full diagnosis.
 
 Node builds a CommonJS module's ESM named exports from static `module.exports.<name> =` writes alone,
@@ -40,5 +49,5 @@ and isomorphic-git through `package-paused/webapp-forge/server` and `package-pau
 neither of which matches the `package/*/*` workspace glob.
 A future dependency that pulls `readable-stream` back in resolves to this shim without a manifest change.
 
-See `TROUBLESHOOTING.dependencies.md` for the audit trail and `doc/dependency-blocklist.md` for when to reach
+See `doc/decision/readable-stream-shim.md` for the audit trail and `doc/dependency-blocklist.md` for when to reach
 for a shim package versus a generic stub or removal.
