@@ -1,5 +1,14 @@
 # Scoped archive evidence
 
+Note 2026-12-15T18:17:11-05:00:
+the provider-free preparation layer this design planned was dropped:
+`cbedea357` (2026-09-15) removed the provider-free preparation layer,
+including the archive-naming modules,
+under the teardown decision in
+[`translation-repair-provider-free-layer-teardown-2026-09-16.md`](../decision/translation-repair-provider-free-layer-teardown-2026-09-16.md).
+`readQualifiedArchiveNamingRevisions` exists in no source file,
+and task 27 was not completed.
+
 Task 26 designs the generic implementation after the successful
 [name-repair prototype](translation-repair-name-authority-2026-09-10.md).
 Tasks 27,

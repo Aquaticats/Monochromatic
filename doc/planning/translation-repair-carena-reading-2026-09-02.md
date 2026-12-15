@@ -62,6 +62,15 @@ the artifact `~/temp/agent/carena-rerun-20260902/artifacts/Carena0442.json` (sch
   `stage-roster-incomplete` 60.
   The lost voices are the window cuts above.
 
+Note 2026-12-15T18:17:11-05:00:
+the lane-contest classification above names 15 lane-won,
+3 settled neither and 3 uncontested slices,
+which totals 21 of the 22 slices the tally reports;
+the comparison beside it sums to 22.
+No retained record names the unclassified slice or decides which figure is short,
+and the cited log and artifact are no longer in `~/temp/agent`,
+so both figures stand as recorded and disagree.
+
 ## The shape of the page
 
 The archive was 61 lines;
@@ -76,6 +85,9 @@ It is by design,
 not a defect,
 but a reader of the diff must know it before reading anything else,
 because it makes every changed paragraph look rewritten.
+
+Note 2026-12-15T18:17:11-05:00:
+`src/semantic-wrap.ts` moved on 2026-10-18 to `package/translation-repair/typography/src/semantic-wrap.ts`.
 
 ## What changed, read paragraph by paragraph
 
@@ -189,6 +201,14 @@ Tracked as task 26:
 refuse or unescape at intake,
 with a test,
 and check the other landed pages.
+
+Note 2026-12-15T18:17:11-05:00:
+task 26 here is an item of the 2026-09-02 session's task tracker,
+about refusing or unescaping escaped JSON quotes at intake;
+`e29dbce4f` closed it on 2026-09-02,
+as `doc/planning/translation-repair-roster-calibration-2026-09-01-entries-landed-2026-09-02.md` records.
+It is not task 26 of the continuous-repair invariant audit
+nor task 26 of the 2026-09-10 archive evidence design.
 
 ## What this run did not test
 
