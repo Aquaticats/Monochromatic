@@ -112,19 +112,23 @@ type HOptions<TTag extends string,> = {
 /**
  Creates an HTML element with declarative options for tag, class, text, attributes, style, events, and children.
  
- @param tag - HTML tag name
+ @param options - Named parameters describing the element
  
- @param text - text content
+ @param options.tag - HTML tag name
  
- @param html - inner HTML (bypasses escaping)
+ @param options.class - CSS class name(s)
  
- @param attrs - HTML attributes as key-value pairs
+ @param options.text - text content
  
- @param style - inline CSS styles as a declarations object
+ @param options.html - inner HTML (bypasses escaping)
  
- @param on - event listeners keyed by event name
+ @param options.attrs - HTML attributes as key-value pairs
  
- @param children - child nodes or strings to append
+ @param options.style - inline CSS styles as a declarations object
+ 
+ @param options.on - event listeners keyed by event name
+ 
+ @param options.children - child nodes or strings to append
  
  @returns created HTML element matching the tag
  
