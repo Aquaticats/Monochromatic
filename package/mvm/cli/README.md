@@ -1341,6 +1341,12 @@ on the backend whose machine it was:
 - `destroy --all` removes the folder of every machine it destroys,
   and on a cloud backend the folders no instance or server carries any more.
   It never removes a folder that holds another backend's machine.
+  A listed name that is not a valid mvm name is left alone:
+  its machine is not destroyed,
+  its folder is not touched,
+  the command says which name it left and why,
+  and the other machines are still destroyed.
+  The command then exits with status 1 because that machine was not ended.
 
 ## When a destroy stops part-way
 

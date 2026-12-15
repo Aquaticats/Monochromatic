@@ -26,6 +26,7 @@ import { join, } from 'node:path';
 
 import {
   SHARED_DIR_NAME,
+  validateName,
   VMS_DIR,
 } from './config.ts';
 import { isAbsentPathError, } from './path-exists.ts';
@@ -264,6 +265,8 @@ export async function sharedFolderFileCount({
 
  @returns how many files the shared folder held, which the caller may report
 
+ @throws Error when the name is not a valid VM name, before anything is removed
+
  @example
  ```ts
  await removeMachineFolder({ name: 'dev-01', rl });
@@ -279,6 +282,7 @@ export async function removeMachineFolder({
     readonly info: (message: string,) => void;
   };
 },): Promise<number> {
+  validateName(name,);
   /**
    Folder holding everything this host kept for the machine.
    */

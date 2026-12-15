@@ -1,7 +1,9 @@
+import { caughtValueText, } from '@monochromatic-dev/caught-value-core/ts';
 import { tagged, } from '@monochromatic-dev/logger-core/ts';
 
 import type { DestroyTarget, } from './backend/types.ts';
 import {
+  LIBVIRT_URI,
   validateName,
   VM_PREFIX,
 } from './config.ts';
@@ -436,13 +438,37 @@ export async function destroyAll(): Promise<void> {
   }
 
   rl.info(`destroying all ${String(vms.length,)} VMs`,);
+  /**
+   Sentences naming each refused name and why it was left, in listing order.
+   */
+  const refused: string[] = [];
   // Destroy sequentially to avoid overwhelming libvirt with concurrent operations
   for (const name of vms) {
+    try {
+      validateName(name,);
+    }
+    catch (error) {
+      /**
+       The validator's own explanation of why this name is refused.
+       */
+      const reason = caughtValueText(error,);
+      /**
+       Sentence naming the machine left and the action a person can take.
+       */
+      const sentence = `leaving the machine libvirt lists as ${VM_PREFIX}${name} alone: ${reason}; it was not stopped or undefined, and its folder was not touched. Inspect it with \`virsh --connect ${LIBVIRT_URI} list --all\` and rename or remove it there, because mvm destroy refuses a name that is not letters, digits, hyphens or underscores starting with a letter or digit.`;
+      rl.info(sentence,);
+      refused.push(sentence,);
+      continue;
+    }
     // oxlint-disable-next-line no-await-in-loop -- intentionally sequential to avoid libvirt contention
     await destroyOne({
       name,
       rl,
     },);
+  }
+  if (refused.length
+    > 0) {
+    throw new Error(refused.join(' ',),);
   }
 }
 
