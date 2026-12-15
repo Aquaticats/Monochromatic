@@ -140,6 +140,9 @@ so a line printed hours before this start reads as the hours-earlier time it was
 `btime` is whole seconds,
 so that time can be up to a second earlier than the moment,
 and a buffer line the command prints without a stamp is dated by the read instead.
+A finding on a line without a stamp would therefore be recorded again at every pass;
+no such line has been met,
+because the kernel here stamps each one.
 
 ### The kernel's ring buffer at every counter pass
 
@@ -158,7 +161,8 @@ copies,
 so a line both sources hold is one finding,
 a line the kernel really wrote twice at two stamps stays two findings,
 and a restart inside one boot does not record the buffer's lines again.
-The kernel's ring buffer is a ring, so a line pushed out by later lines between two passes is never read and only a line still in the buffer at the next pass is recorded.
+The kernel's ring buffer is a ring,
+so a line pushed out by later lines between two passes is never read and only a line still in the buffer at the next pass is recorded.
 
 The cost beside the 10 second bound:
 measured with the tests' stand-in command on 2026-12-15,
@@ -288,7 +292,8 @@ A folder under `/sys/fs/btrfs` is a file system when it holds a `devinfo` folder
 The kernel creates `/sys/fs/btrfs/features` as an attribute group on the `btrfs` kset,
 and `debug` with `CONFIG_BTRFS_DEBUG`,
 beside each per-file-system kobject that `btrfs_sysfs_add_fsid()` gives `devices` and `devinfo` folders
-(`fs/btrfs/sysfs.c`, v7.3.8).
+(`fs/btrfs/sysfs.c`,
+v7.3.8).
 So a direct child folder without `devinfo`,
 such as `features`,
 is passed over silently,
@@ -565,7 +570,8 @@ the source document names the kernel page or command behind it.
   `dmesg_restrict` is 1,
   so an account's `dmesg` answers `read kernel buffer failed: Operation not permitted`.
   The watcher reads the buffer only through the command the unit names
-  (`HARDWARE_ERROR_WATCH_KERNEL_BUFFER_COMMAND`, `sudo --non-interactive dmesg --color=never` on this
+  (`HARDWARE_ERROR_WATCH_KERNEL_BUFFER_COMMAND`,
+  `sudo --non-interactive dmesg --color=never` on this
   workstation),
   at every start and every counter pass;
   without that command it sees no line the journal never stored.
@@ -848,7 +854,8 @@ The `/dev/zfs` and `zpool status -x` account-readable facts are from the runbook
 and the controls use a stand-in command and a recorded `/sys/fs/btrfs` tree.
 Unapproved and non-final.
 
-A follow-up round passed over `/sys/fs/btrfs/features`, which is not a file system,
+A follow-up round passed over `/sys/fs/btrfs/features`,
+which is not a file system,
 and reads each Btrfs file system separately so one unreadable file system never hides another's reading.
 It ran the package's unit tests and linters,
 read the workstation's `/sys/fs/btrfs` entries and `error_stats` files without writing the identifier

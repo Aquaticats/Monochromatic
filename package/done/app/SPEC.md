@@ -273,6 +273,9 @@ Task {
 }
 ```
 
+An attachment is a row of its own table that names its task,
+so the task holds no field for it.
+
 ### State transitions
 
 - `inbox` -> `in_progress` (user starts tracking)
