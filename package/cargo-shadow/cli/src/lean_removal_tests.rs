@@ -303,7 +303,16 @@ fn a_symbolic_link_inside_a_claimed_tree_that_names_a_closed_directory_outside_i
     let outside: PathBuf = root.path().join("outside");
     fs::create_dir_all(&outside).expect("outside directory");
     fs::write(outside.join("kept"), b"a person's file").expect("file");
-    fs::set_permissions(&outside, fs::Permissions::from_mode(0o500)).expect("mode");
+    // Hold the directory itself so cleanup still reaches it after the tree moves.
+    let directory = fs::File::open(&outside).expect("hold the fixture directory");
+    // Restore exactly the permissions this test took away.
+    let original = directory
+        .metadata()
+        .expect("read the fixture mode")
+        .permissions();
+    directory
+        .set_permissions(fs::Permissions::from_mode(0o500))
+        .expect("mode");
     let tree: PathBuf = root.path().join("tree");
     fs::create_dir_all(tree.join("inner")).expect("tree");
     let link: PathBuf = tree.join("inner").join("to-outside");
@@ -328,6 +337,12 @@ fn a_symbolic_link_inside_a_claimed_tree_that_names_a_closed_directory_outside_i
         deleted.modes_added.is_empty(),
         "nothing outside the claimed tree was made writable: {deleted:?}"
     );
+    // Restore write access only after proving the removal left the protected directory alone.
+    directory
+        .set_permissions(original)
+        .expect("restore the fixture mode");
+    // An implicit drop would hide a cleanup failure until the next scheduled pass.
+    root.close().expect("remove this test's scratch directory");
 }
 
 #[test]
@@ -342,7 +357,16 @@ fn a_closed_directory_of_another_user_stays_and_the_removal_says_so() {
     let theirs: PathBuf = tree.join("theirs");
     fs::create_dir_all(&theirs).expect("their directory");
     fs::write(theirs.join("file"), b"x").expect("file");
-    fs::set_permissions(&theirs, fs::Permissions::from_mode(0o500)).expect("mode");
+    // Hold the directory itself so cleanup still reaches it after the tree moves.
+    let directory = fs::File::open(&theirs).expect("hold the fixture directory");
+    // Restore exactly the permissions this test took away.
+    let original = directory
+        .metadata()
+        .expect("read the fixture mode")
+        .permissions();
+    directory
+        .set_permissions(fs::Permissions::from_mode(0o500))
+        .expect("mode");
     let item: Item = item_of(&tree).expect("identity");
     let claimed: PathBuf = claim_into_trash(&item, &root.path().join("trash"), 1).expect("claim");
     let deleted: Deleted =
@@ -379,6 +403,12 @@ fn a_closed_directory_of_another_user_stays_and_the_removal_says_so() {
         }),
         "the reason names the owner and says the mode was not changed: {deleted:?}"
     );
+    // Restore write access only after proving the removal left the protected directory alone.
+    directory
+        .set_permissions(original)
+        .expect("restore the fixture mode");
+    // An implicit drop would hide a cleanup failure until the next scheduled pass.
+    root.close().expect("remove this test's scratch directory");
 }
 
 #[test]
