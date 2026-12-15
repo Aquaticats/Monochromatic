@@ -1,16 +1,18 @@
 /**
- Injects the compiled global stylesheet into the document `\<head\>`.
+ Injects a CSS string into the document `\<head\>`.
  
- Each client entry script imports `dist/css/styles.css` as a text string
- (via `with \{ type: "text" \}` import attribute) and passes it here.
+ Client entry scripts compose styles as h-css TypeScript modules
+ (for example `globalStyles` from `./styles.ts`) and pass the resulting string here.
+ The styles are generated at runtime; no `.css` text import is used.
  This avoids a network request for the CSS; it's inlined in the JS bundle.
  
- @param css - Compiled CSS text to inject
+ @param css - CSS text to inject
  
  @example
  ```ts
- import styles from '../dist/css/styles.css' with { type: 'text' };
- injectCSS(styles);
+ import { injectCSS, } from './lib/inject-css.ts';
+ import { globalStyles, } from './styles.ts';
+ injectCSS(globalStyles);
  ```
  */
 export function injectCSS(css: string,): void {

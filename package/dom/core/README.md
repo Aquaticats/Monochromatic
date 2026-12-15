@@ -1,4 +1,4 @@
-# module-dom
+# @monochromatic-dev/dom-core
 
 Browser DOM utilities that require a live `document` context.
 
@@ -15,12 +15,12 @@ a service worker,
 a Bun script with no JSDOM) compiles,
 but every helper throws at call time.
 
-Public exports are source-only:
+Public exports:
+`.` resolves to the built bundle under `dist/final/neutral/` (listed in `files`),
 `./ts` resolves to `./src/index.ts` (the barrel),
-`./ts/*` resolves to individual modules for consumers that only need one helper.
-A browser-target build under `dist/` is produced by `mise run //package/dom/core:build:js:browser` and is for the local
-Playwright e2e fixtures only;
-it is not part of the public surface.
+and `./ts/*` resolves to individual modules for consumers that only need one helper.
+The browser-target build is produced by `mise run //package/dom/core:build:js:browser`
+and also backs the local Playwright e2e fixtures.
 
 ## Exports
 
@@ -253,9 +253,10 @@ onLoadSetCssFromUrlParams([
 
 ## Design decisions
 
-- **Source-only public exports.
-  ** Consumers import directly from `src/` via `./ts` and `./ts/*`.
-  A local browser-target build exists only to back the Playwright e2e fixtures and is not part of the public surface.
+- **Built root export and source subpaths.
+  ** The root `.` export resolves to the built bundle under `dist/final/neutral/`;
+  consumers wanting source import via `./ts` and `./ts/*`.
+  The browser-target build also backs the Playwright e2e fixtures.
 - **Named-params API.
   ** Every helper with more than one parameter takes a single destructured
   object so call sites are self-describing and parameter additions stay backwards-compatible (per the project-wide

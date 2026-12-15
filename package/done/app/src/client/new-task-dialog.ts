@@ -5,7 +5,7 @@
  in create mode. Uses the Popover API for top-layer stacking without a
  blocking backdrop, so the side-drawer remains visible and interactive.
  
- Exceeds 100 lines: the blank task template (18 fields), event listener
+ Exceeds 100 lines: the blank task template, event listener
  with save/close branches, and panel open/close logic form a single cohesive
  unit; splitting further would scatter the lifecycle across files.
  */

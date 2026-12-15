@@ -114,13 +114,14 @@ Figma file:
    Metadata chips are rendered as plain text spans with no icons (just text like `# shopping`,
    `tracked: 0s`,
    `where: Walmart`).
-   The tags chip uses a muted red color.
+   The tags chip uses the plain `.chip` class and has no muted red color;
+   only the blocked badge is red.
    No icons before chip text.
 
 **Suggestions**:
 
 - Add small inline icons (SVG or Material symbol) before each metadata chip to match Figma
-- The `# tag` chip color (muted red) already matches
+- Color the `# tag` chip muted red to match Figma
 
 ### All section
 
@@ -305,6 +306,8 @@ Figma file:
    `--bg`,
    `--red-fg` etc.) with dark mode support via `prefers-color-scheme`.
    The light-mode colors visually match Figma.
+   The new-task panel has rounded top corners and a box-shadow;
+   cards have no shadow or border-radius.
 
 **Suggestions**:
 
