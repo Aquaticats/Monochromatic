@@ -18,8 +18,7 @@ while the installed npm still works through the usual command.
   [Working group issue](https://github.com/nodejs/security-wg/issues/1300) ·
   [Yarn maintainer response](https://github.com/nodejs/security-wg/issues/1300#issuecomment-2088667648)
 - A user reported that a restricted Node process in a container launched `npm install`,
-  which failed while creating a
-  relative symlink on Node 22.19.0.
+  which failed while creating a relative symlink on Node 22.19.0.
   That version rejected relative symlink targets even with wildcard filesystem grants.
   The later full-filesystem-grant check permits these links with both wildcard grants.
   [Install report](https://github.com/nodejs/node/issues/59752) ·
@@ -58,8 +57,7 @@ and a controlled project `postinstall` script.
   An ordinary Node process under the same settings could write in the granted workspace.
   A direct `node:fs` write to a sibling scratch directory returned `ERR_ACCESS_DENIED`.
 - With the same path-limited profile,
-  `semver@7.7.2` failed with
-  `ERR_ACCESS_DENIED` and `fs.symlink API requires full fs.read and fs.write permissions.`
+  `semver@7.7.2` failed with `ERR_ACCESS_DENIED` and `fs.symlink API requires full fs.read and fs.write permissions.`
   Setting `ignore-scripts=true` also produced the error.
   npm was creating the executable link `node_modules/.bin/semver`,
   which is part of package installation.
@@ -72,8 +70,7 @@ and a controlled project `postinstall` script.
   including the Node process in the hook.
   Node emitted the `PERM0002` warning for the subprocess grant.
 - With `NODE_OPTIONS=--permission-audit`,
-  the same install created the executable link and the hook wrote a
-  fixture marker.
+  the same install created the executable link and the hook wrote a fixture marker.
   Audit mode can publish permission-check violations through `diagnostics_channel`
   while execution continues.
   [Audit mode documentation](https://nodejs.org/docs/latest-v26.x/api/permissions.html#audit-mode)
@@ -97,11 +94,9 @@ A further policy would need to decide what npm's descendants may do.
 [Runtime permission API](https://nodejs.org/docs/latest-v26.x/api/permissions.html#permissiondropscope-reference)
 
 If the goal is controlling dependency install scripts,
-npm 12 supports that through `allowScripts`
-with the usual invocation.
+npm 12 supports that through `allowScripts` with the usual invocation.
 In a disposable loopback registry probe,
-plain `npm install` installed a fixture
-package while blocking its dependency hook.
+plain `npm install` installed a fixture package while blocking its dependency hook.
 Adding the fixture's exact version to the project's `allowScripts`
 let that hook create a marker on the next independent install.
 This controls whether dependency hooks run.
@@ -124,8 +119,7 @@ The machine default was set to `NODE_OPTIONS=--permission-audit` on `2026-11-18T
   and session D-Bus activation environment were updated in place.
 
 Node v26.13.1 inherited the setting in a PAM-spawned Fish login shell,
-from the installed Plasma environment
-loader,
+from the installed Plasma environment loader,
 and in fresh system and user services.
 Each probe read `/dev/null` and observed an audit event.
 npm v12.2.3 printed its version from a fresh user service with a disposable cache.
@@ -140,13 +134,10 @@ but it still refuses every operation Node cannot tie to a path.
 The Node 26 permissions page ([Permissions][node-26-permissions],
 read 2026-11-18) says:
 "Some node:fs operations act on an already-open file descriptor rather than a path,
-so they cannot be tied to a
---allow-fs-read or --allow-fs-write grant.
-When the permission model is enabled these operations are disabled and
-throw ERR_ACCESS_DENIED,
+so they cannot be tied to a --allow-fs-read or --allow-fs-write grant.
+When the permission model is enabled these operations are disabled and throw ERR_ACCESS_DENIED,
 regardless of how the descriptor was obtained.
-This applies both to the top-level node:fs
-functions and to the equivalent FileHandle methods,
+This applies both to the top-level node:fs functions and to the equivalent FileHandle methods,
 and currently includes fsync/fdatasync,
 fchmod,
 fchown,
@@ -190,13 +181,11 @@ each of which throws under the default:
 - `package/wg/cli-quicker/src/opensnitch-toolchain-rules.ts:130`.
 
 None of the 25 Pi run feeds written between 19:35 and 22:20 named the refusal,
-and in the user journal over the same
-time only the disk probe did.
+and in the user journal over the same time only the disk probe did.
 Third-party packages in pnpm's store that call `fsync` include `atomically`,
 `stubborn-fs`,
 `postject`,
-`prettier`'s
-experimental command line,
+`prettier`'s experimental command line,
 `socket`,
 `typescript-language-server`,
 `unenv`,
@@ -207,16 +196,13 @@ Which of them a command here reaches is known only through those feeds and the j
 
 The owner's standing words:
 "I turned on the permission model by default.
-And we should figure out how to work with
-it,
+And we should figure out how to work with it,
 not disable it."
 Decided by the owner on 2026-11-18 (question tool,
 "Call coreutils sync (Recommended)"):
 after the write,
-the file is
-closed and synced by running GNU coreutils `sync --data <file>` as a child process.
-`sync` with file operands syncs
-only those files,
+the file is closed and synced by running GNU coreutils `sync --data <file>` as a child process.
+`sync` with file operands syncs only those files,
 and `--data` syncs only their data (`sync --help`,
 coreutils on this machine).
 Measured the same evening with hyperfine,
@@ -225,8 +211,7 @@ median 0.78 ms per `sync --data` call on the home dataset,
 against 0.37 ms for `/usr/bin/true`.
 Limits:
 the call needs `--allow-child-process` once the model refuses instead of audits,
-and file operands are GNU
-coreutils behaviour (Linux,
+and file operands are GNU coreutils behaviour (Linux,
 which all five callers target).
 The options not chosen were a repository-built sync helper binary and moving each durable write into Rust.
 
@@ -234,23 +219,18 @@ That is the stopgap.
 The long-term answer,
 decided the same evening:
 "For node fsync needs,
-the proper solution is to use
-node:ffi in the long term."
+the proper solution is to use node:ffi in the long term."
 Tracked as issue 6318.
-Measured on Node v26.13.1 in a fresh user unit under the audit
-default:
+Measured on Node v26.13.1 in a fresh user unit under the audit default:
 `node:ffi` (added in v26.1.0,
 Stability 1,
 Experimental,
-with an `ExperimentalWarning` on import) loaded
-`fsync` and `fdatasync` with `dlopen(null, ...)`,
+with an `ExperimentalWarning` on import) loaded `fsync` and `fdatasync` with `dlopen(null, ...)`,
 and both returned 0 on a descriptor from `fs.openSync`,
-while ZFS's
-`zil_commit_count` rose by 2.
+while ZFS's `zil_commit_count` rose by 2.
 Its [docs](https://nodejs.org/docs/latest-v26.x/api/ffi.html#:~:text=When%20using%20the%20Permission%20Model)
 say FFI is restricted under the enforcing model unless `--allow-ffi` is given.
-The script is
-`~/temp/agent/node-permission-audit-refusals-of-sync-calls-2026-11-18/keep/fsync-through-node-ffi.mts`.
+The script is `~/temp/agent/node-permission-audit-refusals-of-sync-calls-2026-11-18/keep/fsync-through-node-ffi.mts`.
 (scratch,
 deleted on 2026-11-27;
 not kept).

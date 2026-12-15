@@ -50,8 +50,7 @@ no image was built or pulled.
 
 Build (F):
 copy of `package/forbidden-strings/{cli,core}` into `gates/p1/src`,
-built in container
-`localhost/cli-git-test-rust:git-2.56.0` (rustc 1.97.0),
+built in container `localhost/cli-git-test-rust:git-2.56.0` (rustc 1.97.0),
 `--memory=2g --cpus=2`,
 `cargo build --release --locked`,
 network on
@@ -215,8 +214,7 @@ reported separately:
    chrome 151 vs 156,
    and_ff 153 vs 158.
    Cause (I):
-   the Rust data crate snapshot (2026-09-16)
-   is five weeks older than the locked caniuse-lite (2026-10-22).
+   the Rust data crate snapshot (2026-09-16) is five weeks older than the locked caniuse-lite (2026-10-22).
    The embedded data has no recorded provenance file (`src/generated/info.txt` is 0 bytes).
 2. Firefox ESR (F):
    Rust 140 (hard-coded in `browserslist-rs-0.21.2/src/queries/firefox_esr.rs:4`),

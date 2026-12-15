@@ -98,8 +98,7 @@ and the CLI argument does not bypass it.
 This investigation did not observe the flag's live source or value.
 
 **That gating is not what distinguishes the feature.**
-The bundle contains 342 distinct `rt("tengu_...")` gate lookups
-covering features that are generally available,
+The bundle contains 342 distinct `rt("tengu_...")` gate lookups covering features that are generally available,
 so remote flag evaluation is how Claude Code ships everything,
 not a marker of preview status.
 What is distinctive is the conjunction:
@@ -109,8 +108,7 @@ The settings panel classifies the feature the same way the environment variable 
 Its `Experimental` group is
 `["precomputeCompactionEnabled","timestamps","showStatusInTerminalTab","teammateMode","teammateDefaultModel"]`,
 so both team-related settings sit in that group rather than in `Advanced`.
-The documentation adds that the per-session override
-"is experimental and doesn't appear in `claude --help`".
+The documentation adds that the per-session override "is experimental and doesn't appear in `claude --help`".
 
 ## Anthropic's own status vocabulary does not cover this feature
 
@@ -143,10 +141,8 @@ no published criterion says what would move Agent Teams out of this state.
 
 ## What Anthropic documents as limitations
 
-The documentation page opens with a warning that the feature is
-"experimental and disabled by default",
-and closes with a section headed "Limitations" that begins
-"Agent teams are experimental."
+The documentation page opens with a warning that the feature is "experimental and disabled by default",
+and closes with a section headed "Limitations" that begins "Agent teams are experimental."
 Those limitations,
 quoted from the [Agent teams documentation page][agent-teams-docs],
 sort into classes.
@@ -156,8 +152,7 @@ the documentation does not say which are which.
 ### State that does not survive the session
 
 - "No session resumption with in-process teammates:
-   `/resume` and `/rewind` do not restore in-process
-  teammates.
+   `/resume` and `/rewind` do not restore in-process teammates.
    After resuming a session,
    the lead may attempt to message teammates that no longer exist."
 - "One team per session:
@@ -234,8 +229,7 @@ quoted here with the seams marked:
 
 The user opts into Agent Teams,
 but not separately into each conversion of a named subagent into a teammate.
-Turning the flag on therefore changes how results reach the caller
-in delegation the user never framed as team work.
+Turning the flag on therefore changes how results reach the caller in delegation the user never framed as team work.
 
 ### Cost
 
@@ -301,8 +295,7 @@ The permission literal is the resolution value of a failed mailbox write.
 Both call sites resolve the permission promise with `behavior: "ask"` carrying that message,
 so the failure is returned to the requesting teammate rather than leaving it blocked indefinitely,
 and the instruction is to retry.
-What a mailbox-write failure does establish is that
-the lead may never receive a request the teammate believed it sent.
+What a mailbox-write failure does establish is that the lead may never receive a request the teammate believed it sent.
 
 The pane literal accompanies a warning notification with `color: "warning"`.
 Split-pane selection therefore falls back to in-process execution non-fatally and with a warning,
@@ -374,25 +367,21 @@ Grouped by what broke:
    Vertex,
    and Foundry).
 - Message delivery:
-   2.1.224 fixed `SendMessage` "reporting `Message sent` when the write to a teammate's
-  inbox had actually failed".
+   2.1.224 fixed `SendMessage` "reporting `Message sent` when the write to a teammate's inbox had actually failed".
 - Enforcement gaps:
    2.1.69 fixed "teammates accidentally spawning nested teammates",
-  2.1.98 fixed team members not inheriting the leader's permission mode
-  under `--dangerously-skip-permissions`.
+  2.1.98 fixed team members not inheriting the leader's permission mode under `--dangerously-skip-permissions`.
 - Non-interactive hangs:
    2.1.71 fixed `--print` "hanging forever when team agents are configured".
 - Encoding:
-   2.1.145 fixed teammates with non-ASCII names "failing every API call
-  due to invalid header encoding".
+   2.1.145 fixed teammates with non-ASCII names "failing every API call due to invalid header encoding".
 
 Several of these are attributed to Agent Teams by the changelog wording
 but plausibly belong to shared machinery that teams exercise:
 provider environment propagation,
 permission dialogs,
 compaction,
-and non-interactive exit handling
-are not team-specific subsystems.
+and non-interactive exit handling are not team-specific subsystems.
 The team-specific entries are the roster,
 mailbox,
 and nested-spawn ones.
@@ -499,8 +488,7 @@ One report deserves naming because it bears on an assumption a reader is likely 
 Teammates are described as independent Claude Code sessions,
 which invites the assumption that they isolate like separate sessions do.
 Reporter #84493 alleges that worktree binding is session-scoped,
-so "any in-process teammate's `EnterWorktree`/`ExitWorktree` silently repoints every other agent
-in the session".
+so "any in-process teammate's `EnterWorktree`/`ExitWorktree` silently repoints every other agent in the session".
 This was not reproduced,
 and no source gathered here documents the intended working-directory isolation model,
 which remains an open question about the feature.
@@ -508,10 +496,8 @@ which remains an open question about the feature.
 ## Local corroboration, and its limits
 
 This repository records a finding about adjacent delegation mechanisms.
-`doc/decision/general-purpose-subagent-ban.md` states that
-"Programmatic steering via `SendMessage` is unreliable;
-in the last test it did not work
-even though it is documented to",
+`doc/decision/general-purpose-subagent-ban.md` states that "Programmatic steering via `SendMessage` is unreliable;
+in the last test it did not work even though it is documented to",
 and that `spawn-claude` result forwarding "is unreliable and needs manual monitoring".
 The generated `CLAUDE.md` preamble repeated the `SendMessage` finding to every session until 2026-10-29,
 when the preamble paragraph was removed because Claude Code updates fixed most of the underlying problems.
@@ -522,8 +508,7 @@ and it must not be cited as evidence about teams.
 Manual `SendMessage` steering and automatic final-result forwarding are also different channels,
 which the repository document treats separately.
 What it supports is narrower:
-this repository has independently observed analogous coordination failures
-in other delegation mechanisms.
+this repository has independently observed analogous coordination failures in other delegation mechanisms.
 That similarity does not establish a shared implementation or an Agent Teams defect.
 
 ## What this evidence does not establish
@@ -574,14 +559,11 @@ which is the strongest evidence in this note.
 
 The second is delegation semantics.
 Enabling the flag converts named subagents into teammates,
-and the documentation states plainly that an orchestration flow waiting on subagent results
-can stall as a result.
-A flag that changes how unrelated workflows return results is a reason for opt-in
-independent of any defect.
+and the documentation states plainly that an orchestration flow waiting on subagent results can stall as a result.
+A flag that changes how unrelated workflows return results is a reason for opt-in independent of any defect.
 
 The third is cost.
-Roughly sevenfold token usage in plan mode is a design consequence of giving each teammate
-its own context window,
+Roughly sevenfold token usage in plan mode is a design consequence of giving each teammate its own context window,
 and it argues against enabling by default regardless of stability.
 
 Separating the evidence by tense matters for the reliability question,
@@ -608,8 +590,7 @@ which is the narrowest description of the feature's weak point that the evidence
 It is not a claim that the layer currently fails at any measured rate,
 and several changelog entries and issue reports grouped under Agent Teams
 plausibly belong to shared subsystems that teams merely exercise.
-What can be said is that message delivery and lifecycle state
-are where the documented limitations,
+What can be said is that message delivery and lifecycle state are where the documented limitations,
 the fix history,
 and the current reports converge,
 and that no public source shows that convergence resolved.
@@ -631,14 +612,12 @@ so the points that follow are conditional on a change nobody has made:
 - `~/.claude/settings.json` nonetheless carries `"teammateMode": "auto"`.
   That setting is inert while the feature is off.
   Were the feature enabled,
-   `"auto"` selects split panes inside tmux or iTerm2
-  rather than the `"in-process"` default that shipped at v2.1.179.
+   `"auto"` selects split panes inside tmux or iTerm2 rather than the `"in-process"` default that shipped at v2.1.179.
 - `.claude/settings.local.json` wires both `TeammateIdle` and `TaskCompleted` to `cctt`.
   Per [the hooks documentation](https://code.claude.com/docs/en/hooks),
   `TeammateIdle` fires only "when an agent team teammate is about to go idle",
   so that entry cannot fire while the feature is off.
-  `TaskCompleted` fires "when a task is being marked as completed"
-  and is not tied to teams,
+  `TaskCompleted` fires "when a task is being marked as completed" and is not tied to teams,
   so that entry is live in ordinary sessions.
 
 The `TeammateIdle` entry is dead configuration rather than a fault:

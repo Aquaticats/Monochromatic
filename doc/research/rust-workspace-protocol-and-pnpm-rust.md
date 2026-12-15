@@ -7,10 +7,8 @@ every ranking here is a proposal for the owner,
 and nothing in the repository other than this file was changed for it.
 
 The owner asked twice for research on "a workspace:
-protocol or something"
-(2026-11-05 and 2026-11-07,
-verbatim in `doc/planning/crates-io-footprint.md` and
-`doc/decision/chromapm-adoption.md`,
+protocol or something" (2026-11-05 and 2026-11-07,
+verbatim in `doc/planning/crates-io-footprint.md` and `doc/decision/chromapm-adoption.md`,
 section "Our seven tools install from GitHub release archives"),
 and on whether "pnpm's new rust management capabilities can help".
 This note answers both from primary sources and from probes run here.
@@ -55,9 +53,7 @@ Every other mechanism tried (`[patch]`,
 `paths`,
 directory sources,
 local registries,
-git)
-is either a local-only
-override or hides the packaging check.
+git) is either a local-only override or hides the packaging check.
 One of them,
 a directory source that replaces a named registry,
 makes a committed `Cargo.lock` unusable under `--locked` without the replacement.
@@ -117,8 +113,7 @@ Section "Options and ranking" gives the ranking with a reason for every adjacent
   The two local servers ran as transient units (`MemoryMax=256M` and `1G`,
   `CPUQuota=100%`,
   `TasksMax=32` and `128`,
-  `IOWeight=10`)
-  and are stopped.
+  `IOWeight=10`) and are stopped.
 - Disclosure for the caller to judge against "never publish anything":
   the pnpr probe ran a real `cargo publish` (not `--dry-run`)
   of two fixture crates named `fixrust-lib-a` and `fixrust-tool-b`,
@@ -129,8 +124,7 @@ Section "Options and ranking" gives the ranking with a reason for every adjacent
 - Not run:
   any `cargo publish` to crates.io,
   `cargo binstall` against pnpr,
-  `cargo publish -p` against an unpublished dependency
-  inside a pnpr batch,
+  `cargo publish -p` against an unpublished dependency inside a pnpr batch,
   and a pnpm `cargo.enabled` install in the real repository.
 
 ## Where the 2026-11-05 note was wrong or incomplete
@@ -190,8 +184,7 @@ where it fell short:
   dependency by" the target's version (for `workspace:`,
   `*`,
   `~`,
-  `^`)
-  or by the associated range (for any other range) ([pnpm.io][pnpm-ws-replace]).
+  `^`) or by the associated range (for any other range) ([pnpm.io][pnpm-ws-replace]).
   With foo,
   bar,
   qar,
@@ -202,8 +195,7 @@ where it fell short:
   `workspace:^1.5.0` stays `^1.5.0`.
   Path and alias forms are converted to ordinary version specs or `npm:` aliases.
 - The point of the feature:
-  publish the packages "without needing intermediary publish steps"
-  ([pnpm.io][pnpm-ws-nosteps]).
+  publish the packages "without needing intermediary publish steps" ([pnpm.io][pnpm-ws-nosteps]).
 - What the protocol assumes of the registry:
   none of this checks that the dependency's version exists in the registry at publish time.
   That is a property of the npm registry protocol,
@@ -229,8 +221,7 @@ two crates in separate `[workspace]` roots,
 A static sparse index (`api: null`) and a pnpr alpha.18 hosted Cargo registry served as targets.
 
 - With `registry = "name"` on the dependency,
-  `cargo package` (static index)
-  wrote this dependency table into the packed manifest:
+  `cargo package` (static index) wrote this dependency table into the packed manifest:
   `[dependencies.fixrust-lib-a]` with `version = "=0.1.0-alpha.1"` and
   `registry-index = "sparse+http://127.0.0.1:18431/"`.
   The `path` is gone,
@@ -256,8 +247,7 @@ A static sparse index (`api: null`) and a pnpr alpha.18 hosted Cargo registry se
   `source = "sparse+http://127.0.0.1:17677/cargo/~crates/index/"` and a `checksum` for each.
 - Bumping `lib-a` and `tool-b` to `-alpha.2` and running `cargo publish --registry pnpr --dry-run` for `tool-b` first
   failed with "failed to select a version for the requirement `fixrust-lib-a = "=0.1.0-alpha.2"` ... candidate
-  versions found which
-  didn't match:
+  versions found which didn't match:
   0.1.0-alpha.1".
   Cargo itself enforces dependency-first publishing against pnpr,
   not only crates.io's server.
@@ -272,8 +262,7 @@ A static sparse index (`api: null`) and a pnpr alpha.18 hosted Cargo registry se
   the internal crate appears as a path package with no `source` line,
   and nothing contacted the registry.
   `--locked` therefore works in a clean checkout,
-  and `cargo-shadow` (which reads only `registry+` and `sparse+` sources
-  in `package/cargo-shadow/cli/src/lockfile.rs`,
+  and `cargo-shadow` (which reads only `registry+` and `sparse+` sources in `package/cargo-shadow/cli/src/lockfile.rs`,
   source reading) has no internal entry to refuse.
 
 For use (a),
@@ -283,8 +272,7 @@ the lock holds no registry source for internal crates,
 and packaging produces a registry dependency without a hand-written step.
 What it lacks:
 the `registry` key must be in the manifest (the dependency catalog's accepted keys,
-`LITERAL_SITE_KEYS` in
-`package/dependency-catalog/core-native/src/site_classify.rs`,
+`LITERAL_SITE_KEYS` in `package/dependency-catalog/core-native/src/site_classify.rs`,
 are `default-features`,
 `features`,
 `git`,
@@ -306,8 +294,7 @@ not installing programs.
 ### `[patch]` and `[replace]`
 
 - `[patch]` in a manifest is read only at the root of a Cargo workspace;
-  "Patch settings defined in dependencies will be ignored"
-  ([Cargo book, Overriding dependencies][cargo-patch-root]).
+  "Patch settings defined in dependencies will be ignored" ([Cargo book, Overriding dependencies][cargo-patch-root]).
   Each crate here is its own root,
   so each carries its own table.
 - `[replace]`:
@@ -326,8 +313,7 @@ not installing programs.
 ### `.cargo/config.toml` `paths`
 
 - Cargo book:
-  "You cannot use this feature to tell Cargo how to find local unpublished crates"
-  ([Cargo book][cargo-paths-note]),
+  "You cannot use this feature to tell Cargo how to find local unpublished crates" ([Cargo book][cargo-paths-note]),
   and the graph may not change.
 - Probe:
   with `paths = ["package/lib-a"]` and a dependency `{ version = "=0.1.0-alpha.1", registry = "fix" }`,
@@ -345,8 +331,7 @@ not installing programs.
 
 - Cargo has a `directory` source (unpacked crates,
   each with `.cargo-checksum.json`,
-  "to protect against accidental
-  modifications";
+  "to protect against accidental modifications";
   [Cargo book][cargo-dirsource]) and a `local-registry` source (`.crate` files plus an index).
   Replacing a registry's source with one makes that registry's dependencies resolve from disk.
 - Probe,
@@ -357,8 +342,7 @@ not installing programs.
   `cargo package` under the replacement wrote the same `registry-index` rewrite.
 - Probe,
   the committed lock:
-  the `Cargo.lock` Cargo wrote under the replacement had `source = "sparse+..."` for the
-  internal crate
+  the `Cargo.lock` Cargo wrote under the replacement had `source = "sparse+..."` for the internal crate
   and no `checksum` line.
   After moving the replacement away,
   `cargo build --locked` against the running pnpr failed:
@@ -383,16 +367,14 @@ not installing programs.
   `cargo publish`,
   `cargo yank` and anonymous reads when the registry allows.
   Its Cargo `packages:` map accepts only an exact crate name or `**`:
-  a pattern such as `fixrust-*` made pnpr refuse to start with
-  "unsupported cargo registry pattern "fixrust-*":
+  a pattern such as `fixrust-*` made pnpr refuse to start with "unsupported cargo registry pattern "fixrust-*":
   use an exact name,
   nothing narrower,
   or `**`".
   The published crate set therefore needs one entry per crate or `**`.
 - pnpr also documents a batch publish endpoint with Cargo entries,
   "Every entry is authorized and verified before any of them is written" and "a batch that fails a check publishes
-  nothing"
-  ([pnpr docs, One publish for a workspace that spans ecosystems][pnpr-batch]).
+  nothing" ([pnpr docs, One publish for a workspace that spans ecosystems][pnpr-batch]).
   No client found sends a Cargo entry:
   `pnpm publish` has no Cargo mention in its docs,
   `cargo publish` sends one crate,
@@ -400,8 +382,7 @@ not installing programs.
   Whether the server checks a Cargo entry's dependencies against the same batch was not probed.
   If it does,
   the release tool could publish a dependency closure as one transaction,
-  which is the closest registry-side
-  counterpart of "no intermediary publish steps".
+  which is the closest registry-side counterpart of "no intermediary publish steps".
 - A static sparse index (prior note):
   works for reading (a fixture resolved from it and `cargo-binstall` installed a prebuilt program),
   but `cargo publish` is refused:
@@ -506,8 +487,7 @@ From the pnpm release notes and docs
 - No `workspace:` protocol for crates.
   Searches that returned nothing for it:
   `rg '"workspace:|workspace:[*^~]|workspace:\.\.'` over `pnpm/crates/cargo-resolver`,
-  `pnpm/crates/cli/src/cargo_deps` and
-  `pnpm/crates/cli/src/cargo_deps.rs`;
+  `pnpm/crates/cli/src/cargo_deps` and `pnpm/crates/cli/src/cargo_deps.rs`;
   `gh search issues --repo pnpm/pnpm` for "cargo workspace:
   protocol",
   "crate path dependency publish",
@@ -522,8 +502,7 @@ From the pnpm release notes and docs
 - Two independent Cargo roots in one pnpm workspace (fixture `fixture-multi-root`,
   pnpm 12.18.0,
   `cargo.enabled`):
-  pnpm finds each root ([`discover_workspace_roots`][pnpm-discover-roots]) but
-  without a `Cargo.lock`,
+  pnpm finds each root ([`discover_workspace_roots`][pnpm-discover-roots]) but without a `Cargo.lock`,
   `pnpm install` failed with
   "resolve Cargo dependencies ... workspace dependency fixrust-lib-a is not a workspace member"
   ([`cargo-resolver/src/lockfile.rs`][pnpm-not-member]:
@@ -557,8 +536,7 @@ From the pnpm release notes and docs
 - No release-age,
   trust-policy or catalog for crates was found:
   `minimumReleaseAge` appears in `pnpm/crates/config`,
-  but a search of `pnpm/crates/cargo-resolver/src` and
-  `pnpm/crates/cli/src/cargo_deps` for release-age,
+  but a search of `pnpm/crates/cargo-resolver/src` and `pnpm/crates/cli/src/cargo_deps` for release-age,
   publish-time and catalog terms returned nothing,
   and the settings and Cargo docs name no such setting for crates.
   That is "none found in these searches",
@@ -585,8 +563,7 @@ From the pnpm release notes and docs
   though parts overlap.
   pnpm provides materialization (a content-addressed store,
   vendored sources,
-  offline builds)
-  that `cargo-shadow` does not,
+  offline builds) that `cargo-shadow` does not,
   and `cargo-shadow` provides update and admission policy that pnpm was not found to provide for crates;
   they are complementary rather than redundant.
   What (a) needs,
@@ -617,8 +594,7 @@ From the pnpm release notes and docs
   Apache Maven,
   Gradle,
   Docker,
-  and NuGet"
-  ([Introduction to GitHub Packages][ghp-intro]),
+  and NuGet" ([Introduction to GitHub Packages][ghp-intro]),
   and "Working with a GitHub Packages registry" lists the Container registry,
   RubyGems,
   npm,
@@ -628,8 +604,7 @@ From the pnpm release notes and docs
 - On authentication the same page says "GitHub Packages only supports authentication using a personal access token
   (classic)" ([same page][ghp-auth]);
   it does not say whether a public read needs one,
-  so no conclusion about
-  anonymous Cargo reads is drawn from it.
+  so no conclusion about anonymous Cargo reads is drawn from it.
 - Community discussion 12067,
   "Cargo (Rust) registry support for Github Packages",
   is category Packages,
@@ -691,16 +666,14 @@ and where the bytes of an installed tool come from (use b).
   The client check (Cargo resolving the dependency in the target registry's index while packaging)
   ran here against pnpr.
   The server check (crates.io refusing a dependency that names another registry)
-  is the prior note's reading of crates.io's
-  code;
+  is the prior note's reading of crates.io's code;
   `cargo publish --dry-run` does not exercise it and no real publish to crates.io was run.
 - How an `-alpha` release reaches this machine:
   today `github:Aquaticats/Monochromatic@latest` with `options.tagPrefix` skips releases GitHub flags as `prerelease`
   (`latest_release_with_prefix` in `package/mpm-shadow/cli/src/toolchain/update_github.rs`,
   lines 162 to 164,
   source reading;
-  it moved to `package/mpm-shadow/cli/src/toolchain/update_github/tag_names.rs`
-  on 2026-11-27T01:42:20-05:00,
+  it moved to `package/mpm-shadow/cli/src/toolchain/update_github/tag_names.rs` on 2026-11-27T01:42:20-05:00,
   commit `c805df7698`).
   `gh release create` in `.github/workflows/cargo-publish.yml` passes no `--prerelease`,
   and each of the twelve newest releases listed on 2026-11-07 has `prerelease: false`,
@@ -742,8 +715,7 @@ and where the bytes of an installed tool come from (use b).
   as Option 1.
 - Use (b):
   each tool ships per-platform binary packages on pnpr (pnpm itself ships as `pnpm` and `@pnpm/exe` whose
-  bins are placeholders
-  replaced by the host's `@pnpm/exe.<platform>` binary:
+  bins are placeholders replaced by the host's `@pnpm/exe.<platform>` binary:
   [pnpm 10.34.5 release notes][pnpm-10-34-5]),
   installed through the existing `mpm-pnpm` route.
 - Needs built:
@@ -773,8 +745,7 @@ and where the bytes of an installed tool come from (use b).
   but `mpm-shadow` passes no `--index`,
   and the lock would record no hash.
   The prior note saw `--disable-strategies compile` stop with "Fallback to cargo-install is disabled" when the
-  archive was
-  missing (404),
+  archive was missing (404),
   so a missing archive fails without compiling there;
   that was a fixture,
   not our tools.
@@ -793,8 +764,7 @@ and where the bytes of an installed tool come from (use b).
 ### Option 4: stay as now (GitHub archives for tools, `path` plus `version` only, no registry for libraries)
 
 - Use (a):
-  works today inside the repository (28 `path` plus exact `version` lines in 20 of 35 tracked manifests on
-  2026-11-07).
+  works today inside the repository (28 `path` plus exact `version` lines in 20 of 35 tracked manifests on 2026-11-07).
 - Use (b):
   works (the seven tools on the `archive` route;
   install measured 31.7 s with none compiled,
@@ -843,8 +813,7 @@ pnpr (Options 1 and 2) > static index (Option 3) > no registry (Option 4).
 Tool bytes:
 GitHub archives (Option 1) > npm packages on pnpr (Option 2).
 Option 3 conflicts with the recorded decision to deploy all releases on pnpr,
-so it competes only if the owner reopens that
-decision;
+so it competes only if the owner reopens that decision;
 it is ranked as reference material,
 not as a live choice.
 Pnpm's Cargo support,
@@ -857,8 +826,7 @@ Option 1 > Option 2 > Option 3 > Option 4 > Option 5 > Option 6 > Option 7.
   Option 1's registry half was run end to end (publish of an alpha,
   anonymous build,
   checksums,
-  dependency order)
-  and its tool half already exists as the `archive` route plus an optional origin;
+  dependency order) and its tool half already exists as the `archive` route plus an optional origin;
   Option 2 adds per-platform packaging and a configurable npm registry in `mpm-shadow` that were not probed.
   Option 2 would move the tool bytes off GitHub,
   which Option 1 does not.
@@ -869,8 +837,7 @@ Option 1 > Option 2 > Option 3 > Option 4 > Option 5 > Option 6 > Option 7.
   Option 3 needs a generator and whole-site deploys for the registry protocol pnpr already serves,
   and `cargo publish` cannot target it.
 - Option 3 over Option 4:
-  Option 3 lets outside consumers resolve any label from a registry anonymously (a fixture
-  resolved
+  Option 3 lets outside consumers resolve any label from a registry anonymously (a fixture resolved
   and installed from it);
   Option 4 offers no registry for the labels that crates.io does not take under the owner's rule.
 - Option 4 over Option 5:
@@ -922,8 +889,7 @@ The `registry` key and the pnpr `packages:` entries wait for the pnpr Cargo work
 A review by `openai/gpt-6.1-sol` (no tools,
 whole note supplied,
 run 2026-11-07,
-output kept in
-`~/temp/agent/pnpm-rust-2026-11-07/sol-review.txt`) raised findings.
+output kept in `~/temp/agent/pnpm-rust-2026-11-07/sol-review.txt`) raised findings.
 Each was fixed or recorded as follows.
 
 - Dependency-first conclusion too broad (high):

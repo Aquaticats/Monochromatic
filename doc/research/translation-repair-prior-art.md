@@ -21,10 +21,8 @@ and perturbation-based evaluation all have direct precedent.
 A particularly close published precedent is [MQM-APE](https://aclanthology.org/2025.coling-main.374/),
 which assigns LLMs evaluator,
 post-editor,
-and pairwise-verifier roles to retain only error annotations whose repairs
-improve a translation.
-[TEaR](https://aclanthology.org/2025.findings-naacl.218/) is another close match through its
-translate,
+and pairwise-verifier roles to retain only error annotations whose repairs improve a translation.
+[TEaR](https://aclanthology.org/2025.findings-naacl.218/) is another close match through its translate,
 estimate,
 refine,
 and improvement-selection stages.
@@ -129,8 +127,7 @@ not general MQM-like document repair.
 Document repair also predates this package.
 [Context-Aware Monolingual Repair](https://aclanthology.org/D19-1081/) post-edits sequences of sentence translations
 for contextual consistency,
-while [Lexical Translation Inconsistency-Aware Document-Level Translation Repair][ltidtr]
-locates inconsistent items,
+while [Lexical Translation Inconsistency-Aware Document-Level Translation Repair][ltidtr] locates inconsistent items,
 supplies candidates,
 and repairs document translations.
 Their repair scope is narrower and their controls are learned rather than mechanically evidence-bounded.
@@ -259,8 +256,7 @@ severity,
 false-warning handling,
 and reports.
 
-Translate Toolkit's [pofilter][pofilter]
-runs checks over PO,
+Translate Toolkit's [pofilter][pofilter] runs checks over PO,
 XLIFF,
 and TMX files,
 emits failing units for correction,
@@ -273,8 +269,7 @@ numbers,
 whitespace,
 unchanged text,
 untranslated text,
-and terminology-like
-must-translate or must-not-translate checks.
+and terminology-like must-translate or must-not-translate checks.
 These tools are direct precedent for deterministic integrity gates and issue reports,
 but not for open-ended semantic repair by model ensembles.
 
@@ -293,8 +288,7 @@ The strongest analogues for the package's guarded-edit machinery come from annot
    and atomic HTTP PATCH behavior.
   Its own example combines a patch with `If-Match`,
    making it a direct analogue for rejecting stale edits.
-- [SARIF 2.1.0][sarif] represents findings with physical
-  regions and snippets,
+- [SARIF 2.1.0][sarif] represents findings with physical regions and snippets,
    artifact hashes,
    stable fingerprints,
    and fixes containing deleted regions and inserted content.
@@ -342,10 +336,8 @@ The defensible positioning is:
 automatic post-editing,
 ensemble evaluation,
 and perturbation benchmarking,
-augmented with software-style evidence-bound patch application and an explicit
-unchanged-baseline safety policy.
-**
-Claims that it is the first translation-repair system,
+augmented with software-style evidence-bound patch application and an explicit unchanged-baseline safety policy.
+** Claims that it is the first translation-repair system,
 that model-family diversity provides independence,
 or that seeded benchmarks prove real-world safety would exceed the evidence reviewed here.
 

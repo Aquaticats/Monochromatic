@@ -40,8 +40,7 @@ not an AST-derived violation count.
 ## Evidence
 
 Verified against Oxlint tag `oxlint_v1.75.0`,
-commit
-`83abe3b49c0913b1a984a7eec5e433a59fd76eae`,
+commit `83abe3b49c0913b1a984a7eec5e433a59fd76eae`,
 and the installed `@oxlint/plugins` 1.75.0 package.
 [Oxlint's custom plugin documentation][writing-js-plugins] supports custom JavaScript rules and the `SourceCode`
 API used by the prototype.
@@ -318,8 +317,7 @@ Use a `Program` visitor,
 call `context.sourceCode.getAllComments()`,
 retain `Block` comments,
 skip body line zero,
-and
-report continuation lines beginning with `*` after indentation.
+and report continuation lines beginning with `*` after indentation.
 
 Tradeoff:
 this also governs ordinary block comments,
@@ -340,14 +338,12 @@ ordinary `/* ... */` comments remain unconstrained and can keep decorative stars
 
 Place the rule in `package/oxlint-plugin/tsdoc` and reuse `getCommentLines`,
 `commentLineReportLoc`,
-and the existing
-ignored-file policy.
+and the existing ignored-file policy.
 
 Tradeoff:
 using `createTsdocVisitor` checks only TSDoc attached to documentable declarations.
 A `Program` plus `getAllComments()` implementation covers unattached TSDoc blocks too,
-matching the stronger meaning
-of "every comment".
+matching the stronger meaning of "every comment".
 
 ## Constraints and rejected shortcuts
 

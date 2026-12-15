@@ -47,8 +47,7 @@ builder API.
   `subcommand_required(true)` so a bare `mpm-shadow` prints help.
 - Fact:
   in shadow mode every argument goes to real mpm byte for byte (`README.md:12-14`).
-  New verbs therefore can only live under the
-  `mpm-shadow` name;
+  New verbs therefore can only live under the `mpm-shadow` name;
   `mpm sync` would reach real mpm (inference from that contract).
 
 ### What it reads and writes
@@ -66,12 +65,10 @@ builder API.
   `mpm.packages.toml` or `mpm.managers.toml`.
   It has no network code,
   no TOML or JSON parser,
-  no
-  plan awareness.
+  no plan awareness.
   The plan reaches it only as a plan entry (`plan.tools.data.ts:388-407`,
   route `cargo-binstall`,
-  postinstall link `mpm-shadow` as
-  `mpm` in `.cache/mpm-shadow-bin`,
+  postinstall link `mpm-shadow` as `mpm` in `.cache/mpm-shadow-bin`,
   Linux only).
 
 ### The boundary in `doc/decision/chromapm-adoption.md`
@@ -98,8 +95,7 @@ builder API.
   "Invoked by the toolchain sync command from the same typed tool plan."
 - file-enforcer owns (`:201-223`):
   "the typed toolchain policy ... in `package/file-enforcer/core/src/toolchain/`",
-  generated committed
-  `toolchain.lock.json` and `mpm.packages.toml`,
+  generated committed `toolchain.lock.json` and `mpm.packages.toml`,
   committed `mpm.managers.toml` (but the renderer generates it,
   `generate.ts:61-62`).
 - The shadow owns (`:282-350`):
@@ -107,8 +103,7 @@ builder API.
 - Machine-global scope (`:254-280`):
   plan,
   lock and manifests live in `${XDG_CONFIG_HOME:-$HOME/.config}/monochromatic-dev/toolchain/`;
-  payloads in
-  `${XDG_DATA_HOME:-$HOME/.local/share}/monochromatic-dev/toolchain-global`.
+  payloads in `${XDG_DATA_HOME:-$HOME/.local/share}/monochromatic-dev/toolchain-global`.
 - Inference:
   the decision assigns policy plus install to the TypeScript package and does not say where sync lives once that package is Rust.
   `doc/planning/file-enforcer-rust-rewrite.md:133-143` records the user rejecting every single-owner option and the split question as open.
@@ -118,8 +113,7 @@ builder API.
   The only `mpm` invocation in `src/toolchain` is
   `mpm --rustup restore mpm.packages.toml` (`providers.rust-android.ts:72-83`),
   with a direct `rustup toolchain install` fallback.
-  Every other route
-  runs its own provider (`sync.ts:92-103`,
+  Every other route runs its own provider (`sync.ts:92-103`,
   `providers.cargo.ts:36-98` (args at `:50`) runs `cargo binstall` directly).
   `status.observe.ts` never calls `mpm installed`.
 
@@ -148,8 +142,7 @@ the docs' "sync converges to the lock" is true only because the lock is rendered
 - `plan.load.ts` 305,
   `plan.load.guards.ts` 424,
   `plan.load.guards.options.ts` 348:
-  dynamic `import()` of a scope's TS data modules plus hand
-  validation (`plan.load.ts:216`).
+  dynamic `import()` of a scope's TS data modules plus hand validation (`plan.load.ts:216`).
   Exists only for the machine-global scope,
   whose plan is TS data in `~/.config/monochromatic-dev/toolchain/`
   (fact:
@@ -194,8 +187,7 @@ the docs' "sync converges to the lock" is true only because the lock is rendered
   Pure function of the lock.
 - `mpm.managers.toml`:
   one `[mpm.overrides.cargo-binstall-<slug>]` per `cargo-binstall` route entry (18 now),
-  baking `--version` into `binstall`
-  arguments (`mpm-manifest.ts:306-358`).
+  baking `--version` into `binstall` arguments (`mpm-manifest.ts:306-358`).
   Pure function of the lock.
 - (d) duplication,
   fact:
@@ -211,8 +203,7 @@ the docs' "sync converges to the lock" is true only because the lock is rendered
   the `[cargo]`,
   `[pnpm]`,
   `[uvx]`,
-  `[conda]` sections are
-  read by no repo code (humans running `mpm restore`).
+  `[conda]` sections are read by no repo code (humans running `mpm restore`).
 
 ### R3. Host primitives and path algebra: 1,602 lines. Class (b)
 
@@ -234,8 +225,7 @@ the docs' "sync converges to the lock" is true only because the lock is rendered
   `chmod` appears only for exec bits
   (`exec.ts:388-401`,
   mode 0o755) and the container readability heal (`container-runner.ts:621-654`).
-  The `owner-writable only (MPM's trust gate)` text is a generated header
-  comment (`mpm-manifest.ts:295,316`);
+  The `owner-writable only (MPM's trust gate)` text is a generated header comment (`mpm-manifest.ts:295,316`);
   `generate.ts` writes with default mode and does not enforce it.
   The trust is mpm's own gate on `mpm.managers.toml` (per that header).
   Inference:
@@ -372,8 +362,7 @@ the docs' "sync converges to the lock" is true only because the lock is rendered
   literals in `plan.tools.data.ts` by text substitution (`update.apply.ts:148-250`,
   `update.render.ts:59`,
   `:374`),
-  then re-renders the lock and manifests through
-  `writeArtifacts` (`update.apply.ts` end).
+  then re-renders the lock and manifests through `writeArtifacts` (`update.apply.ts` end).
   `update.render.ts` (464) exists only because the plan is TypeScript source;
   it disappears with a JSON plan.
 - `--check` reports without writing and exits non-zero on movement (`update.ts:64-190`).
@@ -457,8 +446,7 @@ the docs' "sync converges to the lock" is true only because the lock is rendered
   `cargo:cargo-about`,
   `java`,
   `android-sdk`,
-  `cargo:monochromatic-lint`) and
-  `version`/`artifacts`/`options.androidPackages` are the frozen surface;
+  `cargo:monochromatic-lint`) and `version`/`artifacts`/`options.androidPackages` are the frozen surface;
   everything else can change freely.
   JSONC would break every jq reader (jq rejects comments).
 
@@ -494,8 +482,7 @@ the docs' "sync converges to the lock" is true only because the lock is rendered
 
 - Consumer:
   `package/ide/app/src/language/toolchain.rs:15,65` (`ENTRY_POINT = "package/file-enforcer/core/src/toolchain/bin-paths.ts"`),
-  run as `node bin-paths.ts`
-  in the language-server sandbox:
+  run as `node bin-paths.ts` in the language-server sandbox:
   no network,
   project read-only,
   cleared environment,
@@ -535,8 +522,7 @@ the docs' "sync converges to the lock" is true only because the lock is rendered
   Sync,
   status,
   update and bin-paths read the TS plan.
-  So "is the render needed" reduces to
-  "does anyone need a second copy of the plan":
+  So "is the render needed" reduces to "does anyone need a second copy of the plan":
   today the lock is that copy,
   consumed only by jq,
   TS and Rust readers outside the package (section 3).
@@ -567,8 +553,7 @@ the docs' "sync converges to the lock" is true only because the lock is rendered
 - Resolution fields (machine-written by update):
   `version`,
   `artifacts{platformId:{url,sha256}}` (10 platform ids seen;
-  Linux only for most tools by
-  `doc/decision/mise-lock-linux-only-stopgap.md`).
+  Linux only for most tools by `doc/decision/mise-lock-linux-only-stopgap.md`).
 - Fact:
   `ToolchainLockTool` equals `ToolPlanEntry` minus `id` (`ToolPlanEntry` `types.ts:196`,
   `ToolchainLockTool` `types.ts:236`),
@@ -581,8 +566,7 @@ the docs' "sync converges to the lock" is true only because the lock is rendered
   the plan has no logic,
   only data and comments.
   The two `.data.ts` files are already import-free by lint exemption design;
-  the global scope proves
-  the loader needs only exported literals.
+  the global scope proves the loader needs only exported literals.
   The cost is a one-time conversion of 63 entries and the global file;
   the comments (rationale per pin) need a home.
 
@@ -592,13 +576,11 @@ the docs' "sync converges to the lock" is true only because the lock is rendered
   lock is the only data file.
   Declaration fields are hand-edited in the lock,
   `version`/`artifacts` are written by update,
-  and an optional `note` string per tool keeps
-  rationale (JSON has no comments).
+  and an optional `note` string per tool keeps rationale (JSON has no comments).
   The render step disappears;
   file-enforcer keeps only lock to TOML projections plus a lock schema check.
   Cost:
-  the pnpm model's
-  intent/resolution split is by convention,
+  the pnpm model's intent/resolution split is by convention,
   not by file;
   every hand edit touches a 1,652-line generated-looking file.
 - Option B,
@@ -606,15 +588,13 @@ the docs' "sync converges to the lock" is true only because the lock is rendered
   ids in order,
   no version/artifacts) plus the lock as resolved output.
   The lock must still carry the declaration fields,
-  because jq readers use
-  `options.androidPackages` (`music-player-release.yml`) and `route`/`bins` serve sync.
+  because jq readers use `options.androidPackages` (`music-player-release.yml`) and `route`/`bins` serve sync.
   So B has a real render-and-compare:
   a file-enforcer rule kind that projects declaration fields into the
   lock and fails `check` on drift (the `pnpm install --frozen-lockfile` model),
   while mpm-shadow `update` writes only `version` and `artifacts`.
   Hazard:
-  two writers of one file (file-enforcer for
-  declaration fields,
+  two writers of one file (file-enforcer for declaration fields,
   update for resolution fields);
   both must preserve the other's fields and key order.
   Cost:
@@ -638,8 +618,7 @@ the docs' "sync converges to the lock" is true only because the lock is rendered
   status,
   update) needs the lock only (all fields present).
   file-enforcer needs the lock only (manifests).
-  Declarations are read by
-  update alone (inference:
+  Declarations are read by update alone (inference:
   nothing else needs `track/pinned/channel` beyond what the lock's `request` already holds,
   so even B's declarations file could be the lock's `request` plus `id` plus options).
 - Format of the declaration file:
@@ -671,8 +650,7 @@ owner -> reason.
   update writes the lock,
   `check` validates the schema.
   Option B:
-  file-enforcer rule kind projecting
-  declarations into the lock's declaration fields (two-writer hazard,
+  file-enforcer rule kind projecting declarations into the lock's declaration fields (two-writer hazard,
   section 4).
   Reason:
   the render is a pure projection either way.
@@ -702,8 +680,7 @@ owner -> reason.
   `layout.ts`,
   `paths.ts`) -> mpm-shadow subcommand under the `mpm-shadow` name (`mpm-shadow sync [--global]`).
   Reason:
-  host and network action beside the tool that
-  already shadows mpm and knows cargo's home;
+  host and network action beside the tool that already shadows mpm and knows cargo's home;
   the `mpm` name stays pass-through.
   Q:
   should shadow mode also intercept `mpm restore` to apply locked versions (mpm drops versions for cargo,
@@ -747,8 +724,7 @@ owner -> reason.
 - bin-paths -> either `mpm-shadow bin-paths` or fold into the IDE:
   the IDE is Rust and the output is the lock's `bins` plus link existence in `.cache/toolchain-bin` (inference).
   Reason to fold:
-  the sandbox
-  cannot rely on a binary inside the not-yet-provisioned toolchain,
+  the sandbox cannot rely on a binary inside the not-yet-provisioned toolchain,
   which is the same bootstrap problem as below,
   whereas `node` is already needed.
   Cost:
@@ -803,8 +779,7 @@ owner -> reason.
   inside the sync:
   `bin` (archive + SHA-256) -> `uv` -> `mpm` (PyPI wheel via `uv tool install`,
   `plan.tools.data.ts:991`) -> `rustup`/`rust` -> `cargo-binstall` -> `node` -> `pnpm` -> the rest,
-  where
-  `cargo:monochromatic-mpm-shadow` sits at `plan.tools.data.ts:388` as an ordinary `cargo-binstall` route.
+  where `cargo:monochromatic-mpm-shadow` sits at `plan.tools.data.ts:388` as an ordinary `cargo-binstall` route.
   So the shadow is installed by the sync that would now be its subcommand.
 - The new circle (inference):
   if `sync` becomes `mpm-shadow sync`,
@@ -829,8 +804,7 @@ owner -> reason.
 - file-enforcer is not on the install critical path under this split (inference):
   sync reads the committed lock and needs no render.
   file-enforcer is needed only to regenerate or `check` the manifests,
-  so the bootstrap does not have
-  to include it.
+  so the bootstrap does not have to include it.
   It would still be a plan entry (`cargo:` or `archive`) installed by `mpm-shadow sync`.
 - Mise stays ambient:
   `mise run` is how users launch it today.
@@ -844,8 +818,7 @@ owner -> reason.
 - Amend `doc/decision/chromapm-adoption.md`:
   `:203-205` (file-enforcer owns the typed policy),
   `:289-292` (the shadow as "single owner of the rule" for pruning only),
-  and the shadow's README and
-  `Cargo.toml:18` description,
+  and the shadow's README and `Cargo.toml:18` description,
   which today say it only runs mpm and prunes.
 - Amend `doc/planning/previous-tool-manager-toolchain-migration.md` (pins the `bin-paths` command consumers run) and `doc/planning/file-enforcer-rust-rewrite.md:133-143` (open toolchain question).
 - Format:

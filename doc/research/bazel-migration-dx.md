@@ -147,8 +147,7 @@ but does not change the answer:
 
 - Bazel core documentation is extensive,
    but the parts this repository would lean on are either self-described as incomplete
-   (rules_android)
-   or would be repository-owned wrappers with no upstream documentation
+   (rules_android) or would be repository-owned wrappers with no upstream documentation
    (oxlint,
    tsdown,
    rolldown,
@@ -286,8 +285,7 @@ Clones:
 
 - Inspection:
    the Build Event Protocol is the documented interface
-   that "allows third-party programs to gain insight into a Bazel invocation"
-   (`docs/remote/bep.mdx:8-10`).
+   that "allows third-party programs to gain insight into a Bazel invocation" (`docs/remote/bep.mdx:8-10`).
   `--bes_backend=grpc://HOST:PORT` streams those events to any server implementing the public
    `google/devtools/build/v1/publish_build_event.proto` service
    (`docs/remote/bep.mdx:92-100`).

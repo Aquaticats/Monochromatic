@@ -18,8 +18,7 @@
 Does a widely adopted parser naturally express cli-git's partial Git argv contract,
 or is the repository-owned scan necessary because no established API exposes the right information?
 
-This is a broader follow-up to
-`doc/audit/tech-cli-git-command-line-argument-parser-replac-vet-2026-08-14.md`.
+This is a broader follow-up to `doc/audit/tech-cli-git-command-line-argument-parser-replac-vet-2026-08-14.md`.
 That audit remains the deciding evidence for Jackspeak,
 type-flag,
 and Argue.
@@ -109,8 +108,7 @@ or token-stream parsing.
 `@optique/core` is retained only as incumbent-history evidence.
 cli-git already replaced it after a measured unmatched-token diagnostic regression,
 so it is not a new candidate.
-CAC 7 has its own completed audit at
-`doc/audit/tech-cli-git-parser-migration-to-cac-vet-2026-08-14-a48b54e2.md`.
+CAC 7 has its own completed audit at `doc/audit/tech-cli-git-parser-migration-to-cac-vet-2026-08-14-a48b54e2.md`.
 Its parser core inlines JavaScript-authored MRI,
 so the new technology gate excludes it without reopening that audit.
 
@@ -178,8 +176,7 @@ and its tokenizer may still require raw-argv recovery for exact short tokens or 
   native ESM,
   dependency-free,
   and documents unknown-options-as-args plus configurable short grouping and nargs behavior.
-  Npm `gitHead` `66f0bb2d2c8a2c9689489784cfe2e5128b0abfc2` is tagged
-  `yargs-parser-v22.0.0-deno`,
+  Npm `gitHead` `66f0bb2d2c8a2c9689489784cfe2e5128b0abfc2` is tagged `yargs-parser-v22.0.0-deno`,
   while `yargs-parser-v22.0.0` points to `553c808cb0a8730980cacd23b8b8e3038ab7c61f`.
   A direct Git diff found identical `lib/` TypeScript and `package.json` content;
   the npm `gitHead` adds the generated `build/` files present in the tarball.
@@ -217,17 +214,13 @@ and its tokenizer may still require raw-argv recovery for exact short tokens or 
 Candidates and exact artifacts:
 
 - `yargs-parser@22.0.0`,
-  registry integrity
-  `sha512-rwu/ClNdSMpkSrUb+d6BRsSkLUq1fmfsY6TOpYzTwvwkg1/NRG85KBy3kq++A8LKQwX6lsu+aWad+2khvuXrqw==`;
+  registry integrity `sha512-rwu/ClNdSMpkSrUb+d6BRsSkLUq1fmfsY6TOpYzTwvwkg1/NRG85KBy3kq++A8LKQwX6lsu+aWad+2khvuXrqw==`;
 - `@clerc/parser@1.3.1`,
-  registry integrity
-  `sha512-e1rb82ENJNfZYjkf5tR7OcsmwNShINJumxfy7fS9SYypSZNRbQmzHj7k7miQ3u+Mfc08fpBtvpAGqeBWQKQxRQ==`;
+  registry integrity `sha512-e1rb82ENJNfZYjkf5tR7OcsmwNShINJumxfy7fS9SYypSZNRbQmzHj7k7miQ3u+Mfc08fpBtvpAGqeBWQKQxRQ==`;
 - `@clerc/utils@1.3.1`,
-  registry integrity
-  `sha512-wkK6daYkmTQKnhSADMkunfDhNJI6rRCn2R++7cI2EoEBmOZWYqn7frkk5ac7zsxBi0Mc3UnMVaJiNFU+t6PPWQ==`;
+  registry integrity `sha512-wkK6daYkmTQKnhSADMkunfDhNJI6rRCn2R++7cI2EoEBmOZWYqn7frkk5ac7zsxBi0Mc3UnMVaJiNFU+t6PPWQ==`;
 - `args-tokens@0.28.1`,
-  registry integrity
-  `sha512-2L4pJA8XcdRCqkNb5budSdbifzFP0iXexM1rF27kKLp8tWYfzGDV6BaAeBmrU6YLKct3Gt6Kn0njlAogJAdI6w==`.
+  registry integrity `sha512-2L4pJA8XcdRCqkNb5budSdbifzFP0iXexM1rF27kKLp8tWYfzGDV6BaAeBmrU6YLKct3Gt6Kn0njlAogJAdI6w==`.
 
 Top-level command:
 

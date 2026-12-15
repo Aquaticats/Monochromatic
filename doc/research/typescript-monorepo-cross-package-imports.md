@@ -134,8 +134,7 @@ so the `.mdoc` sources are the cited evidence.
    (`nx.json:3-16`;
    Nx `packages/js/src/plugins/typescript/plugin.ts:567`),
    whose comment reads "`tsc --build` reads `.d.ts` ... from dependent tasks,
-   not the source files of dependencies"
-   (`plugin.ts:928-929`).
+   not the source files of dependencies" (`plugin.ts:928-929`).
 - Exports:
    `dist` only (`packages/utils/package.json:11-33`).
 - Tests:

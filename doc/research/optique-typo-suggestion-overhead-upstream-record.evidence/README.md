@@ -26,22 +26,18 @@ it is the only file here that was not a member of the archive.
   the baked inputs are `data/`,
   `src/` and `ctx/`,
   and every raw record of both rounds is `results/` and `results-scaling/`.
-- Each kept file's bytes and SHA-256 are in
-  `doc/audit/removed-archives-and-where-history-holds-each.md`,
+- Each kept file's bytes and SHA-256 are in `doc/audit/removed-archives-and-where-history-holds-each.md`,
   which also gives the archive's commit and print command.
 - The documents that cite this folder,
   and what each one cites:
   `doc/research/optique-typo-suggestion-overhead-upstream-record.md` cites `results/`,
   the three `results-scaling/` files `fit.json`,
-  `fit-scaling.txt` and
-  `summarise-search.txt`,
-  `coordinator-check/paired-statistics.ts` with its `*-rounds.jsonl`
-  files,
+  `fit-scaling.txt` and `summarise-search.txt`,
+  `coordinator-check/paired-statistics.ts` with its `*-rounds.jsonl` files,
   `agent-scaling-report.md`,
   and the cost model with the paths it reads;
   `doc/troubleshooting/deno-run-with-an-npm-import-map-fails-beside-a-package-json.md` cites
-  `measurements-2026-11-13/cross-runtime/deno-variants.log` and
-  `measurements-2026-11-13/close-review-2-gaps.jsonl`;
+  `measurements-2026-11-13/cross-runtime/deno-variants.log` and `measurements-2026-11-13/close-review-2-gaps.jsonl`;
   `doc/troubleshooting/optique-1-4-short-option-scoping-slows-every-option-probe.md` cites the
   `pull-request-1121-on-node-and-bun-2026-11-13` folder;
   `doc/troubleshooting/optique-input-trace-copies-its-map-for-each-recorded-token.md` cites the
@@ -55,8 +51,7 @@ it is the only file here that was not a member of the archive.
   `data/short-paths.json`,
   `data/issue988-paths.json`) were re-wrapped by `dprint fmt`,
   with no value changed;
-  and `results/report-tables.txt` lost its extra final newline to the repository's
-  `final-newline` policy.
+  and `results/report-tables.txt` lost its extra final newline to the repository's `final-newline` policy.
   The record carries both digests of each.
   A patch stays applicable and a JSONL stays parseable,
   so nothing else was touched.
@@ -66,13 +61,11 @@ it is the only file here that was not a member of the archive.
   It is none of the four things that sentence names,
   it is not the harness,
   a check script,
-  a
-  baked input or a raw record of either round,
+  a baked input or a raw record of either round,
   and it is the agent's own account of the work,
   which the documents here carry.
   It stays in history alone,
-  and
-  `doc/audit/removed-archives-and-where-history-holds-each.md` keeps the command that prints it.
+  and `doc/audit/removed-archives-and-where-history-holds-each.md` keeps the command that prints it.
 - The rest left the tree on 2026-11-13,
   when the owner ordered that no archive stays tracked;
   Git history still holds the archive whole at the commit above.

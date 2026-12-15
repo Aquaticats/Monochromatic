@@ -19,10 +19,8 @@ Any host with a suitable sensor and a driver exposing CPUFreq limits can use the
   The service could still reduce frequency as the reading approaches that target.
   [AMD Ryzen 9 7950X specifications][amd-7950x]
 - `setMaxCpuTemp off` would release the service's restrictions live.
-  The service needs clear ownership of the
-  frequency settings it changes.
-  The CPUFreq read handler reports the effective policy maximum and the write handler
-  updates one request,
+  The service needs clear ownership of the frequency settings it changes.
+  The CPUFreq read handler reports the effective policy maximum and the write handler updates one request,
   so restoring a snapshot can inadvertently make another restriction persist.
   [CPUFreq read handler][cpufreq-read] · [CPUFreq write handler][cpufreq-write]
 
@@ -42,21 +40,18 @@ frequency response and release behavior on this machine.
   [Linux k10temp][k10temp] · [Linux hwmon][hwmon-temps]
 - All 32 CPUFreq policies expose a root-owned `0644` `scaling_max_freq` and currently report
   `scaling_min_freq` of `3012481` kHz.
-  The `amd-pstate-epp` driver is in active mode and passes performance
-  limits to the hardware through CPPC.
+  The `amd-pstate-epp` driver is in active mode and passes performance limits to the hardware through CPPC.
   Applying the limit across all policies covers the host.
   Each policy's `related_cpus` lists one logical CPU on this host.
   All 32 logical CPUs are represented,
   with two threads per physical core according to `lscpu`.
   [Linux AMD P-State][amd-active] · [AMD driver source][amd-epp-update]
 - The probe found 33 cooling devices and zero thermal zones.
-  Powercap exposes energy counters and zero
-  `constraint_*_power_limit_uw` files.
+  Powercap exposes energy counters and zero `constraint_*_power_limit_uw` files.
   The available Linux interfaces for the proposed loop are hwmon and CPUFreq.
   [Linux thermal sysfs][kernel-thermal] · [Linux powercap][powercap]
 - An earlier experiment with a CPU quota peaked at 84.0 °C against an 80 °C goal.
-  After switching to
-  `power-saver` with the quota controller still running,
+  After switching to `power-saver` with the quota controller still running,
   the peak was 66.0 °C across 5,078 samples.
   The workload varied during the experiment.
   The existing Claude watcher uses `cpu.max` to cap one workload cgroup.
@@ -64,8 +59,7 @@ frequency response and release behavior on this machine.
 
 Live sysfs writes,
 sustained CPUFreq-based temperature regulation,
-and removal of the service's frequency limits
-remain untested.
+and removal of the service's frequency limits remain untested.
 The code references are from upstream Linux `v7.3`.
 Verification of the installed driver was read-only.
 
@@ -76,8 +70,7 @@ hand-written lines including comments.
 It assumes one Rust binary,
 a privileged systemd service,
 a configured hwmon sensor,
-and a root-owned target file that the CLI replaces
-atomically.
+and a root-owned target file that the CLI replaces atomically.
 The service is the sole userspace writer of the CPUFreq ceiling it manages.
 
 - 60 to 90 Rust lines for Clap,
@@ -142,8 +135,7 @@ and enabled and started `set-max-cpu-temp.service`.
 
 The command succeeded by name through sudo and the running service's target file held `80`.
 All 32 CPUFreq policies started at their hardware maxima.
-The first check after activation found all 32
-below those maxima.
+The first check after activation found all 32 below those maxima.
 Sustained thermal behavior at the target remains open.
 
 The manual path `/usr/local/bin/setMaxCpuTemp` is temporary.

@@ -58,8 +58,7 @@ Cross-cutting facts that change several answers:
   `mpm.managers.toml`,
   457 files under `package/**/LICENSES/`.
 - **F** Git keeps a symlink as mode 120000 and checks it out as a symlink (fixture `fx-git`);
-  with `core.symlinks=false` the checkout is a plain file
-  holding the target path text (fixture:
+  with `core.symlinks=false` the checkout is a plain file holding the target path text (fixture:
   `CLAUDE.md` contained `AGENTS.md`).
   `git archive` keeps symlinks as symlinks.
 - **F** No `REUSE.toml`,
@@ -78,8 +77,7 @@ Cross-cutting facts that change several answers:
    - **F** The only recorded reason is a comment,
      `file-enforcer.config.ts:2520`:
      "Claude Code's @include is unreliable".
-     It dates from the package's
-     first commit (`fc314fb217`,
+     It dates from the package's first commit (`fc314fb217`,
      2026-02-20);
      no evidence is recorded.
      Not reproduced here (below).
@@ -231,8 +229,7 @@ Cross-cutting facts that change several answers:
      `file-enforcer.config.ts:2515`).
      Package copies:
      per manifest license string,
-     GPL + LGPL texts (35,149 + 7,652 B)
-     plus CC-BY-SA when named (`:116-119,318-336,549-581`).
+     GPL + LGPL texts (35,149 + 7,652 B) plus CC-BY-SA when named (`:116-119,318-336,549-581`).
      Known ids handled:
      CC-BY-SA-4.0,
      GPL-3.0-or-later,
@@ -279,8 +276,7 @@ Cross-cutting facts that change several answers:
    - **Pack-time injection (build-time step in the consumer).**
      **I** The npm publish path packs through one place (`publish-steps.ts:140`,
      plus `task.ts:379`);
-     a step that adds the texts to the tarball
-     removes all 200+ copies.
+     a step that adds the texts to the tarball removes all 200+ copies.
      Costs:
      two packers to patch,
      and `pnpm pack` has no documented hook for outside files.
@@ -322,8 +318,7 @@ Cross-cutting facts that change several answers:
      sops `_.file`,
      `_.path` of four `.cache/*` dirs,
      `node_modules/.bin`,
-     then every existing
-     `package/*/*/node_modules/.bin` (60 entries now),
+     then every existing `package/*/*/node_modules/.bin` (60 entries now),
      two Slint vars,
      `FORBIDDEN_STRINGS_RULES`.
      The bin list is machine-dependent (issue #335,
@@ -718,8 +713,7 @@ Cross-cutting facts that change several answers:
      `monochromatic-lint.config.jsonc`:
      none).
      **F** The planning doc flags JetBrains `$schema` support in `.jsonc` as unverified;
-     the JetBrains JSON page
-     does not document an instance-level `$schema` property (searched page text).
+     the JetBrains JSON page does not document an instance-level `$schema` property (searched page text).
      The verified project route is a mapping in `.idea/jsonSchemas.xml` (already tracked,
      with `relativePathToSchema` entries,
      e.g. mise at `https://mise.jdx.dev/schema/mise.json`).
