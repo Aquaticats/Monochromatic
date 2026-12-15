@@ -65,85 +65,60 @@ function createFakeElement(tagName: string,): FakeElement {
 }
 
 /**
- Constructor stand-in for the DOM base class the custom elements extend.
+ Element instance the DOM base-class stand-in creates for the custom elements.
  */
-class FakeDomElement {
-  /**
-   Attributes set on the element, read by `connectedCallback`.
-   */
-  readonly attributes = new Map<string, string>();
+type FakeDomElementInstance = {
+  readonly attributes: Map<string, string>;
+  readonly shadowChildren: unknown[];
+  attachShadow: () => {
+    readonly replaceChildren: (...children: unknown[]) => void;
+  };
+  getAttribute: (name: string,) => string;
+  setAttribute: (name: string, value: string,) => void;
+  hasAttribute: (name: string,) => boolean;
+  removeAttribute: (name: string,) => void;
+  connectedCallback: () => void;
+};
 
-  /**
-   Children passed to the shadow root's `replaceChildren`.
-   */
-  readonly shadowChildren: unknown[] = [];
+/**
+ Constructor stand-in for the DOM base class the custom elements extend.
 
-  /**
-   Creates a shadow root stand-in recording its rendered children.
-
-   @returns shadow root stand-in
-   */
-  attachShadow() {
-    return {
-      replaceChildren: (...children: unknown[]): void => {
-        this.shadowChildren
-          .splice(0, this.shadowChildren.length, ...children,);
-      },
-    };
-  }
-
-  /**
-   Reads an attribute from the stand-in map.
-
-   @param name - attribute name
-
-   @returns attribute value, or an empty string when absent
-   */
-  getAttribute(name: string,): string {
-    return this.attributes.get(name,)
-      ?? '';
-  }
-
-  /**
-   Sets an attribute in the stand-in map.
-
-   @param name - attribute name
-
-   @param value - attribute value
-   */
-  setAttribute(name: string, value: string,): void {
-    this.attributes.set(
-      name,
-      value,
-    );
-  }
-
-  /**
-   Reports whether an attribute is present.
-
-   @param name - attribute name
-
-   @returns true when the attribute is set
-   */
-  hasAttribute(name: string,): boolean {
-    return this.attributes.has(name,);
-  }
-
-  /**
-   Removes an attribute from the stand-in map.
-
-   @param name - attribute name
-   */
-  removeAttribute(name: string,): void {
-    this.attributes.delete(name,);
-  }
-
-  /**
-   Lifecycle hook stand-in, overridden by the component class.
-   */
-  connectedCallback(): void {
-    // The base class has no rendering of its own.
-  }
+ @returns element stand-in carrying the attribute and shadow-root state the component uses
+ */
+function FakeDomElement(): FakeDomElementInstance {
+  const attributes = new Map<string, string>();
+  const shadowChildren: unknown[] = [];
+  return {
+    attributes,
+    shadowChildren,
+    attachShadow: function attachShadow() {
+      return {
+        replaceChildren: (...children: unknown[]): void => {
+          shadowChildren
+            .splice(0, shadowChildren.length, ...children,);
+        },
+      };
+    },
+    getAttribute: function getAttribute(name: string,): string {
+      return attributes.get(name,)
+        ?? '';
+    },
+    setAttribute: function setAttribute(name: string, value: string,): void {
+      attributes.set(
+        name,
+        value,
+      );
+    },
+    hasAttribute: function hasAttribute(name: string,): boolean {
+      return attributes.has(name,);
+    },
+    removeAttribute: function removeAttribute(name: string,): void {
+      attributes.delete(name,);
+    },
+    connectedCallback: function connectedCallback(): void {
+      // The base class has no rendering of its own.
+    },
+  };
 }
 
 /**
@@ -155,13 +130,13 @@ function installFakePage() {
   const originalDocument = Reflect.get(globalThis, 'document',);
   const originalHTMLElement = Reflect.get(globalThis, 'HTMLElement',);
   const originalCustomElements = Reflect.get(globalThis, 'customElements',);
-  const definitions = new Map<string, new () => FakeDomElement>();
+  const definitions = new Map<string, new () => FakeDomElementInstance>();
 
   Reflect.set(globalThis, 'HTMLElement', FakeDomElement,);
   Reflect.set(globalThis, 'customElements', {
     define: function define(
       name: string,
-      constructor: new () => FakeDomElement,
+      constructor: new () => FakeDomElementInstance,
     ): void {
       definitions.set(
         name,
@@ -220,7 +195,7 @@ function asFakeElement(value: unknown,): FakeElement {
 
  @returns the header's second child, the action control
  */
-function actionElementOf(element: FakeDomElement,): FakeElement {
+function actionElementOf(element: FakeDomElementInstance,): FakeElement {
   const header = asFakeElement(element.shadowChildren[1],);
   return asFakeElement(header.children[1],);
 }
