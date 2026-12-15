@@ -6547,3 +6547,96 @@ the 112,
 and the share of the review's 3,615 that a whole pass finds ended.
 No issue was closed,
 commented on or relabelled.
+
+## The cut after the owner's answers of 2026-12-15, read at 2026-12-15T15:14:05-05:00
+
+Written by the same Claude Code session.
+Unapproved and non-final.
+The owner's eight answers of the day are quoted in
+[the decision record](../decision/owner-answers-of-2026-12-15-the-backup-client-dead-issues-the-documentation-pass-the-watcher-fix-and-a-cpu-sign.md).
+The sentence "No issue was closed,
+commented on or relabelled" of the two sections before this one held until 2026-12-15T15:02:06-05:00.
+
+### Closing the dead issues
+
+The owner had 306 issues closed:
+the 112 review issues whose code is gone,
+and 194 of the 214 outside the review that no longer hold.
+Twenty of the 214 say in their own words that something remains and stay open.
+The hand check,
+the twenty,
+and the reasons are in
+[the audit record](../audit/the-hand-check-of-the-dead-issue-verdicts-and-the-closes-of-2026-12-15.md).
+
+The user unit `close-the-dead-issues` closes one issue every sixteen seconds.
+Its plan,
+its comments and its log stand under `~/temp/agent/dead-issue-sample-check-2026-12-15/`,
+which expires a day after its last change:
+`the-closes-to-make.json`,
+`comments/<number>.md` and `close-log.jsonl`.
+Started again,
+the same command goes on after the last issue the log names.
+When it ends,
+the session appends to the audit record how many closed,
+which were skipped and why.
+
+Eight of the twenty wait only for the owner's sign-off
+(6326,
+6376,
+6380,
+6420,
+6435,
+6439,
+6474 and 6650).
+The round `eight-issues-that-wait-for-the-owners-sign-off-checked` checks each one's claims against `origin/main`,
+and its answers go to the owner as one question.
+
+### The documentation pass
+
+The user unit `documentation-pass-rounds` keeps 98 rounds going,
+each reading twenty of the 1,956 unread documentation issues of the review,
+with at most twenty Pi runs on the machine at once.
+Its briefs,
+issue texts and status stand under `~/temp/agent/review-documentation-pass-2026-12-15/`.
+Each round's result is `keep/round-NNN-of-098-with-classes.md` in its own scratch folder,
+`~/temp/agent/review-documentation-pass-round-NNN-scratch/`.
+The session copies whole result files into
+[the audit folder](../audit/the-open-review-issues-of-2026-10-31-labelled-documentation-read-against-the-tree-2026-12-15/)
+in batches;
+the folder's README says how the pass ran.
+Started again,
+the unit runs only the rounds that have no whole result file.
+
+What follows the pass,
+by the owner's answers:
+
+- the issues found `no longer holds` go to the owner as a set to close,
+  after a hand check of a sample;
+- an issue that holds,
+  that no run met,
+  and that loses `nothing a user meets` is closed as not planned,
+  with a comment naming its record and the sizing rule;
+- every other issue stays open.
+
+### Rounds whose reports are owed a reading
+
+Each is a Pi run on the project's writer,
+named by its unit `pi-<name>`,
+with its report in `~/temp/agent/pi-runs/<name>-1/` and its files under `~/temp/agent/<name>-scratch/keep/`:
+
+- `pcloud-console-client-built-from-upstream-source`:
+  builds the pCloud console client from source in a container,
+  for the backup runbook.
+- `clocksource-watchdog-line-for-cpu-2-traced`:
+  the kernel line for CPU 2 the owner had traced.
+- `hardware-watch-pool-and-btrfs-reads-return-after-boot-issue-6968`:
+  issue 6968,
+  sent back once with one finding
+  (a pool command that does not return must not stop the counter pass);
+  its branch is `fix/hardware-error-watch-the-pool-and-btrfs-reads-return-after-a-boot`,
+  not merged.
+- `parked-questions-triaged-batches-NN-to-NN`,
+  six of them:
+  each classes the groups of seven batches of
+  [the parked questions](questions-for-the-owner-sorted-2026-12-15/the-live-entries-grouped-into-batches.md)
+  and writes the ones that need the owner ready for the question tool.
