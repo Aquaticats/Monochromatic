@@ -324,3 +324,85 @@ fn a_failed_read_of_the_list_is_not_reused_by_the_next_update() {
         "the second run read the short page once for both entries; a failure kept from the first attempt answers it without a request"
     );
 }
+
+/// A failed named update cannot publish a lock.
+/// A later command gets another chance at the same repository.
+#[test]
+fn an_update_that_must_stop_reuses_the_failure_but_never_a_partial_list() {
+    use super::update::run_update_for;
+
+    let (_directory, scope, env) = two_prefixes_scope();
+    let old = FakeHttp::new();
+    old.serve(
+        &page_url(1),
+        format!(
+            "[{},{}]",
+            listed("alpha-v1.0.0", false, false),
+            listed("beta-v1.0.0", false, false)
+        )
+        .as_bytes(),
+    );
+    let runner = FakeRunner::new();
+    let host = linux();
+    let original = run_update(&scope, &env, &runner, &old, &host, false).expect("seed the lock");
+    assert!(original.wrote);
+    let saved = fs::read(&scope.lock_file).expect("original lock");
+    let http = FakeHttp::new();
+    http.serve(&page_url(1), full_page_of_other_releases().as_bytes());
+    http.fail_first(&page_url(2), "the transfer broke", 1);
+    http.serve(
+        &page_url(2),
+        format!(
+            "[{},{}]",
+            listed("alpha-v2.0.0", false, false),
+            listed("beta-v3.0.0", false, false)
+        )
+        .as_bytes(),
+    );
+    let names = [String::from("alpha"), String::from("beta")];
+    let failed = run_update_for(&scope, &env, &runner, &http, &host, false, &names)
+        .expect("failed lookups appear in the report");
+    assert!(!failed.wrote);
+    assert_eq!(fs::read(&scope.lock_file).expect("unchanged lock"), saved);
+    assert_eq!(http.requests(), [page_url(1), page_url(2)]);
+    for name in &names {
+        assert!(
+            matches!(outcome_of(&failed, name), OutcomeKind::Failed { reason } if reason.contains("the transfer broke") && reason.contains(&page_url(2))),
+            "{name} should report the page that failed"
+        );
+    }
+    let next = run_update_for(&scope, &env, &runner, &http, &host, false, &names)
+        .expect("try the same names again");
+    assert!(next.wrote);
+    let current = read_lock(&scope);
+    assert_eq!(current.tool("alpha").expect("first tool").version, "2.0.0");
+    assert_eq!(current.tool("beta").expect("second tool").version, "3.0.0");
+    assert_eq!(
+        http.requests(),
+        [page_url(1), page_url(2), page_url(1), page_url(2)]
+    );
+}
+
+/// A plain sweep can hold one tool and update another.
+/// A check can still report which of the remaining tools would move.
+#[test]
+fn a_partial_update_and_a_check_can_still_recover_for_the_next_tool() {
+    for check in [false, true] {
+        let (_directory, scope, env) = two_prefixes_scope();
+        let http = FakeHttp::new();
+        http.fail_first(&page_url(1), "the first attempt failed", 1);
+        http.serve(
+            &page_url(1),
+            format!("[{}]", listed("beta-v1.1.0", false, false)).as_bytes(),
+        );
+        let report = run_update(&scope, &env, &FakeRunner::new(), &http, &linux(), check)
+            .expect("one failure still leaves a useful second answer");
+        assert_eq!(http.requests(), [page_url(1), page_url(1)]);
+        assert_eq!(report.wrote, !check);
+        assert_eq!(report.has_failures(), check);
+        assert_eq!(report.has_holds(), !check);
+        assert!(
+            matches!(outcome_of(&report,"beta"),OutcomeKind::Added { version } if version == "1.1.0")
+        );
+    }
+}
