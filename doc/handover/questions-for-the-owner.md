@@ -36,6 +36,12 @@ The coordinating session read a sample of each class and did not check every ent
 and the owner has reviewed none of it.
 An entry moved out wrongly comes back by its text there.
 
+Six more Pi runs then grouped what stayed and said which parts need the owner.
+[The list of those](questions-for-the-owner-sorted-2026-12-15/README.md) has one line for each.
+Each is asked when the work it decides is next,
+by the owner's "And only ask me when I'm really needed."
+of 2026-12-15.
+
 ## Veto open and held questions: wrapper and shadow packages work after the split (recorded 2026-12-10T15:53:00-05:00)
 
 The owner declared the wrapper's split finished on `2026-12-10T11:49:04-05:00`,
