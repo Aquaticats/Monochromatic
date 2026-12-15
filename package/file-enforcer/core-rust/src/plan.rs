@@ -5,8 +5,7 @@
 //! Every rule failure,
 //! every pair of writers
 //!  that cannot share a path,
-//! and every rule that reads a later rule's output is collected before anything is
-//!  published,
+//! and every rule that reads a later rule's output is collected before anything is published,
 //! so a failing run writes nothing.
 //!
 //! In TS you'd write (pseudocode):

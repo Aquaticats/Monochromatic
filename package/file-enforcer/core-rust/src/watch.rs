@@ -5,12 +5,10 @@
 //!  The server watches every path the last run depended on (inputs,
 //! outputs,
 //! listed directories,
-//! the nearest existing
-//!  ancestor of an absent one,
+//! the nearest existing ancestor of an absent one,
 //! and the config),
 //! re-runs when something changes,
-//! and so also notices files and
-//!  directories that appear later.
+//! and so also notices files and directories that appear later.
 //! Its watch set is rebuilt after every cycle from what the run actually read.
 //!
 //! In TS you'd write (pseudocode):
@@ -205,8 +203,7 @@ fn run_locked(
 /// then write.
 /// Why:
 ///  A drifted file that was itself among the changed paths was edited by hand;
-/// one that drifted because an input
-///  changed was not,
+/// one that drifted because an input changed was not,
 /// and gets no warning.
 ///
 /// In TS you'd write (pseudocode):

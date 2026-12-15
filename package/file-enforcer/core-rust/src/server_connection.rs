@@ -9,8 +9,7 @@
 //! worktree identity) comes first,
 //! so a server from another build
 //!  or serving another directory never answers a request.
-//! A mismatch makes the server drain and exit so the client
-//!  can start a fresh one.
+//! A mismatch makes the server drain and exit so the client can start a fresh one.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts

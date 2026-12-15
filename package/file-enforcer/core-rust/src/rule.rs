@@ -4,8 +4,7 @@
 //! and how a config entry becomes a rule.
 //! Why:
 //!  The dependency-catalog library,
-//! the browserslist crate and the JetBrains XML crate are built by other
-//!  agents;
+//! the browserslist crate and the JetBrains XML crate are built by other agents;
 //! each implements `Rule` and `RuleBuilder` and registers the builder under its kind in a `RuleRegistry`.
 //!  The engine never needs to know them.
 //!
@@ -126,8 +125,7 @@ pub trait Rule: Send + Sync {
 
     /// Compute the changes from what the view shows.
     /// Read only through the view:
-    /// every read is recorded for
-    /// revalidation,
+    /// every read is recorded for revalidation,
     /// for `watch` and for `explain`.
     /// Return `Err` for a failure that stops the rule.
     /// Put a finding about one input in `RulePlan::errors` and keep planning the rest.

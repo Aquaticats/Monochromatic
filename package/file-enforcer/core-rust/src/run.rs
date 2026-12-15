@@ -245,8 +245,7 @@ fn emit_warnings(
 /// Why:
 ///  Snapshot revalidation:
 /// a plan built on files that changed since is discarded and redone,
-/// so `write` never
-///  publishes from stale reads.
+/// so `write` never publishes from stale reads.
 /// The race with writers that do not use the server is documented,
 /// not denied.
 ///

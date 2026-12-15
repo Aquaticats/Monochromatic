@@ -1,7 +1,6 @@
 //! What:
 //!  Tests for `watch` (an absent directory that gets created,
-//! and the per-user server)
-//!  and for a client whose server vanishes in the middle of a request.
+//! and the per-user server) and for a client whose server vanishes in the middle of a request.
 //! Why:
 //!  Both paths depend on timing and on a peer that misbehaves,
 //! so they need a client that can watch in the
@@ -211,8 +210,7 @@ impl WatchClient {
 /// a callback `(attempt: number) => void`).
 /// Why:
 ///  A file-system change made before the watcher has registered the path is lost,
-/// and nothing on the event stream
-///  says when registration finished,
+/// and nothing on the event stream says when registration finished,
 /// so the test repeats the change instead of sleeping a fixed time.
 ///
 /// In TS you'd write (pseudocode):

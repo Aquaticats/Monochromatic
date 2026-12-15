@@ -3,8 +3,7 @@
 //! and keep only the part a command asked for.
 //! Why:
 //!  A fresh checkout holds every committed output but none of the gitignored ones,
-//! so CI must check the committed outputs before it
-//!  regenerates anything and the local outputs only afterwards.
+//! so CI must check the committed outputs before it regenerates anything and the local outputs only afterwards.
 //! The split is derived from the repository's own `.gitignore` files,
 //! so no rule declares it and it cannot go stale.
 //!

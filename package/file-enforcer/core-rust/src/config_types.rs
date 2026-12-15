@@ -244,8 +244,7 @@ pub enum RuleConfig {
 ///   Read-only questions about a rule entry that every kind answers the same way.
 /// Why:
 ///   The registry,
-/// the id-uniqueness check and the scope check ask for the id and the kind
-///   without matching on every variant.
+/// the id-uniqueness check and the scope check ask for the id and the kind without matching on every variant.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

@@ -4,8 +4,7 @@
 //! scope and cross-rule facts.
 //! Why:
 //!  The decoder is hand-written so every message names the pointer and the remedy;
-//! the committed JSON Schema is
-//!  checked against it by a corpus test,
+//! the committed JSON Schema is checked against it by a corpus test,
 //! so the two cannot drift unnoticed.
 //!
 //! In TS you'd write (pseudocode):

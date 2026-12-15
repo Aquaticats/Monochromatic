@@ -1,8 +1,7 @@
 //! What:
 //!  Decode the three rule kinds another crate supplies a builder for:
 //! `rust-catalog`,
-//! `browserslist` and
-//! `jetbrains-harper`.
+//! `browserslist` and `jetbrains-harper`.
 //! Why:
 //!  This crate checks the fields these kinds accept but never implements them,
 //! so their decoders sit apart from the built-in ones;

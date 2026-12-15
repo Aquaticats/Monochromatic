@@ -241,8 +241,7 @@ fn peak_resident_kib() -> Option<u64> {
 /// What:
 ///  The review's deep shape:
 ///  511 nested arrays holding 3000 integers,
-///  inside a manifest that also owns a
-///  repository object.
+///  inside a manifest that also owns a repository object.
 /// Why:
 ///  It is the document whose parse took the release pass's server to 181404 kB.
 ///
@@ -264,8 +263,7 @@ fn deep_document() -> String {
 ///  What the `json-keys` kind does with the deep document:
 ///  build the text,
 ///  parse it,
-///  and resolve each path an
-///  edit asks about.
+///  and resolve each path an edit asks about.
 /// Why:
 ///  The measurement must cover the work the rule does,
 ///  not a bare parse.

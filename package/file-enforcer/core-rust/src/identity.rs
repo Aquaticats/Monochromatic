@@ -55,8 +55,7 @@ pub fn canonical_or_same(path: &Path) -> PathBuf {
 /// size and modification time.
 /// Why:
 ///  A rebuilt binary changes size or mtime,
-/// so a server started from the old build is recognized without hashing
-///  the whole executable on every invocation.
+/// so a server started from the old build is recognized without hashing the whole executable on every invocation.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

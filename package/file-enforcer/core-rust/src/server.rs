@@ -6,8 +6,7 @@
 //! Why:
 //!  One process owns all writes to a worktree,
 //! so concurrent `write`,
-//! `check` and `watch` commands never clobber each
-//!  other.
+//! `check` and `watch` commands never clobber each other.
 //! It exits after an idle period with no clients and no watch subscriber,
 //! when its worktree root disappears
 //!  or is replaced,

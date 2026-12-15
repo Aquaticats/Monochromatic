@@ -3,8 +3,7 @@
 //! Why:
 //!  `file-enforcer.schema.json` is derived from the config types,
 //! the decoder is hand-written,
-//! and editors read the
-//!  schema;
+//! and editors read the schema;
 //! this test fails when the committed file is stale,
 //! and names every sample where the two disagree.
 //!

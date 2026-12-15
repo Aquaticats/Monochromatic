@@ -4,12 +4,10 @@
 //! through hidden staging names.
 //! Why:
 //!  Each file is replaced atomically (written beside its target under a hidden name with its final mode,
-//! then
-//!  renamed),
+//! then renamed),
 //! so a reader never sees half a file;
 //! atomicity is per file,
-//! and a partial run reconverges on the next
-//!  run.
+//! and a partial run reconverges on the next run.
 //! Containment is rechecked at each mutation:
 //! no ancestor may be a link,
 //! whatever the plan saw earlier.

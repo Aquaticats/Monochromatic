@@ -56,8 +56,7 @@ use serde_json::{
 /// `Diagnostic[]`).
 /// Why:
 ///  Readers return a harmless default after recording an error,
-/// so decoding continues and the caller discards
-///  the result when `errors` is not empty.
+/// so decoding continues and the caller discards the result when `errors` is not empty.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

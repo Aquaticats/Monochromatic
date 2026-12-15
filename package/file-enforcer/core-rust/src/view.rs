@@ -391,8 +391,7 @@ impl View {
     ///  Read the real state of a path and remember how it looked.
     /// Why:
     ///  The first observation of each path is what revalidation compares against;
-    /// outputs' current state is
-    ///  observed through here too.
+    /// outputs' current state is observed through here too.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts

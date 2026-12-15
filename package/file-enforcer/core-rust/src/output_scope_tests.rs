@@ -4,8 +4,7 @@
 //!  CI relies on `--outputs committed` ignoring every gitignored output and on `--outputs local` ignoring
 //! every other one,
 //! so each direction needs a drifting and a missing fixture that must change the result,
-//! and the matcher needs the
-//!  cases where the ignore rules decide through a parent directory,
+//! and the matcher needs the cases where the ignore rules decide through a parent directory,
 //! a nested file or a negation.
 //!
 //! In TS you'd write (pseudocode):

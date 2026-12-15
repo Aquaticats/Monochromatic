@@ -4,12 +4,10 @@
 //! owning the target outright.
 //! Why:
 //!  `.claude/skills` and `.factory/skills` are copies of `.agents/skills`;
-//! anything in a target that the source does
-//!  not hold is drift,
+//! anything in a target that the source does not hold is drift,
 //! which `check` lists and `write` removes.
 //! Source links and special files are rejected,
-//! and
-//!  target links are removed as links,
+//! and target links are removed as links,
 //! never followed.
 //!
 //! In TS you'd write (pseudocode):

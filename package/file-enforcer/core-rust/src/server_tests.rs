@@ -7,8 +7,7 @@
 //! drain on mismatch,
 //! idle exit,
 //! root-gone exit,
-//! verified stale
-//!  recovery,
+//! verified stale recovery,
 //! owner-only runtime directory,
 //! socket path length) each need a test that can fail.
 //!
@@ -75,8 +74,7 @@ use tempfile::TempDir;
 /// short enough for a socket path.
 /// Why:
 ///  The scratch under `target/` is longer than the 108-byte socket limit,
-/// and a test server must never land in the
-///  real `$XDG_RUNTIME_DIR`.
+/// and a test server must never land in the real `$XDG_RUNTIME_DIR`.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

@@ -122,8 +122,7 @@ impl TomlKeysRule {
     /// Why:
     ///  Edits run first on the parsed document,
     /// then blocks are appended one at a time,
-    /// re-parsing after each so a
-    ///  later block sees the earlier one.
+    /// re-parsing after each so a later block sees the earlier one.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts

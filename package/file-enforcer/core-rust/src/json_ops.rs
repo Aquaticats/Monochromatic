@@ -173,8 +173,7 @@ impl JsonText {
     /// Why:
     ///  Appending keeps the existing members where they are;
     /// a value the run cannot place is left alone rather than guessed at.
-    ///  The added line takes the line ending the file itself uses and the indentation unit of its
-    ///  first indented line,
+    ///  The added line takes the line ending the file itself uses and the indentation unit of its first indented line,
     /// so a CRLF or tab-indented manifest keeps its own layout.
     /// Gotcha:
     ///  A comment between the last member's value and its comma moves to the added member;

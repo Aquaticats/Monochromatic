@@ -3,8 +3,7 @@
 //! Why:
 //!  `{"file": ...}` reads through the view,
 //! so a rule sees what earlier rules planned;
-//! `{"var": ...}` reads a fan-out
-//!  variable;
+//! `{"var": ...}` reads a fan-out variable;
 //! `{"concat": [...]}` joins text.
 //! Nothing else exists,
 //! so every input is visible in the config.

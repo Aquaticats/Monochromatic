@@ -3,8 +3,7 @@
 //! with positioned errors.
 //! Why:
 //!  The decoder works on `serde_json::Value`,
-//! the schema corpus check feeds the same value to the JSON Schema
-//!  validator,
+//! the schema corpus check feeds the same value to the JSON Schema validator,
 //! and syntax errors need `path:line:col` instead of a byte offset.
 //!
 //! In TS you'd write (pseudocode):

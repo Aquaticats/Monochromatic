@@ -7,8 +7,7 @@
 //!  `Cargo.toml` files are hand-written:
 //! comments,
 //! key order and keys the tool does not own must survive,
-//! and a
-//!  value that already equals the wanted one must not be rewritten (so an unchanged file stays byte-identical).
+//! and a value that already equals the wanted one must not be rewritten (so an unchanged file stays byte-identical).
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts

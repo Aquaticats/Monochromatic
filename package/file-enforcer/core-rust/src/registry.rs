@@ -1,12 +1,10 @@
 //! What:
 //!  The registry that turns decoded config entries into rules,
-//! and the placeholder for kinds whose library is not
-//!  linked yet.
+//! and the placeholder for kinds whose library is not linked yet.
 //! Why:
 //!  The dependency-catalog library,
 //! the browserslist crate and the JetBrains XML crate are separate crates;
-//! each
-//!  registers its own builder under its kind (`registry.register("browserslist", Box::new(builder))`) and replaces
+//! each registers its own builder under its kind (`registry.register("browserslist", Box::new(builder))`) and replaces
 //!  the placeholder,
 //! with no change to the engine.
 //!
@@ -213,8 +211,7 @@ impl RuleBuilder for BuiltinBuilder {
 /// Why:
 ///  Planning it yields a `kind-not-wired` warning and no changes,
 /// which is not drift:
-/// the run stays usable while the
-///  library that owns the kind is still being built.
+/// the run stays usable while the library that owns the kind is still being built.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -346,8 +343,7 @@ pub struct RuleRegistry {
 impl RuleRegistry {
     /// What:
     ///  The registry with the seven built-in kinds and placeholders for `rust-catalog`,
-    /// `browserslist` and
-    ///  `jetbrains-harper`.
+    /// `browserslist` and `jetbrains-harper`.
     /// Why:
     ///  This is what the command line uses until the other libraries are linked.
     ///

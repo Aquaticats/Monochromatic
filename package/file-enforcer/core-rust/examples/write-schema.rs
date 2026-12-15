@@ -3,8 +3,7 @@
 //! Why:
 //!  The schema is derived output;
 //! `mise run //package/file-enforcer/core-rust:schema:write` regenerates it,
-//! and the
-//!  golden test fails until it does.
+//! and the golden test fails until it does.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts

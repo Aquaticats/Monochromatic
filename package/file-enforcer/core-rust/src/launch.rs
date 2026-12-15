@@ -6,12 +6,10 @@
 //!  Many clients may find no server at the same moment.
 //! An owner-only lock file,
 //! separate from the socket,
-//! elects one
-//!  of them:
+//! elects one of them:
 //! only its holder probes the socket,
 //! removes a socket whose owner is dead (connection refused),
-//! and spawns
-//!  the server;
+//! and spawns the server;
 //! the others wait.
 //! The server runs detached from the client's terminal and standard streams.
 //!
@@ -178,8 +176,7 @@ fn wait_for_socket(
 /// Why:
 ///  Stale-socket recovery is verified:
 /// a socket file is removed only after a connection to it is refused,
-/// which
-///  proves nothing is listening;
+/// which proves nothing is listening;
 /// any other failure is reported,
 /// not worked around.
 ///

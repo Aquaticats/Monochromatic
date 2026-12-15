@@ -4,8 +4,7 @@
 //!  `check` reports exactly this list,
 //! `write` publishes exactly this list,
 //! and `--expected-dir` renders it,
-//! so one
-//!  computation serves all three and `check` needs no prior write.
+//! so one computation serves all three and `check` needs no prior write.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts

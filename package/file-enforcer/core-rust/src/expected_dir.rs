@@ -2,11 +2,9 @@
 //!  Write paired sparse trees of actual and expected content for the drifted files.
 //! Why:
 //!  `check --expected-dir <dir>` lets `diff -ru <dir>/actual <dir>/expected`,
-//! `git diff --no-index` or any diff viewer
-//!  render the drift,
+//! `git diff --no-index` or any diff viewer render the drift,
 //! so file-enforcer implements no diff of its own.
-//! Removals and mode changes have no content to
-//!  show,
+//! Removals and mode changes have no content to show,
 //! so they are events only.
 //!
 //! In TS you'd write (pseudocode):
@@ -38,8 +36,7 @@ use std::path::{
 /// and disjoint from the worktree.
 /// Why:
 ///  Writing diffs into the worktree would create the very files the tool then reports as drift,
-/// and a non-empty
-///  directory could hold earlier output that would mislead the diff.
+/// and a non-empty directory could hold earlier output that would mislead the diff.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

@@ -3,8 +3,7 @@
 //! Why:
 //!  One JSON object per line over a Unix socket is simple to emit,
 //! to read from any language and to test;
-//! events
-//!  stream back as `event` notifications and the final response carries the exit code.
+//! events stream back as `event` notifications and the final response carries the exit code.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts

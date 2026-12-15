@@ -1,15 +1,13 @@
 //! What:
 //!  `monochromatic-file-enforcer` is the engine behind the `file-enforcer` command:
 //! it reads the JSONC config,
-//! plans
-//!  every rule against a virtual view of the worktree,
+//! plans every rule against a virtual view of the worktree,
 //! validates the whole run,
 //! publishes generated files one by one,
 //!  and serves all of that over a per-worktree Unix socket.
 //! Why:
 //!  The engine has no command-line parsing so that other tools (meow) can link it;
-//! the `file-enforcer` binary in
-//!  `package/file-enforcer/cli` is a thin client over it.
+//! the `file-enforcer` binary in `package/file-enforcer/cli` is a thin client over it.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -108,8 +106,7 @@ mod config_decode_rules;
 /// `package-licenses`,
 /// `mirror`,
 /// `toml-keys`,
-/// `json-keys` and
-/// `mise-path-list`;
+/// `json-keys` and `mise-path-list`;
 /// it is private and split out of `config_decode_rules`.
 /// Why:
 ///  A kind's accepted keys belong next to the fields that read them,
@@ -124,8 +121,7 @@ mod config_decode_rules_built_in_kinds;
 /// What:
 ///  `config_decode_rules_kinds_from_other_crates` decodes the three kinds another crate supplies a builder for:
 /// `rust-catalog`,
-/// `browserslist` and
-/// `jetbrains-harper`;
+/// `browserslist` and `jetbrains-harper`;
 /// it is private and split out of `config_decode_rules`.
 /// Why:
 ///  This crate checks the fields those kinds accept but never implements them.

@@ -3,8 +3,7 @@
 //! one path segment at a time.
 //! Why:
 //!  `package/*/*/Cargo.toml` must match exactly two levels and never walk `target/` or `node_modules/`;
-//! expanding
-//!  segment by segment lists only the directories the pattern names,
+//! expanding segment by segment lists only the directories the pattern names,
 //! and every listing is recorded for revalidation.
 //!
 //! In TS you'd write (pseudocode):
