@@ -522,8 +522,10 @@ So with `Tctl` alone and a margin of one degree,
 `Tctl` rests two to three degrees under the number while the service regulates,
 and passed the number by at most one degree.
 Before the change it rested about six under.
-The watcher's ten-second samples held 29 samples under load in the same 44 minutes,
-so the comparison by one-minute load is still owed.
+The watcher's ten-second samples in the same 44 minutes held none under load at 90 °C and 29 under load at 85 °C.
+In those 29 `Tctl` had a median of 76.5 °C and a maximum of 85.0 °C.
+That is five minutes of load,
+so the comparison by one-minute load stays open until more samples arrive.
 
 ### The target moves to 85 °C
 
