@@ -1,7 +1,6 @@
 //! Controls for the filesystem section of the doctor:
 //! the wording for every case on built facts,
-//! the kernel command
-//!  line parsing,
+//! the kernel command line parsing,
 //! the facts read from a real fixture,
 //! and the section's place in the doctor's output and exit status.
 
@@ -114,8 +113,7 @@ fn assert_shape(text: &str) {
 
 /// A checkout on btrfs that is an ordinary directory:
 /// the owner's wording about performance,
-/// the migrate commands in
-///  order (dry run first),
+/// the migrate commands in order (dry run first),
 /// and the plain statement that worktrees still use Git's checkout.
 #[test]
 fn an_ordinary_directory_on_btrfs_is_told_a_subvolume_can_help_with_performance() {
@@ -172,8 +170,7 @@ fn a_subvolume_checkout_is_not_told_to_migrate() {
 
 /// Without the option,
 /// the runtime command names the mount point,
-/// and an ostree host gets delete plus append with the
-///  value of the running kernel command line;
+/// and an ostree host gets delete plus append with the value of the running kernel command line;
 /// `--replace` is explained,
 /// never printed as a command.
 #[test]
@@ -196,8 +193,7 @@ fn the_missing_option_comes_with_the_runtime_command_and_the_ostree_delete_and_a
 }
 
 /// A filesystem other than the root one (an extra disk) is not told to change the kernel command line,
-/// which does not
-///  configure it;
+/// which does not configure it;
 /// it is pointed at its own mount configuration.
 #[test]
 fn another_filesystem_than_the_root_one_gets_no_kernel_argument() {
@@ -374,8 +370,7 @@ fn rootflags_values_keep_their_equal_signs() {
 
 /// The facts of a fixture directory agree with what the kernel reports for it,
 /// whatever the host's filesystem is;
-/// a
-///  directory that is not there has no facts.
+/// a directory that is not there has no facts.
 #[test]
 fn the_facts_of_a_real_directory_agree_with_the_kernel() {
     let parent: PathBuf = fixture("doctor-filesystem-facts");
@@ -405,8 +400,7 @@ fn the_facts_of_a_real_directory_agree_with_the_kernel() {
 /// and a directory whose file system cannot be identified gives nothing.
 /// Why:
 ///  The section's subject is Git's answer and no longer a directory name,
-/// so a relative name and a directory that is
-///  not there are simply facts that cannot be read.
+/// so a relative name and a directory that is not there are simply facts that cannot be read.
 #[test]
 fn the_section_names_the_checkout_git_reported() {
     let parent: PathBuf = fixture("doctor-filesystem-host");
@@ -426,8 +420,7 @@ fn the_section_names_the_checkout_git_reported() {
 
 /// The section is the last thing on standard error,
 /// changes neither the status nor standard output,
-/// and a run that
-///  could not examine the repository prints none.
+/// and a run that could not examine the repository prints none.
 #[test]
 fn the_section_is_informational_and_last() {
     let parent: PathBuf = fixture("doctor-filesystem-order");
@@ -474,8 +467,7 @@ fn the_section_is_informational_and_last() {
 
 /// A mount point with a shell separator,
 /// spaces or a substitution is one quoted word in the printed command,
-/// so pasting
-///  the command cannot run anything else.
+/// so pasting the command cannot run anything else.
 #[test]
 fn a_mount_point_is_quoted_in_the_printed_command() {
     for mount in [
@@ -549,10 +541,8 @@ fn a_quoted_kernel_value_is_deleted_as_it_is_and_appended_inside_its_quotes() {
 
 /// The command line is split the way the kernel splits it:
 /// a double quote keeps spaces in a word,
-/// a quoted value is read
-///  without its quotes for the option check but kept whole for the delete argument,
-/// and a word quoted as a whole is
-///  unwrapped.
+/// a quoted value is read without its quotes for the option check but kept whole for the delete argument,
+/// and a word quoted as a whole is unwrapped.
 #[test]
 fn the_kernel_command_line_is_split_at_unquoted_spaces() {
     let line: &str = "quiet rootflags=\"subvol=@my root,compress=zstd\" ro \"rootflags=whole word\" rootflags=a\"b c\"d";
@@ -597,11 +587,9 @@ fn stalled_host_facts(
 ///  A read of the host facts that never answers ends at its ceiling with one line that says so.
 /// Why:
 ///  `statfs` and the mount table wait in the kernel on a mount whose server stopped answering,
-/// and the owner's rule is
-///  "nothing should ever wait forever or indefinitely".
+/// and the owner's rule is "nothing should ever wait forever or indefinitely".
 /// The line matters as much as the bound:
-/// a section silently
-///  left out would read as "nothing to say about this file system".
+/// a section silently left out would read as "nothing to say about this file system".
 #[test]
 fn a_stalled_host_facts_read_gives_up_at_its_ceiling() {
     let parent: PathBuf = fixture("doctor-filesystem-stalled");
@@ -675,8 +663,7 @@ fn a_separate_git_directory_is_reported_on_its_worktree() {
 ///  Its common Git directory may be named `\u200b.git`,
 /// and the directory above it is an ordinary parent directory,
 /// not a worktree;
-/// the
-///  section measured that parent and printed the migration command for it.
+/// the section measured that parent and printed the migration command for it.
 #[test]
 fn a_bare_repository_gets_no_filesystem_section() {
     let parent: PathBuf = fixture("doctor-filesystem-bare");
@@ -705,8 +692,7 @@ fn a_bare_repository_gets_no_filesystem_section() {
 /// and never the one that refuses it.
 /// Why:
 ///  `migrate-to-subvolume` converts a repository's main checkout;
-/// a linked worktree is converted with
-///  `convert-worktree-to-subvolume`,
+/// a linked worktree is converted with `convert-worktree-to-subvolume`,
 /// so printing the first would name a command that refuses the directory it just described.
 #[test]
 fn a_linked_checkout_is_advised_its_own_conversion_command() {
@@ -758,19 +744,15 @@ fn a_host_with_no_answer(_checkout: &Path) -> Option<FilesystemKind> {
 }
 
 /// What:
-///  Only a checkout standing on a ZFS dataset is where the wrapper's ZFS clone route
-///  can apply,
+///  Only a checkout standing on a ZFS dataset is where the wrapper's ZFS clone route can apply,
 ///  and a checkout Git named none of,
 ///  a read that refused and a read that never answered are all no.
 /// Why:
-///  `doctor` prints the group drop's report only there (Low 9 of the alpha.47 release
-///  pass),
+///  `doctor` prints the group drop's report only there (Low 9 of the alpha.47 release pass),
 ///  and the report is about a route whose adds are ZFS clones,
-///  so a verdict that answered yes for another file system would print it on every
-///  host again.
+///  so a verdict that answered yes for another file system would print it on every host again.
 ///  The read is a `statfs` that can wait in the kernel,
-///  so the answer is bounded the
-///  way the section's own facts are.
+///  so the answer is bounded the way the section's own facts are.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

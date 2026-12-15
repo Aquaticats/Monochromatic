@@ -2652,7 +2652,8 @@ The section distinguishes five cases.
   Review `git monochromatic-git-policy-cli migrate-to-subvolume --dry-run`
   before using `git monochromatic-git-policy-cli migrate-to-subvolume`.
 - For an existing btrfs subvolume the section explains how the wrapper adds and removes worktrees there.
-- For other filesystems the section describes Git's checkout.
+- For other filesystems the section describes Git's checkout and the XFS exception.
+  A clean worktree on XFS with reflink support can share file data.
 
 On btrfs it also checks the mount option `user_subvol_rm_allowed`,
 which lets a regular user delete a subvolume in one call.
