@@ -1,8 +1,7 @@
 //! The blocking-job helper:
 //! the value comes back,
 //! a panic in the job is an error,
-//! and a system that refuses every thread gives an
-//! error value,
+//! and a system that refuses every thread gives an error value,
 //! not a panic.
 
 use super::*;
@@ -73,8 +72,7 @@ fn where_no_thread_can_start_the_job_fails_plainly_and_gives_no_value() {
 /// so "the step changed nothing" is false here.
 ///  A caller that takes the claim can say it (`blocking_jobs_within_the_budget.rs`);
 /// this runner cannot,
-/// and
-///  its message must not borrow that claim's words.
+/// and its message must not borrow that claim's words.
 #[test]
 fn a_refusal_from_this_runner_says_the_step_may_still_run_and_claims_no_state_of_it() {
     let said: String = BlockingJobError::MayStillRunAfterItsThreadWasRefused.to_string();

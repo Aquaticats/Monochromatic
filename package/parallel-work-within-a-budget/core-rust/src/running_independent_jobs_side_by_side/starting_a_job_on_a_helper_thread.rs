@@ -3,19 +3,15 @@
 //! and run it on the calling thread when the system cannot start one.
 //! Why:
 //!  `std::thread::Scope::spawn` panics with "failed to spawn thread" when the thread cannot start (the process limit,
-//! the address
-//!  space,
+//! the address space,
 //! no memory),
 //! and a panic on the service's landing thread takes the service down:
 //! the commit cannot land.
-//! The owner's rule
-//!  is "Commits should never fail.",
+//! The owner's rule is "Commits should never fail.",
 //! and a thread is only a way to do the work sooner,
-//! so the work is done in turn where a thread
-//!  cannot start.
+//! so the work is done in turn where a thread cannot start.
 //! The job is handed to the thread through a slot that either side can empty,
-//! because
-//!  `Builder::spawn_scoped` consumes its callable even when it fails.
+//! because `Builder::spawn_scoped` consumes its callable even when it fails.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -118,8 +114,7 @@ fn take_job<J>(slot: &Mutex<Option<J>>) -> Option<J> {
 ///   See the module comment.
 /// The job is a function and the state it reads,
 /// never a closure,
-/// so the caller's borrows are named in
-///  the state's type.
+/// so the caller's borrows are named in the state's type.
 /// A panic of the job run here is caught and handed to `join`,
 /// as a panic on a thread would be.
 ///  `Builder::spawn_scoped` accepts only a callable,
@@ -220,14 +215,11 @@ fn starts() -> std::io::Result<()> {
 /// and what frees one.
 /// Why:
 ///  A refusal reaches a person as the system's own error (`Resource temporarily unavailable`),
-/// which names
-///  neither what was refused nor anything they can change;
+/// which names neither what was refused nor anything they can change;
 /// a thread is refused by the process limit,
-/// the
-///  address-space limit or the control group's process limit,
+/// the address-space limit or the control group's process limit,
 /// and those are the three things to free.
-/// Every site that
-///  answers a refused start says this one sentence,
+/// Every site that answers a refused start says this one sentence,
 /// so no site is left naming only the system's error.
 ///
 /// In TS you'd write (pseudocode):

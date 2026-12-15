@@ -267,8 +267,7 @@ fn a_lane_runs_its_items_one_after_another() {
 /// and the consumer sees each one before the job ends.
 /// Why:
 ///  A job must own what it reads (`run_blocking_job_within_the_budget`),
-/// so the sink an item says its lines through has to be a value
-/// the item can move into that job.
+/// so the sink an item says its lines through has to be a value the item can move into that job.
 struct SayFromThePool {
     /// The point the consumer reaches when it has seen the item's line.
     seen_by_the_consumer: Arc<Rendezvous>,

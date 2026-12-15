@@ -201,8 +201,7 @@ impl OrderedEvents<bool> for CountArrived {
 ///  and the gate container is allowed two CPUs.
 ///  Where that bound is one,
 /// no two jobs of any run can be inside their work together,
-///  so the control says so and returns
-/// instead of passing a serial run off as overlap.
+///  so the control says so and returns instead of passing a serial run off as overlap.
 #[test]
 fn items_run_at_the_same_time() {
     let at_once: usize = jobs_that_may_overlap(WORKERS_ASKED, WORKERS_ASKED);
@@ -410,8 +409,7 @@ fn a_lane_set_that_leaves_an_item_out_is_refused() {
 
 /// How long the control of the consumer's ending waits before it reports that the consumer never ended.
 /// A refused job keeps its sending end for the life of the process,
-/// so a consumer that waits for the channel
-/// to close waits for ever;
+/// so a consumer that waits for the channel to close waits for ever;
 /// two seconds is long past the time a report of one item needs.
 const CONSUMER_STOP_BY: Duration = Duration::from_secs(2);
 
@@ -477,8 +475,7 @@ impl OrderedEvents<u64> for SeenEnds {
 /// the channel is empty and open.
 /// The stuck state is what the review of this branch named:
 /// a disabled notification branch cannot use the stored wake,
-/// and a channel kept open by a refused job
-/// never says the jobs are gone.
+/// and a channel kept open by a refused job never says the jobs are gone.
 /// So the run would wait for ever ("nothing should ever wait forever").
 #[test]
 fn a_wake_that_arrived_before_the_wait_still_ends_it_although_the_channel_stays_open() {

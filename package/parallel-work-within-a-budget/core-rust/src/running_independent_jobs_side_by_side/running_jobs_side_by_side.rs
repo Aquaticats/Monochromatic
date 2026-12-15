@@ -4,18 +4,15 @@
 //! Why:
 //!  Items that share nothing (one worktree each,
 //! one directory each) need not wait for each other,
-//! but a person reads one
-//!  stream of lines.
+//! but a person reads one stream of lines.
 //! The calling thread is the only consumer:
 //! workers hand it lines and results over a channel,
-//! it prints the
-//!  lines of the first unfinished item as they arrive (so progress stays live),
+//! it prints the lines of the first unfinished item as they arrive (so progress stays live),
 //! holds the lines of later items until every item
 //!  before them is complete,
 //! and then prints them in order.
 //! No lock is taken:
-//! the channel and one atomic counter that hands out
-//!  the lanes are the whole of the sharing,
+//! the channel and one atomic counter that hands out the lanes are the whole of the sharing,
 //! and every item has exactly one owner.
 //!
 //! In TS you'd write (pseudocode):
@@ -82,8 +79,7 @@ pub enum Message<R> {
 /// Why:
 ///   The state the work needs (the platform,
 /// the options,
-/// the handlers) is a small struct that implements this and is shared by
-///  the worker threads,
+/// the handlers) is a small struct that implements this and is shared by the worker threads,
 /// so it must be `Sync`.
 ///
 /// In TS you'd write (pseudocode):
@@ -219,8 +215,7 @@ impl<R> Cursor<R> {
     /// Report everything that is now reportable:
     /// the head begins,
     /// its held lines follow,
-    /// and a complete head ends and the
-    ///  next item becomes the head.
+    /// and a complete head ends and the next item becomes the head.
     pub(crate) fn advance<E: OrderedEvents<R> + ?Sized>(
         &mut self,
         on_event: &mut E,
@@ -382,8 +377,7 @@ impl<'env, T: Sync + 'env, R: Send + 'env> ScopeBody<'env> for OrderedScope<'env
 ///  Refuses lanes that do not name every item exactly once.
 /// Why:
 ///   Both runners of this folder rest on it,
-/// and a lane set that leaves an item out would report a run that
-///  never ended.
+/// and a lane set that leaves an item out would report a run that never ended.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -413,8 +407,7 @@ pub(crate) fn refuse_lanes_that_do_not_cover_every_item(
 ///   See the module description.
 /// A panic in a worker ends the run:
 /// the channel closes when every worker is gone,
-/// the
-///  consumer stops waiting,
+/// the consumer stops waiting,
 /// and the scope raises the worker's panic on the calling thread.
 ///
 /// In TS you'd write (pseudocode):

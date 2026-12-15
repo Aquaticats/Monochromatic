@@ -10,8 +10,7 @@
 //!  so a caller told "the system refused a thread" cannot conclude that the job will never run:
 //! the pool's next thread runs what it queued.
 //! A report that says "the work could not be started,
-//! so the file is as it was" is therefore a promise
-//! about the person's data,
+//! so the file is as it was" is therefore a promise about the person's data,
 //! and only a claim can keep it:
 //! whichever of the two takes the claim first decides,
 //! so a job reported as never started can never touch the file afterwards,

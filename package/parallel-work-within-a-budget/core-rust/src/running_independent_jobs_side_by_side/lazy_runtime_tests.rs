@@ -1,8 +1,7 @@
 //! The lazy runtime:
 //! one runtime for the process,
 //! a build that ends by its deadline whatever the multi-thread build does,
-//! and a
-//! refusal instead of a panic when called from inside the runtime.
+//! and a refusal instead of a panic when called from inside the runtime.
 
 use super::*;
 use crate::running_independent_jobs_side_by_side::the_build_of_the_process_runtime::BUILD_DEADLINE;
@@ -194,8 +193,7 @@ fn every_call_runs_on_the_same_runtime() {
 ///  The path this file's child test `name` has when the test binary is run directly.
 /// Why:
 ///   A test binary names its tests from the module path without the crate name,
-/// and a name that matches no test runs
-///  nothing and succeeds,
+/// and a name that matches no test runs nothing and succeeds,
 /// which the control below rules out by reading what the child said.
 ///
 /// In TS you'd write (pseudocode):
@@ -285,8 +283,7 @@ fn a_call_from_inside_the_runtime_is_refused() {
 }
 
 /// A task spawned on the runtime runs while the thread that spawned it is blocked in a plain wait,
-/// which is what a watcher does
-///  beside a blocked reader;
+/// which is what a watcher does beside a blocked reader;
 /// the control would fail if the task ran only when the caller drove the runtime.
 #[test]
 fn a_spawned_task_runs_while_the_caller_is_blocked() {
@@ -611,16 +608,12 @@ fn a_build_that_finishes_while_the_caller_gives_up_is_kept() {
 ///  A runtime that arrives after the deadline and while the caller is in its stand-in is kept.
 /// Why:
 ///   The window between the deadline and the closing of the channel is the caller's own stand-in:
-/// a runtime that arrives in it is
-///  neither received nor kept unless the caller reads the channel at the deadline,
-/// and only the helper keeps a build that
-///  arrives after the channel is closed.
+/// a runtime that arrives in it is neither received nor kept unless the caller reads the channel at the deadline,
+/// and only the helper keeps a build that arrives after the channel is closed.
 /// The control orders the three steps through channels rather than by their length:
-/// the stand-in tells a driver thread that
-///  the deadline has passed,
+/// the stand-in tells a driver thread that the deadline has passed,
 /// the driver releases the build only then,
-/// and the stand-in is held until the control says the build
-///  has finished,
+/// and the stand-in is held until the control says the build has finished,
 /// so no ordering here depends on how the scheduler ran the three threads.
 ///
 /// In TS you'd write (pseudocode):
@@ -692,14 +685,12 @@ fn a_build_that_arrives_while_the_caller_stands_in_is_kept() {
 }
 
 /// What:
-///  A build that arrives after the channel is closed
-///  is kept by its own helper,
+///  A build that arrives after the channel is closed is kept by its own helper,
 ///  and a task runs on it.
 /// Why:
 ///   The other half of the window:
 /// a build that finishes once the caller has returned owns its runtime,
-/// and a runtime dropped
-///  here would never be dropped anywhere else without waiting for its tasks.
+/// and a runtime dropped here would never be dropped anywhere else without waiting for its tasks.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

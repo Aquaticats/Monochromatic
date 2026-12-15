@@ -7,18 +7,15 @@
 //!  and no pool thread exists.
 //! The owner chose "Fail plainly" (`doc/planning/git-policy-cli-full-tokio.md`,
 //! choice 11):
-//! the
-//!  call fails with a plain message and never runs inline on the calling task,
+//! the call fails with a plain message and never runs inline on the calling task,
 //! where no timer could end it.
 //!
 //! A refusal here proves less than it looks:
 //! the pool pushes the job into its queue *before* it asks for a thread
 //! (`tokio-1.54.1/src/runtime/blocking/pool.rs`,
 //!  `spawn_task`:
-//! the task is pushed at line 624 and the thread asked for at
-//!  line 628),
-//! so the closure this call gave up on stays queued and the pool's next thread
-//!  runs it.
+//! the task is pushed at line 624 and the thread asked for at line 628),
+//! so the closure this call gave up on stays queued and the pool's next thread runs it.
 //! This runner therefore claims only that the step may still run
 //!  (`BlockingJobError::MayStillRunAfterItsThreadWasRefused`).
 //! The strong answer,
@@ -39,8 +36,7 @@ pub enum BlockingJobError {
     /// The system refused a thread and the pool had none to run the job on,
     /// and the job will do nothing:
     ///  only a caller that takes the claim on the job's work
-    /// (`the_claim_a_job_takes_before_running_it.rs`)
-    ///  before this answer can say so,
+    /// (`the_claim_a_job_takes_before_running_it.rs`) before this answer can say so,
     /// and only such a caller produces this value
     /// (`blocking_jobs_within_the_budget.rs`,
     /// `a_refused_thread_start`).

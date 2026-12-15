@@ -41,8 +41,7 @@ use tokio::runtime::Runtime;
 /// a build the system refuses can hang inside tokio's unwind with no end.
 /// One second is
 ///  more than two hundred times the working build and a fifth of the owner's "should not take 5s longer" for a commit,
-/// so a hung
-///  build costs a commit part of its slack and never all of it.
+/// so a hung build costs a commit part of its slack and never all of it.
 /// The coordinator's pick under the owner's choice 9
 ///  ("Helper thread + deadline"),
 /// open to the owner's veto.
@@ -50,14 +49,12 @@ pub const BUILD_DEADLINE: Duration = Duration::from_secs(1);
 
 /// The most malloc arenas the process may create,
 /// set before the first worker starts.
-/// Each arena past the first reserves 64 MiB
-///  of address space per thread that uses it,
+/// Each arena past the first reserves 64 MiB of address space per thread that uses it,
 /// and 28 workers with the default arenas hung the build under an address-space limit
 ///  of 900 to 1150 MiB where the same workers with one arena ran at 100 MiB (`doc/planning/git-policy-cli-full-tokio.md`,
 ///  "Why the address space runs out");
 /// the plan's per-thread figures assume this value.
-/// The owner's choice 3 ("Cap pools + read
-///  limits").
+/// The owner's choice 3 ("Cap pools + read limits").
 /// Allocation contention is measured in the same document's progress notes.
 #[cfg(all(target_os = "linux", target_env = "gnu"))]
 const MALLOC_ARENA_LIMIT: libc::c_int = 1;
@@ -235,12 +232,10 @@ pub(crate) static THE_BUILD_STOPS_BEFORE_KEEPING: std::sync::Mutex<Option<Box<dy
 /// when the helper fails,
 /// panics,
 /// cannot be started or is late,
-/// the current-thread runtime stands in and
-///  the helper is left to finish or hang without the caller.
+/// the current-thread runtime stands in and the helper is left to finish or hang without the caller.
 /// Why:
 ///  tokio's multi-thread build panics when the system refuses a thread and can hang inside the unwind,
-/// where no `catch_unwind`
-///  reaches;
+/// where no `catch_unwind` reaches;
 /// only a wait with a deadline from outside bounds it.
 ///
 /// In TS you'd write (pseudocode):
@@ -379,11 +374,9 @@ where
 ///  and gives whether it was one.
 /// Why:
 ///   A runtime that arrived while the caller was still in its stand-in is in the channel when the caller times out,
-/// and the
-///  channel is closed a moment later:
+/// and the channel is closed a moment later:
 /// reading it at the deadline is what keeps that runtime,
-/// and a receiver already closed
-///  makes the build that arrives after it the helper's to keep.
+/// and a receiver already closed makes the build that arrives after it the helper's to keep.
 /// A build that failed keeps nothing.
 ///
 /// In TS you'd write (pseudocode):
@@ -405,15 +398,13 @@ fn keep_a_late_build(
 /// once it arrived.
 /// Why:
 ///   A build that misses the deadline is a working runtime that arrived after the caller stopped waiting.
-/// Discarding it left the
-///  process on the current-thread stand-in for ever,
+/// Discarding it left the process on the current-thread stand-in for ever,
 /// and every watcher of a wait with it (`spawn_on_runtime` answers nothing there,
 ///  so a stuck child was never ended),
 /// where the late runtime can still take that work.
 /// The slot is filled by the helper thread of the build that was late,
 /// and read by `spawn_on_runtime`,
-/// which is why a
-///  process whose build was late keeps answering with nothing until it arrives.
+/// which is why a process whose build was late keeps answering with nothing until it arrives.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

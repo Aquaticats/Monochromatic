@@ -35,8 +35,7 @@ use std::task::{
 /// else a plain statement that it carried none.
 /// Why:
 ///   The failures this crate reports carry the words of what went wrong,
-/// and a payload that is neither a `&str` nor a `String`
-///  has no words to carry.
+/// and a payload that is neither a `&str` nor a `String` has no words to carry.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -80,8 +79,7 @@ fn poll_the_boxed<'of, 'context, T>(
 /// Why:
 ///   The state of the future after a panic is never read:
 /// the value is dropped as soon as the error is produced,
-/// which is why the caller may hold a future that
-///  updates state across its awaits.
+/// which is why the caller may hold a future that updates state across its awaits.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

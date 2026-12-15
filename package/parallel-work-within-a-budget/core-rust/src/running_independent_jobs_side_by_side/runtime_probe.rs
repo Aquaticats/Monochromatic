@@ -5,8 +5,7 @@
 //!  The runtime has no production caller yet (step T3 of `doc/planning/git-policy-cli-full-tokio.md`),
 //! so the controls that
 //!  start the built executable under `RLIMIT_NPROC` and `RLIMIT_AS` reach the builder through this entry,
-//! as
-//!  `CLI_GIT_TEST_ONLY_PHASE_SIGNAL` reaches the transaction phases.
+//! as `CLI_GIT_TEST_ONLY_PHASE_SIGNAL` reaches the transaction phases.
 //! Nothing in production sets the variable,
 //! and no release build reads it,
 //!  so only a build made for a control takes this entry.

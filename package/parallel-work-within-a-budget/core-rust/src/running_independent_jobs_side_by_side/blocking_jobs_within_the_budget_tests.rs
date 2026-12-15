@@ -322,8 +322,7 @@ fn a_job_that_panics_gives_its_place_back() {
 /// and the place of a refused job is given back so the next job is refused too instead of waiting for it.
 /// A place held inside the job would be lost with it:
 /// the pool queues the job before it asks for a thread,
-/// and a refused
-///  thread leaves it queued with nothing to run it.
+/// and a refused thread leaves it queued with nothing to run it.
 #[test]
 fn where_no_thread_can_start_the_jobs_fail_plainly_and_give_their_places_back() {
     crate::running_independent_jobs_side_by_side::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
@@ -384,8 +383,7 @@ const POOL_THREADS_FOR_THE_CONTROL: usize = 8;
 /// `spawn_task`),
 /// and the frame gives the place back when it stops waiting for the job.
 /// A queued job that then ran would do its work with no place at all,
-/// so the bound of the process would no
-/// longer cover every running blocking job:
+/// so the bound of the process would no longer cover every running blocking job:
 ///  `a_report_that_says_an_index_could_not_be_started_...` measured four rewrites running that way.
 /// A place that was never given back would instead leave later jobs waiting for ever,
 ///  so what decides is the claim:
@@ -553,11 +551,9 @@ fn a_job_whose_caller_stopped_waiting_does_not_run_afterwards() {
 /// `spawn_task`,
 ///  which queues before it asks for a thread).
 /// The runner underneath promises neither:
-/// its refusal says the queued closure
-/// may still run (`BlockingJobError::MayStillRunAfterItsThreadWasRefused`),
+/// its refusal says the queued closure may still run (`BlockingJobError::MayStillRunAfterItsThreadWasRefused`),
 ///  and the claim taken here is what turns that into a fact.
-/// A message that says the step had not started is false where the job took
-///  the claim first,
+/// A message that says the step had not started is false where the job took the claim first,
 /// and for a conversion the worktree may already have been changed.
 #[test]
 fn a_refused_thread_start_says_whether_the_step_will_run_or_already_has() {

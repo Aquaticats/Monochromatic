@@ -7,12 +7,10 @@
 //!   `StartedAfterItsThreadWasRefused` needs a pool thread to take a queued job before the caller takes the claim on it,
 //! which is a race of microseconds in the pool (`tokio-1.54.1`,
 //! `runtime/blocking/pool.rs`,
-//! `spawn_task`)
-//!  and cannot be arranged from a control.
+//! `spawn_task`) and cannot be arranged from a control.
 //! The work still runs,
 //! as it does on the pool,
-//! so what a control reads is the step's own changes and the caller's
-//!  answer.
+//! so what a control reads is the step's own changes and the caller's answer.
 //! The answer is a thread's own,
 //! so a control that drives its future on its own thread states it and no other test reads it.
 //!

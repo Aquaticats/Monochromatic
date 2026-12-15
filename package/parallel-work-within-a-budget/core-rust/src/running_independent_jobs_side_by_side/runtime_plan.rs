@@ -1,12 +1,10 @@
 //! What:
 //!  How many worker threads and blocking-pool threads a runtime gets:
 //! the wrapper's budget for parallel work,
-//! bounded by the
-//!  limits the system puts on threads and address space.
+//! bounded by the limits the system puts on threads and address space.
 //! Why:
 //!  The owner's ruling is a multi-thread runtime "sized to budget" (`doc/planning/git-policy-cli-full-tokio.md`,
-//! "The owner's
-//!  answers at 2026-11-07",
+//! "The owner's answers at 2026-11-07",
 //! choices 2 and 3);
 //! the limits keep the build from asking for threads the system will refuse.
 //!
@@ -23,21 +21,18 @@ use super::how_many_jobs_may_run_together::{
 use super::runtime_limits::RuntimeLimits;
 
 /// The stack of every worker and blocking-pool thread,
-/// set explicitly on the builder so the figure below does not depend on
-///  tokio's default.
+/// set explicitly on the builder so the figure below does not depend on tokio's default.
 /// It is tokio's own default (2 MiB,
 /// `Builder::thread_stack_size`).
 pub const THREAD_STACK_BYTES: usize = 2 << 20;
 
 /// What a thread adds to the address space beyond its stack:
 /// guard page and thread-local storage.
-/// Measured on this host's glibc
-///  with the malloc arenas capped to one:
+/// Measured on this host's glibc with the malloc arenas capped to one:
 /// 28 workers added 57,936 KiB,
 /// 2,069 KiB each,
 /// and one blocking thread 2,064 KiB,
-/// so
-///  16 KiB over the stack;
+/// so 16 KiB over the stack;
 /// rounded up to 64 KiB (`doc/planning/git-policy-cli-full-tokio.md`,
 /// "Why the address space runs out").
 const THREAD_VIRTUAL_SLACK_BYTES: u64 = 64 << 10;
@@ -47,21 +42,18 @@ pub const THREAD_VIRTUAL_BYTES: u64 = (THREAD_STACK_BYTES as u64) + THREAD_VIRTU
 
 /// The address space kept back for everything the command maps after the runtime is built:
 /// its heap,
-/// the repository files it
-///  reads and the stacks of its other threads.
+/// the repository files it reads and the stacks of its other threads.
 /// The whole process mapped about 20 MiB in the measurement of today's binary
 ///  (`doc/planning/git-policy-cli-full-tokio.md`,
 /// "Why the address space runs out");
 /// the reserve is three times that,
-/// the
-///  coordinator's pick under the owner's choice 3 ("Cap pools + read limits"),
+/// the coordinator's pick under the owner's choice 3 ("Cap pools + read limits"),
 /// open to the owner's veto.
 pub const ADDRESS_SPACE_RESERVE_BYTES: u64 = 64 << 20;
 
 /// The resident memory the budget charges one worker:
 /// its stack pages and its share of the allocator,
-/// estimated at one
-///  mebibyte.
+/// estimated at one mebibyte.
 /// 28 idle workers measured 3,836 KiB resident in all (about 137 KiB each),
 /// so this is a conservative upper bound.
 const WORKER_RESIDENT_BYTES: u64 = 1 << 20;
@@ -137,12 +129,10 @@ pub fn budgeted_workers(
 ///  the room a control gave it when one did,
 ///  and otherwise `budgeted_workers`.
 ///  `HostResources` is the host's stated CPUs and free memory,
-///  and `RuntimeLimits` the threads and address space
-///  left;
+///  and `RuntimeLimits` the threads and address space left;
 ///  the siblings a reader might expect are a bare number,
 ///  which could not say where it came from,
-///  and the
-///  `RuntimePlan` itself,
+///  and the `RuntimePlan` itself,
 ///  which is this answer plus the choice of runtime.
 /// Why:
 ///  The room stands in for a machine with fewer CPUs than a control's work needs (`room_for_blocking_jobs_in_a_control.rs`),
@@ -174,17 +164,14 @@ pub(crate) fn workers_for_this_process(
 /// What:
 ///  `fn plan_with_workers(workers: usize) -> RuntimePlan` turns a worker count into the plan it names:
 ///  the current-thread runtime when not even one worker fits,
-///  and otherwise a multi-thread runtime whose blocking
-///  pool is as wide as its workers.
+///  and otherwise a multi-thread runtime whose blocking pool is as wide as its workers.
 ///  Its sibling is a plan built from a host and limits,
 ///  which is `plan_runtime`;
-///  this one takes the figure those two
-///  decide,
+///  this one takes the figure those two decide,
 ///  so a caller that decided the figure another way states it here.
 /// Why:
 ///  `plan_runtime` and this process's own plan both need the same rule about a count of zero,
-///  and one copy of it is
-///  what keeps the runtime the process builds and the plan a control states in agreement.
+///  and one copy of it is what keeps the runtime the process builds and the plan a control states in agreement.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -204,12 +191,10 @@ pub(crate) fn plan_with_workers(workers: usize) -> RuntimePlan {
 ///  The plan for this host:
 /// the budget's worker count,
 /// bounded by the threads and the address space the limits leave,
-/// and the
-///  current-thread runtime when not even one worker fits.
+/// and the current-thread runtime when not even one worker fits.
 /// Why:
 ///  The watchers of waits are tasks that run beside a thread blocked in a read or a wait,
-/// so one worker is the least that gives
-///  them a thread;
+/// so one worker is the least that gives them a thread;
 /// a plan that asks for more than the limits leave is the failure the plan exists to avoid.
 ///
 /// In TS you'd write (pseudocode):

@@ -14,6 +14,5 @@
 
 /// Runs independent jobs side by side,
 /// no more than a set number at once,
-/// and keeps one job's failure from ending
-/// the others.
+/// and keeps one job's failure from ending the others.
 pub mod running_independent_jobs_side_by_side;

@@ -92,11 +92,9 @@ fn a_controls_room_is_what_this_process_plans_with_and_not_what_a_stated_host_gi
 }
 
 /// A budget of one worker is a multi-thread runtime of one worker,
-/// because the watchers of waits run as tasks beside a thread that
-///  is blocked in a read or a wait,
+/// because the watchers of waits run as tasks beside a thread that is blocked in a read or a wait,
 /// and a current-thread runtime has no thread to run them on.
-/// Only a limit that leaves no thread
-///  makes the plan the current-thread runtime.
+/// Only a limit that leaves no thread makes the plan the current-thread runtime.
 #[test]
 fn a_budget_of_one_worker_is_a_multi_thread_runtime_of_one_worker() {
     assert_eq!(

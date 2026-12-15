@@ -4,15 +4,12 @@
 //! Why:
 //!  The workers borrow the caller's paths,
 //! counters and slices for the length of one thread scope,
-//! which a plain `'static`
-//!  thread cannot do without owned copies.
+//! which a plain `'static` thread cannot do without owned copies.
 //! `std::thread::scope` accepts only a callable,
-//! so this is the one place that makes
-//!  it;
+//! so this is the one place that makes it;
 //! the callers name each job as a function and its borrows as the state's type,
 //! and no closure carries them.
-//! A thread that
-//!  cannot start runs its job in turn (`start_or_run_with`).
+//! A thread that cannot start runs its job in turn (`start_or_run_with`).
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -35,8 +32,7 @@ use std::thread::Scope;
 /// and returns.
 /// Why:
 ///   The work is a value that holds the state it reads,
-/// so the borrows of the caller are named in a type and no closure carries
-///  them.
+/// so the borrows of the caller are named in a type and no closure carries them.
 /// The scope ends,
 /// joining every thread still running,
 /// when `run` returns.
@@ -170,16 +166,14 @@ impl<'env, S: Send + 'env, T: Send + 'env, C, U> ScopeBody<'env> for BesideCalle
 
 /// What:
 ///  Run `thread_job(thread_state)` on a scoped thread while `caller_job(caller_state)` runs on the calling thread,
-/// and return
-///  both results,
+/// and return both results,
 /// the thread's first.
 /// Why:
 ///   Two independent reads (a manifest walk of the source beside one of the stage,
 /// a Git scan beside the index proof) take as long
 ///  as the slower one.
 /// The caller's function runs after the thread's start,
-/// so a thread that cannot start leaves the thread's
-///  job to run first,
+/// so a thread that cannot start leaves the thread's job to run first,
 /// in turn.
 ///
 /// In TS you'd write (pseudocode):

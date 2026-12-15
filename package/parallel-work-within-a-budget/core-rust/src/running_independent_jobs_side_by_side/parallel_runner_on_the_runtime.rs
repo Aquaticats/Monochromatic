@@ -14,18 +14,14 @@
 //! A blocking job of the pool must own what it reads,
 //!  which the scoped threads of `parallel_runner.rs` need not:
 //! this form therefore takes the items,
-//! the lanes and the work as
-//!  values the caller shares,
+//! the lanes and the work as values the caller shares,
 //! and the calling task stays free while the jobs run.
 //! The reporting (the input order,
-//! the live
-//!  lines of the head item) is the one of `parallel_runner.rs`,
+//! the live lines of the head item) is the one of `parallel_runner.rs`,
 //! so the two runners cannot report differently.
 //! The jobs inside their work at once are never more than the workers,
-//! the lanes and
-//!  the process's bound on blocking jobs allow,
-//! whichever
-//!  is the fewest:
+//! the lanes and the process's bound on blocking jobs allow,
+//! whichever is the fewest:
 //! the bound is a ceiling every job of the process shares,
 //!  never a reservation one run keeps for itself.
 //! That bound comes from the CPUs this process may use
@@ -69,8 +65,7 @@ use tokio::sync::mpsc::{
 /// Why:
 ///   The items,
 /// the lanes and the work outlive the calling stack that starts the jobs,
-/// so the caller shares them instead of lending
-///  them;
+/// so the caller shares them instead of lending them;
 /// the consumer stays on the calling task and is lent for the length of the run.
 ///
 /// In TS you'd write (pseudocode):
@@ -146,8 +141,7 @@ impl<T: Send + Sync + 'static, R: Send + 'static> OneItem<T, R> {
 /// (`run_blocking_job_within_the_budget`),
 /// and the items of an awaited ordered run are just such jobs,
 ///  so an item that says its lines while it works
-/// (`parallel_runner_on_the_runtime_awaiting.rs`)
-///  carries a clone of the one sending end the run already uses
+/// (`parallel_runner_on_the_runtime_awaiting.rs`) carries a clone of the one sending end the run already uses
 /// instead of a borrow of it.
 /// No lock is taken:
 /// the channel is the whole of the sharing.
@@ -214,8 +208,7 @@ struct Slot<T, R> {
 /// Why:
 ///   One place is taken per item and given back when that item ends,
 /// so a lane of many items never holds places it is not using,
-/// and the
-///  work of this run cannot take the places another part of the process needs.
+/// and the work of this run cannot take the places another part of the process needs.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -289,9 +282,7 @@ impl Drop for CountedOut {
 /// is what ends the consumer:
 /// a job the system refused a thread
 ///  for was swallowed by the pool's queue with everything it held,
-/// a sending end included (`blocking_jobs_within_the_budget.rs`
-/// says how that is
-///  measured),
+/// a sending end included (`blocking_jobs_within_the_budget.rs` says how that is measured),
 /// so a channel that waits for its sending ends would never close.
 ///
 async fn run_counted<T, R>(
@@ -312,8 +303,7 @@ where
 ///   See the module description.
 /// A refused thread or a panicking job ends the run with an error,
 /// naming what was not run;
-/// the
-///  items already reported stay reported.
+/// the items already reported stay reported.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -370,8 +360,7 @@ where
 /// and their reporting must be one code:
 /// the consumer reads until every job of the run has *returned*
 ///  (a job the system refused a thread for keeps its sending end for the life of the process,
-/// so a channel that waits for its
-///  sending ends would never close),
+/// so a channel that waits for its sending ends would never close),
 /// then drains what the jobs already sent,
 /// and only then joins them.
 ///
@@ -463,15 +452,12 @@ pub(crate) async fn wait_for_a_message_or_a_return<R>(
 /// What:
 ///  `run_ordered_on_the_runtime` for a caller that is not asynchronous:
 /// it runs the jobs on the process's runtime and waits here for them,
-/// saying the consumer's events on this
-///  thread.
+/// saying the consumer's events on this thread.
 /// Why:
 ///   The callers of the runner today are the commands of the wrapper and the work loop of the service,
-/// and each becomes
-///  asynchronous on its own (`doc/planning/git-policy-cli-full-tokio.md`,
+/// and each becomes asynchronous on its own (`doc/planning/git-policy-cli-full-tokio.md`,
 /// "The order of the move").
-/// Until then this face keeps the one
-///  entry they can call;
+/// Until then this face keeps the one entry they can call;
 /// it goes when the last caller is asynchronous.
 ///
 /// In TS you'd write (pseudocode):

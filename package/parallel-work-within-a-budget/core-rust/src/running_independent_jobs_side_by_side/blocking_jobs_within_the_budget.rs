@@ -1,27 +1,23 @@
 //! What:
 //!  The most blocking jobs this process runs at once:
 //! one bound for the whole process,
-//! sized from the budget for parallel work and
-//!  the limits on threads,
+//! sized from the budget for parallel work and the limits on threads,
 //! taken by each job that goes to the blocking pool and given back when that job ends.
 //! Why:
 //!  The owner's ruling is a runtime "sized to budget" with "Build size + job limit" (`doc/planning/git-policy-cli-full-tokio.md`,
 //! "The owner's answers at 2026-11-07",
 //! choice 2):
 //! tokio cannot resize a runtime's workers after `build()`,
-//! so the size
-//!  at the build is the size for the life of the process,
+//! so the size at the build is the size for the life of the process,
 //! and what can still follow "as many threads as the computer can spare at
 //!  that moment" is how much work runs at once.
 //! One object of the process holds that bound,
 //! shared by the rounds,
-//! the parallel runner and the
-//!  durable syncs,
+//! the parallel runner and the durable syncs,
 //! so the work of one of them cannot take the places the others need.
 //! A permit is owned by the job itself,
 //! so it is given back when the job ends,
-//! never when the task that
-//!  waits for it stops waiting.
+//! never when the task that waits for it stops waiting.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -73,13 +69,11 @@ struct TheBudget {
 /// What:
 ///  The budget of this process:
 /// as many places as the budget for parallel work and the limits on threads leave,
-/// and no more than the
-///  cap the process asked for.
+/// and no more than the cap the process asked for.
 /// Why:
 ///  Made once,
 /// so every part of the process draws on one bound (`doc/planning/git-policy-cli-full-tokio.md`,
-/// "How the worker count is
-///  chosen":
+/// "How the worker count is chosen":
 /// "the semaphore is one object of the process (not one per round)").
 ///
 /// In TS you'd write (pseudocode):
@@ -120,8 +114,7 @@ fn decide_the_budget() -> TheBudget {
 /// Why:
 ///  A control,
 /// a log line and the shipped callers need the figure that is in force,
-/// which is not the number of free places while
-///  jobs run.
+/// which is not the number of free places while jobs run.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -141,8 +134,7 @@ pub fn budgeted_blocking_jobs() -> usize {
 /// so a round that takes every place holds the steps that answer a client behind it:
 /// the check of which instance a commit belongs to,
 /// a withdrawal's decision,
-/// and the note of a beat
-/// all run there,
+/// and the note of a beat all run there,
 /// and the measurement of 2026-11-10 shows what that cost (`clients_keep_a_place_of_the_pool`,
 /// `doc/troubleshooting/git-policy-cli-service-answers-a-commit-late-while-a-round-is-busy.md`).
 /// The one place kept back is small (a read of one directory's name or of a few journal files)
@@ -203,31 +195,25 @@ pub fn hold_blocking_jobs_to(cap: usize) {
 /// Why:
 ///  The bound of the owner's "job limit" is this call:
 /// a job that cannot take a place waits for one,
-/// and a job that ends gives its
-///  place back.
+/// and a job that ends gives its place back.
 /// The place is taken before the pool is asked for a thread,
-/// so a burst of work queues here and never starts threads the budget did not
-///  count.
+/// so a burst of work queues here and never starts threads the budget did not count.
 /// The place is held by this frame and not moved into the job,
 /// and that is measured,
 /// not a preference:
-/// when the
-///  system refuses a thread,
+/// when the system refuses a thread,
 /// `spawn_blocking` panics after it has queued the job,
 /// and the queued job keeps everything it captured for the
 ///  life of the process (`tokio-1.54.1/src/runtime/blocking/pool.rs`,
 /// `spawn_task`:
-/// the task is pushed before the thread is
-///  asked for,
+/// the task is pushed before the thread is asked for,
 /// and `Err(NoThreads)` leaves it queued with no thread to run it).
-/// A place that travelled inside the job would therefore be lost for
-///  good,
+/// A place that travelled inside the job would therefore be lost for good,
 /// and a later job would wait for it with nothing to end that wait
 /// ("nothing should ever wait forever").
 /// The cost of holding it here is that a caller
 ///  who stops waiting gives its place back while the job it started may still run;
-/// no caller of the shipped code stops waiting for one of these
-///  jobs.
+/// no caller of the shipped code stops waiting for one of these jobs.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -441,20 +427,17 @@ pub async fn run_a_slow_job_or_in_turn<S: Clone + Send + 'static, T: Send + 'sta
 /// Why:
 ///   The owner's rule is that a thread is only a way to do the work sooner
 /// (`scoped_start.rs`),
-/// so the work is done on this
-///  task where no thread can start and the command loses nothing.
+/// so the work is done on this task where no thread can start and the command loses nothing.
 /// Only a refusal falls back:
 /// `NoThreadToStart` is the one answer
 ///  that promises the step will not run and changed nothing
 /// (`a_refused_thread_start`),
-/// while a busy pool queues the job and the wait for it
-///  is the caller's.
+/// while a busy pool queues the job and the wait for it is the caller's.
 /// The work is the same blocking work the job would have done,
 /// so it takes a place again before it starts:
 /// the job gave its place back before this call learned it would never run,
 /// and a fallback without a place would let a second job take the free one and run beside it,
-/// so the process
-///  would run more blocking work at once than its bound allows.
+/// so the process would run more blocking work at once than its bound allows.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -536,10 +519,8 @@ fn a_refused_thread_start(
 /// or nothing this caller can read.
 /// Why:
 ///   A step whose answer is a value of the caller's own state can be asked again when nothing ran,
-/// and must be treated as
-///  possibly done when the job started on another thread or outlasted its ceiling;
-/// a caller that took
-///  `StartedAfterItsThreadWasRefused` for "nothing ran" left a promised retry with no wake
+/// and must be treated as possibly done when the job started on another thread or outlasted its ceiling;
+/// a caller that took `StartedAfterItsThreadWasRefused` for "nothing ran" left a promised retry with no wake
 /// (finding 1 of the review of `b3d00b3be4`).
 ///
 /// In TS you'd write (pseudocode):
@@ -568,8 +549,7 @@ pub enum TheAnswerOfAJobAwaited<T> {
 /// and a timer around work on that worker cannot end it.
 /// The ceiling bounds the caller's wait,
 /// not the job:
-/// a job that outlasts it is
-///  left behind with its place held until its work ends,
+/// a job that outlasts it is left behind with its place held until its work ends,
 /// as `blocking_jobs_within_the_budget.rs` holds every place.
 ///
 /// In TS you'd write (pseudocode):
@@ -695,8 +675,7 @@ pub mod jobs_waiting_for_a_place;
 /// The answer a control states for the jobs its own thread asks for stays out of the release executable.
 ///
 /// `pub` because the program's own test modules state an answer,
-/// and `test-only-switches` is what a release build
-/// leaves out (see `mod.rs`).
+/// and `test-only-switches` is what a release build leaves out (see `mod.rs`).
 #[cfg(any(test, feature = "test-only-switches"))]
 #[path = "the_answer_a_control_states.rs"]
 pub mod a_controls_answer;

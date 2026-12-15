@@ -3,10 +3,8 @@
 //! as a trait a struct can implement.
 //! Why:
 //!  The ordered runner hands every item a sink that sends each line to the consumer with the item's index,
-//! and a conversion says
-//!  its progress through whatever sink it is given.
-//! A sink that carries state (the sender and the index) is a named struct
-//!  instead of a closure,
+//! and a conversion says its progress through whatever sink it is given.
+//! A sink that carries state (the sender and the index) is a named struct instead of a closure,
 //! so the code that says lines is the same whether a thread or a test supplies the sink.
 //!
 //! In TS you'd write (pseudocode):

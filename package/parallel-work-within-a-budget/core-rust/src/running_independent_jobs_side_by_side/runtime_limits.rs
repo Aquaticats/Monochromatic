@@ -10,8 +10,7 @@
 //!  (`doc/planning/git-policy-cli-full-tokio.md`,
 //! "A multi-thread runtime panics,
 //! then hangs").
-//! Reading these limits before the
-//!  build lowers the chance of that failure;
+//! Reading these limits before the build lowers the chance of that failure;
 //! the deadline-bounded build in `lazy_runtime.rs` is what bounds the wait.
 //!
 //! In TS you'd write (pseudocode):
@@ -37,8 +36,7 @@ const SYSTEM_LOAD: &str = "/proc/loadavg";
 /// nothing for a limit that is not set.
 /// Why:
 ///  The runtime plan takes the least of what the budget allows and what these allow,
-/// so an unlimited resource must not
-///  bound it.
+/// so an unlimited resource must not bound it.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -183,8 +181,7 @@ impl RuntimeLimits {
     /// Why:
     ///  The build of a runtime needs them as one value;
     /// each source that cannot be read gives no bound,
-    /// as the budget's own
-    ///  reader does.
+    /// as the budget's own reader does.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts

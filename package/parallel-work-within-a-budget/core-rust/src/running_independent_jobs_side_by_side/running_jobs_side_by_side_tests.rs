@@ -3,8 +3,7 @@
 //! the report keeps input order,
 //! progress is live,
 //! the worker bound holds,
-//! lanes
-//!  never overlap inside themselves,
+//! lanes never overlap inside themselves,
 //! and a worker's panic ends the run instead of hanging it.
 
 use super::*;

@@ -1,8 +1,7 @@
 //! What:
 //!  Runs independent jobs side by side,
 //!  no more than a set number at once,
-//!  and keeps one job's failure from ending
-//!  the others.
+//!  and keeps one job's failure from ending the others.
 //! Why:
 //!  One library with many small helpers is easier to read as a folder than as a prefix,
 //!  and every one of them answers a term of the same question:
@@ -125,8 +124,7 @@ pub mod what_a_built_runtime_is;
 /// The one way a control whose state belongs to the whole process runs its body in a child of its test binary.
 ///
 /// Compiled into a test target of either crate and into no release,
-/// for the reason
-/// `room_for_blocking_jobs_in_a_control` gives.
+/// for the reason `room_for_blocking_jobs_in_a_control` gives.
 #[cfg(any(test, feature = "test-only-switches"))]
 pub mod process_wide_state_child_test_support;
 
@@ -134,10 +132,8 @@ pub mod process_wide_state_child_test_support;
 ///
 /// `cfg(test)` alone would not do:
 /// the program's own test modules ask it for room,
-/// and a `#[cfg(test)]` module of a
-/// dependency is not compiled when the depending crate builds its tests.
-/// So the switch the program's test target
-/// turns on (`test-only-switches`,
+/// and a `#[cfg(test)]` module of a dependency is not compiled when the depending crate builds its tests.
+/// So the switch the program's test target turns on (`test-only-switches`,
 /// on its dev-dependency line) compiles it,
 /// and no release build holds it.
 #[cfg(any(test, feature = "test-only-switches"))]
@@ -219,8 +215,7 @@ pub mod parallel_runner_on_the_runtime_awaiting;
 /// A point where several threads must all arrive.
 ///
 /// Compiled into a test target of either crate and into no release,
-/// for the reason
-/// `room_for_blocking_jobs_in_a_control` gives.
+/// for the reason `room_for_blocking_jobs_in_a_control` gives.
 #[cfg(any(test, feature = "test-only-switches"))]
 pub mod parallel_test_support;
 

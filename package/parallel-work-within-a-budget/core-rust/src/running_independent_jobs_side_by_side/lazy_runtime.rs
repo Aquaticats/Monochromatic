@@ -2,8 +2,7 @@
 //!  The process's one tokio runtime,
 //! built on the first need and never before,
 //! sized from the budget and the limits,
-//! built on a
-//!  helper thread under a deadline,
+//! built on a helper thread under a deadline,
 //! and never dropped.
 //! Why:
 //!  The owner's rulings of 2026-11-07 (`doc/planning/git-policy-cli-full-tokio.md`,
@@ -14,8 +13,7 @@
 //! built "Lazily,
 //! on first need" so a forwarded command pays nothing
 //!  (measured +0.3 to +0.5 ms and about 125 minor page faults for an eager build);
-//! "Helper thread + deadline" so a build the
-//!  system refuses cannot hold a commit ("nothing should ever wait forever");
+//! "Helper thread + deadline" so a build the system refuses cannot hold a commit ("nothing should ever wait forever");
 //! "Fail plainly" where no thread can start.
 //! The shapes a built runtime has are in `what_a_built_runtime_is.rs`,
 //! and the build of one is in `the_build_of_the_process_runtime.rs`:
@@ -258,8 +256,7 @@ pub fn the_worker_answers() -> WorkerAnswers {
 ///  Whether a task of this process's runtime runs on a worker thread of its own.
 /// Why:
 ///  A watcher runs beside a thread that is blocked in a read or a wait,
-/// so it needs a worker that runs without a caller driving
-///  it;
+/// so it needs a worker that runs without a caller driving it;
 /// a current-thread runtime runs tasks only while some thread calls `block_on`,
 /// so nothing watches there,
 ///  and the caller is told that by this answer.
@@ -354,18 +351,15 @@ where
 /// What:
 ///  Starts `future` as a task of the process's runtime,
 /// building the runtime on the first call,
-/// and returns nothing where that
-///  runtime has no worker thread of its own (the current-thread stand-in,
+/// and returns nothing where that runtime has no worker thread of its own (the current-thread stand-in,
 /// or a build that failed).
 /// Why:
 ///  A watcher runs beside a thread that is blocked in a read or a wait,
-/// so it needs a worker that runs without a caller driving
-///  it;
+/// so it needs a worker that runs without a caller driving it;
 /// `tasks_can_run` is that question,
 /// and `None` tells the caller that nothing watches.
 /// Callable from any context,
-/// the runtime itself
-///  included.
+/// the runtime itself included.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -527,8 +521,7 @@ impl Drop for LateRuntimeForTheControl {
 ///  One owner builds the only runtime,
 /// lazily,
 /// so a command that needs none never pays for one.
-/// A call from inside the runtime
-///  returns `RuntimeError::Nested` where `Runtime::block_on` would panic.
+/// A call from inside the runtime returns `RuntimeError::Nested` where `Runtime::block_on` would panic.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

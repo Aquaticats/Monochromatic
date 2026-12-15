@@ -5,14 +5,12 @@
 //!  A file system call can wait in the kernel with no end:
 //! a directory listing,
 //! a `statfs`,
-//! or the read of a
-//!  shim file on a mount whose server stopped answering.
+//! or the read of a shim file on a mount whose server stopped answering.
 //! The owner's rule is "nothing should ever wait forever or indefinitely",
 //! so a caller
 //!  that can say less without the answer waits only to the ceiling and goes on.
 //!  A timer around a future that blocks inside such a call cannot end it,
-//! because the timer is polled by the same task that
-//!  is stuck;
+//! because the timer is polled by the same task that is stuck;
 //! only work on another thread can be left behind,
 //! which is what `landing/scan_awaited_under_a_ceiling.rs` does
 //!  for the process look.
@@ -207,11 +205,9 @@ impl Drop for ThreadsRefusedForTheControl {
 ///  Give `text` to `stream` on a thread of its own and wait for it no longer than `ceiling`.
 /// Why:
 ///  A write to a descriptor whose reader has stopped draining waits in the kernel with no end,
-/// and a line a person
-///  may read is never worth a command that never returns:
+/// and a line a person may read is never worth a command that never returns:
 /// the job is left behind at the ceiling,
-/// and the caller says
-///  what that means for its own line.
+/// and the caller says what that means for its own line.
 ///  `Some(Ok(()))` is a line delivered,
 /// `Some(Err(..))` one the stream refused,
 /// and `None` one still waiting at the ceiling.

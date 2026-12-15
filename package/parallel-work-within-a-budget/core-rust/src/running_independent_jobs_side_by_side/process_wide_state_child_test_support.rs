@@ -19,8 +19,7 @@
 //!  A child makes its own fixtures:
 //!  unlike the descriptor-limit child (`descriptor_limit_child_test_support.rs`),
 //!  nothing here counts this process's open descriptors,
-//!  so the fixture the watchdog arms while it is made costs
-//!  nothing a control measures.
+//!  so the fixture the watchdog arms while it is made costs nothing a control measures.
 //! Gotcha:
 //!  The variable names the control it started,
 //!  and a child of that child inherits it:
@@ -60,8 +59,7 @@ use std::ffi::OsStr;
 /// which is the only process a control may give this process room or a bound in.
 /// It names the job and no program:
 /// this file is placed in a library,
-/// and a library that spelled a program's own name
-/// could not stand beside another program.
+/// and a library that spelled a program's own name could not stand beside another program.
 const CHILD_VARIABLE: &str = "TEST_ONLY_PROCESS_WIDE_STATE_CHILD";
 
 /// What:
@@ -87,8 +85,7 @@ fn this_process_is_the_child() -> bool {
 /// What:
 ///  Refuse to set `state`,
 ///  a fact that belongs to the whole process,
-///  in a process that is not a child this file
-///  started,
+///  in a process that is not a child this file started,
 ///  naming the starter that makes the calling process one.
 /// Why:
 ///  A setter that changes this process's room or its bound calls this before it changes anything,
@@ -146,8 +143,7 @@ fn the_path_libtest_answers_to(
 ///  A runtime,
 ///  the room a process gives blocking jobs,
 ///  the bound on them,
-///  and a hold every read of the process consults
-///  all belong to the whole process,
+///  and a hold every read of the process consults all belong to the whole process,
 ///  so a control that sets one where the run holds them fails or deadlocks the rest of that run (issue 6487).
 ///  The child is a process of its own,
 ///  so what the body sets reaches nothing else,

@@ -3,8 +3,7 @@
 //! all of them beside each other or one beside the calling task's own work,
 //!  and give their answers back in the order the items were given.
 //! Why:
-//!  The scoped threads of `side_by_side_threads.rs` lend the caller's borrows for the length of one
-//!  thread scope,
+//!  The scoped threads of `side_by_side_threads.rs` lend the caller's borrows for the length of one thread scope,
 //! which a job of the blocking pool cannot do:
 //! a job owns what it reads.
 //! The slices of a copy,
@@ -108,16 +107,13 @@ where
 pub type AJob<S, T> = (S, fn(S) -> T);
 
 /// What:
-///  Run `job(state)` as a job of the blocking pool while `caller_work(caller_state)` runs on the
-///  calling task,
+///  Run `job(state)` as a job of the blocking pool while `caller_work(caller_state)` runs on the calling task,
 /// and return both answers,
 ///  the job's first.
 /// Why:
-///   Two independent reads (the source's manifest walk beside the stage's) take as long as the slower
-///  one.
+///   Two independent reads (the source's manifest walk beside the stage's) take as long as the slower one.
 /// The calling task's function runs after the job has started,
-/// so a thread the system refuses leaves that job's work
-///  done in turn before the caller's begins,
+/// so a thread the system refuses leaves that job's work done in turn before the caller's begins,
 /// as the scoped form does.
 /// The caller's function is not `Send`,
 /// which is why the two are joined here and never spawned:

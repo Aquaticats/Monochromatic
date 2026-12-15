@@ -11,8 +11,7 @@
 //!  A counter that adds the wrong span,
 //!  or forgets a removal that never finished,
 //!  makes `otherMs` look explained when it is not;
-//! a writer that measures nothing
-//!  would show every commit as paying nothing for what it prints.
+//! a writer that measures nothing would show every commit as paying nothing for what it prints.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts

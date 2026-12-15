@@ -191,8 +191,7 @@ fn a_host_whose_memory_could_not_be_read_bounds_no_batch() {
 
 /// File-tree jobs take the host's budget up to their ceiling:
 /// the margin and the memory bound them on a small host,
-/// the ceiling on a
-///  large one.
+/// the ceiling on a large one.
 #[test]
 fn sliced_jobs_take_the_budget_up_to_their_ceiling() {
     let ceiling: usize = 8;

@@ -3,11 +3,9 @@
 //! not as an unwind.
 //! Why:
 //!  `std::panic::catch_unwind` accepts only a callable with no arguments,
-//! so a guarded call that needs the caller's borrows
-//!  would have to be a closure at every place that guards one.
+//! so a guarded call that needs the caller's borrows would have to be a closure at every place that guards one.
 //! This is the one place that makes the callable,
-//! so the guarded
-//!  calls elsewhere are a function and the state it reads.
+//! so the guarded calls elsewhere are a function and the state it reads.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -51,8 +49,7 @@ pub fn panics_are_expected_here() -> bool {
 ///  "A multi-thread runtime panics,
 /// then hangs").
 /// The caller turns that panic into a plain error value of its own,
-/// so the
-///  notice "run it again,
+/// so the notice "run it again,
 /// report this location" would tell the person of a defect on a command that went on to succeed.
 ///
 /// In TS you'd write (pseudocode):

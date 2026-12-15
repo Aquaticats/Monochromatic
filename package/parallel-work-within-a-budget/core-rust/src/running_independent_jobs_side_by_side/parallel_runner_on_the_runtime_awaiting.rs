@@ -8,14 +8,12 @@
 //! and a Git step must be awaited on the runtime rather than blocked on
 //! (`transaction/transaction_git_awaiting.rs`):
 //!  a job of the blocking pool cannot await anything,
-//! and the synchronous faces that enter the runtime refuse a call
-//!  from inside it (`lazy_runtime::run_on_runtime`,
+//! and the synchronous faces that enter the runtime refuse a call from inside it (`lazy_runtime::run_on_runtime`,
 //! `RuntimeError::Nested`),
 //! so the round of the landing
 //!  (`landing/service_round.rs`) cannot use the blocking form of this runner.
 //! An item that also waits on storage (a file copy,
-//! a directory walk) puts that
-//!  one call on the blocking pool inside its own work
+//! a directory walk) puts that one call on the blocking pool inside its own work
 //! (`run_blocking_job_within_the_budget`),
 //! so the process's one bound still covers it and the worker
 //!  that awaits Git is free.
@@ -64,8 +62,7 @@ use tokio::sync::mpsc::{
 ///   The blocking form's `OrderedWork` returns its result at once,
 /// which a step that awaits cannot;
 ///  this is the same shape with the result handed back through a boxed future,
-/// because a trait with an `async` method
-///  cannot be made into a `dyn` value behind an `Arc`.
+/// because a trait with an `async` method cannot be made into a `dyn` value behind an `Arc`.
 /// The lines an item says are handed to it as a value it owns
 ///  (`LinesToTheConsumer`),
 /// not as a borrow,
@@ -99,8 +96,7 @@ pub trait OrderedAwaitingWork<T, R>: Send + Sync {
 /// Why:
 ///   The items,
 /// the lanes and the work outlive the calling stack that starts the lanes,
-/// so the caller shares them instead of
-///  lending them;
+/// so the caller shares them instead of lending them;
 /// the consumer stays on the calling task and is lent for the length of the run.
 ///
 /// In TS you'd write (pseudocode):
@@ -157,8 +153,7 @@ struct Lane<T, R> {
 /// handing its lines and its result to the consumer.
 /// Why:
 ///   A lane's items must not overlap (they share a worktree or a repository),
-/// so one task takes a whole lane and awaits its items one after
-///  another;
+/// so one task takes a whole lane and awaits its items one after another;
 /// lanes run side by side,
 /// which is what `workers` bounds.
 ///
@@ -211,8 +206,7 @@ async fn run_counted_lane<T: Send + Sync + 'static, R: Send + 'static>(
 ///   See the module description.
 /// A panicking task ends the run with an error,
 /// naming what was not run;
-/// the items already reported
-///  stay reported.
+/// the items already reported stay reported.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

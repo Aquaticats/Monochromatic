@@ -17,8 +17,7 @@ fn a_job_that_answers_at_once_gives_its_value() {
 /// Why:
 ///  This is the whole bound:
 /// the job is left behind rather than waited for,
-/// so the call ends even though the
-///  work does not.
+/// so the call ends even though the work does not.
 #[test]
 fn a_job_that_never_answers_gives_up_at_its_ceiling() {
     let ceiling: Duration = Duration::from_millis(50);
@@ -47,8 +46,7 @@ fn a_job_that_never_answers_gives_up_at_its_ceiling() {
 /// and a line a stream accepts is delivered.
 /// Why:
 ///  The write is the way a warning and a notice reach the person,
-/// so both answers must be values the caller
-///  can act on.
+/// so both answers must be values the caller can act on.
 #[test]
 fn a_line_is_delivered_or_left_waiting_at_the_ceiling() {
     let delivered: Option<std::io::Result<()>> = write_within(

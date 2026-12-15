@@ -4,8 +4,7 @@
 //! Why:
 //!  A bare barrier hangs a run that is serial;
 //! this one gives up after a stated patience and says so,
-//! so a serial run fails
-//!  the control instead of stalling it.
+//! so a serial run fails the control instead of stalling it.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -25,8 +24,7 @@ pub const PATIENCE: Duration = Duration::from_secs(10);
 /// The patience of a wait that takes no clock:
 /// `wait_timeout_while` has no untimed form,
 /// so the bound it is given is one no run reaches,
-/// and the
-///  control's own deadline (`finished_within_at`) is what turns a wait that never finishes into a failure.
+/// and the control's own deadline (`finished_within_at`) is what turns a wait that never finishes into a failure.
 const NO_CLOCK: Duration = Duration::from_secs(60 * 60);
 
 /// What:
@@ -35,14 +33,11 @@ const NO_CLOCK: Duration = Duration::from_secs(60 * 60);
 /// the thread that runs it is abandoned with the process.
 /// Why:
 ///   A control whose work waits on another job's work needs a bound that covers that work,
-/// which costs what the
-///  fixture and the host make it cost;
+/// which costs what the fixture and the host make it cost;
 /// a fixed short clock over work fails a busy host while the work itself is fine,
-/// so
-///  such a control states its own deadline and the wait it guards takes no clock.
+/// so such a control states its own deadline and the wait it guards takes no clock.
 /// A panic inside the work is the work's own failure and is raised here as itself,
-/// so this
-///  deadline cannot be blamed for it.
+/// so this deadline cannot be blamed for it.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -175,8 +170,7 @@ impl Rendezvous {
     ///  the work costs what the fixture and the host make it cost,
     /// so a fixed patience fails a busy host while the pipeline is fine.
     /// Such a control bounds the whole run instead (`test_support::finished_within_at`),
-    /// which turns a job that
-    ///  never arrives into a named failure rather than a hang.
+    /// which turns a job that never arrives into a named failure rather than a hang.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts

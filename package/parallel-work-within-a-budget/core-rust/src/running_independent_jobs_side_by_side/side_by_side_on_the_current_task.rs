@@ -11,8 +11,7 @@
 //! and `side_by_side_on_the_runtime` takes owned state to its jobs (`'static`).
 //!  The drain of the service's work lends its handlers to every item it runs,
 //! and the items of one work directory are known only when that drain runs,
-//! so neither spawning nor `tokio::join!` (which names its futures in the source)
-//! can run them.
+//! so neither spawning nor `tokio::join!` (which names its futures in the source) can run them.
 //!  Nothing here is spawned:
 //! one task polls every future in turn,
 //! so a future that is waiting for a child process,
