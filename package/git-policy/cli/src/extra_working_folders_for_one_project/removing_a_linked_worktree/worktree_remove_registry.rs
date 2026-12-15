@@ -205,7 +205,7 @@ pub fn registered_worktree(
     let pointer_path: PathBuf = target.join(".git");
     // The pointer is read without waiting for a writer: a named pipe at its name would hold a removal for ever
     //  (`SPEC.md`, "Every wait has a bound").
-    let pointer: Vec<u8> = match crate::extra_working_folders_for_one_project::planning_a_worktree_add_and_what_git_made::worktree_registration_proof::read_record_here(
+    let pointer: Vec<u8> = match crate::linux_file_and_disk_calls::reading_where_a_worktree_and_its_registration_point::worktree_registration_record::read_record_here(
         pointer_path.as_path(),
         "the worktree's pointer",
     ) {
@@ -258,7 +258,7 @@ pub fn registered_worktree(
         return Err(format!("{} has no name", admin.display()));
     };
     let id: OsString = admin_name.to_os_string();
-    let gitdir_text: Vec<u8> = match crate::extra_working_folders_for_one_project::planning_a_worktree_add_and_what_git_made::worktree_registration_proof::read_record_here(
+    let gitdir_text: Vec<u8> = match crate::linux_file_and_disk_calls::reading_where_a_worktree_and_its_registration_point::worktree_registration_record::read_record_here(
         admin.join("gitdir").as_path(),
         "the registration's back-link",
     ) {

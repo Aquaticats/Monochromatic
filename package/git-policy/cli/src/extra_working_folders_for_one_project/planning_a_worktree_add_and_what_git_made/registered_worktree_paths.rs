@@ -164,7 +164,7 @@ pub(crate) fn registered_paths(
         };
         // A registration Git would skip is skipped here too: one whose record is missing, unreadable, no regular file Git writes,
         //  or larger than a record. A named pipe at the name would wait inside `open(2)` for a writer that may never come.
-        let Ok(text) = crate::extra_working_folders_for_one_project::planning_a_worktree_add_and_what_git_made::worktree_registration_proof::read_record_here(
+        let Ok(text) = crate::linux_file_and_disk_calls::reading_where_a_worktree_and_its_registration_point::worktree_registration_record::read_record_here(
             entry.path().join("gitdir").as_path(),
             "a registration's back-link",
         ) else {

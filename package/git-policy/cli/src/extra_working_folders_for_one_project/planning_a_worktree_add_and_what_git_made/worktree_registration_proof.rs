@@ -27,11 +27,8 @@
 //! const admin = registrationOf(commonDir, worktree); // throws: not this repository, or undecided for now
 //! ```
 
-#[cfg(test)]
-pub(crate) use crate::linux_file_and_disk_calls::reading_where_a_worktree_and_its_registration_point::worktree_registration_record::THE_RECORD_READ_ANSWERS_UNDECIDED;
-pub(crate) use crate::linux_file_and_disk_calls::reading_where_a_worktree_and_its_registration_point::worktree_registration_record::{
+use crate::linux_file_and_disk_calls::reading_where_a_worktree_and_its_registration_point::worktree_registration_record::{
     RegistrationRefusal,
-    read_record,
     read_record_here,
 };
 use crate::waits_logs_names_and_checksums_used_everywhere::reading_the_pathnames_git_prints_and_the_hook_paths_it_configures::hooks_path_values::without_trailing_newlines;

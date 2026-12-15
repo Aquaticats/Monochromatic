@@ -32,10 +32,7 @@
 
 use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::saving_private_files::write_private_file_unsynced;
 use crate::waits_logs_names_and_checksums_used_everywhere::reading_the_pathnames_git_prints_and_the_hook_paths_it_configures::hooks_path_values::without_the_terminator;
-use crate::extra_working_folders_for_one_project::planning_a_worktree_add_and_what_git_made::worktree_registration_proof::{
-    RegistrationRefusal,
-    registration_of,
-};
+use crate::extra_working_folders_for_one_project::planning_a_worktree_add_and_what_git_made::worktree_registration_proof::registration_of;
 #[cfg(target_os = "linux")]
 use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::{
     binding_record::BindingRecord,
@@ -46,7 +43,10 @@ use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs
         this_clone,
     },
 };
-use crate::linux_file_and_disk_calls::reading_where_a_worktree_and_its_registration_point::worktree_registration_record::read_creation;
+use crate::linux_file_and_disk_calls::reading_where_a_worktree_and_its_registration_point::worktree_registration_record::{
+    RegistrationRefusal,
+    read_creation,
+};
 use std::os::unix::ffi::OsStrExt as _;
 use std::path::{
     Path,
