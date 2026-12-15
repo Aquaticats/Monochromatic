@@ -55,5 +55,17 @@ The period,
 the two gains
 and the size of the headroom are left to measurement on real work.
 
+## Installing and tuning the new law on the workstation
+
+Asked at 2026-12-15T08:15:50-05:00,
+before the branch existed,
+whether the session may install the new binary and tune it once the branch has passed its checks and been merged.
+The owner chose the option labelled "Install and tune when ready (Recommended)",
+whose text was:
+
+```text
+I keep a copy of the current binary, install the new one, restart the unit (your target survives), record responses to real work with no generated load, set the gains, and report the same before-and-after figures. If it does not beat the configuration-only numbers I put the old binary back and say so. The CPU still protects itself at 95 °C throughout.
+```
+
 [plan]: ../planning/cpu-temperature-service-control-law-that-settles-on-its-target.md
 [research]: ../research/linux-cpu-temperature-target.md
