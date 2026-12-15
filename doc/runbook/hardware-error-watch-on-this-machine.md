@@ -127,7 +127,7 @@ the journal follower:
 
 ```sh
 # doc/runbook/hardware-error-watch-on-this-machine.md: the journal follower's text, one line
-journalctl --system --follow --lines=0 --output=short-iso | grep --line-buffered --ignore-case --extended-regexp "mce: |machine check|hardware error|edac|segfault at|general protection fault|traps: |invalid opcode|illegal instruction|internal compiler error|BUG: |oops|kernel panic|soft lockup|hard lockup|rcu.*stall|watchdog: |dumped core|class=(checksum|data|io)|csum failed|btrfs (error|critical)|zfs has detected" | grep --line-buffered --invert-match --extended-regexp " sudo\[[0-9]+\]: | systemd\[[0-9]+\]: hardware-error-watch" | while IFS= read -r line; do printf "%s\n" "$line" >> /home/user/.local/state/hardware-error-watch/matches.log; notify-send --urgency=critical --app-name="Hardware error watch" "Possible CPU or memory error" "${line:0:400}"; done
+journalctl --system --follow --lines=0 --output=short-iso | grep --line-buffered --ignore-case --extended-regexp "mce: |machine check|hardware error|edac|segfault at|general protection fault|traps: |invalid opcode|illegal instruction|internal compiler error|BUG: |oops|kernel panic|soft lockup|hard lockup|rcu.*stall|watchdog: |dumped core|class=(checksum|data|io)|csum failed|btrfs (error|critical)|zfs has detected" | grep --line-buffered --invert-match --extended-regexp " sudo\[[0-9]+\]: | systemd\[[0-9]+\]: hardware-error-watch" | while IFS= read -r line; do printf "%s\n" "$line" >> $HOME/.local/state/hardware-error-watch/matches.log; notify-send --urgency=critical --app-name="Hardware error watch" "Possible CPU or memory error" "${line:0:400}"; done
 ```
 
 The text of `hardware-error-watch-counters`,
@@ -135,7 +135,7 @@ the counter poll:
 
 ```sh
 # doc/runbook/hardware-error-watch-on-this-machine.md: the counter poll's text, one line
-log=/home/user/.local/state/hardware-error-watch/matches.log; clean="THR:0 DFR:0 MCE:0 | all pools are healthy | "; previous=""; while :; do counters=$(awk '$1 ~ /^(MCE|THR|DFR):$/ { s=0; for (i=2;i<=NF;i++) if ($i ~ /^[0-9]+$/) s+=$i; printf "%s%s ", $1, s }' /proc/interrupts); pool=$(zpool status -x 2>&1 | head --lines=1); btrfs=$(cat /sys/fs/btrfs/*/devinfo/*/error_stats 2>/dev/null | awk '$2 != 0' | tr "\n" " "); state="$counters| $pool | $btrfs"; if [ -z "$previous" ]; then if [ "$state" != "$clean" ]; then line="$(date --iso-8601=seconds) counter poll: not clean at its start: [$state]"; printf "%s\n" "$line" >> "$log"; notify-send --urgency=critical --app-name="Hardware error watch" "Hardware counters not clean" "${line:0:400}"; fi; elif [ "$state" != "$previous" ]; then line="$(date --iso-8601=seconds) counter poll: changed from [$previous] to [$state]"; printf "%s\n" "$line" >> "$log"; notify-send --urgency=critical --app-name="Hardware error watch" "Hardware counters changed" "${line:0:400}"; fi; previous="$state"; sleep 60; done
+log=$HOME/.local/state/hardware-error-watch/matches.log; clean="THR:0 DFR:0 MCE:0 | all pools are healthy | "; previous=""; while :; do counters=$(awk '$1 ~ /^(MCE|THR|DFR):$/ { s=0; for (i=2;i<=NF;i++) if ($i ~ /^[0-9]+$/) s+=$i; printf "%s%s ", $1, s }' /proc/interrupts); pool=$(zpool status -x 2>&1 | head --lines=1); btrfs=$(cat /sys/fs/btrfs/*/devinfo/*/error_stats 2>/dev/null | awk '$2 != 0' | tr "\n" " "); state="$counters| $pool | $btrfs"; if [ -z "$previous" ]; then if [ "$state" != "$clean" ]; then line="$(date --iso-8601=seconds) counter poll: not clean at its start: [$state]"; printf "%s\n" "$line" >> "$log"; notify-send --urgency=critical --app-name="Hardware error watch" "Hardware counters not clean" "${line:0:400}"; fi; elif [ "$state" != "$previous" ]; then line="$(date --iso-8601=seconds) counter poll: changed from [$previous] to [$state]"; printf "%s\n" "$line" >> "$log"; notify-send --urgency=critical --app-name="Hardware error watch" "Hardware counters changed" "${line:0:400}"; fi; previous="$state"; sleep 60; done
 ```
 
 After a reboot,
@@ -395,3 +395,9 @@ The log holds the same line for the same CPU from the boot of 2026-11-29,
 with a kernel stamp of 2550.38 seconds.
 What kept CPU 2 from answering the read is not traced for either day.
 The gap that hid the line is issue 6970.
+What the line means is in
+[its troubleshooting record](../troubleshooting/linux-clocksource-watchdog-remote-cpu-read-timed-out-is-a-50-microsecond-handshake-miss.md):
+CPU 2 answered the clocksource watchdog's handshake with the boot CPU later than 50 microseconds,
+which the kernel logs at info level,
+once per boot,
+and then tries again.

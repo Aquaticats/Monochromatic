@@ -73,7 +73,7 @@ await describe({
         },),
 
         it({
-          name: 'reads a clocksource watchdog timeout as a symptom, because a CPU that did not answer its read is a stall',
+          name: 'reads a clocksource watchdog timeout as a symptom, because a CPU that answered its handshake late is a sign of a stall',
           fn: async function classifies() {
             const classification = classifyRecord(CLOCKSOURCE_TIMEOUT_LINE,);
             expect(classification.found,).toBe(true,);

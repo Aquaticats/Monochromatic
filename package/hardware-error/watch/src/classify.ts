@@ -291,7 +291,7 @@ const RULES: readonly Rule[] = [
     from: 'kernel',
     verdict: 'observed',
     kind: 'stall',
-    reason: 'A remote CPU did not answer the clocksource watchdog\'s read within its timeout, which is a core that stopped making progress for that long; the kernel prints it once per boot.',
+    reason: 'A remote CPU did not finish the clocksource watchdog\'s handshake with the boot CPU within its budget, 50 microseconds on a machine with one NUMA node (`kernel/time/clocksource.c`): a core that answered late, which load alone can cause. The kernel logs it at info level, once per boot whatever happens later, and tries again.',
   },
   {
     pattern: KERNEL_PANIC,

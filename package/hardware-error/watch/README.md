@@ -54,7 +54,9 @@ and counted in the since-boot answer:
   or kernel `BUG:`/`Oops`;
 - a soft or hard lockup,
   an RCU stall,
-  or the clocksource watchdog reporting a CPU that did not answer;
+  or the clocksource watchdog reporting a CPU that answered its handshake late
+  (within 50 microseconds is the kernel's budget,
+  and it prints the line once per boot at info level);
 - storage I/O errors from the block layer or a SATA link;
 - a compiler's internal error;
 - a previous boot whose journal tail holds no line of systemd's shutdown writer,
@@ -151,7 +153,7 @@ mce|machine check|hardware error|hardware failure|edac|dumped core|segfault|segm
   Two are the first watcher's own positive-control lines,
   printed by a userspace unit to see the pattern fire,
   and the third is `clocksource: Watchdog remote CPU 2 read timed out`,
-  a CPU that did not answer the clocksource watchdog and therefore a symptom,
+  a CPU that answered the clocksource watchdog's handshake late and therefore a symptom,
   not evidence.
   The watcher recorded no hard evidence and one symptom.
 - The user journal since 2026-11-28,
@@ -281,8 +283,7 @@ holding the boot id it runs in,
 the time,
 and the uptime at that moment.
 The next start reads it,
-reads the last 40 records of the previous boot from the journal twice when the first read holds no shutdown
-marker,
+reads the last 40 records of the previous boot from the journal twice when the first read holds no shutdown marker,
 and says one of five things:
 
 - `first-run`:
@@ -319,7 +320,8 @@ the answer says the line is no longer counted,
 leaves it out of the count and of the exit status,
 and prints one sentence saying how many recorded reset lines were superseded.
 The line itself stays in `matches.jsonl` as the record of what the watcher saw at that start.
-When the journal no longer holds that boot, or its tail still lacks the shutdown marker,
+When the journal no longer holds that boot,
+or its tail still lacks the shutdown marker,
 the line stays counted because nothing returned can confirm the clean ending.
 
 The window the heartbeat cannot explain is half a minute of work plus the write itself;
