@@ -1,0 +1,177 @@
+# The owner's answers of 2026-12-15: the backup client, dead issues, the documentation pass, the watcher fix and a CPU sign
+
+Status:
+the owner's answers,
+recorded at 2026-12-15T15:03:02-05:00 by the Claude Code session the owner asked that day to cut the backlog.
+Each answer is quoted as the question tool returned it.
+What the session did about each is stated beside it and is unapproved and non-final.
+
+The first four answers came between 2026-12-15T14:37:09-05:00 and 2026-12-15T14:41:24-05:00,
+and the second four between 2026-12-15T14:56:27-05:00 and 2026-12-15T14:59:48-05:00;
+those are the session's clock readings on either side of each dialog.
+
+## Where the Kopia repository lives: pCloud through `pcloudcc`, built from source
+
+Asked where the workstation's Kopia repository should live,
+with four options
+(pCloud through the kept `pcloudcc` binary,
+a new Garage S3 bucket,
+another S3 provider,
+pCloud through an `rclone` mount),
+the owner typed:
+
+> Keep pcloud,
+> pcloudcc.
+> We are supposed to install from source and fix anything not working ourselves by forking it.
+
+So the repository stays on pCloud through the pCloud console client,
+and the client is built from its source,
+with what does not work fixed in a fork.
+The kept 2.0.1 binary is not what gets installed.
+
+What the session did:
+it started a round that builds the upstream source in a capped container and records what the build takes,
+and it marked the Steps of `doc/runbook/turn-the-workstations-kopia-backup-back-on.md` that install the kept binary as superseded.
+The runbook is rewritten when the round has reported.
+
+### No rule in `AGENTS.md` for it: "No rule. This is very situation specific."
+
+The session found no rule in `AGENTS.md` that states the owner's sentence,
+and proposed one:
+"A third-party program this machine runs that the distribution does not package is built from its source,
+never installed as a kept binary;
+what does not work is fixed in a fork under the owner's account."
+The owner answered:
+
+> No rule.
+> This is very situation specific.
+
+So the sentence binds the pCloud client and nothing else,
+and this record is where it stands.
+
+## Closing the issues the reading found dead
+
+Reading rounds of 2026-12-15 marked 326 open issues as dead:
+214 of the 1,134 outside the review of 2026-10-31 as no longer holding,
+and 112 of the review's own whose cited paths are gone.
+Asked whether they may be closed,
+the owner chose:
+
+> Sample,
+> then close both (Recommended)
+
+The option's words:
+twenty drawn at random from each set and checked by hand against the issue and the tree;
+all forty right,
+then all 326 closed,
+each with one comment naming its evidence and its record;
+any wrong,
+nothing closed and the count brought back.
+
+The hand check found one wrong,
+so nothing was closed and the session asked again with the count:
+every one of the 32 it read of the 112 holds
+(the twenty drawn,
+and all fourteen outside the one cluster of the deleted TypeScript `file-enforcer`),
+19 of the 20 drawn from the 214 are right,
+and 20 of the 214 say in their own words that something remains.
+The owner chose:
+
+> Close the 112 and the 194 (Recommended)
+
+The option's words:
+306 closed with the comment the owner had seen,
+a fix as completed,
+a removed subject and the 112 as not planned;
+the 20 that name a remainder stay open,
+and the eight of those that wait only for the owner's sign-off come back as a question of their own.
+
+What the session did:
+it wrote the 306 comments to files,
+scanned each for private shapes,
+and started a unit that closes one issue every sixteen seconds,
+skipping any issue that changed since the morning's export.
+The record of the check and of each close is
+`doc/audit/the-hand-check-of-the-dead-issue-verdicts-and-the-closes-of-2026-12-15.md`.
+
+## The review's open issues whose paths still stand: "Documentation only (Recommended)"
+
+The review of 2026-10-31 left 3,615 open issues whose cited paths all stand,
+1,976 of them labelled `documentation`.
+Samples of twenty per label found 5,
+0 and 1 dead among the documentation,
+bug and enhancement issues.
+Asked whether rounds should read the rest,
+the owner chose:
+
+> Documentation only (Recommended)
+
+What the session did:
+it started 98 rounds of twenty over the 1,956 unread documentation issues,
+at most twenty running at once,
+each given its issues' texts in a file so that no round asks GitHub for them.
+The first rounds took about a fifth of the tokens the owner was quoted.
+
+### What becomes of those that still hold: "Close what loses nothing (Recommended)"
+
+Asked what becomes of the review's issues that still hold,
+the owner chose:
+
+> Close what loses nothing (Recommended)
+
+The option's words:
+among issues a round found still holding,
+one that no run met and that loses nothing a user meets is closed as not planned,
+with a comment naming its record and the sizing rule;
+one a run met,
+or that costs a user work,
+time or a wrong result,
+stays open.
+It applies only to issues a round has read.
+
+What the session did:
+each round's brief now names the two facts in fixed words
+(`met by a run` or `a reader's observation`;
+`work`,
+`a wrong result`,
+`time` or `nothing a user meets`),
+so that a script applies the owner's rule to what the rounds wrote.
+
+## The hardware watcher's false reset record: "Merge as it is"
+
+A round's fix for issue 6967 stopped the watcher attesting a reset from a short read of the previous boot's journal,
+and made such an ending a symptom shown at normal urgency.
+Asked whether to merge it and then make it stay on screen,
+to merge it as it is,
+or to leave `main` as it is,
+the owner typed:
+
+> Merge as it is,
+> because KDE notification center doesn't really lose notifications.
+
+What the session did:
+it merged the branch as `5284fe34db`,
+restarted the watcher at 2026-12-15T14:43:05-05:00 and closed issue 6967
+(`doc/runbook/hardware-error-watch-on-this-machine.md`,
+"The watcher restarted on the fix for issue 6967").
+
+## A kernel line for CPU 2, twice since the firmware change: "Trace it (Recommended)"
+
+The restart showed a kernel line the journal never held,
+`clocksource: Watchdog remote CPU 2 read timed out`,
+written at 2026-12-15T08:53:48-05:00;
+the watcher's log holds the same line for the same CPU from 2026-11-29T06:01:25-05:00.
+Both came after the owner's firmware change of 2026-11-29.
+Told of it and asked what should follow,
+the owner chose:
+
+> Trace it (Recommended)
+
+The option's words:
+one read-only round on what the kernel source says the line means and what can cause it,
+and on what this machine's records hold about both moments,
+changing nothing on the machine.
+
+What the session did:
+it started that round,
+and filed the gap that hid the line for 5 hours 49 minutes as issue 6970.

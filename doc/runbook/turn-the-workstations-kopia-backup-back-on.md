@@ -28,6 +28,23 @@ A reload of this workstation's user manager once ended the graphical session
 so every one of those commands is gone or carries `--no-reload` now,
 and the Steps count ten where they counted eleven.
 
+Superseded in part at 2026-12-15T15:04:10-05:00:
+the owner,
+asked on 2026-12-15 where the Kopia repository lives,
+answered:
+
+> Keep pcloud,
+> pcloudcc.
+> We are supposed to install from source and fix anything not working ourselves by forking it.
+
+So Steps 1 to 3,
+which install the kept 2.0.1 binary and its library,
+are not to be run.
+A round is building the client from its upstream source in a container,
+and this runbook is rewritten when it has reported.
+The answer is recorded in
+[the decision record of the day](../decision/owner-answers-of-2026-12-15-the-backup-client-dead-issues-the-documentation-pass-the-watcher-fix-and-a-cpu-sign.md).
+
 ## What this proves
 
 Running the Steps restores the previous design for the off-machine Kopia backup under this operating system:
@@ -142,7 +159,8 @@ Measured 2026-12-15 unless a date says otherwise:
   so the service cannot pass its precondition while `/mnt/pcloud` is absent.
 
 The previous operating system's retained Kopia logs narrow the last run further.
-They are at `/mnt/encrypted/old-nvme-live-files-2026-11-28/home/<account>/.cache/kopia/cli-logs`:
+They are in `.cache/kopia/cli-logs` under the account's home folder,
+inside the copy of the old drive at `/mnt/encrypted/old-nvme-live-files-2026-11-28`:
 
 - The retained `snapshot-create` summaries run from
   `kopia-20261110-133456-1091596-snapshot-create.1.log` (2026-11-10T13:34:56Z start)
