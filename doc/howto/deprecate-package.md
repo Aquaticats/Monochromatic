@@ -4,11 +4,11 @@ Procedural guide for archiving a workspace package while keeping it
 installable indefinitely for outside consumers.
 Codifies what was learned during the 2026-05-19 deprecation of
 `@monochromatic-dev/mcp-nvim` (commits `374095ac`,
- `0c279114`,
- `4cdff544`).
+`0c279114`,
+`4cdff544`).
 Those commits bundled with tsdown through `@monochromatic-dev/config-tsdown`,
 removed from `package/` on 2026-07-15 (commit `844e9dedda`,
- surviving only under `package-paused/` and `package-deprecated/`).
+surviving only under `package-paused/` and `package-deprecated/`).
 The shared bundling config is now `@monochromatic-dev/config-rolldown`
 (`package/config/rolldown`) consumed through `rolldown.node.config.ts`,
 and the steps below name it.
@@ -16,9 +16,9 @@ and the steps below name it.
 ## When this applies
 
 You stop maintaining a package,
- but you want existing or new consumers
+but you want existing or new consumers
 to be able to keep using it.
- Three preconditions usually hold:
+Three preconditions usually hold:
 
 - The package was actually shipped or shared with outside users.
 - You want a hard deprecation signal (warning on `npm install`),
@@ -30,18 +30,18 @@ to be able to keep using it.
    config migrations).
 
 If only the third holds,
- a `package-deprecated/` move plus a README banner
+a `package-deprecated/` move plus a README banner
 is enough.
- Skip the npm publish steps.
+Skip the npm publish steps.
 
 If outside consumption is via cloning the monorepo only,
- npm publish is
+npm publish is
 optional.
- The benefit of publishing once:
- npm's no-unpublish policy
+The benefit of publishing once:
+npm's no-unpublish policy
 (packages older than 72 hours cannot be unpublished) guarantees indefinite
 availability.
- The deprecation message fires on every `npm install`,
+The deprecation message fires on every `npm install`,
 giving users an unambiguous signal.
 
 ## Mental model
@@ -55,13 +55,13 @@ The deprecation signal is the directory name plus the npm-registry deprecation
 marker.
 
 The published bundle is fully self-contained:
- the `alwaysBundle`
+the `alwaysBundle`
 bundle-inclusion patterns of `@monochromatic-dev/config-rolldown`
 inline `@monochromatic-dev/**` workspace deps and any other npm deps you
 add.
- The published `package.json` should have zero (or near-zero) runtime
+The published `package.json` should have zero (or near-zero) runtime
 dependencies,
- so consumers never run into 404s on private workspace deps.
+so consumers never run into 404s on private workspace deps.
 
 ## Prerequisites
 
@@ -88,7 +88,7 @@ dependencies,
 
 Most workspace packages run directly through Node or a built Node bundle
 managed by mise.
- To produce a publishable Node-compatible bundle:
+To produce a publishable Node-compatible bundle:
 
 1.  Create `rolldown.node.config.ts`.
      The minimum form re-exports the shared
@@ -210,7 +210,7 @@ managed by mise.
 
 The `package-deprecated/<category>/<name>/` mirror is the deprecation
 signal.
- From repo root:
+From repo root:
 
 ```sh
 rm -rf package/<cat>/<name>/node_modules package/<cat>/<name>/dist
@@ -274,7 +274,7 @@ Prepend a deprecation block before any other content:
 
 Update the "Configuration" or "Installation" section to document the
 `npm install` path for outside consumers,
- alongside the original
+alongside the original
 clone-the-monorepo path.
 
 ### 6. Install, rebuild, commit
@@ -287,7 +287,7 @@ mise run //package-deprecated/<cat>/<name>:build
 Verify the bundle from the new location is identical in shape to the old.
 Commit (single cohesive `feat(<pkg>): deprecate to package-deprecated/`
 commit;
- the cleanups from step 7 below go in a follow-up).
+the cleanups from step 7 below go in a follow-up).
 
 ### 7. Pre-publish dry run
 
@@ -297,13 +297,13 @@ pnpm publish --dry-run
 ```
 
 Expected output:
- `📦 @scope/name@<version> → https://registry.npmjs.org/`.
+`📦 @scope/name@<version> → https://registry.npmjs.org/`.
 
 If it fails with
 `[ERR_PNPM_CANNOT_RESOLVE_WORKSPACE_PROTOCOL] Cannot resolve workspace protocol of dependency "@monochromatic-dev/config-typescript"`,
 drop `@monochromatic-dev/config-typescript` from the package's
 `devDependencies` and re-run.
- The local build still resolves it through
+The local build still resolves it through
 the root-hoisted `node_modules/@monochromatic-dev/config-typescript`.
 See issue [#204](https://github.com/Aquaticat/Monochromatic/issues/204)
 for the open investigation.
@@ -312,7 +312,7 @@ for the open investigation.
 
 `pnpm publish` requires OTP and pnpm v11 does not prompt interactively in
 non-TTY contexts.
- Run via a visible terminal so you can type the OTP:
+Run via a visible terminal so you can type the OTP:
 
 ```sh
 terminal-exec -- bash -c '
@@ -325,7 +325,7 @@ terminal-exec -- bash -c '
 ```
 
 After the terminal closes,
- verify the publish landed:
+verify the publish landed:
 
 ```sh
 curl -s https://registry.npmjs.org/$(printf '%s' "@scope/name" | python3 -c "import sys,urllib.parse; print(urllib.parse.quote(sys.stdin.read(), safe=''))") \
@@ -333,7 +333,7 @@ curl -s https://registry.npmjs.org/$(printf '%s' "@scope/name" | python3 -c "imp
 ```
 
 Do not rely on `pnpm view`;
- it caches and can show stale data.
+it caches and can show stale data.
 
 ### 9. Deprecate on the registry
 
@@ -341,17 +341,17 @@ Do not rely on `pnpm view`;
 it surfaces the
 `ERR_PNPM_UNAUTHORIZED: You must provide a one-time pass. Upgrade your
 client to npm@latest in order to use 2FA` error without prompting.
- Use
+Use
 `npm deprecate` instead.
 
 `npm deprecate` requires npm CLI auth separately from pnpm.
- If
+If
 `npm whoami` fails,
- run `npm login` first.
+run `npm login` first.
 
 `npm deprecate <pkg>` without `@<version>` is parsed as
 `<pkg>@*` in modern npm and 404s.
- Always pass the explicit version.
+Always pass the explicit version.
 
 ```sh
 terminal-exec -- bash -c '
@@ -378,45 +378,45 @@ curl -s https://registry.npmjs.org/$(printf '%s' "@scope/name" | python3 -c "imp
 ```
 
 Expect the deprecation message string.
- If you see `<not set>`,
- the
+If you see `<not set>`,
+the
 deprecate step did not complete (most commonly because the OTP entry timed
 out or the user closed the terminal early).
- Retry step 9.
+Retry step 9.
 
 ## Known sharp edges
 
 These tripped up the mcp-nvim deprecation and are likely to recur.
- Each
+Each
 links to an open investigation issue.
 
 ### config-typescript not symlinked into consumer's `node_modules`
 
 The lockfile says `@monochromatic-dev/config-typescript` is linked into
 the publishable package's local `node_modules`;
- the filesystem disagrees.
+the filesystem disagrees.
 `pnpm publish` then refuses to resolve `workspace:*` for that dep.
 
 `--force` reinstall,
- `--no-frozen-lockfile`,
- full `rm -rf node_modules`
+`--no-frozen-lockfile`,
+full `rm -rf node_modules`
 followed by fresh install;
 none of these create the symlink.
- Other
+Other
 workspace deps in the same `devDependencies` block do symlink normally.
 
 Workaround:
- drop `config-typescript` from the deprecated package's
+drop `config-typescript` from the deprecated package's
 `devDependencies`.
- The root-hoisted copy at
+The root-hoisted copy at
 `node_modules/@monochromatic-dev/config-typescript` is reachable via
 Node's upward module resolution,
- so `tsc`,
- `rolldown`,
- and the build still
+so `tsc`,
+`rolldown`,
+and the build still
 work.
- The published bundle does not ship `tsconfig.json` anyway,
- so
+The published bundle does not ship `tsconfig.json` anyway,
+so
 the loss of declarative type-config provenance is local-only.
 
 See [#204](https://github.com/Aquaticat/Monochromatic/issues/204) for the
@@ -427,98 +427,98 @@ open investigation.
 pnpm v11's `deprecate` subcommand surfaces the npm registry's
 "must provide one-time pass" error without offering an interactive
 prompt.
- The error message tells you to "Upgrade your client to npm@latest
+The error message tells you to "Upgrade your client to npm@latest
 in order to use 2FA",
- which is misleading because the npm CLI itself
+which is misleading because the npm CLI itself
 handles 2FA fine.
- Use `npm deprecate` instead.
+Use `npm deprecate` instead.
 
 ### npm CLI auth is separate from pnpm CLI auth
 
 `pnpm whoami` succeeds,
- `npm whoami` fails with `ENEEDAUTH`.
- The two
+`npm whoami` fails with `ENEEDAUTH`.
+The two
 clients can use different `.npmrc` files or scopes.
- If you only ever
+If you only ever
 publish via pnpm,
- you may not realize npm is unauthenticated until the
+you may not realize npm is unauthenticated until the
 deprecate step.
 
 Run `npm login` once before step 9;
- npm then shares the token with
+npm then shares the token with
 subsequent invocations.
 
 ### `npm deprecate <pkg>` without `@<version>` 404s in modern npm
 
 The CLI parses `@scope/name` as `@scope/name@*`,
- then asks the registry
+then asks the registry
 for that version range,
- and the registry returns 404.
- Always pass
+and the registry returns 404.
+Always pass
 `@scope/name@<exact-version>` to deprecate a specific version,
- or
+or
 `@scope/name@'>=0.0.0'` (quoted,
- with explicit range) to deprecate all
+with explicit range) to deprecate all
 versions.
 
 ### Four packages had self-referential `workspace:*` deps
 
 `config-typescript`,
- `module-es`,
- `module-hyperscript`,
- and `module-logger`
+`module-es`,
+`module-hyperscript`,
+and `module-logger`
 each listed themselves as workspace deps in their `package.json`.
- They
+They
 were removed in commit `4cdff544` as a side effect of unblocking the
 mcp-nvim publish.
- The original intent is unknown;
- see
+The original intent is unknown;
+see
 [#202](https://github.com/Aquaticat/Monochromatic/issues/202) for the
 investigation.
- If a future deprecation reintroduces a similar publish
+If a future deprecation reintroduces a similar publish
 failure mode,
- the self-refs may need to be considered as part of the
+the self-refs may need to be considered as part of the
 diagnosis.
 
 ### `config-typescript` previously declared overreaching peer-deps
 
 `@types/mdx` and `@types/bun` were peer-deps of `config-typescript`,
 removed in `4cdff544`.
- The removal did not fix the publish blockage (so
+The removal did not fix the publish blockage (so
 they were not the cause),
- but the original intent is unknown.
- See
+but the original intent is unknown.
+See
 [#203](https://github.com/Aquaticat/Monochromatic/issues/203).
 
 ### `pnpm view <pkg>` caches; verify via direct registry calls
 
 After publish and after deprecate,
- `pnpm view <pkg> deprecated` may
+`pnpm view <pkg> deprecated` may
 return empty even after the registry has been updated.
- The npm CLI has
+The npm CLI has
 the same issue.
- The registry HTTP endpoint
+The registry HTTP endpoint
 (`https://registry.npmjs.org/<encoded-pkg>`) is authoritative.
 
 URL-encode the scope separator:
- `@scope/name` becomes
+`@scope/name` becomes
 `@scope%2Fname` in the registry path.
- The Python one-liner in steps 8
+The Python one-liner in steps 8
 and 10 handles this correctly.
 
 ### Bundle bigger than expected when bundling `neovim`
 
 The `neovim` npm package depends on the full `winston` logger
 (plus `logform`,
- `safe-stable-stringify`,
- `@colors/colors`,
+`safe-stable-stringify`,
+`@colors/colors`,
 `triple-beam`,
- `@dabh/diagnostics`,
- and others).
- Bundling neovim grew
+`@dabh/diagnostics`,
+and others).
+Bundling neovim grew
 the mcp-nvim output from 24 KB to 245 KB.
- Acceptable for a CLI;
- worth
+Acceptable for a CLI;
+worth
 flagging if the deprecated package is supposed to stay tiny.
 
 ## Verification checklist before declaring done
