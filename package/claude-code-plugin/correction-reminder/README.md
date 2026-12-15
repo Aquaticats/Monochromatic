@@ -38,11 +38,13 @@ word-boundary matched):
 - "why would you"
 - "that's wrong" / "this is wrong"
 - "you got that/this/it wrong"
+- "you're not feeling well" / "you're not paying attention" (any feeling/paying with well/attention combination)
+- "are you paying attention" / "aren't you paying attention" (with or without "not")
 - "please be more careful"
 
 ## Why this hook exists
 
-Session evidence (`1cbe8d82`):
+Session evidence:
 four consecutive user corrections each produced a fresh error in the revision.
 The blind spot that produced the original claim was active for each revision
 because each was framed as a small patch

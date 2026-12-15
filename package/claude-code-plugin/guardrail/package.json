@@ -1,7 +1,7 @@
 {
   "license": "LGPL-3.0-or-later",
   "name": "@monochromatic-dev/claude-code-plugin-guardrail",
-  "description": "Claude Code PreToolUse hook that blocks general-purpose Agent calls (redirecting to spawn-claude) and Agent resume calls (preventing polling loops).",
+  "description": "Claude Code PreToolUse hook that blocks Agent resume calls (preventing polling loops), bun test invocations (which misreport under the module-test harness), process-name wait loops, and mutating Git commands that spell the real Git binary by path (which skip the repository Git wrapper and its policies).",
   "type": "module",
   "bin": {
     "ccgr": "./bundle/node/index.mjs"

@@ -30,8 +30,20 @@ type PermissionMode =
  
  @example
  ```ts
- const event = JSON.parse(await readStdin()) as HookInputBase;
- console.log(event.session_id, event.cwd);
+ function isHookInputBase(value: unknown): value is HookInputBase {
+   return typeof value === 'object'
+     && value !== null
+     && 'hook_event_name' in value
+     && typeof value.hook_event_name === 'string';
+ }
+
+ const parsed: unknown = JSON.parse(await readStdin());
+
+ if (!isHookInputBase(parsed)) {
+   throw new TypeError('Expected a Claude Code hook input');
+ }
+
+ console.log(parsed.session_id, parsed.cwd);
  ```
  */
 type HookInputBase = {
