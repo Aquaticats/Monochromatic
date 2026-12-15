@@ -4,7 +4,8 @@
 //!  Each check states one promise of `monochromatic-xml-edit` as an assertion,
 //!  so a quiet campaign is evidence rather than silence.
 //!  The checks take plain strings and counts where they can,
-//!  so the unit tests can show each one panics on doctored input.
+//!  so the unit tests can show `assert_outside_unchanged` and `assert_usable_rejection` panic on doctored input;
+//!  the other checks have no negative control.
 
 /// What:
 /// Import the crate under test.
