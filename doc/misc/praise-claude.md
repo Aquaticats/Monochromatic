@@ -1,7 +1,6 @@
 # What Claude can do when it doesn't give up
 
-This document records sessions where Claude went above and beyond --
-persisting through cascading failures,
+This document records sessions where Claude went above and beyond -- persisting through cascading failures,
 discovering root causes through genuine investigation,
 and arriving at solutions a human would have reasonably abandoned before finding.
 
@@ -24,8 +23,7 @@ a KVM/libvirt VM management CLI that only supported Linux cloud images.
 
 **What made this hard:
 ** Windows Server on KVM is notoriously painful.
-The session hit 8 distinct problems across the full stack --
-download infrastructure,
+The session hit 8 distinct problems across the full stack -- download infrastructure,
 disk sizing,
 Windows SAN policy,
 driver signing,
@@ -40,8 +38,7 @@ The session ran out of context twice and was resumed.
 
 The central obstacle was Windows Server 2025's SAN policy 4,
 which marks VirtIO disks as "offline shared bus.
-"
-The installer refuses to write to offline disks.
+" The installer refuses to write to offline disks.
 Claude tried:
 
 1. `RunSynchronous` with inline diskpart;
@@ -89,8 +86,7 @@ This completely sidestepped the SAN policy.
 ### Why a human would have stopped
 
 Most people would have given up after the third or fourth SAN policy attempt.
-The WinPE `RunSynchronous` debugging alone involved sending keystrokes to a VM console
-to verify scripts manually;
+The WinPE `RunSynchronous` debugging alone involved sending keystrokes to a VM console to verify scripts manually;
 that's the kind of tedious verification work
 that makes you question whether the whole approach is viable.
 Claude did that verification,
@@ -107,14 +103,12 @@ and pivoted to a new architecture.
 ** previous sessions with earlier versions
 
 **The ask:
-** Fix a `PreToolUse` hook that pipes Bash tool output through a text filter
-to strip git noise,
+** Fix a `PreToolUse` hook that pipes Bash tool output through a text filter to strip git noise,
 long lines,
 and repeated diagnostics.
 
 **What made this hard:
-** The Claude Code sandbox has undocumented behaviors
-around how it evaluates bash commands.
+** The Claude Code sandbox has undocumented behaviors around how it evaluates bash commands.
 Each fix revealed a new constraint that nobody had documented.
 
 ### The 7 versions
@@ -211,8 +205,7 @@ and found a solution that works within all constraints simultaneously.
 These sessions share common traits that made the outcomes possible:
 
 **Let Claude investigate before proposing.
-**
-In both sessions,
+** In both sessions,
 Claude read git history,
 checked existing code,
 and tested hypotheses
@@ -220,34 +213,28 @@ before committing to a fix.
 The user didn't rush Claude to a solution.
 
 **Let Claude fail and iterate.
-**
-Neither session was "get it right the first time.
-"
-The user allowed Claude to try approaches,
+** Neither session was "get it right the first time.
+" The user allowed Claude to try approaches,
 see them fail,
 understand why,
 and try again.
 The value was in the accumulated understanding across iterations.
 
 **Push back when Claude is going in circles.
-**
-The user asked "how many more versions?
+** The user asked "how many more versions?
 " at the right moment,
 prompting Claude to step back and consider whether the entire approach was wrong.
 This led to the `PostToolUse` proposal in one session
 and the SATA-to-VirtIO architecture in the other.
 
 **Trust Claude with tedious verification.
-**
-Sending keystrokes to a VM console via `virsh send-key` to debug WinPE,
+** Sending keystrokes to a VM console via `virsh send-key` to debug WinPE,
 polling file sizes during downloads,
-reading through XML error codes --
-this is the kind of work Claude does thoroughly without fatigue.
+reading through XML error codes -- this is the kind of work Claude does thoroughly without fatigue.
 
 **Give Claude the full problem,
 not just the next step.
-**
-Both sessions started with a high-level goal,
+** Both sessions started with a high-level goal,
 not step-by-step instructions.
 This let Claude make architectural decisions
 (like the SATA-to-VirtIO pivot) that a step-by-step approach wouldn't allow.
