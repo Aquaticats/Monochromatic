@@ -284,3 +284,45 @@ none carries `normal` or `critical`,
 and no record is hard evidence.
 The unit's journal since the restart holds 48 `SYMPTOM-COUNTED` lines and no `SYMPTOM` line,
 so nothing was handed to the notifier.
+
+## Read after the boot of 2026-12-15T07:01:25-05:00
+
+Read at 2026-12-15T10:16:28-05:00 by the Claude Code session that installed the watcher.
+Unapproved and non-final.
+
+`hardware-error-watch.service` came back by itself at 07:01:59,
+as its installed unit file makes it.
+`mise run //package/hardware-error/watch:since-boot` exited 1 with one line of hard evidence and no symptom:
+`attested reset-without-clean-shutdown`.
+The watcher's last heartbeat of the boot before was at 07:00:35,
+and that boot left no line from systemd's shutdown writer.
+journald agrees:
+it found its system journal uncleanly shut down at this boot
+(`doc/troubleshooting/journald-stores-no-system-journal-entry-after-an-unclean-shutdown-until-rotated.md`).
+The last journal line of the boot before was a Wi-Fi driver's timeout.
+What ended that boot is not known to this session.
+
+No counter moved between the boot and the reading:
+`MCE`,
+`THR` and `DFR` stayed 0,
+every one of the 228 machine-check block counters stayed 0,
+and so did every PCIe corrected,
+non-fatal and fatal count.
+`MCP`,
+the periodic poll,
+went from 32 to 1152.
+`zpool status -x` answered that all pools are healthy.
+The sources it read included the kernel's buffer.
+It could not read `pstore`,
+which is where a crashed kernel's record would stand,
+and that folder is readable as root.
+
+The counter poll did not come back,
+because it is still a transient unit.
+It was started again at 10:16:28 from its text in "Start it again after a reboot",
+with `--slice=agent-work.slice`,
+`--property=MemorySwapMax=256M`,
+`--property=TasksMax=64` and `--property=IOWeight=1` added to that section's command.
+It is active and has written nothing,
+so its first reading was clean.
+It still needs a unit file of its own to return after a boot.

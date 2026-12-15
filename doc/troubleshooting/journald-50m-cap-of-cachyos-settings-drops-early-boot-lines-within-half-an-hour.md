@@ -148,6 +148,32 @@ an hour after the boot,
 `journalctl --boot --identifier=kernel --lines=+1` prints a line of the kernel's first second,
 and `journalctl --disk-usage` reads more than 50M.
 
+### Read at 2026-12-15T10:10:40-05:00, for the boot of 2026-12-15T07:01:25-05:00
+
+Read by the Claude Code session that wrote this page,
+three hours nine minutes after the boot.
+Unapproved and non-final.
+
+The larger cap is in force:
+`journalctl --disk-usage` read 3.9G.
+The second half of the test failed all the same:
+`journalctl --boot --identifier=kernel --lines=+1` printed a line of 09:26:31,
+and `journalctl --boot --dmesg` held 45 lines.
+The cap did not cause that.
+For two hours nineteen minutes of this boot journald stored no system entry at all,
+because the boot before it ended without a clean shutdown,
+and `journalctl --rotate` at 09:20:56 made it store again.
+That behaviour has a page of its own,
+[journald stores no system journal entry after an unclean shutdown until rotated](journald-stores-no-system-journal-entry-after-an-unclean-shutdown-until-rotated.md),
+written by another session.
+
+So the larger cap is shown only to be in force.
+Whether it keeps a boot's first kernel lines for an hour is still not shown,
+and the next boot that follows a clean shutdown can show it.
+The hardware error watcher does not depend on it:
+it reads the kernel's buffer once at each start
+(`doc/runbook/hardware-error-watch-on-this-machine.md`).
+
 ## What does not work
 
 - Reading `journalctl --boot` for hardware lines of early boot on this machine before the larger cap is in force.
