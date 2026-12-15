@@ -1,13 +1,11 @@
 //! What:
 //!     End-to-end tests of what a built set reports about itself:
 //!  the structural counts,
-//!  the
-//!  bench's profiling hooks,
+//!  the bench's profiling hooks,
 //!  and the two diagnostics outside the set.
 //! Why:
 //!      This file is the Rust module that groups the diagnostic tests,
-//!  so the test binary
-//!          gives them one namespace and the shared key stays in `tests/integration/main.rs`.
+//!  so the test binary gives them one namespace and the shared key stays in `tests/integration/main.rs`.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -19,8 +17,7 @@
 ///  defined once for the whole binary.
 /// Why:
 ///      The tests below assert against that one literal;
-///  importing it keeps one definition
-///          instead of a copy per test.
+///  importing it keeps one definition instead of a copy per test.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -32,8 +29,7 @@ use super::AKIA_KEY;
 ///     Imports the compiled-ruleset type whose counts and hooks these tests read.
 /// Why:
 ///      The code below builds a `RegexSet` and calls its accessors directly;
-///  importing the
-///          type keeps each test focused on the reported value instead of the full path.
+///  importing the type keeps each test focused on the reported value instead of the full path.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

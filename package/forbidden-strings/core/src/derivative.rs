@@ -2,8 +2,7 @@
 //!     Brzozowski byte derivatives over the node algebra.
 //! Why:
 //!      This file is the Rust module that groups the derivative implementation,
-//!  so the
-//!          compiler gives those items one namespace and sibling modules can import that name.
+//!  so the compiler gives those items one namespace and sibling modules can import that name.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -14,8 +13,7 @@
 ///     Imports the node algebra being differentiated.
 /// Why:
 ///      The code below uses `Node` directly;
-///  importing from `crate/ast/node` keeps each call
-///          site focused on the matcher logic instead of the full Rust path.
+///  importing from `crate/ast/node` keeps each call site focused on the matcher logic instead of the full Rust path.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -31,9 +29,7 @@ use crate::ast::node::Node;
 ///  `concat`,
 ///  `inter`,
 ///  `repeat` directly;
-///  importing
-///          from `crate/ast/smart` keeps each call site focused on the matcher logic instead of
-///          the full Rust path.
+///  importing from `crate/ast/smart` keeps each call site focused on the matcher logic instead of the full Rust path.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -57,8 +53,7 @@ use crate::ast::smart::{
 ///     Imports the boundary context used when a sequence steps past a nullable anchor.
 /// Why:
 ///      The code below uses `Ctx` directly;
-///  importing from `crate/context` keeps each call
-///          site focused on the matcher logic instead of the full Rust path.
+///  importing from `crate/context` keeps each call site focused on the matcher logic instead of the full Rust path.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -71,8 +66,7 @@ use crate::context::Ctx;
 ///  needed by the concatenation rule.
 /// Why:
 ///      The code below uses `nullable` directly;
-///  importing from `crate/nullable` keeps each
-///          call site focused on the matcher logic instead of the full Rust path.
+///  importing from `crate/nullable` keeps each call site focused on the matcher logic instead of the full Rust path.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -102,11 +96,9 @@ fn derivatives_of(
 ///  a class derives to `Empty`
 /// when it contains `b`;
 ///  the boolean operators distribute;
-///  concatenation uses
-/// the nullable-prefix rule below.
+///  concatenation uses the nullable-prefix rule below.
 ///  Why:
-///  feeding the input one byte at a time
-/// through this function and checking nullability at the end decides membership,
+///  feeding the input one byte at a time through this function and checking nullability at the end decides membership,
 /// and the boolean cases are what give the engine `&` and `~`.
 ///
 /// In TS you'd write (pseudocode):
@@ -161,18 +153,13 @@ pub fn derivative(
 ///
 /// What:
 ///  consuming a byte spends one copy of the body,
-///  leaving `D_b(R)` followed
-/// by the decremented repetition `R{min-1, max-1}`;
-///  when the body is nullable that
-/// first copy may instead match empty,
+///  leaving `D_b(R)` followed by the decremented repetition `R{min-1, max-1}`;
+///  when the body is nullable that first copy may instead match empty,
 ///  so the byte may start a later copy,
-///  adding
-/// `D_b(R{min-1, max-1})`.
+///  adding `D_b(R{min-1, max-1})`.
 ///  Why:
-///  this keeps the eager derivative path correct while
-/// the counting back-end (which carries the count in a register,
-///  not in states) is
-/// built;
+///  this keeps the eager derivative path correct while the counting back-end (which carries the count in a register,
+///  not in states) is built;
 ///  it still blows up under search,
 ///  so it is a stepping stone,
 ///  not the goal.
@@ -236,14 +223,11 @@ fn derivative_repeat(
 /// What:
 ///  for `x0 x1 ...`,
 ///  the derivative is `D(x0)·x1...` plus,
-///  when `x0` is
-/// nullable here,
+///  when `x0` is nullable here,
 ///  the derivative of the tail,
-///  and so on through every leading
-/// nullable factor (so zero-width anchors at the front are stepped over).
+///  and so on through every leading nullable factor (so zero-width anchors at the front are stepped over).
 ///  Why:
-/// the empty string a nullable factor matches lets the next factor also start on
-/// this same byte,
+/// the empty string a nullable factor matches lets the next factor also start on this same byte,
 ///  which is exactly how anchors inside a sequence take effect.
 ///
 /// In TS you'd write (pseudocode):
@@ -297,8 +281,7 @@ fn derivative_concat(
 ///     Unit tests for byte derivatives,
 ///  in a sidecar (max-lines exempt).
 /// Why:
-///      The package keeps that concept in a separate Rust file so this module can refer to
-///          it by name.
+///      The package keeps that concept in a separate Rust file so this module can refer to it by name.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

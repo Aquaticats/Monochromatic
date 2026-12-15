@@ -2,8 +2,7 @@
 //!     Character-class `[...]` parsing.
 //! Why:
 //!      This file is the Rust module that groups the class implementation,
-//!  so the
-//!          compiler gives those items one namespace and sibling modules can import that name.
+//!  so the compiler gives those items one namespace and sibling modules can import that name.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -14,8 +13,7 @@
 ///     Imports the byte-set accumulator and node constructor.
 /// Why:
 ///      The code below uses `ByteSet` directly;
-///  importing from `crate/charset` keeps each
-///          call site focused on the matcher logic instead of the full Rust path.
+///  importing from `crate/charset` keeps each call site focused on the matcher logic instead of the full Rust path.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -27,8 +25,7 @@ use crate::charset::ByteSet;
 ///     Imports the node algebra produced by a class.
 /// Why:
 ///      The code below uses `Node` directly;
-///  importing from `crate/ast/node` keeps each call
-///          site focused on the matcher logic instead of the full Rust path.
+///  importing from `crate/ast/node` keeps each call site focused on the matcher logic instead of the full Rust path.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -40,8 +37,7 @@ use crate::ast::node::Node;
 ///     Imports the class smart constructor (collapses an empty set to `Fail`).
 /// Why:
 ///      The code below uses `class` directly;
-///  importing from `crate/ast/smart` keeps each
-///          call site focused on the matcher logic instead of the full Rust path.
+///  importing from `crate/ast/smart` keeps each call site focused on the matcher logic instead of the full Rust path.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -53,8 +49,7 @@ use crate::ast::smart::class;
 ///     Imports the error type for malformed classes.
 /// Why:
 ///      The code below uses `CompileError` directly;
-///  importing from `crate/error` keeps each
-///          call site focused on the matcher logic instead of the full Rust path.
+///  importing from `crate/error` keeps each call site focused on the matcher logic instead of the full Rust path.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -80,8 +75,7 @@ use crate::parse::cursor::Cursor;
 /// Why:
 ///      The code below uses `EscapeResult`,
 ///  `parse_escape` directly;
-///  importing from
-///          `crate/parse/escape` keeps each call site focused on the matcher logic instead of
+///  importing from `crate/parse/escape` keeps each call site focused on the matcher logic instead of
 ///          the full Rust path.
 ///
 /// In TS you'd write (pseudocode):
@@ -111,8 +105,7 @@ enum ClassAtom {
     /// What:
     ///     A single byte that may begin or end a range.
     /// Why:
-    ///      The surrounding function uses this step to keep the matcher behavior correct
-    ///          at this point.
+    ///      The surrounding function uses this step to keep the matcher behavior correct at this point.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -123,8 +116,7 @@ enum ClassAtom {
         ///     Byte value,
         ///  usable as a range endpoint.
         /// Why:
-        ///      The surrounding function uses this step to keep the matcher behavior
-        ///          correct at this point.
+        ///      The surrounding function uses this step to keep the matcher behavior correct at this point.
         ///
         /// In TS you'd write (pseudocode):
         /// ```ts
@@ -135,8 +127,7 @@ enum ClassAtom {
     /// What:
     ///     A shorthand set that cannot participate in a range.
     /// Why:
-    ///      The surrounding function uses this step to keep the matcher behavior correct
-    ///          at this point.
+    ///      The surrounding function uses this step to keep the matcher behavior correct at this point.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -147,8 +138,7 @@ enum ClassAtom {
         ///     Shorthand set,
         ///  never a range endpoint.
         /// Why:
-        ///      The surrounding function uses this step to keep the matcher behavior
-        ///          correct at this point.
+        ///      The surrounding function uses this step to keep the matcher behavior correct at this point.
         ///
         /// In TS you'd write (pseudocode):
         /// ```ts
@@ -162,13 +152,10 @@ enum ClassAtom {
 ///
 /// What:
 ///  reads members and ranges until the closing `]`,
-///  with no verbose-mode
-/// skipping (whitespace and `#` are literal inside a class),
-///  then negates the
-/// accumulated set when the class opened with `^`.
+///  with no verbose-mode skipping (whitespace and `#` are literal inside a class),
+///  then negates the accumulated set when the class opened with `^`.
 ///  Why:
-///  byte classes are the
-/// engine's main alphabet primitive and need their own grammar distinct from the
+///  byte classes are the engine's main alphabet primitive and need their own grammar distinct from the
 /// whitespace-insensitive outer one.
 ///
 /// In TS you'd write (pseudocode):
@@ -229,14 +216,11 @@ pub fn parse_class(cur: &mut Cursor) -> Result<Node, CompileError> {
 /// What:
 ///  parses an atom,
 ///  then,
-///  when it is a byte followed by a `-` and a real
-/// endpoint,
+///  when it is a byte followed by a `-` and a real endpoint,
 ///  reads a range;
-///  otherwise inserts the single byte or unions the
-/// shorthand.
+///  otherwise inserts the single byte or unions the shorthand.
 ///  Why:
-///  keeps the loop in `parse_class` short and the range logic in
-/// one place.
+///  keeps the loop in `parse_class` short and the range logic in one place.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -302,8 +286,7 @@ fn read_class_element(
 ///
 /// What:
 ///  dispatches a backslash to the shared escape parser,
-///  otherwise consumes
-/// one literal byte.
+///  otherwise consumes one literal byte.
 ///  Why:
 ///  classes admit the same escapes as atoms except `\b`,
 /// which the escape parser rejects when `in_class` is set.

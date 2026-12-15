@@ -4,8 +4,7 @@
 //!  plus the empty-match guard.
 //! Why:
 //!      This file is the Rust module that groups the parse implementation,
-//!  so the
-//!          compiler gives those items one namespace and sibling modules can import that name.
+//!  so the compiler gives those items one namespace and sibling modules can import that name.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -15,8 +14,7 @@
 /// What:
 ///     The verbose-mode-aware byte cursor.
 /// Why:
-///      The package keeps that concept in a separate Rust file so this module can refer to
-///          it by name.
+///      The package keeps that concept in a separate Rust file so this module can refer to it by name.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -27,8 +25,7 @@ mod cursor;
 /// What:
 ///     Backslash-escape parsing.
 /// Why:
-///      The package keeps that concept in a separate Rust file so this module can refer to
-///          it by name.
+///      The package keeps that concept in a separate Rust file so this module can refer to it by name.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -39,8 +36,7 @@ mod escape;
 /// What:
 ///     Character-class parsing.
 /// Why:
-///      The package keeps that concept in a separate Rust file so this module can refer to
-///          it by name.
+///      The package keeps that concept in a separate Rust file so this module can refer to it by name.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -51,8 +47,7 @@ mod class;
 /// What:
 ///     Bounded-repetition desugaring.
 /// Why:
-///      The package keeps that concept in a separate Rust file so this module can refer to
-///          it by name.
+///      The package keeps that concept in a separate Rust file so this module can refer to it by name.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -63,8 +58,7 @@ mod repeat;
 /// What:
 ///     The recursive-descent grammar.
 /// Why:
-///      The package keeps that concept in a separate Rust file so this module can refer to
-///          it by name.
+///      The package keeps that concept in a separate Rust file so this module can refer to it by name.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -76,8 +70,7 @@ mod grammar;
 ///     Imports the node algebra produced by parsing.
 /// Why:
 ///      The code below uses `Node` directly;
-///  importing from `crate/ast/node` keeps each call
-///          site focused on the matcher logic instead of the full Rust path.
+///  importing from `crate/ast/node` keeps each call site focused on the matcher logic instead of the full Rust path.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -89,8 +82,7 @@ use crate::ast::node::Node;
 ///     Imports the boundary context used by the empty-match guard.
 /// Why:
 ///      The code below uses `Ctx` directly;
-///  importing from `crate/context` keeps each call
-///          site focused on the matcher logic instead of the full Rust path.
+///  importing from `crate/context` keeps each call site focused on the matcher logic instead of the full Rust path.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -102,8 +94,7 @@ use crate::context::Ctx;
 ///     Imports the error type.
 /// Why:
 ///      The code below uses `CompileError` directly;
-///  importing from `crate/error` keeps each
-///          call site focused on the matcher logic instead of the full Rust path.
+///  importing from `crate/error` keeps each call site focused on the matcher logic instead of the full Rust path.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -115,8 +106,7 @@ use crate::error::CompileError;
 ///     Imports nullability for the empty-match guard.
 /// Why:
 ///      The code below uses `nullable` directly;
-///  importing from `crate/nullable` keeps each
-///          call site focused on the matcher logic instead of the full Rust path.
+///  importing from `crate/nullable` keeps each call site focused on the matcher logic instead of the full Rust path.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -128,8 +118,7 @@ use crate::nullable::nullable;
 ///     Imports the cursor.
 /// Why:
 ///      The code below uses `Cursor` directly;
-///  importing from `cursor` keeps each call site
-///          focused on the matcher logic instead of the full Rust path.
+///  importing from `cursor` keeps each call site focused on the matcher logic instead of the full Rust path.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -141,8 +130,7 @@ use cursor::Cursor;
 ///     Imports the grammar entry point.
 /// Why:
 ///      The code below uses `parse_setexpr` directly;
-///  importing from `grammar` keeps each
-///          call site focused on the matcher logic instead of the full Rust path.
+///  importing from `grammar` keeps each call site focused on the matcher logic instead of the full Rust path.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -155,12 +143,10 @@ use grammar::parse_setexpr;
 ///
 /// What:
 ///  runs the grammar over the whole pattern,
-///  requires all input to be
-/// consumed,
+///  requires all input to be consumed,
 ///  and rejects a pattern that can match the empty string.
 ///  Why:
-///  this is
-/// the single front door from pattern text to the node the DFA builder consumes,
+///  this is the single front door from pattern text to the node the DFA builder consumes,
 /// and the empty-match guard prevents a rule that would flag every line.
 ///
 /// In TS you'd write (pseudocode):
@@ -195,13 +181,11 @@ pub fn parse(pattern: &str) -> Result<Node, CompileError> {
 /// Reports whether the node can match the empty string at some real boundary.
 ///
 /// What:
-///  checks nullability across the realizable anchor contexts (a line start
-/// cannot have a word byte before it,
+///  checks nullability across the realizable anchor contexts (a line start cannot have a word byte before it,
 ///  a line end cannot have one after it).
 ///  Why:
 /// under unanchored search an empty match means the rule matches every input,
-///  so
-/// such patterns are rejected at compile time.
+///  so such patterns are rejected at compile time.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -252,8 +236,7 @@ fn can_match_empty(node: &Node) -> bool {
 ///     Unit tests for the parser,
 ///  in a sidecar (max-lines exempt).
 /// Why:
-///      The package keeps that concept in a separate Rust file so this module can refer to
-///          it by name.
+///      The package keeps that concept in a separate Rust file so this module can refer to it by name.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

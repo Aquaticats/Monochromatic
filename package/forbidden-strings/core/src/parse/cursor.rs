@@ -2,8 +2,7 @@
 //!     A byte cursor over the pattern that skips verbose-mode whitespace and comments.
 //! Why:
 //!      This file is the Rust module that groups the cursor implementation,
-//!  so the
-//!          compiler gives those items one namespace and sibling modules can import that name.
+//!  so the compiler gives those items one namespace and sibling modules can import that name.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -14,13 +13,10 @@
 ///
 /// What:
 ///  holds the source bytes and a current offset,
-///  and knows how to skip the
-/// always-on verbose-mode noise (unescaped whitespace and first-column `#`
-/// comments).
+///  and knows how to skip the always-on verbose-mode noise (unescaped whitespace and first-column `#` comments).
 ///  Why:
 ///  every grammar rule reads through this one cursor,
-///  so the
-/// verbose-mode rules live in exactly one place.
+///  so the verbose-mode rules live in exactly one place.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -34,10 +30,8 @@ pub struct Cursor<'a> {
     ///  matching and parsing are both byte-oriented.
     /// Why:
     ///      `src` stores the pattern as raw bytes;
-    ///  matching and parsing are both
-    ///          byte-oriented,
-    ///  so matcher code reads that precomputed state by name instead of
-    ///          recomputing or passing it separately.
+    ///  matching and parsing are both byte-oriented,
+    ///  so matcher code reads that precomputed state by name instead of recomputing or passing it separately.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -48,8 +42,7 @@ pub struct Cursor<'a> {
     ///     Current read offset into `src`.
     /// Why:
     ///      `pos` stores current read offset into `src`,
-    ///  so matcher code reads that
-    ///          precomputed state by name instead of recomputing or passing it separately.
+    ///  so matcher code reads that precomputed state by name instead of recomputing or passing it separately.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -61,8 +54,7 @@ pub struct Cursor<'a> {
 /// What:
 ///     Reading and verbose-mode skipping over the pattern bytes.
 /// Why:
-///      The program attaches these functions to the named Rust type so callers can use
-///          method syntax.
+///      The program attaches these functions to the named Rust type so callers can use method syntax.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -94,8 +86,7 @@ impl<'a> Cursor<'a> {
     /// What:
     ///  the index used for error positions.
     ///  Why:
-    ///  `CompileError::Syntax`
-    /// reports where a problem was found.
+    ///  `CompileError::Syntax` reports where a problem was found.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -146,8 +137,7 @@ impl<'a> Cursor<'a> {
     /// What:
     ///  `src.get(pos + offset)`.
     ///  Why:
-    ///  range detection in classes and the
-    /// `{n,` form need one byte of extra lookahead.
+    ///  range detection in classes and the `{n,` form need one byte of extra lookahead.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -167,8 +157,7 @@ impl<'a> Cursor<'a> {
     /// What:
     ///  reads then increments `pos`.
     ///  Why:
-    ///  the consuming primitive every
-    /// rule builds on.
+    ///  the consuming primitive every rule builds on.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -189,8 +178,7 @@ impl<'a> Cursor<'a> {
     /// What:
     ///  true at offset zero or right after a newline.
     ///  Why:
-    ///  a `#` comment is
-    /// only a comment when it is the first character of its line.
+    ///  a `#` comment is only a comment when it is the first character of its line.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -207,14 +195,11 @@ impl<'a> Cursor<'a> {
     /// What:
     ///  advances over ASCII whitespace and,
     ///  at a line start,
-    ///  over a `#` and
-    /// the rest of that line.
+    ///  over a `#` and the rest of that line.
     ///  Why:
     ///  verbose mode is always on,
-    ///  so a rule may span
-    /// many lines and carry first-column comment lines;
-    ///  this is where both are
-    /// consumed before any token is read.
+    ///  so a rule may span many lines and carry first-column comment lines;
+    ///  this is where both are consumed before any token is read.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts

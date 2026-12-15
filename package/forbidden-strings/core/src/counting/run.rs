@@ -2,8 +2,7 @@
 //!     Counting-NFA search loop under unanchored matching.
 //! Why:
 //!      This file is the Rust module that groups the run implementation,
-//!  so the
-//!          compiler gives those items one namespace and sibling modules can import that name.
+//!  so the compiler gives those items one namespace and sibling modules can import that name.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -56,14 +55,11 @@ use crate::counting::sim::{
 ///  at each boundary seed the start positions afresh (the `Σ*` search prefix),
 /// take the zero-width closure,
 ///  test acceptance,
-///  then consume the next byte into the
-/// spare buffer and swap.
+///  then consume the next byte into the spare buffer and swap.
 ///  Why:
-///  a match may start at any position and end at any
-/// boundary,
+///  a match may start at any position and end at any boundary,
 ///  so both seeding and the accept test happen at every boundary;
-///  the two
-/// buffers are reused so the byte step never allocates.
+///  the two buffers are reused so the byte step never allocates.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -103,11 +99,9 @@ pub(crate) fn run(
 /// Differential tests against the eager DFA plus a serialized-size proof.
 ///
 /// What:
-///  lives in a separate `*_tests.rs` file (exempt from the line and rustdoc
-/// budgets).
+///  lives in a separate `*_tests.rs` file (exempt from the line and rustdoc budgets).
 ///  Why:
-///  keeps the simulation file within its budget while still proving
-/// the counting back-end against the trusted oracle.
+///  keeps the simulation file within its budget while still proving the counting back-end against the trusted oracle.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

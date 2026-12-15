@@ -4,24 +4,19 @@
 //! What:
 //!  for a DFA whose acceptance is position-independent (every state's mask is all-set
 //! or all-clear,
-//!  so no `$`/`\b` makes it depend on the next byte) and with few byte
-//! classes,
+//!  so no `$`/`\b` makes it depend on the next byte) and with few byte classes,
 //!  precompute a transition table over class PAIRS:
-//!  `t2[c0,c1][s]` = the state two
-//! bytes on.
+//!  `t2[c0,c1][s]` = the state two bytes on.
 //!  The per-(two-byte) step is then one `vpermb`,
 //!  halving the critical chain
 //! versus the one-byte Sheng.
 //!  Why:
-//!  the one-byte kernel is latency-bound on the transition
-//! permute;
+//!  the one-byte kernel is latency-bound on the transition permute;
 //!  composing two steps into one table halves that chain.
-//!  Acceptance over the pair
-//! is folded into a second table `a2[c0,c1][s]` (did the state or the in-between state
+//!  Acceptance over the pair is folded into a second table `a2[c0,c1][s]` (did the state or the in-between state
 //! accept),
 //!  kept off the critical chain.
-//!  Position-independence lets acceptance be a single
-//! bit,
+//!  Position-independence lets acceptance be a single bit,
 //!  so the pair table stays one byte per entry.
 //!
 //! In TS you'd write (pseudocode):
@@ -39,8 +34,7 @@
 ///  `_mm512_set1_epi8`,
 ///  `_mm512_setzero_si512`,
 ///          `_mm512_test_epi8_mask` directly;
-///  importing from `std/arch/x86_64` keeps each call
-///          site focused on the matcher logic instead of the full Rust path.
+///  importing from `std/arch/x86_64` keeps each call site focused on the matcher logic instead of the full Rust path.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -73,8 +67,7 @@ use std::arch::x86_64::{
 ///  `vmaxvq_u8`,
 ///  `vorrq_u8`,
 ///          `vqtbl4q_u8` directly;
-///  importing from `std/arch/aarch64` keeps each call site
-///          focused on the matcher logic instead of the full Rust path.
+///  importing from `std/arch/aarch64` keeps each call site focused on the matcher logic instead of the full Rust path.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -99,8 +92,7 @@ use std::arch::aarch64::{
 ///     Imports the DFA table.
 /// Why:
 ///      The code below uses `Dfa` directly;
-///  importing from `crate/dfa/table` keeps each call
-///          site focused on the matcher logic instead of the full Rust path.
+///  importing from `crate/dfa/table` keeps each call site focused on the matcher logic instead of the full Rust path.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -146,11 +138,9 @@ const ACCEPT_ALL: u8 = 0x0F;
 /// What:
 ///  a next-state column per ordered class pair,
 ///  an acceptance column per pair,
-///  a
-/// one-byte column per class for the trailing odd byte,
+///  a one-byte column per class for the trailing odd byte,
 ///  the per-state accept flags,
-///  the
-/// byte-to-class map,
+///  the byte-to-class map,
 ///  the class count,
 ///  and the start state.
 ///  Why:
@@ -167,10 +157,8 @@ struct Sheng2Tables {
     /// What:
     ///     `t2[c0 * nc + c1][s]` = state after consuming class `c0` then `c1` from `s`.
     /// Why:
-    ///      `t2` stores `t2[c0 * nc + c1][s]` = state after consuming class `c0` then `c1`
-    ///          from `s`,
-    ///  so matcher code reads that precomputed state by name instead of
-    ///          recomputing or passing it separately.
+    ///      `t2` stores `t2[c0 * nc + c1][s]` = state after consuming class `c0` then `c1` from `s`,
+    ///  so matcher code reads that precomputed state by name instead of recomputing or passing it separately.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -183,8 +171,7 @@ struct Sheng2Tables {
     /// Why:
     ///      `a2` stores `a2[c0 * nc + c1][s]` = 0xFF if `s` or the in-between state accepts,
     ///          else 0,
-    ///  so matcher code reads that precomputed state by name instead of
-    ///          recomputing or passing it separately.
+    ///  so matcher code reads that precomputed state by name instead of recomputing or passing it separately.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -196,10 +183,8 @@ struct Sheng2Tables {
     ///  for a trailing odd byte.
     /// Why:
     ///      `trans1` stores `trans1[c][s]` = state after one byte of class `c`,
-    ///  for a
-    ///          trailing odd byte,
-    ///  so matcher code reads that precomputed state by name instead
-    ///          of recomputing or passing it separately.
+    ///  for a trailing odd byte,
+    ///  so matcher code reads that precomputed state by name instead of recomputing or passing it separately.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -212,8 +197,7 @@ struct Sheng2Tables {
     /// Why:
     ///      `accept` stores `accept[s]` = 0xFF if state `s` accepts (position-independent,
     ///          so one bit),
-    ///  so matcher code reads that precomputed state by name instead of
-    ///          recomputing or passing it separately.
+    ///  so matcher code reads that precomputed state by name instead of recomputing or passing it separately.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -236,8 +220,7 @@ struct Sheng2Tables {
     ///     Number of byte classes.
     /// Why:
     ///      `nc` stores number of byte classes,
-    ///  so matcher code reads that precomputed state
-    ///          by name instead of recomputing or passing it separately.
+    ///  so matcher code reads that precomputed state by name instead of recomputing or passing it separately.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -248,8 +231,7 @@ struct Sheng2Tables {
     ///     Start state id.
     /// Why:
     ///      `start` stores start state id,
-    ///  so matcher code reads that precomputed state by
-    ///          name instead of recomputing or passing it separately.
+    ///  so matcher code reads that precomputed state by name instead of recomputing or passing it separately.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -267,8 +249,7 @@ fn is_partial_accept_mask(mask: &u8) -> bool {
 /// What:
 ///     Building the two-byte tables and scanning lines with them.
 /// Why:
-///      The program attaches these functions to the named Rust type so callers can use
-///          method syntax.
+///      The program attaches these functions to the named Rust type so callers can use method syntax.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -281,15 +262,13 @@ impl Dfa {
     /// What:
     ///  requires at most 64 states,
     ///  position-independent acceptance,
-    ///  and at most 16
-    /// classes;
+    ///  and at most 16 classes;
     ///  then fills the pair transition,
     ///  pair acceptance,
     ///  single-byte transition,
     /// and accept-flag tables.
     ///  Why:
-    ///  the composition is only sound when acceptance does not
-    /// depend on the byte after the boundary,
+    ///  the composition is only sound when acceptance does not depend on the byte after the boundary,
     ///  and the pair table is `nc*nc` wide.
     ///
     /// In TS you'd write (pseudocode):
@@ -351,8 +330,7 @@ impl Dfa {
     /// or the host lacks AVX-512VBMI),
     ///  then scans each line.
     ///  Why:
-    ///  the entry the benchmark
-    /// hook drives;
+    ///  the entry the benchmark hook drives;
     ///  arm64 and other hosts use the scalar batch until a NEON path is added.
     ///
     /// In TS you'd write (pseudocode):
@@ -418,14 +396,12 @@ impl Dfa {
 /// Scans every line with the AVX-512 two-byte composed kernel.
 ///
 /// What:
-///  per line consumes two bytes per permute (folding both positions' acceptance into
-/// `acc`),
+///  per line consumes two bytes per permute (folding both positions' acceptance into `acc`),
 ///  then a trailing odd byte and the end-of-input boundary,
 ///  and tests `acc`.
 ///  Why:
 /// one `vpermb` per two bytes is the halved critical chain;
-///  the whole loop is one
-/// `#[target_feature]` function so every intrinsic is in scope.
+///  the whole loop is one `#[target_feature]` function so every intrinsic is in scope.
 ///
 /// # Safety
 ///
@@ -478,11 +454,9 @@ unsafe fn sheng2_all_avx512(
 ///
 /// What:
 ///  the same two-bytes-per-permute scan using a 64-byte NEON table lookup,
-///  with a
-/// trailing odd byte and the end-of-input boundary.
+///  with a trailing odd byte and the end-of-input boundary.
 ///  Why:
-///  the arm64 equivalent of the
-/// AVX-512 path;
+///  the arm64 equivalent of the AVX-512 path;
 ///  `vqtbl4q_u8` indexes a four-register 64-byte table.
 ///
 /// # Safety
@@ -532,8 +506,7 @@ unsafe fn sheng2_line_neon(
 ///     Unit tests for the two-byte composed kernel,
 ///  in a sidecar (max-lines exempt).
 /// Why:
-///      The package keeps that concept in a separate Rust file so this module can refer to
-///          it by name.
+///      The package keeps that concept in a separate Rust file so this module can refer to it by name.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

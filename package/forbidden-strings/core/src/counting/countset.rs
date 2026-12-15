@@ -3,16 +3,13 @@
 //! What:
 //!  [`CountSet`] holds the set of active counts of one `Counted` element as a
 //! bit per count value (`bit i` set means count `i` is live),
-//!  bounded by the
-//! element's `max`.
+//!  bounded by the element's `max`.
 //!  Why:
 //!  a `Counted` element's counts only ever lie in `[0, max]`,
 //! so a fixed-width bitset replaces a heap `BTreeSet`;
 //!  entry is one bit-or,
-//!  the
-//! exit guard is one shift-and-test,
-//!  and a matched byte advances every count at
-//! once with a single multi-word left shift,
+//!  the exit guard is one shift-and-test,
+//!  and a matched byte advances every count at once with a single multi-word left shift,
 //!  with no per-byte allocation.
 //!
 //! In TS you'd write (pseudocode):
@@ -25,12 +22,10 @@
 ///
 /// What:
 ///  `words` is a little-endian bit array where bit `p` (word `p / 64`,
-///  bit
-/// `p % 64`) marks count `p` as live.
+///  bit `p % 64`) marks count `p` as live.
 ///  Why:
 ///  counts stay in `[0, max]`,
-///  so the array
-/// is sized once and reused;
+///  so the array is sized once and reused;
 ///  set operations become word ops.
 ///
 /// In TS you'd write (pseudocode):
@@ -46,9 +41,7 @@ pub(crate) struct CountSet {
     /// Why:
     ///      `words` stores bit array of live counts,
     ///  sized to address bit `max + 1`,
-    ///  so
-    ///          matcher code reads that precomputed state by name instead of recomputing or
-    ///          passing it separately.
+    ///  so matcher code reads that precomputed state by name instead of recomputing or passing it separately.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -65,8 +58,7 @@ fn is_zero_word(word: &u64) -> bool {
 /// What:
 ///     Construction and the bounded-count set operations the simulation needs.
 /// Why:
-///      The program attaches these functions to the named Rust type so callers can use
-///          method syntax.
+///      The program attaches these functions to the named Rust type so callers can use method syntax.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -78,11 +70,9 @@ impl CountSet {
     /// What:
     ///  zeroed words sized to address bit `max + 1`.
     ///  Why:
-    ///  a left shift can
-    /// momentarily set bit `max + 1`,
+    ///  a left shift can momentarily set bit `max + 1`,
     ///  which the advance then clears,
-    ///  so that bit
-    /// must be representable.
+    ///  so that bit must be representable.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -101,8 +91,7 @@ impl CountSet {
     /// What:
     ///  zeroes every word.
     ///  Why:
-    ///  a reused buffer is cleared before the byte
-    /// step refills it,
+    ///  a reused buffer is cleared before the byte step refills it,
     ///  which is what removes per-byte allocation.
     ///
     /// In TS you'd write (pseudocode):
@@ -121,8 +110,7 @@ impl CountSet {
     /// What:
     ///  sets bit 0.
     ///  Why:
-    ///  entering a counted element seeds a fresh repetition
-    /// at count 0;
+    ///  entering a counted element seeds a fresh repetition at count 0;
     ///  the changed flag drives the closure fixpoint.
     ///
     /// In TS you'd write (pseudocode):
@@ -188,11 +176,9 @@ impl CountSet {
     ///
     /// What:
     ///  a multi-word left shift of `src` into `self`,
-    ///  then drop the count that
-    /// would exceed `max`.
+    ///  then drop the count that would exceed `max`.
     ///  Why:
-    ///  a matched byte advances all live repetitions at
-    /// once;
+    ///  a matched byte advances all live repetitions at once;
     ///  a count already at `max` has exited and is dropped.
     ///
     /// In TS you'd write (pseudocode):
@@ -246,8 +232,7 @@ impl CountSet {
 /// What:
 ///  enough 64-bit words for positions `0..=max + 1`.
 ///  Why:
-///  sizing once here
-/// keeps every `CountSet` of one element identically shaped for word-wise ops.
+///  sizing once here keeps every `CountSet` of one element identically shaped for word-wise ops.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -263,8 +248,7 @@ fn nwords(max: usize) -> usize {
 ///     Unit tests for the bounded-count bitset,
 ///  in a sidecar (max-lines exempt).
 /// Why:
-///      The package keeps that concept in a separate Rust file so this module can refer to
-///          it by name.
+///      The package keeps that concept in a separate Rust file so this module can refer to it by name.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

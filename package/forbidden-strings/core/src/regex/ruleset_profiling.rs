@@ -6,8 +6,7 @@
 //!  the literal-free groups or the counting union.
 //! Why:
 //!      This file is the Rust module that groups the profiling hooks,
-//!  so the
-//!          compiler gives those items one namespace and sibling modules can import that name.
+//!  so the compiler gives those items one namespace and sibling modules can import that name.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -18,8 +17,7 @@
 ///     Imports the ruleset type these hooks measure.
 /// Why:
 ///      The code below uses `RegexSet` directly;
-///  importing from `./super` keeps each call
-///          site focused on the measuring logic instead of the full Rust path.
+///  importing from `./super` keeps each call site focused on the measuring logic instead of the full Rust path.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -29,16 +27,14 @@ use super::RegexSet;
 
 /// What:
 ///     Imports the per-line checks a partial match runs,
-///  including the stub that rejects
-///          every candidate.
+///  including the stub that rejects every candidate.
 /// Why:
 ///      The code below uses `AnchoredRuleCheck`,
 ///  `CheckedFull`,
 ///  `RejectEveryCandidate`,
 ///  `RuleCheck`,
 ///          `any_group_matches` directly;
-///  importing from `./line_checks` keeps each call
-///          site focused on the measuring logic instead of the full Rust path.
+///  importing from `./line_checks` keeps each call site focused on the measuring logic instead of the full Rust path.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -61,8 +57,7 @@ use super::line_checks::{
 /// What:
 ///     Running one component of a line match on its own.
 /// Why:
-///      The program attaches these functions to the named Rust type so callers can use
-///          method syntax.
+///      The program attaches these functions to the named Rust type so callers can use method syntax.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -76,8 +71,7 @@ impl RegexSet {
     ///  the gate candidates,
     ///  skipping the literal-free rules.
     ///  Why:
-    ///  lets the
-    /// bench split per-line time between the gate and the literal-free scans.
+    ///  lets the bench split per-line time between the gate and the literal-free scans.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -104,8 +98,7 @@ impl RegexSet {
     /// What:
     ///  the gate's prefilter presence test alone.
     ///  Why:
-    ///  separates the prefilter's
-    /// cost from the per-rule counting fallback it triggers on a hit.
+    ///  separates the prefilter's cost from the per-rule counting fallback it triggers on a hit.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -147,11 +140,9 @@ impl RegexSet {
     ///
     /// What:
     ///  runs only anchored per-rule checks,
-    ///  treating counting-fallback rules as
-    /// non-matching.
+    ///  treating counting-fallback rules as non-matching.
     ///  Why:
-    ///  isolates the anchored-check cost from the slow counting
-    /// fallback,
+    ///  isolates the anchored-check cost from the slow counting fallback,
     ///  to see which dominates the gate.
     ///
     /// In TS you'd write (pseudocode):
@@ -180,8 +171,7 @@ impl RegexSet {
     ///  the seedless union engines,
     ///  skipping the gate.
     ///  Why:
-    ///  the other half of the
-    /// per-line time split.
+    ///  the other half of the per-line time split.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -201,11 +191,9 @@ impl RegexSet {
     ///
     /// What:
     ///  the one counting NFA over every seedless rule,
-    ///  skipping the gate and the
-    /// unrolled DFA groups.
+    ///  skipping the gate and the unrolled DFA groups.
     ///  Why:
-    ///  measures whether one counting pass over the
-    /// literal-free rules beats the unrolled DFA groups it would replace.
+    ///  measures whether one counting pass over the literal-free rules beats the unrolled DFA groups it would replace.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts

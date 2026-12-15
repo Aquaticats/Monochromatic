@@ -3,8 +3,7 @@
 //!  collapse the 256 bytes into transition-equivalent groups.
 //! Why:
 //!      This file is the Rust module that groups the classes implementation,
-//!  so the
-//!          compiler gives those items one namespace and sibling modules can import that name.
+//!  so the compiler gives those items one namespace and sibling modules can import that name.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -15,8 +14,7 @@
 ///     Imports the hash map used to deduplicate byte signatures.
 /// Why:
 ///      The code below uses `HashMap` directly;
-///  importing from `std/collections` keeps each
-///          call site focused on the matcher logic instead of the full Rust path.
+///  importing from `std/collections` keeps each call site focused on the matcher logic instead of the full Rust path.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -29,9 +27,7 @@ use std::collections::HashMap;
 /// Why:
 ///      The code below uses `ByteSet`,
 ///  `is_word_byte` directly;
-///  importing from
-///          `crate/charset` keeps each call site focused on the matcher logic instead of the
-///          full Rust path.
+///  importing from `crate/charset` keeps each call site focused on the matcher logic instead of the full Rust path.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -46,8 +42,7 @@ use crate::charset::{
 ///     Imports the node algebra walked to gather classes.
 /// Why:
 ///      The code below uses `Node` directly;
-///  importing from `crate/ast/node` keeps each call
-///          site focused on the matcher logic instead of the full Rust path.
+///  importing from `crate/ast/node` keeps each call site focused on the matcher logic instead of the full Rust path.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -60,13 +55,11 @@ use crate::ast::node::Node;
 /// What:
 ///  how many classes there are,
 ///  a byte-to-class map,
-///  a representative byte
-/// per class (for computing transitions),
+///  a representative byte per class (for computing transitions),
 ///  and per-class word/newline flags.
 ///  Why:
 /// transitions and acceptance depend on a byte only through its class,
-///  so the
-/// transition table can be `num_states * nclasses` wide instead of `* 256`.
+///  so the transition table can be `num_states * nclasses` wide instead of `* 256`.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -79,8 +72,7 @@ pub struct Classes {
     ///     Number of distinct classes.
     /// Why:
     ///      `nclasses` stores number of distinct classes,
-    ///  so matcher code reads that
-    ///          precomputed state by name instead of recomputing or passing it separately.
+    ///  so matcher code reads that precomputed state by name instead of recomputing or passing it separately.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -91,9 +83,7 @@ pub struct Classes {
     ///     Length-256 map from a byte to its class id.
     /// Why:
     ///      `class_map` stores length-256 map from a byte to its class id,
-    ///  so matcher code
-    ///          reads that precomputed state by name instead of recomputing or passing it
-    ///          separately.
+    ///  so matcher code reads that precomputed state by name instead of recomputing or passing it separately.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -104,8 +94,7 @@ pub struct Classes {
     ///     One representative byte per class id.
     /// Why:
     ///      `reps` stores one representative byte per class id,
-    ///  so matcher code reads that
-    ///          precomputed state by name instead of recomputing or passing it separately.
+    ///  so matcher code reads that precomputed state by name instead of recomputing or passing it separately.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -116,8 +105,7 @@ pub struct Classes {
     ///     Per-class word-byte flag.
     /// Why:
     ///      `class_word` stores per-class word-byte flag,
-    ///  so matcher code reads that
-    ///          precomputed state by name instead of recomputing or passing it separately.
+    ///  so matcher code reads that precomputed state by name instead of recomputing or passing it separately.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -128,8 +116,7 @@ pub struct Classes {
     ///     Per-class newline flag.
     /// Why:
     ///      `class_newline` stores per-class newline flag,
-    ///  so matcher code reads that
-    ///          precomputed state by name instead of recomputing or passing it separately.
+    ///  so matcher code reads that precomputed state by name instead of recomputing or passing it separately.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -145,8 +132,7 @@ pub struct Classes {
 ///  then groups bytes
 /// whose `(is_word, is_newline, membership-in-each-set)` signature is identical.
 /// Why:
-///  two bytes with the same signature drive identical derivatives and the
-/// same boundary context,
+///  two bytes with the same signature drive identical derivatives and the same boundary context,
 ///  so they are interchangeable in the DFA.
 ///
 /// In TS you'd write (pseudocode):

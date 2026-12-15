@@ -1,11 +1,9 @@
 //! What:
 //!     Persisting a built [`RegexSet`] to bytes and loading one back,
-//!  including the
-//!  structural check that rejects a decoded set whose parallel vectors disagree.
+//!  including the structural check that rejects a decoded set whose parallel vectors disagree.
 //! Why:
 //!      This file is the Rust module that groups the ruleset (de)serialization,
-//!  so the
-//!          compiler gives those items one namespace and sibling modules can import that name.
+//!  so the compiler gives those items one namespace and sibling modules can import that name.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -16,8 +14,7 @@
 ///     Imports the ruleset type this module encodes and decodes.
 /// Why:
 ///      The code below uses `RegexSet` directly;
-///  importing from `./super` keeps each call
-///          site focused on the decoding logic instead of the full Rust path.
+///  importing from `./super` keeps each call site focused on the decoding logic instead of the full Rust path.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -29,8 +26,7 @@ use super::RegexSet;
 ///     Imports the range test an attribution id list must pass.
 /// Why:
 ///      The code below uses `has_id_at_least` directly;
-///  importing from `./line_checks` keeps
-///          each call site focused on the decoding logic instead of the full Rust path.
+///  importing from `./line_checks` keeps each call site focused on the decoding logic instead of the full Rust path.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -42,8 +38,7 @@ use super::line_checks::has_id_at_least;
 ///     Imports the error type a failed decode returns.
 /// Why:
 ///      The code below uses `CompileError` directly;
-///  importing from `crate/error` keeps each
-///          call site focused on the decoding logic instead of the full Rust path.
+///  importing from `crate/error` keeps each call site focused on the decoding logic instead of the full Rust path.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -54,8 +49,7 @@ use crate::error::CompileError;
 /// What:
 ///     Encoding a ruleset to bytes and decoding one back.
 /// Why:
-///      The program attaches these functions to the named Rust type so callers can use
-///          method syntax.
+///      The program attaches these functions to the named Rust type so callers can use method syntax.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -66,16 +60,12 @@ impl RegexSet {
     ///
     /// What:
     ///  `anchored` must be one per rule,
-    ///  the line-start engines and ids must pair
-    /// up,
+    ///  the line-start engines and ids must pair up,
     ///  and every attribution id (`seedless_ids`,
-    ///  `line_start_ids`) must index a real
-    /// rule.
+    ///  `line_start_ids`) must index a real rule.
     ///  Why:
-    ///  matching indexes `anchored[rule]`/`rules[id]` from the gate and these
-    /// id lists,
-    ///  so a hostile or corrupt serialization with mismatched lengths would
-    /// read out of bounds;
+    ///  matching indexes `anchored[rule]`/`rules[id]` from the gate and these id lists,
+    ///  so a hostile or corrupt serialization with mismatched lengths would read out of bounds;
     ///  this rejects it before any match runs.
     ///
     /// In TS you'd write (pseudocode):
@@ -107,8 +97,7 @@ impl RegexSet {
     /// What:
     ///  bincode-encodes every rule engine.
     ///  Why:
-    ///  the pre-serialized form the
-    /// throughput benchmark loads.
+    ///  the pre-serialized form the throughput benchmark loads.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -126,8 +115,7 @@ impl RegexSet {
     /// What:
     ///  decodes then validates each rule engine.
     ///  Why:
-    ///  every engine is
-    /// executed,
+    ///  every engine is executed,
     ///  so all must be proven in-bounds before use.
     ///
     /// In TS you'd write (pseudocode):

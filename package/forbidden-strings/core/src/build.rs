@@ -5,14 +5,11 @@
 //! gate seeds,
 //!  an anchored DFA at the hit,
 //!  or a line-start check),
-//!  and provides the
-//! single-pattern engine builder,
+//!  and provides the single-pattern engine builder,
 //!  the oracle counting union,
-//!  and the line-start
-//! matcher.
+//!  and the line-start matcher.
 //!  Why:
-//!  keeping the construction logic here keeps the public-API module within
-//! its line budget,
+//!  keeping the construction logic here keeps the public-API module within its line budget,
 //!  and the fold is the lever that puts every rule in one pass.
 //!
 //! In TS you'd write (pseudocode):
@@ -24,8 +21,7 @@
 ///     Imports the node algebra the builders read.
 /// Why:
 ///      The code below uses `Node` directly;
-///  importing from `crate/ast/node` keeps each call
-///          site focused on the matcher logic instead of the full Rust path.
+///  importing from `crate/ast/node` keeps each call site focused on the matcher logic instead of the full Rust path.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -38,8 +34,7 @@ use crate::ast::node::Node;
 /// Why:
 ///      The code below uses `alt`,
 ///  `concat` directly;
-///  importing from `crate/ast/smart` keeps
-///          each call site focused on the matcher logic instead of the full Rust path.
+///  importing from `crate/ast/smart` keeps each call site focused on the matcher logic instead of the full Rust path.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -58,9 +53,7 @@ use crate::ast::smart::{
 ///      The code below uses `CountingNfa`,
 ///  `build_nfa`,
 ///  `build_product` directly;
-///  importing
-///          from `crate/counting` keeps each call site focused on the matcher logic instead of
-///          the full Rust path.
+///  importing from `crate/counting` keeps each call site focused on the matcher logic instead of the full Rust path.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -79,8 +72,7 @@ use crate::counting::{
 ///  `leading_seeds_min`,
 ///  `seeds_from_node`,
 ///          `seeds_from_node_min` directly;
-///  importing from `crate/counting` keeps each call site
-///          focused on the matcher logic instead of the full Rust path.
+///  importing from `crate/counting` keeps each call site focused on the matcher logic instead of the full Rust path.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -103,9 +95,7 @@ use crate::counting::{
 /// Why:
 ///      The code below uses `build_dfa_within`,
 ///  `minimize` directly;
-///  importing from
-///          `crate/dfa` keeps each call site focused on the matcher logic instead of the full
-///          Rust path.
+///  importing from `crate/dfa` keeps each call site focused on the matcher logic instead of the full Rust path.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -121,8 +111,7 @@ use crate::dfa::{
 /// Why:
 ///      The code below uses `Engine`,
 ///  `EngineKind` directly;
-///  importing from `crate/engine`
-///          keeps each call site focused on the matcher logic instead of the full Rust path.
+///  importing from `crate/engine` keeps each call site focused on the matcher logic instead of the full Rust path.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -137,8 +126,7 @@ use crate::engine::{
 ///     Imports the error type.
 /// Why:
 ///      The code below uses `CompileError` directly;
-///  importing from `crate/error` keeps each
-///          call site focused on the matcher logic instead of the full Rust path.
+///  importing from `crate/error` keeps each call site focused on the matcher logic instead of the full Rust path.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -164,12 +152,9 @@ const ENGINE_DFA_CAP: usize = 20_000;
 /// What:
 ///  a two-byte floor for a weak LEADING seed (anchored at the hit).
 ///  Why:
-///  a rule
-/// seedless at [`crate::counting`]'s default floor would otherwise need a second
-/// per-line pass;
+///  a rule seedless at [`crate::counting`]'s default floor would otherwise need a second per-line pass;
 ///  a two-byte leading literal (`SK`,
-///  `s.`) gates it into the one gate
-/// pass with a cheap anchored check that dies fast on the non-matches it over-flags.
+///  `s.`) gates it into the one gate pass with a cheap anchored check that dies fast on the non-matches it over-flags.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -183,13 +168,10 @@ const WEAK_LEADING_SEED_LEN: usize = 2;
 ///  a one-byte floor for a weak INNER seed (the full engine runs on a hit).
 ///  Why:
 /// facebook's only required literal is the one-byte alternation `|`/`%`,
-///  which is rare
-/// enough in code to gate on;
+///  which is rare enough in code to gate on;
 ///  folding it in deletes the last second-pass rule.
-///  A
-/// common one-byte seed would over-flag,
-///  but only a rule with no longer literal and no
-/// line anchor reaches here,
+///  A common one-byte seed would over-flag,
+///  but only a rule with no longer literal and no line anchor reaches here,
 ///  and even then the gate is no worse than a second pass.
 ///
 /// In TS you'd write (pseudocode):
@@ -204,8 +186,7 @@ const WEAK_INNER_SEED_LEN: usize = 1;
 ///  prefixes the node with `Top` (sigma star),
 ///  giving `Σ*·R`.
 ///  Why:
-///  a nullable
-/// residual of `Σ*·R` at any boundary means `R` matched some substring ending there,
+///  a nullable residual of `Σ*·R` at any boundary means `R` matched some substring ending there,
 /// which is exactly substring search;
 ///  the counting back-end models the prefix itself.
 ///
@@ -225,12 +206,9 @@ fn search_root(node: Node) -> Node {
 /// What:
 ///  determinizes the node with no `Σ*` prefix and minimizes it.
 ///  Why:
-///  anchored
-/// there is no overlap blowup,
-///  so even a literal-plus-counted rule (and `&`/`~`) is a
-/// small linear DFA the gate runs at the hit position,
-///  replacing the slow per-rule
-/// counting scan that real code triggers on every keyword hit.
+///  anchored there is no overlap blowup,
+///  so even a literal-plus-counted rule (and `&`/`~`) is a small linear DFA the gate runs at the hit position,
+///  replacing the slow per-rule counting scan that real code triggers on every keyword hit.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -274,12 +252,10 @@ fn build_table_kind(node: Node) -> Result<EngineKind, CompileError> {
 ///
 /// What:
 ///  a counting NFA for a node without `&`/`~`,
-///  a synchronized product for one
-/// with them,
+///  a synchronized product for one with them,
 ///  else the full-cap DFA as a last resort.
 ///  Why:
-///  these stay small where the
-/// eager DFA explodes on bounded repetition.
+///  these stay small where the eager DFA explodes on bounded repetition.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -311,8 +287,7 @@ fn build_counting_kind(node: Node) -> Result<EngineKind, CompileError> {
 ///
 /// What:
 ///  a seedless rule gets the O(1)-per-byte DFA (no literal prefix,
-///  so only linear
-/// in any repetition bound),
+///  so only linear in any repetition bound),
 ///  a seeded rule the build-fast counting back-end.
 ///  Why:
 ///  fast
@@ -342,15 +317,12 @@ pub(crate) fn build_engine(node: Node) -> Result<Engine, CompileError> {
 ///  or line-start.
 ///
 /// What:
-///  the seeds the gate prefilters on (empty for a line-start or truly-seedless
-/// rule),
+///  the seeds the gate prefilters on (empty for a line-start or truly-seedless rule),
 ///  an optional anchored DFA run at the hit,
-///  and an optional line-start DFA run
-/// at every line start.
+///  and an optional line-start DFA run at every line start.
 ///  Why:
 ///  every rule should ride the one gate pass,
-///  so the fold
-/// chooses,
+///  so the fold chooses,
 ///  per rule,
 ///  the cheapest sound way to fit it there.
 ///
@@ -367,8 +339,7 @@ pub(crate) struct Routing {
     /// Why:
     ///      `seeds` stores required-literal seeds the gate prefilters and attributes on;
     ///          empty when none,
-    ///  so matcher code reads that precomputed state by name instead of
-    ///          recomputing or passing it separately.
+    ///  so matcher code reads that precomputed state by name instead of recomputing or passing it separately.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -380,10 +351,8 @@ pub(crate) struct Routing {
     ///  when the rule has a leading literal.
     /// Why:
     ///      `anchored` stores anchored DFA run at a leading-seed hit,
-    ///  when the rule has a
-    ///          leading literal,
-    ///  so matcher code reads that precomputed state by name instead of
-    ///          recomputing or passing it separately.
+    ///  when the rule has a leading literal,
+    ///  so matcher code reads that precomputed state by name instead of recomputing or passing it separately.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -392,14 +361,11 @@ pub(crate) struct Routing {
     pub(crate) anchored: Option<Engine>,
     /// What:
     ///     Anchored DFA run at every line start,
-    ///  for a `^`-anchored otherwise-seedless
-    ///          rule.
+    ///  for a `^`-anchored otherwise-seedless rule.
     /// Why:
     ///      `line_start` stores anchored DFA run at every line start,
-    ///  for a `^`-anchored
-    ///          otherwise-seedless rule,
-    ///  so matcher code reads that precomputed state by name
-    ///          instead of recomputing or passing it separately.
+    ///  for a `^`-anchored otherwise-seedless rule,
+    ///  so matcher code reads that precomputed state by name instead of recomputing or passing it separately.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -413,14 +379,11 @@ pub(crate) struct Routing {
 /// What:
 ///  the engine,
 ///  its routing (seeds / anchored / line-start),
-///  whether it is still
-/// truly literal-free,
-///  and the node kept for a literal-free rule (to join a union DFA)
-/// or for the original-seedless oracle.
+///  whether it is still truly literal-free,
+///  and the node kept for a literal-free rule (to join a union DFA) or for the original-seedless oracle.
 ///  Why:
 ///  the sink records each by rule id;
-///  the
-/// truly-seedless nodes form union DFAs,
+///  the truly-seedless nodes form union DFAs,
 ///  the original-seedless nodes the oracle union.
 ///
 /// In TS you'd write (pseudocode):
@@ -434,8 +397,7 @@ pub(crate) struct BuiltRule {
     ///     The compiled per-rule engine.
     /// Why:
     ///      `engine` stores the compiled per-rule engine,
-    ///  so matcher code reads that
-    ///          precomputed state by name instead of recomputing or passing it separately.
+    ///  so matcher code reads that precomputed state by name instead of recomputing or passing it separately.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -461,10 +423,8 @@ pub(crate) struct BuiltRule {
     /// Why:
     ///      `seedless` stores whether the rule still has no usable filter (gate,
     ///  anchor,
-    ///  nor
-    ///          line-start),
-    ///  so matcher code reads that precomputed state by name instead of
-    ///          recomputing or passing it separately.
+    ///  nor line-start),
+    ///  so matcher code reads that precomputed state by name instead of recomputing or passing it separately.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -476,8 +436,7 @@ pub(crate) struct BuiltRule {
     ///  kept for a truly-seedless rule so it can join a union DFA.
     /// Why:
     ///      `node` stores parsed node,
-    ///  kept for a truly-seedless rule so it can join a union
-    ///          DFA,
+    ///  kept for a truly-seedless rule so it can join a union DFA,
     ///  so matcher code reads that precomputed state by name instead of recomputing
     ///          or passing it separately.
     ///
@@ -492,11 +451,9 @@ pub(crate) struct BuiltRule {
     ///  for the oracle.
     /// Why:
     ///      `reference_node` stores parsed node,
-    ///  kept for any rule seedless at the default
-    ///          floor,
+    ///  kept for any rule seedless at the default floor,
     ///  for the oracle,
-    ///  so matcher code reads that precomputed state by name
-    ///          instead of recomputing or passing it separately.
+    ///  so matcher code reads that precomputed state by name instead of recomputing or passing it separately.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -510,10 +467,8 @@ pub(crate) struct BuiltRule {
 /// What:
 ///  true when the node is a concatenation whose first factor is `^`.
 ///  Why:
-///  such a
-/// rule's matches all begin at a line start,
-///  so it is checked there instead of by a
-/// per-line substring scan.
+///  such a rule's matches all begin at a line start,
+///  so it is checked there instead of by a per-line substring scan.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -529,13 +484,10 @@ fn starts_with_line_anchor(node: &Node) -> bool {
 ///
 /// What:
 ///  gate on a weak leading literal (anchored at the hit) when present,
-///  else on
-/// any weak inner required literal (the full engine runs on a hit).
+///  else on any weak inner required literal (the full engine runs on a hit).
 ///  Why:
-///  a second
-/// per-line pass caps the combined rate below regex,
-///  so every literal-free rule is
-/// folded into the gate;
+///  a second per-line pass caps the combined rate below regex,
+///  so every literal-free rule is folded into the gate;
 ///  each route is sound because the seed is a required literal.
 ///
 /// In TS you'd write (pseudocode):
@@ -567,19 +519,14 @@ fn fold_seedless(node: &Node) -> Routing {
 ///
 /// What:
 ///  a `^`-anchored rule is checked at line starts (off the gate entirely);
-///  else
-/// gate on the leading literal when selective (anchored at the hit),
-///  else on the best
-/// inner literal,
+///  else gate on the leading literal when selective (anchored at the hit),
+///  else on the best inner literal,
 ///  else the seedless fold.
 ///  Why:
-///  a marker rule's common short codes make
-/// terrible gate seeds,
+///  a marker rule's common short codes make terrible gate seeds,
 ///  but it matches only at line starts,
-///  so a cheap pos-zero check
-/// beats flagging it as a substring;
-///  anchoring at the hit replaces the slow counting
-/// scan,
+///  so a cheap pos-zero check beats flagging it as a substring;
+///  anchoring at the hit replaces the slow counting scan,
 ///  and folding deletes the second per-line pass.
 ///
 /// In TS you'd write (pseudocode):
@@ -622,14 +569,12 @@ fn route_rule(node: &Node) -> Routing {
 ///  routes the rule (default seeds,
 ///  anchored,
 ///  line-start,
-///  or last-resort
-/// seedless),
+///  or last-resort seedless),
 ///  then builds the back-end best suited to it.
 ///  Why:
 ///  a literal-free rule
 /// that cannot be folded still falls back to a union DFA,
-///  but the fold keeps that set
-/// empty for this ruleset so there is one pass.
+///  but the fold keeps that set empty for this ruleset so there is one pass.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -673,11 +618,9 @@ pub(crate) fn build_rule(node: Node) -> Result<BuiltRule, CompileError> {
 ///
 /// What:
 ///  the counting NFA of the alternation of the seedless nodes,
-///  or `None` when
-/// there are none or any needs the product back-end.
+///  or `None` when there are none or any needs the product back-end.
 ///  Why:
-///  the oracle the bench checks
-/// the folded `is_match` against (no literal-free rule's match may be missed).
+///  the oracle the bench checks the folded `is_match` against (no literal-free rule's match may be missed).
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -696,14 +639,12 @@ pub(crate) fn build_seedless_union(nodes: &[Node]) -> Option<CountingNfa> {
 ///
 /// What:
 ///  runs the bare anchored DFA,
-///  which matches only a prefix beginning at a line
-/// start.
+///  which matches only a prefix beginning at a line start.
 ///  Why:
 ///  the engine's contract is one line per call,
 ///  so `^` is position zero;
 /// the anchored DFA dies on the first non-matching byte,
-///  making this an O(1) check on
-/// almost every line instead of the whole-line newline scan a multi-line search needs.
+///  making this an O(1) check on almost every line instead of the whole-line newline scan a multi-line search needs.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -722,8 +663,7 @@ pub(crate) fn line_start_match(
 ///     Unit tests for rule routing,
 ///  in a sidecar (max-lines exempt).
 /// Why:
-///      The package keeps that concept in a separate Rust file so this module can refer to
-///          it by name.
+///      The package keeps that concept in a separate Rust file so this module can refer to it by name.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

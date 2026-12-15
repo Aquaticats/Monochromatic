@@ -3,20 +3,16 @@
 //!  [`Regex`],
 //!  and [`RegexSet`].
 //!           A Rust crate is closest to a TypeScript package module:
-//!  it has private
-//!           implementation files and a public API surface.
-//!  The implementation matches
-//!           byte slices (`&[u8]`,
+//!  it has private implementation files and a public API surface.
+//!  The implementation matches byte slices (`&[u8]`,
 //!  a borrowed read-only view of bytes,
-//!  not an owned
-//!           `Vec<u8>` or fixed `[u8; N]` array),
+//!  not an owned `Vec<u8>` or fixed `[u8; N]` array),
 //!  and internally chooses counting,
 //!           product,
 //!  or derivative-DFA matcher back-ends plus set-level literal gating.
 //! Why:
 //!      This file is the Rust module that groups the lib implementation,
-//!  so the
-//!          compiler gives those items one namespace and sibling modules can import that name.
+//!  so the compiler gives those items one namespace and sibling modules can import that name.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -26,14 +22,12 @@
 //! The batch match kernels (`dfa::sheng`/`dfa::sheng2`) use explicit `std::arch` SIMD
 //! intrinsics (`vpermb` / `vqtbl4q`),
 //!  runtime-detected,
-//!  so the crate needs no nightly
-//! `portable_simd` feature.
+//!  so the crate needs no nightly `portable_simd` feature.
 
 /// What:
 ///     The byte-set leaf alphabet.
 /// Why:
-///      The package keeps that concept in a separate Rust file so this module can refer to
-///          it by name.
+///      The package keeps that concept in a separate Rust file so this module can refer to it by name.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -44,8 +38,7 @@ mod charset;
 /// What:
 ///     The compile-time error type.
 /// Why:
-///      The package keeps that concept in a separate Rust file so this module can refer to
-///          it by name.
+///      The package keeps that concept in a separate Rust file so this module can refer to it by name.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -56,8 +49,7 @@ mod error;
 /// What:
 ///     The regex node algebra and its smart constructors.
 /// Why:
-///      The package keeps that concept in a separate Rust file so this module can refer to
-///          it by name.
+///      The package keeps that concept in a separate Rust file so this module can refer to it by name.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -68,8 +60,7 @@ mod ast;
 /// What:
 ///     The boundary context resolving zero-width assertions.
 /// Why:
-///      The package keeps that concept in a separate Rust file so this module can refer to
-///          it by name.
+///      The package keeps that concept in a separate Rust file so this module can refer to it by name.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -80,8 +71,7 @@ mod context;
 /// What:
 ///     Position-dependent nullability.
 /// Why:
-///      The package keeps that concept in a separate Rust file so this module can refer to
-///          it by name.
+///      The package keeps that concept in a separate Rust file so this module can refer to it by name.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -92,8 +82,7 @@ mod nullable;
 /// What:
 ///     Brzozowski byte derivatives.
 /// Why:
-///      The package keeps that concept in a separate Rust file so this module can refer to
-///          it by name.
+///      The package keeps that concept in a separate Rust file so this module can refer to it by name.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -104,8 +93,7 @@ mod derivative;
 /// What:
 ///     Pattern parsing into the node algebra.
 /// Why:
-///      The package keeps that concept in a separate Rust file so this module can refer to
-///          it by name.
+///      The package keeps that concept in a separate Rust file so this module can refer to it by name.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -116,8 +104,7 @@ mod parse;
 /// What:
 ///     Determinization and the compiled table.
 /// Why:
-///      The package keeps that concept in a separate Rust file so this module can refer to
-///          it by name.
+///      The package keeps that concept in a separate Rust file so this module can refer to it by name.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -128,8 +115,7 @@ mod dfa;
 /// What:
 ///     The counting back-end for bounded repetition.
 /// Why:
-///      The package keeps that concept in a separate Rust file so this module can refer to
-///          it by name.
+///      The package keeps that concept in a separate Rust file so this module can refer to it by name.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -140,8 +126,7 @@ mod counting;
 /// What:
 ///     The per-pattern back-end selector.
 /// Why:
-///      The package keeps that concept in a separate Rust file so this module can refer to
-///          it by name.
+///      The package keeps that concept in a separate Rust file so this module can refer to it by name.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -152,8 +137,7 @@ mod engine;
 /// What:
 ///     Per-rule back-end selection and the seedless-rule fold into the gate.
 /// Why:
-///      The package keeps that concept in a separate Rust file so this module can refer to
-///          it by name.
+///      The package keeps that concept in a separate Rust file so this module can refer to it by name.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -165,8 +149,7 @@ mod build;
 ///     Builds a ruleset's rules across worker threads,
 ///  results in input order.
 /// Why:
-///      The package keeps that concept in a separate Rust file so this module can refer to
-///          it by name.
+///      The package keeps that concept in a separate Rust file so this module can refer to it by name.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -177,8 +160,7 @@ mod parallel;
 /// What:
 ///     The RegexSet-level combined literal prefilter.
 /// Why:
-///      The package keeps that concept in a separate Rust file so this module can refer to
-///          it by name.
+///      The package keeps that concept in a separate Rust file so this module can refer to it by name.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -189,8 +171,7 @@ mod gate;
 /// What:
 ///     Greedy combination of literal-free rules into union DFAs.
 /// Why:
-///      The package keeps that concept in a separate Rust file so this module can refer to
-///          it by name.
+///      The package keeps that concept in a separate Rust file so this module can refer to it by name.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -201,8 +182,7 @@ mod group;
 /// What:
 ///     Public matcher types.
 /// Why:
-///      The package keeps that concept in a separate Rust file so this module can refer to
-///          it by name.
+///      The package keeps that concept in a separate Rust file so this module can refer to it by name.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -213,8 +193,7 @@ mod regex;
 /// What:
 ///     Re-exports the compile-time error type.
 /// Why:
-///      The surrounding function uses this step to keep the matcher behavior correct at
-///          this point.
+///      The surrounding function uses this step to keep the matcher behavior correct at this point.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -225,8 +204,7 @@ pub use crate::error::CompileError;
 /// What:
 ///     Re-exports the public matcher API.
 /// Why:
-///      The surrounding function uses this step to keep the matcher behavior correct at
-///          this point.
+///      The surrounding function uses this step to keep the matcher behavior correct at this point.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -242,12 +220,10 @@ pub use crate::regex::{
 ///  debug-prints the parsed node of a pattern that has no usable seed.
 ///
 /// What:
-///  returns `Some(debug)` when the pattern parses and is seedless (no leading
-/// seed and no required-literal seed),
+///  returns `Some(debug)` when the pattern parses and is seedless (no leading seed and no required-literal seed),
 ///  else `None`.
 ///  Why:
-///  a temporary probe for the
-/// CsA work to enumerate exactly which rules force the literal-free second pass.
+///  a temporary probe for the CsA work to enumerate exactly which rules force the literal-free second pass.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -273,13 +249,10 @@ pub fn debug_seedless(pattern: &str) -> Option<String> {
 /// What:
 ///  parses each pattern,
 ///  alternates them under a single `Σ*` search prefix,
-///  and
-/// eagerly determinizes the union;
-///  returns the state count on success or the
-/// `CompileError` (typically `StateCap`) on a blowup.
+///  and eagerly determinizes the union;
+///  returns the state count on success or the `CompileError` (typically `StateCap`) on a blowup.
 ///  Why:
-///  a measured probe of the
-/// "all-rules combined automaton" idea,
+///  a measured probe of the "all-rules combined automaton" idea,
 ///  to see whether a single monolithic DFA over the
 /// whole ruleset is even buildable (vs the per-rule gate-plus-fold architecture).
 ///

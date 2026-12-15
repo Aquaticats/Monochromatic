@@ -2,22 +2,17 @@
 //!     Counting back-end:
 //!  a small structural matcher that keeps bounded-repetition counts
 //!          in runtime counter-sets instead of unrolled DFA states.
-//!  The eager DFA unrolls
-//!          `{n,m}`,
+//!  The eager DFA unrolls `{n,m}`,
 //!  which explodes when a repeated class overlaps a literal prefix under
 //!          unanchored search (an `AKIA[A-Z2-7]{16}` key is exactly that shape).
-//!  This module
-//!          keeps such a pattern as a [`CountingNfa`] of positions and matches it with a
+//!  This module keeps such a pattern as a [`CountingNfa`] of positions and matches it with a
 //!          counting-set simulation whose serialized size is linear in the pattern,
-//!  never in
-//!          the repetition bound;
+//!  never in the repetition bound;
 //!  alternation costs only follow edges,
-//!  and intersection with
-//!          complement runs as a synchronized [`ProductProgram`].
+//!  and intersection with complement runs as a synchronized [`ProductProgram`].
 //! Why:
 //!      This file is the Rust module that groups the counting implementation,
-//!  so the
-//!          compiler gives those items one namespace and sibling modules can import that name.
+//!  so the compiler gives those items one namespace and sibling modules can import that name.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -27,8 +22,7 @@
 /// What:
 ///     The element leaf type and its decode-time validation.
 /// Why:
-///      The package keeps that concept in a separate Rust file so this module can refer to
-///          it by name.
+///      The package keeps that concept in a separate Rust file so this module can refer to it by name.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -39,8 +33,7 @@ mod element;
 /// What:
 ///     The bounded count bitset used by the simulation state.
 /// Why:
-///      The package keeps that concept in a separate Rust file so this module can refer to
-///          it by name.
+///      The package keeps that concept in a separate Rust file so this module can refer to it by name.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -51,8 +44,7 @@ mod countset;
 /// What:
 ///     The required-literal prefilter derived from a counting NFA.
 /// Why:
-///      The package keeps that concept in a separate Rust file so this module can refer to
-///          it by name.
+///      The package keeps that concept in a separate Rust file so this module can refer to it by name.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -63,8 +55,7 @@ mod prefilter;
 /// What:
 ///     The shared counting-NFA simulation core.
 /// Why:
-///      The package keeps that concept in a separate Rust file so this module can refer to
-///          it by name.
+///      The package keeps that concept in a separate Rust file so this module can refer to it by name.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -75,8 +66,7 @@ mod sim;
 /// What:
 ///     The serializable counting NFA.
 /// Why:
-///      The package keeps that concept in a separate Rust file so this module can refer to
-///          it by name.
+///      The package keeps that concept in a separate Rust file so this module can refer to it by name.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -87,8 +77,7 @@ mod nfa;
 /// What:
 ///     The Glushkov-style NFA builder.
 /// Why:
-///      The package keeps that concept in a separate Rust file so this module can refer to
-///          it by name.
+///      The package keeps that concept in a separate Rust file so this module can refer to it by name.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -99,8 +88,7 @@ mod build;
 /// What:
 ///     The single-pattern counting-NFA search loop.
 /// Why:
-///      The package keeps that concept in a separate Rust file so this module can refer to
-///          it by name.
+///      The package keeps that concept in a separate Rust file so this module can refer to it by name.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -111,8 +99,7 @@ mod run;
 /// What:
 ///     The synchronized-product back-end for `&` and `~`.
 /// Why:
-///      The package keeps that concept in a separate Rust file so this module can refer to
-///          it by name.
+///      The package keeps that concept in a separate Rust file so this module can refer to it by name.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -123,8 +110,7 @@ mod product;
 /// What:
 ///     Re-exports the counting NFA and its builder for the engine and compiler.
 /// Why:
-///      The surrounding function uses this step to keep the matcher behavior correct at
-///          this point.
+///      The surrounding function uses this step to keep the matcher behavior correct at this point.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -135,8 +121,7 @@ pub use build::build_nfa;
 /// What:
 ///     Re-exports the counting NFA type for the engine.
 /// Why:
-///      The surrounding function uses this step to keep the matcher behavior correct at
-///          this point.
+///      The surrounding function uses this step to keep the matcher behavior correct at this point.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -147,8 +132,7 @@ pub use nfa::CountingNfa;
 /// What:
 ///     Re-exports the product program and its builder for the engine and compiler.
 /// Why:
-///      The surrounding function uses this step to keep the matcher behavior correct at
-///          this point.
+///      The surrounding function uses this step to keep the matcher behavior correct at this point.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -164,8 +148,7 @@ pub use product::{
 ///  seed extractors,
 ///  and leading-seed probes for the engine.
 /// Why:
-///      The surrounding function uses this step to keep the matcher behavior correct at
-///          this point.
+///      The surrounding function uses this step to keep the matcher behavior correct at this point.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

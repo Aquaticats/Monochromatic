@@ -1,15 +1,12 @@
 //! What:
 //!     End-to-end tests of how one line is routed through a ruleset:
-//!  which rule ids a line
-//!  reports,
+//!  which rule ids a line reports,
 //!  the `^` rules checked at line start,
 //!  the weak inner seeds,
-//!  and a rule the
-//!  union group's state cap cannot cover.
+//!  and a rule the union group's state cap cannot cover.
 //! Why:
 //!      This file is the Rust module that groups the routing tests,
-//!  so the test binary gives
-//!          them one namespace and the shared key stays in `tests/integration/main.rs`.
+//!  so the test binary gives them one namespace and the shared key stays in `tests/integration/main.rs`.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -21,8 +18,7 @@
 ///  defined once for the whole binary.
 /// Why:
 ///      The tests below assert against that one literal;
-///  importing it keeps one definition
-///          instead of a copy per test.
+///  importing it keeps one definition instead of a copy per test.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -35,8 +31,7 @@ use super::AKIA_KEY;
 /// Why:
 ///      The code below calls `RegexSet::new`,
 ///  `is_match` and `matches` directly;
-///  importing
-///          the type keeps each test focused on the routing instead of the full path.
+///  importing the type keeps each test focused on the routing instead of the full path.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

@@ -2,8 +2,7 @@
 //!     DFA state minimization by Moore partition refinement.
 //! Why:
 //!      This file is the Rust module that groups the minimize implementation,
-//!  so the
-//!          compiler gives those items one namespace and sibling modules can import that name.
+//!  so the compiler gives those items one namespace and sibling modules can import that name.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -14,8 +13,7 @@
 ///     Imports the hash map used to assign colors from signatures.
 /// Why:
 ///      The code below uses `HashMap` directly;
-///  importing from `std/collections` keeps each
-///          call site focused on the matcher logic instead of the full Rust path.
+///  importing from `std/collections` keeps each call site focused on the matcher logic instead of the full Rust path.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -27,8 +25,7 @@ use std::collections::HashMap;
 ///     Imports the table type being minimized.
 /// Why:
 ///      The code below uses `Dfa` directly;
-///  importing from `crate/dfa/table` keeps each call
-///          site focused on the matcher logic instead of the full Rust path.
+///  importing from `crate/dfa/table` keeps each call site focused on the matcher logic instead of the full Rust path.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -41,20 +38,15 @@ use crate::dfa::table::Dfa;
 /// What:
 ///  Moore's algorithm:
 ///  color states by acceptance mask,
-///  then repeatedly
-/// refine so two states share a color only if every class transition leads to the
-/// same color,
+///  then repeatedly refine so two states share a color only if every class transition leads to the same color,
 ///  until the partition is stable;
 ///  rebuild one state per color.
 ///  Why:
-/// the unanchored derivative construction over-distinguishes overlapping partial
-/// matches,
+/// the unanchored derivative construction over-distinguishes overlapping partial matches,
 ///  so the raw DFA has far more states than the language needs;
-///  the
-/// minimal DFA is smaller,
+///  the minimal DFA is smaller,
 ///  faster (better cache behavior),
-///  and smaller to
-/// serialize.
+///  and smaller to serialize.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -98,8 +90,7 @@ pub fn minimize(dfa: &Dfa) -> Dfa {
 /// What:
 ///  equal masks share a color.
 ///  Why:
-///  the coarsest partition consistent with
-/// observable acceptance.
+///  the coarsest partition consistent with observable acceptance.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -124,12 +115,10 @@ fn initial_colors(
 ///  splitting groups by transition signature.
 ///
 /// What:
-///  a state's signature is its color plus the colors of all its class
-/// successors;
+///  a state's signature is its color plus the colors of all its class successors;
 ///  distinct signatures get distinct new colors.
 ///  Why:
-///  one round of
-/// Moore refinement.
+///  one round of Moore refinement.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -170,8 +159,7 @@ fn refine(
 /// What:
 ///  size of the set of color values.
 ///  Why:
-///  the loop stops when this stops
-/// growing.
+///  the loop stops when this stops growing.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -190,8 +178,7 @@ fn distinct_count(color: &[u32]) -> usize {
 ///     Unit tests for minimization helpers,
 ///  in a sidecar (max-lines exempt).
 /// Why:
-///      The package keeps that concept in a separate Rust file so this module can refer to
-///          it by name.
+///      The package keeps that concept in a separate Rust file so this module can refer to it by name.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -204,11 +191,9 @@ mod tests;
 /// Rebuilds a DFA with one state per color.
 ///
 /// What:
-///  picks a representative state per color and remaps its transitions and
-/// acceptance through the coloring.
+///  picks a representative state per color and remaps its transitions and acceptance through the coloring.
 ///  Why:
-///  produces the minimized table while
-/// keeping the byte-class layout unchanged.
+///  produces the minimized table while keeping the byte-class layout unchanged.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

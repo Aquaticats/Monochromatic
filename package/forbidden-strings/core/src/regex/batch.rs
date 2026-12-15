@@ -1,20 +1,15 @@
 //! What:
 //!      This Rust module adds batch methods to [`Regex`] and [`RegexSet`].
-//!  A Rust
-//!           module is closest to a private TypeScript file inside a package.
-//!  The public
-//!           methods return `Vec<bool>` values (owned growable arrays of booleans,
-//!  not
-//!           borrowed `&[bool]` slices or fixed `[bool; N]` arrays),
-//!  and the hidden hooks
-//!           let the benchmark force scalar,
+//!  A Rust module is closest to a private TypeScript file inside a package.
+//!  The public methods return `Vec<bool>` values (owned growable arrays of booleans,
+//!  not borrowed `&[bool]` slices or fixed `[bool; N]` arrays),
+//!  and the hidden hooks let the benchmark force scalar,
 //!  interleaved,
 //!  tight,
 //!  and Sheng layouts.
 //! Why:
 //!      This file is the Rust module that groups the batch implementation,
-//!  so the
-//!          compiler gives those items one namespace and sibling modules can import that name.
+//!  so the compiler gives those items one namespace and sibling modules can import that name.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -35,9 +30,7 @@ use super::line_checks::{
 /// Why:
 ///      The code below uses `Regex`,
 ///  `RegexSet` directly;
-///  importing from
-///          `./super` keeps each call site focused on the matcher logic instead of the full Rust
-///          path.
+///  importing from `./super` keeps each call site focused on the matcher logic instead of the full Rust path.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -52,8 +45,7 @@ use super::{
 ///     Imports the anchored line-start match used by the per-line resolution.
 /// Why:
 ///      The code below uses `line_start_match` directly;
-///  importing from `crate/build` keeps
-///          each call site focused on the matcher logic instead of the full Rust path.
+///  importing from `crate/build` keeps each call site focused on the matcher logic instead of the full Rust path.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -67,8 +59,7 @@ use crate::build::line_start_match;
 ///  the bucket width,
 ///  thirty-two.
 ///  Why:
-///  the cross-arch sweep found 32 the sweet
-/// spot,
+///  the cross-arch sweep found 32 the sweet spot,
 ///  enough independent transition chains to saturate memory-level parallelism while
 /// the per-column bookkeeping stays small;
 ///  16 is slightly behind and 64 regresses.
@@ -82,8 +73,7 @@ const BATCH_BUCKET: usize = 32;
 /// What:
 ///     Many-lines matching for a single compiled pattern.
 /// Why:
-///      The program attaches these functions to the named Rust type so callers can use
-///          method syntax.
+///      The program attaches these functions to the named Rust type so callers can use method syntax.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -97,10 +87,8 @@ impl Regex {
     /// What:
     ///  returns one verdict per input line.
     ///  Why:
-    ///  the batch face of
-    /// [`Regex::is_match`];
-    ///  a table-backed pattern with no required literal over a large
-    /// batch runs the Sheng permute kernel,
+    ///  the batch face of [`Regex::is_match`];
+    ///  a table-backed pattern with no required literal over a large batch runs the Sheng permute kernel,
     ///  every other shape loops the per-line match.
     ///
     /// In TS you'd write (pseudocode):
@@ -135,26 +123,18 @@ impl Regex {
     /// What:
     ///  for a table-backed pattern,
     ///  sorts the line indices by length,
-    ///  runs the
-    /// branchless equal-length kernel over each exact-length bucket [`BATCH_BUCKET`] lines
-    /// at a time,
+    ///  runs the branchless equal-length kernel over each exact-length bucket [`BATCH_BUCKET`] lines at a time,
     ///  and scatters verdicts back to input order;
-    ///  other back-ends fall through
-    /// to the per-line loop.
+    ///  other back-ends fall through to the per-line loop.
     ///  Why:
     ///  a single full-scan DFA is latency-bound per line,
-    ///  but a
-    /// bucket of equal-length lines exposes independent transition chains the core
-    /// overlaps.
+    ///  but a bucket of equal-length lines exposes independent transition chains the core overlaps.
     ///  Measured 1.04x-1.09x on x86 and 1.32x-1.37x on arm64 over the per-line
     /// loop in the low-match regime a secret scanner sees;
-    ///  it does not help when most
-    /// lines match (the per-line loop early-exits) so it is opt-in,
+    ///  it does not help when most lines match (the per-line loop early-exits) so it is opt-in,
     ///  not the default.
-    ///  The
-    /// internal sort is near-linear on already length-sorted input,
-    ///  so a caller that
-    /// pre-buckets pays almost nothing for it.
+    ///  The internal sort is near-linear on already length-sorted input,
+    ///  so a caller that pre-buckets pays almost nothing for it.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -219,8 +199,7 @@ impl Regex {
     ///
     /// What:
     ///  runs the scalar batch on the table back-end,
-    ///  else the ordinary per-line
-    /// loop.
+    ///  else the ordinary per-line loop.
     ///  Why:
     ///  the baseline the interleaved,
     ///  tight,
@@ -252,8 +231,7 @@ impl Regex {
     ///  runs the interleaved batch on the table back-end,
     ///  else the per-line loop.
     /// Why:
-    ///  measures the memory-level parallelism of N independent scalar transition chains
-    /// against the scalar baseline.
+    ///  measures the memory-level parallelism of N independent scalar transition chains against the scalar baseline.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -280,10 +258,8 @@ impl Regex {
     /// What:
     ///  true when the engine is `EngineKind::Table`.
     ///  Why:
-    ///  the batch kernels only
-    /// diverge on a table back-end,
-    ///  so the benchmark confirms a microbench pattern is
-    /// one before trusting its kernel-versus-kernel numbers.
+    ///  the batch kernels only diverge on a table back-end,
+    ///  so the benchmark confirms a microbench pattern is one before trusting its kernel-versus-kernel numbers.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -301,11 +277,9 @@ impl Regex {
     ///
     /// What:
     ///  forces the interleaved batch at `N` lanes on the table back-end,
-    ///  else the
-    /// per-line loop.
+    ///  else the per-line loop.
     ///  Why:
-    ///  sweeps how bucket size trades memory-level parallelism against
-    /// per-chunk overhead.
+    ///  sweeps how bucket size trades memory-level parallelism against per-chunk overhead.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -331,11 +305,9 @@ impl Regex {
     ///
     /// What:
     ///  forces the tight batch at `N` lanes on the table back-end;
-    ///  `lines` must all
-    /// share one byte length (an exact-length bucket).
+    ///  `lines` must all share one byte length (an exact-length bucket).
     ///  Why:
-    ///  measures the MLP ceiling once
-    /// the per-lane early-exit branches are removed.
+    ///  measures the MLP ceiling once the per-lane early-exit branches are removed.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -361,11 +333,9 @@ impl Regex {
     ///
     /// What:
     ///  forces the Sheng per-line scan on a table back-end of at most 64 states,
-    ///  else
-    /// the per-line loop.
+    ///  else the per-line loop.
     ///  Why:
-    ///  measures the permute-transition path that attacks per-byte
-    /// latency directly,
+    ///  measures the permute-transition path that attacks per-byte latency directly,
     ///  a different axis from the across-lines bucketed kernels.
     ///
     /// In TS you'd write (pseudocode):
@@ -391,8 +361,7 @@ impl Regex {
     ///  two-byte composed Sheng kernel.
     ///
     /// What:
-    ///  forces the two-byte Sheng scan on a qualifying table back-end (position-
-    /// independent acceptance,
+    ///  forces the two-byte Sheng scan on a qualifying table back-end (position- independent acceptance,
     ///  at most 64 states and 16 classes),
     ///  else the scalar batch.
     /// Why:
@@ -421,8 +390,7 @@ impl Regex {
 /// What:
 ///     Many-lines matching for a whole ruleset.
 /// Why:
-///      The program attaches these functions to the named Rust type so callers can use
-///          method syntax.
+///      The program attaches these functions to the named Rust type so callers can use method syntax.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -435,12 +403,10 @@ impl RegexSet {
     ///
     /// What:
     ///  one verdict per input line,
-    ///  equal to calling [`RegexSet::is_match`] on
-    /// each.
+    ///  equal to calling [`RegexSet::is_match`] on each.
     ///  Why:
     ///  the batch face of the set matcher;
-    ///  the consumer scans a file by
-    /// handing every line at once.
+    ///  the consumer scans a file by handing every line at once.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -471,45 +437,32 @@ impl RegexSet {
     /// Returns the `(line index, rule index)` pairs the lines in `buf` match.
     ///
     /// What:
-    ///  one full-width SIMD prefilter sweep over `buf` marks which lines
-    /// hold a seeded literal,
-    ///  then each line's byte range from its `starts`
-    /// offset to the next offset (or `buf`'s end for the last line),
-    ///  with the
-    /// trailing newline and one trailing carriage return excluded,
+    ///  one full-width SIMD prefilter sweep over `buf` marks which lines hold a seeded literal,
+    ///  then each line's byte range from its `starts` offset to the next offset (or `buf`'s end for the last line),
+    ///  with the trailing newline and one trailing carriage return excluded,
     ///  is resolved:
     /// the seeded-rule gate runs only on a swept-candidate line,
-    ///  while the
-    /// line-start-anchored and literal-free rules run on every non-empty line,
+    ///  while the line-start-anchored and literal-free rules run on every non-empty line,
     /// giving the same ids [`RegexSet::matches`] would.
-    ///  Every matching rule id
-    /// becomes a pair,
+    ///  Every matching rule id becomes a pair,
     ///  an empty line (after that exclusion) yields none,
-    ///  and
-    /// pairs are emitted in ascending line index with each line's ids in
-    /// `matches()` order.
+    ///  and pairs are emitted in ascending line index with each line's ids in `matches()` order.
     ///  The line index is the 0-based position in `starts`,
     /// which the scanner maps to its own 1-based output.
     ///  Why:
-    ///  the negative-line
-    /// cost is the per-line gate scan,
+    ///  the negative-line cost is the per-line gate scan,
     ///  and short lines starve the SIMD prefilter;
-    /// one long-buffer sweep runs it at full width and skips the gate on every
-    /// line with no seed.
-    ///  The newline separators sitting in `buf` between lines
-    /// keep a seed from matching across a line boundary,
-    ///  so the sweep never
-    /// attributes a cross-line hit.
-    ///  The reference oracle is a per-line `matches()`
-    /// loop,
+    /// one long-buffer sweep runs it at full width and skips the gate on every line with no seed.
+    ///  The newline separators sitting in `buf` between lines keep a seed from matching across a line boundary,
+    ///  so the sweep never attributes a cross-line hit.
+    ///  The reference oracle is a per-line `matches()` loop,
     ///  kept in the batch tests.
     ///
     /// # Preconditions
     ///
     /// `starts` ascends,
     ///  its first offset is 0,
-    ///  and every offset indexes within
-    /// `buf`.
+    ///  and every offset indexes within `buf`.
     ///  The caller guarantees this,
     ///  so it is not checked at runtime.
     ///
@@ -591,15 +544,12 @@ impl RegexSet {
     ///
     /// What:
     ///  joins the lines with `\n` separators,
-    ///  sweeps the SIMD prefilter once over
-    /// the whole buffer to mark which lines hold a seed,
+    ///  sweeps the SIMD prefilter once over the whole buffer to mark which lines hold a seed,
     ///  then resolves each line.
     ///  Why:
     /// the negative-line cost is the per-line prefilter,
-    ///  and short lines starve Teddy's
-    /// SIMD;
-    ///  one long-buffer sweep runs it at full width and skips the per-line gate on
-    /// every line with no seed.
+    ///  and short lines starve Teddy's SIMD;
+    ///  one long-buffer sweep runs it at full width and skips the per-line gate on every line with no seed.
     ///  Equivalent to [`RegexSet::is_match_batch`] line for line.
     ///
     /// In TS you'd write (pseudocode):
@@ -643,11 +593,9 @@ impl RegexSet {
     ///
     /// What:
     ///  walks the prefilter from hit to hit,
-    ///  attributing each to its line and
-    /// jumping to the next line start.
+    ///  attributing each to its line and jumping to the next line start.
     ///  Why:
-    ///  one SIMD pass replaces a per-line prefilter
-    /// call,
+    ///  one SIMD pass replaces a per-line prefilter call,
     ///  and jumping past a flagged line keeps the sweep over the negative gaps.
     ///
     /// In TS you'd write (pseudocode):
@@ -683,13 +631,10 @@ impl RegexSet {
     ///
     /// What:
     ///  runs the seeded-rule gate only when a seed is present,
-    ///  then the line-start
-    /// rules and the literal-free groups,
+    ///  then the line-start rules and the literal-free groups,
     ///  mirroring [`RegexSet::is_match`].
     ///  Why:
-    ///  skipping
-    /// the gate on a seedless line is exactly what the prefilter would have done per
-    /// line,
+    ///  skipping the gate on a seedless line is exactly what the prefilter would have done per line,
     ///  so the verdict is unchanged.
     ///
     /// In TS you'd write (pseudocode):
@@ -719,22 +664,18 @@ impl RegexSet {
         return any_group_matches(&self.seedless_groups, line);
     }
 
-    /// Collects one line's matching rule ids given whether the sweep found a seed
-    /// in it.
+    /// Collects one line's matching rule ids given whether the sweep found a seed in it.
     ///
     /// What:
     ///  runs the seeded-rule gate only when a seed is present,
-    ///  then the
-    /// line-start rules and the literal-free rules,
-    ///  returning each matching rule
-    /// id in ascending,
+    ///  then the line-start rules and the literal-free rules,
+    ///  returning each matching rule id in ascending,
     ///  deduplicated order;
     ///  equal to [`RegexSet::matches`] line
     /// for line,
     ///  and the attribution twin of the boolean `resolve_line`.
     ///  Why:
-    /// skipping the gate on a seedless line is exactly what the prefilter would
-    /// have done per line,
+    /// skipping the gate on a seedless line is exactly what the prefilter would have done per line,
     ///  so the rule ids are unchanged.
     ///
     /// In TS you'd write (pseudocode):
@@ -780,8 +721,7 @@ impl RegexSet {
 ///     Unit tests for the batch API,
 ///  in a sidecar (max-lines exempt).
 /// Why:
-///      The package keeps that concept in a separate Rust file so this module can refer to
-///          it by name.
+///      The package keeps that concept in a separate Rust file so this module can refer to it by name.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

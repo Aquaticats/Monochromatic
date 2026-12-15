@@ -6,12 +6,10 @@
 //!  line-start rules,
 //!  literal-free rules,
 //!  union groups,
-//!  and positions in
-//!  the counting union.
+//!  and positions in the counting union.
 //! Why:
 //!      This file is the Rust module that groups the ruleset counts,
-//!  so the
-//!          compiler gives those items one namespace and sibling modules can import that name.
+//!  so the compiler gives those items one namespace and sibling modules can import that name.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -22,8 +20,7 @@
 ///     Imports the ruleset type these counts read.
 /// Why:
 ///      The code below uses `RegexSet` directly;
-///  importing from `./super` keeps each call
-///          site focused on the counting logic instead of the full Rust path.
+///  importing from `./super` keeps each call site focused on the counting logic instead of the full Rust path.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -34,8 +31,7 @@ use super::RegexSet;
 /// What:
 ///     Reporting how many of each thing a built ruleset holds.
 /// Why:
-///      The program attaches these functions to the named Rust type so callers can use
-///          method syntax.
+///      The program attaches these functions to the named Rust type so callers can use method syntax.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -48,8 +44,7 @@ impl RegexSet {
     /// What:
     ///  how many NFA positions the single counting pass carries.
     ///  Why:
-    ///  a
-    /// diagnostic for the per-byte cost of the counting union against the DFA groups.
+    ///  a diagnostic for the per-byte cost of the counting union against the DFA groups.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -92,14 +87,11 @@ impl RegexSet {
     ///
     /// What:
     ///  the group count,
-    ///  counting a rule whose union exceeded the group state cap as its own
-    /// engine.
+    ///  counting a rule whose union exceeded the group state cap as its own engine.
     ///  Why:
-    ///  a diagnostic for how well the literal-free rules
-    /// combine;
+    ///  a diagnostic for how well the literal-free rules combine;
     ///  zero means every literal-free rule folded into the one gate pass,
-    ///  and
-    ///  a count that grew by the over-cap rules shows the cap costing passes.
+    ///  and a count that grew by the over-cap rules shows the cap costing passes.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -117,8 +109,7 @@ impl RegexSet {
     ///  the line-start rule count.
     ///  Why:
     ///  a diagnostic for the fold,
-    ///  since these
-    /// rules left the per-line scan for a cheap anchored check at line starts.
+    ///  since these rules left the per-line scan for a cheap anchored check at line starts.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -135,8 +126,7 @@ impl RegexSet {
     /// What:
     ///  counts engines whose seed set is empty.
     ///  Why:
-    ///  a diagnostic for tuning
-    /// the prefilter,
+    ///  a diagnostic for tuning the prefilter,
     ///  since seedless rules run against every line.
     ///
     /// In TS you'd write (pseudocode):

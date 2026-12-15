@@ -3,8 +3,7 @@
 //!  turn a node into a `Dfa` by enumerating derivative states.
 //! Why:
 //!      This file is the Rust module that groups the build implementation,
-//!  so the
-//!          compiler gives those items one namespace and sibling modules can import that name.
+//!  so the compiler gives those items one namespace and sibling modules can import that name.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -15,8 +14,7 @@
 ///     Imports the hash map used to intern states.
 /// Why:
 ///      The code below uses `HashMap` directly;
-///  importing from `std/collections` keeps each
-///          call site focused on the matcher logic instead of the full Rust path.
+///  importing from `std/collections` keeps each call site focused on the matcher logic instead of the full Rust path.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -28,8 +26,7 @@ use std::collections::HashMap;
 ///     Imports the node algebra being determinized.
 /// Why:
 ///      The code below uses `Node` directly;
-///  importing from `crate/ast/node` keeps each call
-///          site focused on the matcher logic instead of the full Rust path.
+///  importing from `crate/ast/node` keeps each call site focused on the matcher logic instead of the full Rust path.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -41,8 +38,7 @@ use crate::ast::node::Node;
 ///     Imports the boundary context driving derivatives and acceptance.
 /// Why:
 ///      The code below uses `Ctx` directly;
-///  importing from `crate/context` keeps each call
-///          site focused on the matcher logic instead of the full Rust path.
+///  importing from `crate/context` keeps each call site focused on the matcher logic instead of the full Rust path.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -54,8 +50,7 @@ use crate::context::Ctx;
 ///     Imports the byte derivative.
 /// Why:
 ///      The code below uses `derivative` directly;
-///  importing from `crate/derivative` keeps
-///          each call site focused on the matcher logic instead of the full Rust path.
+///  importing from `crate/derivative` keeps each call site focused on the matcher logic instead of the full Rust path.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -67,8 +62,7 @@ use crate::derivative::derivative;
 ///     Imports the error type for the state cap.
 /// Why:
 ///      The code below uses `CompileError` directly;
-///  importing from `crate/error` keeps each
-///          call site focused on the matcher logic instead of the full Rust path.
+///  importing from `crate/error` keeps each call site focused on the matcher logic instead of the full Rust path.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -80,8 +74,7 @@ use crate::error::CompileError;
 ///     Imports nullability for acceptance masks.
 /// Why:
 ///      The code below uses `nullable` directly;
-///  importing from `crate/nullable` keeps each
-///          call site focused on the matcher logic instead of the full Rust path.
+///  importing from `crate/nullable` keeps each call site focused on the matcher logic instead of the full Rust path.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -107,8 +100,7 @@ use crate::dfa::classes::compute_classes;
 /// Why:
 ///      The code below uses `Dfa`,
 ///  `accept_bit` directly;
-///  importing from `crate/dfa/table`
-///          keeps each call site focused on the matcher logic instead of the full Rust path.
+///  importing from `crate/dfa/table` keeps each call site focused on the matcher logic instead of the full Rust path.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -126,9 +118,7 @@ use crate::dfa::table::{
 ///  the residual regex together with whether the previous byte was a
 /// newline (`at_line_start`) and a word byte (`prev_word`).
 ///  Why:
-///  those two bits
-/// are the parts of the boundary context that a residual cannot recover on its
-/// own,
+///  those two bits are the parts of the boundary context that a residual cannot recover on its own,
 ///  so they must be part of the state's identity.
 ///
 /// In TS you'd write (pseudocode):
@@ -143,9 +133,7 @@ struct StateKey {
     ///     The residual regex after the bytes that lead to this state.
     /// Why:
     ///      `node` stores the residual regex after the bytes that lead to this state,
-    ///  so
-    ///          matcher code reads that precomputed state by name instead of recomputing or
-    ///          passing it separately.
+    ///  so matcher code reads that precomputed state by name instead of recomputing or passing it separately.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -155,10 +143,8 @@ struct StateKey {
     /// What:
     ///     Whether this position is a line start (previous byte was a newline).
     /// Why:
-    ///      `at_line_start` stores whether this position is a line start (previous byte was
-    ///          a newline),
-    ///  so matcher code reads that precomputed state by name instead of
-    ///          recomputing or passing it separately.
+    ///      `at_line_start` stores whether this position is a line start (previous byte was a newline),
+    ///  so matcher code reads that precomputed state by name instead of recomputing or passing it separately.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -169,9 +155,7 @@ struct StateKey {
     ///     Whether the previous byte was a word byte.
     /// Why:
     ///      `prev_word` stores whether the previous byte was a word byte,
-    ///  so matcher code
-    ///          reads that precomputed state by name instead of recomputing or passing it
-    ///          separately.
+    ///  so matcher code reads that precomputed state by name instead of recomputing or passing it separately.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -180,21 +164,16 @@ struct StateKey {
     prev_word: bool,
 }
 
-/// Largest number of sub-nodes a single derivative residual may hold before the
-/// build bails.
+/// Largest number of sub-nodes a single derivative residual may hold before the build bails.
 ///
 /// What:
 ///  a ceiling on one residual regex's node count.
 ///  Why:
-///  a real rule's residuals
-/// stay small (tens to a few hundred nodes,
-///  since bounded class repetition unrolls
-/// into STATES,
+///  a real rule's residuals stay small (tens to a few hundred nodes,
+///  since bounded class repetition unrolls into STATES,
 ///  not large residual NODES);
-///  only pathological nested repetition or
-/// complement-over-repetition grows a residual past this,
-///  and that explodes memory and
-/// time before the state-count cap fires,
+///  only pathological nested repetition or complement-over-repetition grows a residual past this,
+///  and that explodes memory and time before the state-count cap fires,
 ///  so a tight ceiling aborts it fast (to the
 /// counting back-end or a clean error) while leaving every real rule on the DFA.
 ///
@@ -208,8 +187,7 @@ const RESIDUAL_NODE_CAP: usize = 2_000;
 ///
 /// What:
 ///  a bounded structural walk that stops as soon as the budget is spent,
-///  so it
-/// is cheap on the common small residual and never itself walks an unbounded tree.
+///  so it is cheap on the common small residual and never itself walks an unbounded tree.
 /// Why:
 ///  the build uses it to abort before a giant residual is cloned into a state.
 ///
@@ -246,11 +224,9 @@ fn residual_too_large(node: &Node) -> bool {
 
 /// What:
 ///     Unit tests for the DFA build and its residual guard,
-///  in a sidecar (max-lines
-///          exempt).
+///  in a sidecar (max-lines exempt).
 /// Why:
-///      The package keeps that concept in a separate Rust file so this module can refer to
-///          it by name.
+///      The package keeps that concept in a separate Rust file so this module can refer to it by name.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -265,12 +241,10 @@ mod tests;
 ///
 /// What:
 ///  BFS over derivative states,
-///  computing per-class transitions and a
-/// per-state acceptance mask,
+///  computing per-class transitions and a per-state acceptance mask,
 ///  until no new state appears or `cap` is hit.
 ///  Why:
-/// eager determinization yields a flat table that matches with no per-byte
-/// allocation and no lazy-cache lock;
+/// eager determinization yields a flat table that matches with no per-byte allocation and no lazy-cache lock;
 ///  a caller selecting a back-end passes a small
 /// `cap` so a blowup fails fast and it can fall back to the counting engine.
 ///
@@ -409,8 +383,7 @@ pub fn build_dfa_within(
 /// What:
 ///  hash-map lookup with append-on-miss.
 ///  Why:
-///  equal residual states must
-/// collapse to one id so the automaton stays finite.
+///  equal residual states must collapse to one id so the automaton stays finite.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -436,11 +409,9 @@ fn intern(
 ///
 /// What:
 ///  tests nullability under each `(word_after, line_end)` boundary,
-///  with the
-/// state's own `line_start`/`word_before` fixed.
+///  with the state's own `line_start`/`word_before` fixed.
 ///  Why:
-///  acceptance depends on the
-/// upcoming byte,
+///  acceptance depends on the upcoming byte,
 ///  so the matcher needs all four answers precomputed per state.
 ///
 /// In TS you'd write (pseudocode):

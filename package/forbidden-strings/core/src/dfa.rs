@@ -6,8 +6,7 @@
 //!  and runner.
 //! Why:
 //!      This file is the Rust module that groups the dfa implementation,
-//!  so the
-//!          compiler gives those items one namespace and sibling modules can import that name.
+//!  so the compiler gives those items one namespace and sibling modules can import that name.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -17,8 +16,7 @@
 /// What:
 ///     Byte-class equivalence computation.
 /// Why:
-///      The package keeps that concept in a separate Rust file so this module can refer to
-///          it by name.
+///      The package keeps that concept in a separate Rust file so this module can refer to it by name.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -29,8 +27,7 @@ mod classes;
 /// What:
 ///     Eager determinization from a node into a `Dfa`.
 /// Why:
-///      The package keeps that concept in a separate Rust file so this module can refer to
-///          it by name.
+///      The package keeps that concept in a separate Rust file so this module can refer to it by name.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -41,8 +38,7 @@ mod build;
 /// What:
 ///     Moore state minimization.
 /// Why:
-///      The package keeps that concept in a separate Rust file so this module can refer to
-///          it by name.
+///      The package keeps that concept in a separate Rust file so this module can refer to it by name.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -53,8 +49,7 @@ mod minimize;
 /// What:
 ///     The serializable `Dfa` table and its match loop.
 /// Why:
-///      The package keeps that concept in a separate Rust file so this module can refer to
-///          it by name.
+///      The package keeps that concept in a separate Rust file so this module can refer to it by name.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -67,8 +62,7 @@ pub mod table;
 ///  interleaved,
 ///  branchless tight).
 /// Why:
-///      The package keeps that concept in a separate Rust file so this module can refer to
-///          it by name.
+///      The package keeps that concept in a separate Rust file so this module can refer to it by name.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -79,8 +73,7 @@ pub mod batch;
 /// What:
 ///     Sheng-style in-register transition kernel (`vpermb`/`vqtbl4q`).
 /// Why:
-///      The package keeps that concept in a separate Rust file so this module can refer to
-///          it by name.
+///      The package keeps that concept in a separate Rust file so this module can refer to it by name.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -91,8 +84,7 @@ pub mod sheng;
 /// What:
 ///     Two-byte composed Sheng kernel (one permute per two input bytes).
 /// Why:
-///      The package keeps that concept in a separate Rust file so this module can refer to
-///          it by name.
+///      The package keeps that concept in a separate Rust file so this module can refer to it by name.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -103,8 +95,7 @@ pub mod sheng2;
 /// What:
 ///     Re-exports the capped builder entry point.
 /// Why:
-///      The surrounding function uses this step to keep the matcher behavior correct at
-///          this point.
+///      The surrounding function uses this step to keep the matcher behavior correct at this point.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -115,8 +106,7 @@ pub use build::build_dfa_within;
 /// What:
 ///     Re-exports the minimizer.
 /// Why:
-///      The surrounding function uses this step to keep the matcher behavior correct at
-///          this point.
+///      The surrounding function uses this step to keep the matcher behavior correct at this point.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

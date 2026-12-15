@@ -5,8 +5,7 @@
 //!  and the per-rule resolution both walk.
 //! Why:
 //!      This file is the Rust module that groups the line matching,
-//!  so the
-//!          compiler gives those items one namespace and sibling modules can import that name.
+//!  so the compiler gives those items one namespace and sibling modules can import that name.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -17,8 +16,7 @@
 ///     Imports the ruleset type these functions match a line against.
 /// Why:
 ///      The code below uses `RegexSet` directly;
-///  importing from `./super` keeps each call
-///          site focused on the matching logic instead of the full Rust path.
+///  importing from `./super` keeps each call site focused on the matching logic instead of the full Rust path.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -34,8 +32,7 @@ use super::RegexSet;
 ///  `RuleCollector`,
 ///  `any_group_matches`,
 ///          `any_line_start_match` directly;
-///  importing from `./line_checks` keeps each call site
-///          focused on the matching logic instead of the full Rust path.
+///  importing from `./line_checks` keeps each call site focused on the matching logic instead of the full Rust path.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -59,8 +56,7 @@ use super::line_checks::{
 ///     Imports the anchored line-start match used by the rule-id path.
 /// Why:
 ///      The code below uses `line_start_match` directly;
-///  importing from `crate/build` keeps
-///          each call site focused on the matching logic instead of the full Rust path.
+///  importing from `crate/build` keeps each call site focused on the matching logic instead of the full Rust path.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -71,8 +67,7 @@ use crate::build::line_start_match;
 /// What:
 ///     Matching a line and naming the rules that matched it.
 /// Why:
-///      The program attaches these functions to the named Rust type so callers can use
-///          method syntax.
+///      The program attaches these functions to the named Rust type so callers can use method syntax.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -83,14 +78,11 @@ impl RegexSet {
     ///
     /// What:
     ///  the one gate pass (seeded rules whose literal occurs,
-    ///  checked anchored or
-    /// in full),
+    ///  checked anchored or in full),
     ///  the `^`-anchored rules checked at every line start,
-    ///  and any remaining
-    /// truly-literal-free rules in a union pass.
+    ///  and any remaining truly-literal-free rules in a union pass.
     ///  Why:
-    ///  the fold puts every rule in the
-    /// gate or the cheap line-start check,
+    ///  the fold puts every rule in the gate or the cheap line-start check,
     ///  so for the shipped ruleset there is one pass.
     ///
     /// In TS you'd write (pseudocode):
@@ -122,10 +114,8 @@ impl RegexSet {
     /// What:
     ///  true when the first byte is one a line-start rule can begin with.
     ///  Why:
-    ///  a
-    /// line-start rule matches only at position zero,
-    ///  so this one-byte test skips the
-    /// anchored checks on almost every line (the deny-code markers begin few lines).
+    ///  a line-start rule matches only at position zero,
+    ///  so this one-byte test skips the anchored checks on almost every line (the deny-code markers begin few lines).
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -147,16 +137,12 @@ impl RegexSet {
     ///  anchored at `pos` when possible.
     ///
     /// What:
-    ///  runs the rule's anchored DFA over `line[pos..]` when the seed is the rule's
-    /// leading literal;
-    ///  otherwise runs the whole-line engine once per line (the result
-    /// ignores `pos`),
+    ///  runs the rule's anchored DFA over `line[pos..]` when the seed is the rule's leading literal;
+    ///  otherwise runs the whole-line engine once per line (the result ignores `pos`),
     ///  skipping its now-redundant prefilter.
     ///  Why:
-    ///  anchoring at the hit
-    /// replaces the slow per-rule scan,
-    ///  deduping a non-anchored rule avoids re-scanning
-    /// the line for each repeat of its seed,
+    ///  anchoring at the hit replaces the slow per-rule scan,
+    ///  deduping a non-anchored rule avoids re-scanning the line for each repeat of its seed,
     ///  and the gate already proved the seed present.
     ///
     /// In TS you'd write (pseudocode):
@@ -183,8 +169,7 @@ impl RegexSet {
     /// What:
     ///  collects gate hits,
     ///  then the `^`-anchored line-start hits,
-    ///  then any
-    /// truly-literal-free hits.
+    ///  then any truly-literal-free hits.
     ///  Why:
     ///  each routing path attributes its own rule ids.
     ///

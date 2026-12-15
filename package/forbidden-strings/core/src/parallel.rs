@@ -1,17 +1,14 @@
 //! What:
 //!     Builds every rule of a ruleset across worker threads,
-//!  handing results back
-//!          in input order.
+//!  handing results back in input order.
 //! Why:
 //!      Rule construction is independent per rule and dominates `RegexSet::new`,
-//!  so
-//!          spreading it over the machine's cores shortens both the forbidden-strings
+//!  so spreading it over the machine's cores shortens both the forbidden-strings
 //!          build-time baseline compile and runtime compiles of large rule files.
 //! Gotcha:
 //!   The TS analogy is loose.
 //!  These are real OS threads sharing memory,
-//!  like
-//!          `worker_threads` that can read the caller's arrays directly without copying,
+//!  like `worker_threads` that can read the caller's arrays directly without copying,
 //!          not `async` tasks taking turns on one event loop.
 //!
 //! In TS you'd write (pseudocode):
@@ -21,14 +18,11 @@
 
 /// What:
 ///     Imports `AtomicUsize`,
-///  an integer that many threads may read and update at
-///          once without a lock,
+///  an integer that many threads may read and update at once without a lock,
 ///  and `Ordering`,
-///  the consistency level for each read or
-///          write.
+///  the consistency level for each read or write.
 /// Why:
-///      The workers share a "next rule to build" counter and a "lowest failing rule"
-///          marker;
+///      The workers share a "next rule to build" counter and a "lowest failing rule" marker;
 ///  atomics keep both correct when threads touch them simultaneously.
 ///
 /// In TS you'd write (pseudocode):
@@ -43,8 +37,7 @@ use std::sync::atomic::{
 /// What:
 ///     Imports `OnceLock<T>`,
 ///  a slot that starts empty and is written at most once,
-///  safely
-///          across threads.
+///  safely across threads.
 /// Why:
 ///      Caches the process's core count after the first lookup.
 ///
@@ -110,18 +103,13 @@ use crate::parse::parse;
 ///  64 MiB of address space.
 /// Why:
 ///      Parsing recurses once per group nesting level.
-///  A thread spawned with Rust's
-///          default 2 MiB stack overflows on patterns (three thousand nested groups,
-///  measured
-///          in a release build) that compile on a main thread,
-///  where rules were built before
-///          this module existed.
+///  A thread spawned with Rust's default 2 MiB stack overflows on patterns (three thousand nested groups,
+///  measured in a release build) that compile on a main thread,
+///  where rules were built before this module existed.
 ///  A main thread's stack comes from `ulimit -s`,
-///  commonly 8 or
-///          16 MiB,
+///  commonly 8 or 16 MiB,
 ///  so workers reserve more than that.
-///  The operating system commits stack
-///          pages only when touched,
+///  The operating system commits stack pages only when touched,
 ///  so unused reservation costs no memory.
 /// Gotcha:
 ///   A stack overflow aborts the whole process;
@@ -135,18 +123,15 @@ const WORKER_STACK_BYTES: usize = 64 * 1024 * 1024;
 
 /// What:
 ///     One rule's result paired with its input index:
-///  `(usize, Result<...>)` is a
-///          two-element tuple.
+///  `(usize, Result<...>)` is a two-element tuple.
 ///  `usize` is the platform-width unsigned integer (siblings:
 ///          `u32`,
 ///  `u64`,
 ///  `i64`).
-///  `Result<BuiltRule, CompileError>` is either `Ok` with the
-///          built rule or `Err` with the reason it failed.
+///  `Result<BuiltRule, CompileError>` is either `Ok` with the built rule or `Err` with the reason it failed.
 /// Why:
 ///      Workers finish rules in any order,
-///  so each result carries its index for the
-///          final sort.
+///  so each result carries its index for the final sort.
 ///  `usize` (not `u32`/`u64`) because slice indexing requires it.
 ///
 /// In TS you'd write (pseudocode):
@@ -157,17 +142,13 @@ pub(crate) type RuleOutcome = (usize, Result<BuiltRule, CompileError>);
 
 /// What:
 ///     `fn(&str) -> Result<BuiltRule, CompileError>` is a function-pointer type:
-///  any plain
-///          named function that takes a borrowed pattern string and returns a built rule or
-///          an error.
+///  any plain named function that takes a borrowed pattern string and returns a built rule or an error.
 ///  Siblings:
-///  a generic closure parameter `impl Fn(&str) -> ...` and a boxed
-///          closure `Box<dyn Fn(&str) -> ...>`.
+///  a generic closure parameter `impl Fn(&str) -> ...` and a boxed closure `Box<dyn Fn(&str) -> ...>`.
 /// Why:
 ///      Production passes [`build_pattern`];
 ///  tests pass a builder that panics,
-///  to prove a
-///          worker panic reaches the caller.
+///  to prove a worker panic reaches the caller.
 ///  A function pointer (not a closure type) needs no
 ///          generic parameter and can be copied into every worker thread as-is.
 ///
@@ -206,15 +187,12 @@ pub(crate) fn build_pattern(pattern: &str) -> Result<BuiltRule, CompileError> {
 
 /// What:
 ///     A process-wide slot holding the core count once computed.
-///  `static` means one
-///          value for the whole program;
-///  `OnceLock<usize>` starts empty and is filled at
-///          most once,
+///  `static` means one value for the whole program;
+///  `OnceLock<usize>` starts empty and is filled at most once,
 ///  even when threads race to fill it.
 /// Why:
 ///      On Linux `available_parallelism` re-reads cgroup files on every call,
-///  measured
-///          at 64 microseconds,
+///  measured at 64 microseconds,
 ///  which more than doubled a single-rule `RegexSet::new`.
 ///
 /// In TS you'd write (pseudocode):
@@ -268,11 +246,9 @@ fn core_count() -> usize {
 ///
 /// What:
 ///     Picks the worker count (the core count,
-///  capped at the pattern count) and
-///          delegates to [`build_rules_with`].
+///  capped at the pattern count) and delegates to [`build_rules_with`].
 ///  With `stop_on_error`,
-///  rules after the
-///          lowest-index failure may be skipped;
+///  rules after the lowest-index failure may be skipped;
 ///  without it,
 ///  every rule is built.
 /// Why:
@@ -329,14 +305,11 @@ fn rule_index_of(outcome: &RuleOutcome) -> usize {
 /// What:
 ///     Runs the claim-and-build loop on the calling thread for one worker or fewer,
 ///          else on spawned workers with `stack_bytes` stacks running `build`,
-///  then sorts the
-///          outcomes by index.
+///  then sorts the outcomes by index.
 /// Why:
-///      Separated from [`build_rules`] so tests can force the threaded path on any
-///          machine,
+///      Separated from [`build_rules`] so tests can force the threaded path on any machine,
 ///  force every spawn to fail with an impossible stack size,
-///  and inject a
-///          panicking builder.
+///  and inject a panicking builder.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -411,17 +384,14 @@ pub(crate) fn build_rules_with(
 /// Runs the claim-and-build loop on spawned worker threads and gathers their outcomes.
 ///
 /// What:
-///     Spawns up to `worker_count` workers with `stack_bytes` stacks inside a thread
-///          scope,
+///     Spawns up to `worker_count` workers with `stack_bytes` stacks inside a thread scope,
 ///  joins them,
 ///  and concatenates their outcomes.
-///  When no worker can be
-///          spawned,
+///  When no worker can be spawned,
 ///  the calling thread runs the loop itself.
 /// Why:
 ///      A scope guarantees every worker finishes before this function returns,
-///  so the
-///          workers may borrow the caller's pattern slice and counters directly.
+///  so the workers may borrow the caller's pattern slice and counters directly.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -548,16 +518,12 @@ fn drain_on_workers(
 /// What:
 ///     Repeatedly takes the next unclaimed index,
 ///  runs `build` on that pattern,
-///  and
-///          records the outcome;
-///  in strict mode it stops once its index is past the lowest
-///          failure seen so far.
+///  and records the outcome;
+///  in strict mode it stops once its index is past the lowest failure seen so far.
 /// Why:
 ///      The same loop serves the calling thread and every worker.
-///  An index below the
-///          lowest real failure is never skipped,
-///  so that failure and every rule before it
-///          are always built,
+///  An index below the lowest real failure is never skipped,
+///  so that failure and every rule before it are always built,
 ///  which is what strict callers report.
 ///
 /// In TS you'd write (pseudocode):
@@ -625,8 +591,7 @@ fn drain(
 ///     Unit tests for the threaded rule builder,
 ///  in a sidecar (max-lines exempt).
 /// Why:
-///      The package keeps that concept in a separate Rust file so this module can refer to
-///          it by name.
+///      The package keeps that concept in a separate Rust file so this module can refer to it by name.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

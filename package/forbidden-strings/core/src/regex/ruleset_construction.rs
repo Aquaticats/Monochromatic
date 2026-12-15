@@ -5,8 +5,7 @@
 //!  and the split-on-delimiter convenience.
 //! Why:
 //!      This file is the Rust module that groups the ruleset construction,
-//!  so the
-//!          compiler gives those items one namespace and sibling modules can import that name.
+//!  so the compiler gives those items one namespace and sibling modules can import that name.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -18,8 +17,7 @@
 /// Why:
 ///      The code below uses `RegexSet`,
 ///  `RuleSink` directly;
-///  importing from `./super` keeps each
-///          call site focused on the building logic instead of the full Rust path.
+///  importing from `./super` keeps each call site focused on the building logic instead of the full Rust path.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -34,8 +32,7 @@ use super::{
 ///     Imports the empty-text filter the delimiter split drops with.
 /// Why:
 ///      The code below uses `is_nonempty_text` directly;
-///  importing from `./line_checks` keeps
-///          each call site focused on the building logic instead of the full Rust path.
+///  importing from `./line_checks` keeps each call site focused on the building logic instead of the full Rust path.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -45,13 +42,11 @@ use super::line_checks::is_nonempty_text;
 
 /// What:
 ///     Imports one built rule,
-///  and the fold that turns the literal-free nodes into the oracle
-///          counting union.
+///  and the fold that turns the literal-free nodes into the oracle counting union.
 /// Why:
 ///      The code below uses `BuiltRule`,
 ///  `build_seedless_union` directly;
-///  importing from `crate/build`
-///          keeps each call site focused on the building logic instead of the full Rust path.
+///  importing from `crate/build` keeps each call site focused on the building logic instead of the full Rust path.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -66,8 +61,7 @@ use crate::build::{
 ///     Imports the byte set the line-start fast reject starts life empty in.
 /// Why:
 ///      The code below uses `ByteSet` directly;
-///  importing from `crate/charset` keeps each
-///          call site focused on the building logic instead of the full Rust path.
+///  importing from `crate/charset` keeps each call site focused on the building logic instead of the full Rust path.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -79,9 +73,7 @@ use crate::charset::ByteSet;
 ///     Imports the per-pattern back-end the over-cap fallback borrows.
 /// Why:
 ///      The code below names `Engine` in the fallback vector's type;
-///  importing from
-///          `crate/engine` keeps each call site focused on the building logic instead of the
-///          full Rust path.
+///  importing from `crate/engine` keeps each call site focused on the building logic instead of the full Rust path.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -93,8 +85,7 @@ use crate::engine::Engine;
 ///     Imports the error type a strict compile returns.
 /// Why:
 ///      The code below uses `CompileError` directly;
-///  importing from `crate/error` keeps each
-///          call site focused on the building logic instead of the full Rust path.
+///  importing from `crate/error` keeps each call site focused on the building logic instead of the full Rust path.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -106,8 +97,7 @@ use crate::error::CompileError;
 ///     Imports the set-level combined literal prefilter an assembled set starts with.
 /// Why:
 ///      The code below uses `SetGate` directly;
-///  importing from `crate/gate` keeps each call
-///          site focused on the building logic instead of the full Rust path.
+///  importing from `crate/gate` keeps each call site focused on the building logic instead of the full Rust path.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -119,8 +109,7 @@ use crate::gate::SetGate;
 ///     Imports the seedless-rule grouping into union DFAs.
 /// Why:
 ///      The code below uses `group_seedless` directly;
-///  importing from `crate/group` keeps
-///          each call site focused on the building logic instead of the full Rust path.
+///  importing from `crate/group` keeps each call site focused on the building logic instead of the full Rust path.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -132,8 +121,7 @@ use crate::group::group_seedless;
 ///     Imports the threaded per-rule builder.
 /// Why:
 ///      The code below uses `build_rules` directly;
-///  importing from `crate/parallel` keeps
-///          each call site focused on the building logic instead of the full Rust path.
+///  importing from `crate/parallel` keeps each call site focused on the building logic instead of the full Rust path.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -144,8 +132,7 @@ use crate::parallel::build_rules;
 /// What:
 ///     Recording one built rule and finishing into a `RegexSet`.
 /// Why:
-///      The program attaches these functions to the named Rust type so callers can use
-///          method syntax.
+///      The program attaches these functions to the named Rust type so callers can use method syntax.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -160,12 +147,10 @@ impl RuleSink {
     ///  by route,
     ///  its anchored DFA,
     ///  line-start DFA,
-    ///  or
-    /// seedless id and node,
+    ///  or seedless id and node,
     ///  plus the original-seedless node for the oracle.
     ///  Why:
-    ///  one
-    /// place keeps every parallel vector aligned with the rule id.
+    ///  one place keeps every parallel vector aligned with the rule id.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -199,17 +184,13 @@ impl RuleSink {
     ///
     /// What:
     ///  groups the truly-seedless nodes into union DFAs,
-    ///  hands each union the state
-    /// cap rejects back to its rules' own engines,
-    ///  builds the oracle
-    /// counting union over the original-seedless nodes,
+    ///  hands each union the state cap rejects back to its rules' own engines,
+    ///  builds the oracle counting union over the original-seedless nodes,
     ///  stores everything,
-    ///  then builds
-    /// the gate.
+    ///  then builds the gate.
     ///  Why:
     ///  the one place that wires the matching structures together,
-    ///  and the
-    /// place holding both the seedless nodes and the per-rule engines that cover them.
+    ///  and the place holding both the seedless nodes and the per-rule engines that cover them.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -256,8 +237,7 @@ impl RuleSink {
 ///  the lenient build,
 ///  and the split-on-delimiter convenience.
 /// Why:
-///      The program attaches these functions to the named Rust type so callers can use
-///          method syntax.
+///      The program attaches these functions to the named Rust type so callers can use method syntax.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -269,15 +249,12 @@ impl RegexSet {
     /// What:
     ///  builds a rule per pattern,
     ///  spread across the available cores,
-    ///  and one union
-    /// automaton over the literal-free ones;
+    ///  and one union automaton over the literal-free ones;
     ///  on failure,
-    ///  returns the lowest-index rule's
-    /// error.
+    ///  returns the lowest-index rule's error.
     ///  Why:
     ///  seeded rules are gated and literal-free rules share a single pass,
-    ///  and
-    /// per-rule construction is independent,
+    ///  and per-rule construction is independent,
     ///  so threads shorten large ruleset compiles.
     ///
     /// In TS you'd write (pseudocode):
@@ -327,12 +304,10 @@ impl RegexSet {
     ///
     /// What:
     ///  builds the set-level literal matcher from each rule's seeds,
-    ///  then unions
-    /// every line-start rule's possible first bytes.
+    ///  then unions every line-start rule's possible first bytes.
     ///  Why:
     ///  neither is serialized,
-    ///  so both
-    /// are rebuilt after compilation and after decode.
+    ///  so both are rebuilt after compilation and after decode.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -356,15 +331,12 @@ impl RegexSet {
     ///
     /// What:
     ///  builds a rule per pattern across the available cores,
-    ///  dropping ones that do
-    /// not compile,
+    ///  dropping ones that do not compile,
     ///  plus the union automaton;
-    ///  returns the set and the kept original
-    /// indices.
+    ///  returns the set and the kept original indices.
     ///  Why:
     ///  a real ruleset has rules this dialect cannot express,
-    ///  so the rest are
-    /// kept in one pass.
+    ///  so the rest are kept in one pass.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -408,11 +380,9 @@ impl RegexSet {
     ///  splits `text` on `delimiter`,
     ///  trims each rule,
     ///  drops empties,
-    ///  and
-    /// delegates to `new`.
+    ///  and delegates to `new`.
     ///  Why:
-    ///  a convenience for a file format whose rule boundary
-    /// is a non-whitespace marker the caller chooses.
+    ///  a convenience for a file format whose rule boundary is a non-whitespace marker the caller chooses.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts

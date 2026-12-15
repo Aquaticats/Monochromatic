@@ -3,8 +3,7 @@
 //!  kept as a `Repeat` node.
 //! Why:
 //!      This file is the Rust module that groups the repeat implementation,
-//!  so the
-//!          compiler gives those items one namespace and sibling modules can import that name.
+//!  so the compiler gives those items one namespace and sibling modules can import that name.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -15,8 +14,7 @@
 ///     Imports the node algebra being repeated.
 /// Why:
 ///      The code below uses `Node` directly;
-///  importing from `crate/ast/node` keeps each call
-///          site focused on the matcher logic instead of the full Rust path.
+///  importing from `crate/ast/node` keeps each call site focused on the matcher logic instead of the full Rust path.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -28,8 +26,7 @@ use crate::ast::node::Node;
 ///     Imports the smart constructor that builds the `Repeat` node.
 /// Why:
 ///      The code below uses `repeat` directly;
-///  importing from `crate/ast/smart` keeps each
-///          call site focused on the matcher logic instead of the full Rust path.
+///  importing from `crate/ast/smart` keeps each call site focused on the matcher logic instead of the full Rust path.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -41,8 +38,7 @@ use crate::ast::smart::repeat;
 ///     Imports the error type for malformed or oversized repetitions.
 /// Why:
 ///      The code below uses `CompileError` directly;
-///  importing from `crate/error` keeps each
-///          call site focused on the matcher logic instead of the full Rust path.
+///  importing from `crate/error` keeps each call site focused on the matcher logic instead of the full Rust path.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -69,11 +65,9 @@ use crate::parse::cursor::Cursor;
 /// What:
 ///  an upper limit on `n` and `m`.
 ///  Why:
-///  the count becomes a runtime counter
-/// register,
+///  the count becomes a runtime counter register,
 ///  so `{1000000}` would demand a huge counter domain;
-///  capping turns that
-/// into a clean error instead of an unbounded counter.
+///  capping turns that into a clean error instead of an unbounded counter.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -86,12 +80,10 @@ pub(crate) const REPEAT_CAP: usize = 1024;
 /// What:
 ///  reads the counts after `{`,
 ///  rejects unbounded `{n,}` and `n > m`,
-///  caps
-/// the magnitude,
+///  caps the magnitude,
 ///  and builds a `Repeat` node.
 ///  Why:
-///  the count stays symbolic on the
-/// node (later a counter register) rather than being unrolled into states.
+///  the count stays symbolic on the node (later a counter register) rather than being unrolled into states.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -137,12 +129,10 @@ pub fn parse_repeat(
 /// What:
 ///  rejects the unbounded `{n,}` form,
 ///  reads `m`,
-///  checks ordering and the
-/// cap,
+///  checks ordering and the cap,
 ///  and builds the range.
 ///  Why:
-///  keeps `parse_repeat` short and isolates the
-/// range-specific validation.
+///  keeps `parse_repeat` short and isolates the range-specific validation.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -193,8 +183,7 @@ fn parse_repeat_upper(
 /// What:
 ///  folds digits left to right with checked arithmetic.
 ///  Why:
-///  a missing or
-/// overflowing count is a syntax error,
+///  a missing or overflowing count is a syntax error,
 ///  not a panic.
 ///
 /// In TS you'd write (pseudocode):

@@ -3,8 +3,7 @@
 //!  the leaf alphabet of the engine.
 //! Why:
 //!      This file is the Rust module that groups the charset implementation,
-//!  so the
-//!          compiler gives those items one namespace and sibling modules can import that name.
+//!  so the compiler gives those items one namespace and sibling modules can import that name.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -16,8 +15,7 @@
 /// Why:
 ///      The code below uses `Deserialize`,
 ///  `Serialize` directly;
-///  importing from `serde`
-///          keeps each call site focused on the matcher logic instead of the full Rust path.
+///  importing from `serde` keeps each call site focused on the matcher logic instead of the full Rust path.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -57,12 +55,10 @@ const BITS_PER_WORD: usize = 64;
 /// What:
 ///  `[u64; 4]` where bit `b` is set when byte `b` is a member.
 ///  Why:
-///  byte
-/// classes,
+///  byte classes,
 ///  `.`,
 ///  single literals,
-///  and the `\d \w \s` shorthands are all just
-/// byte sets;
+///  and the `\d \w \s` shorthands are all just byte sets;
 ///  membership and complement are O(1) word operations.
 ///
 /// In TS you'd write (pseudocode):
@@ -78,10 +74,8 @@ pub struct ByteSet {
     ///  `words[b / 64]`'s bit `b % 64` is set iff `b` is present.
     /// Why:
     ///      `words` stores bitmap words;
-    ///  `words[b / 64]`'s bit `b % 64` is set iff `b` is
-    ///          present,
-    ///  so matcher code reads that precomputed state by name instead of
-    ///          recomputing or passing it separately.
+    ///  `words[b / 64]`'s bit `b % 64` is set iff `b` is present,
+    ///  so matcher code reads that precomputed state by name instead of recomputing or passing it separately.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -100,8 +94,7 @@ fn is_zero_word(word: &u64) -> bool {
 ///  mutation,
 ///  and queries for a `ByteSet`.
 /// Why:
-///      The program attaches these functions to the named Rust type so callers can use
-///          method syntax.
+///      The program attaches these functions to the named Rust type so callers can use method syntax.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -209,8 +202,7 @@ impl ByteSet {
     /// What:
     ///  bitwise-ORs each word.
     ///  Why:
-    ///  combining shorthands and members inside
-    /// one character class.
+    ///  combining shorthands and members inside one character class.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -238,8 +230,7 @@ impl ByteSet {
     /// What:
     ///  bitwise-NOT each word.
     ///  Why:
-    ///  negated classes `[^...]` and the
-    /// negated shorthands `\D \W \S`.
+    ///  negated classes `[^...]` and the negated shorthands `\D \W \S`.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -306,10 +297,8 @@ impl ByteSet {
     ///  `Some(b)` iff one bit is set across all words,
     ///  else `None`.
     ///  Why:
-    ///  a
-    /// singleton class is a literal byte,
-    ///  which the prefilter chains into a required
-    /// literal seed.
+    ///  a singleton class is a literal byte,
+    ///  which the prefilter chains into a required literal seed.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -349,8 +338,7 @@ impl ByteSet {
 ///  Why:
 /// one definition keeps the shorthand,
 ///  the boundary assertion,
-///  and class
-/// signatures consistent.
+///  and class signatures consistent.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -369,8 +357,7 @@ pub fn is_word_byte(b: u8) -> bool {
 ///  full universe minus `\n`.
 ///  Why:
 ///  dot is non-dotall,
-///  matching any single
-/// byte that is not a line terminator.
+///  matching any single byte that is not a line terminator.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -474,8 +461,7 @@ pub fn word_set() -> ByteSet {
 ///  form feed,
 ///  vertical tab.
 ///  Why:
-///  the
-/// `\s` shorthand and its negation.
+///  the `\s` shorthand and its negation.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -517,8 +503,7 @@ pub fn singleton(b: u8) -> ByteSet {
 ///     Unit tests for the byte-set primitives,
 ///  in a sidecar (max-lines exempt).
 /// Why:
-///      The package keeps that concept in a separate Rust file so this module can refer to
-///          it by name.
+///      The package keeps that concept in a separate Rust file so this module can refer to it by name.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

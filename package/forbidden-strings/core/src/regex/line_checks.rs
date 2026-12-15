@@ -20,8 +20,7 @@ use crate::gate::{
 ///  a 256-bit set over rule ids,
 ///  allocation-free.
 ///  Why:
-///  a non-anchored rule's
-/// whole-line check ignores the hit position,
+///  a non-anchored rule's whole-line check ignores the hit position,
 ///  so it need run only once per line even
 /// when its seed occurs many times;
 ///  this records which have run.
@@ -36,10 +35,8 @@ pub(super) struct CheckedFull {
     /// What:
     ///     Bit `r` set means rule `r` has already had its whole-line check this line.
     /// Why:
-    ///      `bits` stores bit `r` set means rule `r` has already had its whole-line check
-    ///          this line,
-    ///  so matcher code reads that precomputed state by name instead of
-    ///          recomputing or passing it separately.
+    ///      `bits` stores bit `r` set means rule `r` has already had its whole-line check this line,
+    ///  so matcher code reads that precomputed state by name instead of recomputing or passing it separately.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -51,8 +48,7 @@ pub(super) struct CheckedFull {
 /// What:
 ///     Construction and the first-seen test for the per-line dedup set.
 /// Why:
-///      The program attaches these functions to the named Rust type so callers can use
-///          method syntax.
+///      The program attaches these functions to the named Rust type so callers can use method syntax.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -84,11 +80,9 @@ impl CheckedFull {
     /// What:
     ///  true the first time a rule id is passed,
     ///  false after;
-    ///  rule ids at or above
-    /// the set's 256 capacity always report true.
+    ///  rule ids at or above the set's 256 capacity always report true.
     ///  Why:
-    ///  the caller runs the whole-line
-    /// check only on the first sighting;
+    ///  the caller runs the whole-line check only on the first sighting;
     ///  beyond capacity it simply re-runs,
     ///  still sound.
     ///

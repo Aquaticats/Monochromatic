@@ -2,8 +2,7 @@
 //!     Recursive-descent grammar with single-atom operands for `&` and `|`.
 //! Why:
 //!      This file is the Rust module that groups the grammar implementation,
-//!  so the
-//!          compiler gives those items one namespace and sibling modules can import that name.
+//!  so the compiler gives those items one namespace and sibling modules can import that name.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -15,8 +14,7 @@
 /// Why:
 ///      The code below uses `dot_set`,
 ///  `singleton` directly;
-///  importing from `crate/charset`
-///          keeps each call site focused on the matcher logic instead of the full Rust path.
+///  importing from `crate/charset` keeps each call site focused on the matcher logic instead of the full Rust path.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -31,8 +29,7 @@ use crate::charset::{
 ///     Imports the node algebra and constructors.
 /// Why:
 ///      The code below uses `Node` directly;
-///  importing from `crate/ast/node` keeps each call
-///          site focused on the matcher logic instead of the full Rust path.
+///  importing from `crate/ast/node` keeps each call site focused on the matcher logic instead of the full Rust path.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -76,8 +73,7 @@ use crate::ast::smart::{
 ///     Imports the error type.
 /// Why:
 ///      The code below uses `CompileError` directly;
-///  importing from `crate/error` keeps each
-///          call site focused on the matcher logic instead of the full Rust path.
+///  importing from `crate/error` keeps each call site focused on the matcher logic instead of the full Rust path.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -102,8 +98,7 @@ use crate::parse::cursor::Cursor;
 ///     Imports the atom-position escape parser.
 /// Why:
 ///      The code below uses `parse_escape_atom` directly;
-///  importing from
-///          `crate/parse/escape` keeps each call site focused on the matcher logic instead of
+///  importing from `crate/parse/escape` keeps each call site focused on the matcher logic instead of
 ///          the full Rust path.
 ///
 /// In TS you'd write (pseudocode):
@@ -145,13 +140,10 @@ use crate::parse::repeat::parse_repeat;
 ///  reads a concatenation,
 ///  then,
 ///  if `&` or `|` follows,
-///  switches to the
-/// set-algebra form where every operand must be exactly one atom.
+///  switches to the set-algebra form where every operand must be exactly one atom.
 ///  Why:
-///  this is
-/// the chosen grammar with no operator precedence;
-///  operators never mix with
-/// concatenation at one level without explicit `(?:...)` grouping.
+///  this is the chosen grammar with no operator precedence;
+///  operators never mix with concatenation at one level without explicit `(?:...)` grouping.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -182,12 +174,10 @@ pub fn parse_setexpr(
 ///
 /// What:
 ///  requires the left side to be a single atom,
-///  then reads each further
-/// operand as a single atom,
+///  then reads each further operand as a single atom,
 ///  rejecting any mix of `&` and `|`.
 ///  Why:
-///  enforces the
-/// fully-wrapped-operand rule that removes precedence.
+///  enforces the fully-wrapped-operand rule that removes precedence.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -275,8 +265,7 @@ fn single_atom(
 ///  the closing delimiter,
 ///  or a set-algebra operator.
 ///  Why:
-/// the caller decides whether the run is a plain concatenation or one operand of
-/// an operator chain.
+/// the caller decides whether the run is a plain concatenation or one operand of an operator chain.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -308,11 +297,9 @@ fn parse_concat_units(
 ///  `{n}`,
 ///  or `{n,m}`,
 ///  rejects `*`/`+`,
-///  and forbids a stacked
-/// second quantifier.
+///  and forbids a stacked second quantifier.
 ///  Why:
-///  one quantifier per atom keeps the grammar simple and
-/// the language finite.
+///  one quantifier per atom keeps the grammar simple and the language finite.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -359,8 +346,7 @@ fn parse_postfix(cur: &mut Cursor) -> Result<Node, CompileError> {
 ///  after one quantifier,
 ///  another `?`/`{`/`*`/`+` is an error.
 ///  Why:
-///  stacked
-/// quantifiers are ambiguous and unsupported.
+///  stacked quantifiers are ambiguous and unsupported.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -393,8 +379,7 @@ fn reject_stacked(cur: &mut Cursor) -> Result<(), CompileError> {
 ///  or a literal byte;
 /// every other metacharacter in atom position is an error.
 ///  Why:
-///  atoms are the
-/// leaves the rest of the grammar combines.
+///  atoms are the leaves the rest of the grammar combines.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -462,8 +447,7 @@ fn parse_atom(cur: &mut Cursor) -> Result<Node, CompileError> {
 /// What:
 ///  requires the `(?:` prefix and rejects capturing groups,
 ///  lookaround,
-///  and
-/// inline flags.
+///  and inline flags.
 ///  Why:
 ///  only non-capturing grouping is supported.
 ///
@@ -508,8 +492,7 @@ fn parse_group(cur: &mut Cursor) -> Result<Node, CompileError> {
 /// What:
 ///  requires `~(` then a full subexpression then `)`.
 ///  Why:
-///  complement is
-/// always explicitly parenthesized per the engine's grammar.
+///  complement is always explicitly parenthesized per the engine's grammar.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -538,8 +521,7 @@ fn parse_complement(cur: &mut Cursor) -> Result<Node, CompileError> {
 /// What:
 ///  skips verbose noise then requires `)`.
 ///  Why:
-///  a missing close is an
-/// unbalanced-parenthesis error reported at the opener.
+///  a missing close is an unbalanced-parenthesis error reported at the opener.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

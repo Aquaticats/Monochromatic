@@ -1,15 +1,11 @@
 //! What:
 //!     Tests for the synchronized-product back-end:
-//!  differential vs the eager DFA on
-//!          small `&`/`~` patterns,
-//!  and a serialized-size proof that the AWS-key complement
-//!          shape stays tiny.
-//!  Exempt from the max-lines and rustdoc budgets as a `*_tests.rs`
-//!          file.
+//!  differential vs the eager DFA on small `&`/`~` patterns,
+//!  and a serialized-size proof that the AWS-key complement shape stays tiny.
+//!  Exempt from the max-lines and rustdoc budgets as a `*_tests.rs` file.
 //! Why:
 //!      This file is the Rust module that groups the product_tests implementation,
-//!  so the
-//!          compiler gives those items one namespace and sibling modules can import that name.
+//!  so the compiler gives those items one namespace and sibling modules can import that name.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts

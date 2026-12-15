@@ -1,16 +1,12 @@
 //! Shared counting-NFA simulation primitives over positions and follow sets.
 //!
 //! What:
-//!  the [`State`] (active positions plus per-position count bitsets) and the
-//! zero-width [`closure`],
+//!  the [`State`] (active positions plus per-position count bitsets) and the zero-width [`closure`],
 //!  byte [`step_into`],
-//!  and boundary helpers that advance it
-//! over an element list and its follow sets.
+//!  and boundary helpers that advance it over an element list and its follow sets.
 //!  Why:
-//!  the single-pattern search and the
-//! synchronized product run the same per-operand simulation,
-//!  so its core lives here
-//! once;
+//!  the single-pattern search and the synchronized product run the same per-operand simulation,
+//!  so its core lives here once;
 //!  states are reused as ping-pong buffers so the byte step never allocates.
 //!
 //! In TS you'd write (pseudocode):
@@ -22,8 +18,7 @@
 ///     Imports the word predicate used to build the boundary context.
 /// Why:
 ///      The code below uses `is_word_byte` directly;
-///  importing from `crate/charset` keeps
-///          each call site focused on the matcher logic instead of the full Rust path.
+///  importing from `crate/charset` keeps each call site focused on the matcher logic instead of the full Rust path.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -35,8 +30,7 @@ use crate::charset::is_word_byte;
 ///     Imports the boundary context that resolves anchors.
 /// Why:
 ///      The code below uses `Ctx` directly;
-///  importing from `crate/context` keeps each call
-///          site focused on the matcher logic instead of the full Rust path.
+///  importing from `crate/context` keeps each call site focused on the matcher logic instead of the full Rust path.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -75,14 +69,11 @@ use crate::counting::element::Element;
 ///
 /// What:
 ///  `active[p]` means position `p` is reached,
-///  with `p == len` (the virtual
-/// accept past the last position) meaning the match is complete;
-///  `counts[p]` holds
-/// the live repetition counts of a `Counted` position and is empty otherwise.
+///  with `p == len` (the virtual accept past the last position) meaning the match is complete;
+///  `counts[p]` holds the live repetition counts of a `Counted` position and is empty otherwise.
 ///  Why:
 /// grouping counts into one per-position bitset is the whole device,
-///  it keeps
-/// overlapping repetitions in one word-addressable set instead of exploding states.
+///  it keeps overlapping repetitions in one word-addressable set instead of exploding states.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -94,10 +85,8 @@ pub(crate) struct State {
     /// What:
     ///     One active-flag per position `0..len` plus the accept index `len`.
     /// Why:
-    ///      `active` stores one active-flag per position `0..len` plus the accept index
-    ///          `len`,
-    ///  so matcher code reads that precomputed state by name instead of
-    ///          recomputing or passing it separately.
+    ///      `active` stores one active-flag per position `0..len` plus the accept index `len`,
+    ///  so matcher code reads that precomputed state by name instead of recomputing or passing it separately.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -108,9 +97,7 @@ pub(crate) struct State {
     ///     One count bitset per position index `0..len`.
     /// Why:
     ///      `counts` stores one count bitset per position index `0..len`,
-    ///  so matcher code
-    ///          reads that precomputed state by name instead of recomputing or passing it
-    ///          separately.
+    ///  so matcher code reads that precomputed state by name instead of recomputing or passing it separately.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -124,8 +111,7 @@ pub(crate) struct State {
 ///  reuse,
 ///  and predicates over a simulation state.
 /// Why:
-///      The program attaches these functions to the named Rust type so callers can use
-///          method syntax.
+///      The program attaches these functions to the named Rust type so callers can use method syntax.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -135,12 +121,10 @@ impl State {
     /// Builds an empty state shaped for `elements`.
     ///
     /// What:
-    ///  `len + 1` active-flags (the extra one is the accept index) and one
-    /// count bitset per position,
+    ///  `len + 1` active-flags (the extra one is the accept index) and one count bitset per position,
     ///  each sized to its bound.
     ///  Why:
-    ///  sizing the bitsets
-    /// once lets them be cleared and reused without reallocation.
+    ///  sizing the bitsets once lets them be cleared and reused without reallocation.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -180,8 +164,7 @@ impl State {
     /// What:
     ///  marks each id in `start` active.
     ///  Why:
-    ///  the search loop re-seeds the
-    /// starts every boundary for the `Σ*` prefix;
+    ///  the search loop re-seeds the starts every boundary for the `Σ*` prefix;
     ///  a product thread seeds once.
     ///
     /// In TS you'd write (pseudocode):
@@ -204,8 +187,7 @@ impl State {
     /// What:
     ///  the active-flag at the accept index (`len`).
     ///  Why:
-    ///  reaching past the
-    /// last position is acceptance.
+    ///  reaching past the last position is acceptance.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -222,10 +204,8 @@ impl State {
     /// What:
     ///  no position is active and every count bitset is empty.
     ///  Why:
-    ///  a product
-    /// thread whose required operand has gone dead can be dropped,
-    ///  bounding the live
-    /// thread count by the longest operand.
+    ///  a product thread whose required operand has gone dead can be dropped,
+    ///  bounding the live thread count by the longest operand.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -243,12 +223,10 @@ impl State {
 ///
 /// What:
 ///  a `Counted` position gets a set holding `[0, max]`;
-///  any other gets a
-/// minimal placeholder never used.
+///  any other gets a minimal placeholder never used.
 ///  Why:
 ///  only counted positions carry counts,
-///  but a
-/// uniform per-index vector keeps the simulation's indexing simple.
+///  but a uniform per-index vector keeps the simulation's indexing simple.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -270,12 +248,10 @@ fn count_set_for(element: &Element) -> CountSet {
 ///
 /// What:
 ///  line starts after a newline or at the front;
-///  line ends before a newline or
-/// at the back;
+///  line ends before a newline or at the back;
 ///  word flags read the adjacent bytes.
 ///  Why:
-///  mirrors exactly the
-/// context the eager DFA uses,
+///  mirrors exactly the context the eager DFA uses,
 ///  so both back-ends agree on anchors.
 ///
 /// In TS you'd write (pseudocode):
@@ -301,15 +277,12 @@ pub(crate) fn boundary_ctx(
 ///
 /// What:
 ///  enters a `Counted` position by seeding count 0,
-///  exits one whose set meets
-/// its bound,
+///  exits one whose set meets its bound,
 ///  and passes an anchor when `ctx` permits,
-///  following each to its
-/// successors;
+///  following each to its successors;
 ///  loops until stable.
 ///  Why:
-///  zero-width moves chain (alternation into an
-/// anchor,
+///  zero-width moves chain (alternation into an anchor,
 ///  a skippable repetition),
 ///  so one pass is not enough.
 ///
@@ -340,13 +313,11 @@ pub(crate) fn closure(
 ///
 /// What:
 ///  a reached counted position seeds count 0,
-///  any counted position whose set
-/// meets `min` follows on,
+///  any counted position whose set meets `min` follows on,
 ///  and a reached anchor follows on when `ctx` allows.
 ///  Why:
 /// counted entry depends on the position being freshly active,
-///  but counted exit
-/// depends only on the carried counts,
+///  but counted exit depends only on the carried counts,
 ///  so both are tested here.
 ///
 /// In TS you'd write (pseudocode):
@@ -380,12 +351,10 @@ fn zero_width_move(
 ///
 /// What:
 ///  insert count 0 when active,
-///  then follow on when any count is at least
-/// `min`.
+///  then follow on when any count is at least `min`.
 ///  Why:
 ///  entry is one-shot per activation;
-///  exit fires every pass the carried
-/// counts allow,
+///  exit fires every pass the carried counts allow,
 ///  independent of activation.
 ///
 /// In TS you'd write (pseudocode):
@@ -475,8 +444,7 @@ fn activate(
 /// anchors are zero-width and drop.
 ///  Why:
 ///  this is the only place input is consumed;
-/// filling a reused buffer keeps the byte step allocation-free and the counted
-/// update a single word-level shift.
+/// filling a reused buffer keeps the byte step allocation-free and the counted update a single word-level shift.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -515,11 +483,9 @@ pub(crate) fn step_into(
 
 /// What:
 ///     Unit tests for the counting-set simulation primitives,
-///  in a sidecar (max-lines
-///          exempt).
+///  in a sidecar (max-lines exempt).
 /// Why:
-///      The package keeps that concept in a separate Rust file so this module can refer to
-///          it by name.
+///      The package keeps that concept in a separate Rust file so this module can refer to it by name.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

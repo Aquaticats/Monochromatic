@@ -1,13 +1,11 @@
 //! Required-literal seeds and the per-engine substring prefilter.
 //!
 //! What:
-//!  [`seeds_from_node`] derives literal seeds such that every match of a node
-//! contains one as a substring,
+//!  [`seeds_from_node`] derives literal seeds such that every match of a node contains one as a substring,
 //!  and [`Prefilter`] turns seeds into SIMD searchers.
 //! Why:
 //!      This file is the Rust module that groups the prefilter implementation,
-//!  so the
-//!          compiler gives those items one namespace and sibling modules can import that name.
+//!  so the compiler gives those items one namespace and sibling modules can import that name.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -18,8 +16,7 @@
 ///     Imports the SIMD substring searcher used to test each seed.
 /// Why:
 ///      The code below uses `Finder` directly;
-///  importing from `memchr/memmem` keeps each
-///          call site focused on the matcher logic instead of the full Rust path.
+///  importing from `memchr/memmem` keeps each call site focused on the matcher logic instead of the full Rust path.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -31,8 +28,7 @@ use memchr::memmem::Finder;
 ///     Imports the node algebra the seed extractor reads.
 /// Why:
 ///      The code below uses `Node` directly;
-///  importing from `crate/ast/node` keeps each call
-///          site focused on the matcher logic instead of the full Rust path.
+///  importing from `crate/ast/node` keeps each call site focused on the matcher logic instead of the full Rust path.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -45,10 +41,8 @@ use crate::ast::node::Node;
 /// What:
 ///  seeds below this length are too common to be selective.
 ///  Why:
-///  a one- or
-/// two-byte seed rejects little,
-///  so such a rule is left seedless (it routes to the
-/// eager DFA instead,
+///  a one- or two-byte seed rejects little,
+///  so such a rule is left seedless (it routes to the eager DFA instead,
 ///  which matches it in O(1) per byte).
 ///
 /// In TS you'd write (pseudocode):
@@ -81,8 +75,7 @@ pub(crate) struct Prefilter {
     /// Why:
     ///      `finders` stores one SIMD searcher per required seed;
     ///  empty disables filtering,
-    ///          so matcher code reads that precomputed state by name instead of recomputing or
-    ///          passing it separately.
+    ///          so matcher code reads that precomputed state by name instead of recomputing or passing it separately.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -100,8 +93,7 @@ fn owned_finder(seed: &[u8]) -> Finder<'static> {
 /// What:
 ///     Queries over a prepared prefilter.
 /// Why:
-///      The program attaches these functions to the named Rust type so callers can use
-///          method syntax.
+///      The program attaches these functions to the named Rust type so callers can use method syntax.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -113,8 +105,7 @@ impl Prefilter {
     /// What:
     ///  one owned searcher per seed.
     ///  Why:
-    ///  the engine rebuilds this from its
-    /// serialized seeds after a decode.
+    ///  the engine rebuilds this from its serialized seeds after a decode.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -135,8 +126,7 @@ impl Prefilter {
     ///  true if there is no prefilter,
     ///  or some seed occurs in `line`.
     ///  Why:
-    ///  a
-    /// sound gate,
+    ///  a sound gate,
     ///  it only ever rejects lines that provably cannot match.
     ///
     /// In TS you'd write (pseudocode):
@@ -188,11 +178,9 @@ impl Prefilter {
 /// What:
 ///  the shared length gate for the seed extractors.
 ///  Why:
-///  soundness is in the
-/// extraction (every seed is required);
+///  soundness is in the extraction (every seed is required);
 ///  length is purely a selectivity policy,
-///  so it
-/// lives in one place and the fold can ask for a shorter floor.
+///  so it lives in one place and the fold can ask for a shorter floor.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -216,11 +204,9 @@ fn filter_min(
 ///
 /// What:
 ///  the most selective set of literals every match must contain,
-///  dropped if any
-/// seed is shorter than [`MIN_SEED_LEN`].
+///  dropped if any seed is shorter than [`MIN_SEED_LEN`].
 ///  Why:
-///  soundness (never reject a matchable
-/// line) and selectivity (short seeds are not worth filtering on).
+///  soundness (never reject a matchable line) and selectivity (short seeds are not worth filtering on).
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -240,8 +226,7 @@ pub(crate) fn seeds_from_node(node: &Node) -> Vec<Vec<u8>> {
 /// a rule that is seedless at the default floor can still be folded into the gate on a
 /// shorter required literal (azure's `Q~`,
 ///  facebook's `|`/`%`),
-///  which beats a second
-/// per-line pass even when the literal is short.
+///  which beats a second per-line pass even when the literal is short.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -271,13 +256,10 @@ fn singleton_literal(set: &crate::charset::ByteSet) -> Vec<Vec<u8>> {
 ///  a singleton class is a one-byte seed,
 ///  an alternation unions its branches,
 /// an intersection uses a positive operand,
-///  and a concatenation takes its best
-/// mandatory literal anywhere inside (not only the prefix).
+///  and a concatenation takes its best mandatory literal anywhere inside (not only the prefix).
 ///  Why:
-///  any required
-/// substring is a sound prefilter,
-///  and an inner keyword (`adafruit`) is often the
-/// only literal a rule has.
+///  any required substring is a sound prefilter,
+///  and an inner keyword (`adafruit`) is often the only literal a rule has.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -331,8 +313,7 @@ fn alt_literal(branches: &[Node]) -> Vec<Vec<u8>> {
 /// What:
 ///  scans operands for a non-complement with seeds.
 ///  Why:
-///  a match requires every
-/// positive,
+///  a match requires every positive,
 ///  so any one positive's required literal is required overall.
 ///
 /// In TS you'd write (pseudocode):
@@ -354,19 +335,16 @@ fn inter_literal(operands: &[Node]) -> Vec<Vec<u8>> {
 }
 
 /// Returns the literals every match of `node` must begin with,
-///  or empty when a match
-/// can start with a non-literal.
+///  or empty when a match can start with a non-literal.
 ///
 /// What:
 ///  the leading singleton-class run of a concatenation,
-///  the union over an
-/// alternation's branches,
+///  the union over an alternation's branches,
 ///  or a positive intersection operand's leading literal.
 ///  Why:
 /// when these equal the gate's seeds,
 ///  every match starts at a seed position,
-///  so the
-/// rule can be checked by an anchored DFA at that position instead of a substring scan.
+///  so the rule can be checked by an anchored DFA at that position instead of a substring scan.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -392,8 +370,7 @@ pub(crate) fn leading_literals(node: &Node) -> Vec<Vec<u8>> {
 /// Why:
 ///  gating on the leading literal (not the most selective inner one) lets a rule be
 /// checked by an anchored DFA at the hit,
-///  but only when the leading literal is itself a
-/// worthwhile filter.
+///  but only when the leading literal is itself a worthwhile filter.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -411,8 +388,7 @@ pub(crate) fn leading_seeds(node: &Node) -> Vec<Vec<u8>> {
 ///  [`leading_literals`] kept only when every one is at least `min` bytes.
 ///  Why:
 /// the fold gates an otherwise-seedless rule on a short leading literal (`SK`,
-///  `s.`)
-/// so it is checked by an anchored DFA at the hit instead of a second per-line pass.
+///  `s.`) so it is checked by an anchored DFA at the hit instead of a second per-line pass.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -432,15 +408,11 @@ pub(crate) fn leading_seeds_min(
 ///
 /// What:
 ///  the first part's leading literals (a singleton byte,
-///  or each branch of a
-/// leading alternation),
-///  each extended by the maximal run of singleton classes that
-/// follows.
+///  or each branch of a leading alternation),
+///  each extended by the maximal run of singleton classes that follows.
 ///  Why:
 ///  every match begins with the first element,
-///  so a leading
-/// alternation's branches plus the mandatory bytes after it (`(?:sk|rk)_` ->
-/// `sk_`/`rk_`) are a longer,
+///  so a leading alternation's branches plus the mandatory bytes after it (`(?:sk|rk)_` -> `sk_`/`rk_`) are a longer,
 ///  more selective leading literal than the bare branches.
 ///
 /// In TS you'd write (pseudocode):
@@ -475,12 +447,10 @@ fn concat_leading(parts: &[Node]) -> Vec<Vec<u8>> {
 ///
 /// What:
 ///  collects each branch's leading literal,
-///  returning empty if any branch lacks
-/// one.
+///  returning empty if any branch lacks one.
 ///  Why:
 ///  a match takes one branch,
-///  so the union covers every start only when every
-/// branch contributes a leading literal.
+///  so the union covers every start only when every branch contributes a leading literal.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -509,8 +479,7 @@ fn alt_leading(branches: &[Node]) -> Vec<Vec<u8>> {
 /// What:
 ///  scans operands for a non-complement with a leading literal.
 ///  Why:
-///  a match
-/// satisfies every positive operand,
+///  a match satisfies every positive operand,
 ///  so it begins with any positive's leading literal.
 ///
 /// In TS you'd write (pseudocode):
@@ -536,11 +505,9 @@ fn inter_leading(operands: &[Node]) -> Vec<Vec<u8>> {
 /// What:
 ///  accumulates maximal runs of singleton classes and also considers each
 /// non-literal part's own required literal (an inner alternation of keywords),
-///  then
-/// keeps the candidate with the longest minimum seed.
+///  then keeps the candidate with the longest minimum seed.
 ///  Why:
-///  every part of a
-/// concatenation is mandatory,
+///  every part of a concatenation is mandatory,
 ///  so its longest fixed substring is a required literal.
 ///
 /// In TS you'd write (pseudocode):
@@ -573,8 +540,7 @@ fn concat_literal(parts: &[Node]) -> Vec<Vec<u8>> {
 ///  ignoring empty candidates.
 /// Why:
 ///  a longer required literal rejects more lines;
-///  the length floor is applied once
-/// by [`filter_min`] at the top,
+///  the length floor is applied once by [`filter_min`] at the top,
 ///  so this only compares selectivity.
 ///
 /// In TS you'd write (pseudocode):
@@ -601,8 +567,7 @@ fn better_seed(
 ///  the minimum length,
 ///  the selectivity score.
 ///  Why:
-///  a seed set is only as
-/// selective as its weakest member.
+///  a seed set is only as selective as its weakest member.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -618,8 +583,7 @@ fn min_len(seeds: &[Vec<u8>]) -> usize {
 ///     Unit tests for seed extraction and the prefilter,
 ///  in a sidecar (max-lines exempt).
 /// Why:
-///      The package keeps that concept in a separate Rust file so this module can refer to
-///          it by name.
+///      The package keeps that concept in a separate Rust file so this module can refer to it by name.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

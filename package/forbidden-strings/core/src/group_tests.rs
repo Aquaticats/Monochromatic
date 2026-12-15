@@ -31,10 +31,8 @@ fn node(pattern: &str) -> Node {
 /// What:
 ///  builds each node's per-rule engine and passes them as the group fallbacks.
 ///  Why:
-///  the
-/// production caller pairs the seedless nodes with those same engines,
-///  so the tests
-/// exercise the real coverage contract.
+///  the production caller pairs the seedless nodes with those same engines,
+///  so the tests exercise the real coverage contract.
 fn grouped_with_own_engines(nodes: &[Node]) -> Vec<Engine> {
     let per_rule: Vec<Engine> = nodes
         .iter()

@@ -1,15 +1,12 @@
 //! The `RegexSet`-level combined literal prefilter over the seeded rules.
 //!
 //! What:
-//!  [`SetGate`] is one multi-pattern matcher over the union of every seeded
-//! rule's required literals,
+//!  [`SetGate`] is one multi-pattern matcher over the union of every seeded rule's required literals,
 //!  mapping each literal back to its rule.
 //!  Why:
-//!  a line is
-//! checked only against the rules whose literal it actually contains (one combined
+//!  a line is checked only against the rules whose literal it actually contains (one combined
 //! Teddy pass) instead of every rule;
-//!  the literal-free rules are handled separately
-//! by the set's union automaton.
+//!  the literal-free rules are handled separately by the set's union automaton.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -22,9 +19,7 @@
 /// Why:
 ///      The code below uses `AhoCorasick`,
 ///  `AhoCorasickKind` directly;
-///  importing from
-///          `aho_corasick` keeps each call site focused on the matcher logic instead of the full
-///          Rust path.
+///  importing from `aho_corasick` keeps each call site focused on the matcher logic instead of the full Rust path.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -39,8 +34,7 @@ use aho_corasick::{
 ///     Imports the leftmost match-kind for the SIMD prefilter.
 /// Why:
 ///      The code below uses `MatchKind` directly;
-///  importing from `regex_automata` keeps each
-///          call site focused on the matcher logic instead of the full Rust path.
+///  importing from `regex_automata` keeps each call site focused on the matcher logic instead of the full Rust path.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -52,8 +46,7 @@ use regex_automata::MatchKind;
 ///     Imports the SIMD literal prefilter and the span it searches.
 /// Why:
 ///      The code below uses `Prefilter` directly;
-///  importing from
-///          `regex_automata/util/prefilter` keeps each call site focused on the matcher logic
+///  importing from `regex_automata/util/prefilter` keeps each call site focused on the matcher logic
 ///          instead of the full Rust path.
 ///
 /// In TS you'd write (pseudocode):
@@ -66,8 +59,7 @@ use regex_automata::util::prefilter::Prefilter;
 ///     Imports the span type the prefilter searches over.
 /// Why:
 ///      The code below uses `Span` directly;
-///  importing from `regex_automata` keeps each call
-///          site focused on the matcher logic instead of the full Rust path.
+///  importing from `regex_automata` keeps each call site focused on the matcher logic instead of the full Rust path.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -78,15 +70,12 @@ use regex_automata::Span;
 /// A combined required-literal gate over the seeded rules of a ruleset.
 ///
 /// What:
-///  a SIMD prefilter over every seeded rule's literals for the negative-line
-/// fast reject,
+///  a SIMD prefilter over every seeded rule's literals for the negative-line fast reject,
 ///  plus an aho-corasick matcher mapping a hit back to its rules.
 ///  Why:
-/// the prefilter rejects most lines at SIMD speed (hundreds of literals exceed
-/// aho-corasick's SIMD capacity,
+/// the prefilter rejects most lines at SIMD speed (hundreds of literals exceed aho-corasick's SIMD capacity,
 ///  so it alone would run scalar),
-///  and the matcher is
-/// only consulted on the rare line that does contain a seed.
+///  and the matcher is only consulted on the rare line that does contain a seed.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -101,10 +90,8 @@ pub struct SetGate {
     ///  or `None` when none are seeded.
     /// Why:
     ///      `prefilter` stores sIMD prefilter over the seeded literals,
-    ///  or `None` when none
-    ///          are seeded,
-    ///  so matcher code reads that precomputed state by name instead of
-    ///          recomputing or passing it separately.
+    ///  or `None` when none are seeded,
+    ///  so matcher code reads that precomputed state by name instead of recomputing or passing it separately.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -116,10 +103,8 @@ pub struct SetGate {
     ///  or `None` when none are seeded.
     /// Why:
     ///      `matcher` stores matcher over every seeded rule's literals,
-    ///  or `None` when none
-    ///          are seeded,
-    ///  so matcher code reads that precomputed state by name instead of
-    ///          recomputing or passing it separately.
+    ///  or `None` when none are seeded,
+    ///  so matcher code reads that precomputed state by name instead of recomputing or passing it separately.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -131,10 +116,8 @@ pub struct SetGate {
     ///  by pattern index.
     /// Why:
     ///      `literal_rule` stores rule id for each literal pattern in `matcher`,
-    ///  by pattern
-    ///          index,
-    ///  so matcher code reads that precomputed state by name instead of
-    ///          recomputing or passing it separately.
+    ///  by pattern index,
+    ///  so matcher code reads that precomputed state by name instead of recomputing or passing it separately.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -205,8 +188,7 @@ impl<Visit: FnMut(usize, usize)> CandidateVisit for Visit {
 /// What:
 ///     Construction and candidate selection.
 /// Why:
-///      The program attaches these functions to the named Rust type so callers can use
-///          method syntax.
+///      The program attaches these functions to the named Rust type so callers can use method syntax.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -265,13 +247,11 @@ impl SetGate {
         };
     }
 
-    /// Reports whether any seeded rule whose literal occurs in `line` satisfies
-    /// `check`.
+    /// Reports whether any seeded rule whose literal occurs in `line` satisfies `check`.
     ///
     /// What:
     ///  runs `check` on each rule whose literal is present,
-    ///  stopping at the first
-    /// hit.
+    ///  stopping at the first hit.
     ///  Why:
     ///  the boolean any-rule path over the seeded rules.
     ///
@@ -342,14 +322,10 @@ impl SetGate {
     ///
     /// What:
     ///  a positional SIMD prefilter search over `buf[at..]`,
-    ///  `None` when no seed
-    /// occurs there (or no rule is seeded).
+    ///  `None` when no seed occurs there (or no rule is seeded).
     ///  Why:
-    ///  the batch path sweeps the whole
-    /// concatenated corpus in one pass to mark which lines hold a seed,
-    ///  so Teddy runs at
-    /// full SIMD width over a long buffer instead of paying per-line setup on each short
-    /// line,
+    ///  the batch path sweeps the whole concatenated corpus in one pass to mark which lines hold a seed,
+    ///  so Teddy runs at full SIMD width over a long buffer instead of paying per-line setup on each short line,
     ///  which is where the negative-line cost dominates.
     ///
     /// In TS you'd write (pseudocode):
@@ -371,11 +347,9 @@ impl SetGate {
     ///
     /// What:
     ///  visits every rule with a literal hit and the hit's start,
-    ///  possibly with
-    /// repeats.
+    ///  possibly with repeats.
     ///  Why:
-    ///  the attribution path collects all seeded hits and the position
-    /// lets an anchorable rule be checked anchored.
+    ///  the attribution path collects all seeded hits and the position lets an anchorable rule be checked anchored.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -400,8 +374,7 @@ impl SetGate {
 ///     Unit tests for the set-level gate,
 ///  in a sidecar (max-lines exempt).
 /// Why:
-///      The package keeps that concept in a separate Rust file so this module can refer to
-///          it by name.
+///      The package keeps that concept in a separate Rust file so this module can refer to it by name.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

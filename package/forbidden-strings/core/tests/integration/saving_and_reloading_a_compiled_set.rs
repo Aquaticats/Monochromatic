@@ -1,13 +1,10 @@
 //! What:
 //!     End-to-end tests of saving a compiled set to bytes and loading one back:
-//!  the round
-//!  trips that must reproduce the same verdicts,
-//!  and the truncated or hostile bytes a
-//!  decode must reject without panicking.
+//!  the round trips that must reproduce the same verdicts,
+//!  and the truncated or hostile bytes a decode must reject without panicking.
 //! Why:
 //!      This file is the Rust module that groups the serialization tests,
-//!  so the test binary
-//!          gives them one namespace and the shared key stays in `tests/integration/main.rs`.
+//!  so the test binary gives them one namespace and the shared key stays in `tests/integration/main.rs`.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -19,8 +16,7 @@
 ///  defined once for the whole binary.
 /// Why:
 ///      The tests below assert against that one literal;
-///  importing it keeps one definition
-///          instead of a copy per test.
+///  importing it keeps one definition instead of a copy per test.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -33,8 +29,7 @@ use super::AKIA_KEY;
 /// Why:
 ///      The code below calls `RegexSet::new`,
 ///  `to_bytes` and `from_bytes` directly;
-///  importing
-///          the type keeps each test focused on the codec instead of the full path.
+///  importing the type keeps each test focused on the codec instead of the full path.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -46,8 +41,7 @@ use forbidden_regex::RegexSet;
 ///     Imports the one-pattern compiler for the single-pattern round trip.
 /// Why:
 ///      That test compiles a pattern before encoding its engine;
-///  importing the function keeps
-///          it focused on the round trip instead of the full path.
+///  importing the function keeps it focused on the round trip instead of the full path.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
