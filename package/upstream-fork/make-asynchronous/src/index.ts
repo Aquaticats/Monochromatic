@@ -8,10 +8,13 @@
  iteration spawns its own worker, the wrapped function is serialized and
  cannot close over outer scope, results and failures (including falsy
  values) travel back keyed by request id, and `withSignal` fails the worker
- with the signal's reason. The only API-shape deviations are
- lint-mandated: factories and calls take destructured objects
+ with the signal's reason. Call shapes are the lint-mandated deviations:
+ factories and calls take destructured objects
  (`makeAsynchronous({ fn, options })`, `fn({ args })`), and the iterable
- factory takes `{ fn, options }` with `{ args }` per iteration.
+ factory takes `{ fn, options }` with `{ args }` per iteration. The export
+ surface is also wider than upstream's: the entry point exports
+ upstream-private helpers and worker handle types so the fuzz sidecar can
+ inspect built worker sources and exercise them directly.
  
  @example
  ```ts
