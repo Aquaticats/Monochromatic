@@ -324,7 +324,8 @@ two reads half a second apart gave 96 W.
   and holds between the two.
   With the default margin of three degrees the only resting place is three to six degrees under the target,
   which is where the samples sit.
-  That function was replaced on 2026-12-15 by `Law::next_ceiling` in the same file, commit `42d462c22b`,
+  That function was replaced on 2026-12-15 by `Law::next_ceiling` in the same file,
+  commit `42d462c22b`,
   which moves a ceiling in kilohertz by the ACPI passive cooling law.
 - `read_highest` in `package/cpu-temperature/cli/src/sensor.rs` takes the highest selected reading,
   and the installed configuration selects `Tctl` together with both chiplet readings.
@@ -471,7 +472,8 @@ and restart the unit.
 
 By `adjust_ceiling` the service now cuts from one degree under the target and restores from two under,
 so `Tctl` is predicted to rest one to two degrees under the target.
-That law was replaced on 2026-12-15 by `Law::next_ceiling` in the same file, commit `42d462c22b`;
+That law was replaced on 2026-12-15 by `Law::next_ceiling` in the same file,
+commit `42d462c22b`;
 the configuration this section records is unchanged.
 
 ### First capture after the change
