@@ -9,9 +9,9 @@ import {
   expect,
   it,
 } from '@monochromatic-dev/test-harness-core/ts';
-import {
-  type NeuralWattListingEntry,
-  type NeuralWattListingResponse,
+import type {
+  NeuralWattListingEntry,
+  NeuralWattListingResponse,
 } from '@monochromatic-dev/agent-harness-shared-neuralwatt-listing/ts';
 import type {
   ApiKeyAuth,

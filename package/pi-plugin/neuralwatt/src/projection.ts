@@ -189,9 +189,10 @@ export function projectNeuralWattModels({
 }: {
   readonly facts: readonly NeuralWattModelFacts[];
 },): NeuralWattPiModel[] {
-  return withFlex10Entry({ facts, },).map(function toPiModel(one,) {
-    return projectNeuralWattModel({ facts: one, },);
-  },);
+  return withFlex10Entry({ facts, },)
+    .map(function toPiModel(one,) {
+      return projectNeuralWattModel({ facts: one, },);
+    },);
 }
 
 //endregion Model projection

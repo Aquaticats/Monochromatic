@@ -77,7 +77,8 @@ await describe({
     it({
       name: 'adds the pool\'s model right after its plain flex lane, and an entry for no other flex lane',
       fn: async function addsOneEntry() {
-        expect(idsOf(withFlex10Entry({ facts: [STANDARD, PLAIN_FLEX, OTHER_FLEX,], },),),).toEqual([
+        const served = withFlex10Entry({ facts: [STANDARD, PLAIN_FLEX, OTHER_FLEX,], },);
+        expect(idsOf(served,),).toEqual([
           STANDARD.id,
           PLAIN_FLEX.id,
           POOL_FLEX_MODEL_ID,
@@ -113,7 +114,8 @@ await describe({
     it({
       name: 'adds nothing when the listing has no plain flex lane, or names the pool\'s model itself',
       fn: async function nothingToAdd() {
-        expect(idsOf(withFlex10Entry({ facts: [STANDARD,], },),),).toEqual([STANDARD.id,],);
+        const withoutTheLane = withFlex10Entry({ facts: [STANDARD,], },);
+        expect(idsOf(withoutTheLane,),).toEqual([STANDARD.id,],);
         const listed = [PLAIN_FLEX, { ...PLAIN_FLEX, id: POOL_FLEX_MODEL_ID, },];
         expect(withFlex10Entry({ facts: listed, },),).toEqual(listed,);
       },

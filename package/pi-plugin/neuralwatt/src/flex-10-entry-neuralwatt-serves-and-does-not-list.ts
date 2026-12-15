@@ -40,7 +40,10 @@ const PLAIN_FLEX_MODEL_ID = plainFlexIdOf(POOL_FLEX_MODEL_ID,);
 /**
  Model id of the standard lane, whose listed price the tier's price is a share of.
  */
-const STANDARD_MODEL_ID = PLAIN_FLEX_MODEL_ID.slice(0, -FLEX_LANE_SUFFIX.length,);
+const STANDARD_MODEL_ID = PLAIN_FLEX_MODEL_ID.slice(
+  0,
+  -FLEX_LANE_SUFFIX.length,
+);
 
 /**
  Share of the standard price the tier charges, from the "Pricing" table of
@@ -125,7 +128,10 @@ export function withFlex10Entry({
     /**
      What the tier shares with the plain flex lane, which is everything but the price.
      */
-    const { pricing: _plainFlexPricing, ...shared } = one;
+    const {
+      pricing: _plainFlexPricing,
+      ...shared
+    } = one;
     return [
       one,
       {

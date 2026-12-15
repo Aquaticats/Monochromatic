@@ -36,7 +36,10 @@ export const FLEX_10_TIER_SUFFIX = '-flex-10';
  */
 export function plainFlexIdOf(id: string,): string {
   return id.endsWith(FLEX_10_TIER_SUFFIX,)
-    ? `${id.slice(0, -FLEX_10_TIER_SUFFIX.length,)}${FLEX_LANE_SUFFIX}`
+    ? `${id.slice(
+      0,
+      -FLEX_10_TIER_SUFFIX.length,
+    )}${FLEX_LANE_SUFFIX}`
     : id;
 }
 

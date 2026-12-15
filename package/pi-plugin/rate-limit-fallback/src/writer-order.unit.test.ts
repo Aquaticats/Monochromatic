@@ -99,7 +99,9 @@ await describe({
     it({
       name: 'asks the members of the one record of them, in that record\'s order',
       fn: async function asksTheRecord() {
-        expect(labelsOf(WRITER_POOL_ID,),).toEqual(WRITER_AND_REVIEWER_MODELS.map(labelOf,),);
+        expect(labelsOf(WRITER_POOL_ID,),).toEqual(WRITER_AND_REVIEWER_MODELS.map(function labelOfModel(model,) {
+          return labelOf(model,);
+        },),);
       },
     },),
     it({

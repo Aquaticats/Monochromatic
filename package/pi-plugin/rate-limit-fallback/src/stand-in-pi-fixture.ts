@@ -22,16 +22,9 @@ import type {
   ExtensionVirtualModel,
   ModelRegistry,
 } from '@earendil-works/pi-coding-agent';
-import {
-  NEURALWATT_DEEPSEEK_FLEX_MODEL,
-  NEURALWATT_DEEPSEEK_STANDARD_MODEL,
-  OPENCODE_GO_DEEPSEEK_MODEL,
-  type PooledModel,
-  QWEN_PLAN_DEEPSEEK_MODEL,
-  SYNTHETIC_DEEPSEEK_MODEL,
-} from '@monochromatic-dev/pi-shared-model-pool/ts';
 import type builtExtension from '../dist/final/node/index.mjs';
 import type { RetryWaitSettings, } from '../dist/final/node/index.mjs';
+import { TARGETS, } from './models-the-stand-in-registry-holds-fixture.ts';
 
 /**
  Only the host capabilities requested by the built extension.
@@ -54,50 +47,6 @@ export const MEMBER_KEY = 'stand-in-member-key';
  HTTP status used in both adapter and response-hook fixtures.
  */
 export const RATE_LIMIT_STATUS = 429;
-
-/**
- Independently pin each expected setup, including authenticated quota origins.
- The OpenAI entry serves the installed-adapter fixtures only: no pool has an OpenAI member.
- The Qwen origin is a stand-in, not the provider's endpoint; the real value is the builtin's
- (`package/pi-plugin/qwen-token-plan-individual/src/constants.ts:46`), and the quota tests never
- reach it because that provider has no quota endpoint.
- */
-export const TARGETS: readonly (PooledModel & Readonly<{
-  api: string;
-  baseUrl: string
-}>)[] = [
-  {
-    provider: 'openai',
-    api: 'openai-responses',
-    id: 'gpt-6.2-sol',
-    baseUrl: 'https://api.openai.com/v1',
-  },
-  {
-    ...QWEN_PLAN_DEEPSEEK_MODEL,
-    api: 'openai-completions',
-    baseUrl: 'https://qwen.example/v1',
-  },
-  {
-    ...SYNTHETIC_DEEPSEEK_MODEL,
-    api: 'openai-completions',
-    baseUrl: 'https://api.synthetic.new/v2',
-  },
-  {
-    ...OPENCODE_GO_DEEPSEEK_MODEL,
-    api: 'openai-completions',
-    baseUrl: 'https://opencode.ai/inference/go/v1',
-  },
-  {
-    ...NEURALWATT_DEEPSEEK_STANDARD_MODEL,
-    api: 'openai-completions',
-    baseUrl: 'https://api.neuralwatt.com/v1',
-  },
-  {
-    ...NEURALWATT_DEEPSEEK_FLEX_MODEL,
-    api: 'openai-completions',
-    baseUrl: 'https://api.neuralwatt.com/v1',
-  },
-];
 
 /**
  Transcript that must survive fallback unchanged.
