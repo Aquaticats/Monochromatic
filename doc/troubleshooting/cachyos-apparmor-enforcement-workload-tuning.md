@@ -4361,9 +4361,27 @@ each ending "proceeding without lock":
 they are sockets under scratch,
 and no failure.
 
+Read again on 2026-12-15:
+every run the journal still holds,
+from 2026-12-04 to that morning,
+ended with status 73 as well,
+but for one that a shutdown stopped.
+One folder did it each time:
+the scratch of the round that built `libndp` in a container,
+whose `build/` belonged to a subordinate id.
+Its recipe and patch are kept elsewhere
+([the record](networkmanager-router-solicitation-refused-by-apparmor-for-libndps-unset-address-family.md),
+"Where the files are kept"),
+so a session removed it through `podman unshare` that afternoon.
+The run of 2026-12-15 also named read-only test folders of a second round,
+which were gone when they were looked for.
+The clean did its work on every other folder all that time:
+the status says that something was left,
+not that nothing was cleaned.
+
 Not shown:
-that the next run ends with status 0,
-which the journal's line for the run of 2026-12-02 will say.
+a run that ends with status 0,
+which the one of 2026-12-16 can be.
 
 ## Batch of 2026-12-01T07:26:21-05:00: `systemd-tmpfiles` may read a process confined as `pacman`
 
