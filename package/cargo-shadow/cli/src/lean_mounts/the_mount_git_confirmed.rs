@@ -9,12 +9,19 @@
 //! if (sameCheckout && noReplacement && receipt === liveObservation) retireOnlyThisPoint()
 //! ```
 
-use crate::lean_mounts::where_a_bind_mount_leads::MountLine;
+/// Interpret mount roots and filesystem types with the same parser as the absence checks.
+use crate::lean_mounts::where_a_bind_mount_leads::{
+    MountLine,
+    mount_table_lines,
+};
+/// Both record readers require bounded regular files.
 use crate::lean_text::read_unlinked_small_text;
+/// Mount lines and their evidence are stored in the same sorted order.
 use std::collections::{
     BTreeMap,
     BTreeSet,
 };
+/// The observed names are exact filesystem paths.
 use std::path::{
     Path,
     PathBuf,
@@ -55,6 +62,7 @@ pub(super) struct Observations<'a> {
 /// ```
 #[cfg(target_os = "linux")]
 pub(super) fn unique_number(path: &Path) -> Option<u64> {
+    /// Ask the kernel for the non-recycled mount ID.
     use rustix::fs::{
         AtFlags,
         CWD,
@@ -121,6 +129,7 @@ fn absent(path: &Path) -> bool {
     return matches!(std::fs::symlink_metadata(path), Err(error) if error.kind() == std::io::ErrorKind::NotFound);
 }
 
+/// Decide which observations remain tied to the checkout seen by this pass.
 impl Observations<'_> {
     /// Require one whole ZFS filesystem at exactly this path, with no mount stacked over it.
     fn zfs_root(
@@ -273,4 +282,29 @@ impl Observations<'_> {
         });
         return retired;
     }
+}
+
+/// Read both kinds of mount information from the same kernel table.
+/// A register we cannot read keeps every mount protected.
+pub(in crate::lean_mounts) fn remember_for_run(
+    directory: &Path,
+    mounted: &[PathBuf],
+    text: &str,
+    dry_run: bool,
+) -> Vec<String> {
+    let lines = mount_table_lines(text);
+    let boot = std::fs::read_to_string("/proc/sys/kernel/random/boot_id").unwrap_or_default();
+    let declared = crate::lean_mounts::read_declared();
+    let names = match &declared {
+        crate::lean_mounts::DeclaredMounts::Names(points) => Some(points.as_slice()),
+        crate::lean_mounts::DeclaredMounts::NotRead(_) => None,
+    };
+    let facts = Observations {
+        boot: boot.trim(),
+        lines: &lines,
+        unique: &unique_number,
+        declared: names.unwrap_or_default(),
+        dry_run: dry_run || names.is_none(),
+    };
+    return super::remember_in(Some(directory), mounted, Some(&facts));
 }
