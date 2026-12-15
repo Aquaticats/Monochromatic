@@ -94,6 +94,12 @@ mise run //package/dependency-catalog/cli-tighten.matrix:test:unit
 - `src/combos.ts`:
    the combinations and the fixture file content (pure,
    unit-tested).
+- `src/container-paths.ts`:
+   host and in-container path constants shared by the orchestrator and its entrypoint.
+- `src/mutations.ts`:
+   the post-install mutations each scenario applies,
+   such as seeding a stale orphan or removing a file
+   or directory the tool depends on.
 - `src/in-container.ts`:
    the per-combination entrypoint that runs inside a container.
 - `src/matrix.unit.matrix.test.ts`:

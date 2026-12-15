@@ -102,13 +102,22 @@ Copy URL to share the exact camera + dim mapping + filter view.
 
 ## Cache
 
-`~/.cache/monochromatic/deps-cube/<name>@<version>.json` per catalog entry.
+`~/.cache/monochromatic/deps-cube/<name>/<version>.json` per cache key:
+package manifest and download data use version `_pkg`,
+transitive dep counts use the package version,
+and repository languages and last-commit data live under `~/.cache/monochromatic/deps-cube/<owner>/<repo>/_repo.json`.
 TTL:
-indefinite for language/SLOC bytes (immutable per published version);
-30 days for last-commit data.
+indefinite for language/SLOC bytes (cached per repository,
+not per version);
+30 days for registry manifest,
+download count,
+transitive dep count,
+and last-commit data.
 
-To force refresh of one entry:
-`rm ~/.cache/monochromatic/deps-cube/<name>@*.json`.
+To force refresh of one package's data:
+`rm -r ~/.cache/monochromatic/deps-cube/<name>`.
+To force refresh of one repository's data:
+`rm ~/.cache/monochromatic/deps-cube/<owner>/<repo>/_repo.json`.
 
 ## Data acquisition
 
