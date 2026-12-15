@@ -318,7 +318,7 @@ Read-only commands,
    where the wrapper can reach a commit service,
    one record that hands the two tools rewriting link layouts in place to that service:
    `pnpm install --offline --frozen-lockfile` for the copied `node_modules`
-   and `mpm-shadow install --frozen-lockfile` for toolchain launchers that still name another checkout's lock
+   and `chromapm install --frozen-lockfile` for toolchain launchers that still name another checkout's lock
    run there after the add returns.
   Where no commit service can be reached,
    the add runs those two tools itself,
@@ -4078,7 +4078,7 @@ pnpm's links climb out of the tree by a fixed number of levels to reach the shar
  and Node then resolves the name through a parent `node_modules` to the source's packages without any error.
 Cargo bakes the source's paths into what it built (`CARGO_MANIFEST_DIR`,
 build script output).
-The toolchain launchers copied into `.cache/toolchain-launchers` name the source's `toolchain.lock.json`.
+The toolchain launchers copied into `.cache/toolchain-launchers` name the source's `chromapm.lock.json`.
 After the ladder (or Git's checkout) and the ignored-file copy,
  the wrapper repairs each tool's own state in the new worktree.
 Cargo's build state is planned and cleaned here;
@@ -4133,12 +4133,12 @@ the two tools that rewrite link layouts in place are the commit service's work w
   The workspaces are planned side by side,
   on as many threads as your machine's available parallelism.
 - Toolchain:
-  `mpm-shadow install --frozen-lockfile`,
+  `chromapm install --frozen-lockfile`,
   written into the same `relink` record as pnpm when the worktree's launcher records still name another checkout's lock.
   It also downloads the tools the worktree's lock names that are not installed yet,
    and can retire tool copies another checkout still links (both accepted by the owner),
    and its summary of what was installed is part of the success line.
-  The install answers only for the launcher names your `toolchain.lock.json` declares,
+  The install answers only for the launcher names your `chromapm.lock.json` declares,
    so a launcher record for any other name is a copy of an older release's layout:
   it is removed,
    with the launcher beside it,
@@ -4172,7 +4172,7 @@ and the command that finishes
 because the wrapper already ran that command:
 
 ```text
-monochromatic-git-policy-cli: the package state of <worktree> was not relinked, so its links still name the checkout it was copied from. The wrapper tried 3 times and gave up. The last try failed with: pnpm: exit status 1: ERR_PNPM_OUTDATED_LOCKFILE. Running the same command again would fail the same way, so something only you can change has to come first; after that, `pnpm --dir <worktree> install --offline --frozen-lockfile` or `cd -- <worktree> && mise run toolchain:install` finishes the job.
+monochromatic-git-policy-cli: the package state of <worktree> was not relinked, so its links still name the checkout it was copied from. The wrapper tried 3 times and gave up. The last try failed with: pnpm: exit status 1: ERR_PNPM_OUTDATED_LOCKFILE. Running the same command again would fail the same way, so something only you can change has to come first; after that, `pnpm --dir <worktree> install --offline --frozen-lockfile` or `cd -- <worktree> && mise run chromapm:install` finishes the job.
 ```
 
 The line waits in that worktree's own Git directory,
@@ -7890,6 +7890,34 @@ and is not a requirement on the wrapper;
 its measurements and the evidence needed to change it are in
 [the troubleshooting note](../../../doc/troubleshooting/native-binary-tests-hit-the-shared-bound-under-host-load.md).
 
+#### A thread's start under an address-space limit
+
+A thread's start is charged to the process's address space twice:
+the kernel maps the thread's stack,
+and the standard library then maps an alternate signal stack for that thread
+(`library/std/src/sys/thread/unix.rs`,
+the `stack_overflow::Handler::new()` call at the thread's first instruction,
+before the closure the thread was made for runs at all).
+Where the stack fits and the signal stack does not,
+the library panics inside that frame
+(`library/std/src/sys/pal/unix/stack_overflow/handler_signal.rs:189`),
+no landing pad stands above it,
+so the unwinder answers `_URC_END_OF_STACK` (`library/unwind/src/types.rs:11`)
+and the runtime ends the process with
+`fatal runtime error: failed to initiate panic, error 5, aborting`
+(`library/std/src/panicking.rs:884`).
+No error value and no `catch_unwind` of this crate can see any of that.
+
+So every thread the wrapper starts asks first whether the address space its own limit leaves holds one
+(`src/native/foundation/the_room_a_thread_start_needs.rs`),
+and a watched step is not started at all under a limit that cannot hold the thread its watch,
+its notices and its blocking reads need:
+the command says which limit refused it and ends without starting work it cannot watch.
+The measurements,
+the limits at which the two deaths of that band happen,
+and the one death no guard of the wrapper can reach are in
+[the band above the smallest landing a commit lands under](doc/the-band-above-the-smallest-limit-a-commit-lands-under-2026-12-02.md).
+
 ## State on disk
 
 The wrapper keeps its state beside the repository's Git data under `monochromatic-git-policy-cli*` paths in the common Git directory.
@@ -8609,7 +8637,7 @@ mise run //package/git-policy/cli:native:install -- --dry-run <version>
   so a sidecar lock this package's dependencies moved past stops the gate in milliseconds
   instead of surfacing later in the sidecar's own build.
   Set `GIT_POLICY_NATIVE_IMAGE_TAG=<name>` to keep the images of parallel runs apart.
-  The Clippy step mounts the Rust toolchain `toolchain.lock.json` records,
+  The Clippy step mounts the Rust toolchain `chromapm.lock.json` records,
   not the one the caller's environment
   resolves (`bin/native-gate-clippy-toolchain.ts`):
   `rustup which` names that toolchain's own sysroot,
@@ -9261,9 +9289,9 @@ mise run //package/git-policy/cli:native:install -- --dry-run 0.6.1-alpha.10
 - `native:install <version>` moves the installed wrapper to a released version and takes one real commit sample with
   it (`bin/native-install.ts`,
   whose steps and texts live in `bin/native-install-steps.ts`):
-  `mise run toolchain:update -- cargo:monochromatic-git-policy-cli`,
-  the `toolchain.lock.json` diff printed whole,
-  `mise run toolchain:install`,
+  `mise run chromapm:update -- cargo:monochromatic-git-policy-cli`,
+  the `chromapm.lock.json` diff printed whole,
+  `mise run chromapm:install`,
   a refusal unless `git --version` prints this release's own line,
   the lock committed as `chore(toolchain): monochromatic-git-policy-cli <version>`,
   and then the newest line of the wrapper's commit timing record beside the common Git directory
@@ -9281,7 +9309,7 @@ mise run //package/git-policy/cli:native:install -- --dry-run 0.6.1-alpha.10
   the install prints the write it found,
   refuses,
   and leaves that write exactly where it is,
-  so a concurrent `toolchain:update` of another tool is never recorded as this release.
+  so a concurrent `chromapm:update` of another tool is never recorded as this release.
   Every toolchain step is bounded by `--deadline-seconds`
   (1800 by default;
   no run of either step was timed,
@@ -9700,7 +9728,7 @@ downloaded archive (owner decisions of 2026-11-04:
 git latest.",
 "We don't need to pin Node too.",
 and "Pacman for everything it has").
-That is an exception to the repository rule that containers install locked tools from `toolchain.lock.json` rows,
+That is an exception to the repository rule that containers install locked tools from `chromapm.lock.json` rows,
 for
 these test images only.
 Pacman checks every package signature (`SigLevel = Required DatabaseOptional` in the CachyOS image).
