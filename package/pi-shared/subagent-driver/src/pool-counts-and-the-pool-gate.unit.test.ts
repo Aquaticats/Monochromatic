@@ -12,6 +12,15 @@ import {
   it,
 } from '@monochromatic-dev/test-harness-core/ts';
 import {
+  NEURALWATT_DEEPSEEK_FLEX_MODEL,
+  NEURALWATT_DEEPSEEK_STANDARD_MODEL,
+  NEURALWATT_KIMI_FLEX_MODEL,
+  OPENCODE_GO_DEEPSEEK_MODEL,
+  type PooledModel,
+  QWEN_PLAN_DEEPSEEK_MODEL,
+  QWEN_PLAN_QWEN4_MAX_PREVIEW_MODEL,
+} from '@monochromatic-dev/pi-shared-model-pool/ts';
+import {
   ALREADY_RUNNING_EXIT_STATUS,
   BYTES_IN_A_GIBIBYTE,
   type FreeSpace,
@@ -396,25 +405,25 @@ await describe({
           },
         },),
         it({
-          name: 'reads the provider and model a unit of each pool carries on its own command line as that pool, which is the accounts\' own wording rather than a copy of the table',
+          name: 'reads the provider and model the one record of the pools\' models gives for each pool as that pool',
           fn: async () => {
             /**
-             The `--provider` and `--model` words each pool's units and launchers carry, as the provider accounts name them, so
-             a typo in one changes both this list and the pool it names.
+             The `--provider` and `--model` words each pool's units and launchers carry, from the record every reader of them
+             shares, so no id is written here again.
              */
-            const wordsOfAUnit: readonly (readonly [string, string, ProviderPool])[] = [
-              ['qwen-token-plan-individual', 'deepseek-v4.1-flash-1214', QWEN_PLAN_DEEPSEEK],
-              ['neuralwatt', 'deepseek-v4.1-flash', NEURALWATT_STANDARD],
-              ['neuralwatt', 'deepseek-v4.1-flash-flex', NEURALWATT_DEEPSEEK_FLEX],
-              ['opencode-go', 'deepseek-v4.1-flash', OPENCODE_GO],
-              ['neuralwatt', 'kimi-k3.1-pro-flex', NEURALWATT_KIMI_FLEX],
-              ['qwen-token-plan-individual', 'qwen4-max-preview', QWEN_PLAN_QWEN4_MAX_PREVIEW],
+            const wordsOfAUnit: readonly (readonly [PooledModel, ProviderPool])[] = [
+              [QWEN_PLAN_DEEPSEEK_MODEL, QWEN_PLAN_DEEPSEEK],
+              [NEURALWATT_DEEPSEEK_STANDARD_MODEL, NEURALWATT_STANDARD],
+              [NEURALWATT_DEEPSEEK_FLEX_MODEL, NEURALWATT_DEEPSEEK_FLEX],
+              [OPENCODE_GO_DEEPSEEK_MODEL, OPENCODE_GO],
+              [NEURALWATT_KIMI_FLEX_MODEL, NEURALWATT_KIMI_FLEX],
+              [QWEN_PLAN_QWEN4_MAX_PREVIEW_MODEL, QWEN_PLAN_QWEN4_MAX_PREVIEW],
             ];
             expect(wordsOfAUnit.length,).toBe(PROVIDER_POOLS.length,);
-            for (const [provider, model, pool,] of wordsOfAUnit) {
+            for (const [model, pool,] of wordsOfAUnit) {
               expect(poolNamed({
-                provider,
-                model,
+                provider: model.provider,
+                model: model.id,
               },),).toEqual(inPool(pool,),);
             }
           },

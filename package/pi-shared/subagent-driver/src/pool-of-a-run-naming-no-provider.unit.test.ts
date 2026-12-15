@@ -96,83 +96,67 @@ function aRunNamingNone(): PoolMembership {
 await describe({
   name: 'the pool a run that names no provider takes',
   children: [
-    //region Neuralwatt's standard pool is open again, just before the flex pool
+    //region Neuralwatt's standard pool is closed, so the flex pool follows opencode-go
 
     it({
-      name: 'takes Neuralwatt\'s standard pool when the pools before it are full, and takes it before Neuralwatt\'s flex pool',
-      fn: async function standardPoolWhenTheEarlierOnesAreFull() {
+      name: 'takes Neuralwatt\'s flex pool, and never its closed standard pool, when the pools before it are full or closed',
+      fn: async function flexWhenTheEarlierPoolsTakeNoRun() {
         /**
-         The table with the two pools before Neuralwatt's standard pool one run each, both full.
+         The two pools before Neuralwatt's flex pool with one run each, both full.
          */
-        const fullBefore = poolsAt(new Map([
-          [QWEN_PLAN_DEEPSEEK.name, 1,],
-          [OPENCODE_GO.name, 1,],
-        ],),);
-        /**
-         What the run takes.
-         */
-        const taken = poolOfARunNamingNoProvider({
-          requested: aRunNamingNone(),
-          resumes: false,
-          tallies: talliesOf({
-            runs: [
-              aRun('another', QWEN_PLAN_DEEPSEEK,),
-              aRun('another-review', OPENCODE_GO,),
-            ],
-            pools: fullBefore,
-          },),
+        const full = talliesOf({
+          runs: [
+            aRun('another', QWEN_PLAN_DEEPSEEK,),
+            aRun('another-review', OPENCODE_GO,),
+          ],
+          pools: poolsAt(new Map([
+            [QWEN_PLAN_DEEPSEEK.name, 1,],
+            [OPENCODE_GO.name, 1,],
+          ],),),
         },);
-        expect(taken.took,).toBe('a-pool',);
-        expect(taken.took === 'a-pool' ? taken.pool.name : '',).toBe(NEURALWATT_STANDARD.name,);
-        // The flex pool stands after it, so a run placed on the standard pool was not placed on flex.
-        expect(taken.took === 'a-pool' ? taken.pool.name : '',).not.toBe(NEURALWATT_DEEPSEEK_FLEX.name,);
-        expect(PROVIDER_POOLS.indexOf(NEURALWATT_STANDARD,),).toBeLessThan(PROVIDER_POOLS.indexOf(NEURALWATT_DEEPSEEK_FLEX,),);
+        /**
+         The same two pools closed for one command.
+         */
+        const closed = talliesOf({
+          runs: [],
+          pools: poolsAt(new Map([
+            [QWEN_PLAN_DEEPSEEK.name, 0,],
+            [OPENCODE_GO.name, 0,],
+          ],),),
+        },);
+        for (const tallies of [full, closed,]) {
+          expect(poolOfARunNamingNoProvider({
+            requested: aRunNamingNone(),
+            resumes: false,
+            tallies,
+          },),).toEqual({
+            took: 'a-pool',
+            pool: NEURALWATT_DEEPSEEK_FLEX,
+            movesTheRun: true,
+          },);
+        }
       },
     },),
     it({
-      name: 'takes Neuralwatt\'s standard pool when the pools before it are closed, and never takes the flex pool first',
-      fn: async function standardPoolWhenTheEarlierOnesAreClosed() {
+      name: 'reads Neuralwatt\'s standard pool as closed, so a run that names it is refused with the owner\'s reason',
+      fn: async function standardPoolIsClosed() {
+        expect(poolTakesNoNewRun({ pool: NEURALWATT_STANDARD, },),).toBe(true,);
         /**
-         The table with the two pools before Neuralwatt's standard pool closed for one command.
+         The owner's reason, which the refusal has to carry.
          */
-        const closedBefore = poolsAt(new Map([
-          [QWEN_PLAN_DEEPSEEK.name, 0,],
-          [OPENCODE_GO.name, 0,],
-        ],),);
-        /**
-         What the run takes.
-         */
-        const taken = poolOfARunNamingNoProvider({
-          requested: aRunNamingNone(),
-          resumes: false,
-          tallies: talliesOf({
-            runs: [],
-            pools: closedBefore,
-          },),
-        },);
-        expect(taken.took,).toBe('a-pool',);
-        expect(taken.took === 'a-pool' ? taken.pool.name : '',).toBe(NEURALWATT_STANDARD.name,);
-        expect(taken.took === 'a-pool' ? taken.pool.name : '',).not.toBe(NEURALWATT_DEEPSEEK_FLEX.name,);
-      },
-    },),
-    it({
-      name: 'reads Neuralwatt\'s standard pool as open, so a run that names it is not refused as closed',
-      fn: async function standardPoolIsNoClosedPool() {
-        expect(NEURALWATT_STANDARD.limit,).toBeGreaterThan(0,);
-        expect(NEURALWATT_STANDARD.closed,).toBeUndefined();
-        expect(poolTakesNoNewRun({ pool: NEURALWATT_STANDARD, },),).toBe(false,);
-        // The refusal both commands that start a run answer with is what a run naming this pool must not meet.
+        const reason = NEURALWATT_STANDARD.closed?.reason ?? '';
+        expect(reason.length,).toBeGreaterThan(0,);
         expect(function startsARunNamingTheStandardPool() {
           refuseARunOnAClosedPool({
             provider: NEURALWATT_STANDARD.provider,
             model: NEURALWATT_STANDARD.model,
             environment: {},
           },);
-        },).not.toThrow();
+        },).toThrow(reason,);
       },
     },),
 
-    //endregion Neuralwatt's standard pool is open again, just before the flex pool
+    //endregion Neuralwatt's standard pool is closed, so the flex pool follows opencode-go
     it({
       name: 'takes the first pool of the owner\'s order with room, which is the qwen plan\'s DeepSeek pool since the owner put it first for writers on 2026-11-26, skipping the pools that take only a run naming their own model',
       fn: async () => {
@@ -237,50 +221,6 @@ await describe({
           },),
         },);
         expect(whenClosed.took === 'a-pool' ? whenClosed.pool.name : '',).toBe(OPENCODE_GO.name,);
-        /**
-         The table with the first two pools full, which leaves Neuralwatt's two lanes of the owner's order.
-         */
-        const twoFull = talliesOf({
-          runs: [
-            aRun('another', QWEN_PLAN_DEEPSEEK,),
-            aRun('another-review', OPENCODE_GO,),
-          ],
-          pools: poolsAt(new Map([
-            [QWEN_PLAN_DEEPSEEK.name, 1,],
-            [OPENCODE_GO.name, 1,],
-          ],),),
-        },);
-        // Neuralwatt's standard pool stands just before its flex pool, so the standard pool is what takes the run,
-        // and flex is what takes it once the standard one is full too.
-        expect(poolOfARunNamingNoProvider({
-          requested: aRunNamingNone(),
-          resumes: false,
-          tallies: twoFull,
-        },),).toEqual({
-          took: 'a-pool',
-          pool: NEURALWATT_STANDARD,
-          movesTheRun: true,
-        },);
-        expect(poolOfARunNamingNoProvider({
-          requested: aRunNamingNone(),
-          resumes: false,
-          tallies: talliesOf({
-            runs: [
-              aRun('another', QWEN_PLAN_DEEPSEEK,),
-              aRun('another-review', OPENCODE_GO,),
-              aRun('another-song', NEURALWATT_STANDARD,),
-            ],
-            pools: poolsAt(new Map([
-              [QWEN_PLAN_DEEPSEEK.name, 1,],
-              [OPENCODE_GO.name, 1,],
-              [NEURALWATT_STANDARD.name, 1,],
-            ],),),
-          },),
-        },),).toEqual({
-          took: 'a-pool',
-          pool: NEURALWATT_DEEPSEEK_FLEX,
-          movesTheRun: true,
-        },);
       },
     },),
     it({
@@ -330,15 +270,9 @@ await describe({
         if (taken.took !== 'no-pool') {
           return;
         }
-        /**
-         The owner's reason for the pool this one replaced, which the refusal carries beside the pool's name when a
-         caller closes the standard pool again.
-         */
-        const closedByTheOwner = NEURALWATT_STANDARD.closed?.reason;
-        // The standard pool ships open, so its reason is the one a caller's zero gives, and the pool a caller closed
-        // this way says exactly that.
-        expect(closedByTheOwner,).toBeUndefined();
-        expect(taken.refusal,).toContain(`  ${NEURALWATT_STANDARD.name}: takes no new run: ${POOL_LIMITS_VARIABLE} set its limit to zero`,);
+        // The caller closed the standard pool too, and the owner had closed it before, so its line gives both reasons.
+        expect(taken.refusal,)
+          .toContain(`  ${NEURALWATT_STANDARD.name}: takes no new run: ${POOL_LIMITS_VARIABLE} set its limit to zero, and ${NEURALWATT_STANDARD.closed?.reason ?? ''}`,);
         expect(taken.refusal,).toContain(`  ${QWEN_PLAN_DEEPSEEK.name}: takes no new run: ${POOL_LIMITS_VARIABLE} set its limit to zero`,);
         expect(taken.refusal,).toContain(`  ${OPENCODE_GO.name}: takes no new run: ${POOL_LIMITS_VARIABLE} set its limit to zero`,);
         expect(taken.refusal,).toContain(`  ${NEURALWATT_DEEPSEEK_FLEX.name}: takes no new run: ${POOL_LIMITS_VARIABLE} set its limit to zero`,);

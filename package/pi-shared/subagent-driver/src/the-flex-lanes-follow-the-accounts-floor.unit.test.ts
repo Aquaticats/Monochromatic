@@ -26,6 +26,7 @@ import {
   it,
 } from '@monochromatic-dev/test-harness-core/ts';
 import { scratchRoot, } from '@monochromatic-dev/test-harness-core/ts/scratch-root.ts';
+import { plainFlexIdOf, } from '@monochromatic-dev/pi-shared-model-pool/ts';
 import {
   BYTES_IN_A_GIBIBYTE,
   FLEX_FLOOR_ENDPOINT_VARIABLE,
@@ -288,7 +289,7 @@ await describe({
           stdout: ran.stdout,
           name: NEURALWATT_DEEPSEEK_FLEX.name,
         },),).toBe(String(22 - FLEX_LANE_MARGIN,),);
-        expect(standIn.asked,).toEqual([NEURALWATT_DEEPSEEK_FLEX.model,],);
+        expect(standIn.asked,).toEqual([plainFlexIdOf(NEURALWATT_DEEPSEEK_FLEX.model,),],);
         expect(await programsAsked(folder,),).toEqual([],);
       },
     },),
@@ -470,7 +471,7 @@ await describe({
           name: NEURALWATT_KIMI_FLEX.name,
         },),).toBe(String(NEURALWATT_DEEPSEEK_FLEX.limit,),);
         // The reopened lane is no lane a start that names no model may take, so the hand's number spends no request either.
-        expect(standIn.asked,).toEqual([NEURALWATT_DEEPSEEK_FLEX.model,],);
+        expect(standIn.asked,).toEqual([plainFlexIdOf(NEURALWATT_DEEPSEEK_FLEX.model,),],);
       },
     },),
   ],
