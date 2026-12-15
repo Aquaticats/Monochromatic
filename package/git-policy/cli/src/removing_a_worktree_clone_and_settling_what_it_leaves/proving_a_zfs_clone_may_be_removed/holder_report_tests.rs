@@ -192,3 +192,22 @@ fn repeated_unreadable_namespaces_keep_each_process_and_thread_in_order() {
         assert!(details.contains(expected), "{details}");
     }
 }
+
+/// The last record can account for more unreadable links than fit in the list.
+/// Its position in the report says nothing about how many the scan encountered.
+#[test]
+fn an_unreadable_namespace_summary_gives_both_the_limit_and_the_total() {
+    let mut scan = a_clear_scan();
+    scan.incomplete
+        .push(IncompleteRead::RefusedLinksPastTheBound {
+            counted: 1_051,
+            bound: 1_024,
+        });
+    let answer = holders_of(&scan);
+    let [summary] = answer.incomplete.as_slice() else {
+        panic!("the scan supplied one summary");
+    };
+    assert!(summary.contains(scan.incomplete[0].kind()), "{summary}");
+    assert!(summary.contains("1024 of 1051"), "{summary}");
+    assert!(summary.contains("27 omitted"), "{summary}");
+}
