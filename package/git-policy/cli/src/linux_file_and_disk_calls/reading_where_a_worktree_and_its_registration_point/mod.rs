@@ -10,6 +10,9 @@
 //!   the places a registration's `gitdir` and a destination's `.git` pointer name,
 //!   resolved by their text.
 //!
+//! - `worktree_registration_record.rs`:
+//!   the bounded record reader and the creation evidence an add leaves beside the registration.
+//!
 //! In TS you'd write (pseudocode):
 //! ```ts
 //! // reading_where_a_worktree_and_its_registration_point/index.ts: one `export * from './file'` per module below.
@@ -18,3 +21,6 @@
 /// resolved by their text.
 #[cfg(target_os = "linux")]
 pub mod worktree_add_binding_registration_path;
+
+/// The bytes a registration can prove and the reason an unreadable record was refused.
+pub(crate) mod worktree_registration_record;

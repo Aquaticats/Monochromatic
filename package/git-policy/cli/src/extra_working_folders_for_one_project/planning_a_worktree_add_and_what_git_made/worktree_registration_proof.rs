@@ -27,9 +27,12 @@
 //! const admin = registrationOf(commonDir, worktree); // throws: not this repository, or undecided for now
 //! ```
 
-use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::a_record_read_with_the_reason_it_was_refused::{
-    ReadRefusal,
-    read_regular_file,
+#[cfg(test)]
+pub(crate) use crate::linux_file_and_disk_calls::reading_where_a_worktree_and_its_registration_point::worktree_registration_record::THE_RECORD_READ_ANSWERS_UNDECIDED;
+pub(crate) use crate::linux_file_and_disk_calls::reading_where_a_worktree_and_its_registration_point::worktree_registration_record::{
+    RegistrationRefusal,
+    read_record,
+    read_record_here,
 };
 use crate::waits_logs_names_and_checksums_used_everywhere::reading_the_pathnames_git_prints_and_the_hook_paths_it_configures::hooks_path_values::without_trailing_newlines;
 use std::os::unix::ffi::OsStrExt as _;
@@ -37,122 +40,6 @@ use std::path::{
     Path,
     PathBuf,
 };
-
-/// The most bytes one record of a registration may hold.
-/// Why:
-///  a pointer is one line,
-/// `gitdir: <path>`,
-///  and the longest path this system allows is 4096 bytes,
-///  so a longer file is not a record Git wrote.
-const RECORD_LIMIT: u64 = 4096;
-
-/// What:
-///  Why a directory is not one of this repository's registrations,
-///  or why that could not be decided now.
-/// Why:
-///   The two answers are different work for the caller:
-/// a directory that is no worktree of this repository is left exactly as it is and the work that named it is done,
-/// while a proof that could not be read for a reason that may pass
-/// (a permission,
-/// an input-output error,
-/// a descriptor table that is full)
-/// keeps the work queued to be tried again,
-/// because nothing was decided about that directory.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// type RegistrationRefusal = { kind: 'not-this-repository'; reason: string } | { kind: 'undecided'; reason: string };
-/// ```
-#[derive(Debug)]
-pub(crate) enum RegistrationRefusal {
-    /// The directory is no worktree of this repository,
-    /// whatever it holds.
-    NotThisRepository(String),
-    /// Nothing could be decided about the directory now.
-    Undecided(String),
-}
-
-impl RegistrationRefusal {
-    /// The words the person reads.
-    pub(crate) fn into_words(self) -> String {
-        return match self {
-            RegistrationRefusal::NotThisRepository(reason) => reason,
-            RegistrationRefusal::Undecided(reason) => reason,
-        };
-    }
-}
-
-/// What:
-///  The bytes of one record of a registration,
-///  read without waiting for a writer and without following a link to a record,
-///  with the words naming `shown` rather than the path read.
-/// Why:
-///   A registration is a handful of small files Git writes,
-/// and a name that holds a named pipe would wait inside `open(2)` for a writer that may never come.
-/// A missing record and a record that is no regular file are this directory not being a registration Git wrote,
-/// while a read that failed another way may pass.
-/// A caller that holds a directory open reads through `/proc/self/fd/<descriptor>`,
-/// which is nothing the person typed or could look for,
-/// so the refusal names the path they know.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const bytes = readRecord(path, shown, "the worktree's pointer"); // throws the refusal
-/// ```
-pub(crate) fn read_record(
-    path: &Path,
-    shown: &Path,
-    what: &str,
-) -> Result<Vec<u8>, RegistrationRefusal> {
-    #[cfg(test)]
-    if a_control_made_the_record_unreadable() {
-        return Err(RegistrationRefusal::Undecided(format!(
-            "{what} ({}) cannot be read now (a control's own answer)",
-            shown.display()
-        )));
-    }
-    return match read_regular_file(path, RECORD_LIMIT) {
-        Ok(bytes) => Ok(bytes),
-        Err(ReadRefusal::Missing) => Err(RegistrationRefusal::NotThisRepository(format!(
-            "{what} ({}) does not exist",
-            shown.display()
-        ))),
-        Err(ReadRefusal::NotRegular) => {
-            return Err(RegistrationRefusal::NotThisRepository(format!(
-                "{what} ({}) is no regular file, and Git writes no such record",
-                shown.display()
-            )));
-        }
-        Err(ReadRefusal::TooLarge) => {
-            return Err(RegistrationRefusal::NotThisRepository(format!(
-                "{what} ({}) holds more than {RECORD_LIMIT} bytes, and Git writes no such record",
-                shown.display()
-            )));
-        }
-        Err(ReadRefusal::Io(error)) => Err(RegistrationRefusal::Undecided(format!(
-            "{what} ({}) cannot be read ({error})",
-            shown.display()
-        ))),
-    };
-}
-
-/// What:
-///  `read_record` for a record read at its own path,
-///  which is also the path its words name.
-/// Why:
-///   A caller that reads by path has no second spelling to give,
-/// and a named function stands where a closure that only forwarded its argument stood.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const bytes = readRecordHere(path, "the worktree's pointer");
-/// ```
-pub(crate) fn read_record_here(
-    path: &Path,
-    what: &str,
-) -> Result<Vec<u8>, RegistrationRefusal> {
-    return read_record(path, path, what);
-}
 
 /// What:
 ///  Whether an error says the path is not there,
@@ -171,30 +58,6 @@ pub(crate) fn is_absent(error: &std::io::Error) -> bool {
         error.kind(),
         std::io::ErrorKind::NotFound | std::io::ErrorKind::NotADirectory
     ) || error.raw_os_error() == Some(libc::ELOOP);
-}
-
-#[cfg(test)]
-thread_local! {
-    /// A control makes the next record read answer that nothing could be decided now.
-    pub(crate) static THE_RECORD_READ_ANSWERS_UNDECIDED: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
-}
-
-/// What:
-///  Whether a control has made the next record read answer that nothing could be decided now.
-/// Why:
-///   A read the system refuses (a permission,
-/// an input-output error) is the shape of that answer,
-///  and the gate runs this suite as root,
-///  where no mode makes a file unreadable,
-///  so the control makes the read answer instead and the product's own mapping of the answer is what it proves.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const theControlAnswersUndecided = () => theRecordReadAnswersUndecided;
-/// ```
-#[cfg(test)]
-fn a_control_made_the_record_unreadable() -> bool {
-    return THE_RECORD_READ_ANSWERS_UNDECIDED.with(std::cell::Cell::get);
 }
 
 /// What:

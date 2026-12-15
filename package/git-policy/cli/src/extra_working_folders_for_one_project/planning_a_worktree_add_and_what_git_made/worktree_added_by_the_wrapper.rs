@@ -34,11 +34,11 @@ use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_cra
 use crate::waits_logs_names_and_checksums_used_everywhere::reading_the_pathnames_git_prints_and_the_hook_paths_it_configures::hooks_path_values::without_the_terminator;
 use crate::extra_working_folders_for_one_project::planning_a_worktree_add_and_what_git_made::worktree_registration_proof::{
     RegistrationRefusal,
-    read_record_here,
     registration_of,
 };
 #[cfg(target_os = "linux")]
 use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::binding_record::BindingRecord;
+use crate::linux_file_and_disk_calls::reading_where_a_worktree_and_its_registration_point::worktree_registration_record::read_creation;
 use std::os::unix::ffi::OsStrExt as _;
 use std::path::{
     Path,
@@ -52,7 +52,7 @@ const TAG: &str = "worktreeAddedByTheWrapper";
 /// Why the name carries the program:
 ///  the directory belongs to Git,
 ///  and a person reading it should know which program put the file there.
-pub const ADDED_RECORD_NAME: &str = "monochromatic-git-policy-cli-worktree-added";
+pub const ADDED_RECORD_NAME: &str = crate::linux_file_and_disk_calls::reading_where_a_worktree_and_its_registration_point::worktree_registration_record::ADDED_RECORD_NAME;
 
 /// What:
 ///  The reason a merge and its service give when the registration cannot prove this wrapper created that path.
@@ -157,16 +157,6 @@ pub fn added_by_the_wrapper(
     return read_creation(admin).is_some_and(|bytes| {
         return without_the_terminator(&bytes) == worktree.as_os_str().as_bytes();
     });
-}
-
-/// Read a bounded,
-/// regular creation record without accepting a link.
-fn read_creation(admin: &Path) -> Option<Vec<u8>> {
-    return read_record_here(
-        &admin.join(ADDED_RECORD_NAME),
-        "the record that says the wrapper made this worktree",
-    )
-    .ok();
 }
 
 /// What:
