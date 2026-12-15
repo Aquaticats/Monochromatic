@@ -1,8 +1,74 @@
 # mise 2026.3.8 `mise watch` drops `--no-meta` / `-J` flags; watchexec 2.5.1 `-j` filter hangs forever on SIGINT due to an Arc cycle keeping `FilterProgs`' channel sender alive; plus saved-token / EADDRINUSE / unnecessary-restart quirks of the editord watch loop
 
-This file groups five independent mise + watchexec issues
+This file is a campaign log of five independent mise and watchexec issues
 that bit the editord dev-server watch loop.
-Each gets its own canonical section.
+Each incident below keeps its own symptom,
+root cause,
+verification,
+workaround and filing discussion;
+this section set covers the file,
+and the filing decision here covers all five incidents.
+
+## Symptom
+
+The editord dev-server watch loop shows five separate failures:
+`mise watch` drops its `--no-meta` and `-J`/`--filter-prog` flags;
+saves that change only metadata or write identical bytes restart the server;
+a server restart issues a new auth token and the browser client cannot reconnect;
+restarts leave `EADDRINUSE` because the previous server still holds the port;
+and Ctrl+C does not return from a watchexec `-j` filter program.
+Each incident below states its own symptom and trigger.
+
+## Root cause
+
+The five incidents have separate causes:
+mise 2026.3.8 parses the two flags but does not forward them to watchexec (Bug 1);
+watchexec triggers on metadata and cannot tell identical bytes from changed bytes (Bug 2);
+editord generated its auth token in memory on each startup (Bug 3);
+watchexec's SIGTERM did not reach bun through the `mise run` task shell (Bug 4);
+and watchexec 2.5.1 keeps its `-j` filter channel sender alive in an Arc cycle so its blocking thread never exits (Bug 5).
+Each incident below gives the source trace or measurement behind its cause.
+
+## Verification
+
+Each incident below carries its own Verification section with the versions and commands tested.
+The incidents were observed on mise 2026.3.8 and later,
+watchexec 2.5.0 and 2.5.1,
+and bun 1.3.13,
+as stated in those sections.
+
+## Verified workarounds
+
+Each incident below states its own verified workaround and tradeoff.
+For the editord watch loop,
+the final workaround replaces watchexec with `@monochromatic-dev/watch-restart-cli`,
+which skips identical bytes,
+spawns bun directly and uses no `-j` filter,
+so the Bug 2,
+Bug 4 and Bug 5 failures cannot occur there;
+the Bug 1 workaround of calling watchexec directly still stands
+when a task uses `mise watch`.
+
+## What does not work
+
+Each incident below lists the alternatives it rejected and why.
+No workaround here removes all five upstream behaviours for a direct `mise watch` user;
+the recorded dead ends include `mise watch --no-meta`,
+deleting the token file on SIGTERM,
+`watchexec -r -- mise run start:server`,
+a second SIGINT or SIGTERM to a hung watchexec,
+`--stop-timeout 0`,
+and upgrading watchexec from 2.5.1.
+
+## Upstream filing decision
+
+Two incidents are worth filing upstream:
+Bug 1 (mise drops the two flags) and Bug 5 (watchexec `-j` hangs on SIGINT).
+Drafts for both are kept below for reference and were not sent;
+no issue URL is recorded.
+Bug 2 and Bug 3 are not upstream faults and Bug 4 is a documented signal-propagation behavior mitigated at our boundary,
+so no upstream report was made for them.
+The per-incident walks below record the reasons and the prototype status of each draft.
 
 ---
 

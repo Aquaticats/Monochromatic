@@ -107,11 +107,12 @@ each at these lines on `main` before the fix:
   to find the normalization gain.
 
 The page measure pass is the one that explains "10,000 tracks and never 1,000".
-`PlayerHost.kt:626` starts it at every process start,
+The `pageMeasurePasses(` call in `PlayerHost.kt` starts it at every process start in its `LaunchedEffect`,
 over every track of the selected page,
 in batches
-(`core/PageMeasureRefresh.kt:67`,
+(`core/PageMeasureRefresh.kt`,
 `readPageInBatches`),
+with the call's `read = { batch -> TrackMeasures.readMeasures(context, batch) }` binding,
 and `TrackMeasures.readMeasures` logs one line per batch
 (`track measures read count=N`).
 A page of 1,000 tracks finishes in under 2 seconds after the start,
@@ -332,10 +333,20 @@ session 1:
 2,816,
 571,
 0, 0.
-Exceptions and rows read agree to within 1 percent in every window where the pass was running:
-one exception per row,
+In the windows where rows were read,
+exceptions and rows read agree to within 1.5 percent:
+the differences are 13,
+1,
+11,
+16 and 3,
+about one exception per row,
 which is the link the audit lacked.
-The windows with 0 are the starts at which the pass had already finished before the 12-second mark,
+Session 3 window 4 has nine exceptions and no count line:
+its batch's count line landed before the 12-second mark,
+so a batch's count line can land outside the window that carries its exceptions.
+The other windows with 0 rows are starts at which the pass had already finished before the 12-second mark
+(session 3 windows 3 and 5,
+session 1 windows 4 and 5),
 which depends on host load.
 After the fix,
 window 3 of session 2 read 3,544 rows and logged none.

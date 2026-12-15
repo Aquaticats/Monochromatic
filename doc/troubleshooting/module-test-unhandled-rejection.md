@@ -158,22 +158,27 @@ The harness reproduction isolates the detached rejection directly.
 
 ### The test function's returned promise is already observed
 
-`package/test-harness/core/src/it.ts:111` starts the supplied function and awaits its promise:
+`package/test-harness/core/src/it-attempt.ts:82` starts the supplied function and awaits its promise:
 
 ```ts
-const promise = fn(ctx,);
-
-await (timeout !== undefined
-  ? withTimeout({ promise, ms: timeout, label: name, },)
-  : promise);
+        const promise = fn(ctx,);
+        await (timeout === undefined ? promise : withTimeout({
+          promise,
+          ms: timeout,
+          label: name,
+        },));
 ```
 
 A separate rejected promise does not become a rejection of this returned promise.
 The positive control that changed `void Promise.reject(...)` to `await Promise.reject(...)`
 produced `[issue483] [leaks] [FAIL]` and executed the later sibling.
 
-The reported logger mutation has such a separate branch.
-`package/logger/core/src/create-logger.ts:249` awaits the tracked write in an async cleanup function:
+The reported logger mutation had such a separate branch.
+Note 2026-12-15:
+the report read `package/module/logger/src/create-logger.ts:249` and `:284` at commit `2502acc0ad` (2026-09-06);
+that package path is now `package/logger/core/src/create-logger.ts`,
+and neither `removePendingWriteWhenSettled` nor `trackWrite` exists there.
+The historical source was:
 
 ```ts
 async function removePendingWriteWhenSettled(
@@ -184,14 +189,18 @@ async function removePendingWriteWhenSettled(
 }
 ```
 
-The caller at `package/logger/core/src/create-logger.ts:284` discards the cleanup promise:
-
 ```ts
 void removePendingWriteWhenSettled({ trackedWrite, },);
 ```
 
-Removing rejection handling from `trackWrite` therefore exposes a cleanup rejection
-that the test function does not return.
+Current `package/logger/core/src/create-logger.ts:275` registers each sink write with `pendingWrites.add(entry.sink.write(record,),)`.
+`createPendingWrites` (`package/logger/core/src/pending-writes.ts:44-116`) observes each write in `observeWrite` (`:19-29`),
+which reports a rejection as a logger internal error,
+and `add` starts `void removeSettled(...)` (`:91`) without awaiting it.
+`drainEverything` awaits `pendingWrites.drain()` (`create-logger.ts:516`),
+and `abandonPendingWrites` clears the registry after the flush deadline (`create-logger.ts:527-529`).
+Removing rejection handling from `observeWrite` would expose that discarded cleanup rejection,
+which the test function does not return.
 This explains why another catch around the test function would not cover that branch.
 
 ### Node's default mode escalates an unobserved rejection
@@ -418,7 +427,9 @@ Its cost is that `saves settings` stays marked passed despite causing the file f
 The original recommendation of A is retracted.
 The user correctly challenged its fit with the existing architecture:
 printing a later FAIL cannot revise a resolved descriptor promise or a parent's collected results.
-`package/test-harness/core/src/describe.ts:365` collects settled child results locally:
+`package/test-harness/core/src/describe.ts:364` collects settled child results locally;
+the excerpt condenses lines 364,
+374 and 378:
 
 ```ts
 const settled = await awaitSettleWithTimeoutLogging();
@@ -444,6 +455,8 @@ active and late detached rejection preserve sibling execution and body settlemen
 post-root rejection remains observed;
 unattributed work fails without inventing a test name.
 The same subprocess regression failed before implementation on the four escaped-work cases.
+The runtime for the expanded verification was not recorded;
+only the first six-test run is recorded on Node 26.7.0.
 Expanded verification passed all 27 new subprocess checks,
 then all 13 unit-test files in the package.
 The package's `lint:types` task passed,
@@ -455,7 +468,9 @@ this was not a stale-cache or excluded-file result.
 
 ### Regression proofs and reproduction commands
 
-The guard was first committed in isolated checkpoint `e63cd0859`.
+The guard was first committed in an isolated checkpoint worktree that is not kept in this repository
+and whose path was not recorded,
+so the two temporary mutations below cannot be replayed from the current tree.
 Removing only the `process.on('unhandledRejection', ...)` registration,
 rebuilding,
 and running `unhandled-rejection.unit.test.ts` failed the four escaped-work cases;

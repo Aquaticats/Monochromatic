@@ -1,6 +1,13 @@
 # Mise usage arguments are not Node eval process arguments
 
-## Additional task names can be forwarded as ordinary arguments
+This file records three separate incidents of mise task invocation.
+Each incident has its own sections;
+no upstream defect is asserted for any of them
+(see "Upstream filing decision" at the end).
+
+## Incident 1: Additional task names can be forwarded as ordinary arguments
+
+### Symptom
 
 This is a separate invocation mistake,
 observed with mise 2026.10.0 on 2026-10-08.
@@ -20,6 +27,9 @@ section-source-controls.test.mjs test:builder test:render-owner --jobs 1
 
 The script did not consume those additional arguments.
 Neither `test:builder` nor `test:render-owner` ran in that process.
+
+### Cause
+
 The current `mise run --help` states:
 
 ```text
@@ -27,6 +37,8 @@ The current `mise run --help` states:
 Usage: mise run [FLAGS] [TASK] [ARGS]…
 Put mise flags before the task name; following arguments are passed to that task.
 ```
+
+### Fix
 
 Use separate invocations for the already-defined tasks,
 or a task whose `run` array sequences the required commands.
@@ -37,16 +49,19 @@ The corrected invocation passed `proc_4b3c` and logged both task names:
 mise --no-env --no-hooks run test:builder && mise --no-env --no-hooks run test:render-owner
 ```
 
+### Verification
+
 Task exit success proves only the tasks actually invoked.
 Check task labels and child commands before attributing verification to trailing names.
 No upstream defect or filing is indicated:
 this behavior matches the command's documented argument grammar.
 
-## Undeclared path arguments can become inline JavaScript
+## Incident 2: Undeclared path arguments can become inline JavaScript
+
+### Symptom
 
 On 2026-10-12,
 `proc_3f44` attempted to restrict the inherited auto-mode formatter by appending source paths.
-The task did not declare or consume those path arguments.
 Its printed Node input ended with this shape:
 
 ```text
@@ -71,6 +86,13 @@ A later relative journal query identified the actual `tsc` victim;
 the user then authorized the verified 4-GiB correction described in
 [Pi worker memory budget](pi-worker-memory-budget.md).
 
+### Cause
+
+The task did not declare or consume those path arguments,
+so mise appended them to the inline task input.
+
+### Fix
+
 The auto-mode package's formatter and linter now declare variadic usage arguments
 and decode `usage_args` through the existing `vars.parse_usage_args` helper.
 They retain `vars.dispatch_workspace_node`,
@@ -81,7 +103,9 @@ explicit paths select only those files without changing its rule configuration.
 This task change still requires a successful real invocation.
 Do not attribute package-wide coverage to a selected-file check.
 
-On 2026-11-17,
+### Verification
+
+The same failure occurred on 2026-11-17:
 `mise run toolchain:install -- --help` failed with the same Node diagnostic.
 Mise appended `--help` to the inline source after `runMpmShadow(['install'])`.
 Setting `usage_args` directly in the parent environment still launched an unscoped `mpm-shadow install`,
@@ -97,7 +121,9 @@ Both the removed managed pnpm and the CachyOS `pacman` package reported version 
 The [distro package manager decision](../decision/chromapm-adoption.md#distro-package-manager-preference-2026-11-17t163103-0500)
 records the intended preference and the open handling of version mismatches and unavailable packages.
 
-## Symptom
+## Incident 3: Variadic usage arguments never reach the inline Node runner
+
+### Symptom
 
 A mise task declares variadic usage arguments,
 but its inline Node runner receives no arguments.
@@ -112,7 +138,7 @@ Caused by:
 The affected invocation supplied compositor and child arguments after `--`,
 but `//package/nested-wayland-session/cli:run` launched its release executable with an empty array.
 
-## Cause
+### Cause
 
 Mise's usage parser stores declared task arguments in `usage_args`.
 For a task shell such as:
@@ -127,7 +153,7 @@ Reading `process.argv.slice(1)` therefore produced an empty list in the observed
 The root `mise.toml` already provides `vars.parse_usage_args` because `usage_args` is shell-encoded.
 Splitting that string on spaces would corrupt quoted paths and arguments.
 
-## Fix
+### Fix
 
 Interpolate the shared parser,
 end the body with the marker comment,
@@ -176,7 +202,7 @@ quotes,
 backslashes,
 and empty arguments according to the repository's shared task encoding.
 
-## Verification
+### Verification
 
 Invoke the actual task with arguments that must reach the executable:
 
@@ -199,3 +225,16 @@ the words must reach the executable rather than the task body.
   mise appends post-`--` words to the inline script and records the marker shape this doc's Fix section uses.
 - [Issue 6328](https://github.com/Aquaticats/Monochromatic/issues/6328) tracks the package
   tasks that read no shared parser and still receive the pasted words.
+
+## Upstream filing decision
+
+Nothing is filed for any of the three incidents.
+The first matches `mise run`'s documented argument grammar,
+the second was an unsupported invocation of a task that declared no arguments
+and the auto-mode tasks now declare `usage_args`,
+and the third is a repository task and runner contract recorded here,
+not a mise defect.
+[Issue 6328](https://github.com/Aquaticats/Monochromatic/issues/6328) tracks
+the package tasks that still need the shared parser.
+No `.out-of-scope/` exemption or upstream tracker search was needed
+because no upstream defect is asserted.
