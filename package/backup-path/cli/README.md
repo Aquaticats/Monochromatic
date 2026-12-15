@@ -26,7 +26,7 @@ node package/backup-path/cli/src/index.ts ./some/file-or-dir
 Or against the built output once the package is installed as a workspace dependency:
 
 ```sh
-node node_modules/@monochromatic-dev/backup-path-cli/dist/final/node/index.js ./some/file-or-dir
+node node_modules/@monochromatic-dev/backup-path-cli/dist/final/node/index.mjs ./some/file-or-dir
 ```
 
 There is no `mise run` task wrapper;
