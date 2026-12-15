@@ -196,7 +196,7 @@ pub struct HttpResponse {
 impl HttpResponse {
     /// The body as text (invalid UTF-8 replaced).
     pub fn text(&self) -> String {
-        return String::from_utf8_lossy(&self.body).to_string();
+        return String::from_utf8_lossy(&self.body).into_owned();
     }
 }
 

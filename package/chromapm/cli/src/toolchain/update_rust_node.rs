@@ -237,7 +237,7 @@ impl ChecksumFile {
         let rows: Result<BTreeMap<String, String>, String> =
             match ctx.http.get(&url, &[], DEFAULT_MAX_GET_BYTES) {
                 Ok(response) if (200..300).contains(&response.status) => {
-                    Ok(parse_shasums(&response.text()))
+                    Ok(parse_shasums(&String::from_utf8_lossy(&response.body)))
                 }
                 Ok(response) => Err(format!("HTTP {}", response.status)),
                 Err(error) => Err(error.message),

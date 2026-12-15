@@ -2358,3 +2358,15 @@ fn an_unprefixed_fallback_requires_the_selected_tag_in_the_list() {
         "{error:?}"
     );
 }
+
+/// The owned response and a borrowed response must replace the same invalid text.
+#[test]
+fn an_owned_registry_response_keeps_the_same_replacement_characters() {
+    let http = FakeHttp::new();
+    let url = "https://example.invalid/metadata";
+    http.serve(url, b"\"a\xC0\x80b\"");
+    let raw = super::http::HttpGet::get(&http, url, &[], 1024).expect("metadata");
+    let decoded = super::update_resolve::registry_json(&http, url, &[]).expect("JSON");
+    assert_eq!(raw.text(), "\"a��b\"");
+    assert_eq!(decoded.as_str(), Some("a��b"));
+}
