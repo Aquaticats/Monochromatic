@@ -1,4 +1,4 @@
-# module-fs-path decisions
+# @monochromatic-dev/fs-path-core decisions
 
 ## Platform split behind `imports` conditions, with a native OPFS backend (2026-09-07)
 
