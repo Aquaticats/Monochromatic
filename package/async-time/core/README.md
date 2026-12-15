@@ -22,6 +22,10 @@ Async timing primitives.
 <td>`withTimeout`</td>
 <td>Races a promise against a deadline; rejects with a labeled `Error` if the deadline wins</td>
 </tr>
+<tr>
+<td>`settleWithin`</td>
+<td>Races a promise against a deadline; resolves `'settled'` or `'expired'`, propagating input rejections</td>
+</tr>
 </tbody>
 </table>
 
@@ -44,14 +48,15 @@ const data = await withTimeout({
 
 ### Design decisions
 
-- **Source-only.
-  ** No build step;
-   consumers import directly from `src/index.ts`.
+- **Built root export and source subpaths.
+  ** The root `.` export resolves to the built bundle under `dist/final/neutral/`;
+   consumers wanting source import via `./ts` and `./ts/*`.
 - **Direct named exports.
   ** No `$` aliasing.
 - **One file per helper.
   ** `wait.ts`,
-   `with-timeout.ts`;
+   `with-timeout.ts`,
+   `settle-within.ts`;
    `index.ts` re-exports.
 - **Family scope.
   ** This package owns deadline- and delay-based async primitives.
