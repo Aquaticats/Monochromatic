@@ -19,7 +19,10 @@
  @module
  */
 
+import { caughtValueText, } from '@monochromatic-dev/caught-value-core/ts';
+
 import type { BackendKind, } from './types.ts';
+import { validateName, } from '../config.ts';
 import { pathExists, } from '../path-exists.ts';
 import {
   folderHoldsMachineRecords,
@@ -195,7 +198,27 @@ export async function sweepCloudMachineFolders({
    Folders removed, in the order the names came.
    */
   const removed: string[] = [];
+  /**
+   Sentences naming each refused name and why it was left, in the order the names came.
+   */
+  const refused: string[] = [];
   for (const name of names) {
+    try {
+      validateName(name,);
+    }
+    catch (error) {
+      /**
+       The validator's own explanation of why this name is refused.
+       */
+      const reason = caughtValueText(error,);
+      /**
+       Sentence naming the path mvm would have resolved and the action a person can take.
+       */
+      const sentence = `leaving the folder mvm resolves for the refused name ${name} (${machineFolder({ name, },)}) alone: ${reason}; nothing was removed for it, and mvm removes no folder by a name it refuses. Inspect that path and the machine's listing by hand to end its remains.`;
+      rl.info(sentence,);
+      refused.push(sentence,);
+      continue;
+    }
     /**
      What this host keeps under the name; only a folder that is no local machine's
      is swept, so a definition on this host never loses the disk it points at.
@@ -210,6 +233,10 @@ export async function sweepCloudMachineFolders({
       rl,
     },);
     removed.push(name,);
+  }
+  if (refused.length
+    > 0) {
+    throw new Error(refused.join(' ',),);
   }
   return removed;
 }
