@@ -151,10 +151,20 @@ export function syncDomFromState(
       lo,
       hi,
     ] = state.ranges[channel];
-    elInput(`range-${channel}-min`,)
-      .value = lo.toString();
-    elInput(`range-${channel}-max`,)
-      .value = hi.toString();
+    /**
+     Min slider whose bounds and value must both match the restored channel extent.
+     */
+    const minSlider = elInput(`range-${channel}-min`,);
+    minSlider.min = lo.toString();
+    minSlider.max = hi.toString();
+    minSlider.value = lo.toString();
+    /**
+     Max slider whose bounds and value must both match the restored channel extent.
+     */
+    const maxSlider = elInput(`range-${channel}-max`,);
+    maxSlider.min = lo.toString();
+    maxSlider.max = hi.toString();
+    maxSlider.value = hi.toString();
   },);
   TOGGLE_KEYS.forEach(function syncToggle(key: ToggleKey,) {
     /**
