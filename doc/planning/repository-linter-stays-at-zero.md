@@ -630,7 +630,8 @@ a line joined inside a fence and one changed word.
 One file differs,
 on purpose:
 `doc/decision/translation-repair-work-titles-established-vocabulary.md` held a break between two Chinese words,
-and the join writes no space there.
+and the join writes no space there,
+which is how the quotation stood when `7c54d346bd` first recorded it.
 A second run of either fixer changes nothing,
 and no joined line reaches 120 characters.
 
@@ -661,8 +662,11 @@ and why:
 
 A citation of the form `file.md:LINE` into a swept file may now name another line,
 because the joins took out about a hundred thousand line endings.
-None was rewritten:
+None was rewritten but the three that `lint:forced-removal-record-amendments` holds to exact lines,
+in that task and in the record it checks:
 a citation that also quotes its text still finds it.
+That task still reports the six problems it reported before the sweep,
+because the source folder it names was renamed.
 
 ## Options
 
