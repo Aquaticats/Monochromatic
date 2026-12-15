@@ -1182,9 +1182,10 @@ With the app stopped the log carried none of these lines in 15 seconds.
 What the app does that repeats the call 50 to 70 times a second at 10,000 tracks and never at 1,000 was not established.
 App CPU time during this idle state was not measured.
 
-Note added 2026-12-15T18:15:28-05:00:
+Note added 2026-12-15T18:20:07-05:00:
 the `RustEngine.kt` call now stands at line 862;
-the `TrackMeasures.kt` line 169 and `PeakSweep.kt` line 257 calls still match.
+the `TrackMeasures.kt` line 169 call still matches;
+the `PeakSweep.kt` call now stands at line 255.
 
 ### Comparison with the handover's debug numbers
 
