@@ -234,12 +234,12 @@ export function applyCapitalization(
   if (caseInvariants.has(firstToken,))
     return text;
   /**
-   First UTF-16 code unit of the rendered text.
+   First Unicode code point of the rendered text.
    */
-  const firstChar = text.charAt(0,);
+  const firstChar = String.fromCodePoint(firstCodePointOf({ token: text, },),);
   return firstChar.toUpperCase()
     + text
-      .slice(1,);
+      .slice(firstChar.length,);
 }
 
 /**
