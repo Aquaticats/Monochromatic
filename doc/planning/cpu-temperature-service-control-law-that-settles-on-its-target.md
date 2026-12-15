@@ -3,9 +3,12 @@
 Unapproved proposal recorded 2026-12-15T07:48:00-05:00 and revised 2026-12-15T07:58:00-05:00 by a Claude Code session (Fable 5.2).
 A Claude Sonnet subagent began a second pass at the first recording and had not reported by the revision;
 no other model vendor and no person has reviewed it.
-It cites no owner acceptance.
-The one owner statement it relies on is the interface constraint of 2026-12-15:
+The owner answered its three decisions at 2026-12-15T08:00:18-05:00,
+choosing the first option of each;
+the answers are quoted in the decision record.
+The owner's interface constraint of the same day is:
 "We are not gonna use unofficial undocumented interfaces."
+[Owner answers of 2026-12-15][answers]
 The measurements and the prior art are in the sections
 "Measured accuracy of the step controller" and "Prior art for holding a CPU temperature target" of the research record.
 [CPU temperature research record][research]
@@ -22,6 +25,9 @@ The kernel does honour the ceiling,
 so the actuator is sound and the law that drives it is what needs to change.
 
 ## Decisions for the owner
+
+Each decision keeps the options as they were put,
+with the owner's answer under its ranking.
 
 ### What the number in the command means
 
@@ -69,6 +75,10 @@ both are the same law with one headroom value apart,
 so moving between them later is a configuration change.
 The second ranks over the third because the third cannot be delivered.
 
+#### Owner's answer
+
+"Tctl at or just under 85 (Recommended)".
+
 ### Whether to change the running service's configuration now
 
 #### Tctl alone with a margin of one degree
@@ -95,6 +105,11 @@ The service keeps resting `Tctl` three to six degrees under the number until a n
 Change the configuration now > leave it.
 The change removes most of the measured error today and tests the stated cause;
 leaving it keeps both the error and the untested cause.
+
+#### Owner's answer
+
+"Claude applies it now (Recommended)".
+Applied at 2026-12-15T08:01:29-05:00.
 
 ### Which law moves the ceiling
 
@@ -177,6 +192,10 @@ The power loop ranks over the installed steps because fixed steps keep the sawto
 The installed steps rank over `thermald` because they already sample twice as often as its fastest period
 and change target with one command.
 
+#### Owner's answer
+
+"ACPI passive-cooling law (Recommended)".
+
 ## Not offered
 
 - The kernel thermal governors:
@@ -206,9 +225,14 @@ and the average clock beside it.
 
 ## Steps left
 
-- The owner picks an option in each decision.
-- Nothing is built and the running service is not touched until then.
+- Measure the running service after the configuration change.
+- Build the ACPI passive cooling law in `package/cpu-temperature/cli`.
+- Find the gains,
+  the period
+  and the headroom from recorded responses to real work,
+  then repeat the measurement.
 
 [research]: ../research/linux-cpu-temperature-target.md
+[answers]: ../decision/owner-answers-of-2026-12-15-on-the-cpu-temperature-target-and-its-control-law.md
 [k10temp]: https://docs.kernel.org/hwmon/k10temp.html#:~:text=Tctl%20is%20the%20processor%20temperature%20control%20value
 [thermald-conf]: https://github.com/intel/thermal_daemon/blob/710b9a2c4b08f332325d128c0ef7853a70738191/man/thermal-conf.xml.5
