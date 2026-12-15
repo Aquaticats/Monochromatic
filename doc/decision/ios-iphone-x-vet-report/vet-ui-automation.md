@@ -48,7 +48,7 @@ and the split is captured from real element-tree dumps,
 not assumed.
 Those same dumps are the headless half of the owner-owed VoiceOver sweep
 (`../ios-iphone-x-music-player-kopia-stack.md`,
-task 7):
+"Accessibility (VoiceOver) posture and the owner-owed on-device sweep"):
 they record what VoiceOver would read,
 minus audible speech.
 
@@ -219,8 +219,8 @@ on iOS the crux is the rendering backend,
 because the survivors span WebView,
 native UIKit,
 and self-drawn Skia,
-and only the first two get a11y "for free.
-" The dumps confirm:
+and only the first two get a11y "for free."
+The dumps confirm:
 every class exposes text,
 the WebView and UIKit classes expose real control roles automatically,
 and among the self-drawn class Flutter's bridge is demonstrably rich
@@ -262,6 +262,10 @@ counter before: 0
 counter after 2 taps: 2
 PASS: drove Flutter counter to 2
 ```
+
+Note 2026-12-15:
+the record gives `/Users/user/ios-vet/drive-sim.mjs` as the client and no path or relation for `count.mjs`;
+no copy of either script is in the repository.
 
 The client found the `Increment` button by accessibility id,
 tapped twice,
@@ -346,9 +350,7 @@ no owner GUI action):
    the same autonomous path that minted the `anchor` app-id earlier in the vet.
    So a new provisioned app-id is not an owner step.
 - WDA built and signed for the device.
-   `xcodebuild ... -scheme WebDriverAgentRunner -destination
-  'generic/platform=iOS' -allowProvisioningUpdates OTHER_CODE_SIGN_FLAGS=--keychain <vet.keychain>
-  build-for-testing` ended `** TEST BUILD SUCCEEDED **`,
+   `xcodebuild ... -scheme WebDriverAgentRunner -destination 'generic/platform=iOS' -allowProvisioningUpdates OTHER_CODE_SIGN_FLAGS=--keychain <vet.keychain> build-for-testing` ended `** TEST BUILD SUCCEEDED **`,
    producing `WebDriverAgentRunner-Runner.app` signed by the vet identity (`Apple Development: ...`,
    team HWLVAKDV4F),
    bundle id `dev.monochromatic.iosvet.wda.xctrunner`.
@@ -373,8 +375,8 @@ Appium's own paths confirm the cause from the other side:
 
 - `usePreinstalledWDA` is rejected outright:
    "only supported on iOS/tvOS 17.0 and newer ... WebDriverAgent v13
-  no longer uses the legacy XCTest launch path that was required on iOS 16 and below.
-  " The iPhone X is 16.7.
+  no longer uses the legacy XCTest launch path that was required on iOS 16 and below."
+  The iPhone X is 16.7.
 - With the device wired (owner connected USB,
    which made it visible to `xcodebuild`/`xctrace` for the first time,
    it is invisible to them over wifi),
@@ -391,8 +393,7 @@ testmanagerd support targets current iOS and cannot stand up a test session agai
 It is not the device-support image:
 16.4 is the last
 per-version DeveloperDiskImage Apple ships (both Xcode 26 and Xcode 15.2 carry device support only to 16.4,
-and all 16.
-x devices reuse the 16.4 image),
+and all 16.x devices reuse the 16.4 image),
 and that image is enough for plain app debug,
 which is why every render gate and the WDA process-launch succeed.
 Appium's own `usePreinstalledWDA` confirms the other half:

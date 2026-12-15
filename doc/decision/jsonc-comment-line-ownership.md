@@ -28,6 +28,14 @@ The mechanism is that both scanners decide "same line" from `\n` alone
 while the comment body scanner ends at CR,
 LF or CRLF.
 A document written entirely with classic-Mac CR line endings therefore attaches every comment to the preceding value.
+Note 2026-12-15:
+in `package/jsonc-edit/core-rust/src/scan.rs` line 216 is now `pub fn consume(`;
+`capture_trailing` at line 354 still keeps CR as same-line whitespace and stops at any other character,
+the comment body's CR and LF comparison is at line 261 in `comment`,
+and the CR and LF whitespace comparisons are at lines 318 and 319 in `trivia`.
+In `package/jsonc-edit/core-ts/src/parse-trivia.ts`,
+`captureTrailing` tests `char === '\n'` at line 165;
+line 11 of `package/jsonc-edit/core-ts/src/scan.ts` still holds the `\n` entry in `JSON_WHITESPACE`.
 
 ## Options
 

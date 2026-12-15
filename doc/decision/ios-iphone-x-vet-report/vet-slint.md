@@ -44,8 +44,7 @@ See `device-gate-results.md` for the full evidence.
 - iOS runtime model:
    AOT-native machine code.
    The iOS app is a plain Rust binary cross-compiled
-   with `cargo build --target aarch64-apple-ios --bin` (scripts/build_for_ios_with_cargo.
-  bash:
+   with `cargo build --target aarch64-apple-ios --bin` (scripts/build_for_ios_with_cargo.bash:
   57),
    lipo'd,
    dSYM'd,
@@ -60,8 +59,7 @@ See `device-gate-results.md` for the full evidence.
    no JIT,
    and no interpreter for app code:
    Slint's UI is Rust-compiled,
-   .
-  slint markup is compiled ahead of time by slint-build into Rust at host build time.
+   .slint markup is compiled ahead of time by slint-build into Rust at host build time.
    The iOS backend drives UIKit directly through native objc2 bindings (objc2-ui-kit:
    UIApplication/UIView/UIScreen,
    objc2-quartz-core:
@@ -69,8 +67,7 @@ See `device-gate-results.md` for the full evidence.
   130-135).
 - Minimum iOS deployment:
    12.0 (deploymentTarget in the documented XcodeGen `project.yml`,
-   doc/astro/.../platforms/mobile/ios.
-  mdx:
+   doc/astro/.../platforms/mobile/ios.mdx:
   53;
    winit iOS path builds for aarch64-apple-ios and aarch64-apple-ios-sim)
 - Gate expectation:
@@ -80,8 +77,8 @@ See `device-gate-results.md` for the full evidence.
 - Key finding:
    Slint already has a first-class,
    CI-tested,
-   TestFlight-shipping iOS path that produces a device-installable .
-  app from a plain native Rust binary (cargo build --target aarch64-apple-ios --bin;
+   TestFlight-shipping iOS path that produces a device-installable .app from a plain native Rust binary
+   (cargo build --target aarch64-apple-ios --bin;
    UIKit driven via objc2).
    Because the entire app,
    UI plus the music-player's symphonia+cpal core,
@@ -103,27 +100,27 @@ no-jit-needed
 
 App code executes as AOT-compiled native ARM64.
 The whole app,
-including Slint's runtime and the AOT-compiled .
-slint UI,
-is one cargo-built Rust executable (build_for_ios_with_cargo.
-bash:
+including Slint's runtime and the AOT-compiled .slint UI,
+is one cargo-built Rust executable (build_for_ios_with_cargo.bash:
 57 `cargo build --target aarch64-apple-ios --bin`).
 No interpreter or JIT runs in-process:
 there is no managed runtime to AOT-mitigate.
-The .
-slint UI is compiled to Rust at host build time by slint-build (music-player `Cargo.toml`:
+The .slint UI is compiled to Rust at host build time by slint-build (music-player `Cargo.toml`:
 143 slint-build git pin),
 so there is no runtime codegen path.
 This sails past the W^X/DENY_EXECMEM wall that disqualifies scripted runtimes.
 
 Source:
-/tmp/agent/slint-audit-20260612/scripts/build_for_ios_with_cargo.
-bash:
+/tmp/agent/slint-audit-20260612/scripts/build_for_ios_with_cargo.bash:
 57 and /tmp/agent/slint-audit-20260612/tools/viewer/`main.rs`:
-153 (fn main -> component.
-run());
+153 (fn main -> component.run());
 UI AOT via slint-build (package/music-player/desktop-app/`Cargo.toml`:
-143)
+143) (Note 2026-12-15:
+`package/music-player/desktop-app/Cargo.toml` line 143 is now `trash = { workspace = true }`;
+the slint-build entries are `slint-build = { workspace = true }` at line 257
+and `slint-build = ">=1.19.1"` at line 312,
+so the pin is a workspace release range,
+not a git pin.)
 
 ## Wall 1: link and call a Go/Rust static library
 
@@ -135,9 +132,7 @@ This is a standard Rust-on-iOS FFI capability,
 not a Slint feature,
 and the single-native-binary model is exactly what makes it clean.
 Because the app IS a cargo-built Rust executable with no managed boundary,
-a Go gomobile c-archive (.
-a/.
-xcframework) or a Rust staticlib is linked the ordinary way:
+a Go gomobile c-archive (.a/.xcframework) or a Rust staticlib is linked the ordinary way:
 `build.rs` emits `cargo:rustc-link-search` + `cargo:rustc-link-lib=static=kopia`,
 app code declares `extern "C"` signatures and calls them directly.
 kopia as a LINKED static lib (wall 1) is satisfied by linking its gomobile c-archive into the Rust binary.
@@ -147,8 +142,7 @@ not Slint's;
 Slint neither provides nor blocks the link step.
 
 Source:
-/tmp/agent/slint-audit-20260612/scripts/build_for_ios_with_cargo.
-bash:
+/tmp/agent/slint-audit-20260612/scripts/build_for_ios_with_cargo.bash:
 57 (the app is `cargo build --target aarch64-apple-ios --bin`,
 a native binary into which any static archive links via standard Rust FFI)
 
@@ -191,8 +185,7 @@ confirmed by the fact that arbitrary Rust crates compile into the same `cargo bu
 verify the specific server crate cross-compiles cleanly.
 
 Source:
-/tmp/agent/slint-audit-20260612/scripts/build_for_ios_with_cargo.
-bash:
+/tmp/agent/slint-audit-20260612/scripts/build_for_ios_with_cargo.bash:
 57 (native cargo iOS binary hosts arbitrary Rust crates;
 HTTP-server feasibility is a Rust-crate property,
 scope to that crate's vet)
@@ -212,8 +205,7 @@ that long uploads move to a background URLSession (wall 3).
 Confirm the streaming/chunked-upload crate cross-compiles for aarch64-apple-ios in the supporting-stack vet.
 
 Source:
-/tmp/agent/slint-audit-20260612/scripts/build_for_ios_with_cargo.
-bash:
+/tmp/agent/slint-audit-20260612/scripts/build_for_ios_with_cargo.bash:
 57 (native Rust binary;
 HTTPS-client feasibility is a Rust-crate/TLS-backend property)
 
@@ -241,6 +233,9 @@ cpal's macOS host;
 on iOS cpal selects its iOS CoreAudio host automatically under the same cfg(not(target_os="linux")) dependency table
 the package already uses (music-player `Cargo.toml`:
 111 cpal=0.18).
+Note 2026-12-15:
+cpal is at `Cargo.toml` line 180 (optional for Linux) and line 198 (for non-Linux),
+with the workspace version at line 297.
 The core compiles into the Slint iOS binary directly:
 no separate FFI bridge,
 no AVAudioEngine rewrite.
@@ -262,20 +257,16 @@ reuse path:
 
 ## Gate probe and toolchain
 
-Slint already ships a real device build path (doc/`ios.md` documents a CI `build_ios` job producing a signed-locally .
-xcarchive/.
-ipa for dev.
-slint.
-slint-viewer on TestFlight;
-doc/astro mobile/ios.
-mdx walks the XcodeGen + cargo aarch64-apple-ios flow),
+Slint already ships a real device build path
+(doc/`ios.md` documents a CI `build_ios` job producing a signed-locally .xcarchive/.ipa
+for dev.slint.slint-viewer on TestFlight;
+doc/astro mobile/ios.mdx walks the XcodeGen + cargo aarch64-apple-ios flow),
 so bare UI-on-device is near-certain.
 The discriminating gate,
 exercising UI + wall-1 + audio together:
 start from slint-rust-template,
-build for the device with `cargo build --target aarch64-apple-ios` wrapped by the documented build_for_ios_with_cargo.
-bash + XcodeGen project,
-then (a) link one trivial `extern \"C\"` function
+build for the device with `cargo build --target aarch64-apple-ios` wrapped by the documented build_for_ios_with_cargo.bash + XcodeGen project,
+then (a) link one trivial `extern "C"` function
 from a Go gomobile c-archive (or a Rust staticlib) via `build.rs` `rustc-link-lib=static`,
 call it from Rust,
 and render the returned value in the Slint UI,
@@ -302,8 +293,7 @@ and (for the gate) gomobile if linking kopia's Go c-archive.
 ## Supporting-stack vets this framework drags in
 
 - kopia static-lib vet:
-   build kopia as a gomobile c-archive (.
-  xcframework) for aarch64-apple-ios and confirm the Go runtime initializes
+   build kopia as a gomobile c-archive (.xcframework) for aarch64-apple-ios and confirm the Go runtime initializes
   and goroutines schedule in-process inside the Rust binary
 - in-app HTTP server crate vet:
    confirm tiny_http/hyper/axum cross-compiles for aarch64-apple-ios
@@ -337,15 +327,13 @@ and (for the gate) gomobile if linking kopia's Go c-archive.
 
 - iOS app is an AOT-native cargo binary,
    lipo'd + codesigned (no JIT/interpreter):
-   /tmp/agent/slint-audit-20260612/scripts/build_for_ios_with_cargo.
-  bash:
+   /tmp/agent/slint-audit-20260612/scripts/build_for_ios_with_cargo.bash:
   57,63,79
 - Shipped iOS binary is a Rust fn main running the Slint event loop:
    /tmp/agent/slint-audit-20260612/tools/viewer/`main.rs`:
   153 (fn main),
    :
-  278 (component.
-  run());
+  278 (component.run());
    internal/backends/winit/`event_loop.rs`:
   700 (run_app)
 - winit backend has a full iOS module wired via objc2/UIKit (UIView,
@@ -361,14 +349,9 @@ and (for the gate) gomobile if linking kopia's Go c-archive.
    internal/backends/winit/`Cargo.toml`:
   130-135
 - Documented,
-   CI-tested iOS build producing a signed .
-  xcarchive/.
-  ipa for TestFlight (dev.
-  slint.
-  slint-viewer):
+   CI-tested iOS build producing a signed .xcarchive/.ipa for TestFlight (dev.slint.slint-viewer):
    /tmp/agent/slint-audit-20260612/docs/`ios.md`:
-  1-76 and doc/astro/src/content/docs/guide/platforms/mobile/ios.
-  mdx:
+  1-76 and doc/astro/src/content/docs/guide/platforms/mobile/ios.mdx:
   14-39
 - Skia/Metal is force-enabled on iOS;
    OpenGL (femtovg) path is unavailable on iOS:
@@ -396,7 +379,10 @@ and (for the gate) gomobile if linking kopia's Go c-archive.
    :
   111 (cpal=0.18 under cfg(not linux)),
    src/`output_cpal.rs`:
-  1 (CoreAudio/WASAPI)
+  1 (CoreAudio/WASAPI) (Note 2026-12-15:
+   `Cargo.toml` line 75 is now in a comment block;
+   slint is at line 97 with renderer-femtovg plus renderer-software,
+   and cpal is at lines 180 and 198.)
 - Background URLSession/BGTask reachable from Rust via objc2-foundation (NSRunLoop/NSOperation linked);
    no Slint-provided background mechanism:
    /tmp/agent/slint-audit-20260612/internal/backends/winit/`Cargo.toml`:
@@ -419,16 +405,14 @@ and (for the gate) gomobile if linking kopia's Go c-archive.
     does NOT move the verdict):
     The audit cites `tools/viewer/main.rs:153 (fn main -> component.run())` as evidence for the AOT runtime model.
     Line 153 is indeed `fn main() -> Result<()>` (confirmed),
-    but the "-> component.
-   run()" part is wrong for the iOS code path of that very binary.
+    but the "-> component.run()" part is wrong for the iOS code path of that very binary.
     On iOS,
     viewer main forces `--remote` (`main.rs`:
    170-171),
     returns early via `remote::run(...)` (`main.rs`:
    194),
     which calls `slint_interpreter::run_event_loop()` (`remote.rs`:
-   56) and dynamically COMPILES .
-   slint at runtime via `slint_interpreter::Compiler` (`remote.rs`:
+   56) and dynamically COMPILES .slint at runtime via `slint_interpreter::Compiler` (`remote.rs`:
    217,238).
     The `component.run()` line is `main.rs`:
    278 and is NEVER reached on iOS.
@@ -443,6 +427,11 @@ and (for the gate) gomobile if linking kopia's Go c-archive.
    19 `include_modules!()` + `main.rs`:
    2004 `app.run()` + zero interpreter deps in its `Cargo.toml`;
     the viewer is the wrong citation for it.
+    (Note 2026-12-15:
+    the music-player locations are now `build.rs` line 75 `slint_build::compile("ui/app.slint")`,
+    `src/main.rs` line 637 `fn main` and line 1224 `app.run()`
+    (`src/main.rs` has 1,232 lines),
+    and `slint::include_modules!()` at `src/slint_generated.rs` line 39.)
 
 2. EVIDENCE/SHIPS GAP:
     The cited `scripts/build_for_ios_with_cargo.bash` is the slint-VIEWER's iOS build script,
@@ -476,18 +465,14 @@ and (for the gate) gomobile if linking kopia's Go c-archive.
     line 134) are confirmed;
     UIApplication is not an enabled feature there.
 - Sources checked:
-   /tmp/agent/slint-audit-20260612/scripts/build_for_ios_with_cargo.
-  bash (line 57 cargo build --bin confirmed;
+   /tmp/agent/slint-audit-20260612/scripts/build_for_ios_with_cargo.bash (line 57 cargo build --bin confirmed;
    line 46 aarch64-apple-ios target);
    /tmp/agent/slint-audit-20260612/tools/viewer/`main.rs` (line 153 fn main confirmed;
-   component.
-  run() at 278 NOT reached on iOS;
+   component.run() at 278 NOT reached on iOS;
    iOS forces --remote at 170-171,
    returns at 194);
    /tmp/agent/slint-audit-20260612/tools/viewer/`remote.rs` (iOS path:
-   slint_interpreter:
-  :
-  run_event_loop() at 56,
+   slint_interpreter::run_event_loop() at 56,
    runtime Compiler at 217/238);
    /tmp/agent/slint-audit-20260612/tools/viewer/`ios-project.yml`
    (line 57 invokes build script with slint-viewer --features remote);
@@ -495,19 +480,20 @@ and (for the gate) gomobile if linking kopia's Go c-archive.
    /tmp/agent/slint-audit-20260612/internal/backends/winit/`Cargo.toml`
    (lines 130-135 iOS objc2/objc2-ui-kit/objc2-quartz-core;
    UIApplication absent from feature list);
-   /tmp/agent/slint-audit-20260612/internal/backends/winit/`event_loop.rs` (line 700 .
-  run_app,
+   /tmp/agent/slint-audit-20260612/internal/backends/winit/`event_loop.rs` (line 700 .run_app,
    ios_and_friends-gated at 698);
    /tmp/agent/slint-audit-20260612/internal/interpreter/ (no JIT/cranelift/PROT_EXEC;
    tree-walking `eval.rs`);
    /var/home/user/Monochromatic/package/music-player/desktop-app/`Cargo.toml` (line 143 slint-build git pin confirmed;
    line 75 slint git pin;
    no interpreter/jit deps);
-   /var/home/user/Monochromatic/package/music-player/desktop-app/`build.rs` (line 5 slint_build:
-  :
-  compile);
+   /var/home/user/Monochromatic/package/music-player/desktop-app/`build.rs` (line 5 slint_build::compile);
    /var/home/user/Monochromatic/package/music-player/desktop-app/src/`main.rs` (line 19 include_modules!
   ;
    line 1181 fn main;
-   line 2004 app.
-  run())
+   line 2004 app.run()) (Note 2026-12-15:
+   the music-player locations are now `Cargo.toml` line 97 for slint,
+   lines 180 and 198 for cpal (workspace version at line 297) and line 257 for slint-build;
+   `build.rs` line 75 for `slint_build::compile("ui/app.slint")`;
+   `slint::include_modules!()` at `src/slint_generated.rs` line 39;
+   `src/main.rs` line 637 `fn main` and line 1224 `app.run()`.)

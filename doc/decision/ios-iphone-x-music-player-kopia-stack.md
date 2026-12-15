@@ -16,6 +16,12 @@ The UI/app-shell decision is open
 the document records the comparison and the on-device evidence.
 Date updated:
 2026-06-12.
+Note 2026-12-15:
+this Status block is the state at the date it names;
+the later "Decisive result" and "Combined ranking" sections record a third device-verified gate,
+the whole .NET trio,
+mark the other "pending" entries FULL PASS,
+and record render as passing for all 18 gates.
 
 ## Context
 
@@ -69,9 +75,8 @@ and they are the iOS counterpart to the Android cross-cutting constraints:
      exec from `nativeLibraryDir`) is illegal on iOS.
      kopia must be a linked static library (a Go gomobile c-archive `.xcframework`,
      or a Rust staticlib) called over the C ABI.
-     The per-framework test is "can it link and call a Go/Rust static lib,
-    " not "can it exec a binary.
-    "
+     The per-framework test is "can it link and call a Go/Rust static lib,"
+    not "can it exec a binary."
 2.  No JIT and no writable-executable memory for app-process code.
      Only the out-of-process WKWebView WebContent process holds the dynamic-codesigning entitlement.
      This is the iOS twin of the GrapheneOS `DENY_EXECMEM` that disqualified NativeScript on the Pixel 6.
@@ -96,8 +101,7 @@ the inverse of the Android DENY_EXECMEM death);
 React Native's Hermes is a no-JIT ahead-of-time bytecode interpreter;
 Lynx's PrimJS ships precompiled AArch64;
 Qt's V4 falls back to its bytecode interpreter;
-Flutter and the .
-NET trio AOT-compile.
+Flutter and the .NET trio AOT-compile.
 WKWebView's JIT is the sanctioned out-of-process one.
 So no candidate is pruned on source evidence alone;
 the standard is on-device.
@@ -107,8 +111,7 @@ the standard is on-device.
 The 16 frameworks collapse to nine distinct device gates (shared substrate and toolchain).
 Three are now device-verified to render (Capacitor,
 Flutter,
-and the whole .
-NET trio),
+and the whole .NET trio),
 Slint is disqualified,
 and the rest remain.
 Two owner directives (2026-06-12) revise the order:
@@ -147,13 +150,12 @@ Gate status:
    PASS,
    render-verified (the Dart AOT Release build draws its UI).
    Native UIKit a11y.
-- .
-  NET trio (rank 3,
+- .NET trio (rank 3,
    MAUI/Avalonia/Uno):
    PASS,
    all four parts render-verified.
-   The shared Microsoft.
-  iOS substrate runs in both Release (full AOT) and Debug (interpreter) and P/Invokes a linked Rust `.a`
+   The shared Microsoft.iOS substrate runs in both Release
+   (full AOT) and Debug (interpreter) and P/Invokes a linked Rust `.a`
   (`[DllImport("__Internal")]`,
    no execmem kill);
    then MAUI (native UIKit handlers),
@@ -164,8 +166,7 @@ Gate status:
   Avalonia and Uno-Skia self-draw via their own a11y bridges (stage-2 fidelity check,
    Uno has a native-renderer fallback).
    The trimming/full-AOT risk flagged in the desk audit did not bite.
-   The in-app HTTP/S3 server (ASP.
-  NET Core Kestrel in-process) remains the stage-2 unknown,
+   The in-app HTTP/S3 server (ASP.NET Core Kestrel in-process) remains the stage-2 unknown,
    as for every substrate.
    Evidence in `ios-iphone-x-vet-report/device-gate-results.md`.
 - Compose Multiplatform (rank 5):
@@ -426,8 +427,7 @@ so on-device verification status now weighs in the ranking.
 Three candidates are now device-verified to render
 (Flutter,
 the WKWebView substrate,
-and the .
-NET trio);
+and the .NET trio);
 the rest are desk "expected-pass" and unconfirmed.
 A11y is the separate,
 still-owed criterion:
@@ -459,29 +459,24 @@ the symphonia plus cpal core reuse holds on every track.
 kopia stack (and the music-player if its UI is rewritten),
 Qt now culled and removed from the order,
 the four appended frameworks not placed here (see the note above):
-Flutter > .
-NET trio (MAUI) > WKWebView (Capacitor) > Compose Multiplatform > React Native > Lynx > NativeScript.
+Flutter > .NET trio (MAUI) > WKWebView (Capacitor) > Compose Multiplatform > React Native > Lynx > NativeScript.
 
-- Flutter over the .
-  NET trio:
+- Flutter over the .NET trio:
    both are now device-verified with native a11y and link the Rust/Go core
   through a single C-ABI hop (`dart:ffi` / `[DllImport("__Internal")]`,
    the latter proven on-device by the 720 P/Invoke),
    and both leave the in-app HTTP/S3 server to stage 2.
    Flutter leads on the more mature mobile-and-audio ecosystem and a single first-party framework,
-   where the .
-  NET trio is three UI stacks over one runtime (only MAUI gives native a11y;
+   where the .NET trio is three UI stacks over one runtime (only MAUI gives native a11y;
    Avalonia and Uno self-draw).
    The gap is small and would close,
    perhaps invert,
-   if .
-  NET's in-process Kestrel server is device-proven first,
-   since that is the kopia app's hardest capability and .
-  NET has the most plausible in-process listening socket of any candidate.
-- The .
-  NET trio over WKWebView:
-   the device-verified .
-  NET trio renders native UIKit (MAUI) with native a11y and reaches the Rust/Go core through one P/Invoke hop,
+   if .NET's in-process Kestrel server is device-proven first,
+   since that is the kopia app's hardest capability
+   and .NET has the most plausible in-process listening socket of any candidate.
+- The .NET trio over WKWebView:
+   the device-verified .NET trio renders native UIKit
+   (MAUI) with native a11y and reaches the Rust/Go core through one P/Invoke hop,
    versus the WebView's JS-to-Swift-to-Rust double bridge,
    its lack of a real in-WebView listening socket,
    and bridge-marshaling cost on high-frequency audio/queue state.
@@ -534,8 +529,7 @@ Flip conditions:
    a Qt 6.5 install issue) or an expected-pass gate fails the way Slint did,
    that track drops accordingly.
    The Slint result is the standing proof that desk "expected-pass" is not device-confirmed.
-   The .
-  NET trio's trimming/AOT risk is now retired:
+   The .NET trio's trimming/AOT risk is now retired:
    it was device-confirmed to render (full AOT and interpreter) and P/Invoke a linked Rust `.a`.
 - If the in-app S3 endpoint is kept framework-independent by embedding the server inside the linked
   Rust/Go staticlib (the recommended de-risk),
@@ -574,8 +568,7 @@ but a framework
 whose app code is authored in an allowed language is preferred.
 The two axes point in different directions,
 which is the whole reason to record this one separately:
-the capability ranking favours Flutter and the .
-NET trio,
+the capability ranking favours Flutter and the .NET trio,
 whereas those two author the app in Dart and C# and so fall on this axis.
 
 Each survivor's language footprint,
@@ -629,8 +622,7 @@ from the device gates:
    but the proven Rust crossing used a pure Objective-C `.m` `LynxModule` shim.
    Non-allowed:
    one thin `.m` shim.
-- The .
-  NET trio (MAUI,
+- The .NET trio (MAUI,
    Avalonia,
    Uno):
    app code is C#,
@@ -653,8 +645,7 @@ from the device gates:
 
 Language-axis ranking (best to worst at minimizing non-allowed programming languages):
 
-Dioxus > Compose Multiplatform = NativeScript > WKWebView shells > React Native = Lynx > .
-NET trio > Flutter > Swift trio.
+Dioxus > Compose Multiplatform = NativeScript > WKWebView shells > React Native = Lynx > .NET trio > Flutter > Swift trio.
 
 - Dioxus over everything else:
    it is the only candidate that authors the app in an allowed language (Rust)
@@ -689,13 +680,11 @@ NET trio > Flutter > Swift trio.
 - React Native and Lynx are tied:
    each authors the app in TypeScript and each needed exactly one thin Objective-C `.m` shim for the Rust crossing;
    neither has a pure-allowed-language path proven on device.
-- React Native and Lynx over the .
-  NET trio:
+- React Native and Lynx over the .NET trio:
    a TypeScript app with one thin Objective-C shim has far less non-allowed code than an entire app authored in C#.
-- The .
-  NET trio over Flutter:
-   a tie on "entire app in a non-allowed language,
-  " broken because C# at least reaches native through pure P/Invoke declarations with no C/C++,
+- The .NET trio over Flutter:
+   a tie on "entire app in a non-allowed language,"
+  broken because C# at least reaches native through pure P/Invoke declarations with no C/C++,
    and the trio includes MAUI's native UIKit a11y,
    whereas Dart is equally non-allowed with no offsetting language advantage.
 - Flutter over the Swift trio:
@@ -709,8 +698,7 @@ and uniquely zero-boundary for the music-player's Rust core),
 then Compose Multiplatform (Kotlin) and the TypeScript stacks (NativeScript,
 then the WKWebView shells),
 with React Native and Lynx one minimal shim behind.
-Flutter and the .
-NET trio,
+Flutter and the .NET trio,
 which lead the capability ranking,
 are demoted here because Dart and C# are non-allowed;
 they return to contention only if their capability lead (mobile and audio ecosystem maturity,
@@ -734,8 +722,7 @@ This is analysis to inform the owner's pick,
 not a selection.
 
 Combined order:
-Dioxus > WebKit shells (Capacitor) > Compose Multiplatform > NativeScript > React Native > Lynx > Flutter > .
-NET trio.
+Dioxus > WebKit shells (Capacitor) > Compose Multiplatform > NativeScript > React Native > Lynx > Flutter > .NET trio.
 
 - Dioxus over the WebKit shells:
    both are allowed-language and both WebKit-native a11y,
@@ -770,15 +757,12 @@ NET trio.
    a non-allowed language with no offsetting advantage.
    Once render and a11y are satisfied,
    directive 4 places any allowed-language option above a non-allowed one.
-- Flutter over the .
-  NET trio:
+- Flutter over the .NET trio:
    both non-allowed (Dart,
    C#),
    but Flutter has the stronger mobile/audio ecosystem and is not disqualified as a host,
-   whereas the .
-  NET trio is ruled out as the kopia host specifically (the Go-versus-Mono SIGKILL finding).
-   This pair flips the pure-language axis (which had .
-  NET above Flutter on C#'s clean P/Invoke and MAUI's native a11y),
+   whereas the .NET trio is ruled out as the kopia host specifically (the Go-versus-Mono SIGKILL finding).
+   This pair flips the pure-language axis (which had .NET above Flutter on C#'s clean P/Invoke and MAUI's native a11y),
    because the kopia-host disqualification is a concrete capability loss the language axis did not weigh.
 
 Per-app divergence (the order is not identical for the two target apps):
@@ -790,8 +774,7 @@ Per-app divergence (the order is not identical for the two target apps):
    The allowed-language options follow as above.
 - kopia-to-pCloud (Go payload):
    the host-runtime finding reshuffles the tail.
-   The .
-  NET trio is out (Go plus Mono SIGKILLs on device),
+   The .NET trio is out (Go plus Mono SIGKILLs on device),
    and Flutter is an untested-but-same-risk host (Dart also carries a runtime).
    The non-managed hosts (Dioxus,
    the WebKit shells,
@@ -827,8 +810,7 @@ and the framework-specific in-process UI-test and e2e harness.
    Flutter `dart:ffi`;
    Compose cinterop;
    RN Obj-C `.m` module;
-   .
-  NET `[DllImport("__Internal")]`;
+   .NET `[DllImport("__Internal")]`;
    WKWebView `CAPPlugin`/`CDVPlugin`;
   NativeScript `dlsym`/libffi;
    Lynx `LynxModule`),
@@ -837,11 +819,9 @@ and the framework-specific in-process UI-test and e2e harness.
    a Go `c-archive` cross-compiles to both iOS triples and its runtime runs on the iPhone X in a
   non-managed Swift host ("Go:
    720 RUNTIME OK");
-   but co-hosting it inside the .
-  NET/Mono runtime SIGKILLs on the device (two managed runtimes collide),
+   but co-hosting it inside the .NET/Mono runtime SIGKILLs on the device (two managed runtimes collide),
    so the kopia Go payload needs a non-managed host,
-   not .
-  NET.
+   not .NET.
    This is the kopia app's one framework-narrowing stack finding (it does not touch the music-player,
    whose Rust core has no runtime and co-hosts cleanly anywhere).
 - In-app HTTP/S3 endpoint:
@@ -900,8 +880,7 @@ and the framework-specific in-process UI-test and e2e harness.
    Rust unit plus proptest pass on the `aarch64-apple-ios-sim` target,
    cargo-fuzz ran 34M executions clean,
    cargo-mutants caught 22/24 in a Mac Podman container (2 equivalent mutants),
-   kotlin.
-  test plus kotest-property pass on `iosSimulatorArm64`,
+   kotlin.test plus kotest-property pass on `iosSimulatorArm64`,
    and fast-check property plus shrinking pass for the JS/TS layer.
    On the real iPhone X,
   WebDriverAgent was provisioned,
@@ -972,9 +951,9 @@ Two distinct a11y questions must not be conflated:
    and it genuinely needs the owner plus the device GUI:
   VoiceOver speech cannot be captured headlessly over SSH,
    and a simulator a11y-tree audit would run on iOS 26.5 (where Slint's killer symbols exist,
-   so it is not a 16.7-device substitute) and could only evidence "elements are exposed with labels,
-  " not "VoiceOver reads them correctly on the target.
-  " So this sweep is documented and enumerated here rather than faked.
+   so it is not a 16.7-device substitute) and could only evidence "elements are exposed with labels,"
+  not "VoiceOver reads them correctly on the target."
+  So this sweep is documented and enumerated here rather than faked.
 
 Posture by survivor,
 descending native-ness (this predicts fidelity,
@@ -992,8 +971,7 @@ it does not confirm it):
    Lowest-risk:
    the web a11y tree maps to UIAccessibility automatically;
    the owner check is "enable VoiceOver,
-   confirm it announces the rendered controls and their roles/states.
-  "
+   confirm it announces the rendered controls and their roles/states."
 - Native UIKit (renders real UIViews,
    native a11y for free,
    iOS 12+):
@@ -1087,15 +1065,13 @@ Status by capability:
    Caveat
   (device-only,
    in `device-gate-results.md`):
-   the same Go c-archive co-hosted inside the .
-  NET/Mono runtime SIGKILLs on the device (two managed runtimes collide;
+   the same Go c-archive co-hosted inside the .NET/Mono runtime SIGKILLs on the device (two managed runtimes collide;
    the Rust `.a`,
    having no runtime,
    did not),
    so the kopia Go payload needs a non-managed host (Swift/Obj-C,
    or the WebView/RN/Rust hosts),
-   not .
-  NET/Mono.
+   not .NET/Mono.
   Building actual kopia as the c-archive is then an integration task on this proven mechanism.
 - Outbound HTTPS to pCloud (reqwest/rustls):
    crypto core PROVEN on device,
@@ -1128,8 +1104,7 @@ Status by capability:
    Rust unit/proptest on the iOS-sim target,
    cargo-fuzz,
    cargo-mutants in a Mac container,
-   Kotlin/Native kotlin.
-  test plus kotest-property on the iOS-sim target,
+   Kotlin/Native kotlin.test plus kotest-property on the iOS-sim target,
    and fast-check for the JS/TS layer all pass;
    the Kotlin/Native mutation gap (PITest is JVM-only) and the deferred real-device WDA-signing leg are recorded there.
 - Per-framework FFI marshaling and the in-process UI-test harnesses (runComposeUiTest,
