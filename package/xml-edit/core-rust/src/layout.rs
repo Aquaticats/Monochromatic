@@ -109,9 +109,11 @@ pub fn starts_own_line(
 }
 
 /// What:
-///  Detect one indentation step from the first indented line that starts with a tag.
+///  Detect one indentation step from the first indented line that starts with a tag,
+///  or two spaces when no such line exists.
 /// Why:
-///  A new nested element should be indented one step deeper using the document's own width (tabs or spaces).
+///  A new nested element should be indented one step deeper using the document's own width (tabs or spaces);
+/// an unindented document still gets a predictable two-space step.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
