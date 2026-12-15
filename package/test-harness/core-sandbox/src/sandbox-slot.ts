@@ -24,7 +24,7 @@ export const NO_METHOD_SLOT: unique symbol = Symbol('no context-owned Sinon prop
  
  @param key - exact property being replaced
  
- @returns active slot, or undefined when ordinary Sinon may handle this property
+ @returns active slot, or `NO_METHOD_SLOT` when ordinary Sinon may handle this property
  
  @example
  ```ts

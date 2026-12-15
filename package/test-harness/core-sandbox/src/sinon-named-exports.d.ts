@@ -1,9 +1,9 @@
-// `@types/sinon` 22.0.1 publishes an `index.d.mts` that only default-exports
-// the runtime namespace, so named imports of `sinon` members fail under
+// `@types/sinon` 22.0.1 published an `index.d.mts` that only default-exported
+// the runtime namespace, so named imports of `sinon` members failed under
 // TypeScript (TS2614) while working at runtime and under oxlint's resolver.
-// This declaration restores the named surface for every program that includes
-// it via the `/// <reference path>` in `sinon.ts`. Members not listed here are
-// invisible to named imports; add them as the test harness names more.
+// `@types/sinon` 22.0.2 exports this named surface itself; the declarations below
+// restate it for every program that includes this file via the
+// `/// <reference path>` in `sinon.ts`.
 // See doc/troubleshooting/sinon-types-esm-named-imports.md.
 
 import sinon from 'sinon';
