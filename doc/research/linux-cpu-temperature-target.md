@@ -640,7 +640,9 @@ The lines of those two hours nineteen minutes are lost,
 so the new build's first "target is" line was never stored.
 The logged target changes and transitions are shown by the suite,
 and by the journal from the next transition on.
-A troubleshooting record of the journald behaviour is being written on its own branch.
+What is known of the journald behaviour,
+and what is not,
+is in [its troubleshooting record](../troubleshooting/journald-stores-no-system-journal-entry-after-an-unclean-shutdown-until-rotated.md).
 
 [amd-7950x]: https://www.amd.com/en/products/processors/desktops/ryzen/7000-series/amd-ryzen-9-7950x.html
 [hwmon-temps]: https://docs.kernel.org/hwmon/sysfs-interface.html#temperatures
