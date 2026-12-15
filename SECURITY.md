@@ -5,7 +5,7 @@
 Report suspected security vulnerabilities privately via GitHub's
 [Private vulnerability reporting](https://github.com/Aquaticat/Monochromatic/security/advisories/new)
 form.
- Do not open a public issue.
+Do not open a public issue.
 
 Include in the report:
 
@@ -21,7 +21,7 @@ A response acknowledging the report can be expected within 14 days.
 ## Supported versions
 
 Only the `main` branch receives security fixes.
- There are no
+There are no
 maintained release branches.
 
 ## Scope
