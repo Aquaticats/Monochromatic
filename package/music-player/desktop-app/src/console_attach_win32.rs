@@ -21,8 +21,7 @@
 //! not at startup,
 //! and treats a missing handle
 //! (`ERROR_INVALID_HANDLE`) as a successful write that goes nowhere,
-//! so a double-click start prints into the void
-//! without a panic (`library/std/src/io/stdio.rs` `handle_ebadf`,
+//! so a double-click start prints into the void without a panic (`library/std/src/io/stdio.rs` `handle_ebadf`,
 //! `library/std/src/sys/stdio/windows.rs` `get_handle`).
 
 /// Imports the pure attachment decisions and their outcome types that this module carries out.
@@ -90,8 +89,7 @@ fn std_handle(kind: STD_HANDLE) -> Option<isize> {
 ///  The Win32 error code inside the `HRESULT` the `windows` crate builds from `GetLastError`.
 /// Why:
 ///       `ERROR_INVALID_HANDLE` (6) and `ERROR_ACCESS_DENIED` (5) are the documented codes,
-/// and the log line is easier to
-///           read with them than with `0x80070006`.
+/// and the log line is easier to read with them than with `0x80070006`.
 fn win32_code(error: &windows::core::Error) -> u32 {
     return (error.code().0 as u32) & 0xFFFF;
 }
@@ -165,14 +163,12 @@ fn repair_stream(
 /// What:
 ///      `pub fn attach_parent_console() -> ConsoleAttachOutcome`.
 ///  Attaches the process to the console of its parent when stdout or stderr was not passed on,
-/// and repairs the
-///  standard handles.
+/// and repairs the standard handles.
 /// Returns what happened for the debug log.
 /// Why:
 ///       A GUI-subsystem program starts with no console.
 /// Run from a terminal it must still print `--version`,
-/// argument
-///           errors and logs there;
+/// argument errors and logs there;
 /// started from Explorer (no parent console) it stays silent and shows no window.
 ///           A handle the parent passed on (`> out.txt`,
 /// a pipe) is never replaced.
@@ -209,8 +205,7 @@ pub fn attach_parent_console() -> ConsoleAttachOutcome {
 /// Why:
 ///       Each handle is set on its own.
 /// `anstyle-query` 1.1.5 stops at the first handle that is not a console,
-/// so with
-///           stdout in a file it never switches the console behind stderr (`console_color.rs` has the details).
+/// so with stdout in a file it never switches the console behind stderr (`console_color.rs` has the details).
 fn color_support(kind: STD_HANDLE) -> ConsoleColorSupport {
     // SAFETY: `GetStdHandle` only reads the process parameters and has no preconditions.
     let Ok(handle) = (unsafe { GetStdHandle(kind) }) else {
@@ -238,8 +233,7 @@ fn color_support(kind: STD_HANDLE) -> ConsoleColorSupport {
 /// What:
 ///      `pub fn enable_console_colors() -> ConsoleColors`.
 ///  Switches every console behind stdout and stderr to interpret ANSI escape sequences,
-/// and reports what each handle
-///  does with them.
+/// and reports what each handle does with them.
 /// Why:
 ///       The logger and clap decide from the report whether to write colors,
 /// so a console never shows a literal ESC

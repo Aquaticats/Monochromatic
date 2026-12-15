@@ -1,8 +1,7 @@
 //! Rendered tests of the Search page restyle (D126):
 //! the canvas header,
 //! the outline-variant divider,
-//! the rounded result row with its
-//! tonal icon circle,
+//! the rounded result row with its tonal icon circle,
 //! the keyboard ring just inside the row's shape,
 //! the one status block of the five empty and no-result states,
 //! and what the restyle leaves alone (highlight corners,
@@ -18,8 +17,7 @@
 //! Why:
 //! the restyle is pure markup (`ui/search.slint`),
 //! so only the composed window can show a header that is still the old band,
-//! a
-//! divider in the wrong role,
+//! a divider in the wrong role,
 //! a row ring that is a square,
 //! or a status block that sits where it did before.
 //! Note:
@@ -829,8 +827,7 @@ fn the_status_circle_is_secondary_container_with_an_on_secondary_container_magni
 
 /// What:
 /// `title_after_wheel` shows the empty-query state in a window of one height,
-/// turns the wheel over the block and gives the
-/// title's y before and after.
+/// turns the wheel over the block and gives the title's y before and after.
 fn title_after_wheel(height: usize) -> (f32, f32) {
     let rendered = status_window(443, height);
     show_status(&rendered, &status_cases()[0]);

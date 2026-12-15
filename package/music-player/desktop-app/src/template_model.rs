@@ -1,15 +1,12 @@
 //! Template vocabulary:
 //!  the fields a template may read,
-//!  the two templates and
-//! their defaults,
+//!  the two templates and their defaults,
 //!  the function table with its argument help,
-//!  the track value
-//! sources,
+//!  the track value sources,
 //!  and the mistake and result types.
 //!
 //! Nothing here evaluates text.
-//!  `template_eval` reads these values and
-//! `template_help` reads the function table.
+//!  `template_eval` reads these values and `template_help` reads the function table.
 
 /// What:
 ///  `use crate::template_format::number_text;` imports the JavaScript number printer.

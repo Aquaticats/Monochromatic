@@ -4,8 +4,7 @@
 //! `move_focus` returns the entry the ring moves to for an arrow,
 //! Home,
 //! End or page key;
-//! `first_starting_with`
-//! finds the entry for a typed letter;
+//! `first_starting_with` finds the entry for a typed letter;
 //! `start_focus` picks where the ring begins when a list gains focus.
 //! Why:
 //! both lists mix entries that can hold the ring with entries that cannot (subfolder headers,

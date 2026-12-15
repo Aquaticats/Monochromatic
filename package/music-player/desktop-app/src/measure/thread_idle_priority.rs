@@ -18,20 +18,15 @@
 
 /// What:
 ///      `#[cfg(target_os = "linux")] pub(super) fn lower_current_thread_to_idle()`.
-///  Move the
-///           CALLING thread into the Linux `SCHED_IDLE` scheduling class.
-///  The `#[cfg(...)]`
-///           attribute compiles this version ONLY on Linux.
+///  Move the CALLING thread into the Linux `SCHED_IDLE` scheduling class.
+///  The `#[cfg(...)]` attribute compiles this version ONLY on Linux.
 /// Why:
 ///       The sweep decodes whole files back-to-back (CPU-bound).
-///  `SCHED_IDLE` threads
-///           run only when no normal-priority thread wants the CPU,
+///  `SCHED_IDLE` threads run only when no normal-priority thread wants the CPU,
 ///  on ANY core,
-///  so the
-///           sweep never competes with the realtime audio thread,
+///  so the sweep never competes with the realtime audio thread,
 ///  the UI,
-///  or other
-///           applications.
+///  or other applications.
 ///  It still finishes when the machine is otherwise idle.
 ///
 /// In TS you'd write (pseudocode):
@@ -85,20 +80,15 @@ pub(super) fn lower_current_thread_to_idle() {
 
 /// What:
 ///      `#[cfg(target_os = "macos")] pub(super) fn lower_current_thread_to_idle()`.
-///  The macOS
-///           version:
-///  drop the CALLING thread into the BACKGROUND Quality of Service (QoS)
-///           class.
+///  The macOS version:
+///  drop the CALLING thread into the BACKGROUND Quality of Service (QoS) class.
 ///  `#[cfg(target_os = "macos")]` compiles it only on macOS.
 /// Why:
 ///       macOS schedules threads by QoS class,
-///  not the POSIX scheduling classes Linux
-///           uses,
+///  not the POSIX scheduling classes Linux uses,
 ///  so the Linux SCHED_IDLE call does not exist here.
-///  `QOS_CLASS_BACKGROUND`
-///           is the lowest tier:
-///  the sweep's CPU-bound decoding yields to the realtime audio
-///           thread,
+///  `QOS_CLASS_BACKGROUND` is the lowest tier:
+///  the sweep's CPU-bound decoding yields to the realtime audio thread,
 ///  the UI,
 ///  and foreground apps,
 ///  the same intent as the Linux path.
@@ -142,18 +132,14 @@ pub(super) fn lower_current_thread_to_idle() {
 /// What:
 ///      `#[cfg(windows)] pub(super) fn lower_current_thread_to_idle()`.
 ///  The Windows version:
-///  set
-///           the CALLING thread to the IDLE priority level.
-///  `#[cfg(windows)]` compiles it
-///           only on Windows.
+///  set the CALLING thread to the IDLE priority level.
+///  `#[cfg(windows)]` compiles it only on Windows.
 /// Why:
 ///       Windows schedules by per-thread priority level,
 ///  not POSIX classes or QoS.
 ///           `THREAD_PRIORITY_IDLE` is the lowest level:
-///  the sweep runs only when no
-///           higher-priority thread wants the CPU,
-///  the same intent as Linux SCHED_IDLE and
-///           macOS background QoS.
+///  the sweep runs only when no higher-priority thread wants the CPU,
+///  the same intent as Linux SCHED_IDLE and macOS background QoS.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -164,8 +150,7 @@ pub(super) fn lower_current_thread_to_idle() {
     /// What:
     ///      `use windows::Win32::System::Threading::{GetCurrentThread, SetThreadPriority, THREAD_PRIORITY_IDLE};`.
     ///           Import the Win32 thread-priority bindings.
-    ///  A function-local `use` keeps these
-    ///           Windows-only names out of the module's top scope.
+    ///  A function-local `use` keeps these Windows-only names out of the module's top scope.
     /// Why:
     ///       Name the three Win32 items the call below needs.
     ///

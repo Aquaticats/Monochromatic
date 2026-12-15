@@ -2,8 +2,7 @@
 //!
 //! What:
 //! `binding_matching`,
-//! `popup_binding_matching` and `binding_for` walk the table in
-//! `src/keymap_bindings_table.rs`,
+//! `popup_binding_matching` and `binding_for` walk the table in `src/keymap_bindings_table.rs`,
 //! and `row_hits` is the three-part test they share.
 //! Why:
 //! split out of `src/keymap_bindings.rs` so each file stays within the line budget,

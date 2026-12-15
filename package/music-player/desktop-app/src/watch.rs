@@ -11,12 +11,10 @@
 //!
 //! Registering the watch walks every directory of the root,
 //! which took 28 to 45 seconds at one million tracks,
-//! so it
-//! runs on its own thread and `watch` only sends a request.
+//! so it runs on its own thread and `watch` only sends a request.
 //! Events are debounced here,
 //! not by a library,
-//! because the
-//! library cannot tell a read of a directory from a change to it,
+//! because the library cannot tell a read of a directory from a change to it,
 //! and the rescan's own walk reads every directory.
 
 /// Path types for the watched root.
@@ -105,8 +103,7 @@ enum WatchRequest {
 /// which owns the raw watcher.
 /// Why:
 ///       The controller holds one of these and re-points it whenever the Source Root changes.
-/// The engine thread must
-///  not wait for the OS watch to be registered:
+/// The engine thread must not wait for the OS watch to be registered:
 /// at one million tracks that wait came before the first folder was scanned.
 ///
 /// In TS you'd write (pseudocode):
@@ -281,8 +278,7 @@ fn debounce_loop<F: Fn(Change)>(
 /// and asks for one rescan once it is registered.
 /// Why:
 ///       Keeps the slow recursive registration off the engine thread.
-/// A change made while the registration was still
-///  running (28 seconds at one million tracks,
+/// A change made while the registration was still running (28 seconds at one million tracks,
 /// after the scan had finished) was not seen by the watch,
 /// so one rescan
 ///  after the registration catches it up.
@@ -322,8 +318,7 @@ fn watch_loop(
 
 /// What:
 ///      `#[cfg(test)] #[path = "watch_tests.rs"] mod tests;`.
-///  Pull the integration test
-///           in from the sibling file `watch_tests.rs`;
+///  Pull the integration test in from the sibling file `watch_tests.rs`;
 ///  test builds only.
 /// Why:
 ///       Keep `watch.rs` to production code;

@@ -1,11 +1,9 @@
 //! Console attachment decisions for the Windows GUI-subsystem build.
 //!
 //! The Windows executable is linked with the `windows` subsystem (`#![windows_subsystem = "windows"]` in `main.rs`),
-//! so
-//! double-clicking it opens no console window.
+//! so double-clicking it opens no console window.
 //! A program of that subsystem starts detached from any console,
-//! and its
-//! standard handles are invalid unless the parent passed some on (a pipe,
+//! and its standard handles are invalid unless the parent passed some on (a pipe,
 //! a file).
 //! To keep `music-player --version`
 //! and the `tracing` output usable in a terminal,
@@ -36,8 +34,7 @@
 pub enum StdHandleAction {
     /// The handle is usable as it is:
     /// either the parent passed it on and the attach left it alone,
-    /// or the attach
-    /// supplied the console's own handle for a handle that was missing.
+    /// or the attach supplied the console's own handle for a handle that was missing.
     Keep,
     /// The parent passed the handle on and the attach replaced or cleared it;
     /// the original goes back.
@@ -57,11 +54,9 @@ pub enum StdHandleAction {
 ///       When both output handles were passed on (a pipe,
 /// a file,
 /// or the CI runner's capture),
-/// nothing needs a
-///           console,
+/// nothing needs a console,
 /// and skipping the attach keeps the shell's redirection untouched.
-/// `None` means the handle was
-///           null or invalid.
+/// `None` means the handle was null or invalid.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -79,8 +74,7 @@ pub fn needs_console_attach(
 ///  Picks the action for one standard handle from its raw value before the attach and its raw value after.
 /// Why:
 ///       Microsoft's `AttachConsole` page does not say whether the call fills or replaces the standard handles,
-/// so the
-///           outcome is decided from what is observed instead of assumed.
+/// so the outcome is decided from what is observed instead of assumed.
 /// A handle the parent passed on always wins.
 ///
 /// In TS you'd write (pseudocode):
@@ -109,8 +103,7 @@ pub fn std_handle_action_after_attach(
 ///  The action taken for one standard handle and the Win32 error code when taking it failed.
 /// Why:
 ///       The startup runs before the logger exists,
-/// so the report is carried to `main` and logged after
-///           `logging::init()`.
+/// so the report is carried to `main` and logged after `logging::init()`.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -130,8 +123,7 @@ pub struct StreamReport {
 ///  How the startup attach ended.
 /// Why:
 ///       Double-click (no parent console) and a terminal launch (a parent console) are different,
-/// expected
-///           situations;
+/// expected situations;
 /// the debug log line names which one happened.
 ///
 /// In TS you'd write (pseudocode):
@@ -148,8 +140,7 @@ pub enum ConsoleAttachOutcome {
     HandlesPassedOn,
     /// The attach failed with this Win32 error code.
     /// `ERROR_INVALID_HANDLE` (6) means the parent has no console,
-    /// which
-    /// is what a double-click from Explorer gives:
+    /// which is what a double-click from Explorer gives:
     /// the program runs with no console and no output.
     NoParentConsole {
         /// The Win32 error code from `GetLastError`.
@@ -170,8 +161,7 @@ pub enum ConsoleAttachOutcome {
 ///  Writes the attach outcome to the `tracing` log at debug level.
 /// Why:
 ///       The attach runs before the logger is installed.
-/// Debug level keeps `--version` and a normal launch from
-///           printing an extra line at the default `info` level.
+/// Debug level keeps `--version` and a normal launch from printing an extra line at the default `info` level.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -208,8 +198,7 @@ pub fn log_console_attach(outcome: &ConsoleAttachOutcome) {
 ///  Unit tests for the decision functions above.
 /// Why:
 ///       The attach branches that matter (a passed-on handle survives,
-/// a missing one is supplied) are pure and run
-///           on every host.
+/// a missing one is supplied) are pure and run on every host.
 #[cfg(test)]
 #[path = "console_attach_tests.rs"]
 mod tests;

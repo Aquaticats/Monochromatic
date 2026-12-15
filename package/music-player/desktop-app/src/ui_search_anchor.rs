@@ -6,11 +6,9 @@
 //! and `result_key` names a result so it can be found in the new list.
 //! Why:
 //! while a scan adds tracks the ranking changes under the user's eyes.
-//! A tap lands on whatever row is under
-//! the finger,
+//! A tap lands on whatever row is under the finger,
 //! so the row the user is about to tap must not move.
-//! Rows above the viewport can change freely because
-//! they are out of sight;
+//! Rows above the viewport can change freely because they are out of sight;
 //! rows below it follow the new ranking.
 //!
 //! In TS you'd write (pseudocode):
@@ -53,8 +51,7 @@ pub fn result_key(result: &SearchResult) -> String {
 /// that keeps the anchor row in place.
 /// Why:
 /// the anchor is the first old row at or after the first visible one that the new list still holds;
-/// it keeps its
-/// distance from the top of the viewport.
+/// it keeps its distance from the top of the viewport.
 /// When no visible row survives,
 /// the old offset is kept,
 /// limited to the new list.

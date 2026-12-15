@@ -1,18 +1,15 @@
 //! Opus decode path.
 //!  symphonia 0.6 demuxes Ogg/Opus (parsing `OpusHead`,
 //! reporting the pre-skip in `Track::delay`,
-//!  and yielding raw Opus packets) but
-//! the symphonia meta-crate exposes no Opus decoder (the `symphonia-codec-opus`
+//!  and yielding raw Opus packets) but the symphonia meta-crate exposes no Opus decoder (the `symphonia-codec-opus`
 //! crate exists but is not wired into the `all` feature set),
-//!  so we feed those
-//! raw packets to libopus through the `opus` crate.
+//!  so we feed those raw packets to libopus through the `opus` crate.
 //!  Output is always 48 kHz.
 
 /// What:
 ///      `use symphonia::core::errors::Error;` imports symphonia's error enum.
 /// Why:
-///       We match its `ResetRequired` variant (treated as end-of-track) and propagate
-///           any other error.
+///       We match its `ResetRequired` variant (treated as end-of-track) and propagate any other error.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -22,16 +19,14 @@ use symphonia::core::errors::Error;
 
 /// What:
 ///      `use symphonia::core::formats::{FormatReader, Track};`.
-///  `FormatReader` = the
-///           demuxer trait;
+///  `FormatReader` = the demuxer trait;
 ///  `Track` = one track's id,
 ///  codec params,
 ///  and timing (channels,
 ///           pre-skip `delay`,
 ///  `num_frames`).
 ///  The seeking enums (`SeekMode`/`SeekTo`) are
-///           not imported here because the actual seek happens inside `seek_format` in
-///           `decode.rs`;
+///           not imported here because the actual seek happens inside `seek_format` in `decode.rs`;
 ///  this module holds the demuxer and delegates.
 /// Why:
 ///       `OpusSource` stores a `Box<dyn FormatReader>` and reads channels/delay/
@@ -47,16 +42,13 @@ use symphonia::core::formats::{
 };
 
 /// What:
-///      `use crate::decode::{AudioSpec, Source, seek_format};` imports our spec
-///           record,
+///      `use crate::decode::{AudioSpec, Source, seek_format};` imports our spec record,
 ///  the `Source` interface,
-///  and the shared seek helper from the sibling
-///           `decode.rs` module.
+///  and the shared seek helper from the sibling `decode.rs` module.
 /// Why:
 ///       `OpusSource` returns an `AudioSpec`,
 ///  implements `Source`,
-///  and delegates its
-///           `seek` to `seek_format` so the start-frame math lives in one place.
+///  and delegates its `seek` to `seek_format` so the start-frame math lives in one place.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -82,8 +74,7 @@ use crate::error::PlayerError;
 /// What:
 ///      `const OPUS_RATE: u32 = 48_000;`.
 ///  A named compile-time constant:
-///  the fixed
-///           output sample rate libopus always decodes to.
+///  the fixed output sample rate libopus always decodes to.
 ///  `u32` matches `AudioSpec.rate`
 ///           and the opus API;
 ///  the `_` in `48_000` is a digit separator (purely cosmetic).
@@ -99,14 +90,12 @@ const OPUS_RATE: u32 = 48_000;
 
 /// What:
 ///      `const MAX_FRAMES_PER_CHANNEL: usize = 5760;`.
-///  The largest number of samples
-///           per channel a single Opus packet can decode to (a 120 ms frame at 48 kHz =
+///  The largest number of samples per channel a single Opus packet can decode to (a 120 ms frame at 48 kHz =
 ///           0.120 * 48000 = 5760).
 ///  `usize` because it sizes a buffer (memory length),
 ///           which is what `usize` is for.
 /// Why:
-///       We pre-allocate a scratch buffer big enough for any packet so `decode_float`
-///           never overflows it.
+///       We pre-allocate a scratch buffer big enough for any packet so `decode_float` never overflows it.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -117,10 +106,8 @@ const MAX_FRAMES_PER_CHANNEL: usize = 5760;
 /// What:
 ///      `const STEREO: usize = 2;`.
 ///  Named constant for the stereo channel count,
-///  used
-///           to branch mono vs stereo.
-///  `usize` to compare against the `usize` channel
-///           count without a cast.
+///  used to branch mono vs stereo.
+///  `usize` to compare against the `usize` channel count without a cast.
 /// Why:
 ///       Avoid a bare `2` literal when classifying the layout.
 ///
@@ -148,8 +135,7 @@ const MONO: usize = 1;
 /// Why:
 ///       Bundles the demuxer,
 ///  libopus decoder,
-///  and reusable scratch so the `Source`
-///           methods can advance them.
+///  and reusable scratch so the `Source` methods can advance them.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -221,8 +207,7 @@ pub struct OpusSource {
     spec: AudioSpec,
     /// What:
     ///      `scratch: Vec<f32>`.
-    ///  A reusable owned f32 buffer libopus writes into each
-    ///           call (sized `MAX_FRAMES_PER_CHANNEL * channels`).
+    ///  A reusable owned f32 buffer libopus writes into each call (sized `MAX_FRAMES_PER_CHANNEL * channels`).
     /// Why:
     ///       Avoid allocating a fresh buffer per packet.
     ///
@@ -233,8 +218,7 @@ pub struct OpusSource {
     scratch: Vec<f32>,
     /// What:
     ///      `pre_skip: usize`.
-    ///  Remaining encoder-delay frames-per-channel to discard
-    ///           at the very start (Opus prepends silence/priming).
+    ///  Remaining encoder-delay frames-per-channel to discard at the very start (Opus prepends silence/priming).
     /// Why:
     ///       Dropping them avoids a click and aligns playback to t=0.
     ///
@@ -259,8 +243,7 @@ impl OpusSource {
     /// What:
     ///      `pub fn new(format: Box<dyn FormatReader>, track: Track, track_id: u32) -> Result<Self, PlayerError>`.
     ///           Takes ownership of the demuxer and the owned `Track`;
-    ///  builds a libopus
-    ///           decoder.
+    ///  builds a libopus decoder.
     ///  `Self` is `OpusSource`.
     /// Why:
     ///       Set up Opus decoding for this track,
@@ -478,8 +461,7 @@ impl OpusSource {
 impl Source for OpusSource {
     /// What:
     ///      `fn spec(&self) -> AudioSpec { self.spec }`.
-    ///  Returns a copy of the cached
-    ///           spec (`AudioSpec` is `Copy`).
+    ///  Returns a copy of the cached spec (`AudioSpec` is `Copy`).
     /// Why:
     ///       Report the stream shape.
     ///
@@ -501,10 +483,8 @@ impl Source for OpusSource {
 
     /// What:
     ///      `fn next_chunk(&mut self) -> Result<Vec<f32>, PlayerError>`.
-    ///  Pulls the next
-    ///           Opus packet and decodes it to interleaved f32.
-    ///  `&mut self` because decoding
-    ///           advances the demuxer and decoder.
+    ///  Pulls the next Opus packet and decodes it to interleaved f32.
+    ///  `&mut self` because decoding advances the demuxer and decoder.
     /// Why:
     ///       Produce the next PCM block (or EOF).
     ///
@@ -679,8 +659,7 @@ impl Source for OpusSource {
 
     /// What:
     ///      `fn seek(&mut self, secs: f64) -> Result<(), PlayerError>`.
-    ///  Jump the demuxer
-    ///           to a time and clear decoder state.
+    ///  Jump the demuxer to a time and clear decoder state.
     /// Why:
     ///       Implement seeking for Opus.
     ///

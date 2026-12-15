@@ -8,8 +8,7 @@
 //!  through the shared `build_player_content` result.
 //! Why:
 //! the state and the rules that decide it are one role (in `ui_screen_view.rs`),
-//!  and turning that
-//! state into models is another,
+//!  and turning that state into models is another,
 //!  so the projection lives here and the owner module re-exports `view`.
 
 /// What:
@@ -188,16 +187,14 @@ fn parent_of(name: &str) -> &str {
 
 /// What:
 /// `deck_title_of` is the title the deck and the window title show for the playing track:
-/// its file name without
-/// the extension and without the prefix its directory's files share (D86),
+/// its file name without the extension and without the prefix its directory's files share (D86),
 /// or without the directory's own name.
 /// Why:
 /// the deck heading reads `folder / title`;
 /// with the whole file name it repeated the folder
 /// (`かめりあ(Camellia) / かめりあ(Camellia) - Aegis`,
 /// the polish review finding LS3).
-/// The directory is the playing
-/// track's own,
+/// The directory is the playing track's own,
 /// which need not be the folder on screen,
 /// so its files are found through the page index.
 /// In TS you'd write (pseudocode):

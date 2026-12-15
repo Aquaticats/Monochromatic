@@ -1,11 +1,9 @@
 //! Window tests of the interaction defects of the second polish review:
 //! click-through on Search and on a toast,
-//! the
-//! track menu's position and width,
+//! the track menu's position and width,
 //! the Play focus ring,
 //! the seek handle at the ends,
-//! the accessible names of track and
-//! menu rows,
+//! the accessible names of track and menu rows,
 //! the header geometry,
 //! the Reset button,
 //! the editor's layout while typing,
@@ -14,13 +12,11 @@
 //! What:
 //! each test builds the real window on the testing backend,
 //! sends real pointer and key events at coordinates,
-//! and
-//! reads what reached the recording host or where an element sits.
+//! and reads what reached the recording host or where an element sits.
 //! Why:
 //! these defects live in the composed window (a touch area that is missing,
 //! a coordinate frame that is wrong),
-//! so a
-//! test of pure logic cannot see them.
+//! so a test of pure logic cannot see them.
 //! The end-to-end run repeats the main ones through the nested compositor.
 //! Note:
 //! element lookup by id needs `SLINT_EMIT_DEBUG_INFO=1` at build time,

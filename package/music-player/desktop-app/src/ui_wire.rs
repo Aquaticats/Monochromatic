@@ -16,8 +16,7 @@
 /// (`src/ui_wire/folder_dialog.rs`).
 /// Why:
 /// the chooser blocks on a worker thread and posts its answer back,
-/// which is a different
-/// concern from the callbacks registered here,
+/// which is a different concern from the callbacks registered here,
 /// and it is started from the Open callback below.
 mod folder_dialog;
 
@@ -105,8 +104,7 @@ pub(crate) fn wire(
 /// `mark_user_acted` records that the user has started to drive the player.
 /// Why:
 /// the one-time reveal of the restored playing track must not fire for a track the user starts themselves,
-/// which
-/// would scroll the list under them.
+/// which would scroll the list under them.
 pub(crate) fn mark_user_acted() {
     {
         let mut state = write_screen();
@@ -122,8 +120,7 @@ pub(crate) fn mark_user_acted() {
 /// the picker toggle and the keyboard.
 /// Why:
 /// the window tests register the same callbacks with a recording host,
-/// so a click or a key reaches the same code as
-/// in the application.
+/// so a click or a key reaches the same code as in the application.
 pub(crate) fn wire_host_callbacks(
     app: &AppWindow,
     host: &Rc<dyn Host>,
@@ -260,8 +257,7 @@ fn log_folder_pointer_event(
 
 /// What:
 /// `wire_keys` routes each key press and release from the window's key scope to the shortcut handler,
-/// and the focus
-/// zone and list focus reports to the list rings.
+/// and the focus zone and list focus reports to the list rings.
 /// Why:
 /// the window answers true when a shortcut used the key,
 /// so the focused field keeps every other key.
@@ -319,26 +315,21 @@ fn wire_keys(
 
 /// What:
 /// `play_row` handles a click,
-/// a tap or Enter on a track row and the activation of a Search result that names a
-/// track:
+/// a tap or Enter on a track row and the activation of a Search result that names a track:
 /// the selected row toggles play and pause,
 /// any other row becomes the selected row and stays paused,
-/// or also
-/// starts at once when Auto-play on select is on.
+/// or also starts at once when Auto-play on select is on.
 /// Why:
 /// the user's rule (D124) is that selecting and playing are separate intents;
-/// `SelectIndex` loads paused and
-/// pauses whatever was playing,
+/// `SelectIndex` loads paused and pauses whatever was playing,
 /// and only a second click on the now-selected row starts it,
-/// so no double-click detection
-/// is needed.
+/// so no double-click detection is needed.
 /// D129 lets the user ask for the old behavior,
 /// where the selection also starts the track.
 /// A selected row
 /// that was restored and never loaded,
 /// or whose load failed,
-/// starts or retries through the same toggle as the Play
-/// button;
+/// starts or retries through the same toggle as the Play button;
 /// a row whose file cannot be opened stays the selected row (D128) with the setting on or off.
 ///
 /// In TS you'd write (pseudocode):
@@ -363,14 +354,12 @@ pub(crate) fn play_row(
 /// What:
 /// `play_row_now` is the explicit Play item of the track menu:
 /// the selected row toggles play and pause,
-/// any other
-/// row is selected and starts at once,
+/// any other row is selected and starts at once,
 /// whatever Auto-play on select says.
 /// Why:
 /// a menu item named Play asks to hear that track,
 /// unlike a click on a row or a Search result,
-/// which only select
-/// it unless the user turned Auto-play on select on (D124,
+/// which only select it unless the user turned Auto-play on select on (D124,
 /// D127,
 /// D129).
 ///
@@ -397,8 +386,7 @@ pub(crate) fn play_row_now(
 /// Enter,
 /// the Search result and the menu Play share the mapping,
 /// so they cannot differ;
-/// `SelectIndex`
-/// loads paused,
+/// `SelectIndex` loads paused,
 /// so a start at once is `Play` after it.
 fn send_row_activation(
     engine: &dyn Host,
@@ -433,13 +421,11 @@ pub(crate) fn select_folder(
 
 /// What:
 /// `toggle_play` is the play and pause button and key:
-/// with nothing selected it first sends the shown page's
-/// scope,
+/// with nothing selected it first sends the shown page's scope,
 /// so the engine starts the first track of the folder on screen.
 /// Why:
 /// the engine knows no shown page until it is told one,
-/// and Play with nothing selected must start the first row of
-/// the page the user is looking at (EM2).
+/// and Play with nothing selected must start the first row of the page the user is looking at (EM2).
 pub(crate) fn toggle_play(engine: &dyn Host) {
     let nothing_selected: bool = {
         let state = read_screen();

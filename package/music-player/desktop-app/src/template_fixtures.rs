@@ -1,14 +1,11 @@
 //! Shared track fixtures for the template tests,
-//!  copied from the reference's
-//! `analysed`,
+//!  copied from the reference's `analysed`,
 //!  `waiting`,
 //!  `bare`,
-//!  and `playing` tracks and from the editor
-//! test's two library tracks.
+//!  and `playing` tracks and from the editor test's two library tracks.
 //!
 //! Compiled only under `cargo test`;
-//!  the tests call these builders so each
-//! expected line has one source of track values.
+//!  the tests call these builders so each expected line has one source of track values.
 
 /// What:
 ///  imports the edit record the typing helper builds.

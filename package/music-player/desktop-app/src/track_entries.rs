@@ -5,10 +5,8 @@
 //!
 //! Ported from `core/TrackListEntries.kt`,
 //!  except the template evaluation.
-//!  The supporting line
-//! comes from a caller-supplied function that stands in for the template engine,
-//!  and this module
-//! owns only the trim and empty-to-`None` step that follows it.
+//!  The supporting line comes from a caller-supplied function that stands in for the template engine,
+//!  and this module owns only the trim and empty-to-`None` step that follows it.
 
 /// Folder list types that the track rows are built from.
 use crate::folder_index::{
@@ -58,8 +56,7 @@ const EXTENSION_SEPARATOR: char = '.';
 ///  One track row as the picker draws it.
 /// Why:
 ///       The row carries its library index so playback can address it,
-///  plus the flag that
-///  marks the playing row.
+///  plus the flag that marks the playing row.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -259,13 +256,11 @@ fn track_fields_for(display_path: &str) -> TrackFields {
 
 /// What:
 ///      `fn supporting_line_for(display_path, supporting_line) -> Option<String>`.
-///  Runs the
-///  caller's function on the track's fields,
+///  Runs the caller's function on the track's fields,
 ///  then trims the text and drops it when blank.
 /// Why:
 ///       A blank template result must never draw an empty line,
-///  and the trimming happens here
-///  regardless of what the template engine returns.
+///  and the trimming happens here regardless of what the template engine returns.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -318,8 +313,7 @@ fn row_for(
 
 /// What:
 ///      `fn entry_for(item, current_index, supporting_line) -> TrackListEntry`.
-///  Maps one folder
-///  item to its row or header entry.
+///  Maps one folder item to its row or header entry.
 /// Why:
 ///       Track items become rows,
 ///  and subfolder headers pass through with their count.

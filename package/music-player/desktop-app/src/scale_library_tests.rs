@@ -11,12 +11,10 @@
 //! the Search index,
 //! the page index and the window projection are all measured at 1,000,
 //! 10,000,
-//! 100,000 and
-//! 1,000,000 tracks (D112),
+//! 100,000 and 1,000,000 tracks (D112),
 //! and each measurement must see the same names.
 //! The file uses only `std`,
-//! so both the library
-//! crate and the application crate compile it as a test module.
+//! so both the library crate and the application crate compile it as a test module.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -474,8 +472,7 @@ fn generate_library(
 /// the library size above which a debug build replicates a generated base instead of generating every name.
 /// Why:
 /// generating a million names with the full name generator takes about ten seconds without optimization,
-/// which
-/// is too long for the normal suite;
+/// which is too long for the normal suite;
 /// a release build generates all of them in about a second.
 const REPLICATE_ABOVE: usize = 100_000;
 
@@ -483,8 +480,7 @@ const REPLICATE_ABOVE: usize = 100_000;
 /// `build_library` makes the library of `artists` folders of `tracks_per_artist` tracks.
 /// Why:
 /// a debug build replicates a generated hundred-artist base to reach larger sizes,
-/// giving every copy its own
-/// folder names;
+/// giving every copy its own folder names;
 /// a release build generates every name.
 /// Both give unique names of the same shapes.
 pub(crate) fn build_library(

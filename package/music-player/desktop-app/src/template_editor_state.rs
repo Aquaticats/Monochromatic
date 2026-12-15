@@ -7,8 +7,7 @@
 //!  plus every transition as an immutable step.
 //!
 //! The preview tracks are private and set only by `initial`,
-//!  which always stores at
-//! least one track,
+//!  which always stores at least one track,
 //!  so the first track is present on every path.
 
 /// What:
@@ -16,8 +15,7 @@
 /// and the editor pane draw (`src/template_editor_state/shown_values.rs`).
 /// Why:
 /// the state and its immutable transitions are one role and the derived values another,
-/// so each
-/// half can be read on its own;
+/// so each half can be read on its own;
 /// nothing in the second half changes the state.
 mod shown_values;
 

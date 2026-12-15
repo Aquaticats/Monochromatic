@@ -3,12 +3,10 @@
 //!
 //! What:
 //! `DoubleShift::step` takes one keyboard input and the time it happened,
-//! and returns the next state together
-//! with whether a double tap just completed.
+//! and returns the next state together with whether a double tap just completed.
 //! Why:
 //! D106 opens Search on two presses and releases of Shift within 400 ms with no other key between them.
-//! The rule
-//! is pure logic with injected time,
+//! The rule is pure logic with injected time,
 //! so every timing case is tested without a window or a clock.
 
 /// What:
@@ -89,8 +87,7 @@ impl DoubleShift {
     /// Why:
     ///      A repeat of a held Shift is ignored,
     /// another key resets the first tap and spoils a press in progress,
-    /// and
-    ///      the second clean release inside the window completes the double tap.
+    /// and the second clean release inside the window completes the double tap.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -115,8 +112,7 @@ impl DoubleShift {
     /// Why:
     ///      Holding Shift sends repeats,
     /// which must not count as taps;
-    /// a second Shift key pressed while one is held is
-    ///      the same press.
+    /// a second Shift key pressed while one is held is the same press.
     fn press(
         self,
         repeat: bool,
@@ -148,8 +144,7 @@ impl DoubleShift {
     /// Why:
     ///      A clean press is a tap:
     /// the first tap is remembered by its press time,
-    /// and a second clean tap whose release
-    ///      is within the window of the first press completes the double tap.
+    /// and a second clean tap whose release is within the window of the first press completes the double tap.
     fn release(
         self,
         now_ms: u64,

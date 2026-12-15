@@ -11,10 +11,8 @@
 //! Why:
 //! D86 makes prefix stripping an always-on behavior:
 //! "titles are shown without a common filename prefix".
-//! No
-//! desktop code did it (the note under D86 in `package/music-player/design/decisions.md` says so),
-//! so rows repeated
-//! the artist and the deck read `folder / folder - title` (the polish review finding LS3).
+//! No desktop code did it (the note under D86 in `package/music-player/design/decisions.md` says so),
+//! so rows repeated the artist and the deck read `folder / folder - title` (the polish review finding LS3).
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -28,8 +26,7 @@
 /// Why:
 ///       A prefix is cut only after a space or a punctuation mark,
 /// never inside a word,
-/// so `Aegis` and `Another` do not
-///  lose their shared first letter.
+/// so `Aegis` and `Another` do not lose their shared first letter.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -84,14 +81,12 @@ fn common_prefix_len(titles: &[&str]) -> usize {
 /// when the cut leaves no separator,
 /// when a title would be left empty or blank,
 /// when every title is the same,
-/// or when the removed
-///  text holds no letter or digit.
+/// or when the removed text holds no letter or digit.
 /// Why:
 ///       `01 Song` and `02 Song` share only `0`,
 /// which holds no separator,
 /// so numbers stay.
-/// `Track 001` and
-///  `Track 002` lose `Track ` because the cut falls after the space.
+/// `Track 001` and `Track 002` lose `Track ` because the cut falls after the space.
 /// A single title has nothing to share.
 ///
 /// In TS you'd write (pseudocode):
@@ -162,13 +157,11 @@ pub fn shared_prefix_len(titles: &[&str]) -> usize {
 /// What:
 ///      `pub fn strip_folder_name<'a>(title: &'a str, folder: &str) -> &'a str`.
 ///  Removes the directory's own name from the start of `title` when a separator and more text follow it,
-/// ignoring
-///  case;
+/// ignoring case;
 /// otherwise returns `title` unchanged.
 /// Why:
 ///       A directory with one track has no sibling to share a prefix with,
-/// but `Camellia / Camellia - Aegis` still
-///  repeats the folder in the deck heading.
+/// but `Camellia / Camellia - Aegis` still repeats the folder in the deck heading.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -213,8 +206,7 @@ pub fn strip_folder_name<'a>(
 ///  without its own folder name.
 /// Why:
 ///       The caller finds the prefix once per directory (`shared_prefix_len`) and applies it to each title here,
-/// so a
-///  list of thousands of rows is walked once per directory,
+/// so a list of thousands of rows is walked once per directory,
 /// not once per row.
 ///
 /// In TS you'd write (pseudocode):

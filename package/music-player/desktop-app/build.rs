@@ -1,7 +1,6 @@
 //! Compiles the Slint UI markup into generated Rust at build time,
 //!  writes the license notices the binary embeds (`src/licenses.rs`),
-//!  and on
-//! Windows embeds the application icon into the .exe.
+//!  and on Windows embeds the application icon into the .exe.
 
 /// What:
 ///     The text a build embeds when no notice file was given.
@@ -18,8 +17,7 @@ Every release also ships them as a separate file next to the programs.
 
 /// What:
 ///     Writes `OUT_DIR/third_party_licenses.txt`:
-/// a copy of the file named by
-///           `MUSIC_PLAYER_THIRD_PARTY_LICENSES`,
+/// a copy of the file named by `MUSIC_PLAYER_THIRD_PARTY_LICENSES`,
 /// or the placeholder when the variable is unset or empty.
 ///           With `MUSIC_PLAYER_REQUIRE_THIRD_PARTY_LICENSES=true` a missing variable stops the build.
 /// Why:

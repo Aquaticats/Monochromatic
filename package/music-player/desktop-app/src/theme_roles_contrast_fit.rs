@@ -12,11 +12,9 @@
 //! split from `src/theme_roles.rs` to stay within the line budget.
 
 /// What:
-///      `use super::{...}` brings the target ratios and the layer strengths the fit
-///           rules measure against.
+///      `use super::{...}` brings the target ratios and the layer strengths the fit rules measure against.
 /// Why:
-///      A rule compares a candidate with the same published targets the derivation
-///           promises,
+///      A rule compares a candidate with the same published targets the derivation promises,
 ///  so one place holds the numbers.
 ///
 /// In TS you'd write (pseudocode):
@@ -235,16 +233,14 @@ impl FitCheck for FitRule<'_> {
 ///  (0 black or 1 white),
 /// keeping chroma and hue,
 /// until `rule` accepts the 8-bit result;
-/// returns the closest
-///  accepted lightness to `start`.
+/// returns the closest accepted lightness to `start`.
 /// Why:
 ///       This is the contrast guarantee:
 /// contrast depends on luminance,
 /// so lightness is the one coordinate moved,
 ///           and the rule always sees the quantized color that reaches the screen.
 /// If even the endpoint fails,
-/// the
-///           endpoint is returned and a warning logged,
+/// the endpoint is returned and a warning logged,
 /// because no lightness can do better.
 ///
 /// In TS you'd write (pseudocode):
@@ -302,15 +298,13 @@ pub fn fit_lightness(
 
 /// What:
 ///      `fn legible_on(content, backgrounds, layer, layer_alphas, target) -> bool`:
-/// true when `content` reaches
-///  `target` against every background,
+/// true when `content` reaches `target` against every background,
 /// and also against that background with `layer` at each of `layer_alphas` over it.
 /// Why:
 ///       Text is drawn on a surface and also under a hover,
 /// pressed or focus layer (alpha-only,
 /// D108);
-/// the caller
-///           passes every layer strength the text must survive.
+/// the caller passes every layer strength the text must survive.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -340,8 +334,7 @@ fn legible_on(
 
 /// What:
 ///      `pub fn container_layers(container, content) -> (Srgb8, Srgb8)`:
-/// the selected fill under the hover and under the
-///  pressed state,
+/// the selected fill under the hover and under the pressed state,
 /// moved from the container toward its content color in OKLCH.
 /// A tuple `(A, B)` is a fixed pair.
 /// Why:

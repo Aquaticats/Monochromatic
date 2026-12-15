@@ -1,24 +1,20 @@
 //! Rendered tests of the focus ring component alone (D117),
 //! on a small fixture window that places it around a pill,
 //! a circle,
-//! a
-//! rounded rectangle,
+//! a rounded rectangle,
 //! a square-cornered box and a box inside a clipping parent.
 //!
 //! What:
 //! the fixture draws `FocusRing` from `ui/focus.slint` with the ring off and on,
-//! and the same pixel checks as the player
-//! tests read the bands.
+//! and the same pixel checks as the player tests read the bands.
 //! The clipping parent is drawn twice:
 //! with the ring inside it,
-//! as a control that shows the clip cutting a
-//! ring,
+//! as a control that shows the clip cutting a ring,
 //! and with the ring in a sibling layer above it,
 //! which must stay whole.
 //! Why:
 //! the real window has few places where a parent clips a ring,
-//! so the property "a ring in a layer above the clip is never
-//! cut" is proved here,
+//! so the property "a ring in a layer above the clip is never cut" is proved here,
 //! where a clip is placed on purpose.
 
 // What: rustc's `deprecated` lint, allowed for this test module only.

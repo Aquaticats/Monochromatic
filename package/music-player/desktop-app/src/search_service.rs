@@ -5,19 +5,15 @@
 //!
 //! What:
 //! `SearchService` appends batches of tracks to a shared `SearchIndex` without blocking readers,
-//! answers each
-//! query on its own worker thread (never on the caller's thread),
-//! and re-answers the latest query after every batch so an
-//! open Search page updates in place (D111,
+//! answers each query on its own worker thread (never on the caller's thread),
+//! and re-answers the latest query after every batch so an open Search page updates in place (D111,
 //! D112).
 //! Why:
 //! the window thread must not wait for ranking,
 //! and a scan that adds tracks must not make a keystroke wait.
-//! The
-//! write lock is taken only for the push;
+//! The write lock is taken only for the push;
 //! batch preparation runs before it;
-//! the writer polls with `try_write` so it
-//! never queues ahead of readers;
+//! the writer polls with `try_write` so it never queues ahead of readers;
 //! and queries are coalesced so a burst of keystrokes costs one ranking.
 //!
 //! In TS you'd write (pseudocode):
@@ -301,11 +297,9 @@ impl SearchService {
     /// Why:
     /// D111:
     /// tracks become searchable while the walk still runs.
-    /// Only the move of the names happens on the
-    /// caller's thread,
+    /// Only the move of the names happens on the caller's thread,
     /// which is the walk's.
-    /// A batch that starts at position zero begins a new library and cancels any
-    /// feed still running;
+    /// A batch that starts at position zero begins a new library and cancels any feed still running;
     /// a batch that does not continue the index is ignored by the stream thread.
     pub fn stream_batch(
         &self,
@@ -335,8 +329,7 @@ impl SearchService {
     /// Why:
     /// when the walk ends the queue arrives as one list;
     /// if the streamed index equals it,
-    /// there is nothing to
-    /// rebuild.
+    /// there is nothing to rebuild.
     /// Equality is checked at evenly spaced positions,
     /// which a wrong prefix or a different order would fail.
     pub fn adopt_streamed(
@@ -388,8 +381,7 @@ impl SearchService {
     /// a second call does nothing.
     /// Why:
     /// the window thread keeps the last handle in a `thread_local!`.
-    /// On Windows that value is dropped while the
-    /// process is already ending,
+    /// On Windows that value is dropped while the process is already ending,
     /// after the other threads were killed,
     /// and joining a killed thread panics inside the
     /// thread-local destructor (`threads should not terminate unexpectedly`,

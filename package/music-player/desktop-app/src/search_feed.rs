@@ -2,12 +2,10 @@
 //! off the caller's thread.
 //!
 //! What:
-//! `feed_library` splits a list of display paths into batches and gives them to the service on a background
-//! thread.
+//! `feed_library` splits a list of display paths into batches and gives them to the service on a background thread.
 //! An empty index is filled in place,
 //! so results appear while the list is still being consumed;
-//! an index that
-//! already holds a library is replaced by one built on the side,
+//! an index that already holds a library is replaced by one built on the side,
 //! so the open page never loses its results.
 //! Why:
 //! the engine reports a rescanned library as one list,
@@ -15,8 +13,7 @@
 //! D111 asks
 //! that Search work meanwhile:
 //! the first case makes tracks searchable from the first batch,
-//! the second keeps answering
-//! from the old library until the new one is complete.
+//! the second keeps answering from the old library until the new one is complete.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -208,8 +205,7 @@ impl BatchSink for SideFeed<'_> {
 /// Why:
 ///       The index must receive batches in order,
 /// because a track's position is its place in the list,
-/// but preparing
-///  them can happen in any order.
+/// but preparing them can happen in any order.
 /// `sink` returns false to stop early,
 /// which also stops the preparers.
 pub(crate) fn prepare_in_order(
@@ -281,8 +277,7 @@ pub(crate) fn prepare_in_order(
 ///  How many tracks one batch holds.
 /// Why:
 ///       A batch of ten thousand prepares in about thirty milliseconds and is pushed in about a millisecond,
-/// so no
-///  lock hold or preparation step is long enough to notice.
+/// so no lock hold or preparation step is long enough to notice.
 pub const FEED_BATCH: usize = 10_000;
 
 /// What:
@@ -292,8 +287,7 @@ pub const FEED_BATCH: usize = 10_000;
 /// Why:
 ///       See the module description.
 /// `pause` sleeps between batches;
-/// production passes zero and tests pass a delay to
-///  imitate a slow scan.
+/// production passes zero and tests pass a delay to imitate a slow scan.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -370,8 +364,7 @@ fn feed_in_place(
 /// `feed_on_the_side` builds a second index and swaps it in when complete.
 /// Why:
 /// the live index still answers for the previous library,
-/// and replacing it at the end avoids a flash of
-/// empty results during a rescan.
+/// and replacing it at the end avoids a flash of empty results during a rescan.
 fn feed_on_the_side(
     service: &SearchService,
     names: &[String],

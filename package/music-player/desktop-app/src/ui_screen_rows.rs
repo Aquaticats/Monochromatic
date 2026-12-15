@@ -6,8 +6,7 @@
 //! Why:
 //! no Slint type appears here,
 //! so the row order,
-//! the current row and the picker rules can be
-//! tested without a window.
+//! the current row and the picker rules can be tested without a window.
 
 /// Imports the rail section type that the folder picker lists.
 use music_player::folder_rail::RailSection;
@@ -170,8 +169,7 @@ pub const UNPLAYABLE_ROW_TEXT: &str = "Can't be played";
 /// Why:
 /// the engine reports the failed paths once,
 /// and the rows are rebuilt on every projection,
-/// so the mark is applied
-/// here from the remembered set.
+/// so the mark is applied here from the remembered set.
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// rows.forEach((row) => { if (row.kind === 0 && unplayable.has(paths[row.index])) row.supporting = "Can't be played"; });
@@ -211,8 +209,7 @@ fn folder_name_of_header(header: &str) -> &str {
 /// What:
 /// `strip_shared_prefixes` removes,
 /// from the titles of each run of track rows,
-/// the text every title of the run
-/// starts with (D86),
+/// the text every title of the run starts with (D86),
 /// or the directory's own name for a run of one.
 /// Why:
 /// a run of rows between two headers is the tracks of one directory;

@@ -1,10 +1,8 @@
 //! Engine:
 //!  the worker-thread front door.
-//!  `Engine::spawn` starts a background
-//! thread running `run`,
+//!  `Engine::spawn` starts a background thread running `run`,
 //!  which owns a `Controller` (the real playback state,
-//!  in
-//! `controller.rs`) and drives it from the command channel.
+//!  in `controller.rs`) and drives it from the command channel.
 //!
 //! Threads,
 //!  for a TypeScript reader:
@@ -14,22 +12,17 @@
 //! (an `mpsc` channel:
 //!  many senders,
 //!  one receiver).
-//!  The worker replies by
-//! calling an `on_update` callback the UI supplied.
-//!  The PipeWire output runs its
-//! OWN thread internally;
-//!  the controller thread only decodes and pushes samples
-//! into the ring buffer the output hands back.
+//!  The worker replies by calling an `on_update` callback the UI supplied.
+//!  The PipeWire output runs its OWN thread internally;
+//!  the controller thread only decodes and pushes samples into the ring buffer the output hands back.
 
 /// What:
 ///      `use std::sync::mpsc::{self, Receiver, Sender, TryRecvError};`.
-///  The
-///           multi-producer/single-consumer channel:
+///  The multi-producer/single-consumer channel:
 ///  `Sender` pushes,
 ///  `Receiver` pops,
 ///           `TryRecvError` reports "empty" vs "all senders gone".
-///  `self` also imports
-///           the `mpsc` module itself (for `mpsc::channel()`).
+///  `self` also imports the `mpsc` module itself (for `mpsc::channel()`).
 /// Why:
 ///       The UI thread sends `Command`s to this worker thread.
 ///
@@ -46,21 +39,17 @@ use std::sync::mpsc::{
 
 /// What:
 ///      `use std::thread::{self, JoinHandle, Thread};`.
-///  `thread::spawn` starts a
-///           worker;
+///  `thread::spawn` starts a worker;
 ///  a `JoinHandle` lets us wait for it to finish;
 ///  a `Thread` is a cheap,
 ///           cloneable HANDLE to a running thread (it wraps an internal `Arc`),
-///  used here
-///           only to call `.unpark()` on the worker.
+///  used here only to call `.unpark()` on the worker.
 ///  Sibling you might expect:
-///  there is no
-///           separate "thread id" type you'd pass around;
+///  there is no separate "thread id" type you'd pass around;
 ///  `Thread` is that handle.
 /// Why:
 ///       The engine runs on its own thread,
-///  and other threads need a `Thread` handle
-///           to wake it from a park (see `park_timeout` in `run`).
+///  and other threads need a `Thread` handle to wake it from a park (see `park_timeout` in `run`).
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -87,8 +76,7 @@ use std::time::Duration;
 
 /// What:
 ///      `use crate::command::{Command, Update};`.
-///  The UI->engine and engine->UI
-///           message enums.
+///  The UI->engine and engine->UI message enums.
 /// Why:
 ///       The channel carries `Command`s;
 ///  the callback delivers `Update`s.
@@ -120,11 +108,9 @@ use crate::thread_priority::raise_current_thread_for_decode;
 
 /// What:
 ///      `use crate::peakcache::CacheHandle;`.
-///  The synchronous handle to the peak-cache
-///           actor.
+///  The synchronous handle to the peak-cache actor.
 /// Why:
-///       `run` opens the production cache (`CacheHandle::open`) and injects it into the
-///           controller,
+///       `run` opens the production cache (`CacheHandle::open`) and injects it into the controller,
 ///  so the controller constructor stays test-friendly.
 ///
 /// In TS you'd write (pseudocode):
@@ -150,24 +136,17 @@ use crate::output::Output;
 ///  Milliseconds the worker will PARK
 ///           (block,
 ///  using ~0 CPU) when there is no audio work this cycle,
-///  if nothing
-///           wakes it sooner.
-///  `u64` (not `u32`/`i64`) is what `Duration::from_millis`
-///           wants.
+///  if nothing wakes it sooner.
+///  `u64` (not `u32`/`i64`) is what `Duration::from_millis` wants.
 ///  The worker is normally woken EARLY by an `unpark()` call:
-///  the audio
-///           callback unparks it after draining the ring buffer (space freed -> decode
-///           more),
-///  and command senders unpark it after queueing a command (act on it
-///           now).
+///  the audio callback unparks it after draining the ring buffer (space freed -> decode more),
+///  and command senders unpark it after queueing a command (act on it now).
 ///  This timeout is only a SAFETY NET in case an `unpark` is ever missed;
 ///           it caps any stall well under the ~1 second the ring buffer holds,
-///  so a missed
-///           wake never causes an audio gap.
+///  so a missed wake never causes an audio gap.
 /// Why:
 ///       Replaces the old busy-poll:
-///  the worker used to skip its sleep whenever a push
-///           accepted even one sample,
+///  the worker used to skip its sleep whenever a push accepted even one sample,
 ///  so during playback it spun a whole CPU core.
 ///           Parking until explicitly woken drops idle CPU to near zero.
 ///
@@ -180,8 +159,7 @@ const IDLE_PARK_FALLBACK_MS: u64 = 100;
 /// What:
 ///      `pub struct Engine { ... }`.
 ///  The handle the UI keeps.
-///  It is `Send` (only a
-///           channel sender + a thread handle),
+///  It is `Send` (only a channel sender + a thread handle),
 ///  unlike the controller's internal state.
 /// Why:
 ///       Lets the UI send commands and stop the worker on drop.
@@ -204,17 +182,14 @@ pub struct Engine {
     tx: Sender<Command>,
     /// What:
     ///      `worker: Thread`.
-    ///  A cloneable handle to the worker thread (the one
-    ///           running `run`).
+    ///  A cloneable handle to the worker thread (the one running `run`).
     ///  We never join through this;
-    ///  we only call `.unpark()` on
-    ///           it.
+    ///  we only call `.unpark()` on it.
     /// Why:
     ///       After sending a command we must WAKE the worker,
     ///  which is otherwise parked
     ///           (blocked) when idle;
-    ///  without this the command would sit unhandled until
-    ///           the fallback timeout fires.
+    ///  without this the command would sit unhandled until the fallback timeout fires.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -241,18 +216,14 @@ pub struct Engine {
 ///      `fn send_and_wake(tx: &Sender<Command>, worker: &Thread, command: Command)`.
 ///           Queue `command` on the channel,
 ///  then unpark the worker.
-///  Borrows the channel and
-///           the worker handle;
+///  Borrows the channel and the worker handle;
 ///  takes the command by value.
 ///  Module-private.
 /// Why:
-///       `Engine::send` and `CommandSender::send` share this exact send-then-wake
-///           contract;
-///  defining it once keeps the "never queue a command without waking the
-///           worker" rule in one place.
+///       `Engine::send` and `CommandSender::send` share this exact send-then-wake contract;
+///  defining it once keeps the "never queue a command without waking the worker" rule in one place.
 ///  A free function (rather than `Engine::send`
-///           delegating through `sender()`) avoids the per-send `tx`/`worker` clones that
-///           `sender()` would add.
+///           delegating through `sender()`) avoids the per-send `tx`/`worker` clones that `sender()` would add.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -289,18 +260,13 @@ fn send_and_wake(
 
 /// What:
 ///      `#[derive(Clone)] pub struct CommandSender { ... }`.
-///  A small bundle of the
-///           command channel's send end PLUS the worker's `Thread` handle.
-///           `#[derive(Clone)]` auto-generates a `.clone()` that clones both fields (both
-///           are cheap:
+///  A small bundle of the command channel's send end PLUS the worker's `Thread` handle.
+///           `#[derive(Clone)]` auto-generates a `.clone()` that clones both fields (both are cheap:
 ///  a `Sender` clone shares the channel,
-///  a `Thread` clone bumps an
-///           internal refcount).
+///  a `Thread` clone bumps an internal refcount).
 /// Why:
-///       Threads other than the UI (the file-picker thread) need to send commands AND
-///           wake the worker.
-///  Handing out a bare `Sender` would let them queue a command
-///           without unparking,
+///       Threads other than the UI (the file-picker thread) need to send commands AND wake the worker.
+///  Handing out a bare `Sender` would let them queue a command without unparking,
 ///  so it would not be acted on until the timeout.
 ///
 /// In TS you'd write (pseudocode):
@@ -347,8 +313,7 @@ impl CommandSender {
     /// What:
     ///      `pub fn send(&self, command: Command)`.
     ///  Queue a command,
-    ///  then wake the
-    ///           worker.
+    ///  then wake the worker.
     ///  Read-only borrow of self.
     /// Why:
     ///       Same contract as `Engine::send`,
@@ -390,11 +355,9 @@ impl Engine {
     ///      `pub fn spawn<F>(on_update: F) -> Engine where F: Fn(Update) + Send + 'static`.
     ///           Start the worker.
     ///  `F` is the callback type;
-    ///  the WHERE clause requires it
-    ///           be callable repeatedly (`Fn`),
+    ///  the WHERE clause requires it be callable repeatedly (`Fn`),
     ///  movable to another thread (`Send`),
-    ///  and own
-    ///           no short-lived borrows (`'static`).
+    ///  and own no short-lived borrows (`'static`).
     /// Why:
     ///       The UI passes a closure that forwards updates to the Slint loop.
     ///
@@ -424,8 +387,7 @@ impl Engine {
     ///           minus opening the cache).
     /// Why:
     ///       Production `spawn` passes `CacheHandle::open()`;
-    ///  the engine tests pass a
-    ///           degraded handle,
+    ///  the engine tests pass a degraded handle,
     ///  so the worker never touches the real config dir.
     ///
     /// In TS you'd write (pseudocode):
@@ -516,17 +478,13 @@ impl Engine {
 
     /// What:
     ///      `pub fn sender(&self) -> CommandSender`.
-    ///  Hand out a `CommandSender` (a
-    ///           CLONE of the channel's send end bundled with the worker `Thread` handle).
+    ///  Hand out a `CommandSender` (a CLONE of the channel's send end bundled with the worker `Thread` handle).
     ///           Both inner parts are `Send`,
-    ///  so the bundle can be moved to another OS
-    ///           thread (the file-picker thread).
+    ///  so the bundle can be moved to another OS thread (the file-picker thread).
     /// Why:
-    ///       The file dialog runs on its own thread and must send `OpenPaths` back AND
-    ///           wake the worker;
+    ///       The file dialog runs on its own thread and must send `OpenPaths` back AND wake the worker;
     ///  it cannot hold the `!Send` `Rc<Engine>` the UI uses.
-    ///           Returning the bundle (not a bare `Sender`) guarantees that off-UI sends
-    ///           also unpark the worker.
+    ///           Returning the bundle (not a bare `Sender`) guarantees that off-UI sends also unpark the worker.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -580,8 +538,7 @@ impl Engine {
 /// What:
 ///      `impl Drop for Engine { ... }`.
 ///  Cleanup when the UI drops the engine.
-///  `Drop`
-///           is the destructor trait;
+///  `Drop` is the destructor trait;
 ///  its `drop` runs at end of scope.
 /// Why:
 ///       Tell the worker to quit and wait for it,
@@ -595,8 +552,7 @@ impl Drop for Engine {
     /// What:
     ///      `fn drop(&mut self)`.
     ///  Runs at end of life.
-    ///  `&mut self` because it tears the
-    ///           engine down.
+    ///  `&mut self` because it tears the engine down.
     /// Why:
     ///       Graceful shutdown.
     ///
@@ -644,14 +600,11 @@ impl Drop for Engine {
 ///      `fn run(rx: Receiver<Command>, on_update: Box<dyn Fn(Update) + Send>, self_tx: Sender<Command>, cache: CacheHandle)`.
 ///           The worker's entry point:
 ///  set up state around the injected `cache`,
-///  then loop
-///           handling commands and pumping audio until told to quit.
-///  `Box<dyn Fn(...)>` is
-///           the heap-boxed callback trait object.
+///  then loop handling commands and pumping audio until told to quit.
+///  `Box<dyn Fn(...)>` is the heap-boxed callback trait object.
 /// Why:
 ///       Everything playback-related lives on this one thread.
-///  The cache is injected (not
-///           opened here) so the engine tests can pass a degraded,
+///  The cache is injected (not opened here) so the engine tests can pass a degraded,
 ///  no-disk handle.
 ///
 /// In TS you'd write (pseudocode):
@@ -952,8 +905,7 @@ fn run(
 
 /// What:
 ///      `#[cfg(test)] #[path = "engine_tests.rs"] mod tests;`.
-///  Pull the end-to-end
-///           integration test in from the sibling file `engine_tests.rs`;
+///  Pull the end-to-end integration test in from the sibling file `engine_tests.rs`;
 ///  test builds only.
 /// Why:
 ///       Keep `engine.rs` to production code;

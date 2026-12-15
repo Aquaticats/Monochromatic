@@ -5,10 +5,8 @@
 //!
 //! Ported from `core/PlayerContentModel.kt`.
 //!  The supporting line is a parameter,
-//!  so the template
-//! engine stays outside this module.
-//!  The Kotlin deck title comes from `trackTitleFor` and not
-//! from a template,
+//!  so the template engine stays outside this module.
+//!  The Kotlin deck title comes from `trackTitleFor` and not from a template,
 //!  so the builder has no playing-line parameter.
 
 /// Playback mode,
@@ -230,13 +228,11 @@ pub fn build_player_content(
 
 /// What:
 ///      `pub fn page_folder_for(folder_title, page_items) -> FolderEntry`.
-///  Builds the folder list
-///  of one page,
+///  Builds the folder list of one page,
 ///  with each row's index set to its queue position.
 /// Why:
 ///       The page's tracks go through the same folder layout as the library,
-///  then their
-///  positions are rewritten to queue indexes so playback addresses the right tracks.
+///  then their positions are rewritten to queue indexes so playback addresses the right tracks.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -266,8 +262,7 @@ pub fn page_folder_for(
 
 /// What:
 ///      `pub fn with_load_indices(items, page_items) -> Vec<FolderListItem>`.
-///  Rewrites the library
-///  index of every track row to the queue position of the page item it came from.
+///  Rewrites the library index of every track row to the queue position of the page item it came from.
 /// Why:
 ///       Headers have no position,
 ///  so they pass through unchanged.
@@ -313,8 +308,7 @@ fn with_load_index(
 
 /// What:
 ///      `pub fn subtitle_for(row_position, page_track_count) -> String`.
-///  The "N of M" line under
-///  the title,
+///  The "N of M" line under the title,
 ///  or empty when no row plays.
 /// Why:
 ///       `row_position` is `None` when no row of the folder is playing.

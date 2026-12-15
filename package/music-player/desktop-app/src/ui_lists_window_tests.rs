@@ -4,21 +4,18 @@
 //! the track list keeping its place across the 600 px breakpoint,
 //! the scrollbars,
 //! the playing-row marker,
-//! the deck that no
-//! longer moves with the folder name,
+//! the deck that no longer moves with the folder name,
 //! and a list of ten thousand rows that builds only what is on screen.
 //!
 //! What:
 //! each test builds the real window on the testing backend,
-//! loads a queue through the same engine updates the app
-//! uses,
+//! loads a queue through the same engine updates the app uses,
 //! sends real pointer and key events,
 //! and reads where elements sit and what the lists report.
 //! Why:
 //! these defects live in the composed window (a pane that builds every row,
 //! a picker that never scrolls,
-//! a layout that
-//! follows a label),
+//! a layout that follows a label),
 //! so a test of pure logic cannot see them.
 //! Note:
 //! element lookup by id needs `SLINT_EMIT_DEBUG_INFO=1` at build time,
@@ -513,8 +510,7 @@ fn a_short_list_has_no_scrollbar() {
 /// Why:
 /// with the long folder playing,
 /// the picker and the track list both overflow their panes,
-/// so a scrollbar on either
-/// would be drawn,
+/// so a scrollbar on either would be drawn,
 /// and the track list's bar is the positive control that the lookup can see a bar at all.
 fn long_picker_and_long_folder() -> Vec<String> {
     let mut names = many_folders(150);

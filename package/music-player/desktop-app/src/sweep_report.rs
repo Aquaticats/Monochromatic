@@ -7,8 +7,7 @@
 //! and `SweepJob` describes one sweep over a queue.
 //! Why:
 //! sweeps are never cancelled,
-//! so the controller needs the generation to drop reports from a
-//! queue that a newer load has replaced.
+//! so the controller needs the generation to drop reports from a queue that a newer load has replaced.
 
 /// Imports the set type that holds the paths already claimed.
 use std::collections::HashSet;
@@ -164,22 +163,19 @@ pub(crate) struct SweepJob {
     /// measured or in progress.
     /// A worker measures a track only
     /// when it is the first to take its fingerprint,
-    /// so a refresh sweep that overlaps the sweep of the load never decodes
-    /// the same file twice.
+    /// so a refresh sweep that overlaps the sweep of the load never decodes the same file twice.
     pub(crate) claims: Arc<Mutex<HashSet<u64>>>,
     /// True for a refresh sweep (D113):
     /// it sends no peeked measures and no progress,
     /// only what it newly measures or fails.
     pub(crate) quiet: bool,
     /// True when `tracks` holds only the files that changed:
-    /// whether a file is already measured is then asked of the cache
-    /// one file at a time,
+    /// whether a file is already measured is then asked of the cache one file at a time,
     /// because a snapshot of every measured fingerprint costs as much as the library is large.
     pub(crate) listed: bool,
     /// The tracks a quiet sweep announces by peek:
     /// new rows get their length and any cached peak at once.
-    /// A loading sweep
-    /// announces all of `tracks` instead.
+    /// A loading sweep announces all of `tracks` instead.
     pub(crate) announce: Vec<PathBuf>,
     /// The number the coalescer gave a refresh sweep,
     /// sent back when it ends so the follow-up can start.

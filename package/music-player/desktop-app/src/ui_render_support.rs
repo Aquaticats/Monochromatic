@@ -6,16 +6,13 @@
 //! What:
 //! `Rendered` builds the real `AppWindow` on Slint's software renderer,
 //! wires it like the focus tests do,
-//! and draws it
-//! into a pixel buffer;
+//! and draws it into a pixel buffer;
 //! `Frame` reads and compares those pixels;
-//! `RoundedBox` describes a box with per-corner radii and says
-//! how far a point is from its edge.
+//! `RoundedBox` describes a box with per-corner radii and says how far a point is from its edge.
 //! Why:
 //! whether a focus ring is where D117 puts it,
 //! and whether the element inside it changed,
-//! are properties of the
-//! pixels,
+//! are properties of the pixels,
 //! and the geometry of the element is a property of the element tree;
 //! a test needs both on the same window.
 //! Note:
@@ -45,8 +42,7 @@ use std::cell::Cell;
 /// Why:
 /// the platform and the `Rendered` value both need to hold the same window,
 /// and a test runs on one thread,
-/// so the
-/// cheaper non-atomic counter is enough.
+/// so the cheaper non-atomic counter is enough.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -84,8 +80,7 @@ use i_slint_backend_testing::ElementHandle;
 /// module path:
 /// a window that draws into memory,
 /// and the setting that says how a frame buffer is reused.
-/// The braces import
-/// several names from one path in one line.
+/// The braces import several names from one path in one line.
 /// Why:
 /// the tests need pixels,
 /// which the normal windowing backend does not give.
@@ -142,8 +137,7 @@ use slint::{
 
 /// What:
 /// `use crate::AppWindow;` imports the window type that Slint generated from the `.slint` markup.
-/// `crate::` means "from the
-/// root of this crate".
+/// `crate::` means "from the root of this crate".
 /// Why:
 /// the helpers build and drive the real window.
 ///
@@ -189,8 +183,7 @@ use crate::ui_screen::{
 use crate::ui_screen_view::ScreenState;
 /// What:
 /// `use crate::ui_test_support::{RecordingHost, load_library, settle};` imports the recording host,
-/// the function that loads the
-/// test library into a window,
+/// the function that loads the test library into a window,
 /// and the function that runs Slint's pending timers.
 /// Why:
 /// the rendered window is set up like the focus tests' window.
@@ -245,8 +238,7 @@ thread_local! {
 /// Why:
 /// Slint needs a platform to create a window,
 /// and this one draws into memory.
-/// It holds the window so every
-/// `AppWindow` the test creates gets the same one.
+/// It holds the window so every `AppWindow` the test creates gets the same one.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -257,8 +249,7 @@ struct SoftwarePlatform {
     /// `window: Rc<MinimalSoftwareWindow>,` is the one field:
     /// a shared pointer to the software window.
     /// `Rc` is used,
-    /// not
-    /// `Arc`,
+    /// not `Arc`,
     /// because the test runs on one thread,
     /// and not `Box`,
     /// because the test and the platform both hold it.
@@ -287,8 +278,7 @@ impl Platform for SoftwarePlatform {
     /// `fn create_window_adapter(&self) -> Result<Rc<dyn WindowAdapter>, PlatformError>` gives the shared software window.
     /// `&self` is a read-only borrow.
     /// `Result<T, E>` is Rust's stand-in for a function that may throw:
-    /// `Ok(value)` is success and
-    /// `Err(error)` is failure.
+    /// `Ok(value)` is success and `Err(error)` is failure.
     /// `Rc<dyn WindowAdapter>` is a counted pointer to any value that implements the `WindowAdapter` trait.
     /// Why:
     /// the signature is fixed by the `Platform` trait.
@@ -322,8 +312,7 @@ impl Platform for SoftwarePlatform {
 /// `pub(crate) fn install_software_platform() -> Rc<MinimalSoftwareWindow>` installs the software renderer as this thread's
 /// platform and gives its window.
 /// `pub(crate)` makes the function visible inside this crate only (siblings:
-/// plain `pub` reaches
-/// other crates;
+/// plain `pub` reaches other crates;
 /// no keyword is private to the file).
 /// Why:
 /// every window of a rendered test,
@@ -376,16 +365,14 @@ pub(crate) fn install_software_platform() -> Rc<MinimalSoftwareWindow> {
 /// `pub(crate) fn draw_frame(window: &MinimalSoftwareWindow, width: usize, height: usize) -> Frame` draws a software window into
 /// a pixel buffer and gives the pixels.
 /// `&MinimalSoftwareWindow` is a read-only borrow.
-/// `usize` is the unsigned integer wide enough
-/// to index memory (siblings:
+/// `usize` is the unsigned integer wide enough to index memory (siblings:
 /// `u32`,
 /// `u64`,
 /// `i32`).
 /// Why:
 /// the first draws build what the properties asked for (a page that has just become visible),
 /// and the last draws it.
-/// `usize` is
-/// used,
+/// `usize` is used,
 /// not `u32`,
 /// because the sizes index the pixel buffer and `Vec` indexes take `usize`.
 ///
@@ -485,8 +472,7 @@ pub(crate) struct Frame {
     /// What:
     /// `pub width: usize,` is the width in pixels.
     /// `pub` makes the field readable from every module of the crate.
-    /// `usize` is the
-    /// unsigned integer that indexes memory (siblings:
+    /// `usize` is the unsigned integer that indexes memory (siblings:
     /// `u32`,
     /// `u64`).
     /// Why:
@@ -513,8 +499,7 @@ pub(crate) struct Frame {
     /// `pub pixels: Vec<Rgb8Pixel>,` is the pixels row by row.
     /// `Vec<T>` is an owned,
     /// growable list (siblings:
-    /// `&[T]` is a borrowed
-    /// view of one,
+    /// `&[T]` is a borrowed view of one,
     /// `[T; N]` a fixed-size array);
     /// `Rgb8Pixel` is a red,
     /// green and blue pixel with one byte per channel.
@@ -588,13 +573,11 @@ impl Frame {
     /// `(left, top, right, bottom)` (right and bottom exclusive) around every pixel that differs between this frame and another of the
     /// same size,
     /// or `None` when they are equal.
-    /// `&Self` is a read-only borrow of a value of this same type (`Self` is an alias for
-    /// `Frame`).
+    /// `&Self` is a read-only borrow of a value of this same type (`Self` is an alias for `Frame`).
     /// `Option<T>` is Rust's `T | null`:
     /// `Some(value)` or `None`.
     /// The `T` here is a tuple of four `usize` values,
-    /// a fixed
-    /// group like TypeScript's `[number, number, number, number]`.
+    /// a fixed group like TypeScript's `[number, number, number, number]`.
     /// Why:
     /// the pixels a focus ring adds are exactly the pixels that differ between the frame with and without it.
     ///
@@ -675,8 +658,7 @@ impl Frame {
 
 /// What:
 /// `pub(crate) struct Rendered { app, window, width, height }` is the real window on the software renderer,
-/// with the library
-/// loaded.
+/// with the library loaded.
 /// Why:
 /// a test needs the window,
 /// the thing it draws into,
@@ -701,8 +683,7 @@ pub(crate) struct Rendered {
     pub app: AppWindow,
     /// What:
     /// `window: Rc<MinimalSoftwareWindow>,` is the software window the platform hands out,
-    /// shared with the platform through an
-    /// `Rc` (a counted pointer;
+    /// shared with the platform through an `Rc` (a counted pointer;
     /// siblings:
     /// `Arc` for threads,
     /// `Box` for one owner).
@@ -756,8 +737,7 @@ impl Rendered {
     /// What:
     /// `pub(crate) fn new(width: usize, height: usize) -> Self` builds the window at a size,
     /// in the light scheme,
-    /// with the test
-    /// library loaded and the window active.
+    /// with the test library loaded and the window active.
     /// `-> Self` means "returns a value of this same type",
     /// here `Rendered`.
     /// Why:
@@ -1088,8 +1068,7 @@ impl Rendered {
     /// Why:
     /// the focus stays where it is,
     /// so the two frames differ only by what the ring draws;
-    /// any other difference is a
-    /// focus-driven change that D117 forbids.
+    /// any other difference is a focus-driven change that D117 forbids.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -1230,8 +1209,7 @@ impl Rendered {
 /// Why:
 /// the element tree reports logical pixels as `f32`,
 /// so the pair of position and size is kept in the same type;
-/// an `f64` would
-/// only add casts.
+/// an `f64` would only add casts.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -1267,8 +1245,7 @@ pub(crate) fn box_of(element: &ElementHandle) -> (f32, f32, f32, f32) {
 /// What:
 /// `pub(crate) struct RoundedBox { x, y, width, height, radii }` is a box with a radius at each corner.
 /// `#[derive(Clone, Copy, Debug)]` asks the compiler to write three standard abilities:
-/// `Clone` and `Copy` (a value is duplicated by
-/// copying bits,
+/// `Clone` and `Copy` (a value is duplicated by copying bits,
 /// so passing it never uses it up) and `Debug` (printing with `{:?}`).
 /// Why:
 /// the focus-ring tests compute distances to a rounded edge;
@@ -1328,8 +1305,7 @@ pub(crate) struct RoundedBox {
     /// `pub radii: [f32; 4],` holds the radii of the top left,
     /// top right,
     /// bottom right and bottom left corners.
-    /// `[f32; 4]` is an
-    /// array of exactly four `f32` values (siblings:
+    /// `[f32; 4]` is an array of exactly four `f32` values (siblings:
     /// `Vec<f32>` is growable,
     /// `&[f32]` is a borrowed view).
     /// Why:
@@ -1391,11 +1367,9 @@ impl RoundedBox {
 
     /// What:
     /// `pub(crate) fn grown(&self, amount: f32) -> Self` gives the box grown by an amount on every side,
-    /// the way D117 grows the
-    /// element for each ring:
+    /// the way D117 grows the element for each ring:
     /// every corner's radius grows by the amount,
-    /// so a square corner becomes a corner of that radius when the box
-    /// grows and stays square when it shrinks.
+    /// so a square corner becomes a corner of that radius when the box grows and stays square when it shrinks.
     /// Why:
     /// the near ring's outer edge is the element grown by 2 px and the outer ring's outer edge is the element grown by 3 px,
     /// each with its corner radii grown the same,
@@ -1448,13 +1422,11 @@ impl RoundedBox {
 
     /// What:
     /// `pub(crate) fn distance(&self, px: f32, py: f32) -> f32` gives the signed distance from a point to the box's edge:
-    /// negative
-    /// inside,
+    /// negative inside,
     /// positive outside.
     /// Why:
     /// a ring pixel is one between the outer and the inner edge,
-    /// and the tests need a margin around both edges where the
-    /// anti-aliased pixels are not judged.
+    /// and the tests need a margin around both edges where the anti-aliased pixels are not judged.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts

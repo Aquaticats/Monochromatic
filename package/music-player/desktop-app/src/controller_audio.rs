@@ -1,14 +1,10 @@
-//! The session and reconciliation half of `Controller` (a second `impl` block on
-//! the type defined in `controller.rs`).
+//! The session and reconciliation half of `Controller` (a second `impl` block on the type defined in `controller.rs`).
 //!  It also holds the staged-track record,
 //!  which a gapless handoff uses,
 //!  and the listener that announces a running folder walk.
-//!  Split out so each file stays within the
-//! line budget.
-//!  The methods that install a Source Root are in
-//!  `src/controller_audio_source_installation.rs`,
-//!  and the ones that pump samples into the output in
-//!  `src/controller_audio_playback.rs`.
+//!  Split out so each file stays within the line budget.
+//!  The methods that install a Source Root are in `src/controller_audio_source_installation.rs`,
+//!  and the ones that pump samples into the output in `src/controller_audio_playback.rs`.
 
 /// What:
 ///      `use std::path::PathBuf;`.
@@ -51,8 +47,7 @@ use crate::command::Update;
 
 /// What:
 ///      `use crate::controller::Controller;`.
-///  The state struct from the sibling
-///           module;
+///  The state struct from the sibling module;
 ///  this file adds a second `impl Controller` block.
 /// Why:
 ///       Name the type we are implementing methods on.
@@ -95,11 +90,9 @@ use crate::session::Session;
 ///  It owns its path,
 /// so it is not `Copy`.
 /// Why:
-///       When the decoder reaches the end of a track and the next track has the same sample rate and channel
-///  count,
+///       When the decoder reaches the end of a track and the next track has the same sample rate and channel count,
 /// the controller keeps one output stream and keeps pushing:
-/// the next track's first frame follows the
-///  last frame of the old one with nothing between them.
+/// the next track's first frame follows the last frame of the old one with nothing between them.
 ///  The queue and the UI keep naming the old track until the output consumes its last frame;
 ///  this record is what the controller needs to announce the next track at that moment.
 ///
@@ -193,10 +186,8 @@ impl crate::scan_stream::BatchListener for ScanBatchAnnouncer<'_> {
 
 /// What:
 ///      `impl Controller { ... }`.
-///  The loading/audio half of the behaviour (a SECOND
-///           inherent `impl` block for `Controller`,
-///  whose other half is in
-///           `controller.rs`).
+///  The loading/audio half of the behaviour (a SECOND inherent `impl` block for `Controller`,
+///  whose other half is in `controller.rs`).
 /// Why:
 ///       Keep these methods beside the command-handling half without one huge file.
 ///
@@ -207,8 +198,7 @@ impl crate::scan_stream::BatchListener for ScanBatchAnnouncer<'_> {
 impl Controller {
     /// What:
     ///      `fn current_session(&self) -> Session`.
-    ///  Snapshot the playback state into a
-    ///           serializable `Session`.
+    ///  Snapshot the playback state into a serializable `Session`.
     /// Why:
     ///       Persist where the user left off.
     ///
@@ -235,8 +225,7 @@ impl Controller {
     /// the fields that belong to the UI (the two templates,
     /// the Auto-play on select setting and the text sizes) come from `stored`,
     /// so a save at shutdown cannot erase them;
-    /// taking `stored` as an argument lets a test prove that without the
-    /// user's session file.
+    /// taking `stored` as an argument lets a test prove that without the user's session file.
     fn session_over(
         &self,
         stored: Session,
@@ -272,8 +261,7 @@ impl Controller {
     ///      `pub(crate) fn save_session(&self)`.
     ///  Write the current session to disk,
     ///           logging (not propagating) any IO error.
-    ///  `pub(crate)` so `engine::run` can
-    ///           call it on quit.
+    ///  `pub(crate)` so `engine::run` can call it on quit.
     /// Why:
     ///       A failed save should not block shutdown.
     ///
@@ -299,8 +287,7 @@ impl Controller {
     /// What:
     ///      `pub(crate) fn emit_reconciled(&self)`.
     ///  Emit one `Update::Reconciled` carrying
-    ///           the current queue (display paths) PLUS the re-anchored now-playing view (the
-    ///           possibly-shifted index,
+    ///           the current queue (display paths) PLUS the re-anchored now-playing view (the possibly-shifted index,
     ///  its display name,
     ///  and the loaded duration).
     ///  `pub(crate)`
@@ -308,8 +295,7 @@ impl Controller {
     /// Why:
     ///       A live rescan must refresh the list and highlight together WITHOUT moving the
     ///           user's selected tab (the UI keeps its current page for `Reconciled`,
-    ///  unlike a
-    ///           `Queue`/`NowPlaying` pair which would reset/follow the page).
+    ///  unlike a `Queue`/`NowPlaying` pair which would reset/follow the page).
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -390,8 +376,7 @@ impl Controller {
 }
 
 /// What:
-///      `mod controller_audio_source_installation;` loads the sibling
-///           `src/controller_audio_source_installation.rs`,
+///      `mod controller_audio_source_installation;` loads the sibling `src/controller_audio_source_installation.rs`,
 ///  the methods that install a Source Root and walk it into the queue.
 /// Why:
 ///       The path from a folder on disk to a decoder keeps a file of its own,
@@ -405,8 +390,7 @@ impl Controller {
 mod controller_audio_source_installation;
 
 /// What:
-///      `mod controller_audio_playback;` loads the sibling
-///           `src/controller_audio_playback.rs`,
+///      `mod controller_audio_playback;` loads the sibling `src/controller_audio_playback.rs`,
 ///  the methods that announce the playing track and pump its samples.
 /// Why:
 ///       The path from a decoder to the speaker keeps a file of its own,

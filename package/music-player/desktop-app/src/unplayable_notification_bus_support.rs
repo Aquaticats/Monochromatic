@@ -2,8 +2,7 @@
 //! for tests only.
 //!
 //! `PrivateBus::start` runs its own `dbus-daemon` on a socket in a scratch folder,
-//! so no test ever reaches the user's
-//! session bus or notification service.
+//! so no test ever reaches the user's session bus or notification service.
 //! `Recorder` answers `Notify` and keeps every call,
 //! so a test can assert the exact arguments.
 
@@ -117,8 +116,7 @@ fn record(body: NotifyBody) -> Call {
 
 /// How a recording service misbehaves:
 /// a delay before every reply (a wedged service when long),
-/// and a number of calls at
-/// the start that it refuses with an error reply and does not record.
+/// and a number of calls at the start that it refuses with an error reply and does not record.
 #[derive(Clone, Copy, Debug, Default)]
 pub(crate) struct Behavior {
     /// How long the service waits before it answers each call.

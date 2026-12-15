@@ -60,8 +60,7 @@ impl Controller {
     /// What:
     ///      `fn on_track_end(&mut self)`.
     ///  Natural end of the current track:
-    ///  advance the
-    ///           queue (natural end,
+    ///  advance the queue (natural end,
     ///  so repeat-one replays) and load,
     ///  or stop.
     /// Why:
@@ -165,11 +164,9 @@ impl Controller {
     ///      `fn begin_track_end(&mut self)`.
     ///  The decoder reached the end of the track.
     ///  When the next track can follow in the same output stream,
-    /// open it now and keep pushing its frames behind
-    ///  the old track's;
+    /// open it now and keep pushing its frames behind the old track's;
     ///  otherwise stop decoding and let the ring play out,
-    /// and `tick_playback` starts the next track after the
-    ///  last frame was consumed.
+    /// and `tick_playback` starts the next track after the last frame was consumed.
     /// Why:
     ///       Starting the next track by rebuilding the output now discards up to one second of the old track's
     ///  unplayed tail,
@@ -197,8 +194,7 @@ impl Controller {
     /// What:
     ///      `fn stage_next_track(&mut self) -> bool`.
     ///  Open the track the queue will play next and,
-    /// when it has the same sample rate and channel count as the
-    ///  current one,
+    /// when it has the same sample rate and channel count as the current one,
     /// make it the decoder's source so its frames follow the current track's in the same ring.
     ///  Returns whether the next track was staged.
     ///  The queue itself does not move until the output consumes the last frame of the current track.
@@ -265,8 +261,7 @@ impl Controller {
     ///  The output consumed the last frame of the old track and the staged track is audible now:
     ///  move the queue onto it and announce it.
     ///  If the queue no longer names the staged file (the play mode,
-    /// the page or the folder changed in the last
-    ///  second),
+    /// the page or the folder changed in the last second),
     /// reload whatever the queue points at instead.
     ///  Returns whether it did anything.
     /// Why:
@@ -302,8 +297,7 @@ impl Controller {
     /// What:
     ///      `fn return_to_audible_track(&mut self) -> bool`.
     ///  Undo staging:
-    /// reopen the track the listener still hears (the queue never left it) and make it the
-    ///  decoder's source again.
+    /// reopen the track the listener still hears (the queue never left it) and make it the decoder's source again.
     ///  Returns whether the audible track is the source now (true when nothing was staged).
     /// Why:
     ///       A seek in the last second of a track applies to the track on the seek bar,

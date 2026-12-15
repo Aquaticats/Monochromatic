@@ -49,15 +49,13 @@ fn pending_commit(state: &ScreenState) -> Option<(Option<String>, Option<String>
 
 /// What:
 /// `commit_templates` applies the editor's valid drafts to the track rows and the deck,
-/// saves them when they
-/// changed,
+/// saves them when they changed,
 /// and rebuilds the editor on the applied texts.
 /// Why:
 /// both forms leave a template the same way:
 /// the editor page's Back,
 /// a new selection in the right pane,
-/// and closing
-/// Settings.
+/// and closing Settings.
 /// Rebuilding keeps the open template unchanged except that its draft equals what is applied.
 pub(super) fn commit_templates() {
     let saved = pending_commit(&read_screen());
@@ -99,8 +97,7 @@ pub(super) fn commit_templates() {
 /// and forgets the rest.
 /// Why:
 /// the editor is rebuilt from the applied texts when it is left,
-/// so a draft that does not apply would otherwise vanish
-/// without a word;
+/// so a draft that does not apply would otherwise vanish without a word;
 /// a draft that does apply is the applied text and needs no keeping.
 fn remember_drafts_that_do_not_apply() {
     let kept = {
@@ -177,12 +174,10 @@ fn effective_text(
 /// What:
 /// `applied_text` gives the draft of `kind` when it applies,
 /// or the previously applied text otherwise;
-/// a text equal
-/// to the template's default is given as None.
+/// a text equal to the template's default is given as None.
 /// Why:
 /// only texts that apply reach the track rows and the saved session,
-/// and a template that reads as its default is
-/// stored as no text,
+/// and a template that reads as its default is stored as no text,
 /// so it keeps following the default.
 fn applied_text(
     editor: &TemplateEditorState,

@@ -1,10 +1,8 @@
 //! Decoding bus signals and forwarding them from their own thread.
 //!
 //! What:
-//! `decode_signal` turns one bus message into the `BusSignal` the indicator acts
-//! on,
-//! `read_signals` forwards each decoded signal until the stream or the receiver
-//! stops,
+//! `decode_signal` turns one bus message into the `BusSignal` the indicator acts on,
+//! `read_signals` forwards each decoded signal until the stream or the receiver stops,
 //! and `spawn_listener` starts the thread that runs it on a bounded queue.
 //! Why:
 //! a signal stream and the indicator's channel cannot be waited on together,
@@ -12,8 +10,7 @@
 //! split from `src/analysis_notification_wire.rs` to stay within the line budget.
 
 /// What:
-///      `use std::num::NonZeroUsize` brings the positive size type that bounds a
-///           signal subscription's queue.
+///      `use std::num::NonZeroUsize` brings the positive size type that bounds a signal subscription's queue.
 /// Why:
 ///      The queue bound is passed as a non-zero size,
 ///  so "no queue" cannot be expressed.
@@ -37,8 +34,7 @@ use std::num::NonZeroUsize;
 use std::thread::JoinHandle;
 
 /// What:
-///      `use futures_util::StreamExt` brings the extension that reads one item of
-///           the signal stream at a time.
+///      `use futures_util::StreamExt` brings the extension that reads one item of the signal stream at a time.
 /// Why:
 ///      The stream is polled one signal at a time inside the listener's loop.
 ///
@@ -49,8 +45,7 @@ use std::thread::JoinHandle;
 use futures_util::StreamExt;
 
 /// What:
-///      `use zbus::match_rule::MatchRule` brings the rule that selects which
-///           signals the subscription receives.
+///      `use zbus::match_rule::MatchRule` brings the rule that selects which signals the subscription receives.
 /// Why:
 ///      The listener subscribes only to its own interface,
 ///  which keeps the queue quiet.
@@ -62,8 +57,7 @@ use futures_util::StreamExt;
 use zbus::match_rule::MatchRule;
 
 /// What:
-///      `use zbus::message::Type` brings the message-kind constant that selects
-///           signals.
+///      `use zbus::message::Type` brings the message-kind constant that selects signals.
 /// Why:
 ///      The match rule must name signals,
 ///  or it would also receive method calls and returns.
@@ -110,8 +104,7 @@ use super::{
 };
 
 /// What:
-///      `use crate::dbus_step_bound::step` brings the bounded wait that makes the
-///           subscription.
+///      `use crate::dbus_step_bound::step` brings the bounded wait that makes the subscription.
 /// Why:
 ///      Subscribing is a bus call and may never return,
 ///  so it waits under the same bound as every other call.
@@ -203,11 +196,9 @@ async fn read_signals<F>(
 /// Why:
 /// a signal stream cannot be waited on together with a channel,
 /// so signals get their own thread.
-/// The
-/// thread ends when `forward` returns false (the indicator's thread is gone),
+/// The thread ends when `forward` returns false (the indicator's thread is gone),
 /// when the stream ends,
-/// or when the
-/// connection closes.
+/// or when the connection closes.
 /// It subscribes before the first request,
 /// so an early button press is not lost.
 pub fn spawn_listener<F>(

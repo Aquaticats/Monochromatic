@@ -2,19 +2,16 @@
 //!
 //! What:
 //! each test builds the real window on the testing backend (or the software renderer for the focus ring),
-//! sends real
-//! pointer and key events and accessibility actions,
+//! sends real pointer and key events and accessibility actions,
 //! and reads what the row says to assistive technology,
-//! where its parts
-//! sit,
+//! where its parts sit,
 //! which page is shown,
 //! and what the page holds.
 //! Why:
 //! the row,
 //! the route,
 //! Escape and the notice list only exist together in the composed window,
-//! and Slint's Royalty-free
-//! license is met only if the page really shows the AboutSlint widget.
+//! and Slint's Royalty-free license is met only if the page really shows the AboutSlint widget.
 //! Note:
 //! element lookup by id needs `SLINT_EMIT_DEBUG_INFO=1` at build time,
 //! which the repo test task sets.

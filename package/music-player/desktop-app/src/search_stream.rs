@@ -3,8 +3,7 @@
 //!
 //! What:
 //! `stream_loop` receives `(first_index, names)` from the engine thread over a channel,
-//! prepares each batch and
-//! pushes it,
+//! prepares each batch and pushes it,
 //! in order,
 //! on its own thread.
 //! `reset_index` and `append_prepared_batch` are the two operations on the
@@ -12,8 +11,7 @@
 //! Why:
 //! D111 makes tracks searchable while the walk runs,
 //! but the walk is on the engine thread,
-//! and preparing a batch
-//! costs milliseconds and the push may wait for readers.
+//! and preparing a batch costs milliseconds and the push may wait for readers.
 //! The engine thread must only hand the names over,
 //! so the walk,
 //! and the first rows of the library that wait for it,
@@ -59,8 +57,7 @@ use crate::search_worker::{
 /// Why:
 ///       Reserved memory is address space until written,
 /// so a small library does not pay for it,
-/// and the buffers never
-///  have to be copied under the write lock while the walk runs.
+/// and the buffers never have to be copied under the write lock while the walk runs.
 pub(crate) const STREAM_RESERVE_TRACKS: usize = 1_000_000;
 
 /// What:
@@ -158,8 +155,7 @@ pub(crate) fn append_prepared_batch(
 /// starting a new library when it begins at position zero.
 /// Why:
 ///       A batch that does not continue the index would put names at positions that are not queue positions,
-/// so it is
-///  ignored and logged.
+/// so it is ignored and logged.
 fn apply_batch(
     shared: &Shared,
     first_index: usize,

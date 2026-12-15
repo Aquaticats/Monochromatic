@@ -13,8 +13,7 @@
 //! split from `src/ui_settings.rs` to stay within the line budget.
 
 /// What:
-///      `use music_player::template_editor::TemplateEditorEdit` brings the edit value
-///           the editor state takes.
+///      `use music_player::template_editor::TemplateEditorEdit` brings the edit value the editor state takes.
 /// Why:
 ///      Every report becomes one edit,
 ///  and the library owns what an edit is.
@@ -36,8 +35,7 @@ use music_player::template_editor::TemplateEditorEdit;
 /// ```
 use crate::AppWindow;
 /// What:
-///      `use crate::ui_screen::{...}` brings the projection and the state
-///           accessors.
+///      `use crate::ui_screen::{...}` brings the projection and the state accessors.
 /// Why:
 ///      Each callback writes the state and re-projects the window.
 ///
@@ -65,8 +63,7 @@ use crate::ui_screen_view::{
     ScreenState,
 };
 /// What:
-///      `use crate::ui_templates::utf16_offset` brings the byte to UTF-16 offset
-///           conversion the editor reports need.
+///      `use crate::ui_templates::utf16_offset` brings the byte to UTF-16 offset conversion the editor reports need.
 /// Why:
 ///      The editor reports byte offsets,
 ///  and the template state counts UTF-16 code units.
@@ -78,11 +75,9 @@ use crate::ui_screen_view::{
 use crate::ui_templates::utf16_offset;
 
 /// What:
-///      `use super::commit_and_projection::{...}` brings the commit and the two editor
-///           accessors.
+///      `use super::commit_and_projection::{...}` brings the commit and the two editor accessors.
 /// Why:
-///      Saving what applies and remembering what does not is that child module's
-///           job,
+///      Saving what applies and remembering what does not is that child module's job,
 ///  and every callback here ends with one of its calls.
 ///
 /// In TS you'd write (pseudocode):

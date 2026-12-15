@@ -8,8 +8,7 @@
 //! or one string per line,
 //! at startup
 //! or on every projection would cost time on a page most runs never open.
-//! The page gets a model that slices the embedded
-//! text on demand,
+//! The page gets a model that slices the embedded text on demand,
 //! built when the page opens and released when it closes.
 
 /// Imports the instant type that times how long splitting the notices into lines takes.
@@ -57,8 +56,7 @@ impl NoticeLines {
     /// `new` records where each line of `text` starts.
     /// Why:
     /// one pass over the bytes is the whole cost of opening the page;
-    /// a final newline ends the last line instead of
-    /// starting an empty one.
+    /// a final newline ends the last line instead of starting an empty one.
     pub(crate) fn new(full_text: &'static str) -> Self {
         let text = full_text.strip_suffix('\n').unwrap_or(full_text);
         let mut starts = vec![0];
@@ -143,8 +141,7 @@ pub(crate) fn wire_callbacks(app: &AppWindow) {
 /// Why:
 /// the Licenses row of Settings opens it;
 /// the template editor value and its selection stay in the state,
-/// so Back
-/// returns to the same Settings page.
+/// so Back returns to the same Settings page.
 /// The right pane's text field is destroyed with the Settings page,
 /// which may not report
 /// that it lost focus,
@@ -186,8 +183,7 @@ pub(crate) fn open_licenses(window: &AppWindow) {
 /// Why:
 /// Back and Escape return to the page that opened it,
 /// with the keyboard on the Licenses row;
-/// the lines are dropped so
-/// a closed page holds no text.
+/// the lines are dropped so a closed page holds no text.
 pub(crate) fn close_licenses(window: &AppWindow) {
     tracing::info!("closing the Licenses page");
     window.set_licenses_lines(ModelRc::default());

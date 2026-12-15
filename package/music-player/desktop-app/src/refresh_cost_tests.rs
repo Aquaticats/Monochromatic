@@ -158,8 +158,7 @@ fn cpu_seconds() -> f64 {
 /// Why:
 /// the same measurement as on Unix.
 /// The `libc` crate is not a dependency on Windows,
-/// so the test module did not compile
-///      there until this version existed.
+/// so the test module did not compile there until this version existed.
 #[cfg(windows)]
 fn cpu_seconds() -> f64 {
     use windows::Win32::Foundation::FILETIME;
@@ -194,8 +193,7 @@ fn cpu_seconds() -> f64 {
 /// What:
 /// `dispatch` tells the controller that `paths` changed,
 /// the way the watcher does;
-/// with `MP_REFRESH_EVERYTHING` set it
-/// sends the lost-events command instead,
+/// with `MP_REFRESH_EVERYTHING` set it sends the lost-events command instead,
 /// which walks and refreshes the whole library.
 /// Why:
 /// the same measurements then show the cost of one event and the cost of the fallback.

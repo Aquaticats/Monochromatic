@@ -7,8 +7,7 @@
 //! Why:
 //! Up and Down must skip headers,
 //! Home and End must find the first and last real entry,
-//! and a letter must find the
-//! first folder with that initial.
+//! and a letter must find the first folder with that initial.
 
 use super::*;
 

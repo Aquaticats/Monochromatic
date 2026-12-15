@@ -4,23 +4,19 @@
 //! What:
 //! `TopCache` remembers,
 //! for each single-character query,
-//! the best tracks among the first `through` tracks and
-//! how many tracks matched.
+//! the best tracks among the first `through` tracks and how many tracks matched.
 //! Asking again merges that answer with the tracks appended since,
 //! and stores the merge.
 //! Why:
 //! a one-character query matches a large share of the library (tens of percent for common letters),
-//! so ranking
-//! its whole bucket costs tens of milliseconds at one million tracks.
+//! so ranking its whole bucket costs tens of milliseconds at one million tracks.
 //! The library only grows,
-//! and the result order is
-//! total,
+//! and the result order is total,
 //! so the best five hundred of the first `through` tracks plus every match among the later ones is exactly the
 //! best five hundred of all of them.
 //! The previous answer is therefore served immediately,
 //! never out of date,
-//! and
-//! the cost of a keystroke during a scan is the size of the new tracks,
+//! and the cost of a keystroke during a scan is the size of the new tracks,
 //! not of the library.
 //!
 //! In TS you'd write (pseudocode):
@@ -51,8 +47,7 @@ use crate::search_index_rank::{
 ///  How many best tracks one cached answer keeps.
 /// Why:
 ///       A result list shows at most five hundred rows,
-/// and the whole answer is the best five hundred of the cached
-///  tracks and the folders,
+/// and the whole answer is the best five hundred of the cached tracks and the folders,
 /// so five hundred tracks are enough.
 pub(crate) const TRACK_KEEP: usize = 500;
 
@@ -87,8 +82,7 @@ pub(crate) struct TopEntry {
 /// Why:
 ///       The query worker and the warm-up pass both read and store entries;
 /// the lock guards only the map,
-/// never
-///  a ranking.
+/// never a ranking.
 #[derive(Debug, Default)]
 pub(crate) struct TopCache {
     /// One entry per first character.
@@ -229,8 +223,7 @@ fn by_bucket_size_then_character(
 /// Why:
 ///       Serves the cached answer merged with the tracks appended after it,
 /// and stores the merge,
-/// so the next
-///  keystroke starts from it.
+/// so the next keystroke starts from it.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

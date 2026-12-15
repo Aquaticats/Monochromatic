@@ -6,8 +6,7 @@
 //! picker and deck values the window shows.
 //! Why:
 //! the page rules (which folder is selected,
-//! which tracks the engine scopes to) are decided
-//! here without a Slint window,
+//! which tracks the engine scopes to) are decided here without a Slint window,
 //! so they can be tested directly.
 //! The projection itself lives in `ui_screen_view/projection.rs`,
 //! which this module re-exports.
@@ -18,8 +17,7 @@
 /// Why:
 /// the state and the rules that decide it are one role,
 /// and building models from it is another,
-/// so
-/// each can be read on its own.
+/// so each can be read on its own.
 mod projection;
 
 /// Re-exports the projection,
@@ -197,8 +195,7 @@ pub struct ScreenState {
     /// or `None` before any such projection.
     pub last_page_key: Option<String>,
     /// Whether the one-time reveal of the restored playing track has happened or the user has already acted,
-    /// so a
-    /// later change of the playing track never scrolls the list.
+    /// so a later change of the playing track never scrolls the list.
     pub startup_reveal_done: bool,
     /// Rows of the track list as the last projection showed them,
     /// for the list keys.
@@ -250,8 +247,7 @@ impl ScreenState {
     /// Why:
     /// with no track to play (a folder being read,
     /// or a library without audio) the seek bar,
-    /// the transport and
-    /// the mode group would look live and do nothing (the polish review finding EM2).
+    /// the transport and the mode group would look live and do nothing (the polish review finding EM2).
     pub fn deck_disabled(&self) -> bool {
         return self.reading || self.names.is_empty();
     }

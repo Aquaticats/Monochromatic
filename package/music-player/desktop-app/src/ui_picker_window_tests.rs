@@ -1,36 +1,28 @@
 //! Window tests of the folded folder picker:
 //! with a saved selection,
 //! at the cover width or any other size,
-//! the picker
-//! never opens with an empty names pane.
+//! the picker never opens with an empty names pane.
 //!
 //! What:
 //! each test builds the real window on the testing backend,
-//! loads a queue the way a restored session does (the
-//! library,
+//! loads a queue the way a restored session does (the library,
 //! the queue,
 //! and the saved track as the playing one),
 //! opens the picker,
-//! and reads where the name rows sit
-//! relative to the names pane.
+//! and reads where the name rows sit relative to the names pane.
 //! Why:
 //! the Folders pane was seen empty once at a window about 443 px wide with a saved session.
-//! More than a hundred
-//! restart and resize cycles in the nested compositor did not repeat a lasting empty pane,
-//! so these tests pin the
-//! invariants that no timing or size may break:
+//! More than a hundred restart and resize cycles in the nested compositor did not repeat a lasting empty pane,
+//! so these tests pin the invariants that no timing or size may break:
 //! a picker that has names shows some of them,
-//! its content is never pushed
-//! below the pane's top,
+//! its content is never pushed below the pane's top,
 //! and the picker keys never open a picker before the library has arrived (the one empty-pane state
 //! the window could be put in,
 //! by Alt+1 or Ctrl+O at launch).
 //! The picker writes its scroll offset from timers,
-//! using the
-//! layout of that moment,
+//! using the layout of that moment,
 //! which is why the tests also resize the window with the picker open.
-//! Slint clamps the
-//! offset to the content,
+//! Slint clamps the offset to the content,
 //! so a wrong offset alone cannot blank the pane.
 //! Note:
 //! element lookup by id needs `SLINT_EMIT_DEBUG_INFO=1` at build time,
@@ -62,8 +54,7 @@ use crate::ui_test_support::{
 /// `Where` is how the test opens the picker.
 /// Why:
 /// the header trigger and Alt+1 reach the picker through different code (the trigger checks for an empty library,
-/// the
-/// key does not),
+/// the key does not),
 /// and a restored session can use either.
 #[derive(Clone, Copy, Debug)]
 enum Where {
@@ -82,8 +73,7 @@ enum Where {
 /// Why:
 /// a real library has many folders per letter and several rail sections,
 /// so the picker's heading rows,
-/// hairlines and
-/// wrapped names all occur.
+/// hairlines and wrapped names all occur.
 fn library(folders: usize) -> Vec<String> {
     let mut names: Vec<String> = Vec::new();
     for number in 0..folders {
@@ -198,8 +188,7 @@ fn visible_names(app: &AppWindow) -> Vec<String> {
 /// and the names are not pushed down.
 /// Why:
 /// a names pane with names and no visible row is the empty Folders pane;
-/// a scroll offset above zero would push every
-/// row down and leave a blank band at the top.
+/// a scroll offset above zero would push every row down and leave a blank band at the top.
 fn assert_not_blank(
     app: &AppWindow,
     context: &str,
@@ -339,8 +328,7 @@ fn the_picker_keys_do_not_open_an_empty_picker_before_the_library_has_arrived() 
 /// `click_center` presses and releases the left pointer button at the center of an element.
 /// Why:
 /// the click has to go through the window's own input handling,
-/// so the state line it writes is the one a person's
-/// click writes,
+/// so the state line it writes is the one a person's click writes,
 /// and not one a test made up.
 fn click_center(
     app: &AppWindow,

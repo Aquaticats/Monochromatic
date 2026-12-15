@@ -24,8 +24,7 @@
 use std::rc::Rc;
 
 /// What:
-///      `use music_player::template_model::DEFAULT_TRACK_TEMPLATE` brings the template a
-///           track row falls back to.
+///      `use music_player::template_model::DEFAULT_TRACK_TEMPLATE` brings the template a track row falls back to.
 /// Why:
 ///      A row's supporting line is evaluated from the open template,
 ///  or from this default when none applies.
@@ -48,8 +47,7 @@ use music_player::template_model::DEFAULT_TRACK_TEMPLATE;
 use music_player::track_supporting_line::supporting_line_from_template;
 
 /// What:
-///      `use slint::{...}` brings the model types and the shared string that fill the
-///           window.
+///      `use slint::{...}` brings the model types and the shared string that fill the window.
 /// Why:
 ///      A Slint list property takes a model of shared strings,
 ///  so the projection builds exactly those values.
@@ -79,8 +77,7 @@ use crate::ui_screen_scroll::{
     scroll_offset_for,
 };
 /// What:
-///      `use crate::ui_screen_view::{...}` brings the screen state and the view it
-///           projects.
+///      `use crate::ui_screen_view::{...}` brings the screen state and the view it projects.
 /// Why:
 ///      The projection reads the state,
 ///  asks the pure module for the view,
@@ -112,8 +109,7 @@ use crate::{
     TrackListRow,
 };
 /// What:
-///      `use slint::ComponentHandle` brings the trait whose methods reach the window's
-///           global values.
+///      `use slint::ComponentHandle` brings the trait whose methods reach the window's global values.
 /// Why:
 ///      The deck state is a Slint global,
 ///  and `global` is a trait method,
@@ -126,8 +122,7 @@ use crate::{
 use slint::ComponentHandle;
 
 /// What:
-///      `use super::{read_screen, read_state, write_screen}` brings the state accessors
-///           of the parent module.
+///      `use super::{read_screen, read_state, write_screen}` brings the state accessors of the parent module.
 /// Why:
 ///      A projection reads the state twice and writes it once,
 ///  and those three accessors are the parent's.
@@ -147,8 +142,7 @@ use super::{
 /// Why:
 /// the offset is written before the tick,
 /// so the list reads the new offset when the tick changes;
-/// without a
-/// request the list keeps its scroll position.
+/// without a request the list keeps its scroll position.
 fn apply_scroll_request(
     app: &AppWindow,
     pending: Option<ScrollRequest>,

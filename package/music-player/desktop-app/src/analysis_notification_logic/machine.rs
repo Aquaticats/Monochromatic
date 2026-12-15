@@ -17,8 +17,7 @@
 //! deciding and carrying out are separate:
 //!  this file decides,
 //!  the D-Bus layer carries the effects out,
-//!  and a phase machine that only reads views and plain `Instant` values is testable
-//! without a clock,
+//!  and a phase machine that only reads views and plain `Instant` values is testable without a clock,
 //! a thread or a bus.
 //! `analysis_notification_logic.rs` keeps the view and effect vocabulary this speaks.
 
@@ -29,8 +28,7 @@
 ///  compared only with other `Instant`s.
 /// Why:
 ///       Every method takes the current time as an argument,
-///  so the rate limit is decided by
-///  arithmetic instead of a clock read.
+///  so the rate limit is decided by arithmetic instead of a clock read.
 ///       The siblings are `SystemTime`,
 ///  the wall clock that can jump both ways,
 ///  and `Duration`,
@@ -48,8 +46,7 @@ use std::time::Instant;
 ///  from the module that declares it.
 /// Why:
 ///       One state machine speaks one set of types;
-///  naming them from the owner module keeps this file
-///  about the transitions alone.
+///  naming them from the owner module keeps this file about the transitions alone.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -114,8 +111,7 @@ struct Sent {
 /// one value holds the phase,
 /// the pause flag,
 /// the last sent view and the held-back view,
-/// and every input
-/// returns the effects it causes.
+/// and every input returns the effects it causes.
 #[derive(Debug)]
 pub struct Machine {
     /// Where the indicator is in its life:
@@ -213,8 +209,7 @@ impl Machine {
     /// `new` builds an idle machine.
     /// Why:
     /// `suspendable` is false when the app has no pause to offer,
-    /// so stray pause requests are ignored and no
-    /// pause is advertised.
+    /// so stray pause requests are ignored and no pause is advertised.
     pub fn new(suspendable: bool) -> Machine {
         tracing::debug!(suspendable, "analysis indicator machine created");
         return Machine {
@@ -487,8 +482,7 @@ impl Machine {
     /// Why:
     /// no service answered or a send failed;
     /// retrying on every report would be a retry storm,
-    /// and a pause is
-    /// released because its button is gone.
+    /// and a pause is released because its button is gone.
     pub fn bus_failed(&mut self) -> Vec<Effect> {
         if self.phase == Phase::Disabled {
             return Vec::new();

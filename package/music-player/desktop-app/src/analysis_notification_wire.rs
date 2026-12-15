@@ -5,36 +5,28 @@
 //! and this module holds nothing but their messages:
 //!
 //! - **Plasma job** (`org.kde.kuiserver`):
-//!   `org.kde.JobViewServerV2.requestView` returns the path of an
-//!   `org.kde.JobViewV3` object;
+//!   `org.kde.JobViewServerV2.requestView` returns the path of an `org.kde.JobViewV3` object;
 //!   `update` and `terminate` on it are `NoReply` calls,
-//!   and the server answers a button
-//!   with the `suspendRequested` and `resumeRequested` signals.
-//!   Plasma shows the app's name and icon from the desktop
-//!   entry,
+//!   and the server answers a button with the `suspendRequested` and `resumeRequested` signals.
+//!   Plasma shows the app's name and icon from the desktop entry,
 //!   a determinate bar,
 //!   and a Pause button when the job is suspendable.
-//!   It never changes the button by
-//!   itself:
+//!   It never changes the button by itself:
 //!   the app reports `suspended` in an `update`.
 //!   Sources:
 //!   `libnotificationmanager/dbus/org.kde.JobViewV3.xml`,
 //!   `org.kde.JobViewServerV2.xml`,
 //!   `jobsmodel_p.cpp` and `job_p.cpp` in `KDE/plasma-workspace`.
 //! - **freedesktop notification** (`org.freedesktop.Notifications`):
-//!   one `Notify` replaced in place by its returned
-//!   id,
+//!   one `Notify` replaced in place by its returned id,
 //!   with the de-facto `value` hint as the bar.
 //!   Plasma's own server ignores that hint,
-//!   which is why the job comes
-//!   first on KDE.
+//!   which is why the job comes first on KDE.
 //!
 //! Every rule (what to show,
 //! when to send) is in `analysis_notification_logic`;
-//! the thread that calls these functions
-//! is in `analysis_notification`.
-//! The calls made on the two bus objects are in
-//! `src/analysis_notification_wire_calls.rs`,
+//! the thread that calls these functions is in `analysis_notification`.
+//! The calls made on the two bus objects are in `src/analysis_notification_wire_calls.rs`,
 //! and the signal listener in `src/analysis_notification_wire_listener.rs`;
 //! this file holds the names,
 //! the message types and the payload builders.
@@ -102,8 +94,7 @@ pub const JOB_VIEW_INTERFACE: &str = "org.kde.JobViewV3";
 /// `CAPABILITY_SUSPENDABLE` is the `requestView` capability bit for a Pause button.
 /// Why:
 /// KJob::Suspendable is 2 and Plasma shows Pause and Resume for it;
-/// Killable (1) is never offered because
-/// D84 makes analysis non-optional.
+/// Killable (1) is never offered because D84 makes analysis non-optional.
 pub const CAPABILITY_SUSPENDABLE: i32 = 2;
 
 /// What:
@@ -286,8 +277,7 @@ pub fn job_request_hints(identity: &Identity) -> HashMap<&'static str, Variant<'
 /// `percent` is the bar,
 /// `infoMessage` the count,
 /// and `suspended` flips Plasma's Pause and Resume button,
-/// which
-/// Plasma never does itself.
+/// which Plasma never does itself.
 /// The title is sent only at the open.
 pub fn job_update_properties(
     view: &IndicatorView,
@@ -394,13 +384,11 @@ fn owner_of(
     return Ok(step(async { return Ok(bus.get_name_owner(bus_name).await?) })?.to_string());
 }
 /// What:
-///      `mod analysis_notification_wire_calls;` loads the sibling
-///           `src/analysis_notification_wire_calls.rs`,
+///      `mod analysis_notification_wire_calls;` loads the sibling `src/analysis_notification_wire_calls.rs`,
 ///  the calls made on the job view and on the notification.
 /// Why:
 ///       The calls are one proxy per object and belong to no message shape,
-///           so they keep a file of their own while this module stays within the line
-///           budget.
+///           so they keep a file of their own while this module stays within the line budget.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -410,8 +398,7 @@ fn owner_of(
 mod analysis_notification_wire_calls;
 
 /// What:
-///      `mod analysis_notification_wire_listener;` loads the sibling
-///           `src/analysis_notification_wire_listener.rs`,
+///      `mod analysis_notification_wire_listener;` loads the sibling `src/analysis_notification_wire_listener.rs`,
 ///  the signal decoding and the subscription thread.
 /// Why:
 ///       Listening has a thread and a queue of its own,

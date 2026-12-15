@@ -1,8 +1,7 @@
 //! First-run screen copy,
 //!  ported from `FirstRunState.kt`.
 //!
-//! The three first-run screens explain an open source that cannot be read or has
-//! no audio.
+//! The three first-run screens explain an open source that cannot be read or has no audio.
 //!  Every string and action order lives in `first_run_copy`,
 //!  so the pane
 //! and the tests read the same source.
@@ -234,8 +233,7 @@ pub fn first_run_copy(
 /// says the library is being looked through and that nothing is wrong.
 /// Why:
 ///       While the folder walk runs the window used to say "No folder is open" (the polish review finding EM1).
-/// The words
-///  follow Search's "Still looking through your library" (D69) and promise nothing the list does not yet do.
+/// The words follow Search's "Still looking through your library" (D69) and promise nothing the list does not yet do.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

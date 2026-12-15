@@ -123,8 +123,7 @@ fn first_run_kind(state: &ScreenState) -> Option<FirstRunState> {
 /// What:
 /// `Hold` is how long a kind of message is meant to stay:
 /// a short confirmation,
-/// or a message the user acts on or reads
-/// in full.
+/// or a message the user acts on or reads in full.
 /// Why:
 /// one fixed 4 s cut off the File details path and left too little time to press Undo.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -142,8 +141,7 @@ pub enum Hold {
 /// in milliseconds.
 /// Why:
 /// the time is the larger of the floor of its `Hold` and a reading allowance of 2 s plus 60 ms per character,
-/// so a long
-/// message stays long enough to read,
+/// so a long message stays long enough to read,
 /// and no message stays longer than 15 s.
 ///
 /// In TS you'd write (pseudocode):

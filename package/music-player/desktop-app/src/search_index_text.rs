@@ -6,8 +6,7 @@
 //! of a title into such a buffer without allocating per character.
 //! Why:
 //! one million names stored as one `String` each cost a heap block per name;
-//! one buffer with end offsets costs
-//! four bytes per name,
+//! one buffer with end offsets costs four bytes per name,
 //! and a batch of names can be moved into the index with two copies.
 //!
 //! In TS you'd write (pseudocode):
@@ -133,8 +132,7 @@ impl TextArena {
     /// Why:
     /// reserving before the write lock is taken keeps buffer growth,
     /// which copies the whole buffer,
-    /// out of the
-    /// lock.
+    /// out of the lock.
     pub(crate) fn reserve(
         &mut self,
         entries: usize,
@@ -175,11 +173,9 @@ impl TextArena {
 ///       The search form is the trimmed result of `normalize_for_search`:
 /// NFKD,
 /// non-spacing marks removed,
-/// one
-///  code point lowercased at a time.
+/// one code point lowercased at a time.
 /// ASCII code points are their own decomposition and have no mark,
-/// so they take a
-///  direct lowercase path;
+/// so they take a direct lowercase path;
 /// every other code point goes through the same per-character rule as the matcher.
 ///  The UTF-16 length orders results,
 /// as Kotlin's `String.length` does.

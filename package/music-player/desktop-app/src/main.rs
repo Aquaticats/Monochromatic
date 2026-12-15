@@ -1,12 +1,9 @@
 //! Binary entry point.
 //!  Builds the Slint window,
-//!  spawns the engine on its own
-//! thread,
+//!  spawns the engine on its own thread,
 //!  and wires the two together:
-//!  UI callbacks send `Command`s to the
-//! engine,
-//!  and engine `Update`s are applied to the window's properties from the
-//! event-loop thread.
+//!  UI callbacks send `Command`s to the engine,
+//!  and engine `Update`s are applied to the window's properties from the event-loop thread.
 //!  Also handles CLI path arguments and the file-open dialog.
 //!
 //! On Windows the executable is linked for the GUI subsystem,
@@ -21,22 +18,14 @@
 /// What:
 ///      `mod slint_generated;` loads the sibling `slint_generated.rs` module,
 ///           the private lint boundary around Rust emitted by Slint.
-///  That file
-///           carries the generated-code Clippy allowances,
-///  while package-owned
-///           Rust remains under the manifest's denied `implicit_return` and
-///           shadow lints.
+///  That file carries the generated-code Clippy allowances,
+///  while package-owned Rust remains under the manifest's denied `implicit_return` and shadow lints.
 /// Why:
-///       Slint's generated output needs restriction-lint exemptions that must
-///           not leak into maintained modules,
-///  and keeping the boundary in its
-///           own file keeps those exemption lines out of this file's max-lines
-///           budget;
-///  see
-///           `doc/troubleshooting/slint-generated-rust-implicit-return.md`.
+///       Slint's generated output needs restriction-lint exemptions that must not leak into maintained modules,
+///  and keeping the boundary in its own file keeps those exemption lines out of this file's max-lines budget;
+///  see `doc/troubleshooting/slint-generated-rust-implicit-return.md`.
 /// Gotcha:
-///    The direct attribute on `slint::include_modules!()` is ignored by
-///           rustc;
+///    The direct attribute on `slint::include_modules!()` is ignored by rustc;
 ///  a module boundary is required for the lint level to apply.
 ///
 /// In TS you'd write (pseudocode):
@@ -51,12 +40,10 @@ mod slint_generated;
 use slint_generated::*;
 
 /// What:
-///      `mod ui_progress;` loads the sibling `ui_progress.rs` module into this
-///           binary crate.
+///      `mod ui_progress;` loads the sibling `ui_progress.rs` module into this binary crate.
 /// Why:
 ///       The progress debounce bridge uses generated Slint types,
-///  so it belongs
-///           beside `main.rs`,
+///  so it belongs beside `main.rs`,
 ///  not in the reusable library crate.
 ///
 /// In TS you'd write (pseudocode):
@@ -287,10 +274,8 @@ use main_startup_helpers::{
 ///      `mod ui_font_scale;` loads the sibling `ui_font_scale.rs` module.
 /// Why:
 ///       The OS-font-tracking scale handler uses the generated `AppWindow`,
-///  so it
-///           belongs beside `main.rs`;
-///  splitting it out also keeps `main.rs` under the
-///           max-lines limit.
+///  so it belongs beside `main.rs`;
+///  splitting it out also keeps `main.rs` under the max-lines limit.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -299,17 +284,14 @@ use main_startup_helpers::{
 mod ui_font_scale;
 
 /// What:
-///      `#[cfg(test)] #[path = "ui_binding_tests.rs"] mod ui_binding_tests;` loads
-///           the headless UI regression tests,
-///  compiled ONLY under `cargo test` /
-///           `cargo nextest run`.
+///      `#[cfg(test)] #[path = "ui_binding_tests.rs"] mod ui_binding_tests;` loads the headless UI regression tests,
+///  compiled ONLY under `cargo test` / `cargo nextest run`.
 ///  `#[path]` names the sibling file explicitly because
 ///           the module name differs from the default `ui_binding_tests/mod.rs` lookup.
 /// Why:
 ///       They instantiate `AppWindow` (in scope here from `include_modules!`) and
 ///           drive its Sliders via `i-slint-backend-testing`,
-///  so they belong beside
-///           `main.rs` in the binary crate,
+///  so they belong beside `main.rs` in the binary crate,
 ///  not in the reusable library crate.
 ///
 /// In TS you'd write (pseudocode):
@@ -320,8 +302,7 @@ mod ui_font_scale;
 /// What:
 ///      `use std::path::PathBuf;`.
 ///  The OWNED filesystem path type:
-///  a heap-
-///           allocated,
+///  a heap- allocated,
 ///  growable path buffer.
 ///  Sibling:
 ///  `&Path`,
@@ -331,10 +312,8 @@ mod ui_font_scale;
 ///           for paths).
 /// Why:
 ///       Picked folders and the music dir become owned `PathBuf`s,
-///  and the two
-///           path helpers below return `Option<PathBuf>`;
-///  `PathBuf` (not `&Path`)
-///           because these paths outlive the calls that produce them.
+///  and the two path helpers below return `Option<PathBuf>`;
+///  `PathBuf` (not `&Path`) because these paths outlive the calls that produce them.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -343,10 +322,8 @@ mod ui_font_scale;
 use std::path::PathBuf;
 
 /// What:
-///      `use anyhow::Result;` imports `anyhow`'s one-parameter application
-///           result alias.
-///  Sibling typed results name exact error types like
-///           `slint::PlatformError`.
+///      `use anyhow::Result;` imports `anyhow`'s one-parameter application result alias.
+///  Sibling typed results name exact error types like `slint::PlatformError`.
 /// Why:
 ///       Startup and event-loop failures share one user-facing error channel.
 ///
@@ -358,20 +335,16 @@ use anyhow::Result;
 
 /// What:
 ///      `use std::rc::Rc;`.
-///  `Rc<T>` is a single-threaded shared-ownership
-///           pointer (reference counted).
+///  `Rc<T>` is a single-threaded shared-ownership pointer (reference counted).
 ///  Sibling:
 ///  `Arc<T>` (atomic refcount,
-///  safe
-///           to share across threads);
+///  safe to share across threads);
 ///  `Box<T>` (single owner,
 ///  no sharing).
 /// Why:
 ///       Several UI callbacks need to share the one `Engine`;
-///  they all run on
-///           the UI thread,
-///  so non-atomic `Rc` is enough (and cheaper than `Arc`'s
-///           atomic counter),
+///  they all run on the UI thread,
+///  so non-atomic `Rc` is enough (and cheaper than `Arc`'s atomic counter),
 ///  and we never need `Box`'s single-owner model.
 /// Gotcha:
 ///    `Rc` is NOT thread-safe;
@@ -390,21 +363,17 @@ use std::rc::Rc;
 ///           (atomic refcount;
 ///  sibling:
 ///  single-thread `Rc<T>`),
-///  and `Mutex<T>` is a
-///           lock that lets one thread mutate `T` at a time (sibling:
+///  and `Mutex<T>` is a lock that lets one thread mutate `T` at a time (sibling:
 ///  `RwLock<T>`,
 ///           many readers OR one writer).
 /// Why:
 ///       The engine update callback must be `Send`,
-///  so progress debounce state
-///           cannot be an `Rc`;
-///  an `Arc<Mutex<_>>` crosses into the UI callback
-///           safely and still mutates only one small state object (no need for
+///  so progress debounce state cannot be an `Rc`;
+///  an `Arc<Mutex<_>>` crosses into the UI callback safely and still mutates only one small state object (no need for
 ///           `RwLock`'s reader/writer split).
 /// Gotcha:
 ///    a `Mutex` in Rust WRAPS the data it guards;
-///  you reach the value only
-///           by locking.
+///  you reach the value only by locking.
 ///  There is no "forgot to lock" path like a bare JS object.
 ///
 /// In TS you'd write (pseudocode):
@@ -418,18 +387,15 @@ use std::sync::{
 
 /// What:
 ///      `use std::time::Instant;`.
-///  `Instant` is a monotonic timestamp (only
-///           ever moves forward).
+///  `Instant` is a monotonic timestamp (only ever moves forward).
 ///  Sibling:
 ///  `Duration`,
-///  the elapsed span produced by
-///           `Instant::elapsed`;
+///  the elapsed span produced by `Instant::elapsed`;
 ///  `SystemTime`,
 ///  the wall clock that can jump.
 /// Why:
 ///       Progress debounce decisions use elapsed time since startup,
-///  which needs
-///           the monotonic `Instant`,
+///  which needs the monotonic `Instant`,
 ///  not the jumpy `SystemTime`.
 ///
 /// In TS you'd write (pseudocode):
@@ -440,12 +406,10 @@ use std::time::Instant;
 
 /// What:
 ///      `use music_player::command::{Command, PlaybackMode, Update};`.
-///  The
-///           message types from our library crate.
+///  The message types from our library crate.
 ///  The package is `music-player`
 ///           but a Rust crate identifier cannot contain `-`,
-///  so the lib crate is
-///           `music_player` (the hyphen becomes an underscore).
+///  so the lib crate is `music_player` (the hyphen becomes an underscore).
 /// Why:
 ///       We build `Command`s and read `Update`s.
 ///
@@ -460,8 +424,7 @@ use music_player::command::{
 
 /// What:
 ///      `use music_player::cli::Cli;`.
-///  The clap-derived argument-parser struct
-///           from our library crate (its fields are `start_playing` and `paths`).
+///  The clap-derived argument-parser struct from our library crate (its fields are `start_playing` and `paths`).
 /// Why:
 ///       `main` calls `Cli::parse()` to turn the command line into that struct.
 ///
@@ -488,8 +451,7 @@ use music_player::engine::Engine;
 
 /// What:
 ///      `use music_player::progress::ProgressDebouncer;`.
-///  The pure debounce
-///           state shared with the binary-only UI bridge.
+///  The pure debounce state shared with the binary-only UI bridge.
 /// Why:
 ///       The binary owns the state object;
 ///  `ui_progress` owns the Slint wiring.
@@ -514,15 +476,11 @@ use music_player::session::Session;
 
 /// What:
 ///      `use music_player::launcher::{self, Launcher};`.
-///  The desktop-shell
-///           integration:
-///  `self` re-imports the MODULE itself (so `launcher::set_window_app_id`
-///           still resolves),
-///  and `Launcher` pulls in the struct that emits KDE
-///           taskbar progress.
+///  The desktop-shell integration:
+///  `self` re-imports the MODULE itself (so `launcher::set_window_app_id` still resolves),
+///  and `Launcher` pulls in the struct that emits KDE taskbar progress.
 /// Why:
-///       `main` installs the app-id hook via the module path and constructs a
-///           `Launcher`,
+///       `main` installs the app-id hook via the module path and constructs a `Launcher`,
 ///  so it needs both the module and the type in scope.
 ///
 /// In TS you'd write (pseudocode):
@@ -544,22 +502,17 @@ use music_player::sweep_gate::SweepGate;
 
 /// What:
 ///      `use clap::Parser;`.
-///  The `Parser` TRAIT whose `parse()` method reads the
-///           process arguments into a `Cli`.
-///  The matching `#[derive(Parser)]` MACRO
-///           lives beside the struct in `cli.rs`;
-///  here we import only the trait so we
-///           can CALL `Cli::parse()` (a trait method needs its trait in scope).
+///  The `Parser` TRAIT whose `parse()` method reads the process arguments into a `Cli`.
+///  The matching `#[derive(Parser)]` MACRO lives beside the struct in `cli.rs`;
+///  here we import only the trait so we can CALL `Cli::parse()` (a trait method needs its trait in scope).
 /// Why:
 ///       Without the trait in scope,
 ///  `Cli::parse()` would not resolve.
 /// Gotcha:
 ///    in Rust a method can come from a TRAIT,
-///  and the trait must be imported
-///           to call it,
+///  and the trait must be imported to call it,
 ///  even though `Cli` is already in scope.
-///  There is no TS
-///           analogue:
+///  There is no TS analogue:
 ///  TS methods always live on the value itself.
 ///
 /// In TS you'd write (pseudocode):
@@ -579,8 +532,7 @@ use music_player::startup_failure::StartupStep;
 /// What:
 ///      `use i_slint_backend_winit::Backend;`.
 ///  Slint's winit backend,
-///  built
-///           explicitly so a window-attributes hook can run.
+///  built explicitly so a window-attributes hook can run.
 /// Why:
 ///       The default backend selector gives no hook to set the Wayland app id.
 ///
@@ -592,19 +544,13 @@ use i_slint_backend_winit::Backend;
 
 /// What:
 ///      `use slint::{ComponentHandle, Model, SharedString, VecModel};`.
-///           `ComponentHandle` is the trait giving `.as_weak()`/`.run()` on the
-///           window;
-///  `Model` is the trait whose `.iter()` reads a list property
-///           back (we re-read the full `queue` model to repaginate);
-///  `SharedString`
-///           is Slint's cheap-to-clone string (sibling:
+///           `ComponentHandle` is the trait giving `.as_weak()`/`.run()` on the window;
+///  `Model` is the trait whose `.iter()` reads a list property back (we re-read the full `queue` model to repaginate);
+///  `SharedString` is Slint's cheap-to-clone string (sibling:
 ///  `String`,
-///  which would force
-///           a fresh allocation on every clone);
-///  `VecModel` builds the list model
-///           behind a list property.
-///  (The `ModelRc` a setter wants is produced by
-///           `.into()`,
+///  which would force a fresh allocation on every clone);
+///  `VecModel` builds the list model behind a list property.
+///  (The `ModelRc` a setter wants is produced by `.into()`,
 ///  so it needs no import.)
 /// Why:
 ///       Needed to drive the window,
@@ -634,8 +580,7 @@ use slint::ComponentHandle;
 mod main_format_time;
 
 /// What:
-///      `pub(crate) use main_format_time::format_time;` re-exports the formatter at this
-///           module's path.
+///      `pub(crate) use main_format_time::format_time;` re-exports the formatter at this module's path.
 /// Why:
 ///       The screen projection and the update path call `crate::format_time`,
 ///  and only where it is declared moved.
@@ -677,16 +622,12 @@ use main_startup_failure::{
 /// What:
 ///      `fn main() -> Result<()>`.
 ///  The entry point.
-///  The return type is
-///           `anyhow`'s success-or-error enum:
-///  `Ok(())` (success with the unit
-///           value,
+///  The return type is `anyhow`'s success-or-error enum:
+///  `Ok(())` (success with the unit value,
 ///  like `void`) or `Err(anyhow::Error)`.
-///  Returning `Err` from
-///           `main` makes the process exit non-zero and prints the error.
+///  Returning `Err` from `main` makes the process exit non-zero and prints the error.
 /// Why:
-///       Propagate window/backend failure (e.g. no display server) as the exit
-///           status,
+///       Propagate window/backend failure (e.g. no display server) as the exit status,
 ///  rather than panicking.
 ///
 /// In TS you'd write (pseudocode):

@@ -1,7 +1,6 @@
 //! Pure queue pagination on two axes,
 //!  picked per track,
-//!  so a long library can be
-//! browsed a page at a time.
+//!  so a long library can be browsed a page at a time.
 //!  No Slint,
 //!  audio,
 //!  or I/O,
@@ -15,42 +14,33 @@
 //!   TOP-LEVEL folder under the loaded root (one level only):
 //!    the page label is
 //!   that single folder (e.g. `Artist`),
-//!    while any deeper nesting stays visible
-//!   in the row's full relative path.
+//!    while any deeper nesting stays visible in the row's full relative path.
 //! - A track sitting directly at the root (no `/`) groups by first letter,
-//!    with
-//!   fixed buckets:
+//!    with fixed buckets:
 //!    the 26 English letters A-Z (case-insensitive),
-//!    plus a single
-//!   `#` catch-all for digits,
+//!    plus a single `#` catch-all for digits,
 //!    symbols,
 //!    CJK,
 //!    and non-English letters.
 //!
 //! Pages come out sorted folder-pages-first (case-insensitively by path),
-//!  then the
-//! A-Z letter pages,
+//!  then the A-Z letter pages,
 //!  then the `#` catch-all.
-//!  Folder labels are case-folded for the
-//! sort only (never for display or bucketing),
-//!  so `daniwellP` and `r-906` interleave
-//! with the capitalized folder names instead of trailing after `Zedd`:
-//!  raw codepoint
-//! order puts every lowercase letter (a-z,
+//!  Folder labels are case-folded for the sort only (never for display or bucketing),
+//!  so `daniwellP` and `r-906` interleave with the capitalized folder names instead of trailing after `Zedd`:
+//!  raw codepoint order puts every lowercase letter (a-z,
 //!  0x61+) after every uppercase one (A-Z,
 //! 0x41-0x5A),
 //!  which is the surprising "Zedd before daniwellP" ordering this avoids.
 
 /// What:
 ///      `use std::collections::BTreeMap;`.
-///  `BTreeMap<K, V>` is an ordered map that
-///           keeps its keys SORTED (a balanced tree).
+///  `BTreeMap<K, V>` is an ordered map that keeps its keys SORTED (a balanced tree).
 ///  Sibling the reader might expect:
 ///           `HashMap<K, V>`,
 ///  which is faster but iterates in arbitrary order.
 /// Why:
-///       We group entries by a page key and want the pages to come out in sorted key
-///           order for free;
+///       We group entries by a page key and want the pages to come out in sorted key order for free;
 ///  `HashMap` would force a separate sort.
 ///
 /// In TS you'd write (pseudocode):
@@ -65,12 +55,10 @@ use std::collections::BTreeMap;
 ///           (sibling:
 ///  `&str`,
 ///  a whole string slice).
-///  The path separator the display
-///           strings use.
+///  The path separator the display strings use.
 /// Why:
 ///       `relpath` joins segments with `/`;
-///  we split on the same char to find a
-///           track's parent folder.
+///  we split on the same char to find a track's parent folder.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -152,13 +140,11 @@ const CATCH_ALL_LABEL: &str = "#";
 #[derive(Debug, Clone, PartialEq, Eq)]
 /// What:
 ///      `pub struct PageEntry { ... }` declares a public record type:
-///  one track on a
-///           page,
+///  one track on a page,
 ///  carrying its LOAD-ORDER index plus its display string.
 /// Why:
 ///       Filtering hides other tracks,
-///  so a clicked row must still know its real
-///           position in the full queue;
+///  so a clicked row must still know its real position in the full queue;
 ///  the index carries that through.
 ///
 /// In TS you'd write (pseudocode):
@@ -173,13 +159,11 @@ pub struct PageEntry {
     ///  `u32`,
     ///  `u64`,
     ///  `i32`).
-    ///  The track's position
-    ///           in the full queue,
+    ///  The track's position in the full queue,
     ///  in load order.
     /// Why:
     ///       `usize` because it indexes the queue's `Vec`;
-    ///  that is the type Rust
-    ///           indexing uses,
+    ///  that is the type Rust indexing uses,
     ///  so no casts are needed on the queue side.
     ///
     /// In TS you'd write (pseudocode):
@@ -194,15 +178,13 @@ pub struct PageEntry {
     ///           (sibling:
     ///  the borrowed `&str`).
     ///  The display string:
-    ///  a folder-relative
-    ///           path (`Artist/Album/01.flac`) for a subfolder track,
+    ///  a folder-relative path (`Artist/Album/01.flac`) for a subfolder track,
     ///  or a bare filename
     ///           for a root-level track.
     /// Why:
     ///       Owned,
     ///  not borrowed,
-    ///  because the entry outlives the input slice it was
-    ///           copied from (the UI keeps it after `paginate` returns).
+    ///  because the entry outlives the input slice it was copied from (the UI keeps it after `paginate` returns).
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -222,8 +204,7 @@ pub struct PageEntry {
 #[derive(Debug, Clone, PartialEq, Eq)]
 /// What:
 ///      `pub struct Page { ... }` declares one page:
-///  a label plus the tracks that
-///           belong to it,
+///  a label plus the tracks that belong to it,
 ///  in load order.
 /// Why:
 ///       The UI shows one tab per page (its label) and lists the page's tracks.
@@ -258,8 +239,7 @@ pub struct Page {
     ///  the borrowed slice `&[T]`).
     ///  This page's tracks.
     /// Why:
-    ///       Owned because the page is built up as names are scanned and handed back
-    ///           to the caller.
+    ///       Owned because the page is built up as names are scanned and handed back to the caller.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -283,15 +263,13 @@ pub fn page_identity(page: &Page) -> String {
 
 /// What:
 ///      `fn letter_key(name: &str) -> (u8, String)`.
-///  The page key for a root-level
-///           track (one with no folder):
+///  The page key for a root-level track (one with no folder):
 ///  a `(group, label)` pair using the first letter.
 ///           `(u8, String)` is a TUPLE (a fixed pair of two types).
 ///  Private helper.
 /// Why:
 ///       Fixed A-Z buckets plus a `#` catch-all,
-///  so a flat folder is browsable by
-///           first letter without exploding into one page per distinct character.
+///  so a flat folder is browsable by first letter without exploding into one page per distinct character.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -340,16 +318,13 @@ fn letter_key(name: &str) -> (u8, String) {
 /// What:
 ///      `pub fn root_level_folder_label(display_name: &str) -> String`.
 ///  The name of the virtual folder that a root-level track sits in:
-/// its first letter in upper case for an ASCII
-///  letter,
+/// its first letter in upper case for an ASCII letter,
 /// otherwise `#`.
 /// Why:
 ///       The picker lists loose files in virtual folders named by their rail letter.
-/// Search names the folder of a loose
-///  track result the same way,
+/// Search names the folder of a loose track result the same way,
 /// so opening it selects the page that shows it (the polish review finding LS1:
-/// Search
-///  said `Unfiled` while the picker said `A`).
+/// Search said `Unfiled` while the picker said `A`).
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -362,13 +337,11 @@ pub fn root_level_folder_label(display_name: &str) -> String {
 /// What:
 ///      `fn page_key(name: &str) -> (u8, String)`.
 ///  Decide a track's page:
-///  the
-///           `(sort-group, label)` pair used both to bucket it and to caption its tab.
+///  the `(sort-group, label)` pair used both to bucket it and to caption its tab.
 ///           Private helper.
 /// Why:
 ///       One spot defines grouping,
-///  so the bucket key and the displayed label can
-///           never drift apart.
+///  so the bucket key and the displayed label can never drift apart.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -416,24 +389,19 @@ fn page_key(name: &str) -> (u8, String) {
 ///  The case-folded form of a page label,
 ///           used ONLY to order pages,
 ///  never to display or bucket them.
-///           `label.to_uppercase()` is Unicode-aware (folds accented and non-English
-///           letters,
+///           `label.to_uppercase()` is Unicode-aware (folds accented and non-English letters,
 ///  not just ASCII) and returns a fresh owned `String`.
-///  A single linear
-///           pass over `label`,
+///  A single linear pass over `label`,
 ///  no recursion or rescanning.
 ///  Private helper.
 /// Why:
 ///       Folder labels are raw folder names in mixed case;
-///  ordering them as raw
-///           `String`s is codepoint order,
+///  ordering them as raw `String`s is codepoint order,
 ///  which sorts every uppercase letter (A-Z,
 ///           0x41-0x5A) before every lowercase one (a-z,
 ///  0x61+),
-///  so `Zedd` lands before
-///           `daniwellP`.
-///  Folding case first gives the human "ignore case" order the tab
-///           bar wants.
+///  so `Zedd` lands before `daniwellP`.
+///  Folding case first gives the human "ignore case" order the tab bar wants.
 ///  Letter pages (`A`-`Z`) and the `#` catch-all are already uppercase,
 ///           so this is the identity for them.
 ///
@@ -455,15 +423,12 @@ fn sort_key(label: &str) -> String {
 
 /// What:
 ///      `pub fn paginate(names: &[String]) -> Vec<Page>`.
-///  Group the display strings
-///           into pages.
+///  Group the display strings into pages.
 ///  `&[String]` is a BORROWED slice of owned strings (read-only;
-///  we
-///           copy out of it,
+///  we copy out of it,
 ///  never mutate it).
 /// Why:
-///       The binary calls this whenever the queue changes to rebuild the tabs and the
-///           visible page.
+///       The binary calls this whenever the queue changes to rebuild the tabs and the visible page.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -579,8 +544,7 @@ pub fn paginate(names: &[String]) -> Vec<Page> {
 ///      `pub fn page_of_index(pages: &[Page], index: usize) -> Option<usize>`.
 ///  Find
 ///           which page holds a given load-order track index.
-///  `&[Page]` borrows the pages
-///           read-only;
+///  `&[Page]` borrows the pages read-only;
 ///  the result is `Some(page_position)` or `None`.
 /// Why:
 ///       Auto-follow needs to switch the visible page to the one containing the
@@ -618,19 +582,15 @@ pub fn page_of_index(
 
 /// What:
 ///      `pub fn row_display<'a>(label: &str, name: &'a str) -> &'a str`.
-///  Given a page's
-///           LABEL and one of that page's track display NAMES,
-///  return the text a row should
-///           SHOW.
+///  Given a page's LABEL and one of that page's track display NAMES,
+///  return the text a row should SHOW.
 ///  `<'a>` is a LIFETIME parameter:
-///  it ties the returned `&str` to the same
-///           `name` that came in,
+///  it ties the returned `&str` to the same `name` that came in,
 ///  so the result borrows from `name` and lives exactly as long
 ///           as it.
 ///  `&str` is a BORROWED string slice (sibling:
 ///  the owned `String`);
-///  we hand
-///           back a slice INTO `name`,
+///  we hand back a slice INTO `name`,
 ///  never a fresh allocation.
 ///  `label` needs no lifetime
 ///           because we never return a piece of it.
@@ -641,8 +601,7 @@ pub fn page_of_index(
 ///  show `B/C.opus` instead.
 ///  A LETTER
 ///           or `#` tab groups loose root-level files that have no folder segment to strip,
-///  so
-///           their names stay whole.
+///  so their names stay whole.
 ///  One pure helper keeps both flavours' trimming identical
 ///           and unit-tested.
 ///
@@ -701,15 +660,12 @@ pub fn row_display<'a>(
 ///      `#[cfg(test)] #[path = "pagination_tests.rs"] mod tests;` declares the
 ///           test-only child module and aims it at the flat sibling file instead of the
 ///           default `pagination/tests.rs` lookup.
-///  `#[cfg(test)]` compiles it only under
-///           `cargo test` / `cargo nextest run`.
-///  The file stays the `tests` CHILD of
-///           pagination,
+///  `#[cfg(test)]` compiles it only under `cargo test` / `cargo nextest run`.
+///  The file stays the `tests` CHILD of pagination,
 ///  so its `use super::*` still reaches the private module items.
 /// Why:
 ///       Keep `pagination.rs` to production code;
-///  the tests live beside it without
-///           inflating this file or its max-lines budget (sibling `*_tests.rs` files are
+///  the tests live beside it without inflating this file or its max-lines budget (sibling `*_tests.rs` files are
 ///           exempt from the linter),
 ///  matching every other module's convention.
 ///

@@ -7,8 +7,7 @@
 //! `apply_plan` builds the new queue from the old one.
 //! Why:
 //! D113 makes every watcher event a refresh.
-//! Walking and stat'ing a million tracks for one replaced file took
-//! seconds of idle-priority work per event;
+//! Walking and stat'ing a million tracks for one replaced file took seconds of idle-priority work per event;
 //! this costs a few binary searches and one `lstat` per named path.
 //!
 //! In TS you'd write (pseudocode):
@@ -18,16 +17,13 @@
 
 /// What:
 /// `use std::collections::HashSet;` imports the hash set type from the standard library (`std`).
-/// It holds each value
-/// at most once and answers "is this in the set" in constant time.
+/// It holds each value at most once and answers "is this in the set" in constant time.
 /// Siblings:
-/// `Vec<T>` keeps order and duplicates and
-/// answers "is this in the list" by scanning;
+/// `Vec<T>` keeps order and duplicates and answers "is this in the list" by scanning;
 /// `BTreeSet<T>` keeps the values sorted.
 /// Why:
 /// the planner asks again and again whether a path was listed or is on disk,
-/// and a scan per question would be slow
-/// in a folder with thousands of entries.
+/// and a scan per question would be slow in a folder with thousands of entries.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -48,8 +44,7 @@ use std::collections::HashSet;
 use std::ops::Range;
 /// What:
 /// `use std::path::{Path, PathBuf};` imports two path types in one line:
-/// `Path` (a borrowed view of a path) and
-/// `PathBuf` (an owned,
+/// `Path` (a borrowed view of a path) and `PathBuf` (an owned,
 /// growable path).
 /// Siblings:
 /// `&str` and `String` are the text-only counterparts.
@@ -112,20 +107,17 @@ use crate::walk_order::{
 
 /// What:
 /// `pub(crate) struct Plan { removed, added, touched }` is the edits one change set asks of the queue.
-/// `pub(crate)`
-/// makes it visible inside this crate only (siblings:
+/// `pub(crate)` makes it visible inside this crate only (siblings:
 /// plain `pub` reaches other crates;
 /// no keyword is private to the file).
 /// `#[derive(Debug, Default, PartialEq, Eq)]` asks the compiler to write four standard abilities:
 /// printing with `{:?}`,
-/// an
-/// empty value from `Plan::default()`,
+/// an empty value from `Plan::default()`,
 /// and `==` comparison.
 /// Why:
 /// the queue is edited once,
 /// and the tracks that exist on both sides are handed to the measurement.
-/// Equality lets
-/// tests compare a whole plan with `assert_eq!`.
+/// Equality lets tests compare a whole plan with `assert_eq!`.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -140,8 +132,7 @@ pub(crate) struct Plan {
     /// growable list (siblings:
     /// `&[T]` is a borrowed view,
     /// `[T; N]` a fixed-size array);
-    /// `usize` is the
-    /// unsigned integer that indexes memory (siblings:
+    /// `usize` is the unsigned integer that indexes memory (siblings:
     /// `u32`,
     /// `u64`).
     /// Why:
@@ -168,8 +159,7 @@ pub(crate) struct Plan {
     pub(crate) added: Vec<PathBuf>,
     /// What:
     /// `pub(crate) touched: Vec<PathBuf>,` is tracks that are listed and still on disk and were named:
-    /// their file may
-    /// have been replaced.
+    /// their file may have been replaced.
     /// Why:
     /// the queue keeps them,
     /// but their length and peaks are measured again.
@@ -183,8 +173,7 @@ pub(crate) struct Plan {
 
 /// What:
 /// `impl Plan { ... }` opens the block that holds the methods of `Plan`.
-/// Methods take `&self` (a read-only borrow of
-/// the value) the way a TypeScript method reads `this`.
+/// Methods take `&self` (a read-only borrow of the value) the way a TypeScript method reads `this`.
 /// Why:
 /// asking a plan a question belongs to the plan.
 ///
@@ -195,8 +184,7 @@ pub(crate) struct Plan {
 impl Plan {
     /// What:
     /// `pub(crate) fn changes_the_list(&self) -> bool` says whether the queue gains or loses a track.
-    /// `-> bool` is the
-    /// return type.
+    /// `-> bool` is the return type.
     /// Why:
     /// a replaced file leaves the list alone,
     /// so nothing but the measurement follows.
@@ -220,11 +208,9 @@ impl Plan {
 
 /// What:
 /// `struct Planner<'a> { tracks, root, disk, plan, walked_until }` is the state of one planning pass.
-/// `'a` is a lifetime
-/// label:
+/// `'a` is a lifetime label:
 /// it says that the borrowed fields live at least as long as the `Planner`,
-/// so the compiler can prove that none of
-/// them is used after the owner is gone.
+/// so the compiler can prove that none of them is used after the owner is gone.
 /// There is no `pub`,
 /// so it is private to this file.
 /// Why:
@@ -241,8 +227,7 @@ struct Planner<'a> {
     /// `tracks: &'a [PathBuf],` is the queue,
     /// in walk order.
     /// `&'a [T]` is a borrowed view of a list,
-    /// here for the
-    /// lifetime `'a`.
+    /// here for the lifetime `'a`.
     /// Why:
     /// the planner reads the queue and never changes it;
     /// the plan holds the edits.
@@ -265,8 +250,7 @@ struct Planner<'a> {
     root: &'a Path,
     /// What:
     /// `disk: &'a dyn Disk,` is the answers about the disk.
-    /// `&'a dyn Disk` is a borrow of any value that implements the
-    /// `Disk` trait;
+    /// `&'a dyn Disk` is a borrow of any value that implements the `Disk` trait;
     /// the real type is picked at run time (siblings:
     /// a generic `D: Disk` picks it at compile time).
     /// Why:
@@ -292,8 +276,7 @@ struct Planner<'a> {
     plan: Plan,
     /// What:
     /// `walked_until: Option<PathBuf>,` is the last folder whose whole subtree was read;
-    /// named paths below it are
-    /// already covered.
+    /// named paths below it are already covered.
     /// `Option<T>` is Rust's `T | null`:
     /// `Some(value)` or `None`.
     /// Why:
@@ -310,8 +293,7 @@ struct Planner<'a> {
 /// What:
 /// `impl Planner<'_> { ... }` opens the block that holds the methods of `Planner`.
 /// `'_` means "some lifetime,
-/// the
-/// compiler fills it in",
+/// the compiler fills it in",
 /// because no method needs to name it.
 /// Why:
 /// the visiting steps belong to the planner.
@@ -323,8 +305,7 @@ struct Planner<'a> {
 impl Planner<'_> {
     /// What:
     /// `fn remove_path(&mut self, path: &Path)` removes a file or a whole folder's run from the queue.
-    /// `&mut self` is a
-    /// borrow that may change the value;
+    /// `&mut self` is a borrow that may change the value;
     /// Rust allows one such borrow at a time.
     /// Why:
     /// a path that is gone takes everything listed at or under it.
@@ -368,8 +349,7 @@ impl Planner<'_> {
 
     /// What:
     /// `fn visit_track(&mut self, path: &Path)` adds a track that is not listed,
-    /// or marks a listed one to be looked at
-    /// again.
+    /// or marks a listed one to be looked at again.
     /// Why:
     /// a replaced file keeps its path;
     /// a new one needs a row.
@@ -779,8 +759,7 @@ impl Planner<'_> {
 
     /// What:
     /// `fn visit(&mut self, path: &Path, structural: bool)` handles one named path.
-    /// `structural` says that the event was
-    /// a rename,
+    /// `structural` says that the event was a rename,
     /// creation or removal of the entry itself,
     /// not a change inside it.
     /// Why:
@@ -884,8 +863,7 @@ fn run_start(run: &Range<usize>) -> usize {
 /// touch.
 /// `mut runs` makes the parameter changeable inside the function;
 /// the caller's list is moved in,
-/// so it is not seen
-/// changing.
+/// so it is not seen changing.
 /// Why:
 /// two named paths can remove the same track,
 /// and the queue is rebuilt in one pass over disjoint runs.
@@ -949,8 +927,7 @@ fn merge_runs(mut runs: Vec<Range<usize>>) -> Vec<Range<usize>> {
 
 /// What:
 /// `pub(crate) fn plan_changes(tracks, root, dirty, disk) -> Plan` plans the queue edits for the named paths.
-/// Its full
-/// signature is `(tracks: &[PathBuf], root: &Path, dirty: &DirtyPaths, disk: &dyn Disk) -> Plan`;
+/// Its full signature is `(tracks: &[PathBuf], root: &Path, dirty: &DirtyPaths, disk: &dyn Disk) -> Plan`;
 /// every parameter is a borrow,
 /// so the caller keeps its queue and the function only reads.
 /// Why:
@@ -1078,11 +1055,9 @@ pub(crate) fn plan_changes(
 
 /// What:
 /// `pub(crate) fn apply_plan(old: Vec<PathBuf>, root: &Path, plan: &Plan) -> Vec<PathBuf>` builds the new queue:
-/// the old
-/// one without the removed runs and with the added tracks in their places.
+/// the old one without the removed runs and with the added tracks in their places.
 /// `old` is taken by value,
-/// so the caller's queue is
-/// moved in and its paths are reused.
+/// so the caller's queue is moved in and its paths are reused.
 /// Why:
 /// one pass that moves paths and clones none;
 /// the additions are placed by binary search in the old queue.
@@ -1213,11 +1188,9 @@ pub(crate) fn apply_plan(
 
 /// What:
 /// `#[cfg(test)] #[path = "change_plan_tests.rs"] mod tests;` pulls the unit tests in from a sibling file.
-/// `#[cfg(test)]`
-/// compiles the module only for `cargo test`,
+/// `#[cfg(test)]` compiles the module only for `cargo test`,
 /// and `#[path = "..."]` names the file,
-/// which is otherwise `tests.rs` or
-/// `tests/mod.rs`.
+/// which is otherwise `tests.rs` or `tests/mod.rs`.
 /// Why:
 /// the tests are long,
 /// so they sit in their own file,

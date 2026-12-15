@@ -39,8 +39,7 @@ impl Rig {
     /// `new` makes the folder with the given `(relative name, fixture)` files and opens it in a new controller.
     /// Why:
     /// tests choose which files exist at the start;
-    /// a fixture name that is not a file under `fixture/` is written as
-    /// bytes that cannot be decoded.
+    /// a fixture name that is not a file under `fixture/` is written as bytes that cannot be decoded.
     fn new(
         tag: &str,
         files: &[(&str, &str)],

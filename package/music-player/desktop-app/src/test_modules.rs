@@ -2,8 +2,7 @@
 //!
 //! What:
 //! `main.rs` owns the wiring of the window and the engine,
-//! and this file owns the one list of the modules only the
-//! test build compiles:
+//! and this file owns the one list of the modules only the test build compiles:
 //! the window tests,
 //! the scale tests and the helpers they share.
 //! Why:
@@ -11,16 +10,14 @@
 //! A `mod` path
 //! and a `#[path]` attribute both resolve relative to this file's own folder,
 //! which is `src/`,
-//! so every module file
-//! keeps its name and place.
+//! so every module file keeps its name and place.
 //! The modules other test files reach by a crate-root path are declared `pub(crate)` here and
 //! re-exported from `main.rs`,
 //! so `crate::ui_test_support` still answers.
 //!
 //! Unapproved and non-final:
 //! an agent round made this split,
-//! and it stands open until the owner or a later round has
-//! read it.
+//! and it stands open until the owner or a later round has read it.
 
 /// Shared helpers of the window tests that press real key events.
 #[cfg(test)]
@@ -51,8 +48,7 @@ mod ui_auto_play_window_tests;
 /// the steppers,
 /// the reset row,
 /// the live window,
-/// the saves and the layout at the
-/// ends of the range.
+/// the saves and the layout at the ends of the range.
 #[cfg(test)]
 #[path = "ui_text_size_window_tests.rs"]
 mod ui_text_size_window_tests;
@@ -176,8 +172,7 @@ mod ui_overlay_colours_tests;
 
 /// Window tests of the transport deck's decided geometry:
 /// the mode control's edges,
-/// the Shuffle segment's width and the
-/// folder name's middle ellipsis (D135,
+/// the Shuffle segment's width and the folder name's middle ellipsis (D135,
 /// D136,
 /// D18).
 #[cfg(test)]

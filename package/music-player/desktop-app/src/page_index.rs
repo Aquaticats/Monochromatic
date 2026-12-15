@@ -245,8 +245,7 @@ impl PageIndex {
     /// `extend` indexes the names after the ones already covered.
     /// Why:
     /// a library that grows by appending only costs the new names,
-    /// plus a re-sort of the pages when a new page
-    /// appeared.
+    /// plus a re-sort of the pages when a new page appeared.
     ///
     /// # Panics
     /// When the library passes four billion names,

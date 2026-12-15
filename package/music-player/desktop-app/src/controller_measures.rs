@@ -167,14 +167,11 @@ impl Controller {
     /// Why:
     ///       D113 and D83:
     /// a failure is reported once per file in plain words.
-    /// The same broken file fails again at every
-    ///  later sweep,
+    /// The same broken file fails again at every later sweep,
     /// and a person who already saw the message does not need it again.
-    /// A file that is still being written
-    ///  fails with each partial state it passes through,
+    /// A file that is still being written fails with each partial state it passes through,
     /// so the report is per file and not per state of the file;
-    /// it is
-    ///  forgotten when a peak is measured for the file (it decodes now),
+    /// it is forgotten when a peak is measured for the file (it decodes now),
     /// so a file that breaks again is told again.
     ///
     /// In TS you'd write (pseudocode):

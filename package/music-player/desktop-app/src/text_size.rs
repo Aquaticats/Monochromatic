@@ -1,13 +1,11 @@
 //! The Text size setting:
 //! one pixel size for each of four texts the human tuned (desktop only;
-//! Android follows the
-//! system font size).
+//! Android follows the system font size).
 //!
 //! What:
 //! `TextElement` names the four texts,
 //! `TextSizes` holds one size for each,
-//! and every change goes through
-//! `TextSizes::stepped`,
+//! and every change goes through `TextSizes::stepped`,
 //! which keeps the size inside `MIN_TEXT_SIZE_PX` to `MAX_TEXT_SIZE_PX`.
 //! Why:
 //! the Settings steppers,
@@ -240,16 +238,13 @@ impl TextSizes {
 /// What:
 /// `size_or_default` reads one session field:
 /// an integer inside the limits is the size;
-/// a missing field or
-/// anything else is the element's default.
+/// a missing field or anything else is the element's default.
 /// Why:
 /// the field of one element must never cost the other fields,
 /// so a wrong type,
-/// a fraction or an out-of-range
-/// number falls back to the default of that element alone,
+/// a fraction or an out-of-range number falls back to the default of that element alone,
 /// and is reported with its key and value.
-/// A missing field is a
-/// session file written before the setting existed and stays quiet.
+/// A missing field is a session file written before the setting existed and stays quiet.
 #[must_use]
 pub fn size_or_default(
     element: TextElement,

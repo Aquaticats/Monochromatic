@@ -31,8 +31,7 @@ use std::path::Path;
 /// `SAVE_LOCK` serializes the replacements of session files inside this process.
 /// Why:
 /// the controller and the settings and template editors save from different threads,
-/// and the replacement uses one
-/// temporary file name per target,
+/// and the replacement uses one temporary file name per target,
 /// so two overlapping saves would write into the same temporary file.
 static SAVE_LOCK: std::sync::Mutex<()> = std::sync::Mutex::new(());
 
@@ -42,16 +41,12 @@ static SAVE_LOCK: std::sync::Mutex<()> = std::sync::Mutex::new(());
 /// Why:
 /// `std::fs::write` truncates the target before the new bytes land,
 /// so a crash,
-/// kill or power loss during the
-/// write left a half-written session that failed to parse on the next launch.
-/// A rename inside one directory is atomic
-/// on one filesystem,
+/// kill or power loss during the write left a half-written session that failed to parse on the next launch.
+/// A rename inside one directory is atomic on one filesystem,
 /// so `path` is always either the previous complete file or the new complete file.
-/// The temporary
-/// file shares the directory because a rename across filesystems is not atomic.
+/// The temporary file shares the directory because a rename across filesystems is not atomic.
 /// A failed save removes its temporary file and leaves `path` as it was;
-/// a temporary file left by a killed save is
-/// truncated by the next one.
+/// a temporary file left by a killed save is truncated by the next one.
 pub(super) fn replace_file(
     path: &Path,
     bytes: &[u8],
@@ -86,8 +81,7 @@ pub(super) fn replace_file(
 /// writes `bytes` and flushes them to the disk.
 /// Why:
 /// the rename in `replace_file` must only publish bytes that already reached the disk,
-/// or a power loss after the
-/// rename could leave the new name on an empty file.
+/// or a power loss after the rename could leave the new name on an empty file.
 fn write_synced(
     path: &Path,
     bytes: &[u8],

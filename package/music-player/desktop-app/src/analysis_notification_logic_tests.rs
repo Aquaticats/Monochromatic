@@ -1,6 +1,5 @@
 //! Tests for `analysis_notification_logic.rs`,
-//! pulled in by
-//! `#[cfg(test)] #[path = "analysis_notification_logic_tests.rs"] mod tests;` at the bottom of that file.
+//! pulled in by `#[cfg(test)] #[path = "analysis_notification_logic_tests.rs"] mod tests;` at the bottom of that file.
 //! Time is a parameter,
 //! so every rule is checked with plain `Instant` arithmetic and no sleeping.
 

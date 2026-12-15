@@ -6,8 +6,7 @@
 //! `AnalysisNotifier` is the handle the app keeps.
 //! `report`,
 //! `fail` and `shutdown` only post a message to a dedicated thread,
-//! so a slow or wedged bus can never block
-//! the UI thread or the analysis workers.
+//! so a slow or wedged bus can never block the UI thread or the analysis workers.
 //! That thread owns the D-Bus connection and the state machine from `analysis_notification_logic`,
 //!  and carries out what the machine returns with the calls in `analysis_notification_wire`.
 //!
@@ -16,17 +15,14 @@
 //!   the title,
 //!   the count as the info line,
 //!   a determinate bar,
-//!   and a native Pause
-//!   button because the job is suspendable (never killable:
+//!   and a native Pause button because the job is suspendable (never killable:
 //!   D84 makes analysis non-optional).
 //! - Elsewhere it is one freedesktop notification replaced in place,
-//!   with the `value` hint as the bar and Pause as an
-//!   action button.
+//!   with the `value` hint as the bar and Pause as an action button.
 //! - If neither answers,
 //!   one warning is logged,
 //!   the analysis runs without an indicator,
-//!   and the bus is not tried
-//!   again for the rest of the run.
+//!   and the bus is not tried again for the rest of the run.
 //!
 //! Pause requests from the indicator are passed to `NotifierConfig::on_pause` on the notifier thread;
 //! the callback must return quickly (set a flag and unpark a worker,
@@ -77,8 +73,7 @@ pub(crate) const METHOD_TIMEOUT: Duration = Duration::from_secs(3);
 /// `Identity` names the app to the desktop.
 /// Why:
 /// the header of a Plasma job and the sender of a notification show the app's name and icon;
-/// the desktop entry
-/// is the `.desktop` file name without its suffix,
+/// the desktop entry is the `.desktop` file name without its suffix,
 /// and the name and icon fill in when that file is not installed.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Identity {
@@ -287,8 +282,7 @@ impl AnalysisNotifier {
 /// `AnalysisNotifier` off Linux is a handle that does nothing.
 /// Why:
 /// macOS and Windows get an indicator through their own notification APIs in a later step (D107),
-/// and the app
-/// code that holds the handle stays the same on every platform.
+/// and the app code that holds the handle stays the same on every platform.
 #[cfg(not(target_os = "linux"))]
 #[derive(Clone)]
 pub struct AnalysisNotifier;

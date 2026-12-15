@@ -1,13 +1,10 @@
 //! The synchronous handle the rest of the player uses to reach the peak cache.
 //!
 //! `CacheHandle` holds the actor's two channel senders and nothing else,
-//!  so it is
-//! cheap to `Clone` and share across the engine thread,
-//!  the current-track
-//! measurement worker,
+//!  so it is cheap to `Clone` and share across the engine thread,
+//!  the current-track measurement worker,
 //!  and the background sweep.
-//!  Reads block briefly on a
-//! `oneshot` reply (a single indexed lookup,
+//!  Reads block briefly on a `oneshot` reply (a single indexed lookup,
 //!  at human-paced track-load frequency);
 //! writes are non-blocking sends.
 //!  No `Mutex`:
@@ -42,8 +39,7 @@ use truepeak_core::Decision;
 ///  Owned filesystem path buffer,
 ///           imported only in test builds.
 /// Why:
-///       The test-only `open_at` constructor points the actor at a throwaway
-///           database file;
+///       The test-only `open_at` constructor points the actor at a throwaway database file;
 ///  production callers go through `open` (no `PathBuf` here).
 ///
 /// In TS you'd write (pseudocode):
@@ -55,8 +51,7 @@ use std::path::PathBuf;
 
 /// What:
 ///      `use tokio::sync::mpsc::UnboundedSender;`.
-///  The cloneable write end of
-///           an unbounded channel;
+///  The cloneable write end of an unbounded channel;
 ///  `send` is synchronous.
 /// Why:
 ///       The handle enqueues requests without entering the runtime.
@@ -81,8 +76,7 @@ use tokio::sync::oneshot;
 
 /// What:
 ///      `use super::service::{self, Read, Upsert, Write};`.
-///  The actor module plus its
-///           three request types.
+///  The actor module plus its three request types.
 /// Why:
 ///       The handle spawns the actor and builds the requests it serves,
 ///           reading with `Read` and writing with a `Write` that wraps one `Upsert`.
@@ -100,8 +94,7 @@ use super::service::{
 
 /// What:
 ///      `#[derive(Clone)] pub(crate) struct CacheHandle { .. }`.
-///  A shareable
-///           handle to the peak-cache actor,
+///  A shareable handle to the peak-cache actor,
 ///  holding only the two channel senders.
 ///           `pub(crate)` so the controller,
 ///  `peak_swap`,
@@ -155,8 +148,7 @@ pub(crate) struct CacheHandle {
 impl CacheHandle {
     /// What:
     ///      `pub(crate) fn open() -> CacheHandle`.
-    ///  Start the actor on the
-    ///           standard `peaks.db` location and return a handle.
+    ///  Start the actor on the standard `peaks.db` location and return a handle.
     /// Why:
     ///       Called once at controller construction.
     ///
@@ -223,16 +215,13 @@ impl CacheHandle {
 
     /// What:
     ///      `#[cfg(test)] pub(crate) fn open_degraded() -> CacheHandle`.
-    ///  Start a cache
-    ///           actor with NO database file (degraded:
+    ///  Start a cache actor with NO database file (degraded:
     ///  reads miss,
     ///  writes drop,
-    ///  key set
-    ///           empty).
+    ///  key set empty).
     ///  Test-only.
     /// Why:
-    ///       Controller tests that never exercise the cache must not open or create the
-    ///           real `peaks.db`;
+    ///       Controller tests that never exercise the cache must not open or create the real `peaks.db`;
     ///  a degraded handle touches no disk at all.
     ///
     /// In TS you'd write (pseudocode):
@@ -264,8 +253,7 @@ impl CacheHandle {
 
     /// What:
     ///      `pub(crate) fn get(&self, fingerprint: u64) -> Option<Decision>`.
-    ///  Block
-    ///           briefly for one cached decision,
+    ///  Block briefly for one cached decision,
     ///  or `None` on miss/closed actor.
     /// Why:
     ///       `peak_swap` reads the current track's cached gain decision at load time.
@@ -317,8 +305,7 @@ impl CacheHandle {
     ///      `pub(crate) fn upsert(&self, fingerprint: u64, decision: Decision)`.
     ///           Fire-and-forget a resolved decision to the actor.
     /// Why:
-    ///       Sweep workers and the current-track worker store results without blocking on
-    ///           persistence.
+    ///       Sweep workers and the current-track worker store results without blocking on persistence.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -344,8 +331,7 @@ impl CacheHandle {
 
     /// What:
     ///      `pub(crate) fn known_fingerprints(&self) -> HashSet<u64>`.
-    ///  Block briefly for a
-    ///           snapshot of every fingerprint whose decision is already exact.
+    ///  Block briefly for a snapshot of every fingerprint whose decision is already exact.
     /// Why:
     ///       The sweep seeds its skip-check from one cheap snapshot per run and re-scans
     ///           only tracks with no decision or a mere probe estimate.

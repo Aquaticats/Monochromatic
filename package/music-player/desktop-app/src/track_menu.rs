@@ -1,6 +1,5 @@
 //! Track context menu actions,
-//!  ported from `TrackMenuAction.kt` and the pure
-//! helpers in `TrackMenuPopup.kt` (`trackMenuDividerFlags`,
+//!  ported from `TrackMenuAction.kt` and the pure helpers in `TrackMenuPopup.kt` (`trackMenuDividerFlags`,
 //!  `trackMenuDetailsSuffix`).
 //!
 //! The action list is pure data shared by the menu,
@@ -152,8 +151,7 @@ pub fn track_menu_divider_flags(actions: &[TrackMenuAction]) -> Vec<bool> {
 /// the letter that runs each row while the menu is open.
 /// Why:
 ///      D114 gives every row one unique letter taken from its own words and drawn underlined in the label,
-/// so the row can be
-///  run with one key press;
+/// so the row can be run with one key press;
 /// keeping the letters in one table makes uniqueness testable.
 ///
 /// In TS you'd write (pseudocode):
@@ -217,8 +215,7 @@ pub fn access_action(letter: char) -> Option<TrackMenuAction> {
 /// and the text after it.
 /// Why:
 ///      The window draws the middle part underlined (the second channel besides the letter itself);
-/// the split is taken at the
-///  first occurrence of the letter in the label,
+/// the split is taken at the first occurrence of the letter in the label,
 /// ignoring case,
 /// so the three parts always join back into the label.
 ///

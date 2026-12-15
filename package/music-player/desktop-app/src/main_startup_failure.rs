@@ -5,8 +5,7 @@
 //! `startup_failed` reports the failed step and hands the error on,
 //! and `finish_step` is the guard each fallible startup step goes through.
 //! Why:
-//! a failure before the window exists has to reach a person who may have no
-//! terminal,
+//! a failure before the window exists has to reach a person who may have no terminal,
 //! so the report is one place,
 //! split from `src/main.rs` to stay within the line budget.
 
@@ -21,8 +20,7 @@
 /// ```
 use anyhow::Result;
 /// What:
-///      `use music_player::startup_failure::StartupStep` brings the name of each startup
-///           step.
+///      `use music_player::startup_failure::StartupStep` brings the name of each startup step.
 /// Why:
 ///      A failure is reported by the step that failed,
 ///  and that name is the library's.
@@ -41,8 +39,7 @@ use music_player::startup_failure::StartupStep;
 ///       The Windows runner proves the failure report by forcing each step and reading the message box back
 ///           (`.github/workflows/music-player-release.yml`,
 /// job `test-windows`).
-/// The error goes through the same
-///           path as a real one.
+/// The error goes through the same path as a real one.
 #[cfg(all(windows, debug_assertions))]
 pub(super) fn forced_failure(step: StartupStep) -> Result<(), slint::PlatformError> {
     /// Imports the startup failure injection variable and the helpers that read it.
@@ -79,8 +76,7 @@ pub(super) fn forced_failure(_step: StartupStep) -> Result<(), slint::PlatformEr
 ///  Windows:
 /// reports the failed step (a message box when stderr reaches nobody,
 /// the text on stderr otherwise),
-/// then
-///  hands the error on to `main`.
+/// then hands the error on to `main`.
 /// Why:
 ///       A double-click start has no console,
 /// so the error `main` returns would be written nowhere.

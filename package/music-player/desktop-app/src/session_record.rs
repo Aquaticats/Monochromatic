@@ -3,8 +3,7 @@
 //! What:
 //!  The shapes a session file is read and written as:
 //!  the current `Session` record,
-//!  the permissive `StoredSession` read shape that also recognizes the former
-//!  `shuffle` and `repeat_track` fields,
+//!  the permissive `StoredSession` read shape that also recognizes the former `shuffle` and `repeat_track` fields,
 //!  and the first-run values each starts from.
 //! Why:
 //!  The reading,
@@ -110,11 +109,9 @@ pub(super) struct StoredSession {
     pub(super) auto_play_on_select: bool,
     /// Stored text size of each element in the order of `TextElement::ALL`,
     /// `None` where the key is absent.
-    /// Kept as raw
-    /// JSON and filled by `parse_stored`,
+    /// Kept as raw JSON and filled by `parse_stored`,
     /// not by serde,
-    /// so one corrupt value falls back to its own default and never
-    /// fails the whole file,
+    /// so one corrupt value falls back to its own default and never fails the whole file,
     /// and an explicit null is told apart from a missing key.
     #[serde(skip)]
     pub(super) text_sizes: [Option<serde_json::Value>; 4],

@@ -2,8 +2,7 @@
 //!
 //! What:
 //! `wire` registers the feedback dismiss and action callbacks and the first-run actions,
-//! and starts
-//! the expiry timer;
+//! and starts the expiry timer;
 //! `show_error` and `show_undo` add messages from other modules.
 //! Why:
 //! the feedback queue is a pure value (`feedback.rs`);
@@ -123,8 +122,7 @@ fn now_ms() -> i64 {
 /// Why:
 /// every feedback path goes through this,
 /// so ids and timestamps stay consistent;
-/// a long message or one with an action
-/// stays longer than the fixed 4 s the queue would give it.
+/// a long message or one with an action stays longer than the fixed 4 s the queue would give it.
 fn add_message(
     kind: FeedbackKind,
     text: &str,
@@ -229,8 +227,7 @@ pub(crate) fn show_trash_notice(
 /// `show_notice` shows a plain message with no action.
 /// Why:
 /// a keyboard action such as File details reports its result as a message;
-/// this is the same message kind as the
-/// trash notice,
+/// this is the same message kind as the trash notice,
 /// named for what it is used for.
 pub(crate) fn show_notice(
     window: &AppWindow,

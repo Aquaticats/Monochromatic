@@ -1,42 +1,31 @@
 //! PipeWire output:
 //!  the thin FFI boundary.
-//!  ALL PipeWire/SPA/realtime code is
-//! confined to this module so the rest of the player (engine.rs) only ever
+//!  ALL PipeWire/SPA/realtime code is confined to this module so the rest of the player (engine.rs) only ever
 //! calls `Output::new`,
 //!  `Output::reconfigure`,
-//!  and pushes `f32` samples into
-//! the returned ring-buffer producer.
+//!  and pushes `f32` samples into the returned ring-buffer producer.
 //!
 //! Mental model for a TypeScript reader:
 //!  PipeWire is a C audio server.
-//!  We open
-//! one background loop (its own OS thread,
+//!  We open one background loop (its own OS thread,
 //!  managed by C),
-//!  create an output
-//! "stream",
+//!  create an output "stream",
 //!  and register a `process` callback that the C loop calls on a
 //! realtime thread whenever the speakers need more samples.
-//!  That callback
-//! copies samples out of a lock-free queue (the ring buffer) and into the
-//! hardware buffer.
+//!  That callback copies samples out of a lock-free queue (the ring buffer) and into the hardware buffer.
 //!  We hand the WRITE end of that queue back to the engine.
 //!
 //! Several types here are `!Send` (they use `Rc` internally,
-//!  like a value that
-//! must stay on the thread that made it).
+//!  like a value that must stay on the thread that made it).
 //!  So `Output` is created,
 //!  used,
-//!  and
-//! dropped entirely on the engine's controller thread;
-//!  only the realtime
-//! `process` callback runs elsewhere (on PipeWire's own thread),
-//!  and it touches
-//! only the ring-buffer consumer it was given.
+//!  and dropped entirely on the engine's controller thread;
+//!  only the realtime `process` callback runs elsewhere (on PipeWire's own thread),
+//!  and it touches only the ring-buffer consumer it was given.
 
 /// What:
 ///      `use std::io::Cursor;`.
-///  `Cursor` wraps an in-memory `Vec<u8>` and gives it
-///           the `Read`/`Write` interface a serializer expects.
+///  `Cursor` wraps an in-memory `Vec<u8>` and gives it the `Read`/`Write` interface a serializer expects.
 /// Why:
 ///       The SPA pod serializer writes bytes into a `Cursor<Vec<u8>>`.
 ///
@@ -48,12 +37,10 @@ use std::io::Cursor;
 
 /// What:
 ///      `use std::mem::size_of;`.
-///  `size_of::<T>()` returns the byte size of a type at
-///           compile time (a `usize`).
+///  `size_of::<T>()` returns the byte size of a type at compile time (a `usize`).
 /// Why:
 ///       One `f32` sample is 4 bytes;
-///  we compute strides from this rather than
-///           hard-coding `4`.
+///  we compute strides from this rather than hard-coding `4`.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -66,19 +53,14 @@ use std::mem::size_of;
 ///  `AtomicBool` is a `bool`
 ///           that can be read and written from multiple threads WITHOUT a lock (the
 ///           hardware guarantees the read/write is indivisible).
-///  `Ordering` says how
-///           strictly this access is ordered against other memory operations;
-///  siblings
-///           range from `Relaxed` (loosest,
+///  `Ordering` says how strictly this access is ordered against other memory operations;
+///  siblings range from `Relaxed` (loosest,
 ///  just atomicity) up to `SeqCst` (strictest,
-///  a
-///           global order).
+///  a global order).
 /// Why:
-///       The engine thread flips a "playing" flag and the realtime audio callback
-///           reads it;
+///       The engine thread flips a "playing" flag and the realtime audio callback reads it;
 ///  a plain `bool` shared across threads is undefined behaviour,
-///  so it
-///           must be atomic.
+///  so it must be atomic.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -91,22 +73,17 @@ use std::sync::atomic::{
 
 /// What:
 ///      `use std::sync::Arc;`.
-///  `Arc<T>` is an ATOMICALLY reference-counted shared
-///           pointer:
+///  `Arc<T>` is an ATOMICALLY reference-counted shared pointer:
 ///  cloning it just bumps a thread-safe counter,
-///  and the inner `T` is
-///           freed when the last clone drops.
+///  and the inner `T` is freed when the last clone drops.
 ///  Sibling:
 ///  `Rc<T>`,
-///  the same idea but NOT
-///           thread-safe (single-thread only).
+///  the same idea but NOT thread-safe (single-thread only).
 /// Why:
 ///       The same `AtomicBool` must live in two places at once (the `Output` on the
 ///           engine thread and the `ProcessData` on the audio thread);
-///  `Arc` lets both
-///           hold a clone of one shared cell.
-///  `Rc` would not compile here because the cell
-///           crosses a thread boundary.
+///  `Arc` lets both hold a clone of one shared cell.
+///  `Rc` would not compile here because the cell crosses a thread boundary.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -117,13 +94,11 @@ use std::sync::Arc;
 /// What:
 ///      `use std::thread::Thread;`.
 ///  `Thread` is a cheap,
-///  cloneable HANDLE to a running
-///           thread (it wraps an internal `Arc`).
+///  cloneable HANDLE to a running thread (it wraps an internal `Arc`).
 ///  We only ever call `.unpark()` on it.
 ///           Sibling you might expect:
 ///  `JoinHandle`,
-///  which OWNS the thread and can wait for
-///           it;
+///  which OWNS the thread and can wait for it;
 ///  `Thread` is just a wake-able reference.
 /// Why:
 ///       The realtime audio callback holds one so it can wake (`unpark`) the engine
@@ -151,8 +126,7 @@ use pipewire as pw;
 /// What:
 ///      `use pw::{properties::properties, spa};`.
 ///  Brings the `properties!` MACRO
-///           (builds a key/value dictionary) and the `spa` submodule (the lower-level
-///           "Simple Plugin API" types:
+///           (builds a key/value dictionary) and the `spa` submodule (the lower-level "Simple Plugin API" types:
 ///  audio formats,
 ///  pods) into scope.
 /// Why:
@@ -171,8 +145,7 @@ use pw::{
 /// What:
 ///      `use pw::context::ContextRc;`.
 ///  The PipeWire "context" object:
-///  the root handle
-///           from which you connect to the server.
+///  the root handle from which you connect to the server.
 /// Why:
 ///       We create one context and keep it alive for the program.
 ///
@@ -185,8 +158,7 @@ use pw::context::ContextRc;
 /// What:
 ///      `use pw::core::CoreRc;`.
 ///  The connected "core":
-///  your session with the PipeWire
-///           server,
+///  your session with the PipeWire server,
 ///  created from a context.
 /// Why:
 ///       Streams are created from a `Core`.
@@ -199,11 +171,9 @@ use pw::core::CoreRc;
 
 /// What:
 ///      `use pw::stream::{StreamFlags, StreamListener, StreamRc};`.
-///  `Stream` is an
-///           audio stream;
+///  `Stream` is an audio stream;
 ///  `StreamFlags` are connect-time options;
-///  a `StreamListener` is
-///           the live registration of our callbacks (dropping it unregisters them).
+///  a `StreamListener` is the live registration of our callbacks (dropping it unregisters them).
 /// Why:
 ///       We create a stream,
 ///  register a process callback,
@@ -234,11 +204,8 @@ use pw::thread_loop::ThreadLoopRc;
 
 /// What:
 ///      `use spa::param::audio::{AudioFormat, AudioInfoRaw};`.
-///  `AudioFormat` names the
-///           sample encoding (we use `F32LE` = little-endian 32-bit float).
-///  `AudioInfoRaw`
-///           is a small struct describing format + rate + channels that we turn into a
-///           "pod".
+///  `AudioFormat` names the sample encoding (we use `F32LE` = little-endian 32-bit float).
+///  `AudioInfoRaw` is a small struct describing format + rate + channels that we turn into a "pod".
 /// Why:
 ///       To tell PipeWire we will feed interleaved f32 at a given rate/channels.
 ///
@@ -253,13 +220,10 @@ use spa::param::audio::{
 
 /// What:
 ///      `use spa::pod::{serialize::PodSerializer, Object, Pod, Value};`.
-///  A "pod"
-///           (Plain Old Data) is SPA's self-describing binary value format.
-///  `PodSerializer`
-///           turns a `Value` into bytes;
+///  A "pod" (Plain Old Data) is SPA's self-describing binary value format.
+///  `PodSerializer` turns a `Value` into bytes;
 ///  `Object`/`Value` build the structured value;
-///  `Pod`
-///           is a borrowed view over the bytes.
+///  `Pod` is a borrowed view over the bytes.
 /// Why:
 ///       Stream format parameters are passed to PipeWire as a serialized pod.
 ///
@@ -277,8 +241,7 @@ use spa::pod::{
 /// What:
 ///      `use spa::utils::Direction;`.
 ///  Enum:
-///  is this stream `Output` (we produce audio)
-///           or `Input` (we capture)?
+///  is this stream `Output` (we produce audio) or `Input` (we capture)?
 ///  Sibling:
 ///  `Input`.
 /// Why:
@@ -293,8 +256,7 @@ use spa::utils::Direction;
 
 /// What:
 ///      `use ringbuf::traits::{Consumer, Split};`.
-///  These TRAITS bring methods into
-///           scope:
+///  These TRAITS bring methods into scope:
 ///  `Split::split` (cut a ring buffer into a producer and a consumer half)
 ///           and `Consumer::pop_slice` (drain samples out).
 /// Why:
@@ -311,15 +273,13 @@ use ringbuf::traits::{
 
 /// What:
 ///      `use ringbuf::{HeapCons, HeapProd, HeapRb};`.
-///  `HeapRb<T>` is a heap-allocated
-///           ring buffer;
+///  `HeapRb<T>` is a heap-allocated ring buffer;
 ///  `.split()` yields a `HeapProd<T>` (write end) and `HeapCons<T>`
 ///           (read end).
 ///  Both halves can live on different threads (single-producer,
 ///           single-consumer).
 /// Why:
-///       A lock-free hand-off of samples from the decode thread to the realtime audio
-///           thread.
+///       A lock-free hand-off of samples from the decode thread to the realtime audio thread.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -422,14 +382,11 @@ impl<T, E: std::fmt::Debug> AtStep<T> for Result<T, E> {
 /// What:
 ///      `struct ProcessData { ... }`.
 ///  The state the realtime callback owns.
-///  It is
-///           moved INTO the stream listener;
-///  the C loop hands it back to our callback as
-///           `&mut ProcessData` on every call.
+///  It is moved INTO the stream listener;
+///  the C loop hands it back to our callback as `&mut ProcessData` on every call.
 /// Why:
 ///       The callback must not allocate or lock;
-///  it keeps its consumer and a reusable
-///           scratch buffer here.
+///  it keeps its consumer and a reusable scratch buffer here.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -462,11 +419,9 @@ struct ProcessData {
     channels: usize,
     /// What:
     ///      `scratch: Vec<f32>`.
-    ///  A reusable buffer the callback pops into before
-    ///           converting to little-endian bytes.
+    ///  A reusable buffer the callback pops into before converting to little-endian bytes.
     /// Why:
-    ///       Avoid allocating inside the realtime callback (grows at most once when the
-    ///           buffer size first stabilises).
+    ///       Avoid allocating inside the realtime callback (grows at most once when the buffer size first stabilises).
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -476,17 +431,13 @@ struct ProcessData {
     /// What:
     ///      `playing: Arc<AtomicBool>`.
     ///  A shared cross-thread flag:
-    ///  `true` means feed
-    ///           real audio,
+    ///  `true` means feed real audio,
     ///  `false` means output silence.
-    ///  This is a CLONE of the same cell
-    ///           the `Output` (and engine) hold.
+    ///  This is a CLONE of the same cell the `Output` (and engine) hold.
     /// Why:
     ///       Lets pause take effect instantly:
     ///  the moment the engine flips the flag,
-    ///  the
-    ///           very next realtime callback stops draining the ring buffer and emits
-    ///           silence,
+    ///  the very next realtime callback stops draining the ring buffer and emits silence,
     ///  instead of playing the ~1 second of audio already buffered.
     ///
     /// In TS you'd write (pseudocode):
@@ -497,14 +448,11 @@ struct ProcessData {
     /// What:
     ///      `worker: Thread`.
     ///  A cloneable handle to the engine worker thread.
-    ///  The
-    ///           callback calls `.unpark()` on it after popping samples.
+    ///  The callback calls `.unpark()` on it after popping samples.
     /// Why:
     ///       Popping frees space in the ring buffer;
-    ///  waking the worker lets it decode
-    ///           more right away instead of waiting for a timeout.
-    ///  This is what replaces the
-    ///           old busy-poll without re-introducing audio gaps.
+    ///  waking the worker lets it decode more right away instead of waiting for a timeout.
+    ///  This is what replaces the old busy-poll without re-introducing audio gaps.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -541,16 +489,12 @@ struct ProcessData {
 /// What:
 ///      `pub struct Output { ... }`.
 ///  Owns the whole PipeWire pipeline.
-///  FIELD ORDER IS
-///           THE DROP ORDER:
+///  FIELD ORDER IS THE DROP ORDER:
 ///  Rust drops fields top-to-bottom,
-///  so the listener (which holds
-///           a raw pointer into the stream) drops before the stream,
-///  and both before the
-///           core/context/loop.
+///  so the listener (which holds a raw pointer into the stream) drops before the stream,
+///  and both before the core/context/loop.
 /// Why:
-///       Keeps all the `!Send` PipeWire objects alive together and tears them down in a
-///           safe order.
+///       Keeps all the `!Send` PipeWire objects alive together and tears them down in a safe order.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -559,11 +503,9 @@ struct ProcessData {
 pub struct Output {
     /// What:
     ///      `listener: Option<StreamListener<ProcessData>>`.
-    ///  The live callback
-    ///           registration,
+    ///  The live callback registration,
     ///  or `None` before the first stream.
-    ///  Dropping it unregisters
-    ///           the callback.
+    ///  Dropping it unregisters the callback.
     /// Why:
     ///       Must outlive nothing and be dropped first (it points into stream).
     ///
@@ -599,8 +541,7 @@ pub struct Output {
     /// What:
     ///      `_context: ContextRc`.
     ///  The context the core came from.
-    ///  The leading `_` says
-    ///           "kept only to stay alive,
+    ///  The leading `_` says "kept only to stay alive,
     ///  not otherwise used".
     /// Why:
     ///       The core depends on the context outliving it.
@@ -625,14 +566,11 @@ pub struct Output {
     /// What:
     ///      `playing: Arc<AtomicBool>`.
     ///  The MASTER copy of the play/pause flag.
-    ///  Created
-    ///           once here and cloned into each new `ProcessData` on `reconfigure`,
-    ///  so the
-    ///           flag survives track changes.
+    ///  Created once here and cloned into each new `ProcessData` on `reconfigure`,
+    ///  so the flag survives track changes.
     /// Why:
     ///       `set_playing` writes it from the engine thread;
-    ///  the realtime callback reads
-    ///           its clone.
+    ///  the realtime callback reads its clone.
     ///  One shared cell keeps them in sync.
     ///
     /// In TS you'd write (pseudocode):
@@ -643,8 +581,7 @@ pub struct Output {
     /// What:
     ///      `worker: Thread`.
     ///  The engine worker's thread handle,
-    ///  kept so each new
-    ///           stream's callback (built in `reconfigure`) can be handed a clone.
+    ///  kept so each new stream's callback (built in `reconfigure`) can be handed a clone.
     /// Why:
     ///       The callback needs it to `unpark()` the worker when the ring buffer drains;
     ///           storing it here lets it survive across per-track reconfigures.
@@ -693,18 +630,14 @@ pub struct Output {
 impl Output {
     /// What:
     ///      `pub fn new(worker: Thread) -> Result<Output, PlayerError>`.
-    ///  Initialise
-    ///           PipeWire,
+    ///  Initialise PipeWire,
     ///  build the loop/context/core,
     ///  and start the loop thread.
-    ///  `worker`
-    ///           is the engine worker's thread handle,
-    ///  taken by value (the caller hands us
-    ///           its own clone).
+    ///  `worker` is the engine worker's thread handle,
+    ///  taken by value (the caller hands us its own clone).
     /// Why:
     ///       One-time setup of the audio pipeline;
-    ///  we keep `worker` so per-track
-    ///           callbacks can wake the worker on drain.
+    ///  we keep `worker` so per-track callbacks can wake the worker on drain.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -811,16 +744,13 @@ impl Output {
 
     /// What:
     ///      `pub fn reconfigure(&mut self, rate: u32, channels: u16, capacity_frames: usize) -> Result<HeapProd<f32>, PlayerError>`.
-    ///           Tear down any existing stream and build a fresh one negotiating the given
-    ///           native `rate`/`channels`,
-    ///  with a ring buffer holding `capacity_frames`
-    ///           frames.
+    ///           Tear down any existing stream and build a fresh one negotiating the given native `rate`/`channels`,
+    ///  with a ring buffer holding `capacity_frames` frames.
     ///  Returns the WRITE half of that buffer.
     /// Why:
     ///       Per-track native rate:
     ///  each new track gets a stream at its own rate,
-    ///  and a
-    ///           fresh empty buffer so no stale audio leaks across.
+    ///  and a fresh empty buffer so no stale audio leaks across.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -1173,12 +1103,10 @@ impl Output {
     /// What:
     ///      `pub fn set_playing(&self, on: bool)`.
     ///  Flip the shared pause/play flag.
-    ///           Takes `&self` (read-only borrow) because writing an atomic does NOT need
-    ///           exclusive access;
+    ///           Takes `&self` (read-only borrow) because writing an atomic does NOT need exclusive access;
     ///  the cell handles concurrent writes.
     /// Why:
-    ///       The engine calls this on pause/play so the realtime callback can react
-    ///           immediately.
+    ///       The engine calls this on pause/play so the realtime callback can react immediately.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -1249,8 +1177,7 @@ impl Output {
 ///  `Drop` is the destructor trait.
 /// Why:
 ///       Stop the loop thread BEFORE the fields (stream/core/...) are destroyed,
-///  so no
-///           realtime callback runs during teardown.
+///  so no realtime callback runs during teardown.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

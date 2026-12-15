@@ -35,8 +35,7 @@ use super::*;
 impl Queue {
     /// What:
     ///      `fn scope_indices(&self, anchor: usize) -> Vec<usize>` returns the
-    ///           load-order indices that make up the playback scope around the `anchor`
-    ///           track,
+    ///           load-order indices that make up the playback scope around the `anchor` track,
     ///  in ascending load order.
     ///  Private helper.
     /// Why:
@@ -100,17 +99,14 @@ impl Queue {
 
     /// What:
     ///      `fn pick_next_shuffle(&mut self, current: usize) -> usize`.
-    ///  Choose the next
-    ///           shuffle track JUST IN TIME and WITHOUT REPLACEMENT:
-    ///  a uniformly random scope
-    ///           track not yet played this cycle;
+    ///  Choose the next shuffle track JUST IN TIME and WITHOUT REPLACEMENT:
+    ///  a uniformly random scope track not yet played this cycle;
     ///  when the cycle is exhausted,
     ///  start a fresh one
     ///           (avoiding an immediate repeat of `current` unless the scope has one track).
     /// Why:
     ///       Replaces the precomputed shuffled permutation with one pick at a time,
-    ///  so live
-    ///           queue changes need no order bookkeeping.
+    ///  so live queue changes need no order bookkeeping.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -228,9 +224,7 @@ impl Queue {
 
     /// What:
     ///      `fn rebuild_scope_order(&mut self, anchor: Option<usize>)`.
-    ///  Recompute the
-    ///           scope `order` (and the cursor `pos`) so that the `anchor` track stays
-    ///           current.
+    ///  Recompute the scope `order` (and the cursor `pos`) so that the `anchor` track stays current.
     ///  Private helper used whenever the scope might change (set_tracks,
     ///           set_playback_mode,
     ///  play_index to another page).

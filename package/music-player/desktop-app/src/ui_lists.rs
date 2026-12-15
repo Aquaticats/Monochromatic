@@ -9,14 +9,12 @@
 //! Enter,
 //! a letter) on the list that holds focus;
 //! `sync_rings` keeps the ring on a row that still exists after a projection;
-//! `list_focused` starts the ring when a list
-//! gains focus.
+//! `list_focused` starts the ring when a list gains focus.
 //! Why:
 //! the ring position is state the row chords act on (Delete,
 //! copy,
 //! details),
-//! so the Rust side owns it and pushes it
-//! to the window;
+//! so the Rust side owns it and pushes it to the window;
 //! the movement rules themselves are the pure functions of `list_focus`.
 //! The row layout the window's pane asks back lives in `ui_lists/track_layout.rs`.
 
@@ -25,8 +23,7 @@
 /// with the callbacks that answer them (`src/ui_lists/track_layout.rs`).
 /// Why:
 /// the pane builds only the rows on screen,
-/// so the geometry of the whole list crosses to
-/// the window as plain numbers,
+/// so the geometry of the whole list crosses to the window as plain numbers,
 /// apart from the ring keys below.
 mod track_layout;
 
@@ -271,8 +268,7 @@ fn jump_to_letter(
 /// Why:
 /// Enter on a list does what a click does (D124,
 /// D129):
-/// selecting starts playback only with Auto-play on
-/// select on,
+/// selecting starts playback only with Auto-play on select on,
 /// and otherwise the second Enter does.
 fn activate_track(
     window: &AppWindow,
@@ -297,8 +293,7 @@ fn activate_track(
 /// Why:
 /// Enter on the picker opens the folder like a click;
 /// on the folded layout the picker closes,
-/// so focus moves to the
-/// track list it uncovers.
+/// so focus moves to the track list it uncovers.
 fn activate_folder(
     window: &AppWindow,
     host: &dyn Host,
@@ -412,8 +407,7 @@ pub(crate) fn list_focused(
 /// Why:
 /// a projection replaces the rows;
 /// the ring is kept by library index and folder name,
-/// and must not point at a
-/// row that no longer exists.
+/// and must not point at a row that no longer exists.
 pub(crate) fn sync_rings(window: &AppWindow) {
     {
         let mut state = write_screen();

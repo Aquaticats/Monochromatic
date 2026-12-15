@@ -3,12 +3,10 @@
 //!
 //! What:
 //! `Capture` is a writer that collects a subscriber's records into a buffer,
-//! and `capture_records` runs one closure under a
-//! subscriber built from the application's own filter.
+//! and `capture_records` runs one closure under a subscriber built from the application's own filter.
 //! Why:
 //! the `log` bridge and the filter's target directives are only observable through what reaches a sink,
-//! and no test
-//! may install the pipeline globally in a test binary that runs tests in parallel.
+//! and no test may install the pipeline globally in a test binary that runs tests in parallel.
 
 /// What:
 /// `Arc` shares the buffer with every writer the subscriber makes,

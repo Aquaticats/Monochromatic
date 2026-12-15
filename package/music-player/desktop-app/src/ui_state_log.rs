@@ -5,16 +5,13 @@
 //! `emit` writes one `ui_state` line with the page,
 //! the focus zone,
 //! the rings,
-//! the playback facts and the badges the
-//! window shows now.
+//! the playback facts and the badges the window shows now.
 //! Why:
 //! the end-to-end run presses real keys through the nested compositor and needs to read what happened.
-//! The release
-//! binary has no MCP server,
+//! The release binary has no MCP server,
 //! so the state goes to the log,
 //! and each line is written where the effect lands:
-//! after a key is
-//! used,
+//! after a key is used,
 //! when focus moves,
 //! when the badges change,
 //! and when the engine reports a position,

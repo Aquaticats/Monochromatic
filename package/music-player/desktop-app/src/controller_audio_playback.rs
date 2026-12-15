@@ -3,8 +3,7 @@
 //! What:
 //! `emit_now_playing` tells the window what started,
 //! `seek` moves the decoder and the clock,
-//! `pump_audio` pushes decoded samples through the gain stage into the ring
-//! buffer,
+//! `pump_audio` pushes decoded samples through the gain stage into the ring buffer,
 //! and `report_audio_meters` reports the output's underrun counters.
 //! Why:
 //! those four are the path from a decoder to the speaker and the window,
@@ -12,8 +11,7 @@
 //! split from `src/controller_audio.rs` to stay within the line budget.
 
 /// What:
-///      `use ringbuf::traits::Producer` brings the ring buffer's push methods into
-///           scope.
+///      `use ringbuf::traits::Producer` brings the ring buffer's push methods into scope.
 /// Why:
 ///      Samples are pushed into the buffer the output handed over,
 ///  and `push_slice` is a trait method.
@@ -35,8 +33,7 @@ use ringbuf::traits::Producer;
 use std::path::Path;
 
 /// What:
-///      `use crate::audio_meter::MeterReporter` brings the once-a-second reporter for the
-///           output's counters.
+///      `use crate::audio_meter::MeterReporter` brings the once-a-second reporter for the output's counters.
 /// Why:
 ///      The engine loop owns one,
 ///  and these methods feed it.
@@ -58,8 +55,7 @@ use crate::audio_meter::MeterReporter;
 /// ```
 use crate::command::Update;
 /// What:
-///      `use crate::controller::Controller` brings the state struct these methods are
-///           added to.
+///      `use crate::controller::Controller` brings the state struct these methods are added to.
 /// Why:
 ///      This file is one `impl Controller` block,
 ///  so the type must be in scope.
@@ -70,8 +66,7 @@ use crate::command::Update;
 /// ```
 use crate::controller::Controller;
 /// What:
-///      `use crate::playback::{...}` brings the display-name extraction and the
-///           per-sample gain stage.
+///      `use crate::playback::{...}` brings the display-name extraction and the per-sample gain stage.
 /// Why:
 ///      Every sample pushed through the output is gained and clamped there,
 ///  and the announced title comes from the file name.
@@ -103,8 +98,7 @@ impl Controller {
     ///      `fn emit_now_playing(&self, path: &Path, duration_secs: f64)`.
     ///  Announce the queue's current track to the UI (its row,
     /// its display name,
-    /// its length)
-    ///  and reset the seek bar to zero.
+    /// its length) and reset the seek bar to zero.
     /// Why:
     ///       Both a freshly loaded track and a track that follows the audible one without a gap
     ///  are announced this way,
@@ -171,8 +165,7 @@ impl Controller {
 
     /// What:
     ///      `pub(crate) fn seek(&mut self, secs: f64)`.
-    ///  Move playback to `secs` and
-    ///           flush buffered audio.
+    ///  Move playback to `secs` and flush buffered audio.
     ///  `pub(crate)` so the command-handling half can call it.
     /// Why:
     ///       Seek-bar control.
@@ -328,8 +321,7 @@ impl Controller {
 
     /// What:
     ///      `pub(crate) fn pump_audio(&mut self) -> bool`.
-    ///  Push at most one block of
-    ///           audio into the ring buffer.
+    ///  Push at most one block of audio into the ring buffer.
     ///  Returns whether it did meaningful work.
     ///           `pub(crate)` so `engine::run` can call it each loop iteration.
     /// Why:

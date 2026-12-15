@@ -3,8 +3,7 @@
 //!
 //! One `org.freedesktop.Notifications.Notify` call posts the notification;
 //! it is never replaced,
-//! never given an action
-//! button and never closed by the app.
+//! never given an action button and never closed by the app.
 //! The service name,
 //! path and interface are those the analysis indicator already uses.
 //! What to say is in `unplayable_notification_logic`,
@@ -41,8 +40,7 @@ use crate::unplayable_notification_logic::Notice;
 /// the spec's levels are 0 low,
 /// 1 normal and 2 critical;
 /// a file that cannot be played is not critical and,
-/// unlike
-/// the progress indicator,
+/// unlike the progress indicator,
 /// not low.
 pub const URGENCY_NORMAL: u8 = 1;
 
@@ -51,8 +49,7 @@ pub const URGENCY_NORMAL: u8 = 1;
 /// Why:
 /// the spec's -1 means "the server's default";
 /// 0 would keep the notification until dismissed,
-/// which the analysis
-/// indicator wants and this one does not.
+/// which the analysis indicator wants and this one does not.
 pub const EXPIRY_SERVER_DEFAULT: i32 = -1;
 
 /// What:

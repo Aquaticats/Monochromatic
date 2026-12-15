@@ -1,13 +1,10 @@
 //! Splits one formula's text into tokens in a single left-to-right pass.
 //!
 //! The input is UTF-16 code units,
-//!  so every token's `start` and `end` is the
-//! UTF-16 offset in the whole template,
+//!  so every token's `start` and `end` is the UTF-16 offset in the whole template,
 //!  as the reference reports them.
-//!  Every
-//! boundary falls on an ASCII delimiter,
-//!  so the text of each token converts back
-//! from UTF-16 without splitting a surrogate pair.
+//!  Every boundary falls on an ASCII delimiter,
+//!  so the text of each token converts back from UTF-16 without splitting a surrogate pair.
 
 /// What:
 ///  `use crate::template_model::TemplateError;` imports the mistake record.

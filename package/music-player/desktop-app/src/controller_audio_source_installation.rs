@@ -4,17 +4,14 @@
 //! `rewatch_source_root` registers the watcher,
 //! `scan_root_into_queue` walks the folder and announces each batch,
 //! `load_current` opens the selected track,
-//! and `install_source` and `install_source_silently` hand a decoder to the
-//! output.
+//! and `install_source` and `install_source_silently` hand a decoder to the output.
 //! Why:
-//! those five are the path from a folder on disk to a decoder the audio thread
-//! reads,
+//! those five are the path from a folder on disk to a decoder the audio thread reads,
 //! so they are read together,
 //! split from `src/controller_audio.rs` to stay within the line budget.
 
 /// What:
-///      `use std::path::{Path, PathBuf}` brings the borrowed and owned filesystem
-///           path types.
+///      `use std::path::{Path, PathBuf}` brings the borrowed and owned filesystem path types.
 /// Why:
 ///      A decoder is opened from a borrowed `&Path`,
 ///  and the walk hands each found file on as an owned `PathBuf`.
@@ -39,8 +36,7 @@ use std::path::{
 /// ```
 use crate::command::Update;
 /// What:
-///      `use crate::controller::Controller` brings the state struct these methods are
-///           added to.
+///      `use crate::controller::Controller` brings the state struct these methods are added to.
 /// Why:
 ///      This file is one `impl Controller` block,
 ///  so the type must be in scope.
@@ -76,8 +72,7 @@ use crate::decode::Source;
 use crate::playback::expand_paths;
 
 /// What:
-///      `use super::ScanBatchAnnouncer` brings the listener that announces each batch of
-///           a running walk.
+///      `use super::ScanBatchAnnouncer` brings the listener that announces each batch of a running walk.
 /// Why:
 ///      The walk reports what it found as it goes,
 ///  so a person can search the library while it is still being scanned.
@@ -103,13 +98,10 @@ use super::ScanBatchAnnouncer;
 impl Controller {
     /// What:
     ///      `pub(crate) fn rewatch_source_root(&mut self)`.
-    ///  Point the file watcher at the
-    ///           current Source Root (if both a root and a watcher exist).
-    ///  `pub(crate)` so the
-    ///           open/restore handlers in `controller.rs` can call it.
+    ///  Point the file watcher at the current Source Root (if both a root and a watcher exist).
+    ///  `pub(crate)` so the open/restore handlers in `controller.rs` can call it.
     /// Why:
-    ///       Called after every open/restore so on-disk changes to the newly-loaded root
-    ///           drive a `Rescan`;
+    ///       Called after every open/restore so on-disk changes to the newly-loaded root drive a `Rescan`;
     ///  a no-op in tests (no watcher) and when no root is set.
     ///
     /// In TS you'd write (pseudocode):
@@ -146,8 +138,7 @@ impl Controller {
     ///           as the Source Root:
     ///  remember it,
     ///  re-point the file watcher at it,
-    ///  and rebuild
-    ///           the queue by scanning it from disk.
+    ///  and rebuild the queue by scanning it from disk.
     ///  Consumes the owned `root`.
     ///  `pub(crate)`
     ///           so the command-handling half can call it.
@@ -155,8 +146,7 @@ impl Controller {
     ///       "The Queue is the scan of the Source Root" (see CONTEXT.md).
     ///  Opening a folder
     ///           and restoring a session both start with this identical projection,
-    ///  so it
-    ///           lives in one place instead of being duplicated across the two command arms.
+    ///  so it lives in one place instead of being duplicated across the two command arms.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -239,13 +229,10 @@ impl Controller {
 
     /// What:
     ///      `pub(crate) fn load_current(&mut self) -> bool`.
-    ///  Open the queue's current
-    ///           track into a decoder + reconfigure output.
-    ///  Returns whether a track was
-    ///           loaded.
+    ///  Open the queue's current track into a decoder + reconfigure output.
+    ///  Returns whether a track was loaded.
     ///  Skips past files that fail to open.
-    ///  `pub(crate)` so the
-    ///           command-handling half can call it.
+    ///  `pub(crate)` so the command-handling half can call it.
     /// Why:
     ///       One place that turns "current path" into live playback state.
     ///
@@ -396,8 +383,7 @@ impl Controller {
 
     /// What:
     ///      `fn install_source(&mut self, source: Box<dyn Source>, path: &Path)`.
-    ///  Store
-    ///           the source,
+    ///  Store the source,
     ///  reconfigure the output,
     ///  resolve the track's normalization gain,
     ///           reset position,
@@ -434,8 +420,7 @@ impl Controller {
     ///       D113:
     /// a playing file that was replaced is loaded again where it was.
     /// The window already shows that track,
-    /// so
-    ///  announcing it would move the person's page and flash the seek bar to zero.
+    /// so announcing it would move the person's page and flash the seek bar to zero.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts

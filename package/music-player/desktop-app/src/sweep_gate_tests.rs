@@ -2,8 +2,7 @@
 //! pulled in by `#[cfg(test)] #[path = "sweep_gate_tests.rs"] mod tests;` at the bottom of
 //! that file.
 //! Parked workers are real threads;
-//! "still parked" is checked by waiting a short while for a signal that must
-//! not come,
+//! "still parked" is checked by waiting a short while for a signal that must not come,
 //! and "released" by waiting for one that must.
 
 use super::*;

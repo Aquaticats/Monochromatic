@@ -5,12 +5,10 @@
 //! it picks the smallest bucket among the query terms,
 //! tiers its members,
 //! merges the matching folders,
-//! keeps the best
-//! five hundred in result order,
+//! keeps the best five hundred in result order,
 //! and only then builds rows with parent context and highlights.
 //! Why:
-//! D112 requires the answer to be identical to the old matcher's while costing milliseconds at one million
-//! tracks.
+//! D112 requires the answer to be identical to the old matcher's while costing milliseconds at one million tracks.
 //! The work per keystroke is therefore the bucket size plus five hundred rows,
 //! not the library size.
 //!
@@ -66,8 +64,7 @@ use crate::track_entries::track_title_for;
 ///  The bucket size from which a query is tiered by several threads.
 /// Why:
 ///       Below it the scan takes under a millisecond and a thread would cost about as much;
-/// above it the scan is the
-///  largest part of a keystroke.
+/// above it the scan is the largest part of a keystroke.
 pub(crate) const PARALLEL_SCAN_FROM: usize = 32_768;
 
 /// What:
@@ -117,8 +114,7 @@ fn bucket_chunk(term: &str) -> Vec<char> {
 impl SearchIndex {
     /// What:
     /// `candidate_members` is the smallest bucket among the terms,
-    /// or `None` when every term starts with
-    /// a separator and no bucket applies.
+    /// or `None` when every term starts with a separator and no bucket applies.
     /// Why:
     /// every term must match,
     /// so any term's bucket holds every match;
@@ -151,11 +147,9 @@ impl SearchIndex {
     /// Why:
     /// a single-character query reads the cached answer;
     /// any other query tiers its bucket,
-    /// or every track when
-    /// no bucket applies.
+    /// or every track when no bucket applies.
     /// A bucket of `parallel_from` members or more is tiered by several threads,
-    /// because that scan
-    /// is the largest part of a keystroke and the members are independent;
+    /// because that scan is the largest part of a keystroke and the members are independent;
     /// the answer is the same in either case.
     fn track_matches(
         &self,
@@ -308,8 +302,7 @@ impl SearchIndex {
     /// Why:
     /// titles,
     /// parent context and highlights are computed for the five hundred rows that are shown,
-    /// not for
-    /// every match.
+    /// not for every match.
     fn result_for(
         &self,
         ranked: Ranked,
@@ -384,8 +377,7 @@ impl SearchIndex {
     /// Why:
     /// tests force the parallel scan on small libraries,
     /// and the sequential scan on large ones,
-    /// to prove both
-    /// give one answer.
+    /// to prove both give one answer.
     #[must_use]
     pub(crate) fn search_with(
         &self,

@@ -9,17 +9,14 @@
 //! and start or queue the refresh sweeps through the coalescer.
 //! Why:
 //! D113 makes the library follow the disk with no action by the person.
-//! The cost of a refresh must follow what
-//! changed,
+//! The cost of a refresh must follow what changed,
 //! so a replaced file in a library of a million tracks costs lookups for that one path,
-//! not a walk and a stat of
-//! every file.
+//! not a walk and a stat of every file.
 
 /// What:
 /// `use std::collections::HashSet;` imports the hash set type from the standard library (`std`).
 /// Siblings:
-/// `Vec`
-/// keeps duplicates and order,
+/// `Vec` keeps duplicates and order,
 /// and `BTreeSet` keeps its members sorted.
 /// Why:
 /// the refresh asks "is this path in the set" for many paths and must not hold a path twice,
@@ -34,13 +31,11 @@ use std::collections::HashSet;
 /// `use std::path::{Path, PathBuf};` imports two path types:
 /// `Path`,
 /// a borrowed read-only view of a path,
-/// and
-/// `PathBuf`,
+/// and `PathBuf`,
 /// an owned and growable path.
 /// Siblings:
 /// `&str` and `String` are the text-only counterparts,
-/// which cannot hold
-/// file names that are not valid UTF-8.
+/// which cannot hold file names that are not valid UTF-8.
 /// Why:
 /// the methods look at a root they are lent (`&Path`) and keep paths they own (`PathBuf`).
 ///
@@ -60,8 +55,7 @@ use std::path::{
 /// and a plain `T` is owned by one variable.
 /// Why:
 /// a sweep runs on other threads and shares the report sink and the claim set with the controller,
-/// so both need an
-/// owner count that is safe across threads.
+/// so both need an owner count that is safe across threads.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -148,8 +142,7 @@ use crate::measure::spawn_queue_measurement;
 use crate::playback::expand_paths;
 /// What:
 /// `use crate::refresh_coalescer::{Files, Launch, Work};` imports three types from `src/refresh_coalescer.rs`:
-/// the
-/// files a sweep looks at,
+/// the files a sweep looks at,
 /// a sweep to start,
 /// and the work a request asks for.
 /// Why:
@@ -198,8 +191,7 @@ use crate::walk_order::locate;
 /// What:
 /// `impl Controller { ... }` opens a block of methods for the `Controller` struct.
 /// A struct holds data,
-/// and one type
-/// may have several `impl` blocks,
+/// and one type may have several `impl` blocks,
 /// even in different files.
 /// Why:
 /// the controller is large,
@@ -217,12 +209,10 @@ impl Controller {
     /// the named paths,
     /// or everything.
     /// `pub(crate)` makes it visible inside this crate only (siblings:
-    /// plain `pub` reaches
-    /// other crates;
+    /// plain `pub` reaches other crates;
     /// no keyword is private to the file).
     /// `&mut self` is an exclusive borrow of the controller:
-    /// the method may
-    /// change it,
+    /// the method may change it,
     /// and no one else may touch it meanwhile.
     /// `change` is taken by value,
     /// so the caller gives it up.
@@ -497,16 +487,13 @@ impl Controller {
 
     /// What:
     /// `pub(crate) fn rescan_everything(&mut self)` walks the Source Root again,
-    /// replaces the queue when the list
-    /// differs,
+    /// replaces the queue when the list differs,
     /// and refreshes every track.
     /// Why:
     /// the fallback when the watcher lost events or a registration just ended:
     /// nothing names what changed.
-    /// An
-    /// unchanged list starts a quiet refresh sweep,
-    /// which measures a file whose fingerprint changed (D113) and nothing
-    /// else;
+    /// An unchanged list starts a quiet refresh sweep,
+    /// which measures a file whose fingerprint changed (D113) and nothing else;
     /// the watcher ignores the reads it makes,
     /// so it cannot loop.
     ///
@@ -627,20 +614,16 @@ impl Controller {
     /// minus the ones that no longer exist.
     /// `&self` is a read-only borrow of the controller.
     /// There is no `pub`,
-    /// so the
-    /// method is private to this file.
+    /// so the method is private to this file.
     /// Why:
     /// D113:
     /// a failed decode is retried at the next library change,
     /// whichever file changed.
-    /// The set is the files already
-    /// reported as unplayable,
+    /// The set is the files already reported as unplayable,
     /// which is small,
     /// so adding it to every refresh keeps the cost bounded.
-    /// A removed file is
-    /// forgotten here so the set cannot grow with deleted files.
-    /// A file that decodes again leaves the set when its peak is
-    /// measured,
+    /// A removed file is forgotten here so the set cannot grow with deleted files.
+    /// A file that decodes again leaves the set when its peak is measured,
     /// so it is not retried after that.
     ///
     /// In TS you'd write (pseudocode):
@@ -704,16 +687,13 @@ impl Controller {
 
     /// What:
     /// `fn settle_selection(&mut self, root: &Path, selected_path: Option<PathBuf>)` runs after the list changed:
-    /// it keeps
-    /// the selected track by its path,
+    /// it keeps the selected track by its path,
     /// or clears the selection when its file left.
-    /// `root: &Path` is a borrowed read-only
-    /// path;
+    /// `root: &Path` is a borrowed read-only path;
     /// `selected_path: Option<PathBuf>` is an owned optional path taken by value.
     /// Why:
     /// audio is owned by the decoder,
-    /// so a live change to other files must not interrupt playback or move the
-    /// person's page;
+    /// so a live change to other files must not interrupt playback or move the person's page;
     /// a selected file that left stops playback and says so (PB2,
     /// D9,
     /// D83).
@@ -857,8 +837,7 @@ impl Controller {
     /// What:
     /// `pub(crate) fn request_refresh(&mut self, work: Work)` asks for a refresh sweep:
     /// it starts now when none runs,
-    /// else
-    /// it joins the pending follow-up.
+    /// else it joins the pending follow-up.
     /// Why:
     /// overlapping sweeps would stat the same files twice;
     /// the coalescer merges what arrives meanwhile.
@@ -887,16 +866,14 @@ impl Controller {
 
     /// What:
     /// `pub(crate) fn finish_refresh(&mut self, id: u64)` is called when a refresh sweep ended:
-    /// it starts the follow-up if
-    /// work arrived meanwhile.
+    /// it starts the follow-up if work arrived meanwhile.
     /// `u64` is an unsigned 64-bit integer (siblings:
     /// `u32` is smaller,
     /// `i64` can be negative).
     /// Why:
     /// the end is reported through the command channel,
     /// so the follow-up starts on the engine thread.
-    /// The sweep's number
-    /// is a `u64` because the coalescer counts with one.
+    /// The sweep's number is a `u64` because the coalescer counts with one.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -933,8 +910,7 @@ impl Controller {
     /// Why:
     /// a listed sweep carries only the changed files;
     /// "everything" carries the queue.
-    /// A sweep with nothing to look at ends
-    /// at once so the follow-up is not held back.
+    /// A sweep with nothing to look at ends at once so the follow-up is not held back.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts

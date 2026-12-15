@@ -1,23 +1,19 @@
 //! Window binding for the Search route:
 //! opens and closes it,
 //! sends each query edit to the Search service,
-//! and
-//! activates a result.
+//! and activates a result.
 //!
 //! What:
 //! `wire` registers the Search callbacks and starts the Search service;
-//! `project_search` sends the current query
-//! to the service;
+//! `project_search` sends the current query to the service;
 //! the service answers on its own thread and `ui_search_apply` puts the answer in the window.
 //! Why:
 //! D64 (Back exits),
 //! D66 (a new visit starts empty),
 //! D72 (a folder result opens without autoplay),
-//! D74 (a track
-//! result returns to the player),
+//! D74 (a track result returns to the player),
 //! and D111/D112 (search never runs on the window thread,
-//! and a library that is still
-//! being fed refreshes the open results in place) are applied here.
+//! and a library that is still being fed refreshes the open results in place) are applied here.
 
 /// Imports the cell type that holds the service slot on the window thread.
 use std::cell::RefCell;
@@ -97,8 +93,7 @@ pub(crate) fn service() -> Option<Arc<SearchService>> {
 /// whichever way it ends.
 /// Why:
 /// the thread-local handle above is dropped after the process started ending,
-/// when joining the service's threads
-/// panics on Windows (`SearchService::shutdown` has the details).
+/// when joining the service's threads panics on Windows (`SearchService::shutdown` has the details).
 /// A guard in `main` joins them first.
 pub(crate) struct ServiceShutdown;
 
@@ -326,8 +321,7 @@ pub(crate) fn project_search(window: &AppWindow) {
 /// Why:
 /// the position refers to the shown list,
 /// which was kept from the last answer;
-/// searching again could return a
-/// different row for the same position while the library is still growing.
+/// searching again could return a different row for the same position while the library is still growing.
 pub(crate) fn activate_result(
     window: &AppWindow,
     engine: &dyn Host,
@@ -408,8 +402,7 @@ pub(crate) fn open_ringed_result(
 /// D111:
 /// Search works while the library is still being scanned,
 /// and then the pages do not exist yet.
-/// Leaving
-/// Search for an empty player would lose the user's place,
+/// Leaving Search for an empty player would lose the user's place,
 /// so the tap changes nothing until the folder exists.
 pub(crate) fn open_folder_result(
     state: &mut ScreenState,

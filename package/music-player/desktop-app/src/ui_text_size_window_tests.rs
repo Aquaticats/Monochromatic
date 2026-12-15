@@ -3,23 +3,20 @@
 //! the Reset row,
 //! the live window,
 //! the saves,
-//! and the layout
-//! of the five texts at both ends of the range in the two-pane form and in the single form.
+//! and the layout of the five texts at both ends of the range in the two-pane form and in the single form.
 //!
 //! What:
 //! each test builds the real window on the testing backend,
 //! drives the stepper buttons through their accessible
 //! default action (what a pointer press or a screen reader does) or through real key events,
-//! and reads the sizes in the
-//! screen state,
+//! and reads the sizes in the screen state,
 //! the `TextSize` global,
 //! the recorded saves,
 //! and the boxes of the elements that draw the texts.
 //! Why:
 //! the rules are pure (`text_size.rs`),
 //! but the wiring from a button to the saved file and to the five texts,
-//! and the
-//! room each text needs at 32 px,
+//! and the room each text needs at 32 px,
 //! only exist in the composed window.
 //! Note:
 //! element lookup by id needs `SLINT_EMIT_DEBUG_INFO=1` at build time,
@@ -353,8 +350,7 @@ fn every_button_is_at_least_48_by_48_px() {
 
 /// At the smallest size the minus button is off,
 /// at the largest the plus button is off;
-/// the end shows by the glyph
-/// weight (1 px against 2 px) as well as by the state,
+/// the end shows by the glyph weight (1 px against 2 px) as well as by the state,
 /// and a press there changes and saves nothing.
 #[test]
 fn a_button_at_the_end_of_the_range_is_disabled_and_draws_a_lighter_glyph() {
@@ -512,8 +508,7 @@ fn the_reset_row_and_the_licenses_row_keep_their_keyboard_places() {
 
 /// The rows of the group keep clear of each other:
 /// in the stacked form the stepper sits under the name,
-/// and in the wide
-/// form beside it,
+/// and in the wide form beside it,
 /// at both ends of the range.
 #[test]
 fn a_stepper_row_never_overlaps_its_name_at_either_end_of_the_range() {
@@ -702,8 +697,7 @@ fn a_long_title_at_32_px_ends_in_an_ellipsis_inside_the_pane() {
 
 /// The group heading letter has the room its size needs:
 /// the letter's box ends inside its row,
-/// so it never runs into
-/// the first folder name below it,
+/// so it never runs into the first folder name below it,
 /// at both ends of the range,
 /// in the two-pane form and in the folded picker.
 #[test]
@@ -758,8 +752,7 @@ fn folder_name_rows_keep_their_48_px_height() {
 }
 
 /// Selecting another folder never changes the width or place of any name,
-/// because the width probe and the visible name
-/// read the same size:
+/// because the width probe and the visible name read the same size:
 /// nothing re-wraps,
 /// at the largest size.
 #[test]

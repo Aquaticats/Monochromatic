@@ -5,8 +5,7 @@
 //!
 //! What:
 //! a deterministic in-memory library projected through the functions the window calls on every update:
-//! the page
-//! index built when a queue arrives,
+//! the page index built when a queue arrives,
 //! the view of the first,
 //! middle and last page,
 //! the page lookup of the playing track,
@@ -15,11 +14,9 @@
 //! and the Search service fed with the whole library.
 //! Why:
 //! 1,000 artists and 1,000,000 tracks are normal operation (D112).
-//! The window used to regroup every name on every
-//! projection,
+//! The window used to regroup every name on every projection,
 //! copy the measure map on every sweep chunk and search on the window thread;
-//! these tests print the shape
-//! of each stage and fail when a stage grows with the library instead of with the page.
+//! these tests print the shape of each stage and fail when a stage grows with the library instead of with the page.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -64,8 +61,7 @@ const TRACKS_PER_ARTIST: usize = 1000;
 /// the host is shared;
 /// five runs show the spread a median hides.
 /// A debug build runs once,
-/// because its timings are
-/// only informational and the suite must stay short.
+/// because its timings are only informational and the suite must stay short.
 const REPEATS: usize = if cfg!(debug_assertions) { 1 } else { 5 };
 /// What:
 /// the view bar at 1M,
@@ -80,16 +76,12 @@ const VIEW_BAR_RELEASE: Duration = Duration::from_millis(100);
 /// Why:
 /// a view builds every row of the one selected page,
 /// so it is bounded by the page and not by the library.
-/// A page
-/// of 30,000 loose root tracks (the largest in the generated library) measured 77 to 101 ms,
-/// about 2.8 microseconds a
-/// row,
+/// A page of 30,000 loose root tracks (the largest in the generated library) measured 77 to 101 ms,
+/// about 2.8 microseconds a row,
 /// after the row template was parsed once instead of once per row (it was 118 to 166 ms before).
-/// The bar is the
-/// larger of the 100 ms target and 5 microseconds per row,
+/// The bar is the larger of the 100 ms target and 5 microseconds per row,
 /// so only pages above about 20,000 rows get the extra room,
-/// and
-/// a regression that grows with the library still breaks it by orders of magnitude.
+/// and a regression that grows with the library still breaks it by orders of magnitude.
 const PER_ROW_BAR: Duration = if cfg!(debug_assertions) {
     Duration::from_micros(150)
 } else {

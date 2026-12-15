@@ -1,7 +1,6 @@
 //! Values the template editor passes around,
 //!  its constants,
-//!  and the helpers the
-//! editor state shares:
+//!  and the helpers the editor state shares:
 //!  stand-in tracks,
 //!  the caret clamp,
 //!  and the formula test.

@@ -2,11 +2,9 @@
 //!
 //! Ported from `core/FolderIndex.kt`.
 //!  It groups the library by top-level folder,
-//!  then lays out
-//! each folder as one flat list:
+//!  then lays out each folder as one flat list:
 //!  the folder's own tracks first,
-//!  then each subfolder as a header
-//! row followed by its tracks.
+//!  then each subfolder as a header row followed by its tracks.
 //!  Playback order follows the same list.
 
 /// Ordering result used when sorting folder and track names.
@@ -86,8 +84,7 @@ const MIN_FOLDERED_SEGMENTS: usize = 2;
 
 /// What:
 ///      `pub struct FolderTrackRow { track, index_in_library }`.
-///  One track together with its
-///  position in the library list it came from.
+///  One track together with its position in the library list it came from.
 /// Why:
 ///       Playback and selection address tracks by library index,
 ///  so the index travels with the track.
@@ -135,8 +132,7 @@ pub enum FolderListItem {
 /// What:
 ///      `pub struct FolderEntry { name, items, track_count }`.
 ///  One top-level folder,
-///  its flat
-///  list of rows,
+///  its flat list of rows,
 ///  and the total number of tracks under it.
 /// Why:
 ///       The picker shows each folder's name and count,
@@ -161,10 +157,8 @@ pub struct FolderEntry {
 /// What:
 ///      `struct PlacedRow { subfolder, row }`.
 ///  One track inside a top-level folder,
-///  with the
-///  subfolder path between that folder and the file.
-///  An empty subfolder means the track sits
-///  directly in the folder.
+///  with the subfolder path between that folder and the file.
+///  An empty subfolder means the track sits directly in the folder.
 /// Why:
 ///       Placement is computed once per track,
 ///  so grouping and sorting work on plain values.
@@ -183,8 +177,7 @@ struct PlacedRow {
 
 /// What:
 ///      `fn split_segments(display_path: &str) -> Vec<&str>`.
-///  Cuts a display path into its
-///  non-empty segments,
+///  Cuts a display path into its non-empty segments,
 ///  dropping `.` and `..`.
 /// Why:
 ///       RelPath keeps its splitter private,
@@ -206,8 +199,7 @@ fn split_segments(display_path: &str) -> Vec<&str> {
 
 /// What:
 ///      `fn subfolder_path(segments: &[&str]) -> String`.
-///  Joins the segments between the top-level
-///  folder and the file name,
+///  Joins the segments between the top-level folder and the file name,
 ///  through `join_display_path` so each name is sanitized the same way.
 ///  Callers pass at least two segments.
 /// Why:
@@ -250,8 +242,7 @@ fn named_order<T>(
 ///  then by code point when the keys tie.
 /// Why:
 ///       `Camellia` and `camellia` tie on the key,
-///  and the code point tie-break keeps the picker
-///  order stable across runs.
+///  and the code point tie-break keeps the picker order stable across runs.
 ///  Rust `str` ordering is byte order,
 ///  which is code point order for UTF-8.
 ///
@@ -272,8 +263,7 @@ fn folder_name_order(
 
 /// What:
 ///      `fn folder_entry(name: String, placed: Vec<PlacedRow>) -> FolderEntry`.
-///  Builds one top-level
-///  folder's flat list:
+///  Builds one top-level folder's flat list:
 ///  its own tracks first,
 ///  then each subfolder as a header and its tracks.
 /// Why:
@@ -340,8 +330,7 @@ fn unfiled_entry(rows: Vec<FolderTrackRow>) -> FolderEntry {
 
 /// What:
 ///      `pub fn folder_index(tracks: &[Track]) -> Vec<FolderEntry>`.
-///  Groups the library by top-level
-///  folder and returns the folder entries in name order.
+///  Groups the library by top-level folder and returns the folder entries in name order.
 ///  Root-level tracks form the Unfiled entry,
 ///  listed last and only when such tracks exist.
 ///  An empty library gives an empty list.

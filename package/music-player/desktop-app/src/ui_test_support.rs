@@ -4,12 +4,10 @@
 //! a recording `Host`,
 //! the testing-backend setup,
 //! and helpers that dispatch key presses,
-//! releases and chords to a
-//! window the way the platform backend does.
+//! releases and chords to a window the way the platform backend does.
 //! Why:
 //! every shortcut is tested through the window's own key scope and callbacks,
-//! so the tests share one setup and one
-//! recording host instead of each file inventing its own.
+//! so the tests share one setup and one recording host instead of each file inventing its own.
 
 /// Imports the cell types that the recording host keeps its log in.
 use std::cell::{
@@ -336,8 +334,7 @@ pub(crate) const LIBRARY: [&str; 8] = [
 /// What:
 /// `load_library` gives the window the queue,
 /// a playing track (the second of the first folder),
-/// a duration and a
-/// position,
+/// a duration and a position,
 /// as the engine's updates would.
 /// Why:
 /// the keys act on the library and on the playing track,
@@ -395,8 +392,7 @@ pub(crate) fn tab_labels(
 /// `LogSink` is a writer that keeps what a test's log subscriber wrote.
 /// Why:
 /// the state lines of the end-to-end run exist only in the log,
-/// so a test that asserts on one reads it from a
-/// subscriber instead of from the window.
+/// so a test that asserts on one reads it from a subscriber instead of from the window.
 struct LogSink(
     /// The buffer every write of this sink appends to.
     std::sync::Arc<std::sync::Mutex<Vec<u8>>>,
@@ -428,8 +424,7 @@ impl std::io::Write for LogSink {
 /// and returns the log text.
 /// Why:
 /// the window writes its state lines from the thread that handles the input,
-/// so a test that runs the click there reads exactly
-/// the lines the end-to-end run would keep.
+/// so a test that runs the click there reads exactly the lines the end-to-end run would keep.
 pub(crate) fn logged_by(action: impl FnOnce()) -> String {
     let buffer: std::sync::Arc<std::sync::Mutex<Vec<u8>>> =
         std::sync::Arc::new(std::sync::Mutex::new(Vec::new()));

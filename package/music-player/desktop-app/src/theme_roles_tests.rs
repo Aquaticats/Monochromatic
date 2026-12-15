@@ -96,11 +96,9 @@ fn lookup(
 
 /// What:
 /// `near_gray_roots()` is every root the D118 rule must treat as chromatic although it looks gray:
-/// named
-/// one-channel offsets,
+/// named one-channel offsets,
 /// plus every fifth gray level with each channel raised by one step in turn,
-/// and the equal-channel
-/// gray itself (a completely neutral root) at those levels.
+/// and the equal-channel gray itself (a completely neutral root) at those levels.
 /// Why:
 ///  the old rule gave a root with chroma below 0.004 the baseline hue and shrank the gray roles of a weak root;
 ///       these roots are the ones where that mattered,
@@ -148,8 +146,7 @@ fn is_completely_neutral(root: Srgb8) -> bool {
 /// `swept_roots()` is every test root:
 /// hues every 10 degrees by a spread of chromas,
 /// plus grays,
-/// the
-/// near-gray roots and the extremes (saturated red,
+/// the near-gray roots and the extremes (saturated red,
 /// yellow,
 /// green,
 /// blue,
@@ -212,8 +209,7 @@ fn assert_ratio(
 /// with the ratio it must reach.
 /// Why:
 ///  the guarantee is a list of these,
-/// so a test can show which pairs a color set fails instead of stopping at
-///       the first one.
+/// so a test can show which pairs a color set fails instead of stopping at the first one.
 struct TextState {
     label: String,
     foreground: Srgb8,
@@ -240,8 +236,7 @@ fn push_state(
 
 /// What:
 /// `text_states(set)` is the whole contrast guarantee of one scheme:
-/// every text or outline pair the window
-/// draws,
+/// every text or outline pair the window draws,
 /// at rest and under the state layers it carries (hover 8 percent,
 /// pressed and focus 12 percent).
 /// Why:
@@ -252,17 +247,13 @@ fn push_state(
 /// menus,
 /// snackbar,
 /// buttons);
-/// the rail letter in
-///       primary on the selected fill under an on-secondary-container layer (`folders.slint`);
-/// text on the selected
-///       fill and its OKLCH hovered and pressed fills (`deck.slint`,
+/// the rail letter in primary on the selected fill under an on-secondary-container layer (`folders.slint`);
+/// text on the selected fill and its OKLCH hovered and pressed fills (`deck.slint`,
 /// `settings.slint`);
-/// on-primary on primary under
-///       its own layer (`first_run.slint`,
+/// on-primary on primary under its own layer (`first_run.slint`,
 /// `deck.slint`);
 /// text on the match fill.
-/// Primary is not drawn on the OKLCH
-///       hovered and pressed fills,
+/// Primary is not drawn on the OKLCH hovered and pressed fills,
 /// so those two pairs are not part of the list.
 fn text_states(set: &RoleSet) -> Vec<TextState> {
     let mut states: Vec<TextState> = Vec::new();
@@ -633,8 +624,7 @@ fn no_accent_and_the_baseline_color_derive_the_same_palette() {
 
 /// What:
 /// the roles whose baseline was retuned for B4 (contrast in every drawn state),
-/// as `(scheme, name, old hex,
-/// largest delta-E allowed)`.
+/// as `(scheme, name, old hex, largest delta-E allowed)`.
 /// Why:
 ///  these moved in lightness only;
 /// each bound is the measured delta-E rounded up,
@@ -890,8 +880,7 @@ fn a_vivid_root_does_not_tint_the_neutral_surfaces_beyond_the_baseline() {
 
 /// Smallest chroma,
 /// measured in OKLCH from the final 8-bit colors,
-/// that every gray role keeps under a weakly chromatic
-/// root.
+/// that every gray role keeps under a weakly chromatic root.
 /// The lowest value measured over roots stepping one degree of hue in both schemes is 0.00455 (the dark deck);
 /// the floor sits just under it,
 /// so a gray role that lost its tint (the old shrinking rule gave 0.001 to 0.003) fails.
@@ -906,8 +895,7 @@ const GRAY_CHROMA_FLOOR: f64 = 0.004;
 /// surfaces,
 /// outlines and text variants,
 /// .
-/// Both
-///       canvases are pure black or white and are not grays;
+/// Both canvases are pure black or white and are not grays;
 /// the error roles are semantic colors.
 fn gray_specs(scheme: Scheme) -> Vec<(&'static str, Role)> {
     let spec: SchemeSpec = if scheme == Scheme::Dark {
@@ -1474,10 +1462,8 @@ fn accent_colors(
 
 /// Smallest chroma,
 /// measured in OKLCH from the final 8-bit colors,
-/// that every accent role keeps under a weakly
-/// chromatic root.
-/// The lowest value measured over the weak roots of the sweep is 0.01313 (the dark pressed selected
-/// fill),
+/// that every accent role keeps under a weakly chromatic root.
+/// The lowest value measured over the weak roots of the sweep is 0.01313 (the dark pressed selected fill),
 /// against a table floor of 0.0153 (dark) or 0.0193 (light) before rounding;
 /// the test floor sits just under it.
 const ACCENT_CHROMA_FLOOR: f64 = 0.012;

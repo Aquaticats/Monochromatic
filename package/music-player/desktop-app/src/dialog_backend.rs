@@ -3,15 +3,13 @@
 //!
 //! What:
 //! `no_chooser_can_open` is true on Linux when neither the desktop portal nor `zenity` is available,
-//! the two
-//! ways the file dialog library opens a chooser there;
+//! the two ways the file dialog library opens a chooser there;
 //! `NO_DIALOG_MESSAGE` says how to proceed,
 //! and `resolve_on_path` finds the program to run.
 //! Why:
 //! with neither,
 //! `Open folder` did nothing and said nothing (the polish review finding PB5),
-//! because the library
-//! returns the same empty answer for "cancelled" and "no chooser exists".
+//! because the library returns the same empty answer for "cancelled" and "no chooser exists".
 //! `src/folder_chooser.rs` runs the chooser with these facts.
 //!
 //! In TS you'd write (pseudocode):
@@ -38,8 +36,7 @@ pub const ZENITY: &str = "zenity";
 ///  The closing sentence of every message about a chooser that will not open.
 /// Why:
 ///       Both the missing-chooser message and the failed-chooser message end with the two ways forward,
-/// and a test holds
-///       the longer message's ending to this text.
+/// and a test holds the longer message's ending to this text.
 pub const NO_DIALOG_REMEDY: &str =
     "Install zenity, or start the player with a folder: music-player /path/to/music";
 
@@ -51,8 +48,7 @@ pub const NO_DIALOG_REMEDY: &str =
 /// the cause,
 /// and both ways forward:
 /// install a chooser,
-/// or start the player with the folder (the
-///  command line accepts a folder,
+/// or start the player with the folder (the command line accepts a folder,
 /// D95's launch path).
 pub const NO_DIALOG_MESSAGE: &str = "This computer has no folder chooser for the player to open. Install zenity, or start the player with a folder: music-player /path/to/music";
 
@@ -81,10 +77,8 @@ pub fn executable_on_path(
 ///  nothing when no folder holds one.
 /// Why:
 ///       Running the found path instead of the bare name starts exactly the program the search found,
-///  even when the
-///       process's own `PATH` names another one;
-///  a test can then give a disposable folder list and be sure
-///       only its stub runs.
+///  even when the process's own `PATH` names another one;
+///  a test can then give a disposable folder list and be sure only its stub runs.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

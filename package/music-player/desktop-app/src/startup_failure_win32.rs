@@ -1,6 +1,5 @@
 //! The Win32 half of the startup failure report (compiled on Windows only;
-//! the text and the decisions are in
-//! `startup_failure.rs`).
+//! the text and the decisions are in `startup_failure.rs`).
 //!
 //! Calls used,
 //! from `user32.dll` and `kernel32.dll` through the `windows` crate:
@@ -10,8 +9,7 @@
 //! - `MessageBoxW` (feature `Win32_UI_WindowsAndMessaging`) shows the text with a stop-sign icon and one OK button.
 //!   `MB_SETFOREGROUND` brings the box to the front,
 //!   because the program has no window of its own at that point,
-//!   and
-//!   `MB_TASKMODAL` keeps it modal without an owner window.
+//!   and `MB_TASKMODAL` keeps it modal without an owner window.
 //!   Alacritty shows its Windows panic message with the same flags
 //!   (`alacritty/src/panic.rs`).
 
@@ -138,11 +136,9 @@ pub fn report_startup_failure(
 /// Why:
 ///       A panic of the main thread ends the program;
 /// without a console its message is written nowhere.
-/// The previous
-///           hook still runs first,
+/// The previous hook still runs first,
 /// so a terminal start prints the panic as before.
-/// Panics of other threads do not end
-///           the program and show no box.
+/// Panics of other threads do not end the program and show no box.
 pub fn install_panic_message_box() {
     let previous = std::panic::take_hook();
     std::panic::set_hook(Box::new(move |info| {

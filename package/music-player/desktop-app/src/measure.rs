@@ -2,29 +2,21 @@
 //! with progress and per-track reports.
 //!
 //! On every queue load the controller starts a background sweep over the queue.
-//!  The sweep runs in two
-//! phases.
+//!  The sweep runs in two phases.
 //!  First,
-//! a peek reads each track's cached decision and header length and reports
-//! them at once,
+//! a peek reads each track's cached decision and header length and reports them at once,
 //! so rows show their length before any decode.
-//!  Then the measure phase fans out one worker per
-//! logical core over the non-current tracks:
+//!  Then the measure phase fans out one worker per logical core over the non-current tracks:
 //!  each worker claims tracks from a shared atomic cursor,
-//!  skips the
-//! ones already cached,
+//!  skips the ones already cached,
 //!  and decodes the rest to measure their true peak,
-//!  storing each result through the
-//! `CacheHandle` and reporting it to the window.
+//!  storing each result through the `CacheHandle` and reporting it to the window.
 //!  Workers run at idle OS scheduling priority,
-//!  so they
-//! saturate every core when the machine is otherwise free yet yield to the realtime audio thread
+//!  so they saturate every core when the machine is otherwise free yet yield to the realtime audio thread
 //! and the UI.
 //!  Every reply goes through a `SweepSink` tagged with the sweep's generation,
-//! so the
-//! controller drops reports from a sweep that a newer queue load has replaced.
-//!  Sweeps are never
-//! cancelled.
+//! so the controller drops reports from a sweep that a newer queue load has replaced.
+//!  Sweeps are never cancelled.
 //!  The current track is handled by `peak_swap`,
 //!  because the track change must not wait for
 //! that one visible result.
@@ -139,10 +131,8 @@ use crate::truepeak::resolve_full;
 /// machine's idle tier (`src/measure/thread_idle_priority.rs`).
 /// Why:
 /// the sweep is CPU-bound and must yield to the audio thread and the window,
-/// and each
-/// platform answers that request in its own vocabulary,
-/// so the four answers sit together apart
-/// from the sweep itself.
+/// and each platform answers that request in its own vocabulary,
+/// so the four answers sit together apart from the sweep itself.
 mod thread_idle_priority;
 
 /// Imports the idle-tier request that the coordinator and every worker make before decoding.
@@ -454,8 +444,7 @@ fn report_progress(
 
 /// What:
 ///      `fn worker_count(track_count: usize) -> usize`.
-///  The number of decode workers to
-///           spawn:
+///  The number of decode workers to spawn:
 ///  one per logical core,
 ///  clamped to the track count,
 ///  `0` for none.
@@ -667,8 +656,7 @@ fn measure_one(
 ///  True when the cache already holds an exact decision for the fingerprint.
 /// Why:
 ///       A sweep over the whole queue reads one snapshot of the exact fingerprints;
-/// a sweep over a few changed files asks
-///  the cache about each file,
+/// a sweep over a few changed files asks the cache about each file,
 /// because the snapshot of a library of a million tracks costs more than the whole refresh.
 ///
 /// In TS you'd write (pseudocode):
@@ -694,8 +682,7 @@ fn already_exact(
 /// true when the caller is the first to take it.
 /// Why:
 ///       Two sweeps of one generation (the load's and a refresh) never decode the same file twice.
-/// A poisoned lock counts as
-///  taken by the caller,
+/// A poisoned lock counts as taken by the caller,
 /// so a worker never skips a file because another thread panicked.
 ///
 /// In TS you'd write (pseudocode):

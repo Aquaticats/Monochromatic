@@ -8,8 +8,7 @@
 //! Why:
 //! tooltips,
 //! menu rows and badges must spell a chord exactly as the table spells it,
-//! and this file is split out of `src/keymap_bindings.rs` so each stays within
-//! the line budget.
+//! and this file is split out of `src/keymap_bindings.rs` so each stays within the line budget.
 
 /// What:
 ///      `use super::{...}` brings the lookup that finds an action's row,

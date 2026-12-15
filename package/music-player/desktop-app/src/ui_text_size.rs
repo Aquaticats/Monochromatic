@@ -5,17 +5,14 @@
 //! What:
 //! keeps the four sizes in the screen state,
 //! applies a stepper press or a reset to them,
-//! saves the result to the
-//! session file and writes the sizes into the `TextSize` global that the pane titles,
+//! saves the result to the session file and writes the sizes into the `TextSize` global that the pane titles,
 //! the group heading letter,
-//! the folder
-//! names and the track titles read.
+//! the folder names and the track titles read.
 //! Why:
 //! the rules (limits,
 //! step,
 //! defaults) live in `music_player::text_size` and the file format in `session`;
-//! this module
-//! only maps a press to them and the result to the live window,
+//! this module only maps a press to them and the result to the live window,
 //! so the window changes at once and a restart restores it.
 
 /// Imports the session that stores the sizes.
@@ -55,8 +52,7 @@ thread_local! {
     /// the persistence function of the Text size setting on this UI thread.
     /// Why:
     /// only the event-loop thread saves it,
-    /// and tests replace it per test thread so a stepper press never writes the
-    /// user's file.
+    /// and tests replace it per test thread so a stepper press never writes the user's file.
     static SAVER: std::cell::Cell<SaveTextSizes> = const { std::cell::Cell::new(Session::save_text_sizes) };
 }
 
@@ -107,8 +103,7 @@ pub(crate) fn wire_callbacks(app: &AppWindow) {
 /// saves it and reprojects the window.
 /// Why:
 /// a stepper changes a size by one pixel (`index` is the stepper of `TextElement::from_index`);
-/// the live window
-/// follows at once,
+/// the live window follows at once,
 /// a press past an end changes nothing and saves nothing,
 /// and an index outside the four is logged.
 fn step_text_size(
@@ -166,8 +161,7 @@ fn reset_text_sizes(window: &AppWindow) {
 /// Why:
 /// both paths that change a size end the same way:
 /// the window shows the new sizes before the save is done,
-/// a failed
-/// save is logged and leaves the sizes in force for this run,
+/// a failed save is logged and leaves the sizes in force for this run,
 /// and the end-to-end run reads the sizes from the log line.
 fn apply(
     window: &AppWindow,

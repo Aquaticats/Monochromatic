@@ -315,8 +315,7 @@ pub(super) const LIGHT_SPEC: SchemeSpec = SchemeSpec {
 
 /// What:
 ///      `fn gray_tint_ceiling(spec: &SchemeSpec) -> f64`:
-/// the largest chroma among the gray (`Neutral`) rows of one
-///  scheme's table.
+/// the largest chroma among the gray (`Neutral`) rows of one scheme's table.
 /// Why:
 ///       D118's reading that an accent is never grayer than the grays needs one number per scheme:
 ///       the strongest tint any gray of that scheme carries

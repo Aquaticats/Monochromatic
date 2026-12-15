@@ -4,33 +4,27 @@
 //!
 //! What:
 //! `derive_roles` turns the root (the system accent,
-//! or the Fold baseline when none exists) into every color
-//! role the window uses,
+//! or the Fold baseline when none exists) into every color role the window uses,
 //! for the dark and the light scheme.
 //! Each role has a lightness target,
-//! a chroma share and a
-//! hue offset,
+//! a chroma share and a hue offset,
 //! all moved in OKLCH (`oklch.rs`) and converted to 8-bit sRGB with chroma-reduction gamut mapping.
 //! Why:
 //! one pure module owns every derived color,
 //! so it is unit-testable (hue sweeps,
 //! contrast,
-//! gamut) and the
-//! window only receives finished values (`ui_theme.rs`).
+//! gamut) and the window only receives finished values (`ui_theme.rs`).
 //! Grays (D118):
 //! every gray role (surfaces,
 //! deck,
 //! outlines,
-//! text variants) carries the root's hue at its own fixed
-//! tint,
+//! text variants) carries the root's hue at its own fixed tint,
 //! whatever the root's chroma,
 //! unless the root is completely neutral (its three 8-bit channels are equal);
 //! then every gray role is a true gray.
 //! Accent roles still scale with the root's chroma,
-//! but for a root that is not
-//! completely neutral they never fall below the largest gray tint of their scheme,
-//! so an accent is never grayer than
-//! the surfaces (the orchestrator's reading of D118,
+//! but for a root that is not completely neutral they never fall below the largest gray tint of their scheme,
+//! so an accent is never grayer than the surfaces (the orchestrator's reading of D118,
 //! open to the human's veto).
 //! Fixed on purpose:
 //! the dark and light canvas are pure black (D41) and pure white (D34,
@@ -40,11 +34,9 @@
 //! the error roles are semantic constants that follow no accent.
 //! Contrast guarantee:
 //! after the lightness targets are placed,
-//! every text role is moved in lightness (chroma and
-//! hue kept,
+//! every text role is moved in lightness (chroma and hue kept,
 //! gamut-mapped again) until its WCAG ratio holds on every surface and state layer it is drawn on,
-//! so AA
-//! holds for ANY root color.
+//! so AA holds for ANY root color.
 //! The baseline passes without any adjustment.
 //! The lightness search lives in `src/theme_roles_contrast_fit.rs`,
 //! the two derivation entry points in `src/theme_roles_derivation.rs`,
@@ -83,8 +75,7 @@ use crate::oklch::{
 /// `#4E5E8B`.
 /// Why:
 ///       D108 names the fixed baseline from the Fold captures as the root when no accent exists;
-/// the role table
-///           below was fitted so that this root reproduces the captured values.
+/// the role table below was fitted so that this root reproduces the captured values.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -114,8 +105,7 @@ pub const NON_TEXT_TARGET_RATIO: f64 = 3.02;
 pub const HOVER_ALPHA: f64 = 0.08;
 
 /// Alpha of the pressed layer (Material 3 state layer).
-/// The focus layer uses the same strength and lasts as long as
-/// the keyboard focus does,
+/// The focus layer uses the same strength and lasts as long as the keyboard focus does,
 /// so text must hold AA under it,
 /// not only while a button is held.
 pub const PRESSED_ALPHA: f64 = 0.12;
@@ -175,8 +165,7 @@ mod theme_roles_declaration;
 pub use theme_roles_declaration::RoleSet;
 
 /// What:
-///      `use theme_roles_declaration::Role;` brings the role value this module
-///           resolves into a color.
+///      `use theme_roles_declaration::Role;` brings the role value this module resolves into a color.
 /// Why:
 ///       `resolve_oklch` and `resolve_srgb` take one role,
 ///  and the tables the derivation walks are read there.
@@ -247,22 +236,17 @@ struct RoleSpec {
 
 /// What:
 ///      `struct RootTerms { hue, scale, completely_neutral, accent_chroma_floor }`:
-/// the things the derivation takes
-///  from the root.
+/// the things the derivation takes from the root.
 /// Why:
 ///       `hue` places every role on the color wheel,
 /// `scale` is the root chroma relative to the baseline's,
-/// capped by
-///           `ROOT_CHROMA_CAP`,
-/// and `completely_neutral` (D118) is true only when the root's three 8-bit channels are
-///           equal;
+/// capped by `ROOT_CHROMA_CAP`,
+/// and `completely_neutral` (D118) is true only when the root's three 8-bit channels are equal;
 /// the root's own lightness is never used,
 /// since each role has its own target.
 ///           `accent_chroma_floor` is the least chroma an accent role may have:
-/// `root_terms` leaves it 0 because it
-///           depends on the scheme,
-/// and `derive_scheme` sets it to the scheme's largest gray tint unless the root is
-///           completely neutral.
+/// `root_terms` leaves it 0 because it depends on the scheme,
+/// and `derive_scheme` sets it to the scheme's largest gray tint unless the root is completely neutral.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -290,15 +274,13 @@ pub struct RootTerms {
 /// What:
 ///      `pub fn root_terms(root: Option<Srgb8>) -> RootTerms`:
 /// reads the root;
-/// `None` (no system accent) is the
-///  baseline.
+/// `None` (no system accent) is the baseline.
 /// `Option` is Rust's "value or nothing",
 /// like `T | undefined`.
 /// Why:
 ///       D118:
 /// a root is completely neutral only when its three 8-bit channels are equal,
-/// which is exactly "no chroma
-///           at all" for a stored color.
+/// which is exactly "no chroma at all" for a stored color.
 /// Equality is the test,
 /// not a chroma threshold:
 /// the 256 equal-channel roots
@@ -306,10 +288,8 @@ pub struct RootTerms {
 /// #FEFFFF,
 ///           measures 1.06e-3,
 /// so any threshold between them agrees with equality,
-/// and equality needs no tuned
-///           constant that Rust and Kotlin could disagree on.
-/// A neutral root has no hue (the baseline hue is kept so
-///           the value is deterministic) and scale 0;
+/// and equality needs no tuned constant that Rust and Kotlin could disagree on.
+/// A neutral root has no hue (the baseline hue is kept so the value is deterministic) and scale 0;
 /// any other root,
 /// however weakly chromatic,
 /// keeps its own hue.
@@ -351,12 +331,9 @@ pub fn root_terms(root: Option<Srgb8>) -> RootTerms {
 /// the role's target color before gamut mapping.
 /// Why:
 ///       `Neutral` chroma is the role's own tint for every root that is not completely neutral (D118:
-/// a weak root does
-///           not shrink it and a vivid root does not grow it) and 0 for a completely neutral root;
-/// `Accent` chroma
-///           scales with the root in both directions but never falls below `accent_chroma_floor`,
-/// so for a root with
-///           any chroma an accent is never grayer than the grays.
+/// a weak root does not shrink it and a vivid root does not grow it) and 0 for a completely neutral root;
+/// `Accent` chroma scales with the root in both directions but never falls below `accent_chroma_floor`,
+/// so for a root with any chroma an accent is never grayer than the grays.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -408,8 +385,7 @@ fn resolve_srgb(
 }
 
 /// What:
-///      `mod theme_roles_contrast_fit;` loads the sibling
-///           `src/theme_roles_contrast_fit.rs`,
+///      `mod theme_roles_contrast_fit;` loads the sibling `src/theme_roles_contrast_fit.rs`,
 ///  the lightness search that holds a role's contrast target.
 /// Why:
 ///       The fit is the whole contrast guarantee of the derivation,
@@ -424,8 +400,7 @@ fn resolve_srgb(
 mod theme_roles_contrast_fit;
 
 /// What:
-///      `use theme_roles_contrast_fit::fit_lightness;` brings the lightness search
-///           into the unit tests' scope.
+///      `use theme_roles_contrast_fit::fit_lightness;` brings the lightness search into the unit tests' scope.
 /// Why:
 ///       Only `theme_roles_tests.rs` names it,
 ///  through its `use super::*`,
@@ -440,12 +415,10 @@ mod theme_roles_contrast_fit;
 use theme_roles_contrast_fit::fit_lightness;
 
 /// What:
-///      `mod theme_roles_derivation;` loads the sibling
-///           `src/theme_roles_derivation.rs`,
+///      `mod theme_roles_derivation;` loads the sibling `src/theme_roles_derivation.rs`,
 ///  which derives both schemes from one root.
 /// Why:
-///       The placement order of the roles is what makes the contrast guarantee
-///           hold,
+///       The placement order of the roles is what makes the contrast guarantee hold,
 ///  so it is read on its own and this module stays within the line budget.
 ///
 /// In TS you'd write (pseudocode):
@@ -456,8 +429,7 @@ use theme_roles_contrast_fit::fit_lightness;
 mod theme_roles_derivation;
 
 /// What:
-///      `pub use theme_roles_derivation::{...}` re-exports the two derivation entry
-///           points at this module's path.
+///      `pub use theme_roles_derivation::{...}` re-exports the two derivation entry points at this module's path.
 /// Why:
 ///       Callers name `theme_roles::derive_roles` and `theme_roles::derive_scheme`,
 ///  and only where they are declared moved.

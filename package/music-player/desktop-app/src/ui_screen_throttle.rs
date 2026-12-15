@@ -2,16 +2,13 @@
 //!
 //! What:
 //! `project_soon` projects the library screen at once when the last projection was long enough ago,
-//! and
-//! otherwise schedules one projection for the end of the interval,
+//! and otherwise schedules one projection for the end of the interval,
 //! however many calls arrive in between.
 //! Why:
 //! the analysis sweep reports its measures in chunks of 128 tracks;
-//! at one million tracks that is thousands of
-//! reports,
+//! at one million tracks that is thousands of reports,
 //! and a projection per report would keep the event loop busy for the whole sweep.
-//! A few projections per second
-//! show the same rows.
+//! A few projections per second show the same rows.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts

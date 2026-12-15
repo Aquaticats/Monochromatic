@@ -50,8 +50,7 @@ use music_player::track_measure::apply_measures;
 use crate::ui_playback::playback_mode_to_int;
 
 /// What:
-///      `use crate::{...}` brings the window and the time formatter the update writes
-///           through.
+///      `use crate::{...}` brings the window and the time formatter the update writes through.
 /// Why:
 ///      Every arm of the match ends in a window property,
 ///  and the duration text is formatted by one shared function.
@@ -277,8 +276,7 @@ pub(crate) fn apply_update(
 /// `reset_position` puts the seek bar and the elapsed label back to the start.
 /// Why:
 /// when the playing file leaves the folder no `NowPlaying` follows,
-/// and the rate-limited `Position` reset can be
-/// dropped,
+/// and the rate-limited `Position` reset can be dropped,
 /// which left `0:02` next to `0:00` (the polish review finding PB2).
 fn reset_position(app: &AppWindow) {
     {

@@ -3,13 +3,11 @@
 //! What:
 //! `peek_measure` looks up a track's cached decision and,
 //! when the decision lacks a length,
-//! reads the
-//! length from the file header;
+//! reads the length from the file header;
 //! `peek_measures` does the same for a list of tracks.
 //! Why:
 //! the window shows lengths and cached peaks as soon as the queue loads,
-//! and the slow measurement
-//! starts only for tracks the cache does not hold.
+//! and the slow measurement starts only for tracks the cache does not hold.
 
 /// Imports the path types that name the peeked tracks.
 use std::path::{

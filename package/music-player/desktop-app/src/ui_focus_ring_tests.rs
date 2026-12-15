@@ -5,19 +5,14 @@
 //!
 //! What:
 //! each test draws the real window on the software renderer twice with the focus where it is,
-//! once with the keyboard ring
-//! on and once with it off,
+//! once with the keyboard ring on and once with it off,
 //! then reads the pixels against the element's box from the element tree.
-//! The ring must be exactly
-//! two bands flush outside the element:
-//! the 2 px band next to it in the `primary` role and the 1 px band around that in the
-//! `on-primary` role,
+//! The ring must be exactly two bands flush outside the element:
+//! the 2 px band next to it in the `primary` role and the 1 px band around that in the `on-primary` role,
 //! each edge being the element grown by the widths inside it (with each corner's radius grown the same,
-//! a
-//! square corner becoming a 2 px one).
+//! a square corner becoming a 2 px one).
 //! Every pixel outside the bands must be identical in the two frames,
-//! which includes every
-//! pixel inside the element,
+//! which includes every pixel inside the element,
 //! so focus adds no fill,
 //! tint or size change.
 //! Why:
@@ -113,8 +108,7 @@ fn color_distance(
 /// 0 at the first and 1 at the second.
 /// Why:
 /// a pixel that a curve covers in part is a blend of what was there and the ring's color,
-/// so how far along it lies is how
-/// much the ring covers it.
+/// so how far along it lies is how much the ring covers it.
 fn share_toward(
     pixel: [u8; 3],
     from: [u8; 3],
@@ -136,23 +130,17 @@ const SAMPLES: usize = 4;
 /// `check_ring` compares the frame with the ring and the frame without it against the element's box.
 /// Why:
 /// the near band (between the element and the element grown by 2 px) must be the near color,
-/// the outer band (up to 3 px)
-/// the outer color,
+/// the outer band (up to 3 px) the outer color,
 /// and nothing else may differ.
 /// The renderer anti-aliases curves,
-/// so a pixel is judged only where the shapes say
-/// it is wholly one thing:
+/// so a pixel is judged only where the shapes say it is wholly one thing:
 /// wholly inside the near band (exactly the near color),
-/// wholly inside the outer band (exactly the outer
-/// color),
+/// wholly inside the outer band (exactly the outer color),
 /// or touched by neither band (identical to the frame without the ring).
-/// `inside` is the one case where the rings are on
-/// the element's own edge:
+/// `inside` is the one case where the rings are on the element's own edge:
 /// the outer ring is then the outermost 1 px of the box and the near ring the 2 px inside it.
-/// `far`
-/// also compares every pixel away from the element,
-/// which a text field cannot offer (its ring does not turn off with the
-/// keyboard ring,
+/// `far` also compares every pixel away from the element,
+/// which a text field cannot offer (its ring does not turn off with the keyboard ring,
 /// so the other frame has another ring elsewhere).
 pub(crate) fn check_ring(
     on: &Frame,
@@ -341,8 +329,7 @@ pub(crate) fn tab_to(
 /// Why:
 /// the window builds both layouts and a lot of rows,
 /// and a hidden copy keeps a stale box.
-/// The ring's own pixels say which
-/// copy is on screen:
+/// The ring's own pixels say which copy is on screen:
 /// the one whose box grown by 2 px (or exactly,
 /// for an `inside` ring) is the box of the differing pixels.
 pub(crate) fn element_for_ring(
@@ -418,12 +405,10 @@ pub(crate) struct Case<'a> {
     pub skip: Vec<(f32, f32, f32, f32)>,
     /// Where the element tree's origin lies in the window:
     /// zero for the window,
-    /// the card's corner for a popup (a popup's elements
-    /// report positions relative to the popup).
+    /// the card's corner for a popup (a popup's elements report positions relative to the popup).
     pub origin: (f32, f32),
     /// True to compare how much of each partly covered outer-ring pixel the ring covers with the shape.
-    /// The renderer's
-    /// antialiasing of long curves is not linear in coverage,
+    /// The renderer's antialiasing of long curves is not linear in coverage,
     /// so this is for the fixture's corners (small radii) only.
     pub coverage: bool,
     /// The position among the elements with this id that have a size,
@@ -440,8 +425,7 @@ pub(crate) struct Case<'a> {
 /// What:
 /// `run_case` focuses an element,
 /// then in the light and in the dark scheme draws the two frames,
-/// finds the element the ring
-/// hugs and checks the ring.
+/// finds the element the ring hugs and checks the ring.
 /// Why:
 /// one call per element keeps each test to the facts that differ,
 /// and both schemes prove the roles,

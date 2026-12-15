@@ -2,8 +2,7 @@
 //!  the mistakes,
 //!  the preview rows and their notes,
 //!  the insertable field list,
-//!  the typing help and the
-//! Settings lines.
+//!  the typing help and the Settings lines.
 //!
 //! What:
 //! one `impl TemplateEditorState` block of read-only methods that turn the stored state into
@@ -11,8 +10,7 @@
 //! Why:
 //! the state and its immutable transitions are one role,
 //!  and every derived value the screen asks for is another,
-//!  so the derived half lives beside the state in `template_editor_state.rs` instead of
-//!  inside it.
+//!  so the derived half lives beside the state in `template_editor_state.rs` instead of inside it.
 //! Nothing here changes the state:
 //!  each method answers from the stored texts,
 //!  the preview tracks and the caret.
@@ -186,8 +184,7 @@ impl TemplateEditorState {
     ///  present only while the typed text does not apply.
     /// Why:
     ///  The page reserves a line for it so it can appear without moving the field,
-    /// and it says when the kept template
-    ///  shows nothing,
+    /// and it says when the kept template shows nothing,
     /// because then the preview looks the same as a broken one.
     ///
     /// In TS you'd write (pseudocode):

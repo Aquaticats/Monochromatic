@@ -91,8 +91,7 @@ impl std::error::Error for ColorSchemeError {}
 /// Why:
 ///       Unset means follow the system,
 /// and an empty variable (`MUSIC_PLAYER_COLOR_SCHEME=`) counts as unset,
-/// as the
-///  accent variable already does;
+/// as the accent variable already does;
 /// each named scheme maps to one fixed value.
 ///
 /// In TS you'd write (pseudocode):

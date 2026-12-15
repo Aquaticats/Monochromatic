@@ -2,8 +2,7 @@
 //! D84).
 //!
 //! D26 keeps a Pause and Resume control for the analysis,
-//! read as a temporary pause that does not make analysis
-//! optional (D84).
+//! read as a temporary pause that does not make analysis optional (D84).
 //! The control lives on the system indicator (`analysis_notification`),
 //! and this gate is what it pauses:
 //! every sweep worker asks the gate for admission before it claims the next track,

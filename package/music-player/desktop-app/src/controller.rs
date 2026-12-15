@@ -4,22 +4,16 @@
 //! It holds the queue,
 //!  the active decoder,
 //!  the audio output,
-//!  the shared true-peak
-//! cache,
+//!  the shared true-peak cache,
 //!  and the current-track peak swap state.
 //!  This file has the state struct,
 //! construction,
 //!  the playing flag,
 //!  and the background-measurement kickoff;
-//!  the loading and
-//! audio-pumping methods live in `controller_audio.rs` (a second `impl Controller`
-//! block,
+//!  the loading and audio-pumping methods live in `controller_audio.rs` (a second `impl Controller` block,
 //!  kept separate so each file stays within the line budget),
-//!  and the
-//! command dispatch lives in `controller/command_dispatch.rs` for the same reason.
-//!  The type
-//! stays crate-private because it holds the `!Send` `Output` and never leaves its
-//! thread.
+//!  and the command dispatch lives in `controller/command_dispatch.rs` for the same reason.
+//!  The type stays crate-private because it holds the `!Send` `Output` and never leaves its thread.
 
 /// What:
 /// `mod command_dispatch;` the `impl Controller` block that answers every UI command
@@ -32,13 +26,11 @@ mod command_dispatch;
 
 /// What:
 ///      `use std::path::{Path, PathBuf};`.
-///  `Path` is the borrowed filesystem-path
-///           view;
+///  `Path` is the borrowed filesystem-path view;
 ///  `PathBuf` is the owned path buffer.
 /// Why:
 ///       `prepare_peak_for_path` borrows the current track path,
-///  and the controller
-///           now also OWNS the current Source Root path in a field.
+///  and the controller now also OWNS the current Source Root path in a field.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -81,8 +73,7 @@ use ringbuf::HeapProd;
 ///  The engine->UI message enum.
 /// Why:
 ///       We emit `Update`s and no longer match `Command`s here:
-///  the dispatch moved to
-///           `controller/command_dispatch.rs`.
+///  the dispatch moved to `controller/command_dispatch.rs`.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -104,8 +95,7 @@ use crate::watch::SourceWatcher;
 
 /// What:
 ///      `use crate::decode::{AudioSpec, Source};`.
-///  `AudioSpec` describes a decoded
-///           stream;
+///  `AudioSpec` describes a decoded stream;
 ///  `Source` is the decoder trait (a `Box<dyn Source>` field).
 /// Why:
 ///       Struct fields name both types.
@@ -160,8 +150,7 @@ use crate::output::Output;
 
 /// What:
 ///      `use crate::peakcache::CacheHandle;`.
-///  The synchronous handle to the
-///           persistent true-peak cache actor.
+///  The synchronous handle to the persistent true-peak cache actor.
 /// Why:
 ///       The `peaks` field's type.
 ///
@@ -173,11 +162,9 @@ use crate::peakcache::CacheHandle;
 
 /// What:
 ///      `use crate::peak_swap::{...};`.
-///  Import the current-track peak swap
-///           helper functions and state/result enums.
+///  Import the current-track peak swap helper functions and state/result enums.
 /// Why:
-///       The controller owns pending current-track measurements and applies
-///           measured gains when they arrive.
+///       The controller owns pending current-track measurements and applies measured gains when they arrive.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -232,15 +219,12 @@ use crate::queue::Queue;
 /// What:
 ///      `pub(crate) struct Controller { ... }`.
 ///  All mutable playback state,
-///  owned by
-///           the worker thread.
+///  owned by the worker thread.
 ///  Not `Send` (holds the `!Send` `Output`),
 ///  which is fine
 ///           because it never leaves this thread.
-///  `pub(crate)` so `engine::run` can drive
-///           it.
-///  Fields are `pub(crate)` too so the second `impl` block in
-///           `controller_audio.rs` can reach them.
+///  `pub(crate)` so `engine::run` can drive it.
+///  Fields are `pub(crate)` too so the second `impl` block in `controller_audio.rs` can reach them.
 /// Why:
 ///       Bundle the state so methods can mutate it.
 ///
@@ -251,8 +235,7 @@ use crate::queue::Queue;
 pub(crate) struct Controller {
     /// What:
     ///      `on_update: Box<dyn Fn(Update) + Send>`.
-    ///  The UI callback (a heap-boxed
-    ///           trait object).
+    ///  The UI callback (a heap-boxed trait object).
     /// Why:
     ///       Push state changes back to the UI.
     ///
@@ -287,17 +270,14 @@ pub(crate) struct Controller {
     pub(crate) queue: Queue,
     /// What:
     ///      `source_root: Option<PathBuf>`.
-    ///  The directory the current queue was scanned
-    ///           from (`Some`),
+    ///  The directory the current queue was scanned from (`Some`),
     ///  or `None` before anything is loaded.
     /// Why:
     ///       The session persists this,
     ///  the watcher watches it,
-    ///  and a rescan re-derives
-    ///           the queue from it.
+    ///  and a rescan re-derives the queue from it.
     ///  The queue holds files;
-    ///  this holds the one directory they
-    ///           came from,
+    ///  this holds the one directory they came from,
     ///  which `expand_paths` otherwise discards.
     ///
     /// In TS you'd write (pseudocode):
@@ -307,12 +287,10 @@ pub(crate) struct Controller {
     pub(crate) source_root: Option<PathBuf>,
     /// What:
     ///      `watcher: Option<SourceWatcher>`.
-    ///  The Source Root file watcher (`Some` in the
-    ///           running app,
+    ///  The Source Root file watcher (`Some` in the running app,
     ///  `None` in unit tests and if the OS watcher failed to start).
     /// Why:
-    ///       Re-pointed at the current root on open/restore so on-disk changes drive a
-    ///           `Rescan`;
+    ///       Re-pointed at the current root on open/restore so on-disk changes drive a `Rescan`;
     ///  `None` simply means no live updates.
     ///
     /// In TS you'd write (pseudocode):
@@ -380,8 +358,7 @@ pub(crate) struct Controller {
     /// What:
     ///      `track_gain: f32`.
     ///  The current track's normalization gain (<=1.0),
-    ///  from
-    ///           true-peak measurement.
+    ///  from true-peak measurement.
     ///  Multiplied with `volume` per sample.
     /// Why:
     ///       Per-track true-peak normalization to the -1 dBTP ceiling.
@@ -393,13 +370,10 @@ pub(crate) struct Controller {
     pub(crate) track_gain: f32,
     /// What:
     ///      `peak_generation: u64`.
-    ///  Monotonic identifier for each loaded
-    ///           current track.
-    ///  `u64` is used instead of `usize` so the value is
-    ///           independent of platform pointer width.
+    ///  Monotonic identifier for each loaded current track.
+    ///  `u64` is used instead of `usize` so the value is independent of platform pointer width.
     /// Why:
-    ///       Stale async peak results from older tracks must not change the
-    ///           current track's gain.
+    ///       Stale async peak results from older tracks must not change the current track's gain.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -408,12 +382,10 @@ pub(crate) struct Controller {
     pub(crate) peak_generation: u64,
     /// What:
     ///      `pending_peak: Option<PendingPeakMeasurement>`.
-    ///  Optional handle to
-    ///           the in-flight current-track measurement.
+    ///  Optional handle to the in-flight current-track measurement.
     /// Why:
     ///       Cache misses need to be polled later,
-    ///  while cache hits have no
-    ///           pending work.
+    ///  while cache hits have no pending work.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -422,8 +394,7 @@ pub(crate) struct Controller {
     pub(crate) pending_peak: Option<PendingPeakMeasurement>,
     /// What:
     ///      `peaks: CacheHandle`.
-    ///  The synchronous handle to the persistent true-peak
-    ///           cache actor.
+    ///  The synchronous handle to the persistent true-peak cache actor.
     /// Why:
     ///       Read on track load;
     ///  written by the current-track worker + background sweeps.
@@ -524,8 +495,7 @@ impl Controller {
     ///      `pub(crate) fn new(on_update: Box<dyn Fn(Update) + Send>, output: Option<Output>, peaks: CacheHandle) -> Controller`.
     ///           Build initial state (empty queue,
     ///  nothing playing,
-    ///  full volume + gain) around
-    ///           an INJECTED cache handle.
+    ///  full volume + gain) around an INJECTED cache handle.
     ///  `pub(crate)` so `engine::run` can construct it.
     /// Why:
     ///       Starting point for the worker.
@@ -624,8 +594,7 @@ impl Controller {
     ///  Start
     ///           or resolve peak gain for a newly loaded current track.
     /// Why:
-    ///       Loading a track must never synchronously decode the whole file on a
-    ///           cache miss;
+    ///       Loading a track must never synchronously decode the whole file on a cache miss;
     ///  it sets fallback gain and stores a pending measurement instead.
     ///
     /// In TS you'd write (pseudocode):
@@ -696,8 +665,7 @@ impl Controller {
     ///           Apply a measured gain only when its generation matches the current track.
     /// Why:
     ///       Old measurement workers may finish after the user changes tracks;
-    ///  their
-    ///           cache writes are useful,
+    ///  their cache writes are useful,
     ///  but their playback result is stale.
     ///
     /// In TS you'd write (pseudocode):
@@ -799,8 +767,7 @@ impl Controller {
 
     /// What:
     ///      `pub(crate) fn poll_pending_peak(&mut self) -> bool`.
-    ///  Poll the
-    ///           current-track measurement once without blocking.
+    ///  Poll the current-track measurement once without blocking.
     /// Why:
     ///       The engine loop calls this before pumping audio so a newly landed
     ///           measurement affects the next decoded chunk.
@@ -906,17 +873,14 @@ impl Controller {
     /// What:
     ///      `fn emit_no_track(&self)`.
     ///  Tell the UI that NOTHING is current:
-    ///  a cleared
-    ///           now-playing label and a reset seek bar.
+    ///  a cleared now-playing label and a reset seek bar.
     ///  `&self` is a SHARED (read-only) borrow
     ///           (we only send messages,
     ///  never mutate state here).
     /// Why:
-    ///       The desktop's `current-index` and `track-name` UI properties change ONLY via a
-    ///           `NowPlaying` emit,
+    ///       The desktop's `current-index` and `track-name` UI properties change ONLY via a `NowPlaying` emit,
     ///  so clearing the queue cursor is not enough;
-    ///  we must also
-    ///           push the "nothing playing" view on a normal open or a no-selection restore.
+    ///  we must also push the "nothing playing" view on a normal open or a no-selection restore.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -955,14 +919,12 @@ impl Controller {
 
     /// What:
     ///      `fn start_queue_measurement(&mut self)`.
-    ///  Kick off the background sweep that
-    ///           pre-measures every non-current track in the current queue into the
+    ///  Kick off the background sweep that pre-measures every non-current track in the current queue into the
     ///           shared cache.
     ///  Read-only borrow (it only clones paths and the cache handle).
     /// Why:
     ///       Called on every queue load so later track changes hit the cache,
-    ///  while
-    ///           the dedicated current-track measurement owns the visible track.
+    ///  while the dedicated current-track measurement owns the visible track.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -1016,13 +978,10 @@ impl Controller {
 
     /// What:
     ///      `pub(crate) fn after_move(&mut self, moved: Option<usize>)`.
-    ///  Shared
-    ///           follow-up for Next/Prev/natural-end:
+    ///  Shared follow-up for Next/Prev/natural-end:
     ///  load the new current track,
-    ///  or stop at
-    ///           the end.
-    ///  `pub(crate)` so `on_track_end` (in `controller_audio.rs`) can call
-    ///           it.
+    ///  or stop at the end.
+    ///  `pub(crate)` so `on_track_end` (in `controller_audio.rs`) can call it.
     /// Why:
     ///       Avoid duplicating the load-or-stop logic.
     ///
@@ -1072,8 +1031,7 @@ impl Controller {
 ///      `#[cfg(test)] #[path = "controller_tests.rs"] mod tests;` declares a
 ///           test-only child module loaded from the sibling file.
 /// Why:
-///       Keep controller peak-swap tests beside the controller without adding
-///           production code.
+///       Keep controller peak-swap tests beside the controller without adding production code.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

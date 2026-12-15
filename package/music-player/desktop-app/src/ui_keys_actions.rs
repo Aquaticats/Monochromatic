@@ -3,14 +3,12 @@
 //!
 //! What:
 //! `run` takes the action the classifier named and performs it on the window and the host;
-//! it returns true when the
-//! key was used,
+//! it returns true when the key was used,
 //! so the window does not deliver it to the focused element.
 //! Why:
 //! classifying and acting are separate steps,
 //! so the classifier stays a table and its tests need no window,
-//! and the
-//! window tests can press every key through a recording host.
+//! and the window tests can press every key through a recording host.
 
 /// Imports the commands and the playback mode that shortcuts send to the engine.
 use music_player::command::{
@@ -217,8 +215,7 @@ fn seek_by(
 }
 
 /// What:
-///      `mod ui_keys_player_page_actions;` loads the sibling
-///           `src/ui_keys_player_page_actions.rs`,
+///      `mod ui_keys_player_page_actions;` loads the sibling `src/ui_keys_player_page_actions.rs`,
 ///  the chords that act on the player page.
 /// Why:
 ///       They change the window's pages and focus,
@@ -245,11 +242,9 @@ mod ui_keys_player_page_actions;
 use ui_keys_player_page_actions::run_player_page_action;
 
 /// What:
-///      `pub(crate) use ui_keys_player_page_actions::{...}` re-exports the two reveal
-///           actions at this module's path.
+///      `pub(crate) use ui_keys_player_page_actions::{...}` re-exports the two reveal actions at this module's path.
 /// Why:
-///       The deck's title and folder name call `ui_keys_actions::reveal_playing` and
-///  its sibling,
+///       The deck's title and folder name call `ui_keys_actions::reveal_playing` and its sibling,
 ///  and only where they are declared moved.
 ///
 /// In TS you'd write (pseudocode):
@@ -262,8 +257,7 @@ pub(crate) use ui_keys_player_page_actions::{
 };
 
 /// What:
-///      `mod ui_keys_settings_and_search_actions;` loads the sibling
-///           `src/ui_keys_settings_and_search_actions.rs`,
+///      `mod ui_keys_settings_and_search_actions;` loads the sibling `src/ui_keys_settings_and_search_actions.rs`,
 ///  the chords that act on the Settings page and the Search page.
 /// Why:
 ///       The Escape ladder and the editor chords read the route,
@@ -277,8 +271,7 @@ pub(crate) use ui_keys_player_page_actions::{
 mod ui_keys_settings_and_search_actions;
 
 /// What:
-///      `use ui_keys_settings_and_search_actions::{...}` brings the two dispatchers
-///           `run` hands those chords to.
+///      `use ui_keys_settings_and_search_actions::{...}` brings the two dispatchers `run` hands those chords to.
 /// Why:
 ///       `run` matches the action and hands it on,
 ///  and the chords themselves are in the sibling file.

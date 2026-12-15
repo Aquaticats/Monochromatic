@@ -11,8 +11,7 @@
 //! EM1,
 //! EM2,
 //! EM5,
-//! PB1 and PB2 of the second polish review are about what the window shows when the library is
-//! being read,
+//! PB1 and PB2 of the second polish review are about what the window shows when the library is being read,
 //! empty,
 //! or has a file that fails;
 //! a unit test of the model alone would not see the pane or the deck.

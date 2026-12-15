@@ -5,8 +5,7 @@
 //!  The callback must not format strings,
 //! lock,
 //! or log.
-//!  Counting there and reporting from the engine thread keeps stutter measurable
-//!  without touching the realtime path.
+//!  Counting there and reporting from the engine thread keeps stutter measurable without touching the realtime path.
 //!
 //! Mental model for a TypeScript reader:
 //!  this is a pair of counters on a shared object,

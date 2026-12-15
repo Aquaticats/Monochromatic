@@ -3,14 +3,12 @@
 //!
 //! What:
 //! `KeyHints` tracks which modifiers are held and for how long;
-//! `badge_text` gives the badge of one control for
-//! the modifiers that are held.
+//! `badge_text` gives the badge of one control for the modifiers that are held.
 //! Why:
 //! D106 shows a small badge on every control that has a shortcut once the modifiers of a shortcut have all been
 //! held for 300 ms,
 //! narrows the badges as more modifiers are held,
-//! and hides them when a required modifier is
-//! released.
+//! and hides them when a required modifier is released.
 //! The timing and narrowing rules are pure logic with injected time,
 //! so they are tested without a window.
 
@@ -67,8 +65,7 @@ impl KeyHints {
     ///      `on_modifiers` records the held set after a key event.
     /// Why:
     ///      A change of the set restarts the hold time while the badges are hidden,
-    /// so a quick chord never flashes
-    ///      them;
+    /// so a quick chord never flashes them;
     /// once shown they stay while any modifier is held and follow the set,
     /// and releasing everything hides them.
     ///

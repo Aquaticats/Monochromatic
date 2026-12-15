@@ -3,19 +3,15 @@
 //! The template functions `tf` and `tc` depend on three JavaScript rules:
 //! `String(value)` prints a number,
 //!  `Number(text)` reads one,
-//!  and `Math.floor`
-//! rounds.
+//!  and `Math.floor` rounds.
 //!  Rust's float printing never uses an exponent and prints `-0` as `-0`,
-//! so the printing rule is rebuilt from the shortest round-trip digits that
-//! `format!("{:e}")` produces.
+//! so the printing rule is rebuilt from the shortest round-trip digits that `format!("{:e}")` produces.
 //!
 //! Known divergence:
 //!  hexadecimal,
 //!  octal,
-//!  and binary literals longer than 128 bits
-//! are accumulated in `f64`,
-//!  so their last bit can differ from JavaScript's exact
-//! rounding.
+//!  and binary literals longer than 128 bits are accumulated in `f64`,
+//!  so their last bit can differ from JavaScript's exact rounding.
 //!  Shorter literals convert exactly.
 
 /// What:
@@ -401,8 +397,7 @@ fn is_exponent_marker(symbol: char) -> bool {
 ///  `h`,
 /// `m` and `s` are the only time letters,
 /// and a stray letter such as the `i` of `m min` used to print as itself,
-/// so a
-///  typo looked like a working format.
+/// so a typo looked like a working format.
 /// Letters between apostrophes are kept text,
 /// and every other character is a separator.
 ///

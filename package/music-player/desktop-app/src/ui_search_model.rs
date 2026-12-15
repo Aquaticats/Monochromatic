@@ -155,8 +155,7 @@ pub fn segments(
 /// a result is one named action (D77):
 /// its own name once,
 /// the kind,
-/// and the parent context that tells equal names
-/// apart.
+/// and the parent context that tells equal names apart.
 /// The highlight pieces and the kind icon add nothing,
 /// so the row's label is the only place the words are joined.
 ///
@@ -215,8 +214,7 @@ fn row_view(
 /// `SEARCH_SCANNING_TITLE` is the status headline while the library is still being scanned and nothing matched yet.
 /// Why:
 /// a partial scan cannot establish that no name matches (D69),
-/// so the page says it is still looking instead of
-/// claiming "no results" or "no music".
+/// so the page says it is still looking instead of claiming "no results" or "no music".
 /// This copy is new with D111 and is open for the human's review.
 pub const SEARCH_SCANNING_TITLE: &str = "Still looking through your library";
 
@@ -292,8 +290,7 @@ pub fn search_view_of(
 /// Why:
 /// an empty query,
 /// an empty library and a query with no match each show a different status claim.
-/// The window
-/// uses `search_view_of` on an answer from the shared index;
+/// The window uses `search_view_of` on an answer from the shared index;
 /// this form builds a throwaway index for tests.
 ///
 /// In TS you'd write (pseudocode):

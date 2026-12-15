@@ -1,12 +1,10 @@
 //! Plain sentences for the template editor's mistake lines.
 //!
 //! The parser and the evaluator record each mistake as a short developer note (`mi: unknown field nope`),
-//! and the tests
-//! pin those notes.
+//! and the tests pin those notes.
 //! The editor shows something else:
 //! one sentence per problem,
-//! with the name of the call and what to
-//! do.
+//! with the name of the call and what to do.
 //! This module is that translation,
 //! so the engine keeps its stable notes and the page keeps its wording.
 
@@ -32,10 +30,8 @@ use crate::template_parse::{
 ///  A formula that is not finished,
 /// such as `$mi(`,
 /// makes the parser record three mistakes that are one problem,
-/// so
-///  the editor keeps the first mistake of each formula that does not parse.
-/// Formulas that parse but misuse a call
-///  keep every mistake,
+/// so the editor keeps the first mistake of each formula that does not parse.
+/// Formulas that parse but misuse a call keep every mistake,
 /// because each is its own fix.
 ///
 /// In TS you'd write (pseudocode):

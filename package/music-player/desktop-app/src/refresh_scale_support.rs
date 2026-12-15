@@ -3,11 +3,9 @@
 //! for the refresh tests.
 //! Why:
 //!      1,000 artists and 1,000,000 tracks are normal operation (D112),
-//! so the planner and the controller are measured
-//!           at that size in the normal suite.
+//! so the planner and the controller are measured at that size in the normal suite.
 //! The shared generator lists artist folders in the order it drew them,
-//! not in
-//!           the walk's order,
+//! not in the walk's order,
 //! so the artist groups are sorted by folder name here and the whole list is then checked
 //!           against the comparison the planner searches with.
 

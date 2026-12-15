@@ -10,12 +10,10 @@
 //! Why:
 //! a menu row is as wide as its card,
 //! so the ring is outside the card's edge,
-//! and neither the popup nor the card may clip
-//! it;
+//! and neither the popup nor the card may clip it;
 //! and the card is told apart from the page by its outline,
 //! not by a fill,
-//! so the outline and the color are facts of the
-//! pixels.
+//! so the outline and the color are facts of the pixels.
 
 use slint::ComponentHandle;
 

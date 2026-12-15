@@ -14,8 +14,7 @@
 
 /// What:
 /// `use crate::command::Update;` brings the engine-to-window message enum into scope.
-/// `crate::` means "from the
-/// root of this crate" (the package being compiled),
+/// `crate::` means "from the root of this crate" (the package being compiled),
 /// and `command` is the sibling file `src/command.rs`.
 /// Sibling forms:
 /// `super::` (the parent module) and `self::` (this module).
@@ -59,8 +58,7 @@ use crate::decode::Source;
 /// plain `pub` is visible to other crates,
 /// and no keyword is private to the file).
 /// `f64` is a 64-bit floating point number,
-/// the same kind as TypeScript's
-/// `number` (siblings:
+/// the same kind as TypeScript's `number` (siblings:
 /// `f32` is half the width,
 /// `i32` and `u64` are integers).
 /// `bool` is TypeScript's `boolean`.
@@ -68,22 +66,18 @@ use crate::decode::Source;
 /// a playing track keeps its place and,
 /// when the new file is shorter,
 /// ends as if it had played out.
-/// A paused track
-/// has no end to reach,
+/// A paused track has no end to reach,
 /// so a position the new file does not contain is meaningless and it starts again.
-/// An unknown new
-/// length (zero) cannot clamp anything.
+/// An unknown new length (zero) cannot clamp anything.
 /// `f64` is used,
 /// not `f32`,
-/// because the audio clock counts seconds over hours and
-/// an `f32` would lose sub-millisecond places;
+/// because the audio clock counts seconds over hours and an `f32` would lose sub-millisecond places;
 /// a position is never an integer,
 /// so `u64` does not fit.
 /// Gotcha:
 /// the function is pure (no `&mut`,
 /// no I/O),
-/// so unlike a TypeScript method it cannot read or change any
-/// controller state;
+/// so unlike a TypeScript method it cannot read or change any controller state;
 /// every input arrives as an argument.
 ///
 /// In TS you'd write (pseudocode):
@@ -133,16 +127,13 @@ pub(crate) fn resume_position(
 /// What:
 /// `impl Controller { ... }` opens a block of methods for the `Controller` struct.
 /// A struct holds data;
-/// the
-/// methods that work on it are written in separate `impl` blocks,
+/// the methods that work on it are written in separate `impl` blocks,
 /// and one type may have many such blocks,
-/// even in
-/// different files.
+/// even in different files.
 /// Why:
 /// the controller is large,
 /// so its methods are split over several files;
-/// this block holds the ones for a replaced
-/// selected file.
+/// this block holds the ones for a replaced selected file.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -156,23 +147,19 @@ impl Controller {
     /// and swaps it in at the same position,
     /// keeping the playing state,
     /// the page and the volume.
-    /// `&mut self` means "this method borrows the controller and may
-    /// change it",
+    /// `&mut self` means "this method borrows the controller and may change it",
     /// the way a TypeScript method may assign to `this`.
     /// Why:
     /// D113.
     /// The file is opened first and swapped only when it opens,
-    /// so a replacement that is still being written
-    /// leaves the old audio playing and is tried again at the next event;
+    /// so a replacement that is still being written leaves the old audio playing and is tried again at the next event;
     /// nothing is skipped and no toast is shown.
-    /// The
-    /// peak and gain are worked out again for the new file,
+    /// The peak and gain are worked out again for the new file,
     /// and the seek bar takes the new length.
     /// Gotcha:
     /// `&mut self` is an exclusive borrow,
     /// so no other code can touch the controller while this method runs;
-    /// the
-    /// compiler enforces what TypeScript leaves to discipline.
+    /// the compiler enforces what TypeScript leaves to discipline.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -421,11 +408,9 @@ impl Controller {
 
 /// What:
 /// `#[cfg(test)] #[path = "controller_reload_tests.rs"] mod tests;` declares the module `tests`,
-/// whose source is the
-/// file `controller_reload_tests.rs`.
+/// whose source is the file `controller_reload_tests.rs`.
 /// `#[cfg(test)]` compiles it only for `cargo test`,
-/// and `#[path = "..."]` names the
-/// file because it does not follow the default naming.
+/// and `#[path = "..."]` names the file because it does not follow the default naming.
 /// Why:
 /// the unit tests live in their own file to keep this one short,
 /// and stay out of the production build.

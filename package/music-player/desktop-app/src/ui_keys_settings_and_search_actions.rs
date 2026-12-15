@@ -10,8 +10,7 @@
 //! split from `src/ui_keys_actions.rs` to stay within the line budget.
 
 /// What:
-///      `use music_player::keymap::ShortcutAction` brings the classified action each
-///           function matches.
+///      `use music_player::keymap::ShortcutAction` brings the classified action each function matches.
 /// Why:
 ///      The classifier names the action,
 ///  and this module only performs the ones these two pages own.
@@ -55,8 +54,7 @@ use crate::ui_host::Host;
 /// ```
 use crate::ui_keys::KeyContext;
 /// What:
-///      `use crate::ui_keys_focus::{...}` brings the focus target and the call that moves
-///           the keyboard.
+///      `use crate::ui_keys_focus::{...}` brings the focus target and the call that moves the keyboard.
 /// Why:
 ///      Closing or applying a template returns the keyboard to the Settings list.
 ///
@@ -85,8 +83,7 @@ use crate::ui_screen_view::Route;
 /// D106 and the human's corrections:
 /// the field's Escape returns to the list,
 /// the list's Escape closes Settings,
-/// and
-/// the editor page's Escape leaves it like Back.
+/// and the editor page's Escape leaves it like Back.
 pub(super) fn run_settings_action(
     window: &AppWindow,
     action: ShortcutAction,
@@ -116,8 +113,7 @@ pub(super) fn run_settings_action(
 /// Why:
 /// on the editor page that is Back;
 /// on the two-pane Settings page the editor is a pane,
-/// so leaving means returning to
-/// the list.
+/// so leaving means returning to the list.
 /// On the single-column Settings list there is no editor to apply.
 fn apply_template(
     window: &AppWindow,

@@ -1,8 +1,6 @@
 //! Command-line argument parsing for the binary's launch path.
-//!  The parser (which
-//! file/folder paths to enqueue,
-//!  and whether to auto-play) is declared here in the
-//! library,
+//!  The parser (which file/folder paths to enqueue,
+//!  and whether to auto-play) is declared here in the library,
 //!  not in `main.rs`,
 //!  so it can be unit-tested with `clap`'s
 //! `try_parse_from` without building the Slint window or starting an audio backend.
@@ -18,8 +16,7 @@
 /// What:
 ///      `use std::path::PathBuf;`.
 ///  The OWNED filesystem path type:
-///  a heap-
-///           allocated,
+///  a heap- allocated,
 ///  growable path buffer.
 ///  Sibling:
 ///  `&Path`,
@@ -41,13 +38,10 @@ use std::path::PathBuf;
 /// What:
 ///      `use clap::Parser;`.
 ///  Brings TWO things into scope under one name:
-///  the
-///           `Parser` TRAIT (whose `parse()` / `try_parse_from()` methods read the
-///           arguments) and the `#[derive(Parser)]` MACRO that generates that
-///           trait's implementation for our struct.
+///  the `Parser` TRAIT (whose `parse()` / `try_parse_from()` methods read the
+///           arguments) and the `#[derive(Parser)]` MACRO that generates that trait's implementation for our struct.
 /// Why:
-///       The derive macro reads the struct below and writes the whole argv
-///           scanner for us,
+///       The derive macro reads the struct below and writes the whole argv scanner for us,
 ///  and the trait gives `Cli::parse()` to the binary.
 ///
 /// In TS you'd write (pseudocode):
@@ -66,19 +60,15 @@ use clap::Parser;
 ///  lets `{:?}` format a `Cli` (used by test failure messages).
 ///           - `PartialEq`:
 ///  lets `==` / `assert_eq!` compare two `Cli` values.
-///           `#[command(...)]` configures the program-level metadata clap prints in
-///           `--help`:
+///           `#[command(...)]` configures the program-level metadata clap prints in `--help`:
 ///  the program `name`,
-///  `version` (pulled from `CARGO_PKG_VERSION`
-///           at build time),
+///  `version` (pulled from `CARGO_PKG_VERSION` at build time),
 ///  and the one-line `about`.
 /// Why:
 ///       Declaring the CLI as data on a struct,
 ///  then deriving the parser,
-///  is the
-///           whole point of adopting clap:
-///  it replaces hand-rolled argv scanning with
-///           a single source of truth that also generates `--help` / `--version`.
+///  is the whole point of adopting clap:
+///  it replaces hand-rolled argv scanning with a single source of truth that also generates `--help` / `--version`.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -94,17 +84,13 @@ use clap::Parser;
 pub struct Cli {
     /// What:
     ///      `#[arg(long = "start-playing")] pub start_playing: bool`.
-    ///  The
-    ///           `#[arg(long = "...")]` attribute tells clap this field is an OPTIONAL
-    ///           `--start-playing` flag (a `bool` field with no value becomes a
-    ///           presence flag:
+    ///  The `#[arg(long = "...")]` attribute tells clap this field is an OPTIONAL
+    ///           `--start-playing` flag (a `bool` field with no value becomes a presence flag:
     ///  absent -> `false`,
     ///  present -> `true`).
-    ///  `pub` exposes
-    ///           the field to the binary and the tests.
+    ///  `pub` exposes the field to the binary and the tests.
     /// Why:
-    ///       This flag is the ONLY way to ask a command-line launch to begin
-    ///           playing immediately;
+    ///       This flag is the ONLY way to ask a command-line launch to begin playing immediately;
     ///  without it,
     ///  opened paths load paused.
     ///
@@ -137,22 +123,17 @@ pub struct Cli {
 
     /// What:
     ///      `pub path: Option<PathBuf>`.
-    ///  A field with NO `#[arg(...)]` flag attribute
-    ///           is a POSITIONAL argument;
+    ///  A field with NO `#[arg(...)]` flag attribute is a POSITIONAL argument;
     ///  typed as `Option<PathBuf>`,
-    ///  clap accepts ZERO or
-    ///           ONE positional token (a second one is a parse error),
-    ///  parsing it into a
-    ///           `PathBuf`.
+    ///  clap accepts ZERO or ONE positional token (a second one is a parse error),
+    ///  parsing it into a `PathBuf`.
     ///  `Option<T>` is `Some(value)` or `None` (no path given).
     /// Why:
     ///       Exactly one Source Root is loaded,
     ///  so the CLI takes at most one path:
-    ///  a
-    ///           folder,
+    ///  a folder,
     ///  or a single file whose parent folder becomes the root.
-    ///  The old
-    ///           multi-path form is deliberately removed;
+    ///  The old multi-path form is deliberately removed;
     ///  passing two paths now errors.
     ///
     /// In TS you'd write (pseudocode):
@@ -218,18 +199,13 @@ pub fn parse_with_color(color: clap::ColorChoice) -> Cli {
 
 /// What:
 ///      `#[cfg(test)] #[path = "cli_tests.rs"] mod tests;`.
-///  Pull the unit tests
-///           in from the flat sibling file `cli_tests.rs` as a child module named
-///           `tests`.
-///  `#[cfg(test)]` compiles it ONLY under `cargo test` / `cargo
-///           nextest run`;
-///  `#[path = "..."]` overrides the default `cli/tests.rs`
-///           lookup so the file can sit beside this one.
+///  Pull the unit tests in from the flat sibling file `cli_tests.rs` as a child module named `tests`.
+///  `#[cfg(test)]` compiles it ONLY under `cargo test` / `cargo nextest run`;
+///  `#[path = "..."]` overrides the default `cli/tests.rs` lookup so the file can sit beside this one.
 /// Why:
 ///       Keep the tests next to the code without inflating this file or its
 ///           max-lines budget (sibling `*_tests.rs` files are linter-exempt),
-///  and let
-///           them reach private items via `use super::*`.
+///  and let them reach private items via `use super::*`.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

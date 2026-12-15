@@ -126,8 +126,7 @@ fn the_removed_page_control_style_key_is_ignored_on_read_and_absent_from_new_wri
 
 /// A directory of its own for one test,
 /// so no test touches the user's session file.
-/// nextest runs each test in its own
-/// process,
+/// nextest runs each test in its own process,
 /// and the name carries the test and the clock besides.
 fn scratch_file(test: &str) -> PathBuf {
     let nanos = std::time::SystemTime::now()
@@ -295,8 +294,7 @@ impl std::io::Write for LogSink {
 
 /// What:
 /// `logged_by` runs `action` with a log subscriber that records every level,
-/// and returns the log text with
-/// `action`'s result.
+/// and returns the log text with `action`'s result.
 /// Why:
 /// the subscriber is installed for this thread only,
 /// and `load_at` runs on the calling thread.
@@ -321,8 +319,7 @@ fn logged_by<T>(action: impl FnOnce() -> T) -> (T, String) {
 
 /// A truncated file,
 /// the shape an interrupted in-place write leaves,
-/// loads as defaults and is reported with the parse
-/// error and the path.
+/// loads as defaults and is reported with the parse error and the path.
 #[test]
 fn a_truncated_session_file_loads_as_defaults_and_is_logged_with_its_path() {
     let path = scratch_file("truncated");
@@ -371,10 +368,8 @@ fn a_missing_session_file_loads_as_defaults_without_a_warning() {
 
 /// A save puts a complete new file in place of the old one,
 /// so an interrupted save leaves the old file whole.
-/// The
-/// inode changes because the new bytes arrive in a different file that is renamed over the old one;
-/// an in-place
-/// write keeps the inode.
+/// The inode changes because the new bytes arrive in a different file that is renamed over the old one;
+/// an in-place write keeps the inode.
 #[cfg(target_os = "linux")]
 #[test]
 fn a_save_replaces_the_session_file_by_rename_and_leaves_no_temporary_file() {
@@ -582,8 +577,7 @@ fn an_old_file_without_the_sizes_loads_and_keeps_its_fields() {
 /// One field present and the other three missing:
 /// the present one is kept,
 /// the missing ones are their defaults,
-/// and
-/// the unrelated fields are untouched.
+/// and the unrelated fields are untouched.
 #[test]
 fn a_missing_size_field_never_resets_the_other_fields() {
     let text = r#"{"volume":0.75,"playback_mode":"shuffle_page","text_size_track_title_px":19,"auto_play_on_select":true}"#;
@@ -596,8 +590,7 @@ fn a_missing_size_field_never_resets_the_other_fields() {
 
 /// A corrupt or out-of-range size falls back to the default of that element alone,
 /// is logged with its key,
-/// and costs
-/// the rest of the file nothing;
+/// and costs the rest of the file nothing;
 /// a good field beside it is kept.
 #[test]
 fn a_corrupt_size_falls_back_alone_and_is_logged() {

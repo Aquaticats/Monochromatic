@@ -1,20 +1,17 @@
 //! What the shortcut keys do on the player page.
 //!
 //! What:
-//! `run_player_page_action` hands each player-page chord to the function that
-//! performs it,
+//! `run_player_page_action` hands each player-page chord to the function that performs it,
 //! which opens the picker,
 //! moves the keyboard between the folder and track lists,
 //! steps through the folders and reveals the playing track.
 //! Why:
-//! those actions change the window and the page scope rather than the engine
-//! alone,
+//! those actions change the window and the page scope rather than the engine alone,
 //! so they are read together,
 //! split from `src/ui_keys_actions.rs` to stay within the line budget.
 
 /// What:
-///      `use music_player::keymap::ShortcutAction` brings the classified action each
-///           function matches.
+///      `use music_player::keymap::ShortcutAction` brings the classified action each function matches.
 /// Why:
 ///      The classifier names the action,
 ///  and this module only performs the ones the player page owns.
@@ -26,8 +23,7 @@
 use music_player::keymap::ShortcutAction;
 
 /// What:
-///      `use music_player::command::Command` brings the engine command that stepping a
-///           folder sends.
+///      `use music_player::command::Command` brings the engine command that stepping a folder sends.
 /// Why:
 ///      Alt+Up and Alt+Down scope playback to another page,
 ///  which only the engine can do.
@@ -60,8 +56,7 @@ use crate::AppWindow;
 /// ```
 use crate::ui_host::Host;
 /// What:
-///      `use crate::ui_keys_focus::{...}` brings the focus targets and the two calls that
-///           move the keyboard.
+///      `use crate::ui_keys_focus::{...}` brings the focus targets and the two calls that move the keyboard.
 /// Why:
 ///      Each of these chords ends by placing the keyboard somewhere,
 ///  and the focus rules live in that module.
@@ -90,8 +85,7 @@ use crate::ui_screen::{
     write_screen,
 };
 /// What:
-///      `use crate::ui_screen_scroll::ScrollRequest` brings the request that revealing a
-///           row sends.
+///      `use crate::ui_screen_scroll::ScrollRequest` brings the request that revealing a row sends.
 /// Why:
 ///      Revealing the playing track scrolls the list even when the page did not change.
 ///
@@ -128,14 +122,12 @@ pub(super) fn run_player_page_action(
 
 /// What:
 /// `toggle_picker` opens or closes the folder picker overlay on the folded layout,
-/// and focuses the picker on the
-/// unfolded layout where it is always shown.
+/// and focuses the picker on the unfolded layout where it is always shown.
 /// Why:
 /// Ctrl+O is "the folder picker" (D25,
 /// D102);
 /// on the two-pane layout the picker is already open,
-/// so the useful
-/// meaning is to move the keyboard to it.
+/// so the useful meaning is to move the keyboard to it.
 fn toggle_picker(window: &AppWindow) {
     if window.get_unfolded() {
         focus_folders(window);
@@ -152,18 +144,15 @@ fn toggle_picker(window: &AppWindow) {
 /// What:
 /// `focus_folders` moves the keyboard to the folder picker,
 /// opening the overlay first on the folded layout.
-/// On the
-/// folded layout it does nothing while the queue has no names.
+/// On the folded layout it does nothing while the queue has no names.
 /// Why:
 /// Alt+1 (D106).
 /// The target is set before the projection so a picker created by it takes focus when it appears.
 /// The folder button already refuses to open a picker with nothing to list (EM5);
 /// the keys must refuse too,
-/// or Alt+1 or
-/// Ctrl+O pressed at launch,
+/// or Alt+1 or Ctrl+O pressed at launch,
 /// before the engine has reported the saved library,
-/// opens a Folders pane with no rail and no
-/// names that the first-run pane does not cover either.
+/// opens a Folders pane with no rail and no names that the first-run pane does not cover either.
 fn focus_folders(window: &AppWindow) {
     if !window.get_unfolded() && read_screen().names.is_empty() {
         tracing::debug!("the folder picker was not opened: the library has no folders to list yet");
@@ -252,8 +241,7 @@ fn step_folder(
 
 /// What:
 /// `reveal_playing` moves the list to the folder that holds the playing track,
-/// closes the picker and asks
-/// the list to scroll so the playing row is at the top.
+/// closes the picker and asks the list to scroll so the playing row is at the top.
 /// Why:
 /// Ctrl+G and a click on the deck's title jump to the playing track;
 /// the request makes the list scroll even
@@ -265,10 +253,8 @@ pub(crate) fn reveal_playing(window: &AppWindow) {
 
 /// What:
 /// `reveal_playing_folder` moves the list to the folder that holds the playing track,
-/// closes the picker and
-/// asks the list to scroll so the subfolder header above the playing row is at the top,
-/// or the folder start for a
-/// track directly in it.
+/// closes the picker and asks the list to scroll so the subfolder header above the playing row is at the top,
+/// or the folder start for a track directly in it.
 /// Why:
 /// a click on the deck's folder name shows the folder;
 /// the request makes the list scroll even when the folder
@@ -281,13 +267,11 @@ pub(crate) fn reveal_playing_folder(window: &AppWindow) {
 /// What:
 /// `show_playing_page` selects the page that holds the playing track,
 /// closes the picker,
-/// and queues the scroll
-/// request for the next projection when a track is playing.
+/// and queues the scroll request for the next projection when a track is playing.
 /// Why:
 /// both reveal actions show the playing track's folder,
 /// so they share this state change;
-/// with nothing playing
-/// there is no row to reveal,
+/// with nothing playing there is no row to reveal,
 /// so the list keeps its position.
 fn show_playing_page(request: ScrollRequest) {
     {

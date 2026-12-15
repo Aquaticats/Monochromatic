@@ -6,23 +6,19 @@
 //! What:
 //! every color the theme derives (D108) is moved in OKLCH (lightness,
 //! chroma,
-//! hue) and converted back to 8-bit
-//! sRGB here,
+//! hue) and converted back to 8-bit sRGB here,
 //! so no role is ever computed by mixing sRGB channels,
 //! HSV or HSL.
 //! Why:
 //! the theme module (`theme_roles.rs`) needs one pure,
 //! unit-testable home for the color space,
-//! so the window
-//! only ever receives finished sRGB values.
+//! so the window only ever receives finished sRGB values.
 //! Gamut handling:
 //! a requested lightness,
 //! chroma and hue that sRGB cannot show keeps its lightness and hue,
-//! and the
-//! chroma is reduced by binary search until it fits (`gamut_map`).
+//! and the chroma is reduced by binary search until it fits (`gamut_map`).
 //! Per-channel clipping is never used,
-//! because it
-//! shifts the hue.
+//! because it shifts the hue.
 
 /// What:
 ///      `const GAMUT_TOLERANCE: f64 = 1e-6;`.
@@ -33,8 +29,7 @@
 /// too coarse for the 30-step chroma search) and the integer types.
 /// Why:
 ///       Linear channel values a hair outside `0..=1` from float rounding still count as inside the gamut,
-/// so
-///           achromatic colors do not fail the test by a rounding error.
+/// so achromatic colors do not fail the test by a rounding error.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -62,14 +57,12 @@ pub const CHROMA_SEARCH_STEPS: u32 = 32;
 /// What:
 ///      `pub struct Srgb8 { red, green, blue }`:
 /// one opaque display color as three `u8` channels.
-/// `u8` is an unsigned
-///  8-bit integer (0 to 255);
+/// `u8` is an unsigned 8-bit integer (0 to 255);
 /// siblings are `u16`,
 /// `f32`.
 /// Why:
 ///       The window and every contrast check use exactly these quantized values,
-/// so a ratio that holds here holds on
-///           screen;
+/// so a ratio that holds here holds on screen;
 /// `Copy` lets the value be passed by value like a TypeScript number.
 ///
 /// In TS you'd write (pseudocode):
@@ -141,8 +134,7 @@ fn srgb_decode(channel: u8) -> f64 {
 /// What:
 ///      `fn srgb_encode(linear: f64) -> u8`:
 /// the inverse transfer curve,
-/// clamped to the gamut and rounded to the
-///  nearest 8-bit step.
+/// clamped to the gamut and rounded to the nearest 8-bit step.
 /// Why:
 ///       The window shows 8-bit colors;
 /// rounding (not truncating) keeps the error within half a step.
@@ -167,19 +159,15 @@ fn srgb_encode(linear: f64) -> u8 {
 /// What:
 ///      `pub fn srgb_to_oklch(color: Srgb8) -> Oklch`:
 /// reads a stored color as OKLCH.
-/// A color whose three channels
-///  are equal has chroma exactly 0 (and hue 0,
+/// A color whose three channels are equal has chroma exactly 0 (and hue 0,
 /// which carries no meaning without chroma).
 /// Why:
 ///       The system accent arrives as sRGB and every derivation starts from its lightness,
 /// chroma and hue.
-/// The
-///           matrix constants are rounded to ten digits,
-/// so an equal-channel color would otherwise read a chroma of
-///           about 4e-8 with an arbitrary hue;
+/// The matrix constants are rounded to ten digits,
+/// so an equal-channel color would otherwise read a chroma of about 4e-8 with an arbitrary hue;
 /// D118 treats "all channels equal" as "no chroma at all",
-/// and a derived
-///           color built from such a read must stay exactly gray.
+/// and a derived color built from such a read must stay exactly gray.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -223,8 +211,7 @@ pub fn srgb_to_oklch(color: Srgb8) -> Oklch {
 /// What:
 ///      `pub fn oklch_to_linear(color: Oklch) -> [f64; 3]`:
 /// converts to linear-light red,
-/// green and blue WITHOUT
-///  clamping;
+/// green and blue WITHOUT clamping;
 /// a channel below 0 or above 1 means the color is outside sRGB.
 /// `[f64; 3]` is a fixed-length array.
 /// Why:
@@ -277,18 +264,15 @@ pub fn is_in_gamut(color: Oklch) -> bool {
 /// What:
 ///      `pub fn gamut_map(color: Oklch) -> Oklch`:
 /// returns the same lightness and hue with the largest chroma,
-/// up to
-///  the requested one,
+/// up to the requested one,
 /// that sRGB can show.
 /// Why:
 ///       Chroma reduction at constant lightness and hue keeps the role's brightness and tint direction;
-/// clipping each
-///           channel would shift the hue.
+/// clipping each channel would shift the hue.
 /// Lightness at or past the ends is pure white or black (chroma 0).
 /// Gotcha:
 ///       Binary search assumes the in-gamut chroma set is an interval from 0,
-/// which holds for sRGB at a fixed
-///           lightness and hue because the gamut is convex.
+/// which holds for sRGB at a fixed lightness and hue because the gamut is convex.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -349,15 +333,12 @@ pub fn gamut_map(color: Oklch) -> Oklch {
 /// What:
 ///      `pub fn oklch_to_srgb8(color: Oklch) -> Srgb8`:
 /// gamut-maps then encodes to 8-bit sRGB.
-/// A color with chroma
-///  exactly 0 gets one value on all three channels.
+/// A color with chroma exactly 0 gets one value on all three channels.
 /// Why:
 ///       The single exit from OKLCH to a displayable color for every derived role.
-/// The conversion matrix rows sum to
-///           1 only to ten digits,
+/// The conversion matrix rows sum to 1 only to ten digits,
 /// so three channels of one gray can sit about 1e-10 apart;
-/// a contrast fit lands
-///           within 1e-12 of an 8-bit rounding boundary,
+/// a contrast fit lands within 1e-12 of an 8-bit rounding boundary,
 /// where that gap splits a gray into channels one step apart.
 ///           For a completely neutral root (D118) every gray must have equal channels,
 /// so zero chroma encodes once.
@@ -449,13 +430,11 @@ fn blend_channel(
 
 /// What:
 ///      `pub fn composite_over(layer: Srgb8, alpha: f64, surface: Srgb8) -> Srgb8`:
-/// the color a layer of `alpha`
-///  coverage shows over an opaque surface,
+/// the color a layer of `alpha` coverage shows over an opaque surface,
 /// the same blend the renderer performs for a translucent fill.
 /// Why:
 ///       Hover and pressed state layers are alpha-only (D108 allows that);
-/// contrast checks need the resulting
-///           background.
+/// contrast checks need the resulting background.
 /// This models rendering and creates no theme color.
 ///
 /// In TS you'd write (pseudocode):
@@ -483,8 +462,7 @@ pub fn composite_over(
 /// so it takes the other color's hue.
 /// Why:
 ///       D108 replaces sRGB mixes with this:
-/// hover and pressed container fills move a role toward its content color
-///           in OKLCH.
+/// hover and pressed container fills move a role toward its content color in OKLCH.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

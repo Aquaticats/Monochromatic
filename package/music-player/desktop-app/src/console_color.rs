@@ -7,23 +7,19 @@
 //! A file or a pipe never interprets the sequences,
 //! so a log written there keeps them as noise.
 //! Two writers in this program got that wrong (measured on the Windows runners;
-//! sources and runs in
-//! `doc/decision/music-player-windows-gui-subsystem.md`):
+//! sources and runs in `doc/decision/music-player-windows-gui-subsystem.md`):
 //! - `tracing-subscriber` 0.3.23 turns colors on whenever `NO_COLOR` is empty (`fmt_layer.rs`,
 //!   `Layer::default`),
-//!   without
-//!   looking at the handle it writes to and without ever setting the console mode.
+//!   without looking at the handle it writes to and without ever setting the console mode.
 //! - clap prints through `anstream` 1.0.0.
 //!   Its `anstyle_query::windows::enable_virtual_terminal_processing` sets the mode
 //!   on stdout first and returns at the first failure,
-//!   so when stdout is a file the console behind stderr is never
-//!   switched;
+//!   so when stdout is a file the console behind stderr is never switched;
 //!   with `TERM` set,
 //!   `AutoStream::always` then passes the sequences through to that console.
 //!
 //! The startup therefore sets the mode on stdout and on stderr separately (`console_attach_win32.rs`),
-//! and this file
-//! decides from the outcome.
+//! and this file decides from the outcome.
 //! The decisions are pure,
 //! so they are tested on every host.
 
@@ -103,8 +99,7 @@ pub fn has_virtual_terminal(mode: u32) -> bool {
 /// Why:
 ///       Colors only on a console that interprets them.
 /// `NO_COLOR` (<https://no-color.org/>) still turns them off,
-/// as
-///           `tracing-subscriber` does by default;
+/// as `tracing-subscriber` does by default;
 /// the explicit `with_ansi` call would otherwise override it.
 ///
 /// In TS you'd write (pseudocode):
@@ -142,10 +137,8 @@ fn refused_virtual_terminal(support: ConsoleColorSupport) -> bool {
 /// Why:
 ///       With every console handle interpreting escape sequences,
 /// clap's own detection (`Auto`) is right:
-/// it strips
-///           colors for a file or a pipe and writes them to a console.
-/// A console that refused the mode would show the
-///           sequences as text when `TERM` is set,
+/// it strips colors for a file or a pipe and writes them to a console.
+/// A console that refused the mode would show the sequences as text when `TERM` is set,
 /// so then clap prints no colors at all.
 pub fn cli_color(colors: ConsoleColors) -> clap::ColorChoice {
     if refused_virtual_terminal(colors.stdout) || refused_virtual_terminal(colors.stderr) {

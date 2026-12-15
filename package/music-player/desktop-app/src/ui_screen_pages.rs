@@ -9,12 +9,10 @@
 //! and watch which library paths belong to it.
 //! Why:
 //! every projection used to regroup the whole queue by name to find one page,
-//! and every sweep chunk used to
-//! redo the projection;
+//! and every sweep chunk used to redo the projection;
 //! with the index built when the queue arrives,
 //! a projection reads the selected page only,
-//! and a
-//! measure report is checked against that page's paths instead of repainting.
+//! and a measure report is checked against that page's paths instead of repainting.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -45,8 +43,7 @@ use crate::ui_screen_view::ScreenState;
 /// remembered for the library and page they were taken from.
 /// Why:
 ///       A measure report repaints the window only when one of its paths is on the shown page;
-/// the set is built once
-///  per page,
+/// the set is built once per page,
 /// not once per report.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct WatchedPage {
@@ -65,8 +62,7 @@ impl ScreenState {
     /// starts a new queue generation and rebuilds the page index.
     /// Why:
     /// the index is keyed by the queue generation,
-    /// so it is built once per queue and never again per
-    /// projection.
+    /// so it is built once per queue and never again per projection.
     /// Returns the shared names so the Search index can be fed from them without another copy.
     pub fn set_names(
         &mut self,
@@ -119,8 +115,7 @@ impl ScreenState {
     /// `set_source_root_name` records the opened folder's name.
     /// Why:
     /// the first-run copy and the header name the folder;
-    /// the pages are built from the names alone (loose files sit in
-    /// the virtual folders of their letters,
+    /// the pages are built from the names alone (loose files sit in the virtual folders of their letters,
     /// as in Search),
     /// so the name does not touch them.
     pub fn set_source_root_name(
@@ -135,8 +130,7 @@ impl ScreenState {
     /// `current_pages` is the page index of the current names.
     /// Why:
     /// a state whose names were assigned without `set_names` (a test fixture) still gets correct pages:
-    /// the
-    /// index is rebuilt for that call only,
+    /// the index is rebuilt for that call only,
     /// which is slow but never wrong.
     pub fn current_pages(&self) -> Cow<'_, PageIndex> {
         if self.page_index.covered() == self.names.len() {
@@ -195,8 +189,7 @@ impl ScreenState {
     /// `measures_touch_selected_page` tells whether any reported path is on the selected page.
     /// Why:
     /// a sweep reports hundreds of thousands of tracks in chunks,
-    /// and only a chunk that holds a shown row can
-    /// change what the window draws.
+    /// and only a chunk that holds a shown row can change what the window draws.
     pub fn measures_touch_selected_page(
         &mut self,
         reported: &[(PathBuf, TrackMeasure)],

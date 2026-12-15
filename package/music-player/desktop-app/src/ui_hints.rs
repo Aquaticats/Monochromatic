@@ -2,17 +2,14 @@
 //!
 //! What:
 //! `modifiers_changed` feeds the held modifiers to the pure `KeyHints` state,
-//! starts a one-shot timer for the
-//! 300 ms hold,
+//! starts a one-shot timer for the 300 ms hold,
 //! and writes the badge of every control into the window's `Keys` global;
-//! `install_texts` writes the
-//! shortcut text of every control once,
+//! `install_texts` writes the shortcut text of every control once,
 //! for the tooltips.
 //! Why:
 //! the timing and narrowing rules are tested in `key_hints`;
 //! this file only connects them to the clock,
-//! to a Slint
-//! timer,
+//! to a Slint timer,
 //! and to the window.
 
 /// Imports the cell that holds the hint state between ticks.
@@ -85,8 +82,7 @@ thread_local! {
     /// in milliseconds.
     /// Why:
     /// the tests move Slint's timers with a mock clock,
-    /// so the hint state and the double tap of Shift must read a
-    /// clock that moves with it.
+    /// so the hint state and the double tap of Shift must read a clock that moves with it.
     static TEST_CLOCK_MS: Cell<Option<u64>> = const { Cell::new(None) };
 }
 
@@ -220,8 +216,7 @@ fn schedule(window: &AppWindow) {
 /// `modifiers_changed` records the modifiers held after a key event and updates the badges.
 /// Why:
 /// every key press and release carries the full held set,
-/// so a stale set (a release missed while the window had no
-/// focus) is corrected by the next key event.
+/// so a stale set (a release missed while the window had no focus) is corrected by the next key event.
 pub(crate) fn modifiers_changed(
     window: &AppWindow,
     held: HeldModifiers,

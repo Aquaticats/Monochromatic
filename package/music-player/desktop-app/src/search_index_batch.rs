@@ -1,12 +1,10 @@
 //! Batch preparation for the Search index:
-//! everything about a group of new tracks that can be computed without
-//! touching the index.
+//! everything about a group of new tracks that can be computed without touching the index.
 //!
 //! What:
 //! `prepare_batch` normalizes each title,
 //! counts its UTF-16 length,
-//! collects the first-character and
-//! first-two-character keys of its word starts,
+//! collects the first-character and first-two-character keys of its word starts,
 //! and notes which top-level folders it names.
 //! Why:
 //! D112 appends tracks under a write lock that holds only the push,
@@ -51,8 +49,7 @@ pub(crate) const UNFILED_PREFIX: &str = "Unfiled/";
 ///       The index lists each folder once;
 /// the flag decides,
 /// for a folder named `Unfiled`,
-/// whether it is a real
-///  folder or the root-level group's namesake.
+/// whether it is a real folder or the root-level group's namesake.
 #[derive(Debug)]
 pub(crate) struct FolderSighting {
     /// First path segment of at least one track with two or more segments.
@@ -68,8 +65,7 @@ pub(crate) struct FolderSighting {
 /// Why:
 ///       Holding the arenas,
 /// lengths,
-/// sorted key lists and folder notes lets the index append in time proportional
-///  to a copy,
+/// sorted key lists and folder notes lets the index append in time proportional to a copy,
 /// not to normalization.
 #[derive(Debug)]
 pub(crate) struct PreparedBatch {
@@ -140,8 +136,7 @@ fn word_start_keys(
 /// Why:
 ///       The folder index drops empty,
 /// `.` and `..` segments before it decides where a track lives,
-/// so the batch
-///  must drop them too to find the same folder.
+/// so the batch must drop them too to find the same folder.
 pub(crate) fn folder_of(display_path: &str) -> (Option<&str>, usize) {
     let mut first: Option<&str> = None;
     let mut count: usize = 0;

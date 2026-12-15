@@ -2,15 +2,12 @@
 //!  ported from `FeedbackQueue.kt`.
 //!
 //! `FeedbackQueue` is an immutable set of visible messages.
-//!  Every transition
-//! returns a new queue and leaves the old one unchanged.
-//!  The caller supplies the
-//! clock,
+//!  Every transition returns a new queue and leaves the old one unchanged.
+//!  The caller supplies the clock,
 //!  so the queue never reads time and expiry stays deterministic.
 //!
 //! Kotlin throws `IllegalArgumentException` for invalid input.
-//!  Here the same
-//! checks return a `FeedbackError` whose `Display` keeps the Kotlin message text.
+//!  Here the same checks return a `FeedbackError` whose `Display` keeps the Kotlin message text.
 
 /// What:
 ///      `pub const FEEDBACK_ERROR_DURATION_MS` is the default visible time of an error,

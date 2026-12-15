@@ -325,8 +325,7 @@ fn random_name(rng: &mut Rng) -> String {
 /// Why:
 /// the watcher names a created and filled folder by the folder alone,
 /// a moved-away folder by itself alone,
-/// and a
-/// removed folder by every entry,
+/// and a removed folder by every entry,
 /// so each case is made here.
 fn random_edit(
     world: &World,

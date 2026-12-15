@@ -3,11 +3,9 @@
 //!
 //! What:
 //! `apply_answer` takes one answer from the Search service on the window thread,
-//! drops it when a newer query
-//! exists,
+//! drops it when a newer query exists,
 //! and updates the one rows model so only rows that changed are rewritten.
-//! A refresh of the shown query keeps
-//! the first visible row where it is (`ui_search_anchor`);
+//! A refresh of the shown query keeps the first visible row where it is (`ui_search_anchor`);
 //! a new query shows from the top.
 //! Why:
 //! D111 requires results to update in place while a scan adds tracks:

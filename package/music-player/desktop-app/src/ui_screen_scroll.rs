@@ -6,13 +6,11 @@
 //! `decide_scroll_request` says which request,
 //! if any,
 //! one projection gets,
-//! and `scroll_offset_for` turns a
-//! request into the y offset the list scrolls to.
+//! and `scroll_offset_for` turns a request into the y offset the list scrolls to.
 //! Why:
 //! the list scrolls only when asked.
 //! A change of the playing track alone never scrolls,
-//! so a click on a row
-//! leaves the scroll position where it is.
+//! so a click on a row leaves the scroll position where it is.
 
 /// Imports the row type and the current row lookup.
 use crate::ui_screen_rows::{
@@ -55,8 +53,7 @@ pub enum ScrollRequest {
     /// Scroll so the playing row is at the top.
     PlayingRow,
     /// Scroll so the subfolder header above the playing row is at the top,
-    /// or the start of the folder when the
-    /// playing track sits directly in it.
+    /// or the start of the folder when the playing track sits directly in it.
     PlayingFolder,
 }
 
@@ -119,14 +116,12 @@ pub fn row_offset_px(
 
 /// What:
 /// `row_tops_px` gives the distance from the top of the list to the top of every row,
-/// and one more entry for the end
-/// of the last row,
+/// and one more entry for the end of the last row,
 /// which is the height of the whole content.
 /// Why:
 /// the pane builds only the rows on screen,
 /// so it asks for the row at a scroll offset and for where a row starts;
-/// one
-/// pass over the rows answers both with a binary search however long the list is.
+/// one pass over the rows answers both with a binary search however long the list is.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -149,13 +144,11 @@ pub fn row_tops_px(rows: &[ListRow]) -> Vec<f32> {
 
 /// What:
 /// `row_at_px` gives the index of the row that contains `offset` pixels from the top of the list,
-/// clamped to the
-/// first and last row,
+/// clamped to the first and last row,
 /// or 0 for an empty list.
 /// Why:
 /// the pane's first built row is the one at the top of its viewport;
-/// an offset above the list (a bounce) is the first
-/// row and one below the end is the last.
+/// an offset above the list (a bounce) is the first row and one below the end is the last.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -214,8 +207,7 @@ fn playing_position(rows: &[ListRow]) -> Option<usize> {
 
 /// What:
 /// `folder_position` gives the list index of the subfolder header above the playing row,
-/// or 0 when the playing
-/// track sits directly in the folder or nothing plays.
+/// or 0 when the playing track sits directly in the folder or nothing plays.
 /// Why:
 /// a track directly in the folder has no header above it,
 /// and the folder then begins at the top of the list.
@@ -237,8 +229,7 @@ fn folder_position(rows: &[ListRow]) -> usize {
 /// Why:
 /// Top is the start of the list,
 /// and the other requests bring their row to the top;
-/// a request whose row is
-/// missing scrolls to the start of the list.
+/// a request whose row is missing scrolls to the start of the list.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -263,10 +254,8 @@ pub fn scroll_offset_for(
 /// Otherwise the first projection that shows the restored playing row reveals
 /// it (the restore reports the track after the rows,
 /// so the reveal waits for a playing row),
-/// the first projection that
-/// has rows otherwise starts at the top,
-/// a
-/// projection on a different page starts at the top,
+/// the first projection that has rows otherwise starts at the top,
+/// a projection on a different page starts at the top,
 /// and every other projection leaves the scroll position alone.
 ///
 /// In TS you'd write (pseudocode):
@@ -297,8 +286,7 @@ pub fn decide_scroll_request(input: ScrollInput<'_>) -> Option<ScrollRequest> {
 /// Why:
 /// the pending request is used by exactly one projection,
 /// and the page is recorded only once rows are shown,
-/// so
-/// a list that is still empty at startup does not count as an earlier page.
+/// so a list that is still empty at startup does not count as an earlier page.
 pub fn next_scroll_request(
     state: &mut ScreenState,
     screen: &ScreenView,

@@ -7,8 +7,7 @@
 //!  audio,
 //! or I/O,
 //!  so it is fully unit-tested;
-//!  `queue::Queue::display_paths` calls this
-//! to build the list handed to the UI,
+//!  `queue::Queue::display_paths` calls this to build the list handed to the UI,
 //!  and `pagination` then groups the result
 //! (by folder for subfolder tracks,
 //!  by first letter for root-level ones).
@@ -18,18 +17,15 @@
 ///  `PathBuf` is the OWNED,
 ///           growable path (sibling:
 ///  the borrowed `&Path`);
-///  `Path` is the borrowed
-///           view;
+///  `Path` is the borrowed view;
 ///  `Component` is one piece of a split path (a root `/`,
 ///  a `..`,
-///  a
-///           normal name segment,
+///  a normal name segment,
 ///  etc.).
 /// Why:
 ///       We borrow each track path (`&Path`),
 ///  split it into `Component`s,
-///  and
-///           keep only the named segments;
+///  and keep only the named segments;
 ///  the input list is owned `PathBuf`s.
 ///
 /// In TS you'd write (pseudocode):
@@ -49,8 +45,7 @@ use std::path::{
 ///  the owned `String`);
 ///  the separator we re-join segments with.
 /// Why:
-///       The queue is Linux-only and the UI/pagination expect a single `/`
-///           separator;
+///       The queue is Linux-only and the UI/pagination expect a single `/` separator;
 ///  naming it avoids a bare `"/"` literal scattered around.
 ///
 /// In TS you'd write (pseudocode):
@@ -61,12 +56,9 @@ const SEPARATOR: &str = "/";
 
 /// What:
 ///      `pub fn relative_display_paths(tracks: &[PathBuf]) -> Vec<String>`.
-///  Turn
-///           each track's full path into its path relative to the queue's common
-///           root.
+///  Turn each track's full path into its path relative to the queue's common root.
 ///  `&[PathBuf]` is a borrowed slice of owned paths (read-only);
-///  the
-///           result is one owned relative string per track,
+///  the result is one owned relative string per track,
 ///  in order.
 /// Why:
 ///       The UI shows folders,
@@ -95,18 +87,15 @@ pub fn relative_display_paths(tracks: &[PathBuf]) -> Vec<String> {
 ///      `pub fn relative_display_paths_in(tracks: &[PathBuf], root: Option<&Path>) -> Vec<String>`.
 ///  Like `relative_display_paths`,
 /// but relative to the opened folder `root` when every track lies under it,
-/// so a
-///  library with one top-level folder keeps that folder in its names.
+/// so a library with one top-level folder keeps that folder in its names.
 /// Why:
 ///       Stripping the longest shared directory made `Music/Artist/*.flac` look like loose files and hid the folder
 ///  (the polish review finding LS1).
 /// The folder walk's own batch names are already relative to the root,
-/// so Search and
-///  the queue now agree for every library,
+/// so Search and the queue now agree for every library,
 /// not only for those with several top-level entries.
 /// Without a root,
-/// or when
-///  a track lies outside it,
+/// or when a track lies outside it,
 /// the shared directory is stripped as before.
 ///
 /// In TS you'd write (pseudocode):
@@ -143,8 +132,7 @@ pub fn relative_display_paths_in(
 /// What:
 ///      `fn display_prefix_len(tracks: &[PathBuf], root: Option<&Path>) -> usize`.
 ///  How many leading components every display name drops:
-/// the components of `root` when every track lies strictly
-///  under it,
+/// the components of `root` when every track lies strictly under it,
 /// otherwise the shared directory of the tracks.
 /// Why:
 ///       One rule picks the prefix for the names and for the page keys,
@@ -304,8 +292,7 @@ pub fn page_scope_for_anchor(
 ///  `page_scope_for_anchor` for names that are relative to the opened folder `root` (see `relative_display_paths_in`).
 /// Why:
 ///       The engine's playback scope must be the page the window shows,
-/// and the window groups the names
-///  `relative_display_paths_in` makes,
+/// and the window groups the names `relative_display_paths_in` makes,
 /// so both must drop the same prefix.
 pub fn page_scope_for_anchor_in(
     tracks: &[PathBuf],

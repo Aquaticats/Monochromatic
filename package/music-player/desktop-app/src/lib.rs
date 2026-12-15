@@ -1,8 +1,6 @@
 //! Library root for the `music-player` app.
-//!  The binary (`main.rs`) wires
-//! these modules to the Slint UI;
-//!  keeping the logic in a library lets the pure
-//! parts (queue,
+//!  The binary (`main.rs`) wires these modules to the Slint UI;
+//!  keeping the logic in a library lets the pure parts (queue,
 //!  session) be unit-tested without any audio or GUI.
 
 /// What:
@@ -22,12 +20,10 @@ pub mod command;
 /// What:
 ///      `pub mod cli;` declares and re-exports the `cli` module
 ///           (the file `src/cli.rs`).
-///  `pub` makes the `Cli` parser visible to the
-///           binary (`main.rs` calls `Cli::parse()`) and to its sibling tests.
+///  `pub` makes the `Cli` parser visible to the binary (`main.rs` calls `Cli::parse()`) and to its sibling tests.
 /// Why:
 ///       Command-line parsing is pure logic,
-///  so it lives in the library where it
-///           can be unit-tested without the GUI or an audio backend.
+///  so it lives in the library where it can be unit-tested without the GUI or an audio backend.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -38,8 +34,7 @@ pub mod cli;
 /// What:
 ///      `pub mod licenses;` declares the license-notice module (`src/licenses.rs`).
 /// Why:
-///       The binary carries the license notices of everything compiled into it and prints them for
-///           `--licenses`.
+///       The binary carries the license notices of everything compiled into it and prints them for `--licenses`.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -53,8 +48,7 @@ pub mod licenses;
 /// Why:
 ///       One home for the Wayland app id,
 ///  the macOS bundle id,
-///  and the config-
-///           dir reverse-DNS triple,
+///  and the config- dir reverse-DNS triple,
 ///  so the three platforms' names never drift.
 ///
 /// In TS you'd write (pseudocode):
@@ -91,8 +85,7 @@ pub mod session;
 /// Why:
 /// the four text elements,
 /// their limits and defaults,
-/// and the stepping rule are pure logic shared by the session
-/// file and the Settings page,
+/// and the stepping rule are pure logic shared by the session file and the Settings page,
 /// so they live in the library where they are tested without a window.
 ///
 /// In TS you'd write (pseudocode):
@@ -137,19 +130,14 @@ pub mod opus;
 
 /// What:
 ///      `#[cfg(target_os = "linux")]` is a CONDITIONAL-COMPILATION attribute:
-///           the item right below it is compiled into the program ONLY when the
-///           build target is Linux,
+///           the item right below it is compiled into the program ONLY when the build target is Linux,
 ///  and skipped entirely otherwise.
 ///           `#[path = "output_pipewire.rs"]` overrides the default filename,
-///  so
-///           the module named `output` is read from `src/output_pipewire.rs`
-///           instead of `src/output.rs`.
-///  `pub mod output;` declares and
-///           re-exports that module.
+///  so the module named `output` is read from `src/output_pipewire.rs` instead of `src/output.rs`.
+///  `pub mod output;` declares and re-exports that module.
 /// Why:
 ///       Linux gets the native PipeWire backend;
-///  everything else in the
-///           player (engine.rs,
+///  everything else in the player (engine.rs,
 ///  controller.rs) only ever names `output::Output`
 ///           and never learns which backend is behind it.
 ///
@@ -164,14 +152,12 @@ pub mod output;
 /// What:
 ///      `#[cfg(all(target_os = "linux", feature = "alsa-fallback"))]` compiles the next item only on Linux builds
 ///           made with the `alsa-fallback` cargo feature (the Alpine build).
-/// `all(...)` is true when every listed
-///           predicate is true.
+/// `all(...)` is true when every listed predicate is true.
 /// `#[path = "output_linux.rs"]` sources the `output` module from the file that tries
 ///           PipeWire first and falls back to ALSA.
 /// Why:
 ///       Alpine and other minimal Linux installs run no sound server by default,
-/// so a PipeWire-only build is silent
-///           there.
+/// so a PipeWire-only build is silent there.
 /// The feature keeps every other Linux build exactly as it was (no new link-time dependency) while
 ///           exposing the IDENTICAL `output::Output` surface to the engine and the controller.
 ///
@@ -185,21 +171,16 @@ pub mod output;
 
 /// What:
 ///      The non-Linux counterpart:
-///  `#[cfg(not(target_os = "linux"))]` compiles
-///           the next item on EVERY target except Linux (macOS and Windows here),
-///           and `#[path = "output_cpal.rs"]` sources the `output` module from the
-///           cpal file.
+///  `#[cfg(not(target_os = "linux"))]` compiles the next item on EVERY target except Linux (macOS and Windows here),
+///           and `#[path = "output_cpal.rs"]` sources the `output` module from the cpal file.
 ///  Same `pub mod output;` name as the Linux branch above;
 ///           exactly one of the two is ever compiled.
-///  `not(...)` inverts a cfg
-///           predicate,
+///  `not(...)` inverts a cfg predicate,
 ///  so this is "compiled when NOT Linux".
 /// Why:
 ///       Neither macOS nor Windows has PipeWire,
-///  so both use cpal (CoreAudio on
-///           macOS,
-///  WASAPI on Windows) while exposing the IDENTICAL `output::Output`
-///           surface,
+///  so both use cpal (CoreAudio on macOS,
+///  WASAPI on Windows) while exposing the IDENTICAL `output::Output` surface,
 ///  keeping the rest of the player platform-agnostic.
 ///
 /// In TS you'd write (pseudocode):
@@ -224,8 +205,7 @@ pub mod output;
 pub mod audio_meter;
 
 /// What:
-///      `pub mod thread_priority;` the decode thread's nice-level request to rtkit (Linux)
-///           (`src/thread_priority.rs`).
+///      `pub mod thread_priority;` the decode thread's nice-level request to rtkit (Linux) (`src/thread_priority.rs`).
 /// Why:
 ///       Keeps the scheduling call in one place,
 /// with a no-op body on platforms without nice levels.
@@ -240,8 +220,7 @@ pub mod thread_priority;
 ///      `pub mod playback;` the device-free playback helpers (`src/playback.rs`):
 ///           the per-sample gain/clamp stage,
 ///  frame->seconds conversion,
-///  and folder
-///           expansion.
+///  and folder expansion.
 /// Why:
 ///       Pure logic kept apart so it is unit-tested and the files stay small.
 ///
@@ -268,8 +247,7 @@ pub mod playback_clock;
 ///      `pub mod progress;` the progress-surface debounce helper module.
 /// Why:
 ///       The binary uses this pure,
-///  unit-tested timing gate for the Slint seek
-///           bar and KDE taskbar progress.
+///  unit-tested timing gate for the Slint seek bar and KDE taskbar progress.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -404,8 +382,7 @@ pub mod dialog_backend;
 /// Why:
 ///       A chooser that exists but cannot open a window must say so,
 /// with the program's own explanation,
-///  instead of
-///           looking like a cancel (issue 1010).
+///  instead of looking like a cancel (issue 1010).
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -489,8 +466,7 @@ pub mod page_index;
 ///      `pub mod relpath;` the relative-path display module (`src/relpath.rs`).
 /// Why:
 ///       Pure stripping of the queue's common directory prefix,
-///  so the UI shows
-///           each track's path relative to the loaded root;
+///  so the UI shows each track's path relative to the loaded root;
 ///  unit-tested.
 ///
 /// In TS you'd write (pseudocode):
@@ -502,8 +478,7 @@ pub mod relpath;
 /// What:
 ///      `pub mod launcher;` the desktop-shell integration module
 ///           (`src/launcher.rs`):
-///  the Wayland app-id hook and the KDE taskbar
-///           progress signal.
+///  the Wayland app-id hook and the KDE taskbar progress signal.
 /// Why:
 ///       Stamps the window app id and emits LauncherEntry progress over D-Bus.
 ///
@@ -516,8 +491,7 @@ pub mod launcher;
 /// What:
 ///      `pub mod logging;`.
 ///  The tracing subscriber setup (`src/logging.rs`):
-///  a stderr
-///           sink with an env-filter the binary installs once at startup.
+///  a stderr sink with an env-filter the binary installs once at startup.
 /// Why:
 ///       Gives every `tracing` event from this crate and `truepeak-core` a sink.
 ///
@@ -549,8 +523,7 @@ pub mod console_attach;
 /// Why:
 ///       `AttachConsole`,
 /// `GetStdHandle` and `SetStdHandle` exist on Windows only,
-/// so the module is gated out of the
-///           Linux and macOS builds.
+/// so the module is gated out of the Linux and macOS builds.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -563,8 +536,7 @@ pub mod console_attach_win32;
 ///      `pub mod console_color;` whether the Windows build writes ANSI colors on stdout and stderr (`src/console_color.rs`).
 /// Why:
 ///       A Windows console without VT processing shows escape sequences as text and a file keeps them,
-/// so the logger and
-///           clap write colors only to a console that interprets them;
+/// so the logger and clap write colors only to a console that interprets them;
 /// the decisions are pure and tested on every host.
 pub mod console_color;
 
@@ -721,8 +693,7 @@ mod template_fixtures;
 ///  (`src/track_supporting_line.rs`).
 /// Why:
 ///       `track_list_entries` and `build_player_content` take this function,
-///  so the template engine
-///  is reached through one place.
+///  so the template engine is reached through one place.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -1235,8 +1206,7 @@ pub mod analysis_notification_logic;
 /// Linux only.
 /// Why:
 /// the Plasma job view and the freedesktop notification exist only on Linux desktops;
-/// `zbus` is a Linux-only
-/// dependency.
+/// `zbus` is a Linux-only dependency.
 #[cfg(target_os = "linux")]
 pub mod analysis_notification_wire;
 
@@ -1262,8 +1232,7 @@ pub mod analysis_notification;
 /// Why:
 /// zbus 6 has no blocking API,
 /// so each thread drives the async API with `zbus::block_on`,
-/// and no step may wait
-/// without a bound.
+/// and no step may wait without a bound.
 #[cfg(target_os = "linux")]
 pub mod dbus_step_bound;
 
@@ -1271,8 +1240,7 @@ pub mod dbus_step_bound;
 /// `pub mod unplayable_notification_logic;` the wording and the told-before rule of the "cannot be played" report.
 /// Why:
 /// D122 sends that report to the desktop instead of drawing it in the window;
-/// what it says and when it repeats need
-/// no bus,
+/// what it says and when it repeats need no bus,
 /// so they are tested without one.
 pub mod unplayable_notification_logic;
 

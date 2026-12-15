@@ -2,8 +2,7 @@
 //!  status copy,
 //!  spoken row labels,
 //!  emphasis ranges,
-//!  and the query rules for
-//! entering and returning to Search.
+//!  and the query rules for entering and returning to Search.
 //!
 //! Ported from `core/SearchPageModel.kt`.
 //!  Nothing here touches Slint,
@@ -99,8 +98,7 @@ pub const SEARCH_NO_MATCH_DETAIL: &str = "Try another name.";
 ///  Headlines a known inability to search the source.
 /// Why:
 ///       D71 rejects "Library unavailable" because no owner can promise a recovery.
-///  This wording names only the
-///  known state,
+///  This wording names only the known state,
 ///  so it makes no recovery promise and names no cause.
 ///
 /// In TS you'd write (pseudocode):
@@ -283,12 +281,10 @@ pub const SEARCH_RESTORED_RESULT_INDEX: usize = 0;
 
 /// What:
 ///      `pub struct SearchStatusLine { pub title: String, pub detail: Option<&'static str> }`.
-///  A status headline
-///  with an optional support line.
+///  A status headline with an optional support line.
 /// Why:
 ///       The page draws the same two-line status anatomy for every non-result state.
-///  The title is owned because a
-///  no-match title carries the query.
+///  The title is owned because a no-match title carries the query.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -332,8 +328,7 @@ pub struct SearchRowSemantics {
 
 /// What:
 ///      `pub fn search_status_line(state: &SearchState) -> Option<SearchStatusLine>`.
-///  Picks the copy for a
-///  non-result state.
+///  Picks the copy for a non-result state.
 /// Why:
 ///       Each state needs its own truthful wording (D69 to D71),
 ///  and a result list has no status line.
@@ -372,8 +367,7 @@ pub fn search_status_line(state: &SearchState) -> Option<SearchStatusLine> {
 /// Why:
 ///       A track names its parent folder (D77).
 ///  A root-level track has no parent folder,
-///  and a folder has no
-///  second line either.
+///  and a folder has no second line either.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -409,8 +403,7 @@ pub fn search_row_kind_label(result: &SearchResult) -> &'static str {
 ///  Reports whether a result is the track the player currently holds.
 /// Why:
 ///       A track result is the current track when its library index equals the player's index (D73),
-///  and a folder
-///  never is,
+///  and a folder never is,
 ///  because only tracks carry a library index.
 ///
 /// In TS you'd write (pseudocode):
@@ -524,8 +517,7 @@ pub fn search_row_semantics(
 
 /// What:
 ///      `pub fn search_emphasis_spans(text: &str, highlights: &[SearchHighlight]) -> Vec<SearchHighlight>`.
-///  Passes
-///  highlight ranges through when they fit the text.
+///  Passes highlight ranges through when they fit the text.
 /// Why:
 ///       A range outside the text would crash the annotated string,
 ///  so each range is checked against the text.
@@ -552,13 +544,11 @@ pub fn search_emphasis_spans(
 
 /// What:
 ///      `pub fn initial_query_for_visit(previous: Option<&str>, same_visit: bool) -> String`.
-///  The query a Search
-///  visit starts with.
+///  The query a Search visit starts with.
 /// Why:
 ///       A new visit starts empty (D66),
 ///  while a same visit keeps what the user typed.
-///  A missing previous query
-///  within one visit becomes empty text,
+///  A missing previous query within one visit becomes empty text,
 ///  not a missing value.
 ///
 /// In TS you'd write (pseudocode):
@@ -613,8 +603,7 @@ pub fn should_preserve_row_visibility(
 ///  Says whether the Clear control appears.
 /// Why:
 ///       Clear is shown only when there is something to clear (D65 and the header rule).
-///  Kotlin's `isNotBlank`
-///  counts any character outside Kotlin's whitespace set,
+///  Kotlin's `isNotBlank` counts any character outside Kotlin's whitespace set,
 ///  so the test uses that same set.
 ///
 /// In TS you'd write (pseudocode):

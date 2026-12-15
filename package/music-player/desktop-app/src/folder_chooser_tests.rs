@@ -38,8 +38,7 @@ use std::os::unix::ffi::OsStrExt;
 /// Why:
 ///      The chooser is run by absolute path,
 /// so the stub is the only program any test starts,
-/// whatever the real
-///           `PATH` of the machine holds.
+/// whatever the real `PATH` of the machine holds.
 #[cfg(target_os = "linux")]
 fn stub(
     tag: &str,

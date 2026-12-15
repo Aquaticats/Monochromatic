@@ -2,16 +2,14 @@
 //! Search,
 //! Settings,
 //! the template editor,
-//! the
-//! first-run pane,
+//! the first-run pane,
 //! the toasts and the track menu,
 //! and of the menu card's own color (D119).
 //!
 //! What:
 //! the same pixel checks as `ui_focus_ring_tests`,
 //! one call per focusable element of each page,
-//! in the light and the dark
-//! scheme:
+//! in the light and the dark scheme:
 //! the ring is the 2 px `primary` band and the 1 px `on-primary` band flush outside the element (or on the edge of an
 //! element as wide as its pane),
 //! and nothing else differs when the ring is on.

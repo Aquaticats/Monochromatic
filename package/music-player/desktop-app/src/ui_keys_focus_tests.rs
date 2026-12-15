@@ -2,8 +2,7 @@
 //! the Tab order,
 //! the reverse order,
 //! no keyboard trap,
-//! the
-//! lists reachable by Alt+1 and Alt+2,
+//! the lists reachable by Alt+1 and Alt+2,
 //! and where the focus ring turns on and off.
 //!
 //! What:

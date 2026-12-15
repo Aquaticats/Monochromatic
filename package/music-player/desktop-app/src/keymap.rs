@@ -1,20 +1,16 @@
 //! Keyboard shortcut classifier,
 //!  ported from `KeyboardMap.kt`,
-//!  which follows the
-//! accepted keyboard-map prototype (D102),
+//!  which follows the accepted keyboard-map prototype (D102),
 //!  and extended with the D106 table.
 //!
 //! The classifier reads one key press together with the page the window shows,
-//!  the focus zone that
-//! received the key,
+//!  the focus zone that received the key,
 //!  and the popup state.
 //!  Every chord lives in the table of `keymap_bindings`,
-//!  so the
-//! classifier,
+//!  so the classifier,
 //!  the key hint badges,
 //!  the tooltips and the menu rows all read the same rows.
-//!  Unknown platform names are rejected by
-//! `KeyboardPlatform::from_name` before a request can be built,
+//!  Unknown platform names are rejected by `KeyboardPlatform::from_name` before a request can be built,
 //!  so `shortcut_action` never sees one.
 
 /// What:
@@ -22,8 +18,7 @@
 /// (`src/keymap/shortcut_action.rs`).
 /// Why:
 /// the enum and its wire names are a long list that every caller switches on,
-/// so it stands
-/// beside the classifier rather than inside it.
+/// so it stands beside the classifier rather than inside it.
 mod shortcut_action;
 
 /// Re-exports the action enum,
@@ -338,11 +333,9 @@ fn popup_action(request: &ShortcutRequest) -> ShortcutAction {
 /// Why:
 ///      D114 gives every menu row an access letter;
 /// the letters come from the one table in `track_menu`,
-/// so the underline
-///  the window draws and the key this accepts cannot disagree.
+/// so the underline the window draws and the key this accepts cannot disagree.
 /// A letter held with Control,
-/// Alt or Meta is not an access
-///  key,
+/// Alt or Meta is not an access key,
 /// and a held-down letter does not run the row twice.
 ///
 /// In TS you'd write (pseudocode):

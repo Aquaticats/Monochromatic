@@ -35,8 +35,7 @@ use crate::sweep_report::SweepReport;
 /// The runs per measurement:
 /// the host is shared,
 /// so the spread of five runs shows how far a median can be trusted.
-/// A
-/// debug build runs three,
+/// A debug build runs three,
 /// because its timings are informational and the suite must stay short.
 const RUNS: usize = if cfg!(debug_assertions) { 3 } else { 5 };
 
@@ -50,8 +49,7 @@ const LIST_RUNS: usize = if cfg!(debug_assertions) { 2 } else { 5 };
 /// Why:
 /// measured in release at 1,000,000 tracks the handler takes about a millisecond;
 /// the bar is tens of times that,
-/// so
-/// host noise does not fail it and a return of the walk (more than a second) does.
+/// so host noise does not fail it and a return of the walk (more than a second) does.
 /// The debug bar allows unoptimized code.
 const REPLACE_BAR: Duration = if cfg!(debug_assertions) {
     Duration::from_millis(500)
@@ -64,12 +62,10 @@ const REPLACE_BAR: Duration = if cfg!(debug_assertions) {
 /// which still announces the whole list to the window.
 /// Why:
 /// measured in release at 1,000,000 tracks the handler takes about half a second,
-/// nearly all of it building the list that
-/// the announcement carries;
+/// nearly all of it building the list that the announcement carries;
 /// before the planner it took 1.9 seconds,
 /// walking the folder and rebuilding the scope twice.
-/// The
-/// bar sits between the two.
+/// The bar sits between the two.
 /// The debug bar only catches a return of something far slower.
 const LIST_BAR: Duration = if cfg!(debug_assertions) {
     Duration::from_secs(20)
@@ -101,8 +97,7 @@ fn spread(
 /// What:
 /// `Scale` is a controller over a million-track queue,
 /// the folder holding the files the test changes,
-/// and what the
-/// controller's sweeps reported.
+/// and what the controller's sweeps reported.
 /// Why:
 /// each measurement needs the controller,
 /// the folder and the reports to hand back to it.

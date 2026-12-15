@@ -19,14 +19,12 @@ use crate::logging::log_capture::{
 /// Why:
 ///      A tracing macro's `target` must be a literal,
 /// so each probe is written out;
-/// a test then names only the
-///           filter and the records it expects.
+/// a test then names only the filter and the records it expects.
 ///
 /// The records are:
 /// a failure and a fallback warning from the chooser library,
 /// two ICU warnings,
-/// and the player's own
-/// records at two levels.
+/// and the player's own records at two levels.
 fn written(rust_log: Option<&str>) -> String {
     return capture_records(rust_log, || {
         tracing::error!(target: "rfd::backend::xdg_desktop_portal", "probe=chooser-error");

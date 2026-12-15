@@ -1,13 +1,11 @@
 //! Window binding for the library screen:
-//! applies engine updates to the UI-thread state and pushes
-//! the projected view into `AppWindow`.
+//! applies engine updates to the UI-thread state and pushes the projected view into `AppWindow`.
 //!
 //! What:
 //! `apply_update` is the single entry for engine messages on the event-loop thread.
 //! Why:
 //! the page rules and the row and picker models stay in the pure modules;
-//! this file only
-//! converts them into Slint values and writes window properties.
+//! this file only converts them into Slint values and writes window properties.
 //! The update path lives in `src/ui_screen_update.rs`,
 //! the projection in `src/ui_screen_projection.rs`,
 //! and this file holds the state they share and the guards that borrow it.
@@ -113,8 +111,7 @@ pub(crate) fn update_state(update: impl FnOnce(&mut ScreenState)) {
 mod ui_screen_update;
 
 /// What:
-///      `pub(crate) use ui_screen_update::apply_update;` re-exports the engine entry
-///           point at this module's path.
+///      `pub(crate) use ui_screen_update::apply_update;` re-exports the engine entry point at this module's path.
 /// Why:
 ///       The window glue and the window tests name `ui_screen::apply_update`,
 ///  and only where it is declared moved.
@@ -144,8 +141,7 @@ mod ui_screen_projection;
 ///      `pub(crate) use ui_screen_projection::{...}` re-exports the projection and the
 ///           model builder at this module's path.
 /// Why:
-///       The debounce bridge and the Settings page name `ui_screen::project` and
-///  `ui_screen::model_of`,
+///       The debounce bridge and the Settings page name `ui_screen::project` and `ui_screen::model_of`,
 ///  and only where they are declared moved.
 ///
 /// In TS you'd write (pseudocode):

@@ -2,8 +2,7 @@
 //!  built from a track rows template.
 //!
 //! Ported from `trackListEntries` in `core/TrackListEntries.kt`,
-//!  where `supportingLineFor` evaluates
-//! the template and drops a refused or blank result.
+//!  where `supportingLineFor` evaluates the template and drops a refused or blank result.
 //!  `track_list_entries` takes the returned function
 //! as its supporting-line parameter,
 //!  so the template engine is reached only through this module.

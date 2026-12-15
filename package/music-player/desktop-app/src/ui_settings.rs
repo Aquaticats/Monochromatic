@@ -67,8 +67,7 @@ thread_local! {
     /// playing track).
     /// Why:
     /// leaving the editor rebuilds it from the applied texts,
-    /// which used to drop a draft that did not apply without a
-    /// word;
+    /// which used to drop a draft that did not apply without a word;
     /// the draft is kept here for the rest of the run (it is never saved to the session,
     /// because it does not apply),
     /// and the next editor shows it again with its mistakes and the note that the rows keep the last valid template.
@@ -107,13 +106,11 @@ pub(crate) fn replace_auto_play_saver(saver: SaveAutoPlay) {
 
 /// What:
 /// `wire` registers the Settings and editor callbacks and loads the saved templates,
-/// the Auto-play on select
-/// setting and the text sizes into the state.
+/// the Auto-play on select setting and the text sizes into the state.
 /// Why:
 /// both must be in the state before the first projection,
 /// so the rows show the templates,
-/// the switch shows its
-/// state,
+/// the switch shows its state,
 /// and the first click on a track already follows the saved setting.
 pub(crate) fn wire(app: &AppWindow) {
     let (track_rows, playing) = Session::load_templates();
@@ -245,8 +242,7 @@ mod ui_settings_pages;
 ///      `pub(crate) use ui_settings_pages::{...}` re-exports the three page entry
 ///           points other modules call at this module's path.
 /// Why:
-///       The key actions and the window tests name `ui_settings::open_settings` and
-///           its siblings,
+///       The key actions and the window tests name `ui_settings::open_settings` and its siblings,
 ///  and only where they are declared moved.
 ///
 /// In TS you'd write (pseudocode):
@@ -260,8 +256,7 @@ pub(crate) use ui_settings_pages::{
 };
 
 /// What:
-///      `mod ui_settings_editor_edits;` loads the sibling
-///           `src/ui_settings_editor_edits.rs`,
+///      `mod ui_settings_editor_edits;` loads the sibling `src/ui_settings_editor_edits.rs`,
 ///  the editor's text,
 ///  insert,
 ///  reset and leaving callbacks.
@@ -281,8 +276,7 @@ mod ui_settings_editor_edits;
 ///           entry points the key actions call.
 /// Why:
 ///       Ctrl+Enter,
-///  Ctrl+Shift+Backspace and Escape on the editor page reach them as
-///  `ui_settings::apply_templates` and its siblings,
+///  Ctrl+Shift+Backspace and Escape on the editor page reach them as `ui_settings::apply_templates` and its siblings,
 ///  and only where they are declared moved.
 ///
 /// In TS you'd write (pseudocode):
@@ -296,8 +290,7 @@ pub(crate) use ui_settings_editor_edits::{
 };
 
 /// What:
-///      `use ui_settings_pages::{...}` brings the four callbacks that `wire_callbacks`
-///           registers.
+///      `use ui_settings_pages::{...}` brings the four callbacks that `wire_callbacks` registers.
 /// Why:
 ///       Opening a template,
 ///  selecting one,
@@ -316,8 +309,7 @@ use ui_settings_pages::{
 };
 
 /// What:
-///      `use ui_settings_editor_edits::{...}` brings the two callbacks that
-///           `wire_editor` registers.
+///      `use ui_settings_editor_edits::{...}` brings the two callbacks that `wire_editor` registers.
 /// Why:
 ///       The editor's text and field reports are handled in the sibling file,
 ///  and this module only connects them to the window.

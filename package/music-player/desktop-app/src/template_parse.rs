@@ -4,8 +4,7 @@
 //! A join is a flat list of operands rather than a nested pair,
 //!  so the tree is only
 //! as deep as the calls nest (bounded by `DEEPEST_CALL`).
-//!  That keeps both
-//! evaluation and dropping from recursing once per `+` sign in user text.
+//!  That keeps both evaluation and dropping from recursing once per `+` sign in user text.
 
 /// What:
 ///  imports the mistake record.

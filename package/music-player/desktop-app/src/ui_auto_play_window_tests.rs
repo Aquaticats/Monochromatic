@@ -1,8 +1,7 @@
 //! Window tests of Auto-play on select (D129):
 //! what a click,
 //! Enter and the menu Play do with the setting on and off,
-//! and
-//! the Settings switch row (default,
+//! and the Settings switch row (default,
 //! click,
 //! Space,
 //! Enter,
@@ -12,12 +11,10 @@
 //!
 //! What:
 //! each test builds the real window on the testing backend or the software renderer,
-//! sends real pointer and key
-//! events,
+//! sends real pointer and key events,
 //! and reads what reached the recording host,
 //! what the switch row says to assistive technology,
-//! where its parts
-//! sit,
+//! where its parts sit,
 //! and what it draws.
 //! The Search result cases are in `ui_search_activation_tests.rs`.
 //! Why:
@@ -25,8 +22,7 @@
 //! but the wiring from the window to it (the click,
 //! Enter,
 //! the switch,
-//! the saved
-//! value) only exists in the composed window.
+//! the saved value) only exists in the composed window.
 //! Note:
 //! element lookup by id needs `SLINT_EMIT_DEBUG_INFO=1` at build time,
 //! which the repo test task sets.

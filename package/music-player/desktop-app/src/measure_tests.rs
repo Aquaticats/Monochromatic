@@ -481,8 +481,7 @@ fn a_file_that_cannot_be_decoded_is_tried_again_by_the_next_sweep_of_the_same_lo
 /// in `SCHED_IDLE`.
 /// Why:
 /// musl's `sched_setscheduler` wrapper always fails with ENOSYS,
-/// so a call through the C library would leave
-/// the sweep at normal priority on Alpine while still passing on glibc;
+/// so a call through the C library would leave the sweep at normal priority on Alpine while still passing on glibc;
 /// reading the policy back from the kernel
 /// proves the direct system call took effect on whichever libc the test runs on.
 #[cfg(target_os = "linux")]

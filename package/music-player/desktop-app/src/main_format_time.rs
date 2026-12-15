@@ -13,8 +13,7 @@
 ///  Format seconds as "m:ss".
 ///           `f64` is a 64-bit float (sibling:
 ///  `f32`);
-///  `String` is an owned heap
-///           string (sibling:
+///  `String` is an owned heap string (sibling:
 ///  `&str`,
 ///  a borrowed view we could not return here
 ///           because it would point at this function's freed locals).

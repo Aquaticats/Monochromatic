@@ -13,8 +13,7 @@
 //! so this file holds the calls themselves and nothing else.
 
 /// What:
-///      `use std::collections::HashMap` brings the dictionary type that the
-///  `terminate` call sends as its hints.
+///      `use std::collections::HashMap` brings the dictionary type that the `terminate` call sends as its hints.
 /// Why:
 ///      `terminate` takes a hints dictionary,
 ///  and an empty one is still a dictionary.
@@ -91,8 +90,7 @@ use super::{
 use crate::analysis_notification::Identity;
 
 /// What:
-///      `use crate::analysis_notification_logic::{...}` brings the indicator view a
-///           call draws,
+///      `use crate::analysis_notification_logic::{...}` brings the indicator view a call draws,
 ///  and the outcome a job ends with.
 /// Why:
 ///      The payloads are built from those two values,
@@ -108,8 +106,7 @@ use crate::analysis_notification_logic::{
 };
 
 /// What:
-///      `use crate::dbus_step_bound::step` brings the bounded wait that runs one bus
-///           call.
+///      `use crate::dbus_step_bound::step` brings the bounded wait that runs one bus call.
 /// Why:
 ///      A bus call may never return,
 ///  and no caller of these methods may be blocked for ever.
@@ -225,8 +222,7 @@ impl FdoNotification {
     /// `notify` posts or replaces the notification and keeps the id the service returns.
     /// Why:
     /// the first call passes id 0 and gets a new id;
-    /// every later call passes it back and the service replaces
-    /// the notification in place.
+    /// every later call passes it back and the service replaces the notification in place.
     fn notify(
         proxy: &Proxy<'static>,
         replaces_id: u32,

@@ -7,18 +7,15 @@
 //! platform,
 //! scope and repeat rule;
 //! `binding_matching` finds the row a key press hits;
-//! `shortcut_text` writes a row the way a tooltip or a menu row
-//! shows it.
+//! `shortcut_text` writes a row the way a tooltip or a menu row shows it.
 //! The table itself lives in `src/keymap_bindings_table.rs`,
-//! the lookups in `src/keymap_bindings_lookup.rs` and the text writers in
-//! `src/keymap_bindings_chord_text.rs`;
+//! the lookups in `src/keymap_bindings_lookup.rs` and the text writers in `src/keymap_bindings_chord_text.rs`;
 //! this file holds the row types and their builders.
 //! Why:
 //! the classifier,
 //! the key hint badges,
 //! the tooltips and the menu rows must agree on every chord,
-//! so they all
-//! read this one table and nothing else spells a chord out.
+//! so they all read this one table and nothing else spells a chord out.
 
 /// Imports the platform and action types that the row type and its builders name.
 use crate::keymap::{
@@ -27,8 +24,7 @@ use crate::keymap::{
 };
 
 /// What:
-///      `use crate::keymap::ShortcutRequest;` brings the key press type the unit
-///           tests build.
+///      `use crate::keymap::ShortcutRequest;` brings the key press type the unit tests build.
 /// Why:
 ///       Only `keymap_bindings_tests.rs` names it,
 ///  through its `use super::*`,
@@ -341,8 +337,7 @@ impl HeldModifiers {
     }
 }
 /// What:
-///      `mod keymap_bindings_table;` loads the sibling
-///           `src/keymap_bindings_table.rs`,
+///      `mod keymap_bindings_table;` loads the sibling `src/keymap_bindings_table.rs`,
 ///  the D106 table itself.
 /// Why:
 ///       The table is one row per chord and is read against D106 line by line,
@@ -357,8 +352,7 @@ impl HeldModifiers {
 mod keymap_bindings_table;
 
 /// What:
-///      `pub use keymap_bindings_table::BINDINGS;` re-exports the table at this
-///           module's path.
+///      `pub use keymap_bindings_table::BINDINGS;` re-exports the table at this module's path.
 /// Why:
 ///       Callers name `keymap_bindings::BINDINGS`,
 ///  and only where the static is declared moved.
@@ -370,8 +364,7 @@ mod keymap_bindings_table;
 pub use keymap_bindings_table::BINDINGS;
 
 /// What:
-///      `mod keymap_bindings_lookup;` loads the sibling
-///           `src/keymap_bindings_lookup.rs`,
+///      `mod keymap_bindings_lookup;` loads the sibling `src/keymap_bindings_lookup.rs`,
 ///  which finds the row a key press or an action uses.
 /// Why:
 ///       The lookups are the table's only readers,
@@ -385,8 +378,7 @@ pub use keymap_bindings_table::BINDINGS;
 mod keymap_bindings_lookup;
 
 /// What:
-///      `pub use keymap_bindings_lookup::{...}` re-exports the three lookups at
-///           this module's path.
+///      `pub use keymap_bindings_lookup::{...}` re-exports the three lookups at this module's path.
 /// Why:
 ///       Callers name `keymap_bindings::binding_matching` and its siblings,
 ///  and only where they are declared moved.
@@ -402,8 +394,7 @@ pub use keymap_bindings_lookup::{
 };
 
 /// What:
-///      `mod keymap_bindings_chord_text;` loads the sibling
-///           `src/keymap_bindings_chord_text.rs`,
+///      `mod keymap_bindings_chord_text;` loads the sibling `src/keymap_bindings_chord_text.rs`,
 ///  which writes a row or an action as the text a person reads.
 /// Why:
 ///       Badges,
@@ -418,8 +409,7 @@ pub use keymap_bindings_lookup::{
 mod keymap_bindings_chord_text;
 
 /// What:
-///      `pub use keymap_bindings_chord_text::{...}` re-exports the chord text
-///           writers at this module's path.
+///      `pub use keymap_bindings_chord_text::{...}` re-exports the chord text writers at this module's path.
 /// Why:
 ///       Callers name `keymap_bindings::shortcut_text` and its siblings,
 ///  and only where they are declared moved.

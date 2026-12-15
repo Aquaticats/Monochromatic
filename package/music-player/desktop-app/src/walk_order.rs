@@ -3,16 +3,13 @@
 //!
 //! What:
 //! `walk_cmp` orders two paths the way `scan_streaming` lists them (a folder's own files in natural order,
-//! then
-//! its subfolders in natural order,
+//! then its subfolders in natural order,
 //! each subfolder's tree in full),
 //! and `locate`,
-//! `subtree_range` and `direct_files`
-//! use it to search the sorted queue by binary search.
+//! `subtree_range` and `direct_files` use it to search the sorted queue by binary search.
 //! Why:
 //! D113 refreshes only what the watcher named.
-//! Deciding whether a named path is already in a queue of a million
-//! tracks must cost a few comparisons,
+//! Deciding whether a named path is already in a queue of a million tracks must cost a few comparisons,
 //! not a walk of the library or a copy of the queue.
 //!
 //! In TS you'd write (pseudocode):
@@ -23,18 +20,15 @@
 /// What:
 /// `use std::cmp::Ordering;` imports the three-way comparison result enum (`Less`,
 /// `Equal`,
-/// `Greater`) from the
-/// standard library (`std`).
+/// `Greater`) from the standard library (`std`).
 /// Siblings:
 /// a plain `bool` answers only "less or not",
-/// and a TypeScript comparator returns a
-/// negative,
+/// and a TypeScript comparator returns a negative,
 /// zero or positive `number`;
 /// `Ordering` names those three outcomes.
 /// Why:
 /// every function here compares paths and answers with one of the three outcomes,
-/// which sorting and binary search
-/// both consume.
+/// which sorting and binary search both consume.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -43,8 +37,7 @@
 use std::cmp::Ordering;
 /// What:
 /// `use std::ffi::OsStr;` imports the borrowed operating-system string type.
-/// It is the text of one file or folder
-/// name exactly as the file system stores it (siblings:
+/// It is the text of one file or folder name exactly as the file system stores it (siblings:
 /// `&str` must be valid UTF-8,
 /// and `OsString` is the owned version).
 /// Why:
@@ -70,8 +63,7 @@ use std::ffi::OsStr;
 use std::ops::Range;
 /// What:
 /// `use std::path::{Component, Path, PathBuf};` imports three path types in one line:
-/// `Component` (one step of a
-/// path:
+/// `Component` (one step of a path:
 /// a name,
 /// `..`,
 /// `.` or the root),
@@ -82,8 +74,7 @@ use std::ops::Range;
 /// Why:
 /// the walk order compares paths level by level,
 /// which needs the steps (`Component`),
-/// and the queue stores owned
-/// paths (`PathBuf`) while the functions only look at them (`Path`).
+/// and the queue stores owned paths (`PathBuf`) while the functions only look at them (`Path`).
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -122,8 +113,7 @@ use crate::natural_order::natural_cmp;
 /// Why:
 /// `sort_naturally` in the folder walk breaks ties with the whole path;
 /// siblings share their parent,
-/// so the
-/// components decide.
+/// so the components decide.
 /// Gotcha:
 /// a `&OsStr` argument is never copied;
 /// the caller keeps the name and the function only reads it.
@@ -158,19 +148,16 @@ fn compare_names(
 /// one per level.
 /// `'a` is a lifetime label:
 /// it says that the names returned are slices of `path`,
-/// so they
-/// are valid only as long as `path` is.
+/// so they are valid only as long as `path` is.
 /// `impl Iterator<Item = &'a OsStr>` means "some lazy sequence of names",
-/// without
-/// naming the exact iterator type.
+/// without naming the exact iterator type.
 /// Why:
 /// every comparison works level by level without building a list;
 /// a path outside the root keeps all its names.
 /// Gotcha:
 /// the returned sequence is lazy;
 /// nothing is computed until a caller pulls names from it,
-/// like a TypeScript
-/// generator and unlike a `map` that builds an array.
+/// like a TypeScript generator and unlike a `map` that builds an array.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -317,18 +304,15 @@ impl Ord for WalkKey<'_> {
 /// `pub(crate) fn walk_cmp(root: &Path, left: &Path, right: &Path) -> Ordering` compares two file paths in the order
 /// the folder walk lists them.
 /// `pub(crate)` makes it visible inside this crate only (siblings:
-/// plain `pub` reaches other
-/// crates;
+/// plain `pub` reaches other crates;
 /// no keyword keeps it private to this file).
 /// Why:
 /// at the first level where the names differ,
-/// a file (the last level of its path) comes before a subfolder (a
-/// level with more below it),
+/// a file (the last level of its path) comes before a subfolder (a level with more below it),
 /// and two of the same kind compare by name.
 /// This is exactly the walk:
 /// files first,
-/// then
-/// each subfolder with everything under it.
+/// then each subfolder with everything under it.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -425,12 +409,10 @@ pub(crate) fn walk_cmp(
 /// its index,
 /// or where it would be inserted.
 /// `&[PathBuf]` is a borrowed slice,
-/// a read-only view of a run of
-/// owned paths (siblings:
+/// a read-only view of a run of owned paths (siblings:
 /// `Vec<PathBuf>` owns the paths,
 /// and `[PathBuf; N]` is a fixed-size array).
-/// `Result<usize, usize>`
-/// is `Ok(index)` for found and `Err(place)` for not found.
+/// `Result<usize, usize>` is `Ok(index)` for found and `Err(place)` for not found.
 /// `usize` is the unsigned integer wide enough to index memory
 /// (siblings:
 /// `u32`,
@@ -440,8 +422,7 @@ pub(crate) fn walk_cmp(
 /// a binary search over the walk order;
 /// the queue is exactly the walk of its root,
 /// so the order holds.
-/// A slice is
-/// taken,
+/// A slice is taken,
 /// not a `Vec`,
 /// so the caller keeps the queue;
 /// `usize` is used,
@@ -488,8 +469,7 @@ pub(crate) fn locate(
 /// `Less` before it,
 /// `Equal` inside it,
 /// `Greater` after it.
-/// `&[&OsStr]` is a borrowed slice
-/// of borrowed names.
+/// `&[&OsStr]` is a borrowed slice of borrowed names.
 /// Why:
 /// the tracks under one folder are one run of the walk,
 /// so two partition points bound the run.
@@ -619,8 +599,7 @@ fn folder_boundary(
 /// as a half-open `start..end` range.
 /// Why:
 /// a removed or renamed folder takes its whole run out of the queue,
-/// and a new folder is told apart from a known
-/// one by whether it has a run.
+/// and a new folder is told apart from a known one by whether it has a run.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -675,8 +654,7 @@ pub(crate) fn subtree_range(
 /// `pub(crate) fn direct_files(tracks: &[PathBuf], folder: &Path, run: Range<usize>) -> Range<usize>` gives the
 /// files that sit directly in `folder` within its run:
 /// they come first.
-/// `run` is taken by value (a `Range` is two
-/// integers,
+/// `run` is taken by value (a `Range` is two integers,
 /// cheap to copy).
 /// Why:
 /// a folder's own files precede its subfolders,

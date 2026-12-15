@@ -1,23 +1,19 @@
 //! Keyboard shortcuts for the player:
 //! each key becomes a `ShortcutRequest`,
 //! the `keymap` classifier names the action,
-//! and
-//! the action runs against the window and the host (D102,
+//! and the action runs against the window and the host (D102,
 //! D106).
 //!
 //! What:
 //! `on_key_pressed` and `on_key_released` take the raw key events of the window's key scope,
-//! feed the key hint
-//! badges and the double tap of Shift detector,
+//! feed the key hint badges and the double tap of Shift detector,
 //! and hand every other key to `dispatch`,
-//! which classifies it and runs its
-//! action;
+//! which classifies it and runs its action;
 //! they return true when the key was used.
 //! Why:
 //! the shortcut map lives in `keymap` and its table;
 //! this module only connects it to the window.
-//! Text fields keep
-//! their own keys because the classifier reads the focus zone the focused element reported.
+//! Text fields keep their own keys because the classifier reads the focus zone the focused element reported.
 
 /// Imports the cell that holds the double-Shift state between key events.
 use std::cell::Cell;
@@ -69,8 +65,7 @@ thread_local! {
 /// `RawKey` is one key event exactly as the window's key scope reports it.
 /// Why:
 /// the Slint callback passes seven values,
-/// and one struct keeps the handler's signature small and its call sites
-/// readable.
+/// and one struct keeps the handler's signature small and its call sites readable.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -183,8 +178,7 @@ pub fn key_route(route: Route) -> KeyRoute {
 /// while the classifier reads Command as Meta,
 /// so the two flags swap there.
 /// The swap is not verified here:
-/// this
-/// machine runs neither macOS nor Windows.
+/// this machine runs neither macOS nor Windows.
 pub fn held_modifiers(
     ctrl: bool,
     meta: bool,
@@ -378,8 +372,7 @@ pub(crate) fn dispatch(
 /// D106:
 /// double Shift opens Search on the player page only;
 /// on Settings,
-/// its editor page and Search the detector
-/// still runs (so its state stays honest) but the tap does nothing.
+/// its editor page and Search the detector still runs (so its state stays honest) but the tap does nothing.
 fn track_double_shift(
     window: &AppWindow,
     input: ShiftInput,
@@ -407,8 +400,7 @@ fn track_double_shift(
 /// Why:
 /// it keeps the badge and double tap state in step with every key event,
 /// ignores modifier keys as shortcuts,
-/// and
-/// sends every other key through the classifier.
+/// and sends every other key through the classifier.
 /// A key press also turns the focus ring on,
 /// because the keyboard is in use.
 pub(crate) fn on_key_pressed(

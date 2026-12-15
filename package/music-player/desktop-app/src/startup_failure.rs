@@ -2,20 +2,17 @@
 //! and when the Windows build shows it in a message box.
 //!
 //! On Windows the program is a GUI-subsystem executable.
-//! Started by a double-click it has no console and no standard
-//! handles,
+//! Started by a double-click it has no console and no standard handles,
 //! so an error returned from `main` (or a panic message) is written nowhere and the program just ends with exit
 //! status 1.
 //! The Windows build therefore shows the text below in a message box when stderr reaches nobody,
-//! and prints it
-//! on stderr otherwise (`startup_failure_win32.rs`).
+//! and prints it on stderr otherwise (`startup_failure_win32.rs`).
 //! Linux and macOS keep printing the error as before.
 //!
 //! This file holds the pure part:
 //! the steps that can fail,
 //! the text for each,
-//! the box decision and the debug-build test
-//! hook that fails a step on purpose.
+//! the box decision and the debug-build test hook that fails a step on purpose.
 //! Decision and evidence:
 //! `doc/decision/music-player-windows-gui-subsystem.md`.
 
@@ -24,8 +21,7 @@
 ///  The environment variable that makes a debug build fail one startup step on purpose.
 /// Why:
 ///       The Windows runner cannot break its window system or graphics driver,
-/// so the CI forces each failure to drive
-///           the real error path and read the message box back.
+/// so the CI forces each failure to drive the real error path and read the message box back.
 /// Only debug builds read the variable
 ///           (`#[cfg(debug_assertions)]` in `main.rs`);
 /// release builds do not contain that code.
@@ -102,8 +98,7 @@ pub fn forced_failure_detail(step: StartupStep) -> String {
 ///  The title of the message box.
 /// Why:
 ///       A failure before the window exists is a start that did not happen;
-/// a failure of the running window or a panic
-///           ends a program that had started.
+/// a failure of the running window or a panic ends a program that had started.
 pub fn failure_title(step: StartupStep) -> &'static str {
     return match step {
         StartupStep::WindowSystem | StartupStep::Window => "Music Player could not start",
@@ -120,8 +115,7 @@ pub fn failure_title(step: StartupStep) -> &'static str {
 /// Why:
 ///       The person who double-clicked the program sees nothing else.
 /// `executable` is the program's own path,
-/// so the
-///           Command Prompt line in the message can be typed as it is.
+/// so the Command Prompt line in the message can be typed as it is.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -182,12 +176,10 @@ pub fn failure_message(
 ///       A double-click start (no console,
 /// no handle) has nowhere else to show the text.
 /// A start from a terminal,
-/// a
-///           script or the CI has stderr on a console,
+/// a script or the CI has stderr on a console,
 /// a file or a pipe;
 /// the text goes there,
-/// and a modal box would
-///           leave a script or a CI job waiting for a click.
+/// and a modal box would leave a script or a CI job waiting for a click.
 pub fn message_box_wanted(stderr_handle: Option<isize>) -> bool {
     return stderr_handle.is_none();
 }

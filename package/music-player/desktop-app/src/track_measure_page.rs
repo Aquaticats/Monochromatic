@@ -1,16 +1,13 @@
 //! The measure operations the window runs on every sweep chunk and every projection,
-//! which must cost the size of a
-//! chunk or a page and not the size of the library.
+//! which must cost the size of a chunk or a page and not the size of the library.
 //!
 //! What:
 //! `apply_measures` writes sweep reports into the measure map in place;
-//! `lookup_for_positions` reads the measures
-//! of one page's queue positions.
+//! `lookup_for_positions` reads the measures of one page's queue positions.
 //! Why:
 //! at one million tracks a copy of the map per chunk,
 //! or a walk of the whole queue per projection,
-//! cost more than
-//! the sweep or the page itself.
+//! cost more than the sweep or the page itself.
 //! `track_measure` re-exports both,
 //! so callers keep one import path.
 
@@ -29,8 +26,7 @@ use crate::track_measure::TrackMeasure;
 /// Why:
 ///       `merge_measures` copies the whole map,
 /// and the sweep reports in chunks of 128 tracks,
-/// so at one million
-///  tracks the copies alone cost more than the sweep;
+/// so at one million tracks the copies alone cost more than the sweep;
 /// this costs the size of the chunk.
 ///
 /// In TS you'd write (pseudocode):

@@ -1,7 +1,6 @@
 //! Headless tests for the Settings page on the testing backend:
 //! row geometry in both forms,
-//! selection without
-//! layout shift,
+//! selection without layout shift,
 //! the fade,
 //! the keyboard,
 //! and Escape and Back closing in both forms.
@@ -9,8 +8,7 @@
 //! What:
 //! builds the real `AppWindow`,
 //! registers the same Settings callbacks the app registers,
-//! and drives it with
-//! window events (pointer,
+//! and drives it with window events (pointer,
 //! keys) and accessibility actions.
 //! Why:
 //! the layout rules of D109 and D110 and the glue between the page and the editor state only show up in the

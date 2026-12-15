@@ -127,11 +127,9 @@ pub enum ChooserAdvice {
 /// never the folder
 /// that was on screen,
 /// and the sentence must not claim more than the program said:
-/// `zenity` exits 1 both when the
-/// user cancels and when it cannot open a window,
+/// `zenity` exits 1 both when the user cancels and when it cannot open a window,
 /// and it writes GTK warnings to standard error on runs that work,
-/// so the
-/// window states what happened and lets the program speak for itself.
+/// so the window states what happened and lets the program speak for itself.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -231,8 +229,7 @@ pub fn choose_folder() -> ChooserOutcome {
 /// Why:
 /// The portal's answer is only "a folder" or "nothing";
 /// when the library falls back to a program its own records say so,
-/// and those records reach this application's subscriber through the `log` bridge that
-/// `src/logging.rs` installs.
+/// and those records reach this application's subscriber through the `log` bridge that `src/logging.rs` installs.
 fn choose_through_the_library() -> ChooserOutcome {
     return match rfd::FileDialog::new().pick_folder() {
         Some(folder) => ChooserOutcome::Chosen {
@@ -370,21 +367,16 @@ pub fn run_chooser_program(program: &Path) -> ChooserOutcome {
 /// Why:
 /// This split is the part worth proving.
 /// `zenity` uses exit 1 for a cancel AND for a window it could not open,
-/// and it writes GTK warnings to standard
-/// error on runs that do work,
-/// so the exit status alone decides nothing and the standard error only says what the program
-/// thought:
+/// and it writes GTK warnings to standard error on runs that do work,
+/// so the exit status alone decides nothing and the standard error only says what the program thought:
 /// a run that printed a folder answered,
 /// a run that never exited cannot have been cancelled (a cancel is exit 1),
-/// a
-/// clean exit with no folder chose nothing,
+/// a clean exit with no folder chose nothing,
 /// and anything else is a failure whose explanation is kept.
 /// Measured on zenity 4.2.2:
 /// with no display it exited 1 and wrote `Failed to open display`;
-/// inside a headless
-/// compositor it wrote `Failed to measure available space` and never exited;
-/// with `--timeout=2` it exited 5 with
-/// nothing on either stream.
+/// inside a headless compositor it wrote `Failed to measure available space` and never exited;
+/// with `--timeout=2` it exited 5 with nothing on either stream.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

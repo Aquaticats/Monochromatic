@@ -53,8 +53,7 @@ thread_local! {
     /// and one more entry for the end of the content.
     /// Why:
     /// the pane builds only the rows on screen,
-    /// and asks for the row at a scroll offset through a pure callback that
-    /// must answer from plain memory;
+    /// and asks for the row at a scroll offset through a pure callback that must answer from plain memory;
     /// the window's own model would cost a copy of the row per probe.
     static TRACK_TOPS: &'static RefCell<Vec<f32>> = Box::leak(Box::new(RefCell::new(Vec::new())));
 }
@@ -109,16 +108,13 @@ fn top_of_row(
 
 /// What:
 /// `publish_track_layout` gives the window the layout of the whole track list:
-/// where every row starts and how tall
-/// the content is.
+/// where every row starts and how tall the content is.
 /// Why:
 /// the pane builds only the rows that are on screen,
 /// so it needs the layout of all the rows to place them,
-/// to size the
-/// scroll range and its scrollbar,
+/// to size the scroll range and its scrollbar,
 /// and to find the first row at a scroll offset.
-/// The callbacks are installed on the first
-/// call,
+/// The callbacks are installed on the first call,
 /// and each call bumps the generation so a pane asks again after the rows changed.
 ///
 /// In TS you'd write (pseudocode):

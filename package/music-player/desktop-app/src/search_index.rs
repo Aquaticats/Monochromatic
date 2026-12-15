@@ -5,11 +5,9 @@
 //! `SearchIndex` holds,
 //! for every track,
 //! its display path,
-//! its trimmed normalized title and that title's UTF-16
-//! length,
+//! its trimmed normalized title and that title's UTF-16 length,
 //! plus buckets that list the tracks having a word that starts with a given character or character pair,
-//! and a
-//! small table of top-level folders.
+//! and a small table of top-level folders.
 //! Tracks are only ever appended,
 //! so a track's position never changes.
 //! Why:
@@ -17,8 +15,7 @@
 //! which cost seconds at one million tracks.
 //! Here a keystroke reads one bucket,
 //! tests only its members,
-//! and keeps
-//! the best five hundred.
+//! and keeps the best five hundred.
 //! Because the index only grows,
 //! a cached answer plus the tracks appended since is exact.
 //!
@@ -61,8 +58,7 @@ pub(crate) const ROOT_FOLDER_SLOT: u32 = FOLDER_BIT - 1;
 /// and of any real folder called the same.
 /// Why:
 ///       The folder index uses this name for tracks without a top-level folder,
-/// and the Search folder rules
-///  single it out.
+/// and the Search folder rules single it out.
 pub(crate) const UNFILED: &str = "Unfiled";
 
 /// What:
@@ -350,8 +346,7 @@ impl SearchIndex {
     /// `listed_folders` lists the slots of the folders that Search offers as results.
     /// Why:
     /// a real folder named `Unfiled` is offered only when it has a subfolder or an `Unfiled/` path,
-    /// because
-    /// otherwise it is indistinguishable from the root-level group,
+    /// because otherwise it is indistinguishable from the root-level group,
     /// which is never offered.
     pub(crate) fn listed_folders(&self) -> ListedFolders<'_> {
         return ListedFolders {

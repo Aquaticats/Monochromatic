@@ -1,15 +1,13 @@
 //! Rendered tests of the list defects:
 //! a name wider than its pane ends in an ellipsis (OV1),
-//! the playing row carries a marker
-//! in the primary role (VD6),
+//! the playing row carries a marker in the primary role (VD6),
 //! and the scrollbar is drawn from Theme roles (VD1).
 //!
 //! What:
 //! each test draws the real window with Slint's software renderer into a pixel buffer and reads pixels.
 //! Why:
 //! whether text ends in an ellipsis or is cut at the box edge is a property of the pixels,
-//! and no element of the window
-//! reports it,
+//! and no element of the window reports it,
 //! so a test of the element tree cannot tell a fixed list from a broken one.
 //! Note:
 //! the platform is installed per test thread,
@@ -109,8 +107,7 @@ impl Frame {
     /// `ink_rows` counts the rows of a rectangle that hold a pixel clearly different from the pixel at its top left.
     /// Why:
     /// text drawn on a flat background is the pixels unlike the background,
-    /// and the rows they fill tell a full glyph
-    /// from the dots of an ellipsis.
+    /// and the rows they fill tell a full glyph from the dots of an ellipsis.
     fn ink_rows(
         &self,
         left: usize,
@@ -345,8 +342,7 @@ fn the_scrollbar_is_drawn_from_theme_roles_with_a_thumb_and_a_track() {
 /// `ends_in_dots` tells whether the line of text in a rectangle ends in the dots of an ellipsis.
 /// Why:
 /// the last 10 px of a line that is cut in a letter hold the letter's strokes over most of the glyph's height,
-/// while the
-/// ellipsis has ink only in its few baseline rows.
+/// while the ellipsis has ink only in its few baseline rows.
 fn ends_in_dots(
     frame: &Frame,
     left: usize,

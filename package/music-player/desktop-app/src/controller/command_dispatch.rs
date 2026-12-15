@@ -8,8 +8,7 @@
 //! Why:
 //! the dispatch is one long decision table that reads on its own,
 //!  so it lives beside the state it mutates rather than inside `controller.rs`;
-//! it reaches the same `Controller` type
-//! through `crate::controller`.
+//! it reaches the same `Controller` type through `crate::controller`.
 
 /// Imports the UI-to-engine message enum whose every variant this dispatch answers.
 use crate::command::Command;
@@ -35,8 +34,7 @@ use crate::controller::Controller;
 impl Controller {
     /// What:
     ///      `pub(crate) fn handle_command(&mut self, command: Command)`.
-    ///  Apply one UI
-    ///           command.
+    ///  Apply one UI command.
     ///  `pub(crate)` so `engine::run` can call it.
     /// Why:
     ///       The core of UI control.

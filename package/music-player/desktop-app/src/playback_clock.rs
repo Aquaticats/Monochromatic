@@ -435,8 +435,7 @@ impl PlaybackClock {
     ///      `pub(crate) fn drain_finished(&mut self, queued_frames: u64, now: Instant, hold: Duration) -> bool`.
     ///  Whether a drain is in progress,
     /// the output consumed every pushed frame,
-    /// and `hold` has passed since the ring
-    ///  was first seen empty.
+    /// and `hold` has passed since the ring was first seen empty.
     ///  `now` is passed in so tests control the clock.
     /// Why:
     ///       This is the moment the last sample of the track has left the ring and the output's own buffer,

@@ -2,10 +2,8 @@
 //!  or the mistakes that refuse it.
 //!
 //! A template that does not parse is not evaluated,
-//!  so its mistakes are not
-//! multiplied by follow-on errors.
-//!  Every argument of a call is evaluated before
-//! the call's own checks run,
+//!  so its mistakes are not multiplied by follow-on errors.
+//!  Every argument of a call is evaluated before the call's own checks run,
 //!  so a mistake in any argument is reported,
 //!  except
 //! that an unknown function or a wrong argument count stops before any argument is read.

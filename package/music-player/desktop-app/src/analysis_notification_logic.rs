@@ -24,21 +24,18 @@
 //!   an engine failure or a dead bus end the indicator and always release a pause.
 //!
 //! The state machine itself lives in `analysis_notification_logic/machine.rs`;
-//! this file holds the words it
-//! answers in and the rate it may answer at.
+//! this file holds the words it answers in and the rate it may answer at.
 
 /// What:
 /// `mod machine;` the indicator's state machine (`src/analysis_notification_logic/machine.rs`).
 /// Why:
 /// the transitions are the bulk of the logic and the tests read them one phase at a time,
-/// so
-/// they sit apart from the view,
+/// so they sit apart from the view,
 /// outcome and effect types this module hands to the bus layer.
 mod machine;
 
 /// Re-exports the machine and the two view builders the tests and the bus layer name,
-/// so
-/// `analysis_notification_logic::Machine` keeps working.
+/// so `analysis_notification_logic::Machine` keeps working.
 pub use self::machine::{
     Machine,
     count_text,
@@ -77,8 +74,7 @@ const COMPLETE_PERCENT: u32 = 100;
 /// the count text and the paused flag.
 /// Why:
 /// comparing two views is the "nothing changed" test,
-/// so the paused flag is part of it and a pause change is
-/// never mistaken for a repeat.
+/// so the paused flag is part of it and a pause change is never mistaken for a repeat.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct IndicatorView {
     /// Whole percent from 0 to 100.

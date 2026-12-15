@@ -6,18 +6,14 @@
 //! the shared `truepeak-core` reaches stderr,
 //! and so every `log` record does too.
 //!  Until issue 1010 only `tracing` events had a sink:
-//!  the file dialog library
-//! reports why a folder chooser could not open through `log`,
+//!  the file dialog library reports why a folder chooser could not open through `log`,
 //!  so those reports went nowhere.
 //!  Two ICU crates also write through `log`,
-//!  and
-//! their CJK-segmentation warnings must stay silent
+//!  and their CJK-segmentation warnings must stay silent
 //!  (see the `icu_provider` note in `Cargo.toml`),
 //!  so the filter turns exactly those targets off
-//!  and
-//! an operator can turn them back on by naming them.
-//!  The level is read from `RUST_LOG` (default
-//! `info`).
+//!  and an operator can turn them back on by naming them.
+//!  The level is read from `RUST_LOG` (default `info`).
 
 /// What:
 ///      `use tracing_subscriber::EnvFilter;`.
@@ -37,8 +33,7 @@ use tracing_subscriber::EnvFilter;
 ///  The extension trait whose `try_init` installs a subscriber as the global default
 ///           and,
 /// because `tracing-subscriber`'s default features include the `tracing-log` bridge,
-///  installs the `log` logger in front of
-///           it.
+///  installs the `log` logger in front of it.
 /// Why:
 ///       One call does both,
 ///  so no crate has to be named to bridge the facade,
@@ -56,8 +51,7 @@ use tracing_subscriber::util::SubscriberInitExt;
 /// Why:
 ///       `icu_provider` writes those warnings through `log`,
 ///  which the bridge now carries,
-///  and one appears per
-///           text-layout pass of Chinese,
+///  and one appears per text-layout pass of Chinese,
 ///  Japanese,
 ///  Thai,
 ///  Khmer,
@@ -78,8 +72,7 @@ pub const SILENT_TARGETS: &str = "icu_provider=off,icu_segmenter=off";
 /// Why:
 ///       Warnings and errors from the whole tree,
 ///  and the information the player reports about its own steps,
-///  are what
-///           a user reading a bug report needs.
+///  are what a user reading a bug report needs.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -92,12 +85,10 @@ pub const DEFAULT_LEVEL: &str = "info";
 ///  The filter text:
 ///  the silent targets first,
 ///  then the operator's own directives,
-///  or the default
-///  level when there are none.
+///  or the default level when there are none.
 /// Why:
 ///       `tracing-subscriber` keeps the later of two directives that name the same target
-///  (`DirectiveSet::add`
-///           replaces an equally specific entry),
+///  (`DirectiveSet::add` replaces an equally specific entry),
 ///  so naming a silent target in `RUST_LOG` turns it back on.
 ///
 /// In TS you'd write (pseudocode):
@@ -121,8 +112,7 @@ pub fn directives(rust_log: Option<&str>) -> String {
 ///  falling back to the default level when the operator's text has an invalid directive.
 /// Why:
 ///       A typo in `RUST_LOG` must not silence the application or report itself on the operator's stderr;
-///  `EnvFilter::try_new`
-///           refuses it,
+///  `EnvFilter::try_new` refuses it,
 ///  and the fallback keeps the silence directives either way.
 ///
 /// In TS you'd write (pseudocode):
@@ -143,8 +133,7 @@ pub fn filter(rust_log: Option<&str>) -> EnvFilter {
 /// Why:
 ///       One startup call gives every crate's events a sink;
 ///  `try_init` also installs the `log` bridge,
-///  so the file dialog library's
-///           reports about a folder chooser reach that same sink (issue 1010).
+///  so the file dialog library's reports about a folder chooser reach that same sink (issue 1010).
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -194,8 +183,7 @@ fn install(ansi: Option<bool>) {
 /// Why:
 ///       The tests install this same pipeline over a buffer,
 ///  so a change here cannot pass them unnoticed;
-///  `install`
-///           is the caller that writes to stderr.
+///  `install` is the caller that writes to stderr.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -237,8 +225,7 @@ pub(crate) mod log_capture;
 /// Why:
 ///  The bridge is what changed;
 ///  a test must show a `log`-shaped record reaching the sink
-///  while ICU's warnings stay
-///  out.
+///  while ICU's warnings stay out.
 #[cfg(test)]
 #[path = "logging_tests.rs"]
 mod tests;

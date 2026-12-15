@@ -57,8 +57,7 @@ use super::theme_roles_contrast_fit::{
 };
 
 /// What:
-///      `use super::theme_roles_declaration::{...}` brings the dark and light role
-///           tables,
+///      `use super::theme_roles_declaration::{...}` brings the dark and light role tables,
 ///  the finished role set,
 ///  the table type and the gray tint ceiling.
 /// Why:

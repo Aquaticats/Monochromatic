@@ -181,12 +181,10 @@ fn fill_menu(
 
 /// What:
 /// `FileEffects` is the two actions of the menu that reach outside the window and that the user cannot see happen:
-/// the
-/// clipboard write and the file manager.
+/// the clipboard write and the file manager.
 /// Why:
 /// both report success only through feedback,
-/// so a window test swaps in effects that answer at once and reads the
-/// feedback,
+/// so a window test swaps in effects that answer at once and reads the feedback,
 /// and no test writes the real clipboard or starts a file manager.
 ///
 /// In TS you'd write (pseudocode):
@@ -255,8 +253,7 @@ pub(crate) fn run_action(
 /// Why:
 /// every action answers on screen:
 /// a confirmation for the ones that change nothing visible (copy,
-/// show) and an
-/// error for the ones that failed,
+/// show) and an error for the ones that failed,
 /// and a test checks that with effects that answer at once.
 pub(crate) fn run_action_with(
     window: &AppWindow,
@@ -294,8 +291,7 @@ pub(crate) fn run_action_with(
 /// Why:
 /// File details has no page of its own;
 /// the menu row shows the size inline,
-/// and the keyboard shortcut (Alt+Enter)
-/// shows the same facts with the folder as a message,
+/// and the keyboard shortcut (Alt+Enter) shows the same facts with the folder as a message,
 /// so the shortcut has a visible effect.
 fn show_details(
     window: &AppWindow,

@@ -18,8 +18,7 @@ use super::*;
 /// `init_platform` installs the testing backend once per test thread.
 /// Why:
 ///  `init_no_event_loop` installs a thread-local platform,
-/// and the test harness runs each test on its own
-///       thread,
+/// and the test harness runs each test on its own thread,
 /// so every thread installs its own once.
 fn init_platform() {
     thread_local! {
@@ -203,8 +202,7 @@ fn the_scheme_choice_stays_in_slint_and_needs_no_rust_round_trip() {
 /// `brighter`,
 /// `darker` and `transparentize` change lightness,
 /// chroma or hue in sRGB;
-/// `with-alpha` is
-///       alpha-only layering,
+/// `with-alpha` is alpha-only layering,
 /// which D108 allows.
 fn forbidden_color_calls(source: &str) -> Vec<&'static str> {
     let mut found: Vec<&'static str> = Vec::new();

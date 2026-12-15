@@ -5,8 +5,7 @@
 //! What:
 //! `Shared` holds the index lock,
 //! the generation and the queues;
-//! `work` answers the newest query and re-answers
-//! it after appends;
+//! `work` answers the newest query and re-answers it after appends;
 //! `warm` refreshes single-character answers once the library is quiet.
 //! Why:
 //! see `search_service.rs`;
@@ -62,8 +61,7 @@ use crate::search_results::SearchState;
 ///  How long the appender sleeps between attempts to take the write lock.
 /// Why:
 ///       Polling with `try_write` lets readers keep entering while a long ranking runs,
-/// which a blocked `write`
-///  would prevent on platforms whose locks prefer a waiting writer.
+/// which a blocked `write` would prevent on platforms whose locks prefer a waiting writer.
 pub const WRITE_POLL: Duration = Duration::from_micros(200);
 
 /// What:
@@ -95,10 +93,8 @@ pub const WARM_DELAY: Duration = Duration::from_millis(250);
 ///  One answer delivered to the window.
 /// Why:
 ///       The window needs the sequence to drop answers to an older query,
-/// the refresh flag to choose between
-///  replacing the list and updating it in place,
-/// and the completeness flag because a partial scan cannot
-///  establish "no match" (D69).
+/// the refresh flag to choose between replacing the list and updating it in place,
+/// and the completeness flag because a partial scan cannot establish "no match" (D69).
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct SearchAnswer {
     /// Sequence number `query` returned for the query this answers.

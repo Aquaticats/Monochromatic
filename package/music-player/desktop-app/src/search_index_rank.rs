@@ -2,18 +2,15 @@
 //!
 //! What:
 //! `fast_tier` gives the relevance tier of a normalized name without allocating,
-//! and `select_best` keeps the
-//! best candidates in the result order,
+//! and `select_best` keeps the best candidates in the result order,
 //! computing collation keys only for candidates the integer keys cannot separate.
 //! Why:
 //! ranking runs on every keystroke over every member of a bucket.
 //! Allocating a character list per name,
-//! or a
-//! collation key per match,
+//! or a collation key per match,
 //! was most of the old per-keystroke cost;
 //! the integer keys (tier,
-//! then UTF-16 length)
-//! decide almost every comparison,
+//! then UTF-16 length) decide almost every comparison,
 //! so the string keys are needed for a few candidates only.
 //!
 //! In TS you'd write (pseudocode):
@@ -45,8 +42,7 @@ use crate::track_entries::track_title_for;
 /// Why:
 ///       Selecting the best candidates by these two integers first leaves the collation key,
 /// the display path,
-/// the
-///  kind and the position to break ties only.
+/// the kind and the position to break ties only.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) struct Ranked {
     /// Relevance tier:
@@ -68,12 +64,10 @@ pub(crate) struct Ranked {
 /// Why:
 ///       Same answer as `match_tier`:
 /// every term must occur at a word start;
-/// the name equal to the terms joined by
-///  a space is tier 0,
+/// the name equal to the terms joined by a space is tier 0,
 /// a name that starts with the first term is tier 1,
 /// any other match is tier 2.
-/// It searches
-///  bytes in place,
+/// It searches bytes in place,
 /// so it does not allocate.
 ///
 /// In TS you'd write (pseudocode):
@@ -117,8 +111,7 @@ pub(crate) fn fast_tier(
 ///  The displayed name of a candidate and the path it sorts by.
 /// Why:
 ///       A track is named by the file name without its extension and sorts by its whole display path;
-/// a folder
-///  is named and sorted by its own name.
+/// a folder is named and sorted by its own name.
 fn name_and_sort_path(
     index: &SearchIndex,
     id: u32,
@@ -247,8 +240,7 @@ fn full_order(
 ///  The best `keep` candidates in result order.
 /// Why:
 ///       Partitioning by the integer keys finds the cut without string keys.
-/// Candidates strictly better than the
-///  cut are all kept;
+/// Candidates strictly better than the cut are all kept;
 /// those equal to the cut are ordered by the string keys to fill the remaining places.
 /// Only those
 ///  and the kept ones get string keys,

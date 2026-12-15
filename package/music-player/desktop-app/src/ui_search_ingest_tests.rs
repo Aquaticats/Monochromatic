@@ -4,10 +4,8 @@
 //! What:
 //! the real window,
 //! the real Search service and its feeder run on the testing backend.
-//! A query is typed through
-//! the window's own callback while the feeder adds a batch every 80 ms;
-//! answers are applied the way the event loop
-//! would apply them.
+//! A query is typed through the window's own callback while the feeder adds a batch every 80 ms;
+//! answers are applied the way the event loop would apply them.
 //! Why:
 //! D111 says the open Search page must show results for the tracks known at that moment,
 //! then for the tracks
@@ -151,8 +149,7 @@ impl Scan {
 
 /// What:
 /// `library` builds `batches` batches of `per_batch` tracks named `Artist/Trk NNNN.flac`,
-/// with a track named
-/// plainly `Trk` placed in batch index `best_in`.
+/// with a track named plainly `Trk` placed in batch index `best_in`.
 /// Why:
 /// the plain name is a whole-name match,
 /// which ranks above every numbered name,
@@ -315,8 +312,7 @@ fn an_answer_to_an_older_query_is_dropped() {
 /// Why:
 /// the end-to-end run waits for that line to know the answer is on screen;
 /// without it the run had to sleep,
-/// and a
-/// key pressed before the answer moved the keyboard off the query field.
+/// and a key pressed before the answer moved the keyboard off the query field.
 #[test]
 fn an_applied_answer_writes_a_state_line_with_the_query_and_the_highlighted_result() {
     let scan: Scan = Scan::new();

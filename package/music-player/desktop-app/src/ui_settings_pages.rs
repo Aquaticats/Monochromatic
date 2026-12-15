@@ -16,8 +16,7 @@
 //! split from `src/ui_settings.rs` to stay within the line budget.
 
 /// What:
-///      `use music_player::template_editor::TemplateEditorEdit` brings the edit value
-///           the editor state takes.
+///      `use music_player::template_editor::TemplateEditorEdit` brings the edit value the editor state takes.
 /// Why:
 ///      Starting the editor opens a template with a draft,
 ///  which the library states as one edit.
@@ -40,8 +39,7 @@ use music_player::template_editor::TemplateEditorEdit;
 /// ```
 use music_player::template_editor_state::TemplateEditorState;
 /// What:
-///      `use music_player::template_model::TemplateKind` brings the two templates a row
-///           opens.
+///      `use music_player::template_model::TemplateKind` brings the two templates a row opens.
 /// Why:
 ///      A Settings row names one template,
 ///  and its row index is converted to this kind.
@@ -52,8 +50,7 @@ use music_player::template_editor_state::TemplateEditorState;
 /// ```
 use music_player::template_model::TemplateKind;
 /// What:
-///      `use music_player::track_measure::lookup_by_name` brings the measures the editor
-///           previews with.
+///      `use music_player::track_measure::lookup_by_name` brings the measures the editor previews with.
 /// Why:
 ///      The editor shows one real track's values,
 ///  and those are looked up by name.
@@ -75,8 +72,7 @@ use music_player::track_measure::lookup_by_name;
 /// ```
 use crate::AppWindow;
 /// What:
-///      `use crate::ui_screen::{...}` brings the projection and the two state
-///           accessors.
+///      `use crate::ui_screen::{...}` brings the projection and the two state accessors.
 /// Why:
 ///      Each route change writes the state and re-projects the window,
 ///  and those are the only two steps it takes.
@@ -105,8 +101,7 @@ use crate::ui_screen_view::{
     ScreenState,
 };
 /// What:
-///      `use crate::ui_settings_model::kind_of_index` brings the row-index to
-///           template-kind conversion.
+///      `use crate::ui_settings_model::kind_of_index` brings the row-index to template-kind conversion.
 /// Why:
 ///      A tap on a Settings row reports a number,
 ///  and the editor opens by kind.
@@ -117,8 +112,7 @@ use crate::ui_screen_view::{
 /// ```
 use crate::ui_settings_model::kind_of_index;
 /// What:
-///      `use crate::ui_templates::editor_library` brings the field and function list
-///           of the editor.
+///      `use crate::ui_templates::editor_library` brings the field and function list of the editor.
 /// Why:
 ///      The editor is started on that library,
 ///  and nothing else in this file needs it.
@@ -143,8 +137,7 @@ use crate::ui_templates::editor_library;
 use slint::ComponentHandle;
 
 /// What:
-///      `use super::commit_and_projection::{...}` brings the commit and the two editor
-///           accessors.
+///      `use super::commit_and_projection::{...}` brings the commit and the two editor accessors.
 /// Why:
 ///      Leaving a template applies and saves it,
 ///  and those rules live in the child module of the parent.
@@ -260,8 +253,7 @@ pub(super) fn open_template(
 /// `select_template` shows the editor of Settings row `index` in the right pane without leaving Settings.
 /// Why:
 /// on a wide window a row selects instead of navigating (D110);
-/// the template being left is applied and saved
-/// first,
+/// the template being left is applied and saved first,
 /// exactly as leaving its editor page does,
 /// so no draft is lost by choosing the other row.
 pub(super) fn select_template(
@@ -299,8 +291,7 @@ pub(super) fn select_template(
 /// then returns from Settings to the player.
 /// Why:
 /// Back and Escape close Settings in both forms (D110);
-/// on a wide window the drafts were never left through an
-/// editor page,
+/// on a wide window the drafts were never left through an editor page,
 /// so closing is where they are saved.
 /// The editor value is dropped afterwards.
 pub(crate) fn close_settings(window: &AppWindow) {
@@ -321,8 +312,7 @@ pub(crate) fn close_settings(window: &AppWindow) {
 /// the row toggles in place (D129):
 /// the route,
 /// the selected template and the editor are left as they are,
-/// and the
-/// new value governs the next click,
+/// and the new value governs the next click,
 /// Enter or Search result at once.
 pub(super) fn toggle_auto_play_on_select(window: &AppWindow) {
     let enabled = !read_screen().auto_play_on_select;
@@ -344,8 +334,7 @@ pub(super) fn toggle_auto_play_on_select(window: &AppWindow) {
 /// Why:
 /// a template editor page only exists in the single form;
 /// when the window widens while it is open,
-/// the same editor
-/// continues in the right pane of the two-pane Settings,
+/// the same editor continues in the right pane of the two-pane Settings,
 /// so the route becomes Settings and the template stays selected.
 pub(super) fn layout_changed(
     window: &AppWindow,

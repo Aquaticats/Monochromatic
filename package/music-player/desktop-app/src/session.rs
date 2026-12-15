@@ -1,8 +1,6 @@
 //! Desktop session persistence.
 //!  Current JSON stores one `playback_mode`;
-//!  former
-//! `shuffle` and `repeat_track` fields exist only in the private read model used
-//! during migration.
+//!  former `shuffle` and `repeat_track` fields exist only in the private read model used during migration.
 //! The former `page_control_style` key is ignored on read and no longer written.
 //! The record shapes and their defaults live in the sibling file `session_record.rs`,
 //! and the atomic replacement of the file in `session_file_replacement.rs`,
@@ -143,8 +141,7 @@ impl Session {
     /// each falling back to its own default.
     /// Why:
     /// a corrupt or out-of-range field costs only that element its size (and is logged),
-    /// never the other
-    /// sizes and never the rest of the session.
+    /// never the other sizes and never the rest of the session.
     fn text_sizes_from(stored: &[Option<serde_json::Value>; 4]) -> TextSizes {
         let mut sizes = TextSizes::default();
         for (element, field) in TextElement::ALL.iter().zip(stored) {
@@ -197,8 +194,7 @@ impl Session {
     ///
     /// A missing file is a first run and stays quiet.
     /// A file that exists but cannot be read,
-    /// or whose text is not a
-    /// session,
+    /// or whose text is not a session,
     /// resets the saved state to defaults,
     /// so each is logged with the error and the path.
     fn load_at(path: &Path) -> Session {
@@ -257,8 +253,7 @@ impl Session {
     /// on when the file has none.
     /// Why:
     /// the window starts from the saved choice (D129),
-    /// and a session file written before the setting existed must
-    /// keep loading,
+    /// and a session file written before the setting existed must keep loading,
     /// with the setting off.
     #[must_use]
     pub fn load_auto_play_on_select() -> bool {
@@ -296,8 +291,7 @@ impl Session {
     /// every element at its default when the file has none.
     /// Why:
     /// the window starts from the saved sizes,
-    /// and a session file written before the setting existed must keep
-    /// loading with the sizes the app always drew.
+    /// and a session file written before the setting existed must keep loading with the sizes the app always drew.
     #[must_use]
     pub fn load_text_sizes() -> TextSizes {
         return Session::load().text_sizes;
@@ -346,8 +340,7 @@ impl Session {
     /// Why:
     /// `save` and the persistence tests share one writer,
     /// and it replaces the file whole (see `replace_file`),
-    /// so
-    /// an interrupted save leaves the previous complete session.
+    /// so an interrupted save leaves the previous complete session.
     fn save_at(
         &self,
         path: &Path,
@@ -373,11 +366,9 @@ fn session_path() -> Option<PathBuf> {
 /// Why:
 /// the entry points that read and write the user's own session file (`load`,
 /// `save_auto_play_on_select`,
-/// the
-/// shutdown snapshot) can be tested without touching it;
+/// the shutdown snapshot) can be tested without touching it;
 /// the check runs before any write,
-/// so a platform whose config
-/// home ignores `XDG_CONFIG_HOME` fails the test instead of writing the user's file.
+/// so a platform whose config home ignores `XDG_CONFIG_HOME` fails the test instead of writing the user's file.
 #[cfg(all(test, target_os = "linux"))]
 pub(crate) fn use_disposable_config_home(test: &str) -> PathBuf {
     let nanos = std::time::SystemTime::now()

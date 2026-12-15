@@ -5,12 +5,10 @@
 //! What:
 //! the window widths that choose the single or the two-pane form,
 //! the pane widths of the wide form,
-//! and the
-//! row geometry measured on the stock Android Settings.
+//! and the row geometry measured on the stock Android Settings.
 //! Why:
 //! `ui/settings.slint` and `ui/app_window.slint` carry the same numbers as Slint literals;
-//! the window tests build
-//! the real window and compare what it lays out with these functions,
+//! the window tests build the real window and compare what it lays out with these functions,
 //! so the markup cannot drift from the decision.
 
 /// Window width in logical pixels at and above which the player,
@@ -19,8 +17,7 @@
 pub const WIDE_FROM_WIDTH: f32 = 600.0;
 
 /// Share of the window width that the list pane takes in the wide form:
-/// the stock Settings
-/// `config_activity_embed_split_ratio` (D110).
+/// the stock Settings `config_activity_embed_split_ratio` (D110).
 /// A desktop has no crease,
 /// so no other split applies.
 pub const LIST_SPLIT_RATIO: f32 = 0.3636;
@@ -69,8 +66,7 @@ pub fn is_wide(width: f32) -> bool {
 /// Why:
 /// the narrow form is one pane of the whole width;
 /// the wide form gives the list the split ratio,
-/// rounded to a
-/// whole pixel so no pane edge falls between two pixels.
+/// rounded to a whole pixel so no pane edge falls between two pixels.
 pub fn list_pane_width(width: f32) -> f32 {
     if !is_wide(width) {
         return width;

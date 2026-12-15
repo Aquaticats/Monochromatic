@@ -7,8 +7,7 @@
 //! Why:
 //! the lists and pages sit inside conditional parts of the window,
 //! so Rust cannot call `focus()` on them;
-//! they watch
-//! a target number and a tick instead,
+//! they watch a target number and a tick instead,
 //! and a list created after the request takes focus when it appears.
 
 /// Imports the window whose focus requests this module bumps.

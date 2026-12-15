@@ -2,8 +2,7 @@
 //!
 //! What:
 //! every row of `BINDINGS` is turned into the key press that should hit it and classified,
-//! so a row that is
-//! shadowed by an earlier one,
+//! so a row that is shadowed by an earlier one,
 //! scoped to nowhere,
 //! or mistyped fails;
 //! the chord texts are compared with D106.

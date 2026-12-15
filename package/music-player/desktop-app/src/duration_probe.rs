@@ -7,8 +7,7 @@
 //! and divides the frame count by the sample rate.
 //! Why:
 //! the library rows show each track's length before the slow true-peak measurement has run,
-//! and the
-//! header holds it for most formats.
+//! and the header holds it for most formats.
 //! Formats whose header omits the frame count give `None`.
 
 /// Imports the file type that the probe opens.

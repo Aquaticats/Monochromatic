@@ -4,18 +4,15 @@
 //! What:
 //! `Host` names the four things a key can ask for that leave the window:
 //! an engine command,
-//! the system folder
-//! dialog,
+//! the system folder dialog,
 //! quitting,
 //! and a file action on a track row.
 //! `Engine` is the production host.
 //! Why:
 //! the window tests press every shortcut through the real key handler and a recording host,
-//! so a shortcut that
-//! would play audio,
+//! so a shortcut that would play audio,
 //! open a dialog,
-//! trash a file or quit the process can still be checked for the exact request it
-//! made,
+//! trash a file or quit the process can still be checked for the exact request it made,
 //! and the end-to-end run checks the real effect.
 
 /// Imports the command that the host sends to the engine.

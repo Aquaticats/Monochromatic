@@ -7,8 +7,7 @@
 //! Why:
 //! the action order,
 //! the grouping and the destructive row come from the Rust model;
-//! the window
-//! only draws them.
+//! the window only draws them.
 
 /// Imports the keyboard platform and the shortcut action that a menu row can name.
 use music_player::keymap::{
@@ -94,8 +93,7 @@ pub fn icon_index(action: TrackMenuAction) -> i32 {
 /// Why:
 /// D106 shows each action's shortcut in its menu row;
 /// Play is Enter on the focused row,
-/// and Start shuffle from here and
-/// File details have no shortcut (D114).
+/// and Start shuffle from here and File details have no shortcut (D114).
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -117,8 +115,7 @@ pub fn shortcut_action_of(action: TrackMenuAction) -> Option<ShortcutAction> {
 /// Why:
 /// the details row shows its value inline (D7),
 /// the value is read when the menu opens,
-/// and every row shows its
-/// shortcut (D106).
+/// and every row shows its shortcut (D106).
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -160,8 +157,7 @@ pub fn menu_items(
 /// Why:
 /// a message about a file names where it sits,
 /// but the whole path of a deep library does not fit a toast;
-/// the full path
-/// stays in the log and one click away in the file manager.
+/// the full path stays in the log and one click away in the file manager.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

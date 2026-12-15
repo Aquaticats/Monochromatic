@@ -1,17 +1,14 @@
 //! Window tests of every D106 shortcut on the testing backend:
 //! real key events go through the window's key scope,
-//! the
-//! classifier and the actions,
+//! the classifier and the actions,
 //! and each test reads the effect.
 //!
 //! What:
 //! a library window with a playing track and a recording host;
-//! each test presses one shortcut (or a group of
-//! related ones) and checks what reached the host or the window.
+//! each test presses one shortcut (or a group of related ones) and checks what reached the host or the window.
 //! Why:
 //! D106 says every shortcut is covered by a test that presses the real keys.
-//! The end-to-end run does the same through
-//! the nested compositor;
+//! The end-to-end run does the same through the nested compositor;
 //! these tests also cover F5,
 //! Menu and Shift+F10,
 //! which the compositor 0.3.0 cannot press.

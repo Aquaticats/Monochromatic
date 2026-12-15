@@ -3,8 +3,7 @@
 //!  and the argument the caret is in.
 //!
 //! The search walks the formula trees with a work stack,
-//!  so its depth is set by the
-//! call nesting bound and its breadth by the template's own length.
+//!  so its depth is set by the call nesting bound and its breadth by the template's own length.
 
 /// What:
 ///  imports the function table and the field helpers.

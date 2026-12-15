@@ -37,8 +37,7 @@ use super::*;
 impl Queue {
     /// What:
     ///      `pub fn advance(&mut self, natural: bool) -> Option<usize>`.
-    ///  `natural` is
-    ///           true when a track ended on its own,
+    ///  `natural` is true when a track ended on its own,
     ///  false when the user pressed Next.
     /// Why:
     ///       End-of-track and Next share most logic but differ for repeat-track.
@@ -239,8 +238,7 @@ impl Queue {
     /// without moving the cursor.
     ///  In the shuffle modes,
     /// when the history has no forward entry,
-    /// the random pick is appended to the
-    ///  history now (the cursor stays),
+    /// the random pick is appended to the history now (the cursor stays),
     /// so the later `advance(true)` steps onto exactly this pick.
     /// Why:
     ///       The player opens the next track a moment before the current one ends so the two play without a gap,
@@ -284,8 +282,7 @@ impl Queue {
 
     /// What:
     ///      `pub fn first_in_scope(&self) -> Option<usize>` is the first track of the displayed page,
-    /// or the first
-    ///  track of the queue when no page has been shown to the engine yet;
+    /// or the first track of the queue when no page has been shown to the engine yet;
     /// `None` for an empty queue.
     /// Why:
     ///       Play with nothing selected starts here (the polish review finding EM2):
@@ -312,8 +309,7 @@ impl Queue {
     /// or `None` when nothing is queued.
     /// Why:
     ///       After In order has played its scope to the end and stopped,
-    /// Play must start the folder again from its first
-    ///  track,
+    /// Play must start the folder again from its first track,
     /// as a disc player does;
     /// leaving the cursor on the last track would end again at once.
     ///
@@ -337,14 +333,11 @@ impl Queue {
 
     /// What:
     ///      `pub fn prev(&mut self) -> Option<usize>` steps backward.
-    ///  In `Off` it walks the
-    ///           sequential scope and wraps to the end at the start;
-    ///  in the shuffle modes it
-    ///           steps back through the play history and stops at its start (no wrap).
+    ///  In `Off` it walks the sequential scope and wraps to the end at the start;
+    ///  in the shuffle modes it steps back through the play history and stops at its start (no wrap).
     /// Why:
     ///       The user pressed Previous.
-    ///  A shuffle history has no meaningful "last" to wrap
-    ///           to,
+    ///  A shuffle history has no meaningful "last" to wrap to,
     ///  so going back past its start would invent a track.
     ///
     /// In TS you'd write (pseudocode):

@@ -205,10 +205,8 @@ fn remember_trashed(path: &Path) {
 /// a trashed file no longer exists,
 /// so the file itself cannot be resolved,
 /// but its folder can.
-/// The trash records the
-/// folder as the system resolved it,
-/// while the player may have opened the library through a symlinked path (the polish
-/// review finding PB3:
+/// The trash records the folder as the system resolved it,
+/// while the player may have opened the library through a symlinked path (the polish review finding PB3:
 /// Undo failed with "is not in the trash" for a library opened through a symlink).
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -277,8 +275,7 @@ fn still_remembered(entry: &(PathBuf, std::time::Instant)) -> bool {
 /// Why:
 /// the rescan then reports the file as gone,
 /// and the trash message already explains it;
-/// a second message about
-/// the same file would be noise.
+/// a second message about the same file would be noise.
 pub fn was_just_trashed(path: &Path) -> bool {
     let Ok(mut trashed) = TRASHED.lock() else {
         return false;

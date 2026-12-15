@@ -3,8 +3,7 @@
 //!
 //! `UnplayableNotifier` is the handle the app keeps.
 //! `report` and `shutdown` only post a message to a dedicated thread,
-//! so a slow or missing notification service can
-//! never block the engine thread that reports the files or the window.
+//! so a slow or missing notification service can never block the engine thread that reports the files or the window.
 //! That thread owns its own session bus connection,
 //! made on the first report that has something new to say,
 //! so a library with no broken file costs no connection.
@@ -17,8 +16,7 @@
 //!   Later reports try again,
 //!   because a service that was not up yet at launch may be up at the next report.
 //! - The analysis indicator (D107) has its own thread and connection with its own failure rule,
-//!   so a failure of one
-//!   never disables the other.
+//!   so a failure of one never disables the other.
 //!
 //! Off Linux the handle exists and does nothing;
 //! macOS and Windows have no notification code yet (D122).
@@ -107,8 +105,7 @@ enum Input {
 /// `Shared` is the part of the handle every clone points at.
 /// Why:
 /// the last clone to go away drops the only sender,
-/// which ends the thread after it has handled the reports
-/// already posted;
+/// which ends the thread after it has handled the reports already posted;
 /// `Drop` cannot run per clone,
 /// and a destructor must not block on the bus.
 #[cfg(target_os = "linux")]
@@ -218,8 +215,7 @@ impl UnplayableNotifier {
     /// and waits for it.
     /// Why:
     /// a report posted just before the app closes should still reach the desktop;
-    /// the wait is bounded by the
-    /// method timeout of the one call that may be in flight.
+    /// the wait is bounded by the method timeout of the one call that may be in flight.
     pub fn shutdown(&self) {
         if self.shared.sender.send(Input::Stop).is_err() {
             tracing::debug!("unplayable notifier thread already stopped at shutdown");
@@ -329,8 +325,7 @@ impl Worker {
 /// `UnplayableNotifier` off Linux is a handle that does nothing.
 /// Why:
 /// macOS and Windows have no notification code yet (D122),
-/// and the app code that holds the handle stays the same
-/// on every platform;
+/// and the app code that holds the handle stays the same on every platform;
 /// the row mark is all they show.
 #[cfg(not(target_os = "linux"))]
 #[derive(Clone)]
