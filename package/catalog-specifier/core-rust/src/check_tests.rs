@@ -25,8 +25,7 @@ use super::{
 /// What:
 /// `fn kinds(findings: &[Finding]) -> Vec<&'static str>` maps findings to their kebab-case kind names.
 /// `&[Finding]` is a borrowed view of a list.
-/// The loop reads each element by reference and `.push(...)` appends its kind name
-/// to a growable `Vec`.
+/// The loop reads each element by reference and `.push(...)` appends its kind name to a growable `Vec`.
 /// Why:
 /// Assertions then compare short lists of words.
 /// A plain loop is used because the crate's clippy

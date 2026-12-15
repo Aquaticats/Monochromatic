@@ -95,8 +95,7 @@ pub enum FindingKind {
 impl FindingKind {
     /// What:
     /// `pub fn as_str(self) -> &'static str` takes the kind by value (it is `Copy`,
-    /// so that costs nothing) and returns a
-    /// borrowed text that lives for the whole program (`'static`).
+    /// so that costs nothing) and returns a borrowed text that lives for the whole program (`'static`).
     /// Why:
     /// `&'static str` and not `String` because every answer is one of six literals,
     /// so nothing needs allocating.
@@ -181,8 +180,7 @@ impl fmt::Display for Finding {
     /// `fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result` is the one function `Display` requires.
     /// `&self` lends the finding read-only;
     /// `&mut` lends the formatter so we can write into it;
-    /// `'_` is an anonymous
-    /// lifetime (the compiler infers how long the loan lasts);
+    /// `'_` is an anonymous lifetime (the compiler infers how long the loan lasts);
     /// `fmt::Result` is `Ok(())` on success or an error.
     /// Why:
     /// The shape is fixed by the trait,

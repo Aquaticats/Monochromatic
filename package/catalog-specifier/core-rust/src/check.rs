@@ -5,8 +5,7 @@
 //! Why:
 //! Every consumer must read a manifest the same way,
 //! so the byte handling,
-//! the duplicate detection and the section walk
-//! live here once and nothing else in the repository re-implements them.
+//! the duplicate detection and the section walk live here once and nothing else in the repository re-implements them.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -67,8 +66,7 @@ use crate::grammar::{
 /// `(&str, SectionKind)` is a tuple:
 /// two values side by side.
 /// The sibling collection `Vec<T>` can grow,
-/// and `&[T]` is a
-/// borrowed view of either;
+/// and `&[T]` is a borrowed view of either;
 /// a fixed array is used because the four section names never change.
 /// Why:
 /// One table drives both "is this root member a checked section" and "which grammar applies".
@@ -90,8 +88,7 @@ const UNSUPPORTED_FILE_NAMES: [&str; 3] = ["package.json5", "package.yaml", "pac
 /// What:
 /// `const BYTE_ORDER_MARK: [u8; 3]` is a fixed array of three `u8` (unsigned 8-bit integers,
 /// 0 to 255;
-/// the siblings are
-/// `i8`,
+/// the siblings are `i8`,
 /// `u16`,
 /// `u32`).
 /// `0xEF` is a number written in base 16.
@@ -143,12 +140,10 @@ fn bare_finding(
 /// `fn key_text(key: &JsoncKey) -> String` turns an object key into text.
 /// `&JsoncKey` borrows the key read-only.
 /// `String::from_utf16_lossy` converts UTF-16 code units to a `String`,
-/// replacing any lone surrogate with the
-/// replacement character instead of failing.
+/// replacing any lone surrogate with the replacement character instead of failing.
 /// Why:
 /// A manifest key may hold an escaped unpaired surrogate that a Rust `String` cannot express.
-/// Names are only shown and
-/// compared,
+/// Names are only shown and compared,
 /// so the lossy form is enough;
 /// two different lone surrogates would compare equal,
 /// which only over-reports a duplicate.
@@ -349,8 +344,7 @@ fn check_section(
 /// Why:
 /// pnpm reads those formats and this crate has no parser for them,
 /// so the name alone is refused.
-/// The comparison is case
-/// sensitive on the last path segment,
+/// The comparison is case sensitive on the last path segment,
 /// so `my-package.yaml` and `package.yaml.bak` pass.
 ///
 /// In TS you'd write (pseudocode):

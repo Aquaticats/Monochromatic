@@ -3,8 +3,7 @@
 //! Why:
 //! The vectors file is the contract's executable form:
 //! any consumer in another language reads the same file,
-//! so a case added
-//! there is enforced here without touching Rust.
+//! so a case added there is enforced here without touching Rust.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -41,11 +40,9 @@ use super::{
 
 /// What:
 /// `fn vectors() -> Value` loads and parses the vectors file.
-/// `include_str!("...")` is a compile-time macro that pastes the
-/// file's text into the program,
+/// `include_str!("...")` is a compile-time macro that pastes the file's text into the program,
 /// with the path relative to this source file.
-/// `.expect("...")` unwraps an `Ok` and panics with
-/// the message on an `Err`.
+/// `.expect("...")` unwraps an `Ok` and panics with the message on an `Err`.
 /// Why:
 /// The fixture ships inside the test binary,
 /// so the test needs no run-time file path.
