@@ -185,9 +185,11 @@ record and mirrored in the DSH variant so both harnesses share one recovery beha
   `provider.ts` asserts the structural `DshAdvisorStreamSurface` to that type once at the shim boundary.
 - `auth.resolve` is a stub returning `undefined`;
   credentials arrive through `ctx.llm`.
-- Image and file blocks render as placeholder text
+- Transcript image and file blocks render as placeholder text
   (`[image: name (WxH, mime)]`,
-  `[file: name (N bytes)]`) because the review prompt consumes text only.
+  `[file: name (N bytes)]`),
+  while one-shot request user image blocks render as `[image: mime]`,
+  because the review prompt consumes text only.
 - Progress from `onUpdate` snapshots folds into the result text tail.
 - Completed operations persist their ledger through a durable
   `plugin:advisor/operation` plugin record (an ignorable session event every
@@ -227,5 +229,8 @@ mise run //package/dsh-plugin/advisor:lint
 mise run //package/dsh-plugin/advisor:test:unit
 ```
 
-Tests import the built artifact from `../dist/final/node/index.mjs` and cover every exported module;
-test helpers follow `testing-practices`.
+Tests import the built artifact from `../dist/final/node/index.mjs`;
+`provider.ts`,
+`provider-stream.ts`,
+and `provider-stream-chunk.ts` have no unit tests,
+and test helpers follow `testing-practices`.
