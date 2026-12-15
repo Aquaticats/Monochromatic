@@ -38,9 +38,9 @@ const rendered = ['a', 'b'].map(binary(function render(
 
 ## Design decisions
 
-- Source-only.
-   No build step;
-   consumers import directly from `src/index.ts`.
+- Built root export and source subpaths.
+   The root `.` export resolves to the built bundle under `dist/final/neutral/`;
+   consumers wanting source import via `./ts` and `./ts/*`.
 - Direct named exports.
    `unary` and `binary` are named for the arity they preserve.
 - One file per helper.
