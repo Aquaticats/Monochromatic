@@ -68,20 +68,22 @@ not enough evidence to locate an internal provider cause.
 
 ### The consumer preserves provider fragments in arrival order
 
-At `package/translation-repair/provider/src/anthropic-completion.ts:271-278`,
+At `package/translation-repair/provider/src/anthropic-completion.ts:326-334`,
 the consumer appends each tool fragment without rewriting it:
 
 ```ts
-if (kind === 'input_json_delta')
+if (kind === 'input_json_delta') {
   fold
     .toolParts
-    .push(stringField({
-    fields: delta,
-    name: 'partial_json',
-  },),);
+    .push(answerFragmentOf({
+      delta,
+      kind,
+      field: 'partial_json',
+    },),);
+}
 ```
 
-At `package/translation-repair/provider/src/anthropic-completion.ts:554-580`,
+At `package/translation-repair/provider/src/anthropic-completion.ts:637-680`,
 the consumer joins those fragments and returns joined tool input as answer:
 
 ```ts
@@ -89,18 +91,26 @@ const toolAnswer = fold
   .toolParts
   .join('',);
 
+// ...
+
 return {
-  text: (toolAnswer === '') ? prose : toolAnswer,
+  text: toolAnswered ? toolAnswer : prose,
   ...((stopReason === '') ? {} : { finishReason: stopReason, }),
-  ...usageOf({ counts: fold, },),
+  ...usageOf({
+    counts: fold,
+    l: rl,
+  },),
 };
 ```
 
 The parser does not repair malformed generated JSON.
-`package/translation-repair/provider/src/chat-json-outcome.ts:197-227` parses once and fails closed:
+`package/translation-repair/provider/src/chat-json-outcome.ts:335-366` calls `parseAnswerJson`
+(which delegates whole-text parsing to `parseModelJson` at
+`package/translation-repair/provider-stream/src/model-content.ts:127`),
+and fails closed:
 
 ```ts
-const attempt = parseModelJson({
+const attempt = parseAnswerJson({
   text: (marker === '') ? content : stripCodeFence({ text: content, },),
 },);
 

@@ -144,7 +144,7 @@ and overriding `chai.util.objDisplay` is rejected
 (measured:
 `TypeError: Cannot set property objDisplay of #<Object> which has only a getter`).
 The harness diagnostic printer
-(`package/test-harness/core-diagnostic/src/format-error.ts:149`) reads `message`,
+(`package/test-harness/core-diagnostic/src/format-error.ts:158`) reads `message`,
 `name`,
 `stack`,
 `cause`,
@@ -163,11 +163,12 @@ matching the upstream `lib/` sources cloned at commit `78d9637c79e211ed4f2455d9b
 
 Harness,
 saved during the investigation as `${HOME}/temp/agent/chai-truncate-probe.mjs`
-and run from the repository root:
+and run from the repository root,
+after saving the listing below under the same path because the original scratch copy had expired by 2026-12-15:
 
 ```bash
-# node chai-truncate-probe.mjs
-cd -- /var/home/user/Monochromatic && node "${HOME}/temp/agent/chai-truncate-probe.mjs"
+# Save the listing below as "${HOME}/temp/agent/chai-truncate-probe.mjs", then run from the repository root.
+node "${HOME}/temp/agent/chai-truncate-probe.mjs"
 ```
 
 ```js

@@ -53,11 +53,11 @@ For the matrix fixture,
 so a correct install can only yield `tighten`.
 The fixture's `pnpm-workspace.yaml` declares a single catalog entry (`picomatch`),
 so there is no cross-entry concurrency:
-`catalogEntries.map` in `package/dependency-catalog/cli-tighten/src/index.ts:297` folds over exactly one entry.
+`catalogEntries.map` in `package/dependency-catalog/cli-tighten/src/index.ts:269` folds over exactly one entry.
 
 Resolution reads a fixed importer list in a fixed order and returns the first hit,
 with no shared mutable state,
-in `package/dependency-catalog/cli-tighten/src/version-resolve.ts:242`:
+in `package/dependency-catalog/cli-tighten/src/version-resolve.ts:280`:
 
 ```ts
 const candidateDirs = [
@@ -88,7 +88,7 @@ install;
 it never touches the consumer symlinks,
 and the resolver above never reads `.pnpm` on the tighten path.
 So the only way `stale orphan` reaches the
-miss branch (`package/dependency-catalog/cli-tighten/src/index.ts:347`) is if a
+miss branch (`package/dependency-catalog/cli-tighten/src/index.ts:320`) is if a
 consumer's `picomatch` manifest was unreadable at read time,
 which requires the install layout to have been incomplete despite `pnpm install` exiting 0.
 
@@ -144,11 +144,15 @@ not missing data.
 ## Fixture pnpm drift (found and fixed)
 
 The fixture hardcoded `PINNED_PNPM = 'pnpm@11.9.0'` with a comment claiming it matched the monorepo's pnpm.
-The monorepo pins `pnpm = "latest"` via mise
+The monorepo then pinned `pnpm = "latest"` via mise
 (`mise.toml:36`),
 which had since advanced to `11.11.0` (`pnpm --version`),
 so the fixture had drifted:
 the e2e suite installed with an older pnpm than the repo runs.
+Note (2026-12-15T17:49:48-05:00):
+`mise.toml` no longer assigns pnpm;
+the floating channel now lives in `chromapm.lock.json`,
+whose `pnpm` entry requests `github:pnpm/pnpm@latest` and records version `12.29.0`.
 Note this is not a claim that `11.9.0` is a buggy release;
 `doc/troubleshooting/pnpm-modules-cache.md` names `11.9.0` only because it was current when that doc was written,
 and its behavior is not version-specific.
@@ -168,10 +172,13 @@ so there is nothing to verify a fix against.
 
 ## Mitigation (proposed, not applied)
 
-Add `retries: 2` to the matrix `it` in `matrix.unit.matrix.test.ts`.
-The harness supports it (`@monochromatic-dev/test-harness-core`,
-`it({ retries })`).
-A retry re-runs the whole scenario,
+Add a retry wrapper around the matrix `it` in `matrix.unit.matrix.test.ts`
+that re-runs a failed scenario twice.
+The harness has no retry option:
+`ItOptions` in `package/test-harness/core/src/it.ts` offers `repeats`,
+which re-runs a passing test additional times and throws on the first failing iteration,
+so it does not re-run a failed scenario.
+A retry wrapper re-runs the whole scenario,
 including a fresh install,
 which is exactly the step the transient lives in;
 a genuine regression still fails all three attempts deterministically.

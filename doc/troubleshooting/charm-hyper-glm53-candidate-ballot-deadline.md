@@ -64,7 +64,7 @@ using deadline = armCallDeadline({
 },);
 ```
 
-`package/translation-repair/provider/src/call-deadline.ts:112-130` arms the timer.
+`package/translation-repair/provider/src/call-deadline.ts:120-131` arms the timer.
 It aborts the call-owned controller with `CallTimeoutError` when it fires:
 
 ```ts
@@ -99,20 +99,19 @@ const reply = await transport({
   wireFormat: 'anthropic',
 ```
 
-`package/translation-repair/provider-stream/src/stream-drain.ts:321-358` reports progress,
+`package/translation-repair/provider-stream/src/stream-drain.ts:447-482` reports progress,
 passes through only self-ended stream errors,
 and otherwise retains partial text in `StreamCutShortError`:
 
 ```ts
 const isSelfEnded = isSelfEndedStream({ error, },);
 
-reportStreamProgress({
+reportMaskedProgress({
   label,
-  progress: guard.progress(),
-  unreadableFrames: watch.unreadableFrames(),
+  guard,
+  watch,
   outcome: endedOutcome({ error, },),
-  openingText: watch.openingText(),
-  generatedChars: watch.generatedChars(),
+  credentials,
 },);
 
 if (isSelfEnded)
@@ -122,6 +121,7 @@ throw new StreamCutShortError({
   label,
   partialText,
   progress: guard.progress(),
+  generatedChars: watch.generatedChars(),
   cause: (guardSignal.aborted && (!callerSignal.aborted)) ? guardSignal.reason : error,
 },);
 ```

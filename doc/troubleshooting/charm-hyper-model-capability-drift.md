@@ -36,6 +36,9 @@ while prose example is not versioned to one catalog snapshot.
 
 Repository adds another deliberately static layer.
 The 2026-08-30 source excerpt from `package/translation-repair/shared-contract/src/hyper-catalog.ts:155-202`
+(moved by 2026-12-15:
+in the current file `HYPER_MODELS` is built by `servedRecord` at `hyper-catalog.ts:145`,
+and the quoted literal has no live counterpart),
 records the then-current allowlist and capability facts.
 Its historical `HYPER_ONLY` identifier became `NO_SYNTHETIC_COUNTERPART` on 2026-09-11:
 it identifies absence of a Synthetic counterpart,
@@ -62,7 +65,7 @@ export const HYPER_MODELS: Readonly<Record<HyperServedId, HyperModelInfo>> = {
 
 This file is an owner-controlled active allowlist,
 not generated live mirror.
-`package/translation-repair/provider/src/hyper-client.ts:271-279` refuses labels outside mapping before network
+`package/translation-repair/provider/src/hyper-client.ts:204-215` refuses labels outside mapping before network
 dispatch:
 
 ```ts
