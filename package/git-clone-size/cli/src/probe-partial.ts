@@ -37,7 +37,7 @@ export type ChurnResult = {
 
 /**
  Commit count via a `--filter=tree:0` partial clone (commits only, no trees or
- blobs), then `git rev-list --count --all`. Returns undefined when the server
+ blobs), then `git rev-list --count --all`. Returns {@link NO_TREE0} when the server
  lacks partial-clone support, so the orchestrator falls back to deepen or host
  API rather than refusing.
  
@@ -167,7 +167,7 @@ async function countPathObjects({ clonePath, }: { readonly clonePath: string; },
  Churn probe via a `--filter=blob:none` partial clone (commits + trees, no blob
  content). Counts distinct historical path-bearing objects against tip file
  count. Blob sizes stay unknown without download, so callers combine this with
- the tip size. Returns undefined when blobless cloning is unsupported.
+ the tip size. Returns {@link NO_CHURN} when blobless cloning is unsupported.
  
  @param url - remote clone URL
  
