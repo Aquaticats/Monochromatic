@@ -65,7 +65,7 @@ function lookupToolTitleEntry(
  
  @param field - because field entries name one display-relevant value
  
- @returns string field value or undefined
+ @returns string field value, or {@link TOOL_TITLE_FIELD_MISSING} when the field is not a string
  
  @example
  ```ts
