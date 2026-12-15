@@ -639,27 +639,20 @@ and no joined line reaches 120 characters.
 What is left,
 and why:
 
-- Ten files with 332 findings of the first count,
-  because a branch younger than two weeks changes the same lines:
-  a test merge of the 45 such branches against the swept tree showed a new conflict in each of the ten,
-  and beside them only in `.changeset/fs-path-query-suffix-policy.md`,
-  which is swept because the one branch it conflicts with is the release branch a bot writes again.
-  Each of the ten is cleared by `monochromatic-lint --fix <file>` and then `--fix-content <file>` once its branch has landed.
-  - `doc/decision/ci-provider.md`
-  - `doc/decision/forbidden-strings-ci-scan-watermark.md`
-  - `package/chromapm/cli/doc/the-bounds-on-a-wait-for-a-program-and-the-measurements-they-cite.md`
-  - `doc/planning/browser-disk-responsiveness/chromium-metrics-build.md`
-  - `package/chromapm/cli/doc/release-pass-findings-2026-11-27.md`
-  - `package/chromapm/cli/doc/second-pass-read-of-0.2.7-alpha.32-of-2026-12-01.md`
-  - `package/chromapm/cli/doc/second-pass-read-of-0.2.7-alpha.35-of-2026-12-06.md`
-  - `package/chromapm/cli/doc/the-findings-of-the-read-of-0.2.7-alpha.42-routed-and-what-a-musl-build-of-the-four-shadow-tools-would-take-2026-12-07.md`
-  - `package/chromapm/cli/doc/what-a-container-showed-the-marker-the-units-and-the-wheel-a-pass-can-take-2026-12-05.md`
-  - `package/crate-release/cli/README.md`
+- Ten files with 332 findings of the first count were left out at first,
+  because a branch younger than two weeks changes the same lines.
+  The owner ended that the same day
+  (`doc/decision/owner-answers-of-2026-12-15-on-the-markdown-lint-sweep.md`,
+  "Files other branches change"),
+  and they were swept with the same two passes and the same comparison.
 - `doc/planning/agents-md-optimization.md`,
   whose text holds retired rule codes the `security/forbidden-strings` policy refuses,
   so no commit may touch that file as it stands.
 - 28,432 findings of the same two rules in the doc comments of 4,622 Rust files,
-  which are not Markdown files and were not touched.
+  which are not Markdown files.
+  The owner chose to sweep them next,
+  and that runs on a branch of its own,
+  package by package.
 
 A citation of the form `file.md:LINE` into a swept file may now name another line,
 because the joins took out about a hundred thousand line endings.

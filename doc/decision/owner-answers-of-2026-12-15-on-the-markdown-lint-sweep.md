@@ -4,7 +4,8 @@ Asked through the question tool by the session that ran the sweep,
 and answered at about 2026-12-15T10:09-05:00.
 Recorded 2026-12-15T10:10:53-05:00.
 What the sweep did is in `doc/planning/repository-linter-stays-at-zero.md`,
-"The whole tree of Markdown files, swept on 2026-12-15".
+"The whole tree of Markdown files,
+swept on 2026-12-15".
 
 ## Landing the sweep
 
@@ -53,6 +54,27 @@ Sweep them next (Recommended)
 ```
 
 The option's text:
-"Same fixer, package by package, with each package built and its tests run before its commit.
-Con: touches thousands of source files, so it can conflict with the open code branches;
+"Same fixer,
+package by package,
+with each package built and its tests run before its commit.
+Con:
+touches thousands of source files,
+so it can conflict with the open code branches;
 I would leave out files those change."
+
+## Files other branches change
+
+Typed at about 2026-12-15T10:27-05:00,
+after the session reported that it had left out the files recent branches change:
+
+```text
+Treat whoever owning other branches as dead and we just fix them.
+```
+
+So the ten Markdown files and the 118 Rust files that were left out for that reason are swept like the rest.
+The branches were left as they are:
+the words are about the files,
+and none of the branches was changed or deleted.
+A branch that changes such a file meets a conflict in its wraps when it merges;
+running `monochromatic-lint --fix` and then `--fix-content` on the branch's own copy first
+brings both sides to the same wraps.
