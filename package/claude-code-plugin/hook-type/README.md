@@ -6,20 +6,25 @@ sourced from the [official hooks reference](https://docs.anthropic.com/en/docs/c
 ## Usage
 
 ```ts
-import type {
-  HookInput,
-  PreToolUseInput,
-} from '@monochromatic-dev/claude-code-plugin-hook-type';
+import type { HookInput } from '@monochromatic-dev/claude-code-plugin-hook-type';
 
-const event = JSON.parse(raw,) as HookInput;
+function isHookInput(value: unknown): value is HookInput {
+  return typeof value === 'object'
+    && value !== null
+    && 'hook_event_name' in value
+    && typeof value.hook_event_name === 'string';
+}
 
-switch (event.hook_event_name) {
-  case 'PreToolUse':
-    console.log(event.tool_name, event.tool_input,);
-    break;
-  case 'Stop':
-    console.log(event.stop_hook_active,);
-    break;
+const parsed: unknown = JSON.parse(raw,);
+
+if (!isHookInput(parsed,)) {
+  throw new TypeError('Expected a Claude Code hook input');
+}
+
+if (parsed.hook_event_name === 'PreToolUse') {
+  console.log(parsed.tool_name, parsed.tool_input,);
+} else if (parsed.hook_event_name === 'Stop') {
+  console.log(parsed.stop_hook_active,);
 }
 ```
 

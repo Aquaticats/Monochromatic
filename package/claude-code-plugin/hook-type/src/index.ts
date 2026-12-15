@@ -10,14 +10,23 @@
  ```ts
  import type { HookInput } from '@monochromatic-dev/claude-code-plugin-hook-type/ts';
  
- const event = JSON.parse(raw) as HookInput;
- switch (event.hook_event_name) {
-   case 'PreToolUse':
-     console.log(event.tool_name, event.tool_input);
-     break;
-   case 'Stop':
-     console.log(event.stop_hook_active);
-     break;
+ function isHookInput(value: unknown): value is HookInput {
+   return typeof value === 'object'
+     && value !== null
+     && 'hook_event_name' in value
+     && typeof value.hook_event_name === 'string';
+ }
+
+ const parsed: unknown = JSON.parse(raw);
+
+ if (!isHookInput(parsed)) {
+   throw new TypeError('Expected a Claude Code hook input');
+ }
+
+ if (parsed.hook_event_name === 'PreToolUse') {
+   console.log(parsed.tool_name, parsed.tool_input);
+ } else if (parsed.hook_event_name === 'Stop') {
+   console.log(parsed.stop_hook_active);
  }
  ```
  
