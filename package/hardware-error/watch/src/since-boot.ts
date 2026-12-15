@@ -78,9 +78,9 @@ export type SinceBootReport = {
 /**
  Says, on standard error, that a state file was there and could not be read, so a reader does not mistake an
  empty answer for a clean one.
-
+ 
  @param error - the caught value
-
+ 
  @example
  ```ts
  reportUnreadable(new Error('Unexpected end of JSON input',),);
@@ -93,15 +93,15 @@ function reportUnreadable(error: unknown,): void {
 
 /**
  Names every counter, with its value at the boot baseline beside its value now.
-
+ 
  Every counter is printed, not only the ones that moved: an unchanged line is what makes a zero a fact the
  reader can see rather than a silence, and on this machine that is over two hundred machine-check block
  counters.
-
+ 
  @param boot - the baseline
-
+ 
  @param now - the reading now
-
+ 
  @returns one line per interrupt row, one heading per group of counters, and one line per counter
 
  @example
@@ -177,9 +177,9 @@ export function counterLines({
 /**
  Groups findings by tier, kind and what each did with the screen, so a reader sees the shape before the
  detail and the count of what was never shown is a line of its own rather than a silence.
-
+ 
  @param findings - the findings since the boot began
-
+ 
  @returns one `count verdict kind` line per group, largest first, the counted ones marked
 
  @example
@@ -243,9 +243,9 @@ const SOURCE_STATE_SENTENCES = {
 /**
  Prints one line per state of a source, then the reason beside every source that was not read, so "nothing was
  seen" is a claim the reader can check against the detectors this machine has and those it was not given.
-
+ 
  @param reports - the inventory the start recorded, or this command's own survey
-
+ 
  @returns the lines, in the order a reader reads them
 
  @example
@@ -277,9 +277,9 @@ function sourceLines(reports: readonly SourceReport[],): readonly string[] {
 
 /**
  Looks a command up by name, as the survey takes it.
-
+ 
  @param name - the command's file name
-
+ 
  @returns where the command is, or the absence when the account has none
 
  @example
@@ -293,13 +293,13 @@ async function lookUpCommand(name: string,): Promise<Found<string>> {
 
 /**
  Builds the whole answer.
-
+ 
  @param tree - the host being read
-
+ 
  @param paths - every location
-
+ 
  @param lookUp - looks a command up on the account's path
-
+ 
  @returns every line and the findings since boot
 
  @example
@@ -478,9 +478,9 @@ export async function sinceBoot({
 
 /**
  Turns a finding into the one line the answer shows for it.
-
+ 
  @param finding - the finding
-
+ 
  @returns its time, tier, kind and what the screen did with it, and the cut line
 
  @example

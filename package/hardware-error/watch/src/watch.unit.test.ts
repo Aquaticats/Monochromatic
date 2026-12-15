@@ -81,9 +81,9 @@ const PLANTED_CLAIM: JournalRecord = {
 
 /**
  A journal reader that hands one fixed list back and then ends, as a journal that stopped would.
-
+ 
  @param records - the entries to hand back
-
+ 
  @returns the reader
 
  @example
@@ -101,9 +101,9 @@ function oneShotJournal(records: readonly JournalRecord[],): JournalReader {
 /**
  A host whose MCE row rises between the start's baseline and its first counter pass, so the counter reader has
  a finding of its own to record.
-
+ 
  @param base - the recorded host to wrap
-
+ 
  @returns the reader, which answers every path from the recording and the interrupt table from a rising row
 
  @example
@@ -132,9 +132,9 @@ function risingMachineChecks(base: TreeReader,): TreeReader {
 
 /**
  A logger that keeps every line a run logged, so a test reads what the watcher said.
-
+ 
  @param lines - the list the lines are appended to
-
+ 
  @returns the logger
 
  @example
@@ -146,9 +146,9 @@ function risingMachineChecks(base: TreeReader,): TreeReader {
 function loggerInto(lines: string[],): Logger {
   /**
    Keeps one line, at whichever level the watcher logged it.
-
+   
    @param message - the line
-
+   
    @example
    ```ts
    keep('WATCHER-STARTED boot ...',);
@@ -173,9 +173,9 @@ function loggerInto(lines: string[],): Logger {
 
 /**
  The state one run wrote, as the since-boot answer and the next start read it.
-
+ 
  @param stateDir - the state folder the run wrote to
-
+ 
  @returns the state the run wrote
 
  @example
@@ -215,13 +215,13 @@ async function recordingsIn(stateDir: string,): Promise<readonly Finding[]> {
 
 /**
  Runs the watcher over a recorded host for a moment, with a disposable state folder of its own.
-
+ 
  @param records - the journal entries the stand-in hands back
-
+ 
  @param notifications - the notifications the run sent, appended to
-
+ 
  @param kernelBufferCommand - the optional command the unit would name for the kernel's ring buffer
-
+ 
  @returns the state folder's path, for the assertions
 
  @example
@@ -520,9 +520,9 @@ await describe({
             /**
              A journal that hands the machine check back only when asked for a window (the start's lookback),
              and nothing to the boot-tail read or the follower, as a journal that holds no earlier boot would.
-
+             
              @param read - the flags asked for, and where each record goes
-
+             
              @returns how many records it handed back
 
              @example
@@ -1044,9 +1044,9 @@ await describe({
             /**
              A journal that hands one record to the start's lookback and another to the live follower, so both
              readers are exercised by findings the run has not seen.
-
+             
              @param read - the flags asked for, and where each record goes
-
+             
              @returns how many records it handed back
 
              @example

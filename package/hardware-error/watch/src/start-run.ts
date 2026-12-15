@@ -106,19 +106,19 @@ async function readPreviousBootTail({
 
 /**
  Starts the watcher and returns the state the run carries.
-
+ 
  @param context - where findings are recorded
-
+ 
  @param tree - the host being read
-
+ 
  @param paths - every location
-
+ 
  @param journal - the journal reader
-
+ 
  @param l - the logger
-
+ 
  @param signal - the signal that ends this run
-
+ 
  @returns the state this run writes, and the counters the first poll compares with
 
  @example
@@ -342,13 +342,13 @@ export async function startRun({
 
 /**
  Hands one record from the start's lookback to the classifier, and logs what fails.
-
+ 
  @param record - one journal entry
-
+ 
  @param context - where findings are recorded
-
+ 
  @param l - the logger
-
+ 
  @example
  ```ts
  void handleLookbackRecord({ record, context, l, },);
@@ -378,9 +378,9 @@ async function handleLookbackRecord({
 
 /**
  The account's command lookup, as the survey takes it.
-
+ 
  @param name - the command's file name
-
+ 
  @returns where the command is, or the absence when the account has none
 
  @example

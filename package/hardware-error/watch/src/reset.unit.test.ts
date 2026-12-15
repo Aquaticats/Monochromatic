@@ -31,9 +31,9 @@ const EARLIER_BOOT_HEARTBEAT = {
 
 /**
  Records as journald hands them back: the messages only, with the transport the entry arrived on.
-
+ 
  @param messages - the messages, oldest first
-
+ 
  @returns the records
 
  @example

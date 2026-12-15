@@ -75,9 +75,9 @@ export type ResetConclusion = {
 
 /**
  Whether a boot's last records hold the shutdown writer's own lines.
-
+ 
  @param records - the tail of that boot's journal, oldest first
-
+ 
  @returns true when systemd's shutdown path reached its last line
 
  @example
@@ -96,14 +96,14 @@ export function endedCleanly(records: readonly JournalRecord[],): boolean {
 
 /**
  Draws the conclusion a start logs, and the sentence a reader needs to act on it.
-
+ 
  @param heartbeat - the heartbeat the last run left, when there is one
-
+ 
  @param boot - this boot's clock
-
+ 
  @param bootTail - the last records of this machine's previous boot, or an empty list when the journal
  does not reach that far
-
+ 
  @returns the verdict, the sentence and the previous boot's last words
 
  @example
@@ -169,7 +169,7 @@ export function judgeReset({
 
 /**
  The most records a previous-boot tail read takes, so a start on a long journal stays cheap.
-
+ 
  @returns the line count a boot tail read uses
 
  @example
