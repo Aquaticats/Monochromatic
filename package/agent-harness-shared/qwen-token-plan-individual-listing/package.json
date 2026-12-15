@@ -1,4 +1,5 @@
 {
+  "license": "LGPL-3.0-or-later",
   "name": "@monochromatic-dev/agent-harness-shared-qwen-token-plan-individual-listing",
   "description": "Harness-neutral Qwen Token Plan individual listing core: facts table, listing-to-models mapping with sibling-facts fallback, thinking-level expansion, the checked-in snapshot, and the bounded listing fetch shared by the DSH and pi qwen-token-plan-individual plugins",
   "type": "module",

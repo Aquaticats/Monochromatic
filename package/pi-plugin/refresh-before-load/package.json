@@ -1,4 +1,5 @@
 {
+  "license": "LGPL-3.0-or-later",
   "name": "@monochromatic-dev/pi-plugin-refresh-before-load",
   "description": "Pi extension loaded from source that starts this repository's plugin refresh from the session's session_start without holding the start, says in the session what it rebuilt or could not, and reloads Pi's extensions when a built file changed",
   "type": "module",
