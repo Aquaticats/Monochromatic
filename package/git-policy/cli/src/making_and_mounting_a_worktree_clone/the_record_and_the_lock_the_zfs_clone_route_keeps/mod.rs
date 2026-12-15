@@ -358,7 +358,8 @@ pub mod slot_state_mounts;
 
 pub mod slot_state_readings;
 
-/// The exact creation evidence used by the add, removal and mount retirement paths.
+/// The exact creation evidence used by the add,
+/// removal and mount retirement paths.
 pub(crate) mod clone_creation_proof;
 
 pub use slot_state_mounts::{

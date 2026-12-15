@@ -1,4 +1,5 @@
-//! Exact names pick worktrees. A case-folded collision can only refuse a removal.
+//! Exact names pick worktrees.
+//! A case-folded collision can only refuse a removal.
 
 use super::*;
 

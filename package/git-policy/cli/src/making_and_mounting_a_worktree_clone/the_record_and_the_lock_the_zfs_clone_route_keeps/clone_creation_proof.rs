@@ -1,5 +1,7 @@
 //! A new ZFS worktree records which completed add created it.
-//! The service and the mount retirement reader both check the same binding, paths, identities and lock.
+//! The service and the mount retirement reader both check the same binding,
+//! paths,
+//! identities and lock.
 
 use super::binding_record::BindingRecord;
 use std::path::Path;

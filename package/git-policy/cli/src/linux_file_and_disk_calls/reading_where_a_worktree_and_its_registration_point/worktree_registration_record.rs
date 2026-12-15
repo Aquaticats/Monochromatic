@@ -1,5 +1,6 @@
 //! Read a bounded registration record for Git or the wrapper.
-//! Worktree creation, cleanup and mount retirement must agree on unreadable records.
+//! Worktree creation,
+//! cleanup and mount retirement must agree on unreadable records.
 
 use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::a_record_read_with_the_reason_it_was_refused::{
     ReadRefusal,

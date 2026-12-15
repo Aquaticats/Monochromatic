@@ -30,8 +30,7 @@
 //!   which every command that changes state in a recorded worktree asks for first.
 //! - `path_git_resolves_an_operand_to.rs`:
 //!   the path Git's own reading resolves one command operand to,
-//!   following every symbolic link and allowing the last component to be
-//!   missing.
+//!   following every symbolic link and allowing the last component to be missing.
 //! - `registered_worktree_paths.rs`:
 //!   read the list and match suffixes for repair and removal.
 //! - `worktree_added_by_the_wrapper.rs`:
