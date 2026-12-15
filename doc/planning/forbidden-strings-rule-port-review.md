@@ -19,6 +19,13 @@ not yet loaded by the scanner:
 - `forbidden-strings.append.ported.txt`
   (from the repo-root `forbidden-strings.append.txt`).
 
+Note 2026-12-15T18:20:52-05:00:
+both `.ported.txt` files were deleted on 2026-07-17 in `570c267aa6`,
+which promoted their contents over `package/forbidden-strings/cli/data/builtin-rules.txt` and
+`forbidden-strings.append.txt`;
+the tree holds neither `.ported.txt` path today,
+and the scanner loads the promoted files directly.
+
 The gitignored local rule files (`forbidden-strings.local.txt`,
 `forbidden-strings.append.local.txt`) are out of scope;
 they are covered by the cutover runbook and are never read here.
@@ -87,6 +94,12 @@ For any listed line number,
 the exact before and after are the line-aligned pair
 `sed -n 'Np' data/builtin-rules.txt` and `sed -n 'Np' data/builtin-rules.ported.txt`;
 representative and high-value pairs are shown inline under "Semantic changes".
+
+Note 2026-12-15T18:20:52-05:00:
+`data/builtin-rules.ported.txt` is no longer in the tree
+(deleted in `570c267aa6` on 2026-07-17),
+so this before-and-after part of the recipe cannot run today;
+`package/forbidden-strings/cli/data/builtin-rules.txt` now holds the ported rules itself.
 
 ### Quantifier bounding to the cap of 512 (15 rules)
 

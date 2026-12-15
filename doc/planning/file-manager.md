@@ -577,6 +577,12 @@ and the upstream do-not-file decision are in `doc/troubleshooting/slint-drag-and
   (`src/drag_drop.rs`,
   `ui/app.slint` `DragArea`/`DropArea`,
   `src/drag_drop_tests.rs`).
+  Note 2026-12-15T18:20:52-05:00:
+  those Slint-deck files were deleted on 2026-07-08 in `9d63ab6f56`,
+  which rebuilt file-manager as a GTK4 app;
+  the package's current drag-and-drop code is `src/dnd.rs`,
+  `src/mac_drag.rs` and `src/win_drag.rs`,
+  and `ui/app.slint` has no successor.
 - Operating systems tested:
   Linux only (winit backend,
    headless MCP);
