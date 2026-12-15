@@ -1,4 +1,4 @@
-# Node 26.5.0 `node --eval` bodies with top-level `await` fail as CommonJS when module-syntax detection is disabled
+# Node 26.5.0 `node --eval` and Node 26.12.0 `--check --input-type=module-typescript` treat module input as CommonJS
 
 ## Symptom
 
@@ -29,9 +29,26 @@ reports frame `evalTypeScript (node:internal/process/execution:302:24)`
 and omits the `Expected ';', '}' or <eof>` line.
 The successful terminal ran the identical body as an ES module (stack URLs like `file:///...<pkg>/[eval1]`).
 
+### Node 26.12.0 syntax-check variant
+
+This is a separate command path from `--eval` execution.
+While checking an inline Depot task on 2026-10-16,
+Node `v26.12.0` rejected a JavaScript body containing top-level `await` under `--check --input-type=module-typescript`:
+
+```text
+SyntaxError: await is only valid in async functions and the top level bodies of modules
+    at wrapSafe (node:internal/modules/cjs/loader:1900:18)
+    at checkSyntax (node:internal/main/check_syntax:88:3)
+```
+
+The same body passed `--check --input-type=module`.
+The body contained no TypeScript annotations,
+so this is a verified syntax-check workaround for that input only.
+The executable mise task continues to use its existing module-typescript eval shell.
+
 ## Root cause
 
-All citations are `nodejs/node` at tag `v26.5.0`.
+All citations for `--eval` are `nodejs/node` at tag `v26.5.0`.
 
 `--eval` without `--input-type` defaults to CommonJS.
 `lib/internal/main/eval_string.js:59-68` picks the eval function;
@@ -97,6 +114,22 @@ Why the user's terminal had detection disabled was not identified (candidates:
 a Node config file);
 the repro below is equivalent and deterministic.
 
+### Node 26.12.0 syntax-check path
+
+In Node tag `v26.12.0`,
+`lib/internal/main/check_syntax.js:62` handles standard input with this exact comparison:
+
+```javascript
+// nodejs/node, lib/internal/main/check_syntax.js:62 at v26.12.0
+format = (getOptionValue('--input-type') === 'module') ? 'module' : 'commonjs';
+```
+
+The `module-typescript` value therefore takes the CommonJS branch on this syntax-check path.
+Lines 82 to 88 choose module parsing only for the `module` format,
+otherwise calling `wrapSafe`.
+This source trace explains the observed check failure;
+it does not establish an eval regression or a result for annotated TypeScript input.
+
 ## Verification
 
 Version under test:
@@ -126,7 +159,39 @@ CommonJS-style bodies (`require(...)`,
 no top-level `await`) keep working under bare `node -e` in every configuration;
 the runbook tasks in `doc/runbook/k8s-playground.md` are that shape and were left unchanged.
 
-## Verified workaround (shipped, commit fa20a73a7)
+### Node 26.12.0 syntax-check catalog
+
+Version under test:
+Node `v26.12.0`.
+
+A minimal harness of the standard-input path is:
+
+```sh
+printf 'await import("node:fs");\n' | node --check --input-type=module-typescript
+printf 'await import("node:fs");\n' | node --check --input-type=module
+```
+
+The first command takes the CommonJS branch and fails with the `SyntaxError` in Symptom;
+the second passes.
+
+On 2026-10-18,
+a Depot fixture preflight reproduced this check-path failure with a typed binding under Node `v26.12.0`.
+The verified annotated-input workaround first calls `stripTypeScriptTypes()` from `node:module`,
+then passes the resulting JavaScript to `node --input-type=module --check`.
+The installed `node_modules/@types/node/module.d.ts` documents that stripping API.
+Every generated Dockerfile program passed this check;
+an intentionally malformed JavaScript body failed the same checker.
+The BuildKit source archive (`../audit/depot-buildkit-platform-campaign-2026-10-18.sources.json.gz`)
+retains the preflight commands and results.
+This checks syntax only;
+the subsequent remote consumers establish execution separately.
+`depot-buildkit-platform-campaign-2026-10-18.sources.json.gz` left the tree on 2026-11-13.
+Its cited records are in `doc/audit/depot-buildkit-platform-campaign-2026-10-18.sources.cited-records.json`.
+`doc/audit/removed-archives-and-where-history-holds-each.md` holds the commit and the command that prints it.
+
+## Verified workarounds
+
+### Shipped workaround in commit fa20a73a7
 
 Pin the input type in every mise task shell:
 `shell = "node --input-type=module-typescript -e"` (`mise.no-env.toml`,
@@ -155,6 +220,17 @@ Alternatives considered and viable but not shipped:
 - Wrapping bodies in an async IIFE (portable to any input type,
    but adds boilerplate to ~40 task bodies and still leaves module/CJS ambiguity for `import` statements).
 
+### Node 26.12.0 syntax checking
+
+On Node `v26.12.0` use `--check --input-type=module` for unannotated JavaScript input,
+or call `stripTypeScriptTypes()` from `node:module` and pass the resulting JavaScript to
+`node --input-type=module --check` for annotated input.
+
+Tradeoff:
+this checks syntax only;
+subsequent execution is separate,
+and the unannotated form was verified only for a body with no TypeScript annotations.
+
 ## What does not work
 
 - Relying on `"type": "module"` in the package's `package.json`:
@@ -166,6 +242,10 @@ Alternatives considered and viable but not shipped:
 - Setting `NODE_OPTIONS='--experimental-detect-module'` in repo env:
    it repairs only environments the repo controls
   and silently loses to a user-level `--no-experimental-detect-module` appended later in `NODE_OPTIONS`.
+- `--check --input-type=module-typescript` on Node `v26.12.0` with a body bearing top-level `await`:
+  the standard-input path takes the CommonJS branch and reports the `SyntaxError` in Symptom.
+- Assuming the failing Node `v26.12.0` body needed TypeScript annotations:
+  the body that failed contained none.
 
 ## Upstream filing decision
 
@@ -190,49 +270,13 @@ Alternatives considered and viable but not shipped:
    no issue or comment draft is kept,
    and there is nothing to add to upstream from this incident.
 
-## Node 26.12.0 syntax checking treats module-typescript standard input as CommonJS
+### Node 26.12.0 syntax-check path
 
-This is a separate command path from `--eval` execution.
-While checking an inline Depot task on 2026-10-16,
-Node `v26.12.0` rejected a JavaScript body containing top-level `await` under `--check --input-type=module-typescript`:
-
-```text
-SyntaxError: await is only valid in async functions and the top level bodies of modules
-    at wrapSafe (node:internal/modules/cjs/loader:1900:18)
-    at checkSyntax (node:internal/main/check_syntax:88:3)
-```
-
-The same body passed `--check --input-type=module`.
-The body contained no TypeScript annotations,
-so this is a verified syntax-check workaround for that input only.
-The executable mise task continues to use its existing module-typescript eval shell.
-
-In Node tag `v26.12.0`,
-`lib/internal/main/check_syntax.js:62` handles standard input with this exact comparison:
-
-```javascript
-// nodejs/node, lib/internal/main/check_syntax.js:62 at v26.12.0
-format = (getOptionValue('--input-type') === 'module') ? 'module' : 'commonjs';
-```
-
-The `module-typescript` value therefore takes the CommonJS branch on this syntax-check path.
-Lines 82 to 88 choose module parsing only for the `module` format,
-otherwise calling `wrapSafe`.
-This source trace explains the observed check failure;
-it does not establish an eval regression or a result for annotated TypeScript input.
-No upstream issue was filed because the supported syntax-check contract and duplicate reports have not been assessed.
-
-On 2026-10-18,
-a Depot fixture preflight reproduced this check-path failure with a typed binding under Node `v26.12.0`.
-The verified annotated-input workaround first calls `stripTypeScriptTypes()` from `node:module`,
-then passes the resulting JavaScript to `node --input-type=module --check`.
-The installed `node_modules/@types/node/module.d.ts` documents that stripping API.
-Every generated Dockerfile program passed this check;
-an intentionally malformed JavaScript body failed the same checker.
-The BuildKit source archive (`../audit/depot-buildkit-platform-campaign-2026-10-18.sources.json.gz`)
-retains the preflight commands and results.
-This checks syntax only;
-the subsequent remote consumers establish execution separately.
-`depot-buildkit-platform-campaign-2026-10-18.sources.json.gz` left the tree on 2026-11-13.
-Its cited records are in `doc/audit/depot-buildkit-platform-campaign-2026-10-18.sources.cited-records.json`.
-`doc/audit/removed-archives-and-where-history-holds-each.md` holds the commit and the command that prints it.
+No upstream issue or comment was filed,
+and no draft is kept,
+because the supported syntax-check contract and duplicate reports have not been assessed.
+The six constraints were therefore not walked for this path:
+upstream fault was not classified,
+fixability and support were not assessed,
+contribution policy and likely fix were not checked,
+and no prototype is proposed.

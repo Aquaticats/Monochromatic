@@ -115,8 +115,12 @@ implements `addAbortListener` using borrowed property lookups and a once-only li
 ```js
 // nodejs/node: lib/internal/events/abort_listener.js
 if (signal.aborted) {
+  queueMicrotask ??= require('internal/process/task_queues').queueMicrotask;
   queueMicrotask(() => listener());
 } else {
+  kResistStopPropagation ??= require('internal/event_target').kResistStopPropagation;
+  abortListenerOptions ??= ObjectFreeze({ __proto__: null, once: true, [kResistStopPropagation]: true });
+  // TODO(atlowChemi) add { subscription: true } and return directly
   signal.addEventListener('abort', listener, abortListenerOptions);
   removeEventListener = () => {
     signal.removeEventListener('abort', listener);
@@ -124,7 +128,7 @@ if (signal.aborted) {
 }
 ```
 
-Its frozen options at line 40 include `once: true`
+Its frozen options at line 39 include `once: true`
 and Node's propagation-resistance option:
 
 ```js

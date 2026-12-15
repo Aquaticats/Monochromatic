@@ -121,8 +121,7 @@ Patterns that work cleanly:
 
 - `compat: { supportsDeveloperRole: false }` on the provider route,
   sending the classic `system` role for every model it serves.
-- Leaving the flag unset on a host the URL auto-detection classifies correctly;
-  the generated pi-ai catalogs pin `supportsDeveloperRole: false` explicitly for OpenAI-compatible hosts
+  The generated pi-ai catalogs pin `supportsDeveloperRole: false` explicitly for OpenAI-compatible hosts
   (`@earendil-works/pi-ai/dist/providers/data/nvidia.json`,
   `zai.json`,
   `together.json`,

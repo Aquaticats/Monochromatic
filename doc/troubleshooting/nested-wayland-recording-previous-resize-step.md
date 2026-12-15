@@ -70,6 +70,11 @@ and `flush_clients` at `src/recorder.rs:392`,
 because the module doc of that file grew by three lines.
 `src/render.rs:114` and `src/frame_pacing.rs:135` did not move.
 
+Note of 2026-12-15T18:02:15-05:00:
+in the current tree `CLEAR_COLOR` is declared at `src/render.rs:88`,
+the early return of `redraw` while recording is at `src/render.rs:127` to `128`,
+and the early return of `parent_stalled` while recording is at `src/frame_pacing.rs:138` to `139`.
+
 So a size that reaches the application between two ticks is drawn right after the next tick's capture
 (a median of 0.4 ms after the callbacks),
 committed a few milliseconds later,
@@ -161,7 +166,7 @@ The logging changes no measured number.
 ## What the application contributes
 
 The width reaches the Rust code at once.
-`ui/app.slint:408` (`changed width`) reports the layout width of the source `Flickable`,
+`package/ide/app/ui/app.slint:489` (`changed width`) reports the layout width of the source `Flickable`,
 which Slint updates when it handles the size event,
 so `bind_viewport` and `place_scrolled` have it a median 0.4 ms after the command.
 At every one of 715 draws in five sessions (three 16 ms and two 100 ms),
