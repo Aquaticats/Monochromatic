@@ -532,7 +532,7 @@ dependencies = [
 
 [[package]]
 name = "monochromatic-chromapm"
-version = "0.3.0-alpha.4"
+version = "0.3.0-alpha.5"
 dependencies = [
  "clap",
  "flate2",
