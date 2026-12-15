@@ -493,6 +493,38 @@ The capture at 100 ms held no reading at 90 °C or more among 6,002.
 The comparison of the ten-second samples under load is still owed:
 in the first eleven minutes after the change the watcher recorded no sample under load.
 
+### Second capture after the change
+
+A capture of 1,800 s at 100 ms from 2026-12-15T08:15:05-05:00 spans the move of the target from 90 to 85 °C,
+and the five seconds either side of that move are left out.
+
+At 90 °C,
+over 1,063 s,
+`Tctl` never read 90 °C or more and peaked at 89.75 °C.
+The ceiling was lowered in 2.8% of the samples,
+in four episodes,
+the longest 14.9 s.
+While it was lowered `Tctl` had a mean of 87.8 °C.
+
+At 85 °C,
+over 727 s that held bursts with all 32 CPUs busy,
+`Tctl` read over 85 °C in 60 of 7,273 samples,
+0.8%,
+and peaked at 86.0 °C.
+The ceiling was lowered in 23.0% of the samples,
+in nine episodes,
+the longest 57.1 s,
+and went as low as half the range.
+While it was lowered `Tctl` had a mean of 82.2 °C and a median of 82.75 °C.
+The highest chiplet reading was 96.6 °C.
+
+So with `Tctl` alone and a margin of one degree,
+`Tctl` rests two to three degrees under the number while the service regulates,
+and passed the number by at most one degree.
+Before the change it rested about six under.
+The watcher's ten-second samples held 29 samples under load in the same 44 minutes,
+so the comparison by one-minute load is still owed.
+
 ### The target moves to 85 °C
 
 At 2026-12-15T08:32:53-05:00 the session set the target to 85 °C on the owner's instruction:
