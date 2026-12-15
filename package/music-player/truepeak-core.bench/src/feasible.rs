@@ -3,21 +3,15 @@
 //! The corrected `/4` budget is far too tight for a full-scan classifier:
 //!  it has room
 //! for only a couple of extra full scans,
-//!  while no probe or metadata feature separates
-//! the ~120 hot-master violators that precisely.
-//!  So the feasible policy ships NO
-//! violator classifier at all.
-//!  Instead it probes every long track and applies a single
-//! fixed margin large enough to cover the worst under-read,
-//!  which guarantees zero
-//! violations.
+//!  while no probe or metadata feature separates the ~120 hot-master violators that precisely.
+//!  So the feasible policy ships NO violator classifier at all.
+//!  Instead it probes every long track and applies a single fixed margin large enough to cover the worst under-read,
+//!  which guarantees zero violations.
 //!  The objective then becomes:
 //!  spend the budget on probe density (more,
-//! shorter windows cover more distinct regions and shrink the gaps that cause
-//! under-read) so the required margin,
+//! shorter windows cover more distinct regions and shrink the gaps that cause under-read) so the required margin,
 //!  and thus the worst-case too-quiet error,
-//!  is as
-//! small as possible.
+//!  is as small as possible.
 //!  This module sweeps density and reports the best feasible margin.
 
 /// Imports the corpus track record.
@@ -62,9 +56,7 @@ pub struct Feasible {
 /// find the worst under-read against the probe;
 ///  the margin must cover it.
 ///  Why:
-///  a single
-/// margin at or above the worst under-read minus the too-loud bound guarantees no track
-/// exceeds the bounds,
+///  a single margin at or above the worst under-read minus the too-loud bound guarantees no track exceeds the bounds,
 ///  with no full-scan classifier.
 pub fn evaluate_density(
     policy: &Policy,
@@ -127,11 +119,9 @@ pub struct ProvenanceMargin {
 ///  split the loud long tracks by provenance and take each group's worst under-read;
 /// each group's margin must cover its own worst gap-miss.
 ///  Why:
-///  the safe group under-reads
-/// less on average,
+///  the safe group under-reads less on average,
 ///  so a smaller margin keeps its tracks louder,
-///  lowering the average
-/// too-quiet error even though the worst case is still set by the louder margin.
+///  lowering the average too-quiet error even though the worst case is still set by the louder margin.
 pub fn provenance_margin(
     policy: &Policy,
     tracks: &[Track],
@@ -173,12 +163,10 @@ pub fn provenance_margin(
 ///
 /// What:
 ///  tries a grid of `(window_count, threshold)` and keeps the in-bound,
-///  in-budget
-/// density whose fixed margin (and thus worst-case too-quiet error) is smallest.
+///  in-budget density whose fixed margin (and thus worst-case too-quiet error) is smallest.
 ///  Why:
 /// this is the real objective once the classifier is dropped:
-///  minimize the worst-case
-/// too-quiet error by spending the budget on probe coverage.
+///  minimize the worst-case too-quiet error by spending the budget on probe coverage.
 pub fn best_feasible(
     tracks: &[Track],
     counts: &[usize],

@@ -24,24 +24,20 @@ use crate::proportional::{
 };
 
 /// The stage-two shipped policy's coverage,
-///  kept locally so the ledger stays
-/// reproducible now that the engine ships the bucket-zoom policy instead.
+///  kept locally so the ledger stays reproducible now that the engine ships the bucket-zoom policy instead.
 const LEGACY_COVERAGE_FRACTION: f64 = 0.2;
 /// The stage-two shipped policy's probe window length in seconds.
 const LEGACY_PROBE_WINDOW_SECS: f64 = 0.3;
 /// The stage-two shipped policy's fixed margin in dB.
 const LEGACY_PROBE_MARGIN_DB: f64 = 0.8;
 
-/// Evaluate the superseded stage-two proportional policy on the corpus and print its
-/// budget,
+/// Evaluate the superseded stage-two proportional policy on the corpus and print its budget,
 ///  the under-read distribution,
 ///  and the margin/clamp tradeoff.
 ///
 /// What:
-///  replays the stage-two even probe from local legacy constants (the engine now
-/// ships the bucket-zoom policy),
-///  optionally loading provenance from a metadata
-/// argument.
+///  replays the stage-two even probe from local legacy constants (the engine now ships the bucket-zoom policy),
+///  optionally loading provenance from a metadata argument.
 ///  Why:
 ///  the letter's ledger must stay reproducible for comparison.
 pub fn report_proportional(

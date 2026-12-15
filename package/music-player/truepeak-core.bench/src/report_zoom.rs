@@ -38,15 +38,12 @@ const ZOOM_SPLIT_HOT_DB: f64 = 0.5;
 /// Evaluate the frontier-zoom answer on the corpus and print the three measures.
 ///
 /// What:
-///  runs the zoom probe at the full quarter budget and prints the under-read
-/// distribution plus,
-///  per candidate margin (and a provenance split when metadata is
-/// given),
+///  runs the zoom probe at the full quarter budget and prints the under-read distribution plus,
+///  per candidate margin (and a provenance split when metadata is given),
 ///  the letter's three measures.
 ///  Why:
 ///  the committed,
-///  reproducible evaluation
-/// of the quarter-measure answer.
+///  reproducible evaluation of the quarter-measure answer.
 pub fn report_zoom(
     tracks: &[Track],
     full_secs: f64,

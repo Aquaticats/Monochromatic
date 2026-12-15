@@ -184,8 +184,7 @@ const SECOND_TO_LAST_BIN: usize = LONG_SECS as usize - 2;
 ///  exactly as the production probe's own seed placement does.
 /// Why:
 ///  the two copies of the selection drifted here:
-///  the bench's copy clamped only the
-/// upper neighbour,
+///  the bench's copy clamped only the upper neighbour,
 ///  so a slot past the grid measured one bin where production measures two.
 #[test]
 fn a_hot_slot_past_the_last_bin_seeds_the_last_two_bins() {

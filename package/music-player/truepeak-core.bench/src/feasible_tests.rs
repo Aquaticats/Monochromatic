@@ -23,8 +23,7 @@ const QUIET_PEAK: f32 = 0.05;
 /// What:
 /// `gap_track` builds a hundred-second track whose only loud second (full-track true peak 1.0,
 /// 0 dBTP,
-/// above the
-/// shipped ceiling) sits between the two probe windows.
+/// above the shipped ceiling) sits between the two probe windows.
 /// Why:
 /// its under-read is the known `peak_dbtp(1.0) - peak_dbtp(QUIET_PEAK)`,
 /// so the margin has an exact expectation.

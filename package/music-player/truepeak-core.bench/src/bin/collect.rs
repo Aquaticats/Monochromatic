@@ -1,13 +1,11 @@
 //! Corpus collector:
-//!  decode every track through the shared truepeak-core meter and emit
-//! fine-grained cache bins,
+//!  decode every track through the shared truepeak-core meter and emit fine-grained cache bins,
 //!  so the search can model dense sub-second probe windows.
 //!
 //! Decoding is delegated to ffmpeg (one `f32le` pipe per file at the stream's native rate
 //! and channels),
 //!  so no decoder is ported into the repo;
-//!  the meter is the production
-//! `truepeak_core::TruePeakMeter`,
+//!  the meter is the production `truepeak_core::TruePeakMeter`,
 //!  segmented with `take_peak` at each bin boundary.
 //!  Usage:
 //! `truepeak-core-collect <music-root> <out.jsonl> [bin_seconds] [workers]`.

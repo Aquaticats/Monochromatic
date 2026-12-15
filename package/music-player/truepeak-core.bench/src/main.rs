@@ -2,8 +2,7 @@
 //!
 //! Reads a per-track measurement corpus (full true peak plus per-second bin peaks),
 //! computes the corrected decoded-seconds target (`total decodable seconds / 4`),
-//!  and
-//! ranks window policies by the decided objective using the shared truepeak-core math.
+//!  and ranks window policies by the decided objective using the shared truepeak-core math.
 //! Usage:
 //!  `truepeak-core-bench <tracks.jsonl> [window_count]`.
 
@@ -88,8 +87,7 @@ use crate::search::{
 const TARGET_DIVISOR: f64 = 4.0;
 /// Window counts to sweep:
 ///  at a fixed threshold (decode budget) more,
-///  shorter windows
-/// cover more distinct regions,
+///  shorter windows cover more distinct regions,
 ///  shrinking the gaps that cause under-read violators.
 const WINDOW_COUNTS: &[usize] = &[14, 20, 28, 40];
 
@@ -98,8 +96,7 @@ const WINDOW_COUNTS: &[usize] = &[14, 20, 28, 40];
 /// What:
 ///  a small helper so the sweep grids read declaratively.
 ///  Why:
-///  avoids hand-listing
-/// dozens of thresholds and margins.
+///  avoids hand-listing dozens of thresholds and margins.
 fn frange(
     start: f64,
     end: f64,

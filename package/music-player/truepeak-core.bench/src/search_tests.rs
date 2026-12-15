@@ -1,5 +1,4 @@
-//! Tests for the candidate sweep and the objective ranking that picked the
-//! shipped policy.
+//! Tests for the candidate sweep and the objective ranking that picked the shipped policy.
 
 use super::*;
 use crate::evaluate::Violator;

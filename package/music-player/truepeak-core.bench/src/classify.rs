@@ -1,28 +1,18 @@
 //! A small,
-//!  auditable probe-only classifier that routes risky long tracks to a full
-//! scan.
+//!  auditable probe-only classifier that routes risky long tracks to a full scan.
 //!
 //! The prior search treated violators as an opaque exception list.
-//!  This is the better
-//! model the plan asks for:
+//!  This is the better model the plan asks for:
 //!  a two-feature decision rule over probe-only features.
-//!  A
-//! probe under-reads the true peak when a peak hides between the windows,
-//!  which happens
-//! on tracks whose loudest window is not very loud,
+//!  A probe under-reads the true peak when a peak hides between the windows,
+//!  which happens on tracks whose loudest window is not very loud,
 //!  or whose windows disagree a lot.
-//!  So
-//! the rule routes a long track to a full scan when the loudest sampled window is at or
-//! below a cutoff,
-//!  OR the spread between the loudest and quietest window is at or above a
-//! cutoff.
-//!  The fit finds the cutoffs that catch every actual violator (full recall) while
-//! routing the fewest non-violators,
-//!  and it falls back to the one-feature rule when the
-//! spread escape buys nothing.
+//!  So the rule routes a long track to a full scan when the loudest sampled window is at or below a cutoff,
+//!  OR the spread between the loudest and quietest window is at or above a cutoff.
+//!  The fit finds the cutoffs that catch every actual violator (full recall) while routing the fewest non-violators,
+//!  and it falls back to the one-feature rule when the spread escape buys nothing.
 //!  The labels use the full true peak,
-//!  which is legal in the
-//! harness;
+//!  which is legal in the harness;
 //!  the shipped rule reads only probe features.
 
 /// Imports the corpus track record.
@@ -90,8 +80,7 @@ pub struct FullScanRule {
     /// Loudest-window cutoff:
     ///  route to a full scan when `sampled_max_db >= cutoff_db`.
     /// Violators are hot masters (the probe already sees a loud peak),
-    ///  so the safe
-    /// direction routes the LOUD tracks,
+    ///  so the safe direction routes the LOUD tracks,
     ///  not the quiet ones.
     cutoff_db: f64,
     /// Long tracks the rule routes to a full scan.
@@ -138,18 +127,15 @@ impl fmt::Display for FullScanRule {
 
 /// Print,
 ///  for a candidate,
-///  how violators and non-violators distribute across the probe
-/// features,
+///  how violators and non-violators distribute across the probe features,
 ///  so the classifier can be designed from evidence rather than guessed.
 ///
 /// What:
-///  separates long tracks by the harness violator label and prints min/median/max of
-/// the loudest-window level,
+///  separates long tracks by the harness violator label and prints min/median/max of the loudest-window level,
 ///  the under-read against the true peak,
 ///  and duration.
 ///  Why:
-///  a
-/// feature only helps if the two groups separate on it.
+///  a feature only helps if the two groups separate on it.
 pub fn diagnose(
     tracks: &[Track],
     candidate: Candidate,
@@ -256,8 +242,7 @@ struct LongFeatureRow<'a> {
 ///  creates the dump's directory,
 ///  then serializes one row per long track keyed by path.
 ///  Why:
-///  the bench owns the
-/// labels and the metadata pass owns provenance;
+///  the bench owns the labels and the metadata pass owns provenance;
 ///  joining them tests whether metadata
 /// (codec,
 ///  bitrate,
@@ -313,16 +298,12 @@ pub fn write_long_features(
 ///
 /// What:
 ///  the violators are hot masters whose probe already shows a loud peak,
-///  so the
-/// rule routes every long track at or above a loudness cutoff;
-///  the cutoff is the
-/// quietest violator's loudest window,
+///  so the rule routes every long track at or above a loudness cutoff;
+///  the cutoff is the quietest violator's loudest window,
 ///  which guarantees full recall.
 ///  Why:
-///  this is the
-/// simplest auditable rule that ships zero violations;
-///  the report then shows honestly how
-/// far its over-routing pushes the decoded budget past the target,
+///  this is the simplest auditable rule that ships zero violations;
+///  the report then shows honestly how far its over-routing pushes the decoded budget past the target,
 ///  which is the evidence
 /// that probe-only features do not separate violators cleanly.
 pub fn fit_full_scan_rule(

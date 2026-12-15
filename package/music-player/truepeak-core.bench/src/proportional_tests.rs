@@ -172,8 +172,7 @@ fn the_quantile_reads_the_sorted_under_reads() {
 }
 
 /// What:
-///  the tradeoff counts a track as clamped only when its under-read beats the
-///  margin plus the too-loud bound,
+///  the tradeoff counts a track as clamped only when its under-read beats the margin plus the too-loud bound,
 /// and keeps the safe-provenance count beside it.
 #[test]
 fn the_margin_tradeoff_counts_clamped_tracks_and_their_provenance() {

@@ -1,7 +1,6 @@
 //! The bucket-first composite:
 //!  per-provenance coverage and margin,
-//!  with the FLAC
-//! bones-guided probe.
+//!  with the FLAC bones-guided probe.
 //!
 //! Buckets come from embedded tags only (codec,
 //!  store IDs,
@@ -11,10 +10,8 @@
 //!  Their zoom tails diverge hard:
 //!  FLAC's frame sizes track signal level
 //! (lossless bits follow residual entropy),
-//!  so a bones-guided probe keeps FLAC accurate at
-//! a fraction of the decode cost,
-//!  and the freed seconds buy the risky untagged-lossy
-//! bucket more coverage.
+//!  so a bones-guided probe keeps FLAC accurate at a fraction of the decode cost,
+//!  and the freed seconds buy the risky untagged-lossy bucket more coverage.
 //!  Perceptual codecs' byte profiles were measured useless for this
 //! (bits follow busyness,
 //!  not height),
@@ -111,11 +108,9 @@ pub enum Bucket {
 ///
 /// What:
 ///  maps the bench bucket to the engine's provenance selection,
-///  so the bench
-/// evaluates exactly the table `truepeak_core::default_policy` ships.
+///  so the bench evaluates exactly the table `truepeak_core::default_policy` ships.
 ///  Why:
-///  one source
-/// of truth;
+///  one source of truth;
 ///  the bench validates the engine's dials instead of carrying its own copy.
 fn bucket_probe(
     policy: &Policy,
@@ -141,14 +136,12 @@ fn bucket_probe(
 }
 
 /// Read the tag sweep into a per-path bucket map;
-///  tracks missing from the sweep fall
-/// back to their file extension.
+///  tracks missing from the sweep fall back to their file extension.
 ///
 /// What:
 ///  joins tags-full.jsonl rows to buckets.
 ///  Why:
-///  bucket assignment must be
-/// reproducible from committed side files,
+///  bucket assignment must be reproducible from committed side files,
 ///  never from path text heuristics.
 pub fn load_buckets(path: &Path) -> Result<HashMap<String, Bucket>> {
     // Stream rows and reduce each to its bucket.
@@ -187,8 +180,7 @@ fn bucket_from_extension(path: &str) -> Bucket {
 /// Read the FLAC frame-size profiles into a per-path top-slot list.
 ///
 /// What:
-///  keeps only each profile's `top` largest byte slots (the policy's
-/// `bones_top_slots`).
+///  keeps only each profile's `top` largest byte slots (the policy's `bones_top_slots`).
 ///  Why:
 ///  the probe needs the slot indices,
 ///  not the raw profile.
@@ -217,20 +209,16 @@ pub fn load_bones(
 /// The hybrid probe:
 ///  optional bones seed slots (each with its neighbour),
 ///  an even pass,
-///  then the production frontier
-/// climb;
+///  then the production frontier climb;
 ///  returns the loudest measured bin and decoded secs.
 ///
 /// What:
 ///  the shipped selection,
-///  seeded by byte-rate hot spots when a profile
-/// exists and otherwise climbing from the even pass alone.
+///  seeded by byte-rate hot spots when a profile exists and otherwise climbing from the even pass alone.
 /// Why:
 ///  for lossless codecs the byte profile points at loud passages,
-///  so the climb
-/// starts on the right hills at a fraction of the coverage,
-///  and scoring it through the production
-/// selection is what keeps this evidence equal to playback's.
+///  so the climb starts on the right hills at a fraction of the coverage,
+///  and scoring it through the production selection is what keeps this evidence equal to playback's.
 fn hybrid_probe(
     track: &Track,
     coverage: f64,
@@ -278,13 +266,11 @@ pub struct BucketRow {
 /// What:
 ///  loads the two side files (tag sweep,
 ///  FLAC profiles),
-///  evaluates the decided
-/// assignment,
+///  evaluates the decided assignment,
 ///  and prints the letter's measures.
 ///  Why:
 ///  the committed,
-///  reproducible
-/// evaluation of the bucket-first answer.
+///  reproducible evaluation of the bucket-first answer.
 pub fn report_buckets(
     tracks: &[Track],
     full_secs: f64,
@@ -364,12 +350,10 @@ pub fn report_buckets(
 /// What:
 ///  short tracks full-scan;
 ///  each long track probes under the SHIPPED policy's
-/// bucket coverage (FLAC hybrid when a profile exists) and carries its bucket's
-/// margin.
+/// bucket coverage (FLAC hybrid when a profile exists) and carries its bucket's margin.
 ///  Why:
 ///  one row per track is everything the report needs,
-///  and every dial comes
-/// from `truepeak_core::default_policy`.
+///  and every dial comes from `truepeak_core::default_policy`.
 pub fn evaluate_buckets(
     tracks: &[Track],
     policy: &Policy,

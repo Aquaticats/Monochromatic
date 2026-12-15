@@ -1,10 +1,8 @@
 //! The per-track measurement record and the JSONL corpus loader.
 //!
 //! Each line of the corpus file is one track measured by the shared meter:
-//!  the full
-//! true peak and the per-second bin peaks.
-//!  The bins let any window policy be simulated
-//! by re-slicing,
+//!  the full true peak and the per-second bin peaks.
+//!  The bins let any window policy be simulated by re-slicing,
 //!  so the parameter search never re-decodes audio.
 
 /// Imports the safe-provenance path set.
@@ -28,8 +26,7 @@ use serde::Deserialize;
 ///  identity,
 ///  shape,
 ///  the full true peak,
-///  and the per-second
-/// Catmull-Rom bin peaks (all linear amplitudes from the shared meter).
+///  and the per-second Catmull-Rom bin peaks (all linear amplitudes from the shared meter).
 #[derive(Clone, Debug, Deserialize)]
 pub struct Track {
     /// Absolute path,
@@ -46,8 +43,7 @@ pub struct Track {
     pub full_peak: f32,
     /// Seconds covered by each bin;
     ///  the fine collector emits a tenth,
-    ///  the older corpus a
-    /// whole second,
+    ///  the older corpus a whole second,
     ///  so this defaults to one for corpora that predate the field.
     #[serde(default = "one_second")]
     pub bin_seconds: f64,
@@ -68,8 +64,7 @@ fn one_second() -> f64 {
 ///  streams lines,
 ///  and parses each into a `Track`.
 ///  Why:
-///  the search
-/// needs every track in memory once,
+///  the search needs every track in memory once,
 ///  but the file is too large to read as one string.
 pub fn load_tracks(path: &Path) -> Result<Vec<Track>> {
     // Open the corpus file; a missing file is a hard error the caller surfaces.
@@ -107,11 +102,9 @@ struct MetaRow {
 ///
 /// What:
 ///  a path is "safe" when it is lossless or carries a yt-dlp provenance tag,
-///  since
-/// the corpus never has a violator in either class.
+///  since the corpus never has a violator in either class.
 ///  Why:
-///  the policy can apply a smaller
-/// margin to safe provenance,
+///  the policy can apply a smaller margin to safe provenance,
 ///  lowering the average too-quiet error.
 pub fn load_safe_paths(path: &Path) -> Result<HashSet<String>> {
     // Read each metadata row and keep the safe paths.

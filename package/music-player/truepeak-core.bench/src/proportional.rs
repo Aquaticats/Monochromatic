@@ -1,20 +1,15 @@
 //! The decided policy:
 //!  a proportional-coverage probe with a fixed margin,
-//!  plus the
-//! margin-versus-clamp tradeoff.
+//!  plus the margin-versus-clamp tradeoff.
 //!
 //! A fixed-length probe under-covers long tracks (a 45s probe is ~1% of an hour-long mix),
 //! so the worst under-read is a long track.
-//!  Proportional coverage instead probes a fixed
-//! fraction of every long track,
+//!  Proportional coverage instead probes a fixed fraction of every long track,
 //!  giving uniform coverage.
-//!  The under-read distribution is
-//! extremely skewed (median near 0.14 dB),
-//!  so guaranteeing the last percent costs about a
-//! decibel of margin on every track.
+//!  The under-read distribution is extremely skewed (median near 0.14 dB),
+//!  so guaranteeing the last percent costs about a decibel of margin on every track.
 //!  The margin is therefore a decision:
-//!  a smaller margin
-//! keeps most tracks louder and lets the realtime clamp catch the rare too-loud transient,
+//!  a smaller margin keeps most tracks louder and lets the realtime clamp catch the rare too-loud transient,
 //! which background warming later corrects to an exact cached gain.
 
 /// Imports the corpus track record.
@@ -70,11 +65,9 @@ fn sampled_max(
 ///
 /// What:
 ///  full-scans short tracks and probes a fraction of long tracks,
-///  returning the total
-/// decoded seconds and the under-read of every loud long track.
+///  returning the total decoded seconds and the under-read of every loud long track.
 ///  Why:
-///  decoded seconds fix
-/// the budget and the under-reads drive the margin/clamp decision.
+///  decoded seconds fix the budget and the under-reads drive the margin/clamp decision.
 pub fn evaluate_proportional(
     tracks: &[Track],
     short_scan_max_secs: f64,
@@ -140,8 +133,7 @@ pub struct MarginRow {
 /// What:
 ///  a track is clamped when its under-read exceeds `margin + too_loud`.
 ///  Why:
-///  this is
-/// the decision surface,
+///  this is the decision surface,
 ///  worst-case too-quiet against the count of cold-start clamps.
 pub fn margin_clamp_table(
     under_reads: &[UnderRead],

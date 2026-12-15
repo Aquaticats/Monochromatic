@@ -1,15 +1,12 @@
 //! Scoring a window policy against the corpus with the shared truepeak-core math.
 //!
-//! For one candidate `(window_count, window_seconds, probe_margin_db)` this simulates
-//! the short/long split,
+//! For one candidate `(window_count, window_seconds, probe_margin_db)` this simulates the short/long split,
 //!  the probe windows (placed by `truepeak_core::WindowPlacement`
 //! and read from the per-second bins),
-//!  the probe and exact gains (`truepeak_core` gain
-//! math),
+//!  the probe and exact gains (`truepeak_core` gain math),
 //!  the gain error against the bounds,
 //!  and the decoded-seconds cost under the
-//! plan's amended accounting (a probe-then-full track pays both the probe and the full
-//! scan).
+//! plan's amended accounting (a probe-then-full track pays both the probe and the full scan).
 //!  A long track whose probe gain leaves the `+0.5 / -2.0 dB` bounds is a
 //! violator the classifier must route to a full scan.
 
@@ -87,8 +84,7 @@ pub struct Violator {
 /// What:
 ///  `min(0, -1 - 20*log10(peak))`.
 ///  Why:
-///  this is the truth the probe gain is
-/// scored against;
+///  this is the truth the probe gain is scored against;
 ///  using `truepeak_core::peak_dbtp` keeps it identical to production.
 fn exact_gain_db(
     full_peak: f64,
@@ -104,8 +100,7 @@ fn exact_gain_db(
 ///  inflate the sampled peak by the margin,
 ///  then `min(0, -1 - dBTP)`.
 ///  Why:
-///  the
-/// shared `probe_estimated_peak` is the production inflation step.
+///  the shared `probe_estimated_peak` is the production inflation step.
 fn probe_gain_db(
     sampled_max: f64,
     margin_db: f64,
@@ -123,11 +118,9 @@ fn probe_gain_db(
 ///  and take the max of the per-second bins it spans.
 /// Why:
 ///  the bins are exact per-second meter peaks,
-///  so this reproduces the window probe
-/// without decoding,
+///  so this reproduces the window probe without decoding,
 ///  using the shared window placement;
-///  the classifier reads the spread
-/// across these windows,
+///  the classifier reads the spread across these windows,
 ///  so the whole vector is returned,
 ///  not just its max.
 pub fn sampled_windows(
@@ -166,8 +159,7 @@ pub fn sampled_windows(
 /// What:
 ///  the max over `sampled_windows`.
 ///  Why:
-///  the probe gain is decided from the loudest
-/// window the probe saw.
+///  the probe gain is decided from the loudest window the probe saw.
 fn sampled_max_peak(
     track: &Track,
     candidate: &Candidate,

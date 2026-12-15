@@ -1,17 +1,13 @@
 //! What:
-//!  the bench's first run from an empty working directory still writes its feature
-//! dump and prints the whole report.
+//!  the bench's first run from an empty working directory still writes its feature dump and prints the whole report.
 //! Why:
 //!  `out/` is gitignored,
 //! so nothing creates it before the dump;
-//! a missing directory
-//! used to abort the run with a bare `No such file or directory` right after the
-//! candidate sweep,
+//! a missing directory used to abort the run with a bare `No such file or directory` right after the candidate sweep,
 //! losing the classifier,
 //! feasibility and provenance sections.
 //!
-//! Each test runs the real binary with its working directory set to a scratch
-//! directory under the build directory,
+//! Each test runs the real binary with its working directory set to a scratch directory under the build directory,
 //! since the dump path is relative to the working directory.
 
 use std::fs;
