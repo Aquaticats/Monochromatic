@@ -57,13 +57,17 @@ requires less common markdown format support.
 
 ## Editor: VSCode/VSCodium/Neovide > WebStorm
 
-VSCode/VSCodium and Neovide are the editors the repository's configuration and desktop integration target
-(`package/config/dprint/README.md`,
-`package/kwin/key-helper/README.md`).
-WebStorm is not preferred:
-its project tree keeps a cached snapshot that can lag disk changes by design,
-and its top ten processes measured more than 4.9 GB resident on 2026-05-25
-(`package-paused/desktop-daemon/editord/docs/decisions/webstorm-comparison.md`).
+The heading is the preference of 2025-08-15.
+No record gives its reason.
+What the repository records beside it:
+
+- its configuration and desktop integration name VSCode,
+  VSCodium and Neovide
+  (`package/config/dprint/README.md`,
+  `package/kwin/key-helper/README.md`);
+- WebStorm's project tree keeps a cached snapshot that can lag disk changes by design,
+  and its top ten processes measured more than 4.9 GB resident on 2026-05-25
+  (`package-paused/desktop-daemon/editord/docs/decisions/webstorm-comparison.md`).
 
 ## Linting and formatting
 
