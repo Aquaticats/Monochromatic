@@ -262,39 +262,14 @@ pub fn find_in_path(
             }
         }
 
-        // What: Resolve the PATH entry once. Check direct links and earlier starts before reading launcher records.
-        // Why:  Only the final path can tell the running shadow from another copy with identical version text.
-        //       A loop still earns the ordinary shadow warning because it reaches no final path.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // const resolved = tryRealpath(candidate);
-        // const shadow = resolved && shadowAt(resolved);
-        // const ownEntry = resolved === own || shadow?.[1] === own;
-        // ```
-        if let Ok(resolved) = fs::canonicalize(&candidate) {
-            let reason = if resolved == own {
-                Some(SkipReason::IsThisShadow)
-            } else if skip.contains(&resolved) {
-                Some(SkipReason::PassedOverByAnEarlierStart)
-            } else if let Some((identity, program)) = shadow_at(resolved) {
-                if program.as_deref() == Some(own) {
-                    Some(SkipReason::IsThisShadow)
-                } else {
-                    Some(SkipReason::Shadow {
-                        identity,
-                    })
-                }
-            } else {
-                None
-            };
-            if let Some(reason) = reason {
-                passed_over.push(PassedOver {
-                    path: candidate,
-                    reason,
-                });
-                continue;
-            }
+        if let Ok(resolved) = fs::canonicalize(&candidate)
+            && let Some(reason) = reason_to_skip(resolved, own, skip)
+        {
+            passed_over.push(PassedOver {
+                path: candidate,
+                reason,
+            });
+            continue;
         }
 
         // What:     `Lookup { found: Some(candidate), passed_over }` is the tail expression of this arm: the found path
@@ -322,4 +297,35 @@ pub fn find_in_path(
         found: None,
         passed_over,
     };
+}
+
+/// What:
+/// Check the resolved PATH entry once for a direct link or a previous start.
+/// Follow launcher records only when neither check already settles the question.
+/// Why:
+/// Only the final path distinguishes this program from a copy with identical version text.
+/// A loop earns the ordinary shadow warning because it reaches no final path.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function reasonToSkip(resolved: string, own: string, skip: string[]): SkipReason | undefined
+/// ```
+fn reason_to_skip(
+    resolved: PathBuf,
+    own: &Path,
+    skip: &[PathBuf],
+) -> Option<SkipReason> {
+    if resolved == own {
+        return Some(SkipReason::IsThisShadow);
+    }
+    if skip.contains(&resolved) {
+        return Some(SkipReason::PassedOverByAnEarlierStart);
+    }
+    let (identity, program) = shadow_at(resolved)?;
+    if program.as_deref() == Some(own) {
+        return Some(SkipReason::IsThisShadow);
+    }
+    return Some(SkipReason::Shadow {
+        identity,
+    });
 }
