@@ -307,6 +307,9 @@
 //! - `removal_completion_head_present.rs`:
 //!   the steps one removal takes while its clone still stands.
 //!
+//! - `retired_clone_mount.rs`:
+//!   identify the exact mount a successful removal may retire from Cargo's history.
+//!
 //! - `removal_completion.rs`:
 //!   the whole order from the plan to the report.
 //!

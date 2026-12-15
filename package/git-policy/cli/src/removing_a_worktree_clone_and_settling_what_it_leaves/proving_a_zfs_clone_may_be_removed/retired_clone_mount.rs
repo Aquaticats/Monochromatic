@@ -12,7 +12,7 @@
 //! if (fullySettled(done)) pending?.publish(done)
 //! ```
 
-use super::TheRemovalDone;
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_report::TheRemovalDone;
 use crate::extra_working_folders_for_one_project::planning_a_worktree_add_and_what_git_made::worktree_added_by_the_wrapper::{
     Creation, clone_digest, creation_for_removal,
 };

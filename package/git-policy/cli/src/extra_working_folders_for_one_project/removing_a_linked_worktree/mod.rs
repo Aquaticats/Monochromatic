@@ -233,6 +233,9 @@
 //!   the removal a service makes around a volume that is not the removal's own,
 //!   in the service's own process,
 //!   and the words for what was left where a person finds it.
+//! - `worktree_remove_hand_over_managed_clone.rs`:
+//!   recheck a newly proven clone under its removal claim and refuse an ordinary deletion on failure.
+//!
 //! - `worktree_remove_hand_over_service_removal.rs`:
 //!   the service's own removal of a whole worktree with Git,
 //!   and the choice of which destroy a record asks for.
