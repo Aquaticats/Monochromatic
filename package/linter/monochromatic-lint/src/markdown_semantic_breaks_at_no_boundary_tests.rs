@@ -574,7 +574,10 @@ fn a_reported_break_carries_the_join_as_a_content_fix() {
     let source: &str = "The runner keeps its record in the folder\n  `keep/` holds it.\n";
     let reported: Vec<Diagnostic> = findings(source);
     assert_eq!(reported.len(), 1);
-    let fix: &Fix = reported[0].fix.as_ref().expect("the finding carries a join");
+    let fix: &Fix = reported[0]
+        .fix
+        .as_ref()
+        .expect("the finding carries a join");
     assert_eq!(fix.class, FixClass::Content);
     assert_eq!(
         one_pass(source),

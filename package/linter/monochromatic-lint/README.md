@@ -199,14 +199,20 @@ or `null` for a rule that has no fix.
   Every other kind of block marker becomes a space instead,
   because writing a list marker there would open a new item rather than continue this one.
 - A `content` fix adds,
-  removes or rewrites a token.
+  removes or rewrites a token,
+  or joins two lines the author wrote apart.
   These are `markdown/commands-show-output`,
   `markdown/no-trailing-punctuation`,
   `markdown/no-bare-urls`,
   `markdown/fenced-code-language`,
   `markdown/link-image-reference-definitions`,
-  `markdown/link-image-style`
-  and `markdown/lfs-image-url`.
+  `markdown/link-image-style`,
+  `markdown/lfs-image-url`
+  and `markdown/semantic-line-breaks-at-no-boundary`.
+  The last one keeps every token;
+  it is here because plain `--fix` runs over the whole tree in the format task,
+  and the project decided that task joins no line
+  (decision 7 of `doc/planning/monochromatic-lint-a-line-break-at-no-semantic-boundary-is-or-is-not-a-finding.md`).
 
 Plain `--fix` applies only `whitespace` fixes:
 it is the command of the repository's `format:monochromatic-lint` task and of agents before a commit,
@@ -3173,7 +3179,7 @@ which is why it reports at `warn` while `markdown/semantic-line-breaks` stays at
 Its message says the break is at no semantic boundary and that joining the two lines repairs this break,
 names both lines,
 says what a join leaves standing,
-and says the rule has no fix yet.
+and names the flag that joins them.
 What it leaves standing is a dash at the break,
 which stays in the joined line,
 and a later break of the same paragraph that the longer line can take past the 120 bound,
@@ -3181,8 +3187,25 @@ which silences that break's own finding instead of repairing it.
 The finding sits at the break as a span of no length,
 which is the older rule's own shape,
 and one finding is printed for each break.
-No fix ships with it:
-joining the two lines is a whitespace-class fix the owner planned for a later release.
+
+`--fix-content` joins the two lines,
+and plain `--fix` leaves them apart
+(see "Fix classes").
+A join replaces the first line's trailing spaces,
+the line ending and the next line's indent with one space,
+and nothing else of the text.
+Between two characters of a script that writes no space between words,
+which are the Chinese and Japanese ideographs,
+the kana and the punctuation set with them,
+it writes nothing.
+One pass joins as many lines of a clause as fit under the bound:
+it counts the width the line has already reached,
+so two joins that each fit never write one line over it together,
+and the break the count stops at starts the next line.
+The break it stops at is reported with no fix in that pass and is no finding in the next,
+because its two lines no longer fit on one.
+A run that also applies the fixes of `markdown/semantic-line-breaks` counts its own joins only,
+so run `--fix` first and `--fix-content` after it over text that still holds findings of that rule.
 
 Two kinds of break are never reported:
 

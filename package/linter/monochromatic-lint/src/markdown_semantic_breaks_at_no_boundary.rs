@@ -1,6 +1,6 @@
 //! What:
 //!  A line break at no prose break point that a join can repair,
-//!  reported as a class of its own and repaired by no fix here.
+//!  reported as a class of its own with the join as its fix.
 //! Why:
 //!  The owner lifted the hold on the semantic line break findings on 2026-11-28,
 //!  and let this class be built,
@@ -11,14 +11,16 @@
 //!  The class reports only the breaks the shipped join's guards allow,
 //!  which is predicate `B` of
 //!  `doc/planning/monochromatic-lint-a-line-break-at-no-semantic-boundary-is-or-is-not-a-finding.md`,
-//!  so every finding is one a later release's join can repair.
-//!  The fix that joins the two lines ships one release after the report,
-//!  so this rule attaches no fix and says so in its message.
+//!  so every finding is one the join it carries can repair.
+//!  The join is a content-class fix though it changes only whitespace,
+//!  because the format task runs plain `--fix` over the whole tree
+//!  and the project decided that task joins no line (decision 7 of the same page).
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
 //! // for each paragraph: for each pair of lines,
-//! // report the break when a join is offered and the next line opens no permitted kind.
+//! // report the break when a join is offered and the next line opens no permitted kind,
+//! // and attach the join while the line it lengthens stays under the bound.
 //! ```
 
 /// Import the reported finding and its severity.
@@ -26,11 +28,23 @@ use crate::diagnostic::{
     Diagnostic,
     Severity,
 };
+/// Import the edit a join is written as,
+///  and the class that keeps it out of plain `--fix`.
+use crate::edits::{
+    Edit,
+    Fix,
+    FixClass,
+};
 /// Import the diagnostic a document whose structure cannot be read reports.
 use crate::markdown_finding::structure_failure;
 /// Import the shipped join's guards,
-///  which decide whether a later fix can repair the two lines.
-use crate::markdown_fragment_joins::join_offered_by_guards;
+///  which decide whether a join can repair the two lines,
+///  and the bound every joined line stays under.
+use crate::markdown_fragment_joins::{
+    GuardedJoin,
+    JOINED_LINE_LIMIT,
+    join_offered_by_guards,
+};
 /// Import the kinds that decide a report:
 ///  the two the owner permitted,
 ///  the reported kind the line before the break can make,
@@ -121,10 +135,10 @@ fn authored_lines(
 ///  It says the break is at no semantic boundary and that joining the two lines repairs this break,
 ///  names the two lines,
 ///  says what a join leaves standing,
-///  and says the rule has no fix yet.
+///  and names the flag that joins them.
 /// Why:
-///  A reader meets this class before any command can clear it,
-///  so the message says what the repair would be and that none ships yet;
+///  Plain `--fix` leaves these lines alone,
+///  so a reader who ran it is told which flag does not;
 ///  the repair is one line ending at a time,
 ///  so it also says the two ways it leaves work behind:
 ///  a dash at the break stays in the joined line,
@@ -140,19 +154,84 @@ fn message(
     next: &str,
 ) -> String {
     return format!(
-        "A line break stands at no semantic boundary, and joining the two lines repairs this break: \"{}\" and \"{}\". A dash at the break stays in the joined line, and joining these two lines can leave a later break of the paragraph too long to join. This rule has no fix yet.",
+        "A line break stands at no semantic boundary, and joining the two lines repairs this break: \"{}\" and \"{}\". A dash at the break stays in the joined line, and joining these two lines can leave a later break of the paragraph too long to join. `--fix-content` joins them, and plain `--fix` does not.",
         prose(previous),
         prose(next)
     );
 }
 
 /// What:
-///  Every break of one paragraph this class reports.
+///  Whether a character belongs to a script that writes no space between its words:
+///  the Chinese and Japanese ideographs,
+///  the kana,
+///  and the punctuation and full-width forms set with them.
+/// Why:
+///  A line ending between two of them is no word boundary,
+///  so a join that wrote a space would put one where the text has none;
+///  Hangul is left out because Korean does write spaces.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function writesNoSpace(character: string): boolean;
+/// ```
+fn writes_no_space(character: char) -> bool {
+    return matches!(
+        character,
+        '\u{3000}'..='\u{30ff}'
+            | '\u{3400}'..='\u{4dbf}'
+            | '\u{4e00}'..='\u{9fff}'
+            | '\u{f900}'..='\u{faff}'
+            | '\u{ff00}'..='\u{ff60}'
+            | '\u{20000}'..='\u{3ffff}'
+    );
+}
+
+/// What:
+///  The edit that puts the two lines of one join on one line.
+/// Why:
+///  The range holds only the first line's trailing spacing,
+///  its line ending and the next line's indentation,
+///  so what replaces it is the one space a reader sees there now,
+///  or nothing between two characters whose script writes none.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function joinEdit(source: string, join: FragmentJoin): Edit;
+/// ```
+fn join_edit(
+    source: &str,
+    start: usize,
+    end: usize,
+) -> Edit {
+    let before: Option<char> = source[..start].chars().next_back();
+    let after: Option<char> = source[end..].chars().next();
+    let separator: &str =
+        if before.is_some_and(writes_no_space) && after.is_some_and(writes_no_space) {
+            ""
+        } else {
+            " "
+        };
+    return Edit {
+        start,
+        end,
+        replacement: String::from(separator),
+    };
+}
+
+/// What:
+///  Every break of one paragraph this class reports,
+///  each with its join while the line the join lengthens stays under the bound.
 /// Why:
 ///  The three predicates are the owner's decisions and the shipped join's:
 ///  no prose break point before the break,
 ///  no permitted kind after it,
 ///  and a join the shipped guards allow within the host line's bound.
+///  The guards measure one pair of lines,
+///  and one pass applies every join it is given,
+///  so two joins that each fit can write one line over the bound together;
+///  the walk therefore carries the width the joins before this one already reached,
+///  and a break that would overrun it is reported with no join,
+///  for the next pass to read beside the line as it then stands.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -168,7 +247,11 @@ fn paragraph_findings(
     let (start, end): (usize, usize) = context.offsets(paragraph);
     let lines: Vec<Line> = authored_lines(source, start, end);
     let mut findings: Vec<Diagnostic> = Vec::<Diagnostic>::new();
+    // The width of the line before the next break, where a join of this pass already lengthened it.
+    let mut lengthened: Option<usize> = None;
     for pair in lines.windows(2) {
+        // Taking the width here ends the count at every break that gets no join.
+        let carried: Option<usize> = lengthened.take();
         let previous: &Line = &pair[0];
         let next: &Line = &pair[1];
         let previous_text: &str = &source[previous.from..previous.to];
@@ -184,11 +267,17 @@ fn paragraph_findings(
         if !ends_in_a_reported_kind(previous_text) && permitted(next_text) {
             continue;
         }
-        // A break the join's guards refuse is not one a later fix could repair,
+        // A break the join's guards refuse is not one a join could repair,
         //  and the host line's bound is one of those guards.
-        if join_offered_by_guards(context, prose, paragraph, end, previous.from).is_none() {
+        let offered: Option<GuardedJoin> =
+            join_offered_by_guards(context, prose, paragraph, end, previous.from);
+        let Some(guarded) = offered else {
             continue;
-        }
+        };
+        let width: usize = match carried {
+            Some(reached) => reached + 1 + guarded.following,
+            None => guarded.width,
+        };
         let mut diagnostic: Diagnostic = Diagnostic::new(
             RULE,
             severity,
@@ -196,8 +285,13 @@ fn paragraph_findings(
             context.filename.clone(),
             context.span(previous.to, 0),
         );
-        // The repair is a later release's, so the finding carries no fix and no fixer joins these lines.
-        diagnostic.fix = None;
+        if width < JOINED_LINE_LIMIT {
+            diagnostic.fix = Some(Fix {
+                class: FixClass::Content,
+                edits: vec![join_edit(source, guarded.join.start, guarded.join.end)],
+            });
+            lengthened = Some(width);
+        }
         findings.push(diagnostic);
     }
     return findings;

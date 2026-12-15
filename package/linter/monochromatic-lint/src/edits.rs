@@ -61,7 +61,10 @@ pub enum FixClass {
     ///  not a token of the text.
     Whitespace,
     /// The edit adds,
-    ///  removes or rewrites a token.
+    ///  removes or rewrites a token,
+    ///  or it joins two lines the author wrote apart,
+    ///  which keeps every token
+    ///  but is a change the format task must not make on its own.
     Content,
 }
 

@@ -175,6 +175,12 @@ pub(crate) struct GuardedJoin {
     /// How many words the fragment holds,
     ///  which the shipped join bounds and the class does not.
     pub words: usize,
+    /// The joined line's width as the host file writes it,
+    ///  which a caller that joins several lines in one pass counts on from.
+    pub width: usize,
+    /// The width the following line's own text adds,
+    ///  without the space the join writes before it.
+    pub following: usize,
 }
 
 /// What:
@@ -253,11 +259,12 @@ pub(crate) fn join_offered_by_guards(
     let following: &str = source[text_start..following_end].trim_end_matches([' ', '\t']);
     // The joined line keeps the line the fragment stands on, so it begins where that line's words begin:
     //  the host prefix is a doc comment's marker and the line's own indent is its own.
+    let following_width: usize = following.chars().count();
     let width: usize = context.host_prefix_chars
         + line_column(context, paragraph, text_from)
         + text.chars().count()
         + 1
-        + following.chars().count();
+        + following_width;
     if width >= JOINED_LINE_LIMIT {
         return None;
     }
@@ -267,6 +274,8 @@ pub(crate) fn join_offered_by_guards(
             end: text_start,
         },
         words: text.split_whitespace().count(),
+        width,
+        following: following_width,
     });
 }
 
