@@ -63,9 +63,11 @@ You can skim the function names and understand the pipeline without parsing cryp
 
 ## Known limitations
 
-ffplay's in-place progress line (the `\r`-updating time position) does not display.
-Bun's `child_process.spawn` does not preserve TTY characteristics even with `stdio: 'inherit'`,
-so ffplay sees a pipe instead of a terminal and suppresses the progress output.
+ffplay suppresses its in-place progress line (the `\r`-updating time position) when it is not attached to a terminal.
+`rgffplay` runs on Node and spawns ffplay through nano-spawn with stdin,
+stdout,
+and stderr set to `inherit`,
+so ffplay shares `rgffplay`'s own streams.
 The banner,
 metadata,
 and audio playback work normally.
