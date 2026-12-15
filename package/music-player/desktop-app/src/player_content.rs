@@ -77,13 +77,14 @@ pub struct TransportDeckModel {
 ///      `pub struct PlayerContentInput`.
 ///  The playback and page values that `build_player_content` reads.
 /// Why:
-///       The builder takes eight values,
+///       The builder takes nine values,
 ///  so they travel as one named object.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// type PlayerContentInput = { pageLabels: string[]; selectedPage: number; pageItems: PageEntry[];
-///   currentIndex: number | null; playing: boolean; mode: PlaybackMode; positionSec: number; durationSec: number };
+///   currentIndex: number | null; playing: boolean; mode: PlaybackMode; positionSec: number; durationSec: number;
+///   measures: Map<string, TrackMeasure> };
 /// ```
 #[derive(Clone, Debug, PartialEq)]
 pub struct PlayerContentInput {

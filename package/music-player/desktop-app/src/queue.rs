@@ -131,8 +131,8 @@ pub struct Queue {
     ///  `u64`).
     /// Why:
     ///       The CURRENT SCOPE's playback order:
-    ///  the load-order indices of the tracks playback walks right now (the current page for Off/WithinPage,
-    ///  or the whole queue for All),
+    ///  the load-order indices of the tracks playback walks right now (the current page for InOrder/Repeat/ShufflePage,
+    ///  or the whole queue for ShuffleAll),
     ///  sequential or shuffled.
     ///
     /// In TS you'd write (pseudocode):
@@ -182,7 +182,7 @@ pub struct Queue {
     ///  An index into `order` marking where the current shuffle
     ///           CYCLE began (a cycle plays every scope track once before repeating).
     ///  Only meaningful in the shuffle modes;
-    ///  `0` and unused for `Off`.
+    ///  `0` and unused for `InOrder` or `Repeat`.
     /// Why:
     ///       The just-in-time without-replacement pick excludes tracks played since this point;
     ///  when the scope is exhausted,
@@ -872,16 +872,16 @@ impl Queue {
             };
         }
         // What:     `if self.mode == PlaybackMode::InOrder || self.mode == PlaybackMode::Repeat { ...find or rebuild... } else { rebuild }`.
-        //           In `Off`, stay in the current scope when the track is already in it and
+        //           In `InOrder` or `Repeat`, stay in the current scope when the track is already in it and
         //           only rebuild on a jump to another page; in the shuffle modes, always
         //           rebuild so the play history restarts from the clicked track.
-        // Why:      For `Off`, `order` is the full sequential scope, so the track's slot is a
+        // Why:      For `InOrder` or `Repeat`, `order` is the full sequential scope, so the track's slot is a
         //           valid cursor; for shuffle, `order` is the play history, and clicking a
         //           track should begin a fresh cycle at it rather than retrace into history.
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // if (this.shuffle === "off") {
+        // if (this.mode === "in_order" || this.mode === "repeat") {
         //   const p = this.order.indexOf(track);
         //   if (p >= 0) this.pos = p; else this.rebuildScopeOrder(track);
         // } else this.rebuildScopeOrder(track);

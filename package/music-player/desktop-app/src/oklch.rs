@@ -466,8 +466,10 @@ pub fn composite_over(
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const diff = ((to.hue - from.hue + 540) % 360) - 180;
-/// return { lightness: lerp(from.L, to.L, t), chroma: lerp(from.C, to.C, t), hue: (from.hue + diff * t + 360) % 360 };
+/// const hueFrom = from.chroma < 1e-4 ? to.hue : from.hue;
+/// const hueTo = to.chroma < 1e-4 ? from.hue : to.hue;
+/// const diff = ((hueTo - hueFrom + 540) % 360) - 180;
+/// return { lightness: lerp(from.L, to.L, t), chroma: lerp(from.C, to.C, t), hue: (hueFrom + diff * t + 360) % 360 };
 /// ```
 pub fn mix_oklch(
     from: Oklch,

@@ -402,7 +402,7 @@ impl PlaybackClock {
 
     /// What:
     ///      `pub(crate) fn finish_drain(&mut self)`.
-    ///  Clear the drain flag once the track-end handoff was taken.
+    ///  Clear the drain flag and the drain hold once the track-end handoff was taken.
     /// Why:
     ///       When no further track loads (end of queue,
     /// unreadable files) the clock must not keep reporting a drain,
@@ -410,7 +410,7 @@ impl PlaybackClock {
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
-    /// finishDrain(): void { this.draining = false; }
+    /// finishDrain(): void { this.drainedSince = null; this.draining = false; }
     /// ```
     pub(crate) fn finish_drain(&mut self) {
         self.drained_since = None;

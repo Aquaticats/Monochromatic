@@ -433,13 +433,13 @@ fn sort_key(label: &str) -> String {
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// function paginate(names: readonly string[]): Page[] {
-///   const groups = new Map<string, PageEntry[]>(); // keyed by `${group} ${label}`
+///   const groups = new Map<[number, string, string], PageEntry[]>(); // keyed by [group, sortKey(label), label]
 ///   names.forEach((name, index) => {
 ///     const [group, label] = pageKey(name);
-///     const key = `${group} ${label}`;
+///     const key: [number, string, string] = [group, sortKey(label), label];
 ///     (groups.get(key) ?? groups.set(key, []).get(key)!).push({ index, name });
 ///   });
-///   return [...groups.keys()].sort().map(key => ({ label: key.split(" ")[1], entries: groups.get(key)! }));
+///   return [...groups].sort(([a], [b]) => compareKeys(a, b)).map(([[, , label], entries]) => ({ label, entries }));
 /// }
 /// ```
 pub fn paginate(names: &[String]) -> Vec<Page> {

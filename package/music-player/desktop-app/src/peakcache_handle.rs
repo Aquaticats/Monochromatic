@@ -148,7 +148,7 @@ pub(crate) struct CacheHandle {
 impl CacheHandle {
     /// What:
     ///      `pub(crate) fn open() -> CacheHandle`.
-    ///  Start the actor on the standard `peaks.db` location and return a handle.
+    ///  Start the actor on the standard `decisions.db` location and return a handle.
     /// Why:
     ///       Called once at controller construction.
     ///
@@ -221,7 +221,7 @@ impl CacheHandle {
     ///  key set empty).
     ///  Test-only.
     /// Why:
-    ///       Controller tests that never exercise the cache must not open or create the real `peaks.db`;
+    ///       Controller tests that never exercise the cache must not open or create the real `decisions.db`;
     ///  a degraded handle touches no disk at all.
     ///
     /// In TS you'd write (pseudocode):

@@ -24,7 +24,7 @@ use std::time::{
 };
 
 // What:     `fn unique_temp_dir() -> PathBuf` test helper: make and return a
-//           fresh throwaway directory under the system temp dir.
+//           fresh throwaway directory under the test scratch root in the build directory.
 // Why:      Verify on a disposable fixture, never real state.
 fn unique_temp_dir() -> PathBuf {
     // What:     Read nanoseconds elapsed since the Unix epoch.
@@ -34,7 +34,7 @@ fn unique_temp_dir() -> PathBuf {
         .expect("system clock should be after Unix epoch")
         .as_nanos();
     // What:     `let dir = crate::test_scratch::scratch_root().join(format!("music-player-expand-{}-{}", std::process::id(), nanos));`.
-    //           Build the path: system temp dir + a name carrying the process
+    //           Build the path: test scratch root (build directory) + a name carrying the process
     //           id and the nanosecond stamp. `std::process::id()` is this
     //           process's pid (a `u32`).
     // Why:      Unique per process and per call.

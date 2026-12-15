@@ -61,7 +61,7 @@ fn wait_for_decision(
 }
 
 // What:     `fn unique_path(suffix: &str) -> PathBuf`. A fresh throwaway path under
-//           the system temp dir, tagged with pid + nanoseconds + `suffix`.
+//           the test scratch root in the build directory, tagged with pid + nanoseconds + `suffix`.
 // Why:      Tests must not collide or touch real state.
 fn unique_path(suffix: &str) -> PathBuf {
     // What:     Read nanoseconds elapsed since the Unix epoch.
