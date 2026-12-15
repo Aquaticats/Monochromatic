@@ -12,8 +12,7 @@ is `doc/decision/releases-run-in-ci.md`.
 
 The package is private and has no build output:
 its executables run as TypeScript,
-and tests import the sources
-directly.
+and tests import the sources directly.
 
 ## Why this location and shape
 
@@ -21,8 +20,7 @@ directly.
   the package name is `@monochromatic-dev/crate-release-cli`.
   The category is the activity (releasing crates),
   not a product,
-  because the code serves every crate that publishes
-  through `.github/workflows/cargo-publish.yml`.
+  because the code serves every crate that publishes through `.github/workflows/cargo-publish.yml`.
 - The commands are product-neutral:
   anything specific to one crate (its name,
   directory,
@@ -47,8 +45,7 @@ directly.
 - The package reuses `shellQuote` and the character-set helpers of `@monochromatic-dev/shell-argument-core`
   through its `./ts/*` subpath.
   That neutral package is shared with `@monochromatic-dev/mutation-test-cli-cargo-mutants`,
-  so neither tool depends
-  on the other.
+  so neither tool depends on the other.
 
 ## How a release runs
 
@@ -138,8 +135,7 @@ A release that fails after the push,
 or a publish that fails,
 leaves the bump on `main`.
 When the publish run never uploaded the crate,
-start it again with
-`gh workflow run cargo-publish.yml --ref main -f crate=<crate> -f dry-run=false`.
+start it again with `gh workflow run cargo-publish.yml --ref main -f crate=<crate> -f dry-run=false`.
 Once the upload succeeded,
 re-run the failed jobs of that publish run with `gh run rerun <run id> --failed` instead:
 the `forbidden-strings` block of `cargo-publish.yml` has no skip for a version that is already on crates.io,
@@ -157,8 +153,7 @@ A dry run waits in a concurrency group named for its crate,
 so dry runs of different crates run at once.
 A real release waits in the one `crate-release` group,
 so two never bump `main` together.
-Both keep every waiting dispatch in the queue
-instead of letting an arriving one replace a pending run.
+Both keep every waiting dispatch in the queue instead of letting an arriving one replace a pending run.
 
 ## Labels and crates.io
 
@@ -166,8 +161,7 @@ The owner's rule of 2026-11-07,
 verbatim:
 "My thinking is to deploy all releases on pnpr,
 but only publish rc and stable releases on crates.io",
-with the pick "Label decides"
-(`doc/planning/crates-io-footprint.md`):
+with the pick "Label decides" (`doc/planning/crates-io-footprint.md`):
 
 - a version ending `-alpha.N` or `-beta.N` never goes to crates.io;
 - a version ending `-rc.N` and a plain number do.
@@ -267,8 +261,7 @@ all still in force:
 
 An alpha is the version the label rule calls `-alpha.N` ("Labels and crates.io"),
 and no other:
-the release pipeline reads that one rule through `isAlphaVersion`
-in `src/crates-io-version-label.ts`
+the release pipeline reads that one rule through `isAlphaVersion` in `src/crates-io-version-label.ts`
 rather than parsing a version a second time,
 and a unit test holds both callers to it.
 A release of an alpha runs
@@ -321,8 +314,7 @@ Every other version,
 including a beta,
 behaves exactly as it did.
 The narrowing of the owner's 2026-11-10 choice
-that a wrapper release waits for the btrfs controls
-is in `package/git-policy/cli/README.md` ("Development").
+that a wrapper release waits for the btrfs controls is in `package/git-policy/cli/README.md` ("Development").
 
 From lines 49571 to 49581 of the old handover
 (`doc/handover/old-git-wrapper-handover-being-sorted-into-records-and-issues.md` at `c84e2f1dbf`),
@@ -374,8 +366,7 @@ Each entry holds
   the directories whose lockfile records the changed version of a workspace member,
   each refreshed with `cargo update --workspace` and committed with its `Cargo.lock`
   (a directory that only reaches the crate through another crate,
-  such as `package/file-enforcer/cli` for
-  `monochromatic-jsonc-edit`,
+  such as `package/file-enforcer/cli` for `monochromatic-jsonc-edit`,
   belongs here and not in `pinFiles`);
 - `dispatchGate`,
   optional:
@@ -392,27 +383,23 @@ Only `crateDir` and `scope` are required.
 Unknown fields are refused.
 
 Every crate this repository publishes is registered:
-the libraries
-`monochromatic-jsonc-edit`,
+the libraries `monochromatic-jsonc-edit`,
 `monochromatic-dependency-catalog`,
 `monochromatic-browserslist`,
 `monochromatic-xml-edit`,
 `monochromatic-catalog-specifier`,
 `monochromatic-file-enforcer`,
-`forbidden-regex` and
-`monochromatic-zfs-request-to-openzfs-kernel-device`
+`forbidden-regex` and `monochromatic-zfs-request-to-openzfs-kernel-device`
 (an alpha so far,
 so it reaches no registry),
-and the tools
-`forbidden-strings`,
+and the tools `forbidden-strings`,
 `monochromatic-search-shadow`,
 `monochromatic-nested-wayland-session`,
 `monochromatic-lint`,
 `monochromatic-pnpm-shadow`,
 `monochromatic-file-enforcer-cli`,
 `monochromatic-cargo-shadow`,
-`monochromatic-git-policy-cli` and
-`monochromatic-chromapm`.
+`monochromatic-git-policy-cli` and `monochromatic-chromapm`.
 A library has no GitHub release,
 so the `release:wait` check of a library ends with `PUBLISH CHECK FAILED` that names only the missing release assets,
 and its `crates.io` line is the result.
@@ -460,8 +447,7 @@ it
     for a version that goes to crates.io ("Labels and crates.io");
 6.  commits the manifests and the `Cargo.lock` beside each of them,
     and the `Cargo.lock` of each `--lock-dir`,
-    with the message
-    `chore(<scope>): release <to>: <note>`.
+    with the message `chore(<scope>): release <to>: <note>`.
 
 Every edit is computed before the first file is written,
 so a refused manifest leaves all files as they were.
@@ -507,11 +493,9 @@ Each step is printed as `== <step>` and a `$ ...` line that can be pasted into a
   accepted on a local host only).
   Any other value,
   including a longer one that starts with `<from>` such as `0.4.21` for `0.4.2`,
-  is refused with the manifest and both
-  values named.
+  is refused with the manifest and both values named.
 - A pin is the `version = "=<version>"` of a dependency on the crate,
-  written either as the inline table
-  `<crate> = { ..., version = "=<version>" }` or as a table of its own,
+  written either as the inline table `<crate> = { ..., version = "=<version>" }` or as a table of its own,
   `[dependencies.<crate>]` (also `[dev-dependencies.<crate>]` and `[build-dependencies.<crate>]`) with the
   `version` key on a line of its own before the next table header
   (the fuzz crates of `jsonc-edit`,
@@ -519,8 +503,7 @@ Each step is printed as `== <step>` and a `$ ...` line that can be pasted into a
   Every dependency of either form in a manifest is edited together,
   and a refusal in one leaves the other unedited.
   A loose requirement such as `"0.4.2"` is refused,
-  a crate whose name only starts with this crate's name is not
-  matched,
+  a crate whose name only starts with this crate's name is not matched,
   and so are an array of tables,
   a `[workspace.dependencies.<crate>]` table and a nested table of the crate.
   Measured 2026-11-07T05:17:51-05:00:
@@ -533,8 +516,7 @@ Each step is printed as `== <step>` and a `$ ...` line that can be pasted into a
   `$`,
   `;`,
   backticks and `--looks-like-an-option` are kept verbatim,
-  because the message reaches Git and `gh` as one
-  argument and no shell reads it.
+  because the message reaches Git and `gh` as one argument and no shell reads it.
   Put a lone `--` before a note that starts with a hyphen.
 
 ### Release options
@@ -552,8 +534,7 @@ for the same list with defaults.
   `--crate-dir` and `--scope` are required without `--crate`:
   the crate name,
   its repository-relative directory,
-  and the
-  scope of the commit subject.
+  and the scope of the commit subject.
 - `--pin-file <Cargo.toml>`,
   repeatable,
   names a manifest that pins the crate exactly.
@@ -568,8 +549,7 @@ for the same list with defaults.
   `--cpu-quota`,
   `--tasks-max` and `--unit-name` are described under hosts.
 - `--root <dir>` overrides the repository root,
-  which is otherwise found by walking up from the package to the nearest
-  `pnpm-workspace.yaml`.
+  which is otherwise found by walking up from the package to the nearest `pnpm-workspace.yaml`.
 
 ## Dispatch command
 
@@ -864,12 +844,10 @@ the hash is never placed in a `gh --jq` program.
 
 - `--crate-name` is required.
 - `--workflow <file>` (default `cargo-publish.yml`) and `--repo <owner/name>` (default:
-  read by `gh` from the working
-  directory,
+  read by `gh` from the working directory,
   which is the repository root).
 - `--attempts <count>` (default 45),
-  `--poll-interval <seconds>` (default 20) and `--run-limit <count>` (default 10)
-  bound the wait and each listing;
+  `--poll-interval <seconds>` (default 20) and `--run-limit <count>` (default 10) bound the wait and each listing;
   the defaults wait at most 15 minutes for a run to appear.
 - `--follow-attempts <count>` (default 120) and the same poll interval bound how long one run is followed to its end,
   so the defaults follow one run for 40 minutes.
@@ -936,14 +914,12 @@ the hash is never placed in a `gh --jq` program.
   `await-run.ts` and `wait-run.ts` orchestrate through injected readers,
   writers,
   program runners and sleepers,
-  so
-  tests drive them without touching a file,
+  so tests drive them without touching a file,
   a network or a real program.
   `cli.unit.test.ts` starts the real executables with stand-in `cargo`,
   `git`,
   `gh`,
-  `curl` and `systemd-run`
-  programs first on the search path,
+  `curl` and `systemd-run` programs first on the search path,
   in a disposable directory under `<home>/temp/agent`.
 - `release-workflow.unit.test.ts` reads the workflow files and the repository:
   it compares the `crate` choices of `crate-release.yml` with the registry and with `cargo-publish.yml`,
@@ -965,18 +941,14 @@ and `release:wait:commit` waits for the publish run of a commit.
 
 ## Owner answers of 2026-11-10
 
-- Asked whether the publish job's build guard on unit tests that read built output (issue 1658) should land
-  now,
+- Asked whether the publish job's build guard on unit tests that read built output (issue 1658) should land now,
   the owner answered at 2026-11-10T09:48:06-05:00:
   "Hold until Pants (Recommended)".
-  So branch
-  `fix/pnpr-open-issues` stays unmerged and issue 1658 stays open.
+  So branch `fix/pnpr-open-issues` stays unmerged and issue 1658 stays open.
 - Asked how the publish job should tell that a package has a build (issue 1267),
-  the owner answered at
-  2026-11-10T08:13:03-05:00:
+  the owner answered at 2026-11-10T08:13:03-05:00:
   "Parse mise.toml properly".
-  So the job reads `mise.toml` with the repository's
-  TOML parser rather than matching text.
+  So the job reads `mise.toml` with the repository's TOML parser rather than matching text.
 
 
 [token-trigger-rule]: https://docs.github.com/en/actions/how-tos/write-workflows/choose-when-workflows-run/trigger-a-workflow#:~:text=events%20triggered%20by%20the%20GITHUB_TOKEN%20will%20not%20create%20a%20new%20workflow%20run

@@ -1,27 +1,23 @@
 # Forbidden-strings CI scan scope: validated-tree watermark
 
 Adopted 2026-10-20 while fixing issue `#993`,
- under maintainer direction to prefer performance and correctness
- even at the cost of more code,
- and to reject full-tree scans on every push as too expensive.
- Regression tests:
- `package/forbidden-strings/cli/tests/ci_scan_scope.rs`.
- Moved 2026-12-06:
- the scan steps became the Node program `package/monorepo-task/core-exec/src/forbidden-strings-cli-scan.ts`,
- and every case of that Rust suite now lives in
- `package/monorepo-task/core-exec/src/forbidden-strings-cli-scan-*.unit.test.ts`;
- the Rust suite is deleted (merge of `ci/forbidden-strings-scan-steps-become-a-tested-node-program`).
+under maintainer direction to prefer performance and correctness even at the cost of more code,
+and to reject full-tree scans on every push as too expensive.
+Regression tests:
+`package/forbidden-strings/cli/tests/ci_scan_scope.rs`.
+Moved 2026-12-06:
+the scan steps became the Node program `package/monorepo-task/core-exec/src/forbidden-strings-cli-scan.ts`,
+and every case of that Rust suite now lives in
+`package/monorepo-task/core-exec/src/forbidden-strings-cli-scan-*.unit.test.ts`;
+the Rust suite is deleted (merge of `ci/forbidden-strings-scan-steps-become-a-tested-node-program`).
 Amended 2026-12-06:
-"a successful `push` run of this exact workflow" below is read as
-**the `forbidden-strings` check's own record**.
-The one workflow `.github/workflows/push-checks.yml` replaced
-`.github/workflows/forbidden-strings.yml` that day,
+"a successful `push` run of this exact workflow" below is read as **the `forbidden-strings` check's own record**.
+The one workflow `.github/workflows/push-checks.yml` replaced `.github/workflows/forbidden-strings.yml` that day,
 and each check now keeps its own last passing commit in that workflow's past runs
 (`package/monorepo-task/core-exec/README.md`,
 "The record contract").
 The scan is handed the commit its own record settled.
-That answer arrives under the marker
-`ci-push-checks-changed-tree-v1`,
+That answer arrives under the marker `ci-push-checks-changed-tree-v1`,
 and a scan started outside that workflow reads the same record through the run list of the workflow that writes it
 (owner's answer of 2026-12-06,
 the plan's round five,
@@ -33,14 +29,13 @@ so a revision whose push runs scanned only their own range can never be a baseli
 ## Problem
 
 The push scan scope was the push event's own `before..after` range.
- Any run that did not complete successfully
+Any run that did not complete successfully
 (canceled by `cancel-in-progress`,
- failed,
- or timed out)
- left its range unscanned,
- and no later run rescanned it unless a later push touched those files again.
- Issue `#993` reports the canceled case;
- a failed run leaves the same hole.
+failed,
+or timed out) left its range unscanned,
+and no later run rescanned it unless a later push touched those files again.
+Issue `#993` reports the canceled case;
+a failed run leaves the same hole.
 
 ## What was adopted
 
@@ -54,17 +49,13 @@ Push runs scan the tree-to-tree delta from a validated-tree watermark:
 - A run's own head becomes a watermark candidate only when that run completes successfully,
   so cancellation,
   failure,
-  and timeout can never advance the baseline past unvalidated
-  changes.
-- Candidate heads must carry the `validated-tree-watermark-v1` marker in their committed
-  workflow file.
+  and timeout can never advance the baseline past unvalidated changes.
+- Candidate heads must carry the `validated-tree-watermark-v1` marker in their committed workflow file.
   Only revisions whose push runs prove their head tree this way count;
   earlier revisions scanned only their own push range.
 - With no suitable candidate the run scans the current tree with `--all`,
-  the only
-  coverage-safe scope when validation state is unknown,
-  and that head becomes the first
-  watermark for later runs.
+  the only coverage-safe scope when validation state is unknown,
+  and that head becomes the first watermark for later runs.
 - Pull requests and merge groups keep their cumulative `origin/main...HEAD` comparison,
   which already survives cancellation,
   and never establish watermarks:
@@ -74,11 +65,9 @@ Push runs scan the tree-to-tree delta from a validated-tree watermark:
 ## Invariant
 
 A successful marker-era push run leaves its head tree fully validated:
- every file in it was either scanned by that run or is identical to a file in the baseline
- tree,
- which was validated by induction down to a full-tree fallback run.
- The next run's tree-to-tree delta therefore covers every still-present change that any
- earlier run failed to validate.
+every file in it was either scanned by that run or is identical to a file in the baseline tree,
+which was validated by induction down to a full-tree fallback run.
+The next run's tree-to-tree delta therefore covers every still-present change that any earlier run failed to validate.
 
 ## Rejected alternatives
 
@@ -102,8 +91,7 @@ A successful marker-era push run leaves its head tree fully validated:
   its delta is 14,800 files and 732 MB today,
   the same cost as a full scan.
 - **Per-file scanned-blob manifest**.
-  Selects the same scan sets as the watermark at every step except files reverted to a
-  previously scanned blob,
+  Selects the same scan sets as the watermark at every step except files reverted to a previously scanned blob,
   and needs durable storage the run list does not offer.
 - **Cross-run cache of the compiled rule artifact**.
   The artifact retains exact rule bytes (README security model),

@@ -2,8 +2,7 @@
 
 Written by the round that mended M-2,
 L-5,
-L-7 and L-8 of
-[the second pass of 0.2.7-alpha.30](second-pass-read-of-0.2.7-alpha.30-of-2026-11-30.md),
+L-7 and L-8 of [the second pass of 0.2.7-alpha.30](second-pass-read-of-0.2.7-alpha.30-of-2026-11-30.md),
 on 2026-11-30.
 The round of 2026-12-01 added the section "The stop of the check program itself,
 2,226 stops",
@@ -17,8 +16,7 @@ nothing stands beside.
 the owner declares completion.
 What is open is named in the last section.
 
-The repository's rule is that a shipped limit cites a workload measurement or an
-owner decision beside its value.
+The repository's rule is that a shipped limit cites a workload measurement or an owner decision beside its value.
 This document holds the measurements the runner's three waits now cite,
 the measurement of the depth a chain of `mpm` starts reads the round of 2026-12-01 took,
 the kernel documentation the first of them rests on,
@@ -69,8 +67,7 @@ designated tasks state and will return -ERESTARTSYS if it is interrupted,
 ```
 
 That is the whole of the distinction:
-an uninterruptible wait does not return on a
-signal,
+an uninterruptible wait does not return on a signal,
 and a killable one does.
 
 The state the kernel reports for the first kind is the letter the tools read,
@@ -93,17 +90,14 @@ for more than this value report a warning.
 So the kernel expects a task in that state to stay unscheduled for minutes on end.
 
 What the runner did before this round:
-`end_the_program_at_its_deadline` sent `child.kill()` and then called
-`child.wait()`,
+`end_the_program_at_its_deadline` sent `child.kill()` and then called `child.wait()`,
 which is `wait(2)` and takes no timeout.
 For a program that dies on the signal that wait returns at once,
 and the measurement below shows it does;
 for a program the kernel is holding,
-that wait lasted as long as the call the
-program was inside,
+that wait lasted as long as the call the program was inside,
 with nothing printed,
-because the wait notice's own bound (2 s) is never reached on a request whose
-deadline is 0.5 s.
+because the wait notice's own bound (2 s) is never reached on a request whose deadline is 0.5 s.
 
 ## The measurements
 
@@ -124,21 +118,17 @@ The machine was the one this round ran on,
 on 2026-11-30:
 two CPUs,
 other sessions loading it,
-which is the state this repository's rules say
-to measure in rather than to wait out (`NQH`).
+which is the state this repository's rules say to measure in rather than to wait out (`NQH`).
 No load was added:
 each run starts one program at a time and pauses between them.
 
 ### The wait after a stop, 1,200 waits
 
-`./the_measurements end-of-a-killed-program 600` spawns a stand-in the way the
-runner does (standard input null,
+`./the_measurements end-of-a-killed-program 600` spawns a stand-in the way the runner does (standard input null,
 both pipes captured),
-waits 20 ms so the program
-is settled behind its own `exec`,
+waits 20 ms so the program is settled behind its own `exec`,
 sends `SIGKILL`,
-and times the blocking wait that
-follows it.
+and times the blocking wait that follows it.
 Two arms are interleaved in each round:
 one stand-in that closes both pipes before it runs (`exec 1>&- 2>&-; exec sleep 30`)
 and one that does not (`exec sleep 30`).
@@ -354,8 +344,7 @@ and why the message now gives the two figures apart.
 
 ### What one ask costs, 2,000 asks
 
-`./the_measurements cost-of-an-ask 2000` asks `Child::try_wait()` 2,000 times about
-a program that is still running,
+`./the_measurements cost-of-an-ask 2000` asks `Child::try_wait()` 2,000 times about a program that is still running,
 which is the call the grain bounds the frequency of:
 
 - 2,000 asks took 0.8090 ms,
@@ -365,8 +354,7 @@ which is 0.4045 microseconds an ask.
 
 `./the_measurements poll-grain 5` runs the asking loop for as long as a stand-in
 that closed both pipes keeps running (3 s),
-at the shipped grain of 1 ms and at a
-control grain of 10 ms,
+at the shipped grain of 1 ms and at a control grain of 10 ms,
 and reads this process's own CPU from `/proc/self/stat`:
 
 - At 1 ms:
@@ -379,8 +367,7 @@ and reads this process's own CPU from `/proc/self/stat`:
 and 0 to 10 ms of CPU per 3 s round.
 
 The CPU figure is resolved only to the 10 ms clock tick,
-so the derivation below
-uses the two figures above instead:
+so the derivation below uses the two figures above instead:
 asks a second times the cost of one ask.
 
 ### The longest honest chain, two starts
@@ -388,8 +375,7 @@ asks a second times the cost of one ask.
 The arrival marker counts the shadow starts of a chain,
 and its bound is eight.
 What an honest chain of the family really makes was measured by running one,
-on
-2026-11-30.
+on 2026-11-30.
 The family's honest hand-over on this machine is the system's own script:
 `/usr/bin/egrep` is 102 bytes and its last line is `exec grep -E "$@"`.
 The run below gave `egrep`,
@@ -539,8 +525,7 @@ env --unset=DBUS_SESSION_BUS_ADDRESS --unset=MONOCHROMATIC_SHADOW_STARTED_BY \
 
 `HOME` stayed the workstation's,
 and that is a measured limit of the run rather than a choice:
-`mise run` with a home folder of the run's own answered
-`mise ERROR failed to decrypt sops file` and ran no task,
+`mise run` with a home folder of the run's own answered `mise ERROR failed to decrypt sops file` and ran no task,
 because this repository's `mise.toml` decrypts a store whose key is in the home folder.
 
 Three tasks ran,
@@ -654,8 +639,7 @@ it would delay that report ten times as far to save 0.365 ms of CPU per second a
 ### 8 starts in one chain
 
 `MAX_ARRIVAL_HOPS` in `src/shadow_identity/arrival_marker.rs`,
-and the same figure in
-the other three shadow crates' copies of that file.
+and the same figure in the other three shadow crates' copies of that file.
 Since merge `6d274caacf` the count rides through a hand-off,
 so it counts nesting across the four tools,
 and the deepest nesting this repository's own tasks were measured to make is one shadow start
@@ -663,18 +647,15 @@ and the deepest nesting this repository's own tasks were measured to make is one
 one shadow start").
 Eight is four times the two starts the chain above made,
 and eight times that nesting,
-which leaves room for more hand-overs of the same shape before a stop that
-would have been a loop.
+which leaves room for more hand-overs of the same shape before a stop that would have been a loop.
 The four is the delegated pick:
 nothing measured stands behind it,
 and what it rests on is the owner's rule that nothing waits or recurses without end.
 It is not a measurement of a longer chain nobody has written:
 no record of one was found in `package/search-shadow`,
-this package's `doc/` or its
-README,
+this package's `doc/` or its README,
 and `MAX_LAUNCHER_HOPS` in `launcher_chain.rs` is the same figure,
-written
-there as a delegated pick under the owner's rule that nothing waits without end.
+written there as a delegated pick under the owner's rule that nothing waits without end.
 
 ### The figures a later round took for the limits L-9 named
 
@@ -769,8 +750,7 @@ none" below.
 The 0.5 s deadline of the two read-only `rustup` questions and the 2 s after which a
 wait is named keep the measurements their own record holds,
 [the deadline of the two read-only rustup questions and the measurement it rests on](the-deadline-of-the-two-read-only-rustup-questions-and-the-measurement-it-rests-on.md),
-and this round only changed the words of one sentence and the bound on the wait that
-follows the deadline.
+and this round only changed the words of one sentence and the bound on the wait that follows the deadline.
 
 ## The two sentences this round rewrote
 
@@ -778,16 +758,12 @@ follows the deadline.
 
 The sentence said the bound was about 14 times the slowest of 1,200 ordinary answers
 "in a measurement on this machine",
-and a reader on any other machine read that as a
-fact about their own.
+and a reader on any other machine read that as a fact about their own.
 It now says the measurement was taken for this release,
 on one machine,
-on
-2026-11-30,
-and that a machine whose ordinary answers are slower than that one's
-gets less room than the 14 times.
-The figures themselves are unchanged and are the ones the deadline's own record
-holds.
+on 2026-11-30,
+and that a machine whose ordinary answers are slower than that one's gets less room than the 14 times.
+The figures themselves are unchanged and are the ones the deadline's own record holds.
 A control,
 `toolchain::runner::the_request_and_what_a_program_answers_tests::the_readme_quotes_the_sentence_the_deadline_really_prints`,
 reads `README.md` and holds it to the sentence this code builds,
@@ -796,28 +772,23 @@ word for word.
 ### L-7: the wait and the pauses inside it
 
 The retry's line said a start "started after N ms of waiting",
-where N was the sum
-of the pauses it asked for.
+where N was the sum of the pauses it asked for.
 `sleep` promises only at least the time it is given,
-and the measurement above shows
-every pause taking 5.6 to 9 percent longer,
+and the measurement above shows every pause taking 5.6 to 9 percent longer,
 so the sentence understated the wait.
 `RetryTally` now carries both figures:
 `paused`,
 the sum the budget rules on,
 and `waited`,
-the time from the cause's first
-refusal to the answer,
+the time from the cause's first refusal to the answer,
 read from `Instant`.
 The line states them apart,
 as "it started 23 ms after the first refusal,
-of which
-15 ms were the pauses it asked for",
+of which 15 ms were the pauses it asked for",
 and the failure notes do the same.
 The budget itself is unchanged:
 it holds the pauses,
-because that is the figure the
-stopping rule can spend without waiting.
+because that is the figure the stopping rule can spend without waiting.
 
 ## What was not reproduced, and why
 
@@ -837,17 +808,13 @@ Producing the unbounded shape is a property of this machine rather than of the c
   and `zpcachyos/ROOT/cos/root`
   for `/`),
   and ZFS issues its own writes on a pool held by `nvme0n1p2`,
-  so no
-  block-layer throttle of a scope or a container reaches a file there.
+  so no block-layer throttle of a scope or a container reaches a file there.
 - The machine's only block-device-backed filesystem is `/var/mnt/encrypted`
   (btrfs on `/dev/mapper/crypt_sda`),
-  which is outside the folders this run may
-  write to,
-  and the raw device is `brw-rw---- root disk` and unreadable to this
-  account.
+  which is outside the folders this run may write to,
+  and the raw device is `brw-rw---- root disk` and unreadable to this account.
 - A FUSE mount is reachable (`/dev/fuse` is world writable),
-and a request a FUSE
-  server has not answered does put a task in `D`,
+and a request a FUSE server has not answered does put a task in `D`,
   but that wait is killable,
   which `fs/fuse/dev.c` says in one line above the wait it parks in:
 
@@ -859,8 +826,7 @@ The call under that line is `wait_event_killable(req->waitq, ...)`,
 so `SIGKILL` would end the stand-in instead of leaving it held.
 The one FUSE wait that is genuinely uninterruptible is a page fault on a page under
 writeback (`fuse_page_mkwrite` calls `folio_wait_writeback`,
-which waits with
-`TASK_UNINTERRUPTIBLE`),
+which waits with `TASK_UNINTERRUPTIBLE`),
 and reaching it takes a FUSE server that stalls writeback
 while a second thread of the victim writes the same page.
 This round did not build that,
@@ -874,20 +840,16 @@ So the state M-2 names is established in two halves instead of one run:
 the kernel documentation above establishes what a kill does to such a program,
 and a control states the state the runner must handle through the clock it is given.
 The guard that was taken out for that control is in the round's own log;
-with the shipped `child.wait()` back in place the control fails with
-`StoppedAtTheDeadline(199.99991ms)`,
-which is the old wait returning a status for a
-program that was never reported gone.
+with the shipped `child.wait()` back in place the control fails with `StoppedAtTheDeadline(199.99991ms)`,
+which is the old wait returning a status for a program that was never reported gone.
 On a program the kernel really held,
-that same line would have blocked for the
-length of the hold,
+that same line would have blocked for the length of the hold,
 which is the failure M-2 describes.
 
 ## Taking the figures again
 
 The harness is `the-measurement-harness-of-the-bounds-on-a-wait.rs`,
-one Rust file
-with no dependency outside the standard library:
+one Rust file with no dependency outside the standard library:
 
 ```sh
 mkdir --parents "${HOME}/temp/agent/the-bounds-on-a-wait"
@@ -903,8 +865,7 @@ Run each of them in a capped scope,
 and expect the figures to move with the machine:
 the ratios in the sections above are this round's,
 on a loaded host,
-and a slower
-host makes every figure larger.
+and a slower host makes every figure larger.
 
 The verb that stops the real check program needs that program installed outside a repository and a home of its own to install it into:
 
@@ -973,8 +934,6 @@ a later round that sees one reported as unanswered should take that figure again
 so they say 300 ms since this round without a measure of their own;
 a control holds that the figure they print is the constant's.
 - The 10 ms control arm of the grain is one arm on one machine,
-and its CPU figure is
-  the 10 ms clock tick's resolution rather than a reading of its own.
-- The four copies of `arrival_marker.rs` carry the sentence about the honest chain
-  in all four crates,
+and its CPU figure is the 10 ms clock tick's resolution rather than a reading of its own.
+- The four copies of `arrival_marker.rs` carry the sentence about the honest chain in all four crates,
   so the copies check is unchanged in what it decides.

@@ -388,15 +388,13 @@ one call at a time and with no other work in the container:
   0.006 and 0.006 s,
   every one status 0
   (each `start` also printed its own warning that the unit file had changed on disk,
-  which is expected and is not
-  read as an error);
+  which is expected and is not read as an error);
 - **no user manager at all**,
   after `systemctl --user exit`:
   each call ended in 0.004 and 0.005 s with status 1 and
   `Failed to connect to user scope bus via local transport: Connection refused`;
 - **the manager frozen by `SIGSTOP`**:
-  each call ended **by itself** after 90.096 s and 90.087 s with status 1 and
-  `Transport endpoint is not connected`.
+  each call ended **by itself** after 90.096 s and 90.087 s with status 1 and `Transport endpoint is not connected`.
 
 So the client ends every call by itself,
 and this tool types no number for the wait.

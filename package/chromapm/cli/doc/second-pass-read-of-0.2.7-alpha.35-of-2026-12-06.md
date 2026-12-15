@@ -107,8 +107,7 @@ all under `env -i` with a disposable `HOME` and `XDG_*` folders in the scratch f
   (inside `bwrap --unshare-net`;
   `bwrap` is this repository's own `.cache/toolchain-bin/bwrap`);
 - `systemd-analyze --user verify` on the units those runs wrote,
-  inside a `bwrap` sandbox whose `/run` is an empty
-  tmpfs,
+  inside a `bwrap` sandbox whose `/run` is an empty tmpfs,
   so no socket of this account's manager is reachable from it;
 - the manager's own source at tag `v262` (`src/core/path.c`,
   `unit.c`,
@@ -131,8 +130,7 @@ no unit file naming `mpm-shadow` appears in `~/.config/systemd/user`
 is the same before and after),
 `list-unit-files 'mpm-shadow*'` and `list-units --all 'mpm-shadow*'` list none both times,
 and the only other `systemctl` call was `systemctl --version`,
-which asks no manager and which I ran without the
-two flags.
+which asks no manager and which I ran without the two flags.
 After the second bracket I only read (`ls`,
 `stat`,
 `du`,
@@ -172,12 +170,10 @@ The three medium findings:
   a quote,
   a single quote,
   `*`,
-  `?` or `[` (or a checkout path
-  ending in a backslash) is written into the unit,
+  `?` or `[` (or a checkout path ending in a backslash) is written into the unit,
   and the manager will not run it.
   The merge owner's state is real for all seven characters and for the trailing backslash,
-  and I read the manager's
-  source for it.
+  and I read the manager's source for it.
   The man pages bear out the backslash that joins a line and,
   in part,
   the dollar sign,
@@ -194,8 +190,7 @@ The three medium findings:
   which is older.
 - M3:
   while any process that hides its record is running,
-  a pass deletes only what was born after the newest such
-  process started,
+  a pass deletes only what was born after the newest such process started,
   so on an account with a login session,
   nothing older than the last login is removed while that session lives.
   A real dry listing met it:
@@ -209,12 +204,10 @@ in a line each:
 1. Archive,
    sums,
    attestation and README all agree with the tag;
-   the binary's help matches the README except for
-   `prune --toolchain` (L6).
+   the binary's help matches the README except for `prune --toolchain` (L6).
 2. `--no-enable` asks no manager (stand-in control shown);
    both unit texts are quoted;
-   the man pages and the manager's
-   source are read against the named state (M1).
+   the man pages and the manager's source are read against the named state (M1).
 3. The pass keeps what the code says for names the order can sort,
    keeps a held version,
    and removes the marker
@@ -223,11 +216,9 @@ in a line each:
    the four dry-listing entries are explained (M2,
    M3).
 4. Exit codes and the held line match the code,
-   except that a plan with an exact request ends 3 and not 1 with no
-   network (L2).
+   except that a plan with an exact request ends 3 and not 1 with no network (L2).
 5. The note is accurate for what it says and leaves out what a person needs;
-   the README's own pre-release rule is not
-   met (L7).
+   the README's own pre-release rule is not met (L7).
 
 ## Check 1: the published archive is what `main` built
 
@@ -235,13 +226,11 @@ All of this I ran,
 from files I downloaded with `gh release download` into
 `~/temp/agent/mpm-shadow-second-pass-read-of-0.2.7-alpha.35-2026-12-06/downloaded-release-assets-untrusted/`
 and extracted into a folder of its own;
-the binary was started by absolute path with another folder as its working
-directory.
+the binary was started by absolute path with another folder as its working directory.
 
 - The release `mpm-shadow v0.2.7-alpha.35` is published at 2026-12-06T10:07:40Z,
   not a draft,
-  `targetCommitish`
-  `7a7acfc32d85e21a0bc5f796560dc2dfb6c3a635`,
+  `targetCommitish` `7a7acfc32d85e21a0bc5f796560dc2dfb6c3a635`,
   three assets:
   the x86_64 and aarch64 archives and the sums file.
 - `sha256sum --check --ignore-missing` against the sums file:
@@ -266,8 +255,7 @@ directory.
   sha256 `221a3571...`).
 - `mpm-shadow --version` prints `mpm-shadow 0.2.7-alpha.35` (`keep/run-version.txt`).
 - `prune --help` and `service-install --help` against the README:
-  `service-install`'s options and sentences match
-  the README's bullet (README:986 to 1058).
+  `service-install`'s options and sentences match the README's bullet (README:986 to 1058).
   `prune --toolchain` does not,
   in several ways;
   see L6.
@@ -288,14 +276,12 @@ with `PATH` holding only a stand-in `systemctl` that appends its arguments to a 
   The stand-in's log file does not exist:
   no `systemctl` call was made.
   The same holds for every other `--no-enable` run in `cases/` (about thirty);
-  the only cases with a log are the two
-  I ran without `--no-enable` (the control below and the refusing stand-in).
+  the only cases with a log are the two I ran without `--no-enable` (the control below and the refusing stand-in).
 - The control,
   `cases/global-plain-with-enable-standin`,
   the same run without `--no-enable`:
   exit 0,
-  and the log holds
-  exactly the two calls the README names (README:1031),
+  and the log holds exactly the two calls the README names (README:1031),
   in order (`keep/standin-systemctl-calls-of-the-control-run.txt`):
 
 ```text
@@ -371,35 +357,30 @@ Read in `man 5 systemd.path`,
   "If the file specified exists,
   the configured unit is activated."
   "If a path already exists ... at the time the path unit is activated,
-  then the configured unit is immediately
-  activated as well."
+  then the configured unit is immediately activated as well."
   "Note that files whose name starts with a dot (i.e. hidden files) are generally ignored when monitoring these paths":
   the marker's name `an-install-finished` starts with no dot,
   so this does not touch it.
   `Unit=` "defaults to a service that has the same name as the path unit,
   except for the suffix",
-  so the two names
-  need no `Unit=` line.
+  so the two names need no `Unit=` line.
 - `[Install] WantedBy=default.target`:
   `systemd.unit(5)` says `WantedBy=` makes a link in the `.wants/` folder of the
   listed unit when `systemctl enable` runs;
   `default.target` is a target of the user manager.
 - `Type=oneshot` with no `TimeoutStartSec=`:
-  `systemd.service(5)` says the start timeout "is disabled by default"
-  for it.
+  `systemd.service(5)` says the start timeout "is disabled by default" for it.
   Start limits:
   `systemd.unit(5)` says `StartLimitIntervalSec=` and `StartLimitBurst=` "apply to all kinds of
   starts (including manual),
   not just those triggered by the Restart= logic",
-  and `systemd-system.conf(5)` gives the
-  defaults,
+  and `systemd-system.conf(5)` gives the defaults,
   10 s and 5.
   `systemd.path(5)` says a hit start limit of the triggered service "causes the path unit to fail as well".
 - `ExecStart=`:
   "Each command line is unquoted using the rules described in 'Quoting' section in systemd.syntax(7).
   The first item becomes the command to execute";
-  "the first argument must be either an absolute path to an
-  executable or a simple file name without any slashes";
+  "the first argument must be either an absolute path to an executable or a simple file name without any slashes";
   "The command line accepts '%' specifiers";
   "to pass a literal dollar sign,
   use '`$$`'" and "the first argument (i.e. the program to execute) may not be a variable".
@@ -416,8 +397,7 @@ Read in `man 5 systemd.path`,
   printed both complaints (`Unknown key 'WhatIsThis' in section [Service]` and `Command ... is not executable`),
   so the probe can fail.
   `systemd-analyze` ran inside the sandbox of "How I read";
-  the manual does not say whether `verify` contacts the
-  running manager,
+  the manual does not say whether `verify` contacts the running manager,
   and the sandbox is what makes that question moot:
   no manager socket was reachable from it.
 
@@ -457,8 +437,7 @@ read in `toolchain/the_unit_grammar_a_path_goes_into.rs`:
   (`:100-109`),
   which is `<store>/exposure/mpm-shadow` for `--global`
   and `<checkout>/.cache/toolchain-bin/mpm-shadow` for a checkout,
-  so the characters come from `XDG_DATA_HOME` or
-  `HOME` (machine-wide) or from the checkout's own path.
+  so the characters come from `XDG_DATA_HOME` or `HOME` (machine-wide) or from the checkout's own path.
 
 What the loader said,
 ran:
@@ -474,8 +453,7 @@ then `systemd-analyze --user verify` on both written files (`keep/verify-global-
   This is the arm the container run covered.
 - dollar sign in the program word:
   written `$$`;
-  the loader printed
-  `mpm-shadow-prune.service: Command <path with $$> is not executable: No such file or directory`.
+  the loader printed `mpm-shadow-prune.service: Command <path with $$> is not executable: No such file or directory`.
   So the doubled sign stays doubled and the program is not found,
   as the merge owner read in the manager's source.
 - backslash (written `\\`),
@@ -495,8 +473,7 @@ then `systemd-analyze --user verify` on both written files (`keep/verify-global-
 - The same six characters,
   and `$`,
   in the middle of a `PathExists=` or `WorkingDirectory=` value:
-  the loader printed
-  nothing about the path unit or those lines.
+  the loader printed nothing about the path unit or those lines.
 - Two ways out I tried by hand-editing the written service:
   `$` written undoubled loads (exit 0);
   a backslash written inside single quotes,
@@ -514,8 +491,7 @@ read in the three pages and `systemd.syntax(7)`:
   backslash is replaced by a space character."
   The `$`:
   `systemd.service(5)` says "to pass a literal dollar sign,
-  use '`$$`'" and also "the first argument (i.e. the
-  program to execute) may not be a variable",
+  use '`$$`'" and also "the first argument (i.e. the program to execute) may not be a variable",
   which points at the program word being left alone,
   but the page never says whether `$$` collapses there;
   the loader's output above is what says it does not.
@@ -526,18 +502,15 @@ read in the three pages and `systemd.syntax(7)`:
   `*`,
   `?` and `[`.
   `grep -i` over the five rendered pages for "special characters",
-  "glob" and "backslash" finds "special characters"
-  only for the prefix table of `ExecStart=` (`@`,
+  "glob" and "backslash" finds "special characters" only for the prefix table of `ExecStart=` (`@`,
   `-`,
   `:`,
   `+`,
   `!`,
-  `|`) in `systemd.service(5)` and for
-  `StandardInputText=` in `systemd.exec(5)`,
+  `|`) in `systemd.service(5)` and for `StandardInputText=` in `systemd.exec(5)`,
   "glob" only for condition operators and `PathExistsGlob=`,
   "backslash" only for quoting and environment-file escapes,
-  and no sentence about a character refused in the program
-  path.
+  and no sentence about a character refused in the program path.
   The pages tell a writer to double a backslash and escape a quote,
   which is what the tool does,
   and the manager then refuses the path anyway.
@@ -551,8 +524,7 @@ this workstation runs 262.2):
 - `src/core/load-fragment.c`,
   `config_parse_exec` (lines 1006 to 1010):
   `string_is_safe(path, 0)`,
-  and on a miss
-  `Executable path contains special characters`,
+  and on a miss `Executable path contains special characters`,
   returning `-ENOEXEC`.
   `src/basic/string-util.c:1157-1189`:
   with flags 0,
@@ -566,19 +538,16 @@ this workstation runs 262.2):
   `-ENOEXEC` makes the unit `UNIT_BAD_SETTING`,
   not loaded.
   `unit.c:2012` makes `unit_start` call the path unit's `path_test_startable` (`src/core/path.c:897`),
-  which calls
-  `unit_test_trigger_loaded` (`unit.c:6436-6450`):
+  which calls `unit_test_trigger_loaded` (`unit.c:6436-6450`):
   "Refusing to start,
   unit %s to trigger not loaded."
   with `-ENOENT`.
 - So,
   reasoned and not run (the bound):
   for the six characters and the trailing backslash,
-  `start` of the path unit is
-  refused after `enable --no-reload` made its link,
+  `start` of the path unit is refused after `enable --no-reload` made its link,
   and the command ends 1 with the manager's words,
-  not with the
-  success sentence.
+  not with the success sentence.
   Its own sentence then says "a person can enable mpm-shadow-prune.path on a machine whose user manager answers",
   which is the wrong remedy,
   and the path unit stays enabled and is refused again at every login.
@@ -586,8 +555,7 @@ this workstation runs 262.2):
   `start` succeeds,
   and `the_service_install_verb.rs:196-201` prints the success sentence;
   the first trigger starts a service whose program is not there,
-  which is the state README:3290 to 3297 says a
-  container run measured:
+  which is the state README:3290 to 3297 says a container run measured:
   the start limit,
   then the path unit `failed`.
 
@@ -629,8 +597,7 @@ Read:
   `sort_by` is stable,
   so Equal names keep the order the listing gave:
   `version_names` (`published_archive.rs:205-230`,
-  `cargo_installs.rs:176-196`) lists with `read_dir` and sorts with the
-  same comparator,
+  `cargo_installs.rs:176-196`) lists with `read_dir` and sorts with the same comparator,
   so that order is the file system's.
 - This repository's own locks hold such names today (ran,
   `jq` over the two locks):
@@ -639,15 +606,13 @@ Read:
 
 Ran,
 with the downloaded binary on disposable stores (`keep/archive-order-fixtures.txt`),
-the same four finished
-versions each time,
+the same four finished versions each time,
 one of them pinned by the machine-wide lock:
 
 - Control,
   names the order can sort (`1.0.1 1.0.2 1.0.8 1.0.9`,
   `1.0.9` pinned):
-  a dry run would delete `1.0.1` and
-  `1.0.2`,
+  a dry run would delete `1.0.1` and `1.0.2`,
   which is the rule as written.
 - `b1391 b1392 b1398 b1399`,
   `b1399` pinned,
@@ -678,8 +643,7 @@ see check 3),
 and that rule explains `b1391` and not `b1392`,
 which was born after it (2026-11-30T01:48:21).
 `b1392` stays only because the file system listed it among the first two (inferred from the fixtures;
-I did not trace
-the real run through a debugger).
+I did not trace the real run through a debugger).
 
 What is lost when it meets:
 one old,
@@ -690,8 +654,7 @@ here a folder that uses
 Reasoned,
 not met:
 where the newest version is not pinned when a pass runs (a lock that moved back,
-an install whose
-lock row is not yet written),
+an install whose lock row is not yet written),
 the newest can be the one deleted.
 
 Cheapest change:
@@ -705,16 +668,14 @@ one control with the four names above.
 
 The owner's rule (decision record lines 8219 to 8225;
 README:3136 to 3162):
-"a process that hides what it runs keeps a
-version unless that process started before the version existed".
+"a process that hides what it runs keeps a version unless that process started before the version existed".
 The code keeps a version when any such process started at or after the version's birth,
 not when it started before it.
 
 Read:
 
 - `what_the_running_processes_hold/one_version_directories_answer.rs:147-220` (`keeps`):
-  for each process whose record
-  was refused,
+  for each process whose record was refused,
   `if started + 1 <= born { continue }`,
   otherwise `return true`,
   so one hidden process that started
@@ -723,8 +684,7 @@ Read:
   a process counts as hidden when a read of its `exe`,
   `cwd`,
   `fd` or `maps` fails with any error but "no such file";
-  a process whose `/proc/<pid>` is another account's is
-  skipped (`:712-734`).
+  a process whose `/proc/<pid>` is another account's is skipped (`:712-734`).
   A zombie's `exe` link answers "no such file" (ran,
   `os.readlink` gives errno 2),
   so it is read as ended and does not count.
@@ -734,14 +694,12 @@ ran on a disposable store with the downloaded binary and a process that sets `PR
 itself (`keep/hidden-process-age-rule-fixture.txt`):
 versions `1.0.0` and `1.1.0` born,
 two seconds,
-the hidden process
-started,
+the hidden process started,
 two seconds,
 `1.2.0`,
 `1.3.0` and `1.4.0` born (`1.4.0` pinned),
 so `1.0.0`,
-`1.1.0` and `1.2.0` are outside
-the two newest and unpinned:
+`1.1.0` and `1.2.0` are outside the two newest and unpinned:
 
 - with the process alive:
   the dry run names `1.2.0` only;
@@ -782,14 +740,12 @@ The three entries the dry listing does name were all born after that moment
 `b1398` 2026-12-04T17:34:08,
 the 24.0 zip 2026-12-03T02:14:29).
 Seven of seven fall on the side the rule predicts;
-the real pass was not traced through a debugger (inferred from the
-births and the fixture).
+the real pass was not traced through a debugger (inferred from the births and the fixture).
 
 The consequence follows from the comparison and from the order of logins,
 so it is reasoned:
 each login starts such processes after every version then on disk was born,
-so a version that outlives the session it
-was born in is kept while any later session lives,
+so a version that outlives the session it was born in is kept while any later session lives,
 and the next session is later still.
 Only a version installed in this session,
 after its processes started,
@@ -835,8 +791,7 @@ on the disposable machine-wide store (`keep/prune-fixture-step2-refused-run.txt`
 `the --lock file <path> cannot be read: No such file or directory (os error 2); nothing was deleted`,
 and afterwards `an-install-finished` was gone and every version was still there.
 The README says what the order costs in its own words (README:3307,
-"a pass that removes the marker and then refuses
-leaves none,
+"a pass that removes the marker and then refuses leaves none,
 so nothing starts that pass again until the next install leaves a marker"),
 so the behaviour is stated;
 the printed sentence is the part that is not true.
@@ -849,20 +804,16 @@ Cheapest change:
 pass `&removed` through `after_removing` at those four returns,
 so the sentence names the marker;
 whether a refused pass should leave the marker for a retry is the owner's,
-and the start-limit loop the owner's answer
-describes is what leaving it would cost.
+and the start-limit loop the owner's answer describes is what leaving it would cost.
 
 ### L2: an update on a night with no network ends 3 and says "already current"
 
 README:1432 says "A run that could resolve nothing at all is a failure and writes nothing,
-which is what an
-unreachable registry met before this rule existed",
-and `update --help` says "1 means nothing was written (... the
-run could resolve no tool at all ...)".
+which is what an unreachable registry met before this rule existed",
+and `update --help` says "1 means nothing was written (... the run could resolve no tool at all ...)".
 Read:
 `update/the_update_itself.rs:308` counts a run as resolved when any outcome is not `Failed`,
-and an entry whose
-request is exact and already in the lock is kept "without a lookup" (`update_resolve.rs:257-262`,
+and an entry whose request is exact and already in the lock is kept "without a lookup" (`update_resolve.rs:257-262`,
 `resolve_origin`),
 which is outcome `Pinned`;
 this repository's lock has one such row,
@@ -870,13 +821,11 @@ this repository's lock has one such row,
 Ran:
 a copy of this repository's `toolchain.plan.jsonc` and `toolchain.lock.json` in a scratch checkout,
 a plain `mpm-shadow update` inside `bwrap --unshare-net` ended 3 and printed 68 `held` lines,
-one `pinned` line and
-`toolchain update: toolchain.lock.json is already current (0 tools moved, 68 tools held)`;
+one `pinned` line and `toolchain update: toolchain.lock.json is already current (0 tools moved, 68 tools held)`;
 the lock was byte-identical afterwards (`keep/update-offline-night-stdout.txt`).
 The daily update's own reader documents this night and tells it apart by the `pinned` line
 (`package/monorepo-task/core-exec/src/daily-update-update-report.ts`,
-the paragraph "One night looks like a night of
-many holds without being one"),
+the paragraph "One night looks like a night of many holds without being one"),
 so the caller is not caught out;
 the README sentence and the last line are.
 What is lost:
@@ -884,16 +833,14 @@ nothing is written;
 a person reading only the last line is told the lock is current.
 Cheapest change:
 one sentence in the README that a kept exact request counts as a resolution,
-and a last line that
-does not say "already current" when every other tool was held.
+and a last line that does not say "already current" when every other tool was held.
 
 ### L3: the `--no-enable` sentence names a command that does not start the unit
 
 `the_service_install_verb.rs:171-175` says "a person enables mpm-shadow-prune.path with `systemctl --user enable
 mpm-shadow-prune.path`,
 and nothing starts the pass until then",
-and `man systemctl` says `enable` "does not have the
-effect of also starting any of the units being enabled",
+and `man systemctl` says `enable` "does not have the effect of also starting any of the units being enabled",
 so the pass waits for the next session start (read,
 not run;
 nobody has met it;
@@ -915,8 +862,7 @@ is a second refusal.
 The listing that excuses this sentence,
 `tests/printed_remedy/every_command_the_source_prints_is_a_listed_site.rs:189-194`,
 says the plain `mpm-shadow install` is "the install of the scope this command was asked for",
-which is false for
-`--global`.
+which is false for `--global`.
 Source:
 `the_service_install_verb.rs:107-113`.
 Met by a run (this one);
@@ -936,8 +882,7 @@ the start limit,
 then the path unit `failed`),
 and a second run replaces the files in place
 (`the_service_install_verb.rs:151-169`) under `enable --no-reload`,
-which leaves a loaded unit's text as it was until a
-reload (the container record's own log,
+which leaves a loaded unit's text as it was until a reload (the container record's own log,
 line 652,
 shows the "changed on disk" warning).
 Read and reasoned,
@@ -968,8 +913,7 @@ and that a replaced pair is read at the next reload or login.
   walk,
   hidden names).
 - `service-install --global`'s help is the generic "Act on the machine-global toolchain";
-  the flag also decides the
-  command in the unit (`prune --global --toolchain`) and the store whose marker it watches.
+  the flag also decides the command in the unit (`prune --global --toolchain`) and the store whose marker it watches.
 Read and ran (the two help texts);
   no real run depends on any of it.
 Cheapest change:
@@ -987,16 +931,14 @@ and the note names neither the newest round nor that file.
   `chars().enumerate()`):
   for a checkout named `cé<newline>x` it printed `byte 107` and the byte offset is 108 (ran).
 - A relative `XDG_DATA_HOME` is written as it is,
-  and the loader refuses both units (`PathExists= path is not
-  absolute`,
+  and the loader refuses both units (`PathExists= path is not absolute`,
   `Neither a valid executable name nor an absolute path`;
   ran);
   nobody has met it and nothing is deleted;
   refuse a path that is not absolute where the control characters are refused.
 - Successful passes count toward the service's start limit (`systemd.unit(5)`:
   "all kinds of starts"),
-  and the
-  container record measured a failing pass only;
+  and the container record measured a failing pass only;
   I did not measure how long a pass takes or how close installs end here.
 
 ## Check 3: what the pass removes and what it keeps
@@ -1014,8 +956,7 @@ lines 193 to 540):
   the version directories are listed,
   every known lock is read (`:266`),
   an unreadable known lock (`:299`),
-  a missing own lock and a row this build cannot
-  read (`:318`) refuse,
+  a missing own lock and a row this build cannot read (`:318`) refuse,
   and only then does a deletion begin.
 - Deleting sites,
   with what each asks (read;
@@ -1040,8 +981,7 @@ lines 193 to 540):
     judged by whether the installer has provably ended.
   - flat downloads (`the_flat_downloads_a_finished_install_left.rs:165-283`):
     process hold;
-    no lock read (a download is
-    no version);
+    no lock read (a download is no version);
     keeps a name ending `.download` and a folder.
   - the empty crate folder (`the_prune_itself.rs:498-516`):
     `remove_dir`,
@@ -1052,15 +992,13 @@ lines 193 to 540):
 ### What it keeps for each kind of tool (read, and ran on a disposable store with the released binary)
 
 - A crate or tool this repository does not publish:
-  the two newest finished versions and every version a known lock
-  names (`the_versions_the_pass_keeps.rs:95-139`,
+  the two newest finished versions and every version a known lock names (`the_versions_the_pass_keeps.rs:95-139`,
   called from `plan_prune` and the walk).
   Control,
   ran:
   `cargo/fd-find` with four finished versions,
   `1.3.0` pinned,
-  listed by the dry run as
-  `an-install-finished`,
+  listed by the dry run as `an-install-finished`,
   `1.0.0` and `1.1.0` to delete (`keep/prune-fixture-step1-dry-run.txt`);
   the real runs deleted the same two versions over two passes and kept `1.2.0` and `1.3.0` (`step3`,
   `step4`).
@@ -1078,15 +1016,13 @@ lines 193 to 540):
   The README says the same (README:3065-3080);
   the "pinned" half is the stricter record the README cites.
 - A tool directory no known lock names still keeps its two newest finished versions,
-  and the pass prints a line for
-  the folder (`the_tool_folders_no_known_lock_names.rs:102`);
+  and the pass prints a line for the folder (`the_tool_folders_no_known_lock_names.rs:102`);
   a copy with no completion marker is kept and named in a line on standard error.
 - A version a running process holds stays.
   Ran:
   a `sleep` standing in `cargo/fd-find/1.0.0` (outside the two newest,
   unpinned):
-  the real pass deleted the
-  marker and `1.1.0`,
+  the real pass deleted the marker and `1.1.0`,
   kept `1.0.0`;
   after the process ended,
   the next pass (with a marker left again) deleted `1.0.0`
@@ -1104,14 +1040,12 @@ lines 193 to 540):
   The effect of that comparison is M3.
 - When a lock cannot be read:
   the first read refuses the run (see L1 for the marker),
-  a row this build cannot read
-  refuses it too,
+  a row this build cannot read refuses it too,
   and the read taken again before each deletion keeps the version it cannot rule out.
   Ran,
   the refusal and the marker;
   not ran,
-  the read taken again (the controls named
-  `a_version_a_lock_cannot_be_read_for_when_the_deletion_comes_stays` and
+  the read taken again (the controls named `a_version_a_lock_cannot_be_read_for_when_the_deletion_comes_stays` and
   `a_version_a_lock_gains_a_row_for_while_the_prune_runs_stays` exist;
   I did not run them).
 
@@ -1154,11 +1088,9 @@ one of which makes the README's "at most two" untrue here (M3):
   `b1391` stays by the age rule;
   `b1392` stays only by the listing order of M2.
 - The Android archive `android-sdk-23.0-...zip` stays by the age rule (it is a flat download,
-  kept when a hidden
-  process may hold it).
+  kept when a hidden process may hold it).
 - Every entry the listing names was born after the newest unreadable process of this account started,
-  and each entry
-  it does not name,
+  and each entry it does not name,
   though outside the two newest and unpinned,
   was born before (M3 holds the births).
   I inferred this from the births and the disposable fixture;
@@ -1167,11 +1099,9 @@ one of which makes the README's "at most two" untrue here (M3):
 What a pass does to this machine when the unit is first enabled:
 a marker exists now in the repository store
 (`~/.local/share/monochromatic-dev/toolchain/an-install-finished`),
-and a path unit started with its file in place starts
-the service at once (`the_units_that_start_the_pass.rs:15-16`;
+and a path unit started with its file in place starts the service at once (`the_units_that_start_the_pass.rs:15-16`;
 the container record),
-so the first `service-install`
-here runs one pass and removes the four entries above.
+so the first `service-install` here runs one pass and removes the four entries above.
 
 ## Check 4: the exit codes and the held tool (alpha.34)
 
@@ -1181,10 +1111,8 @@ against `update/what_an_update_did.rs:163-185`,
 `update/the_update_report.rs`,
 `update/the_update_entry_points.rs`,
 `commands/the_update_and_outdated_verbs.rs`,
-`sync/preparing_the_lock.rs` and
-`constants.rs` (the alpha.33 to alpha.34 diff),
-and ran `update --help` (`keep/run-update-help.txt`) and one offline
-`update` (L2):
+`sync/preparing_the_lock.rs` and `constants.rs` (the alpha.33 to alpha.34 diff),
+and ran `update --help` (`keep/run-update-help.txt`) and one offline `update` (L2):
 
 - Status 3:
   `the_status_of_the_work(check)` answers 1 for a failure or (for `outdated`) a movement,
@@ -1204,15 +1132,13 @@ and ran `update --help` (`keep/run-update-help.txt`) and one offline
   and none for a tool the lock has no row for
   (`the_update_itself.rs:~206-222`);
   the lock is written only when its text differs (`:~243`),
-  which is why a night with
-  only holds prints `is already current (N tools moved, M tools held)` and writes nothing,
+  which is why a night with only holds prints `is already current (N tools moved, M tools held)` and writes nothing,
   as the README says.
 - The line per held tool:
   `held      <id>  <reason>` (`the_update_report.rs`),
   on standard output,
   one per tool,
-  and the
-  last line carries `{moved} tools moved, {held} tools held`;
+  and the last line carries `{moved} tools moved, {held} tools held`;
   ran,
   the offline night printed exactly that shape,
   with the reason `...: the request failed: client error (Connect)`.
@@ -1225,8 +1151,7 @@ and ran `update --help` (`keep/run-update-help.txt`) and one offline
 The note,
 from the release commit's subject:
 "A prune pass removes tool versions no lock names;
-an install leaves a
-marker and service-install writes a path unit that starts the pass (issue 6381)."
+an install leaves a marker and service-install writes a path unit that starts the pass (issue 6381)."
 It is 150 characters (`wc -m`),
 inside the README's limit of 200 (README:5188;
 `package/crate-release/cli/README.md`,
@@ -1234,10 +1159,8 @@ inside the README's limit of 200 (README:5188;
 The release page (`gh release view`,
 `body`) holds none of it:
 "monochromatic-mpm-shadow v0.2.7-alpha.35.
-Not published
-to crates.io ... Linux only ... Verify an archive with sha256sum --check ...",
-so a person on the release page reads no
-change at all (the README itself says this of alpha.26).
+Not published to crates.io ... Linux only ... Verify an archive with sha256sum --check ...",
+so a person on the release page reads no change at all (the README itself says this of alpha.26).
 
 Against "What a release note must hold" (README:5186 to 5214):
 
@@ -1249,8 +1172,7 @@ Against "What a release note must hold" (README:5186 to 5214):
   The note names neither the newest round nor that file,
   and the file has no section for them:
   `grep -n -E '6381|6917|alpha\.3[3-5]'` over it finds nothing,
-  its last `## ` heading is "The alpha.29 read"
-  (line 4730 of 5,150),
+  its last `## ` heading is "The alpha.29 read" (line 4730 of 5,150),
   and the reads of alpha.30,
   alpha.31 and alpha.32 are separate files in `doc/`.
   So either the README rule is out of date or the file is behind;
@@ -1270,14 +1192,12 @@ what the note says and what the code does:
   It also removes the marker,
   the flat downloads an earlier release left,
   and hidden installs,
-  none of which is a
-  "tool version".
+  none of which is a "tool version".
 - "service-install writes a path unit that starts the pass":
   it writes two files (a path unit and a service) and,
   unless `--no-enable`,
   enables and starts the path unit with `systemctl --user`;
-  nothing starts a pass until a person runs
-  it.
+  nothing starts a pass until a person runs it.
 
 What it leaves out that a person installing needs:
 
@@ -1287,8 +1207,7 @@ What it leaves out that a person installing needs:
   the note reads as if installing the release did it.
 - The first `service-install` starts a pass at once when a marker already exists,
   and here one does,
-  so it removes the
-  four entries above,
+  so it removes the four entries above,
   including `b1398` (1452 MiB) and an Android archive (172 MB) a person may want
   (decision record,
   "NOT YET SHOWN",
@@ -1303,16 +1222,13 @@ What it leaves out that a person installing needs:
   two newest finished versions,
   every pinned one,
   every version a running process holds,
-  and what a
-  login's unreadable processes may hold (check 3).
+  and what a login's unreadable processes may hold (check 3).
 - `install` now ends 1 when it cannot write the marker (`the_install_verb.rs:217-219`),
   and `--lockfile-only` leaves none.
 - A pass that refuses leaves no marker and so no retry until the next install (L1);
-  a pass that cannot start loops to the
-  start limit and leaves the path unit `failed` (README:3290-3297).
+  a pass that cannot start loops to the start limit and leaves the path unit `failed` (README:3290-3297).
 - A flat download another install has finished and not yet opened can be removed by a pass,
-  and that install then ends
-  with `uv`'s own error and is run again (README:3296 to 3304;
+  and that install then ends with `uv`'s own error and is run again (README:3296 to 3304;
   the container run of 2026-12-05).
 - A path with a character the manager refuses gives a unit that never runs,
   with a success message (M1).
@@ -1324,21 +1240,17 @@ What it leaves out that a person installing needs:
 - Nothing was built and no test suite was run;
   I opened no test log,
   and I read no test file,
-  so which controls pass in
-  the release build is not known to me.
+  so which controls pass in the release build is not known to me.
   No control named here was run except the ones I wrote as scratch harnesses (`scripts/` in the scratch folder).
 - The account's own manager was never asked anything (the bound),
   so:
   that a manager starts the pair,
-  that the path unit
-  fails on its first trigger after a service the loader refused,
-  what the manager does with a second run's replaced
-  files,
+  that the path unit fails on its first trigger after a service the loader refused,
+  what the manager does with a second run's replaced files,
   and the pass's duration and the interval between installs on this machine are not measured.
   `systemd-analyze verify` is the loader's answer,
   not a manager's start;
-  the manual does not say whether `verify`
-  contacts the running manager,
+  the manual does not say whether `verify` contacts the running manager,
   so I ran it in a sandbox where no manager socket exists.
   In that sandbox `systemd-analyze` failed with `Failed to create directory '/run/fake-runtime/systemd/': Permission
   denied` until I made the folder `systemd` inside its runtime folder first;
@@ -1346,14 +1258,12 @@ What it leaves out that a person installing needs:
 - A path with bytes that are not text could not be run:
   this file system refused to make such a folder name
   (`mkdir: Invalid or incomplete multibyte or wide character`),
-  so the refusal at `the_unit_grammar_a_path_goes_into.rs:140-148`
-  was read only.
+  so the refusal at `the_unit_grammar_a_path_goes_into.rs:140-148` was read only.
 - The manager's source was read at tag `v262` for `config_parse_exec`,
   `string_is_safe`,
   `unit_start`,
   `path_test_startable` and `unit_test_trigger_loaded` only;
-  how `systemctl start` words the refusal at its end is not
-  run,
+  how `systemctl start` words the refusal at its end is not run,
   so "the command ends 1" for the six characters is reasoned.
 - The README was read at the passages named under "How I read" and not end to end.
   Source not read:
@@ -1370,8 +1280,7 @@ What it leaves out that a person installing needs:
   whether a pass sees them as holders I did not check.
 - The pass's decisions on the real stores were read by the dry run's output,
   not traced;
-  why `b1392` stays (M2) and why the
-  four older entries stay (check 3) are inferred from fixtures,
+  why `b1392` stays (M2) and why the four older entries stay (check 3) are inferred from fixtures,
   births and process start times.
 - The other three crates' tags and the aarch64 archive were not compared.
 

@@ -587,8 +587,7 @@ and this is the record of it.
   `package/search-shadow/cli/Cargo.toml` still say releases carry Linux archives for two targets.
   Those are install metadata and the release round owns them,
   and this correction named them rather than editing them.
-- The question this choice answers is still open in
-  `doc/handover/questions-for-the-owner.md`,
+- The question this choice answers is still open in `doc/handover/questions-for-the-owner.md`,
   as the bullet "Whether the four shadow tools ship `musl` builds."
   That file is outside this crate and no round of this correction edited it;
   the release choice above is the answer it waits for.

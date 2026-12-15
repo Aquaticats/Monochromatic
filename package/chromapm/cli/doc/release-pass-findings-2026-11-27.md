@@ -16,8 +16,7 @@ and nothing here was re-measured for this record.
 The alpha.12 pass and the alpha.13 pass each ended with no High finding.
 The alpha.13 pass's three faults were fixed by the round merged on 2026-11-27,
 and `doc/troubleshooting/chromapm-a-start-refused-because-the-program-is-being-written.md`
-and `doc/troubleshooting/chromapm-a-start-that-does-not-happen-says-what-is-known.md`
-hold what the fixed words say.
+and `doc/troubleshooting/chromapm-a-start-that-does-not-happen-says-what-is-known.md` hold what the fixed words say.
 
 ## Alpha.12: no change of behaviour over alpha.11
 
@@ -48,8 +47,7 @@ which no diff of the crate shows.
 `being_written_cause_and_remedy_for` lived only in commits between the two releases
 and never shipped,
 by the alpha.15 read's `git log -S`.
-Against `0.2.7-alpha.14` that read lists the changed signatures as
-`publish_staged`,
+Against `0.2.7-alpha.14` that read lists the changed signatures as `publish_staged`,
 `write_complete_marker`,
 `being_written_cause_and_remedy`,
 `describe_nesting_refusal`
