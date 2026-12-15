@@ -7,8 +7,7 @@
 //!  spelling "still works,
 //! with a one-line notice":
 //! the same behaviour for every command,
-//! and exactly one line more on
-//!  standard error that names the new spelling.
+//! and exactly one line more on standard error that names the new spelling.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts

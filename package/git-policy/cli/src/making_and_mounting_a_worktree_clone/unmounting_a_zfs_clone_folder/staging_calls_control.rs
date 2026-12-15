@@ -1,7 +1,6 @@
 //! What:
 //!  A recording implementation of the staging calls,
-//!  for the controls that prove the identity comparisons and the order of the
-//!  unmount.
+//!  for the controls that prove the identity comparisons and the order of the unmount.
 //! Why:
 //!  A control on a person's machine cannot mount or unmount,
 //!  and the guest proves the calls themselves;

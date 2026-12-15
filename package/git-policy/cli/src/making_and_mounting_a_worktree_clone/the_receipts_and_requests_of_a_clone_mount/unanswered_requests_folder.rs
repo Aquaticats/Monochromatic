@@ -1,6 +1,5 @@
 //! What:
-//!  The folder of unanswered requests in a repository's Git common
-//!  directory:
+//!  The folder of unanswered requests in a repository's Git common directory:
 //!  where it lives,
 //!  the bounded read of one entry,
 //!  the publish of a wait's entry,
@@ -13,8 +12,7 @@
 //!  (`doc/planning/cli-git-zfs-lost-last-event-triggers-design.md`,
 //!  "The record:
 //! one file per clone").
-//!  One file per attempt is published whole under a staging name made with
-//!  `O_EXCL`,
+//!  One file per attempt is published whole under a staging name made with `O_EXCL`,
 //!  synced for a new wait and linked without a sync for a retry,
 //!  so a reader never sees half an entry and two writers cannot share one,
 //!  and the entry is read without following a link,

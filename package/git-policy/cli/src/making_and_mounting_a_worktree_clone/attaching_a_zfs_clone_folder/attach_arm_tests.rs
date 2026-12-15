@@ -1,7 +1,6 @@
 //! What:
 //!  Step 4's guest arms of the descriptor attach,
-//!  run inside the throwaway `mvm` guest the recipe in
-//!  `package/zfs/request-to-openzfs-kernel-device/e2e/` makes:
+//!  run inside the throwaway `mvm` guest the recipe in `package/zfs/request-to-openzfs-kernel-device/e2e/` makes:
 //!  the clone mounted onto the slot the walk held,
 //!  the setuid control on that mount's enforced flags,
 //!  item 2's refusals with an account-owned parent and slot,

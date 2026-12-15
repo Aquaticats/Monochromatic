@@ -6,8 +6,7 @@
 //!  its declared count,
 //!  and the two order rules.
 //! Why:
-//!  The line is last-named and holds a snapshot name that may carry the space the kernel's charset
-//!  allows,
+//!  The line is last-named and holds a snapshot name that may carry the space the kernel's charset allows,
 //!  so the seventh piece is read to the end of the line and never split again
 //!  (`doc/planning/cli-git-zfs-removal-destruction-plan-record-design.md`,
 //!  "The grammar" and "Every transition,

@@ -4,8 +4,7 @@
 //! the merge is computed from objects,
 //! committed,
 //! and applied with Git's own two-way tree update,
-//! which
-//!  keeps every entry and every file the merge does not change.
+//! which keeps every entry and every file the merge does not change.
 //!  This file holds the entry every merge comes through and the loop that makes a round again when the branch
 //!  moved under it;
 //! one round is `merge_isolation_round.rs`,
@@ -17,13 +16,11 @@
 //!  `doc/planning/cli-git-merge-with-staged-index.md`),
 //! although the merge may touch none of the staged paths.
 //!  A fast-forward is not refused for unrelated paths,
-//! because it is a two-way update that keeps entries it does not
-//!  write;
+//! because it is a two-way update that keeps entries it does not write;
 //! a merge commit whose first parent is the current commit is exactly such an update.
 //!  So the merge tree comes from `git merge-tree --write-tree`,
 //! the commit from `git commit-tree`,
-//! and the checkout
-//!  moves with `git merge --ff-only <commit>`,
+//! and the checkout moves with `git merge --ff-only <commit>`,
 //! which refuses when the branch is no longer where the merge was computed,
 //! after a check that no changed path is staged
 //!  or modified by someone else.

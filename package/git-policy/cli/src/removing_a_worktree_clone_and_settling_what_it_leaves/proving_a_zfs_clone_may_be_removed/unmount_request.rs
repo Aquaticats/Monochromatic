@@ -5,8 +5,7 @@
 //!  step 7's wait for the receipt,
 //!  and the verification this removal makes of the answer's own fields.
 //! Why:
-//!  The removal intent is the durable `unmount` property on the clone and nothing else this route
-//!  writes on its own
+//!  The removal intent is the durable `unmount` property on the clone and nothing else this route writes on its own
 //!  (`doc/planning/cli-git-zfs-removal-destruction-plan-record-design.md`,
 //!  "The removal intent"),
 //!  and the plan is written after the intent's answer is verified,

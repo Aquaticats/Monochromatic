@@ -1,8 +1,7 @@
 //! What:
 //!  The mounts a shutdown pass may look at:
 //!  every standing mount whose source is an immediate child of this boot's
-//!  clone container and which stands at a slot path under the checkout this
-//!  boot verified.
+//!  clone container and which stands at a slot path under the checkout this boot verified.
 //! Why:
 //!  The pass unmounts "the mounts this boot verified"
 //!  (`crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_that_attach_and_unmount_zfs_clones::shutdown_unmount_mode`),
@@ -13,15 +12,13 @@
 //!  "ZED reconciliation and mount safety";
 //!  `doc/planning/cli-git-zfs-worktree-implementation-plan.md`,
 //!  step 19).
-//!  Everything else the mount table holds is left alone and is not even
-//!  looked at:
+//!  Everything else the mount table holds is left alone and is not even looked at:
 //!  the checkout's own mount,
 //!  a snapshot the kernel mounted below `.zfs`,
 //!  a clone mounted somewhere nobody asked for,
 //!  and a child of the container mounted outside the checkout.
 //!  The rows are values,
-//!  so this decision is a value test and the live table is read once by the
-//!  pass
+//!  so this decision is a value test and the live table is read once by the pass
 //!  (`crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::slot_state_mounts`).
 //!
 //! In TS you'd write (pseudocode):
@@ -45,8 +42,7 @@ const SLOT_FOLDER_NAMES: &[&str] = &[".claude", "worktrees"];
 ///  the clone its source names,
 ///  the slot's own name and the whole path the mount stands at.
 /// Why:
-///   The slot's name is the key the route's own records and claims are filed
-///  under,
+///   The slot's name is the key the route's own records and claims are filed under,
 /// and the path is what the row,
 ///  the walk and the descriptor are compared on,
 ///  so both travel and neither is derived twice
@@ -68,8 +64,7 @@ pub(crate) struct CandidateMount {
 }
 
 /// What:
-///  The standing mounts of the container's clones that stand at a slot of the
-///  checkout,
+///  The standing mounts of the container's clones that stand at a slot of the checkout,
 ///  in mount order.
 /// Why:
 ///   The order is the kernel's,
@@ -146,8 +141,7 @@ fn clone_leaf<'a>(
 ///  The path a slot's mount stands at under one checkout.
 /// Why:
 ///  The route fixes the folder,
-///  so the pass derives the path from the checkout and the slot rather than
-///  believing the row about where the mount is
+///  so the pass derives the path from the checkout and the slot rather than believing the row about where the mount is
 ///  (`crate::making_and_mounting_a_worktree_clone::attaching_a_zfs_clone_folder::clone_slot_walk`).
 ///
 /// In TS you'd write (pseudocode):

@@ -39,8 +39,7 @@ use crate::running_every_check_in_order::the_built_in_policies::policy_forbidden
 /// What a load may write into the shared compiled-rules cache.
 use forbidden_strings::CacheAccess;
 /// What:
-///  `OsString` is owned operating-system text of raw OS bytes (sibling `String`
-///       must be UTF-8).
+///  `OsString` is owned operating-system text of raw OS bytes (sibling `String` must be UTF-8).
 /// Why:
 ///   The variable's value is a path and need not be UTF-8.
 ///
@@ -52,12 +51,10 @@ use std::ffi::OsString;
 
 /// What:
 ///  Where the rules come from:
-///  the policy's options and the value of
-///       `FORBIDDEN_STRINGS_RULES` in the invocation's environment.
+///  the policy's options and the value of `FORBIDDEN_STRINGS_RULES` in the invocation's environment.
 /// Why:
 ///   The lifecycle reads both once;
-///  the check resolves them against the repository
-///       root only when it scans.
+///  the check resolves them against the repository root only when it scans.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -223,13 +220,11 @@ impl ScannerState {
     /// What:
     ///  The scanner,
     ///  loaded from `rules` on first use.
-    ///  `Result<&CandidateScanner, ..>`
-    ///       lends the loaded scanner,
+    ///  `Result<&CandidateScanner, ..>` lends the loaded scanner,
     ///  or returns the outcome the policy reports.
     /// Why:
     ///   A second call in the same invocation reuses the loaded rules,
-    ///  and a failure
-    ///       is not retried.
+    ///  and a failure is not retried.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts

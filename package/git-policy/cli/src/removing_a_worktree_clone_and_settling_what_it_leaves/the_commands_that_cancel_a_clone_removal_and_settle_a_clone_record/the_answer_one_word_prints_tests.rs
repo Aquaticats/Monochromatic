@@ -53,8 +53,7 @@ fn one_answer_carries_one_stream_s_text() {
 ///  once,
 ///  and that an empty stream stays empty.
 /// Why:
-///  A sentence written with its own line feed and one added twice leaves a blank
-///  line,
+///  A sentence written with its own line feed and one added twice leaves a blank line,
 ///  and a stream with no text gains nothing from the terminator.
 ///
 /// In TS you'd write (pseudocode):

@@ -180,8 +180,7 @@ pub(crate) fn is_listed(
 ///  the checksum begins.
 /// Why:
 ///   An index with an all-zero checksum proves nothing about its hash length,
-/// so a length is accepted only when the
-///  whole file parses under it;
+/// so a length is accepted only when the whole file parses under it;
 /// a wrong length almost always leaves a cut-off extension.
 ///
 /// In TS you'd write (pseudocode):
@@ -229,11 +228,9 @@ fn extensions_fit(
 /// Why:
 ///   A checksum that verifies proves its length.
 /// An all-zero checksum proves nothing,
-/// so the repository's object
-///  format decides when it is known;
+/// so the repository's object format decides when it is known;
 /// when it is not,
-/// a file that parses under both lengths is ambiguous and is
-///  declined,
+/// a file that parses under both lengths is ambiguous and is declined,
 /// because a wrong guess drops or keeps the wrong bytes of every entry.
 ///
 /// In TS you'd write (pseudocode):

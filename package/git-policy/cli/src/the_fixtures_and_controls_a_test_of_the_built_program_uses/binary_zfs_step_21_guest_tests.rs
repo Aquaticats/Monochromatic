@@ -9,8 +9,7 @@
 //!  for "queued and inline repair,
 //!  Cargo prewarm and cross-filesystem lock recovery,
 //!  mise and launcher repair,
-//!  and watch rebinding in the editor"
-//!  (`doc/planning/cli-git-zfs-worktree-implementation-plan.md`,
+//!  and watch rebinding in the editor" (`doc/planning/cli-git-zfs-worktree-implementation-plan.md`,
 //!  step 21),
 //!  and every piece of it acts on a clone of the design's datasets.
 //!  `SPEC.md` says the comparison of the watches is reached by the add's end,

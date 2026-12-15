@@ -1,8 +1,7 @@
 //! What:
 //!  The in-process update as a landing runs it,
 //!  under the same index lock protocol the service uses,
-//!  and a commit whose tree holds one raw entry Git's own name checks would
-//!  refuse.
+//!  and a commit whose tree holds one raw entry Git's own name checks would refuse.
 //! Why:
 //!  The controls compare index files after the update,
 //!  so they run it the way the landing does:
@@ -42,12 +41,10 @@ static NEXT_BATCH: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::
 ///  The in-process update as a landing runs it:
 /// take the live index lock,
 /// copy the live index to the private name,
-/// reset the
-///  private copy,
+/// reset the private copy,
 /// and install it by the lock's release;
 /// when the update declines,
-/// drop the copy and the lock and leave the
-///  live index as it was.
+/// drop the copy and the lock and leave the live index as it was.
 /// Why:
 ///   The controls compare index files after the update,
 /// so they run it under the same lock protocol the service does.
@@ -74,8 +71,7 @@ pub(crate) fn landing_reset_carrying(
 
 /// `landing_reset`,
 /// with the private copy given an old modification time when `old_copy` is set.
-/// The copy's time is the one
-/// the update compares the entries' times with,
+/// The copy's time is the one the update compares the entries' times with,
 /// so a control for racily clean entries needs the copy older than they are.
 pub(crate) fn landing_reset_copy(
     context: &crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitContext,
@@ -116,8 +112,7 @@ pub(crate) fn landing_reset_copy(
 }
 
 /// A commit on top of the scene's `new` whose whole tree is the one entry `name` of `mode` naming a blob with `content`,
-/// made
-/// without Git's name checks (`hash-object --literally`),
+/// made without Git's name checks (`hash-object --literally`),
 /// so a name Git refuses can be in a tree.
 pub(crate) fn commit_with_raw_entry(
     scene: &Scene,

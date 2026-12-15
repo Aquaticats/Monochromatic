@@ -18,8 +18,7 @@
 //!  because nothing then proves the unmount it claims,
 //!  and a plan whose head is gone is never refused for that reason:
 //!  the intent was a property of the clone and went with it.
-//!  A clone destroyed outside the wrapper while the plan says `present` or `refused` is the
-//!  settling command's case,
+//!  A clone destroyed outside the wrapper while the plan says `present` or `refused` is the settling command's case,
 //! and a removal refuses it.
 //!  The entry over a plan that stands asks the forced arm at the same two positions the fresh entry does,
 //!  and in the same order:
@@ -142,8 +141,7 @@ pub fn start_the_removal(
 ///  over the force a person's command carried.
 /// Why:
 ///  A force changes where a removal starts:
-///  a destruction plan that cannot be read is refused without one and gone past
-///  with one,
+///  a destruction plan that cannot be read is refused without one and gone past with one,
 ///  and every other step is the same,
 ///  so the count travels with the start rather than being read again inside it.
 ///  The reader of a documented plan is unchanged:

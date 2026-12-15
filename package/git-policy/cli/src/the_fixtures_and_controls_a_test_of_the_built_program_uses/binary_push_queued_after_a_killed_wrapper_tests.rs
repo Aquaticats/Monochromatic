@@ -3,15 +3,13 @@
 //! Why:
 //!  The promotion makes the record runnable and nothing has been told about it,
 //! so two promises meet here:
-//! a
-//!  service that starts runs the work with no commit needed,
+//! a service that starts runs the work with no commit needed,
 //! and every command names a push that is still waiting
 //!  (`SPEC.md`,
 //! "After landing",
 //! and `service_server_work_loop.rs`).
 //! Both are checked against real Git and a real bare remote:
-//! the commit is not on the remote after the
-//!  kill,
+//! the commit is not on the remote after the kill,
 //! the next command says it is queued,
 //! and a service that starts pushes it with no further commit.
 //! The bare remote writes down every push it takes,
@@ -137,8 +135,7 @@ fn git_dir(setup: &Setup) -> PathBuf {
 /// Why:
 ///   The fault point is the only way to stand inside that window;
 /// it is inert unless the variable names it,
-/// so no
-///  command of a person reaches it.
+/// so no command of a person reaches it.
 fn commit_and_die_after_promote(
     setup: &Setup,
     content: &str,
@@ -562,14 +559,11 @@ fn pushes_a_command_carried(
 ///  and the command's own process tree pushed nothing.
 /// Why:
 ///   `SPEC.md` accepts a record left for the next wake only when the line the person reads says the push is queued,
-/// and
-///  here the command that would have said it was killed.
+/// and here the command that would have said it was killed.
 /// The line comes from the record itself,
-/// so it is said while the
-///  record waits and no longer.
+/// so it is said while the record waits and no longer.
 /// The service is ended before the record is aged,
-/// because a running service now finds the record by itself within
-///  `LOOK_AGAIN_AFTER` and pushes it,
+/// because a running service now finds the record by itself within `LOOK_AGAIN_AFTER` and pushes it,
 /// and this control is about the words of a record that still waits.
 /// The command's own construction starts a service again,
 /// which may push the aged record before the command runs or after it has answered,
@@ -648,12 +642,10 @@ fn the_command_after_the_kill_says_the_push_is_queued() {
 /// once the wait is longer than the look's bound.
 /// Why:
 ///   The words are the only place a person learns whether anything is looking at the record;
-/// a line that named a bound the
-///  service does not keep,
+/// a line that named a bound the service does not keep,
 /// or hid a wait that outlasted it,
 /// would read as work in hand that nothing does.
-/// The bound is read
-///  from the constant the service's look uses,
+/// The bound is read from the constant the service's look uses,
 /// and the wait from the record's own age,
 /// so neither can drift from what they name.
 #[test]
@@ -774,8 +766,7 @@ fn a_service_that_starts_pushes_the_queued_record_with_no_further_commit() {
 /// on 2026-11-13
 ///  `integrate/git-policy-cli-pass-25-for-alpha-23` said "the push has not been made yet" on every command after
 ///  `git push origin HEAD` had put `HEAD` on its upstream.
-/// A line that says a push has not been made while `git status` shows it
-/// on the remote is untrue,
+/// A line that says a push has not been made while `git status` shows it on the remote is untrue,
 /// and Git's own record of the branch's upstream is the proof that settles it
 /// (`held_push_commit_on_the_remote.rs`).
 #[test]

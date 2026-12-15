@@ -121,8 +121,7 @@ pub fn commit_line(request: &CommitRequest) -> String {
 /// A request that does not fit is a commit the wrapper builds itself instead (`service_commit.rs`):
 /// "Commits should never fail."
 /// The request measured is the request the service is sent,
-/// so this command's program search list and transport flag are
-///  counted here too:
+/// so this command's program search list and transport flag are counted here too:
 /// they travel with every request (`service_client::submit_traced`),
 /// and a request measured without them could fit alone and be refused as too long once they travelled.
 ///

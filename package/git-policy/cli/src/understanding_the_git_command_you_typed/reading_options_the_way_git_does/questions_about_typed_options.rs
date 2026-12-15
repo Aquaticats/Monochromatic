@@ -2,8 +2,7 @@
 //!  Small read-only questions over a tokenized Git argument region.
 //! Why:
 //!  Git applies options in order and the last use wins,
-//!  so command modules ask for
-//!      final states and positions instead of counting spellings.
+//!  so command modules ask for final states and positions instead of counting spellings.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -32,8 +31,7 @@ use std::ffi::OsString;
 /// What:
 ///  The final use of the option `id`,
 ///  or nothing.
-///  `&ParsedOptions` borrows the result
-///       read-only;
+///  `&ParsedOptions` borrows the result read-only;
 ///  `u16` is the identifier type of table rows.
 /// Why:
 ///   Git's variables keep what the last matching option wrote.
@@ -136,15 +134,13 @@ pub fn is_enabled(
 /// What:
 ///  Every non-option token index in order:
 ///  those before the boundary,
-///  then every
-///       token after it.
+///  then every token after it.
 ///  `length` is the region's token count.
 /// Why:
 ///   Git hands the command both groups as its remaining arguments.
 /// Gotcha:
 ///  Under `Boundary::NonOption` the boundary token itself is positional;
-///  under
-///         `--` and `--end-of-options` it is not.
+///  under `--` and `--end-of-options` it is not.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -208,8 +204,7 @@ pub fn value_bytes(
 
 /// What:
 ///  Wrapper-only flags found in option position,
-///  split into the command's own escape
-///       hatch and every other flag the caller listed.
+///  split into the command's own escape hatch and every other flag the caller listed.
 /// Why:
 ///   A rule asks "was my hatch written?",
 ///  while the caller removes all of them by position.
@@ -228,15 +223,12 @@ pub struct WrapperFlags {
 }
 
 /// What:
-///  Split the wrapper occurrences of a parse whose flag list was built as
-///       "own escape hatch first,
+///  Split the wrapper occurrences of a parse whose flag list was built as "own escape hatch first,
 ///  then the caller's flags".
-///  `&[WrapperOccurrence]` borrows
-///       the occurrence list of that parse.
+///  `&[WrapperOccurrence]` borrows the occurrence list of that parse.
 /// Why:
 ///   Every command module builds its list that way,
-///  so the caller's indexes are the
-///       tokenizer's indexes minus one.
+///  so the caller's indexes are the tokenizer's indexes minus one.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -264,8 +256,7 @@ pub fn split_wrapper_flags(occurrences: &[WrapperOccurrence]) -> WrapperFlags {
 
 /// What:
 ///  Copy `arguments` without the tokens at `removed`,
-///  which are indexes relative to
-///       `offset` (the index of the first region token).
+///  which are indexes relative to `offset` (the index of the first region token).
 /// Why:
 ///   Wrapper-only flags are deleted by position,
 ///  so an equal-looking value or path stays.

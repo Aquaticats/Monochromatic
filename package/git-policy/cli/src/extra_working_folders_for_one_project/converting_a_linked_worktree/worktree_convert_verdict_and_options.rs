@@ -55,7 +55,6 @@ pub struct ConvertOptions {
     pub abandon: bool,
     /// The invocation chose an attribute source on the command line (`--attr-source`,
     /// `-c attr.tree`),
-    /// which the worktree
-    ///  files read here do not model.
+    /// which the worktree files read here do not model.
     pub command_line_attributes: bool,
 }

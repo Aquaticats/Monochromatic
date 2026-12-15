@@ -93,8 +93,7 @@ pub fn load(directory: &Path) -> Vec<StoredPlan> {
 /// and a file that could not be read is said and kept.
 /// Why:
 ///   A restarted service rebuilds its plan from these.
-/// Older files of a branch are what a kill between a save and its cleanup
-///  leaves,
+/// Older files of a branch are what a kill between a save and its cleanup leaves,
 /// and a file that cannot be read would otherwise be said at every start.
 ///  "never discard user data":
 /// a read that failed says nothing about the plan inside the file,
@@ -109,8 +108,7 @@ pub fn load(directory: &Path) -> Vec<StoredPlan> {
 /// and a link at a plan's name is refused rather than read through.
 /// A name that holds a pipe,
 ///  a link,
-///  a directory or a file larger than a plan can be
-/// is no plan this store wrote:
+///  a directory or a file larger than a plan can be is no plan this store wrote:
 /// it stays,
 /// and it is not read again after a pause,
 /// because a second read of it answers the same.

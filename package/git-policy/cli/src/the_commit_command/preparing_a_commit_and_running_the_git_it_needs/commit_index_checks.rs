@@ -89,13 +89,11 @@ pub(crate) fn index_file_times(
 /// answered without starting Git.
 /// Why:
 ///   The in-process reader of `diff-index --cached` lists the paths whose entry differs from the tree;
-/// it declines an index
-///  it does not fully understand (unmerged,
+/// it declines an index it does not fully understand (unmerged,
 /// intent-to-add,
 /// sparse,
 /// split) and a tree it cannot read,
-/// and a declined question
-///  is "not known to be equal",
+/// and a declined question is "not known to be equal",
 /// which takes the slow way.
 ///  The private index is the one asked and not the captured one it was copied from:
 ///  a copy the intent-to-add entries were left out of is missing files the base holds,

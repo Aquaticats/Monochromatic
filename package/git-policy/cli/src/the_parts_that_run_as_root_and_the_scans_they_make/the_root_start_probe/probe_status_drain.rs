@@ -51,8 +51,7 @@ pub enum Drained {
 ///
 /// # Errors
 /// Never:
-///  a line the mode cannot read is kept as the report's own unreadable-line
-///  ending.
+///  a line the mode cannot read is kept as the report's own unreadable-line ending.
 pub fn drain_status(
     fd: RawFd,
     feed: &mut LineFeed,

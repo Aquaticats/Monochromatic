@@ -11,8 +11,7 @@
 //!  a mount point the decision names,
 //!  a section the template reaches through,
 //!  and a section written after every recursive ancestor above it.
-//!  One ancestor's descendant grant or one section's place is read from the
-//!  same facts,
+//!  One ancestor's descendant grant or one section's place is read from the same facts,
 //!  so all of it lives beside the one finding it feeds.
 //!
 //! In TS you'd write (pseudocode):
@@ -71,8 +70,7 @@ use crate::the_doctor_report_of_your_setup::what_the_coverage_check_compares_and
 /// One excluded dataset:
 /// its presence,
 /// its mount kind,
-/// its section and its
-/// marker.
+/// its section and its marker.
 pub(super) fn exclusion_findings(
     facts: &CoverageFacts,
     config: &ReadConfig,
@@ -199,8 +197,7 @@ fn section_findings(
 /// Why:
 ///  Two sections reach an exclusion:
 ///  the decided recursive ancestor,
-///  which the design puts every exclusion after so a later recursive ancestor
-///  cannot silently include it,
+///  which the design puts every exclusion after so a later recursive ancestor cannot silently include it,
 ///  and any dataset ancestor of the exclusion that recurses in this tree.
 ///  The latest of them is the one a moved section has to pass.
 ///
@@ -234,8 +231,7 @@ fn later_recursive_section(
 }
 
 /// The last section whose recursion reaches one dataset,
-/// and that dataset's
-/// section standing before it.
+/// and that dataset's section standing before it.
 fn order_finding(
     facts: &CoverageFacts,
     config: &ReadConfig,

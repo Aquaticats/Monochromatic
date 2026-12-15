@@ -7,20 +7,16 @@
 //!  the slot and its name.
 //! Why:
 //!  The route is wired into the wrapper's one add path,
-//!  and it must serve
-//!  nothing else:
+//!  and it must serve nothing else:
 //!  an add on another filesystem,
-//!  or in a checkout that is not
-//!  the dataset the design pins,
+//!  or in a checkout that is not the dataset the design pins,
 //!  takes the route it took before,
 //!  exactly as today (`doc/planning/cli-git-zfs-worktree-design-proposal.md`,
 //!  "Dataset and path layout").
-//!  The checkout's dataset is the gate the plan names without a word of its
-//!  own:
+//!  The checkout's dataset is the gate the plan names without a word of its own:
 //!  the route needs `monochromatic-git-checkout` mounted at the source,
 //!  which only plan step 19's one-time migration makes,
-//!  so no person meets the
-//!  route before that step
+//!  so no person meets the route before that step
 //!  (`doc/planning/cli-git-zfs-worktree-implementation-plan.md`,
 //!  step 19).
 //!  A checkout on a ZFS mount of another leaf name,
@@ -29,8 +25,7 @@
 //!  keeps Git's own checkout.
 //!  The decision takes the two facts a host cannot fake (the filesystem kind
 //!  and the dataset lookup) as a value,
-//!  so every branch is a control on any
-//!  machine.
+//!  so every branch is a control on any machine.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -66,8 +61,7 @@ pub const WRAPPER_FOLDER_BELOW_THE_CHECKOUT: &str = ".claude";
 ///  What a checkout's mount says about the design's dataset.
 /// Why:
 ///  The decision below is a function of this answer,
-///  so the mount read and the
-///  rule stay apart and every rule's branch is a host control.
+///  so the mount read and the rule stay apart and every rule's branch is a host control.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -90,11 +84,9 @@ pub enum CheckoutMount {
 /// What:
 ///  Everything the route reads once and passes to every step after it.
 /// Why:
-///  A step that recomputed one of these could disagree with the step before
-///  it,
+///  A step that recomputed one of these could disagree with the step before it,
 ///  and the record names all of them,
-///  so one value carries the facts the
-///  gate proved.
+///  so one value carries the facts the gate proved.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -156,12 +148,10 @@ impl RouteFacts {
 
 /// What:
 ///  Whether the destination is the shape the route serves:
-///  a direct child of
-///  `<source>/.claude/worktrees`.
+///  a direct child of `<source>/.claude/worktrees`.
 /// Why:
 ///  The design puts every managed clone at that path,
-///  and a record is keyed by
-///  the slot's last name,
+///  and a record is keyed by the slot's last name,
 ///  so an add anywhere else is not this route's.
 ///
 /// In TS you'd write (pseudocode):
@@ -180,18 +170,14 @@ pub fn destination_is_the_routes_slot(
 
 /// What:
 ///  The route's facts from the facts the caller read,
-///  or nothing when the add
-///  is not the route's,
+///  or nothing when the add is not the route's,
 ///  or the refusal that stops the add.
 /// Why:
-///  The caller makes the two host reads (the filesystem kind and the mount
-///  lookup) and this rule decides,
-///  so a control supplies both answers and no
-///  control needs a pool.
+///  The caller makes the two host reads (the filesystem kind and the mount lookup) and this rule decides,
+///  so a control supplies both answers and no control needs a pool.
 ///
 /// # Errors
-/// The checkout is the design's dataset but the destination breaks the route's
-/// shape,
+/// The checkout is the design's dataset but the destination breaks the route's shape,
 /// or its name is no slot.
 pub fn decide_the_routes_add(
     identity: &WorktreeIdentity,
@@ -259,8 +245,7 @@ pub fn decide_the_routes_add(
 ///  reading the two host facts first.
 /// Why:
 ///  The wrapper's add path asks this once.
-///  `Ok(None)` keeps the ladder and
-///  the copy exactly as they were.
+///  `Ok(None)` keeps the ladder and the copy exactly as they were.
 ///
 /// # Errors
 /// The rule refused the add.

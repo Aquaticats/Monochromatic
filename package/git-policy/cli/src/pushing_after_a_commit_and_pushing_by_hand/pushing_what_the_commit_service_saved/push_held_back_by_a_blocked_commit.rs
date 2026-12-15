@@ -56,8 +56,7 @@ use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_names_s
 ///  The reason a verdict with no words of its own is named with.
 /// Why:
 ///   A record an older release wrote holds the word `blocked` alone,
-/// and the line must still say why the commit is
-///  not published.
+/// and the line must still say why the commit is not published.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -69,8 +68,7 @@ pub const UNRECORDED_REASON: &str = "its post-commit check blocked the automatic
 ///  The sentence a commit whose own post-commit check has not decided is named with.
 /// Why:
 ///   The commit is not refused and nothing found it wanting:
-/// the answer that may keep it local has simply not
-///  been written yet,
+/// the answer that may keep it local has simply not been written yet,
 /// and a line that borrowed the refusal's sentence would claim a check had blocked it.
 ///
 /// In TS you'd write (pseudocode):
@@ -137,13 +135,11 @@ pub trait BranchHistory {
 /// Why:
 ///   `Nothing` keeps the push whole;
 /// `Before` names the commits it may not publish and the commit it publishes instead,
-/// so
-///  the plan and the result are one decision;
+/// so the plan and the result are one decision;
 /// `Undecided` names the commits whose own checks are still running,
 /// which may not be published yet either;
 /// `Unanswered` is the safe stop for a question Git could not answer,
-/// because sending
-///  nothing loses nothing while sending a commit the gate refused cannot be undone.
+/// because sending nothing loses nothing while sending a commit the gate refused cannot be undone.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -167,8 +163,7 @@ pub enum WhereThePushStops {
 /// Why:
 ///   A refusal is durable and already decided;
 /// a commit whose checks run is neither,
-/// and the line the person reads
-///  must not claim a refusal that has not happened.
+/// and the line the person reads must not claim a refusal that has not happened.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -188,8 +183,7 @@ pub enum Because {
 /// each with the words of its verdict.
 /// Why:
 ///   The line a command prints and the refspec the push sends are read from one value,
-/// so they cannot
-///  name different commits.
+/// so they cannot name different commits.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -229,8 +223,7 @@ pub struct Held {
 ///  One verdict with the answers the repository gave about it.
 /// Why:
 ///   The questions are asked by two faces and the decision they feed is one place,
-/// so a verdict cannot be judged
-///  differently by the push that stops and the line that explains it.
+/// so a verdict cannot be judged differently by the push that stops and the line that explains it.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -261,8 +254,7 @@ pub struct Judged {
 /// Why:
 ///   A verdict an earlier release wrote holds no branch,
 /// and its commit may be on any branch,
-/// so it is judged for
-///  every branch rather than dropped;
+/// so it is judged for every branch rather than dropped;
 /// a verdict that names another branch is another branch's.
 /// The undecided commits come from the records of the branch being pushed,
 /// so they are judged for it alone.
@@ -309,8 +301,7 @@ pub fn judged_for(
 ///  Whether the branch's remote has to be asked about this verdict.
 /// Why:
 ///   Only a commit the branch holds can be published by a push of it,
-/// and a commit the remote already holds publishes
-///  nothing.
+/// and a commit the remote already holds publishes nothing.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -324,8 +315,7 @@ pub fn wants_the_published_answer(one: &Judged) -> bool {
 ///  Whether the commit's parent has to be asked about this verdict.
 /// Why:
 ///   Only a commit on the branch and not on its remote holds the branch back,
-/// and only such a commit contributes a
-///  parent below which the push may publish.
+/// and only such a commit contributes a parent below which the push may publish.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -340,8 +330,7 @@ pub fn wants_the_parent_answer(one: &Judged) -> bool {
 /// before the one question that depends on them.
 /// Why:
 ///   Which verdicts hold the branch back is decided once for both faces,
-/// and the base to publish is the answer to
-///  a question about their parents,
+/// and the base to publish is the answer to a question about their parents,
 /// so the decision is split where the questions are.
 ///
 /// In TS you'd write (pseudocode):
@@ -429,8 +418,7 @@ pub fn select(judged: &[Judged]) -> Selection {
 ///   The base is the newest commit below every commit that may not be published,
 /// refused or still waiting for its checks,
 /// and one parent is its own base,
-/// so only several parents
-///  cost a question and only its answer can be used.
+/// so only several parents cost a question and only its answer can be used.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -477,8 +465,7 @@ pub fn finish(
 /// Why:
 ///   The queue's push and a command's notice both decide here,
 /// so the two cannot judge the same verdict differently,
-/// and the
-///  answer to a question Git could not answer is never read as "nothing is blocked".
+/// and the answer to a question Git could not answer is never read as "nothing is blocked".
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

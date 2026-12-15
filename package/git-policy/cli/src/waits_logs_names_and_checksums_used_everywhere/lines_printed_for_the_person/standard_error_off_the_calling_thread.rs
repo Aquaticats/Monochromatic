@@ -3,8 +3,7 @@
 //!  that writes it,
 //!  so the thread that says the line never waits for the reader.
 //! Why:
-//!  A write to a pipe or a terminal whose reader has stopped draining waits in the kernel until
-//!  it resumes,
+//!  A write to a pipe or a terminal whose reader has stopped draining waits in the kernel until it resumes,
 //!  and the commit says its notes on its own thread:
 //!  the policy events of a landing,
 //!  the refusal Git answered with,

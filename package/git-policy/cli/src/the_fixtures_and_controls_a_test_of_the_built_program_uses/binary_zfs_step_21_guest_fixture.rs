@@ -10,8 +10,7 @@
 //!  and an add whose mount the arm makes at the moment it chooses,
 //!  so one struct owns those and the records a slot leaves behind.
 //!  The layout it stands on,
-//!  the guest variables and the readings of a mount are
-//!  `binary_zfs_step_21_guest_layout.rs`'s,
+//!  the guest variables and the readings of a mount are `binary_zfs_step_21_guest_layout.rs`'s,
 //!  and the state an arm commits is `binary_zfs_step_21_guest_repository.rs`'s.
 //!
 //! In TS you'd write (pseudocode):
@@ -142,8 +141,7 @@ impl Fixture {
     }
 
     /// The folder each arm runs with as `HOME`,
-    /// outside the checkout so the source stays clean and so every install of
-    /// one round reads one store.
+    /// outside the checkout so the source stays clean and so every install of one round reads one store.
     pub(super) fn home_folder(&self) -> PathBuf {
         return PathBuf::from("/root/step21-home");
     }
@@ -178,8 +176,7 @@ impl Fixture {
 
     /// The folder a control arm works in,
     /// on the checkout dataset,
-    /// so a control and the clone's own preparation differ only by the
-    /// filesystem the work happens on.
+    /// so a control and the clone's own preparation differ only by the filesystem the work happens on.
     pub(super) fn control(
         &self,
         arm: &str,

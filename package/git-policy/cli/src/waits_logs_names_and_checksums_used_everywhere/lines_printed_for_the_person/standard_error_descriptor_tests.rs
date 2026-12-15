@@ -8,8 +8,7 @@ use super::*;
 ///  A write to the descriptor finishes while another thread holds standard error's shared lock.
 /// Why:
 ///  That lock is the one a commit's own synchronous write to standard error takes;
-/// a warning worker abandoned at its
-///  ceiling must not hold it,
+/// a warning worker abandoned at its ceiling must not hold it,
 /// or the commit waits for it with no end.
 ///  The bytes go to this process's real standard error,
 /// so this control also proves the descriptor answers.

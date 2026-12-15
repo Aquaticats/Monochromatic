@@ -7,25 +7,20 @@
 //!  and the claim's release.
 //! Why:
 //!  The design forbids conflicting actions on one mount,
-//!  so the claim comes before the identity is read and every later mount's
-//!  turn is another claim
+//!  so the claim comes before the identity is read and every later mount's turn is another claim
 //!  (`doc/planning/cli-git-zfs-worktree-design-proposal.md`,
 //!  "Requests,
 //! results and ordering":
 //!  "Recheck desired state and identities under a per-slot root claim").
 //!  A slot another sweep holds is left to that sweep rather than queued,
-//!  and a mount the kernel refuses to let go is reported with its holders and
-//!  left standing:
+//!  and a mount the kernel refuses to let go is reported with its holders and left standing:
 //! the design says "report which clone holds the mount,
-//!  and never force or
-//!  detach it"
-//!  (`doc/planning/cli-git-zfs-worktree-design-proposal.md`,
+//!  and never force or detach it" (`doc/planning/cli-git-zfs-worktree-design-proposal.md`,
 //!  "Boot and shutdown unit").
 //!  The pass writes no receipt and changes no durable intent here:
 //! it answered no request,
 //!  so there is no nonce to file an answer under,
-//!  and
-//!  the clone's own desired state is what the next boot reads
+//!  and the clone's own desired state is what the next boot reads
 //!  (`doc/planning/cli-git-zfs-worktree-design-proposal.md`,
 //!  "Requests,
 //! results and ordering",
@@ -159,8 +154,7 @@ fn unmount_under_the_claim(
 ///  or why no scan could be made.
 /// Why:
 ///   The busy answer's whole purpose is to name what holds the mount,
-/// so a scan that could not run says so rather than reading as a machine with
-///  no holder
+/// so a scan that could not run says so rather than reading as a machine with no holder
 ///  (`crate::the_parts_that_run_as_root_and_the_scans_they_make::scanning_for_holders_and_reading_the_answer_back::holder_scan::HolderScan`).
 ///
 /// In TS you'd write (pseudocode):

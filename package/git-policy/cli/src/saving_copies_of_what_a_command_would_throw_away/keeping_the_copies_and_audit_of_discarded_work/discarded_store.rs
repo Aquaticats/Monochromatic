@@ -1,7 +1,6 @@
 //! What:
 //!  The folder of saved copies (`<common git dir>/monochromatic-git-policy-cli/discarded`) opened once without following a link,
-//! and every
-//!  read and removal inside it addressed through descriptors:
+//! and every read and removal inside it addressed through descriptors:
 //! the folder's,
 //! then each directory's,
 //! never a path walked again.
@@ -11,19 +10,15 @@
 //! a name that now stands
 //!  for another directory is noticed by comparing what it is (device and inode,
 //!  never the change time its files moving and another pass emptying it both move) with what the listing saw,
-//! and a
-//!  link met anywhere inside is removed as a link and never entered.
+//! and a link met anywhere inside is removed as a link and never entered.
 //! No lock keeps two passes from removing the same tree:
 //!  each file has one owner,
 //! the pass whose `unlinkat` of it succeeded,
 //! and only that pass counts it,
-//! so passes that meet the
-//!  same directory share its files and every file is counted once.
-//! A file or directory another pass already removed is not an
-//!  error.
+//! so passes that meet the same directory share its files and every file is counted once.
+//! A file or directory another pass already removed is not an error.
 //! The repository's descriptor-relative module for the btrfs work is not on this branch yet;
-//! `subvolume_anchor.rs`
-//!  widens the permissions of a directory it cannot enter,
+//! `subvolume_anchor.rs` widens the permissions of a directory it cannot enter,
 //! which a removal must never do.
 //! The system calls are `discarded_store_calls_by_descriptor.rs`,
 //! and one directory held open and walked is `discarded_store_directory_walk.rs`.
@@ -149,8 +144,7 @@ impl Store {
 
     /// What `name` is inside the folder without following a link:
     /// its identity when it is a directory,
-    /// nothing when it
-    /// is anything else (a link,
+    /// nothing when it is anything else (a link,
     /// a file) or is gone.
     ///
     /// # Errors
@@ -174,8 +168,7 @@ impl Store {
     /// # Errors
     /// `NotADirectory` when a link or a file stands at `name`;
     /// otherwise the system's error,
-    /// `EACCES` for a directory
-    /// the person cannot read.
+    /// `EACCES` for a directory the person cannot read.
     pub fn open_directory(
         &self,
         name: &OsStr,
@@ -191,14 +184,11 @@ impl Store {
     }
 
     /// Removes the empty directory `name` of the folder when it is still the directory `expected` describes,
-    /// by device and
-    /// inode (its change time moved when its contents went).
+    /// by device and inode (its change time moved when its contents went).
     /// A name that now stands for another directory is left,
-    /// and a
-    /// directory that is not empty is never removed by this call.
+    /// and a directory that is not empty is never removed by this call.
     /// True when this call removed it;
-    /// false when the name no
-    /// longer stands for that directory,
+    /// false when the name no longer stands for that directory,
     /// whether another pass removed it first or something else took the name.
     ///
     /// # Errors
@@ -281,8 +271,7 @@ mod other {
 
     /// The folder of saved copies:
     /// none can be opened here,
-    /// because a removal that cannot be addressed by descriptor is not
-    /// done.
+    /// because a removal that cannot be addressed by descriptor is not done.
     #[derive(Debug)]
     pub struct Store(std::convert::Infallible);
 

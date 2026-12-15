@@ -15,10 +15,8 @@
 //!  "The act's mechanism",
 //!  and "The callers and its protected set").
 //!  A receipt's `failedStep` and `errno` words are bounded at 64 bytes and the
-//!  scan file and the progress file sit beside the receipt in the same
-//!  root-owned folder,
-//!  which is why their suffixes live here rather than beside
-//!  their readers.
+//!  scan file and the progress file sit beside the receipt in the same root-owned folder,
+//!  which is why their suffixes live here rather than beside their readers.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -58,8 +56,7 @@ pub const DESTINATION_DIRECTORY_PREFIX: &str = ".git-worktree-clone-removal-";
 /// The most bytes the receipt's own grammar allows a failed step and an errno.
 /// Why:
 ///  A refusal word travels in that field,
-/// so a word longer than this bound would
-///  be cut by the receipt and read back as another word.
+/// so a word longer than this bound would be cut by the receipt and read back as another word.
 pub const FAILED_STEP_MAXIMUM_BYTES: usize = 64;
 
 /// What:
@@ -70,14 +67,12 @@ pub const FAILED_STEP_MAXIMUM_BYTES: usize = 64;
 ///  `doctor` and the sibling design each read the word,
 ///  and the design fixes them:
 ///  `caller-protected-holds` for a holder in the half of the set no force count ends,
-///  `holder-unendable` for one it could not end or a namespace its reach
-///  refused,
+///  `holder-unendable` for one it could not end or a namespace its reach refused,
 ///  `holder-unseen` for an `EBUSY` after an empty search,
 ///  `holder-blind` for a read it could not make,
 ///  `holder-locked` for a copy the kernel locked and this arm may not take out,
 ///  whether because no task of its namespace may be ended or because a way out of it refused,
-///  `holder-structural` for a change the kernel refused in the middle of the
-///  structural stage,
+///  `holder-structural` for a change the kernel refused in the middle of the structural stage,
 ///  `holder-held` for a holder the scan named to a removal that ends no holder,
 ///  which is every removal carrying fewer than two forces,
 ///  and `caller-gone` for a wrapper that ended before the act did.

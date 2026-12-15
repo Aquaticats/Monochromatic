@@ -6,10 +6,8 @@
 //!  and a file nobody may read,
 //!  which is unknown and never the half-made state a missing file means.
 //! Why:
-//!  A registration that stands with a link this account cannot see proves
-//!  nothing about the link,
-//!  so the three answers are kept apart here and the line that reports them
-//!  says which it read.
+//!  A registration that stands with a link this account cannot see proves nothing about the link,
+//!  so the three answers are kept apart here and the line that reports them says which it read.
 //!  Never part of the release executable.
 //!
 //! In TS you'd write (pseudocode):

@@ -7,8 +7,7 @@
 //! and the order two of them sort in.
 //! Why:
 //!   Every rule about a repository path reads its bytes,
-//! and a module that keeps only these rules can be read and tested without the
-//!  Git listing,
+//! and a module that keeps only these rules can be read and tested without the Git listing,
 //! the walk or the records around it.
 //!
 //! In TS you'd write (pseudocode):
@@ -33,8 +32,7 @@ use std::path::{
 ///   A repository path is the bytes Git reported,
 /// so every rule about its components reads those bytes;
 /// a name with any other byte,
-/// and that includes a byte that is not
-///  text,
+/// and that includes a byte that is not text,
 /// stays one component.
 ///
 /// In TS you'd write (pseudocode):
@@ -71,8 +69,7 @@ pub fn repository_path_within(
 /// What:
 ///  The repository path of one entry below a directory's repository path.
 /// Why:
-///   The walk and the checks build every child path from its parent and the name the
-/// filesystem listed,
+///   The walk and the checks build every child path from its parent and the name the filesystem listed,
 /// and that name keeps every byte it has.
 ///
 /// In TS you'd write (pseudocode):
@@ -210,8 +207,7 @@ pub fn filesystem_path(
 /// by UTF-16 code units.
 /// Why:
 ///   Manifest and journal order must match the incumbent's,
-/// which differs from byte order
-///  only for supplementary-plane characters.
+/// which differs from byte order only for supplementary-plane characters.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -251,8 +247,7 @@ pub fn by_js_order<Name: AsRef<str>>(
 ///   The stage and the source are walked twice and compared entry by entry,
 /// so both walks must order the same names the same way.
 /// A name that is text keeps the order the incumbent gave it;
-/// a name that is not text sorts where its text does and
-///  the bytes only decide between names whose text is equal,
+/// a name that is not text sorts where its text does and the bytes only decide between names whose text is equal,
 /// which keeps the walk reproducible for names the incumbent never had.
 ///
 /// In TS you'd write (pseudocode):

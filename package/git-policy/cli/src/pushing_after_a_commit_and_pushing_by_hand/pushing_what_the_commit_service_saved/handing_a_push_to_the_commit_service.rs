@@ -1,14 +1,12 @@
 //! What:
 //!  Hands a push to the commit service after a command other than `git commit` added commits to the branch:
 //! a merge,
-//! a
-//!  pull's merge,
+//! a pull's merge,
 //! a cherry-pick,
 //! a revert or an applied patch.
 //! Why:
 //!  A clean `git merge` used to stay local until the next commit pushed it.
-//! The owner chose (2026-11-02) that any command
-//!  adding commits queues the push as a commit does,
+//! The owner chose (2026-11-02) that any command adding commits queues the push as a commit does,
 //! when the branch tip moved and the branch is now ahead of its upstream
 //!  and not diverged from it,
 //! and that a rebase does not,
@@ -17,10 +15,8 @@
 //! its upstream tracking ref and the commit parents from the files,
 //! with no Git process:
 //!  the tip is read before and after the forwarded command,
-//! and the push is handed over only when the old tip and the
-//!  upstream tip are both ancestors of the new tip.
-//! The old tip being an ancestor is what leaves a rebase (a rewritten
-//!  branch) out,
+//! and the push is handed over only when the old tip and the upstream tip are both ancestors of the new tip.
+//! The old tip being an ancestor is what leaves a rebase (a rewritten branch) out,
 //! `pull --rebase` and `pull.rebase` included,
 //! without reading the configuration for it.
 //!

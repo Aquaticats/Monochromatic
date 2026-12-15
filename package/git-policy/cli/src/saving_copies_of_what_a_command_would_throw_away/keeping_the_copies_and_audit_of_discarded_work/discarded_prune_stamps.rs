@@ -25,8 +25,7 @@ pub const DAY_MILLISECONDS: i64 = 24 * 60 * 60 * 1000;
 
 /// The resolution of a directory name:
 /// it says the second of the save,
-/// and the save may have been made at any millisecond
-/// of that second,
+/// and the save may have been made at any millisecond of that second,
 /// so an age is counted from the end of it.
 pub const STAMP_RESOLUTION_MILLISECONDS: i64 = 1000;
 
@@ -43,16 +42,13 @@ fn number_at(
 /// What:
 ///  The time a copy directory's name stands for,
 /// in milliseconds since the epoch,
-/// or nothing when the name is not one the
-///  wrapper makes.
+/// or nothing when the name is not one the wrapper makes.
 /// Why:
 ///   The name (`2026-11-02T14-01-07`,
-/// or the same with `-<number>` for a second save in that second) is the time of the
-///  save in UTC;
+/// or the same with `-<number>` for a second save in that second) is the time of the save in UTC;
 /// reading it,
 /// not the directory's modification time,
-/// keeps a copy that someone later edited or touched from
-///  looking young,
+/// keeps a copy that someone later edited or touched from looking young,
 /// and leaves every directory with another name alone.
 ///
 /// In TS you'd write (pseudocode):

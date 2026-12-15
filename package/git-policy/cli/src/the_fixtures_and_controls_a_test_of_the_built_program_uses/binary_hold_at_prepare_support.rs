@@ -9,8 +9,7 @@
 //!  the bound on the held command,
 //!  the release files,
 //!  and the hang guard's idle hold while the control keeps the commit waiting on purpose.
-//!  The controls of `binary_conclusion_on_a_moved_branch_tests.rs` and
-//!  `binary_moved_branch_commit_tests.rs` share it.
+//!  The controls of `binary_conclusion_on_a_moved_branch_tests.rs` and `binary_moved_branch_commit_tests.rs` share it.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts

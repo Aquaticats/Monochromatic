@@ -7,8 +7,7 @@
 //!  These are the reads a person's command pays for on every merge record it meets,
 //! and they are reads only;
 //!  the decision they feed lives in `merge_isolation_recovery.rs`,
-//! which keeps the file under the package's line
-//!  limit.
+//! which keeps the file under the package's line limit.
 //!
 //!  Each read is one body waited on by the caller:
 //! the recovery that a task awaits,
@@ -74,8 +73,7 @@ pub fn holds_the_merge(judged: &Judged) -> bool {
 /// Why:
 ///   The checkout a merge installs into is the one its branch is checked out in;
 /// `symbolic-ref` says which branch that is,
-/// and fails
-///  on a detached `HEAD`,
+/// and fails on a detached `HEAD`,
 /// which the record names with no target ref of its own.
 ///
 /// In TS you'd write (pseudocode):
@@ -145,8 +143,7 @@ pub async fn resolve_commit_awaiting(
 ///   A path whose content the branch already has is one an independent commit could have made,
 /// so its match in the index
 ///  or the worktree is no evidence that recovery installed anything;
-/// evidence is a path the branch does not have and
-///  the checkout holds the merge for.
+/// evidence is a path the branch does not have and the checkout holds the merge for.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -194,8 +191,7 @@ pub async fn paths_the_branch_does_not_hold_awaiting(
 
 /// What:
 ///  Whether every path that stands in the way of a saved merge holds a file whose bytes are neither side's,
-///  which is
-///  the person's own edit and nothing a merge wrote.
+///  which is the person's own edit and nothing a merge wrote.
 /// Why:
 ///   A merge saved behind a live `index.lock` never began,
 /// and where the person's own edits stand in its paths it cannot
@@ -203,13 +199,10 @@ pub async fn paths_the_branch_does_not_hold_awaiting(
 ///  A directory in the way,
 /// or a file whose bytes are one side's and whose mode differs,
 /// is not that:
-/// both are
-///  read as they always were,
+/// both are read as they always were,
 /// and the refusal that keeps the record stands.
-///  So the answer decides between settling the record with its ref
-/// named and refusing,
-/// and it is read from the same judgements the
-///  decision already has.
+///  So the answer decides between settling the record with its ref named and refusing,
+/// and it is read from the same judgements the decision already has.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -252,20 +245,16 @@ pub async fn the_paths_hold_only_the_persons_own_bytes_awaiting(
 
 /// What:
 ///  Whether the capture a saved merge keeps holds the bytes and the mode of every file that stands in its way,
-///  so the
-///  merge can be installed over them and carry them back.
+///  so the merge can be installed over them and carry them back.
 /// Why:
 ///   A merge saved behind a live `index.lock` never began,
 /// and the person's own edits may stand in its paths.
-///  Installing
-///  the merge takes each of those files aside and removes the aside once the merge's content is in place,
-/// which
-///  loses their bytes unless the capture already holds them.
+///  Installing the merge takes each of those files aside and removes the aside once the merge's content is in place,
+/// which loses their bytes unless the capture already holds them.
 /// The capture holds what the file held when the merge was saved,
 ///  so the bytes and the executable bit the file has now are compared with it:
 /// a file newer than the capture,
-/// or one whose
-///  mode they changed since,
+/// or one whose mode they changed since,
 /// is not covered and the record settles without installing anything.
 ///
 /// In TS you'd write (pseudocode):

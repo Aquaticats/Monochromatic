@@ -1,7 +1,6 @@
 //! What:
 //!  Turns a plain forward of a push into a stacked push or a push that uploads Git LFS objects first,
-//! and adds the
-//!  warnings and reference-lock notices a forwarded command owes the caller.
+//! and adds the warnings and reference-lock notices a forwarded command owes the caller.
 //! Why:
 //!  A push that may lose a race,
 //! or that carries LFS objects,
@@ -47,8 +46,7 @@ use crate::running_the_real_git_program::clearing_leftover_reference_locks::judg
 use crate::pushing_after_a_commit_and_pushing_by_hand::working_out_what_a_typed_push_would_send::typed_push_that_lost_a_race::STACKED_PUSH_MARKER;
 use crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitContext;
 /// What:
-///  `OsString` is owned operating-system text of raw OS bytes (sibling `String`
-///       must be UTF-8).
+///  `OsString` is owned operating-system text of raw OS bytes (sibling `String` must be UTF-8).
 /// Why:
 ///   Arguments and environment values are never decoded.
 ///
@@ -61,8 +59,7 @@ use std::ffi::OsString;
 use std::path::Path;
 /// What:
 ///  Whether `command` is a push that must upload LFS objects first,
-/// and the configuration warning for configured
-///  external hooks,
+/// and the configuration warning for configured external hooks,
 /// when the same read shows any,
 /// as empty text otherwise.
 ///  A dry-run push reads the configuration too,
@@ -73,8 +70,7 @@ use std::path::Path;
 /// and a repository without LFS keys needs none either.
 ///  One configuration read answers it,
 /// made with the invocation's own global options;
-/// when Git cannot list its
-///  configuration the hook is added anyway,
+/// when Git cannot list its configuration the hook is added anyway,
 /// because it then decides with Git's own answers.
 ///  The warning costs no read of its own:
 /// a push is the one forwarded command that already holds the snapshot.

@@ -1,21 +1,16 @@
 //! What:
 //!  Where the words of a Git run the wrapper or the service started on its own go,
-//! now that none of those runs carries
-//!  `--quiet` or `-q`:
+//! now that none of those runs carries `--quiet` or `-q`:
 //! one journal entry,
-//! from the service for a run it made and from the wrapper for a run it made while
-//!  carrying out a person's command.
+//! from the service for a run it made and from the wrapper for a run it made while carrying out a person's command.
 //! Why:
 //!  The owner's rule is "No the wrapper should never append --quiet.
 //! Letting native git emit whatever it wants to is expected",
 //!  and for the wrapper's and the service's own runs the answer was "Drop it everywhere (Recommended)".
-//! Every such run is
-//!  captured (`run_git` pipes both streams into `GitOutput`),
+//! Every such run is captured (`run_git` pipes both streams into `GitOutput`),
 //! so Git's words would be discarded with the capture;
-//! this
-//!  keeps them where a failure of the same run is already recorded (`journalctl`).
-//! A hook's standard output and the service's
-//!  protocol replies are never the destination,
+//! this keeps them where a failure of the same run is already recorded (`journalctl`).
+//! A hook's standard output and the service's protocol replies are never the destination,
 //! and no other option or redirect hides the words in the meantime.
 //!
 //! In TS you'd write (pseudocode):
@@ -82,12 +77,10 @@ pub fn words_of(
 ///  Record the words of a finished run,
 /// whichever program made it:
 /// the service's log when this is the service,
-/// the client
-///  entry otherwise.
+/// the client entry otherwise.
 /// Why:
 ///   The auto-push's fetch and fast-forward run in the service and in the wrapper's own stacked push,
-/// and the shadow's `init`
-///  in both,
+/// and the shadow's `init` in both,
 /// so the choice is made here once.
 ///
 /// In TS you'd write (pseudocode):

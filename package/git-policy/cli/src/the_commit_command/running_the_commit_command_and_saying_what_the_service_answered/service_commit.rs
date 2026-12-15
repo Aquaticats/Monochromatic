@@ -21,14 +21,11 @@
 //! `-a`,
 //! an index commit,
 //! `--amend`);
-//! every
-//!  other line,
+//! every other line,
 //! and every commit that is not on an ordinary branch with an ordinary state,
-//! is built by real Git in a scratch
-//!  repository and landed as Git made it.
+//! is built by real Git in a scratch repository and landed as Git made it.
 //! Which route a commit takes is decided by `service_route.rs`;
-//! what is prepared is
-//!  `service_prepare.rs`.
+//! what is prepared is `service_prepare.rs`.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -108,8 +105,7 @@ use std::time::Instant;
 /// for every command line.
 /// Why:
 ///   The service is the only writer of a commit.
-/// A machine where none can be reached or started ends the command with the
-///  plain message of its platform,
+/// A machine where none can be reached or started ends the command with the plain message of its platform,
 /// before anything was changed;
 /// every other ending is the commit's.
 ///

@@ -1,7 +1,6 @@
 //! What:
 //!  The two sentences a commit reads when the commit service cannot answer this command at all,
-//! because the address it would listen at cannot exist or because the manager made it listen somewhere
-//!  else.
+//! because the address it would listen at cannot exist or because the manager made it listen somewhere else.
 //! Why:
 //!  Both are known before anything is waited for,
 //! and both name a setting of the person's own (`XDG_RUNTIME_DIR`) and every way to change it,

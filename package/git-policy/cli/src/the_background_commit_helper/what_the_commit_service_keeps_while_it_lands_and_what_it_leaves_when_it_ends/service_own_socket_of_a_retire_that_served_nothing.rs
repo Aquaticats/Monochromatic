@@ -2,26 +2,21 @@
 //!  Stops this service's own socket when the service was retired before it served anything.
 //! Why:
 //!   A client of another release asks this service to retire,
-//! and the manager starts the service again for that client's next
-//!  connection,
+//! and the manager starts the service again for that client's next connection,
 //! so a client that retries every hundred milliseconds starts and retires one service after another until the
 //!  manager's start limit ends the unit as failed
 //! (`doc/troubleshooting/`,
-//! the install of `0.6.1-alpha.21` on
-//!  2026-11-13).
+//! the install of `0.6.1-alpha.21` on 2026-11-13).
 //! A service that has served nothing has nothing to protect by staying,
-//! and a socket that is stopped cannot start it
-//!  again;
+//! and a socket that is stopped cannot start it again;
 //! the client's own wait starts the unit when it finds it inactive,
 //! which is its documented repair
 //!  (`service_client_reach_service.rs`).
 //! Only the socket is stopped,
 //! and in the mode that leaves the service alone:
-//! this process is already
-//!  ending,
+//! this process is already ending,
 //! and a stop of its own unit from inside would signal it before it finished what it was doing.
-//! A manager that cannot
-//!  be asked only logs,
+//! A manager that cannot be asked only logs,
 //! and the next command in that worktree starts the service again.
 //!  The manager call here is kept for one stop and names it:
 //! the socket unit an earlier release loaded for this instance,
@@ -49,8 +44,7 @@ use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::log_lines_o
 ///  Stops the socket of `instance` when this service is of one and was retired before it served anything.
 /// Why:
 ///   The unit's socket is what starts the service for every arriving connection,
-/// so a service that keeps exiting at once keeps the socket
-///  starting it,
+/// so a service that keeps exiting at once keeps the socket starting it,
 /// and the manager's start limit turns that into a unit that stays failed.
 ///
 /// In TS you'd write (pseudocode):

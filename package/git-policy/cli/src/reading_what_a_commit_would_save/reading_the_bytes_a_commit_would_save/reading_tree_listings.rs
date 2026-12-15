@@ -1,11 +1,9 @@
 //! What:
 //! Parse the NUL-delimited records of `git ls-tree -r -z --full-tree <commit>`:
-//! every
-//!       file of one commit with its mode and object.
+//! every file of one commit with its mode and object.
 //! Why:
 //! The dependent-version policy compares the candidate state with `HEAD`:
-//! it reads
-//!      each workspace manifest's `HEAD` bytes,
+//! it reads each workspace manifest's `HEAD` bytes,
 //! and a direct fix may change a tracked file
 //!      it did not select only when `HEAD` holds that file as the same ordinary blob.
 //!      One listing answers both for every path.
@@ -84,13 +82,11 @@ pub struct TreeRecord {
 
 /// What:
 /// Build the failure for one malformed tree record.
-/// `position` is the record's
-///       zero-based place in the listing.
+/// `position` is the record's zero-based place in the listing.
 /// Why:
 ///  A record is named by its position,
 /// never by its pathname,
-/// which can itself be a
-///       forbidden string.
+/// which can itself be a forbidden string.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -130,8 +126,7 @@ fn is_tab(byte: &u8) -> bool {
 /// Why:
 ///  A recursive listing names files only:
 /// a submodule is a commit,
-/// every other file
-///       a blob.
+/// every other file a blob.
 /// Any other pairing means the output is not such a listing.
 ///
 /// In TS you'd write (pseudocode):
@@ -153,8 +148,7 @@ fn expected_type(mode: CandidateMode) -> &'static [u8] {
 /// Why:
 ///  The first tab ends the metadata;
 /// the pathname is every byte after it,
-/// tabs
-///       included,
+/// tabs included,
 /// and must not be empty.
 ///
 /// In TS you'd write (pseudocode):
@@ -217,8 +211,7 @@ fn parse_tree_record(
 /// or the first failure".
 /// Why:
 ///  A listing that does not end with NUL was cut short;
-/// a partial list would read a
-///       file `HEAD` holds as new,
+/// a partial list would read a file `HEAD` holds as new,
 /// so the whole listing is refused.
 ///
 /// In TS you'd write (pseudocode):

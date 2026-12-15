@@ -29,11 +29,9 @@ use std::time::{
 /// not a limit:
 /// it decides how soon a release is noticed,
 /// never whether a wait ends.
-/// The measured holds of
-///  Git's own short commands in this repository were 15 to 100 ms (2026-11-03,
+/// The measured holds of Git's own short commands in this repository were 15 to 100 ms (2026-11-03,
 /// measured at `INDEX_ATTEMPTS` in `service_land_follow.rs`),
-/// so fifty milliseconds
-///  notices a typical release within one hold.
+/// so fifty milliseconds notices a typical release within one hold.
 pub const POLL_PAUSE: Duration = Duration::from_millis(50);
 
 #[cfg(test)]
@@ -58,8 +56,7 @@ pub fn live_watches_on_this_thread() -> usize {
 /// nothing in the release executable.
 /// Why:
 ///   A control of "the lock's removal woke the wait,
-/// and not the reminder's timer" otherwise reads the host's
-/// speed,
+/// and not the reminder's timer" otherwise reads the host's speed,
 /// while the wait itself knows which of the two ended it.
 /// The count is the thread's and not the process's because a run of
 /// `cargo test` is many tests as threads of one process:

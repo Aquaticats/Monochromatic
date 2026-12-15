@@ -1,8 +1,7 @@
 //! What:
 //!  The difference between two sorted lists of tree-like entries (a flattened tree,
 //! an index),
-//! in Git's raw and
-//!  name-only spellings,
+//! in Git's raw and name-only spellings,
 //! and the pathspec forms and filters the wrapper's own queries use.
 //! Why:
 //!  `diff-index --cached`,
@@ -172,8 +171,7 @@ pub fn diff_sorted(
 /// Why:
 ///   A glob or any other magic changes what matches,
 /// so those return `None`;
-/// matching a plain name is
-///  "the path,
+/// matching a plain name is "the path,
 /// or anything below it".
 ///
 /// In TS you'd write (pseudocode):

@@ -4,8 +4,7 @@
 //!  the refusal a step stops with,
 //!  and the one write that persists a phase of the record.
 //! Why:
-//!  `add_route_steps.rs` runs the steps and would go over the file-size limit
-//!  carrying these too,
+//!  `add_route_steps.rs` runs the steps and would go over the file-size limit carrying these too,
 //!  and every step file takes the same facts and answers with the same refusal,
 //!  so these stand below the steps rather than inside one of them.
 //!  Nothing here reads the pool or a folder:
@@ -37,8 +36,7 @@ use std::path::Path;
 /// Why:
 ///  Every step names the same slot,
 ///  records and device,
-///  so one value carries
-///  them and no step recomputes one.
+///  so one value carries them and no step recomputes one.
 pub struct Steps<'a> {
     /// The gate's facts.
     pub route: &'a crate::making_and_mounting_a_worktree_clone::making_a_clone_of_a_worktree_with_zfs::add_route_gate::RouteFacts,
@@ -113,8 +111,7 @@ impl StepRefusal {
 ///  Persist one phase of the record and flush it.
 /// Why:
 ///  Every write of this record is flushed,
-///  because a later command must not have
-///  to rediscover a fact the pool already committed.
+///  because a later command must not have to rediscover a fact the pool already committed.
 pub fn write_the_record(
     steps: &Steps<'_>,
     record: &BindingRecord,

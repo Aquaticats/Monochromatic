@@ -6,8 +6,7 @@
 //!  and it still names the repository the caller named,
 //!  so a repository whose Git directory stands beside its work tree is found.
 //!  A question whose nonzero exit is an answer
-//!  (`rev-parse --verify --quiet` for a ref that names nothing)
-//!  returns its output either way.
+//!  (`rev-parse --verify --quiet` for a ref that names nothing) returns its output either way.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts

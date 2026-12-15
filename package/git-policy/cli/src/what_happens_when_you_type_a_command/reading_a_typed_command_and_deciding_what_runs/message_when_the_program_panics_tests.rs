@@ -1,14 +1,11 @@
 //! What:
 //!  Controls for the panic hook:
 //!  its exact notice,
-//!  and in a separate process that a
-//!       caught panic's message never reaches standard error once it is installed.
+//!  and in a separate process that a caught panic's message never reaches standard error once it is installed.
 //! Why:
 //!  A panic message can hold bytes of a scanned file.
-//!  Only a process whose hook was
-//!      replaced shows whether the message is kept back,
-//!  and only a positive control with
-//!      the default hook shows that the probe would see a leaked message.
+//!  Only a process whose hook was replaced shows whether the message is kept back,
+//!  and only a positive control with the default hook shows that the probe would see a leaked message.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -85,8 +82,7 @@ fn the_notice_names_only_the_location() {
 ///  then panic with the secret and catch it.
 /// Why:
 ///   The test runner's capture is off in the child,
-///  so what the hook writes is what
-///       the child's standard error holds.
+///  so what the hook writes is what the child's standard error holds.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -156,8 +152,7 @@ fn panic_with_secret() {
 
 /// A call that its caller catches is marked expected while it runs,
 /// nested calls keep the mark until the outermost ends,
-/// and
-///  the caught panic comes back as a value.
+/// and the caught panic comes back as a value.
 #[test]
 fn a_panic_inside_an_expected_call_is_caught_and_the_mark_ends_with_the_call() {
     assert!(!panics_are_expected_here());

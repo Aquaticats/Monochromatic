@@ -69,8 +69,7 @@ pub(crate) enum Wrote {
 /// giving up when the service takes nothing for `silence` or when the whole write outlasts `ceiling`.
 /// Why:
 ///   One `write_all` of a request waits in the kernel until the other end reads it,
-/// and a service that stopped
-///   reading never does:
+/// and a service that stopped reading never does:
 /// a request of one mebibyte fills both buffers of the connection (233,152 bytes measured here) and then
 ///  waits with no end,
 /// so no bound of the client is ever looked at again
@@ -79,8 +78,7 @@ pub(crate) enum Wrote {
 /// The wait is on progress,
 ///  not on a clock:
 ///  a service that takes bytes is reading,
-/// so the silence window starts
-///  again with every byte the kernel accepts,
+/// so the silence window starts again with every byte the kernel accepts,
 /// and only the whole write has a ceiling.
 ///
 /// In TS you'd write (pseudocode):

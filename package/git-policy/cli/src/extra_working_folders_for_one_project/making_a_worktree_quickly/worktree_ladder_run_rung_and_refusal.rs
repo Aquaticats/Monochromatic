@@ -39,14 +39,11 @@ use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::wor
 /// Why:
 ///   The snapshot rung holds the claim on its stage name,
 /// which must be released on every path out;
-/// the rungs that leave
-///  Git or the wrapper to fill the destination prepare an empty subvolume there when they can.
+/// the rungs that leave Git or the wrapper to fill the destination prepare an empty subvolume there when they can.
 /// Both fast rungs carry the conversion fence's answer in the shape their build runs it:
-/// the snapshot decides it before
-///  the snapshot,
+/// the snapshot decides it before the snapshot,
 /// so its index is installed with the written paths' stat data already gone,
-/// and the clone rung's shape is
-///  `CloneFence`
+/// and the clone rung's shape is `CloneFence`
 /// (`worktree_clone_conversion_beside_the_clone.rs`).
 ///
 /// In TS you'd write (pseudocode):
@@ -62,8 +59,7 @@ pub(crate) enum Rung {
     /// Clones of the source's tracked files,
     /// Git running without a checkout first;
     /// the claim records the add durably,
-    /// so
-    ///  an interrupted one is removed by the next command,
+    /// so an interrupted one is removed by the next command,
     /// and the fence answers beside the copies of the files it reads.
     /// The index entries the limits already read are shared with the copies,
     /// so neither parses the index twice,

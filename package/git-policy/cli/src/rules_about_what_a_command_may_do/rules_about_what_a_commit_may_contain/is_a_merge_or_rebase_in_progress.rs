@@ -3,8 +3,7 @@
 //!  cherry-pick or revert awaiting its commit" check.
 //! Why:
 //!  The caller runs real Git and probes the filesystem;
-//!  this module says which query to
-//!      run,
+//!  this module says which query to run,
 //!  reads its output exactly,
 //!  and decides from three presence facts.
 //!
@@ -21,8 +20,7 @@ use std::ffi::OsString;
 /// Why:
 ///   While one is,
 ///  Git forbids partial commits,
-///  so a pathless `git commit` is the
-///       documented conclusion and the commit-only transform lets it through.
+///  so a pathless `git commit` is the documented conclusion and the commit-only transform lets it through.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -96,8 +94,7 @@ impl std::error::Error for SequencerOutputError {}
 /// What:
 ///  Build the real-Git argument list:
 ///  the caller's global options,
-///  then one
-///       `--git-path` per head file.
+///  then one `--git-path` per head file.
 ///  `Vec<OsString>` is the owned result.
 /// Why:
 ///   `--git-path` resolves linked worktrees and `GIT_DIR`,

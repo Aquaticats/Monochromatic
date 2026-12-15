@@ -7,8 +7,7 @@
 //!  and syncing the directory.
 //! Why:
 //!  Every call names the directory's own descriptor,
-//!  so a path replaced after the directory was proven cannot steer a read or
-//!  a write
+//!  so a path replaced after the directory was proven cannot steer a read or a write
 //!  (`doc/planning/cli-git-zfs-worktree-design-proposal.md`,
 //!  "Requests,
 //! results and ordering").
@@ -48,8 +47,7 @@ pub(crate) fn c_string_of(path: &Path) -> Result<CString, String> {
 ///  never over an existing name and never through a link.
 /// Why:
 ///   The staging sibling has one writer at a time,
-///  and anything already there is another run's file rather than this run's to
-///  truncate.
+///  and anything already there is another run's file rather than this run's to truncate.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -123,10 +121,8 @@ pub(crate) fn open_receipt_at(
 ///  Remove one entry in the directory by name,
 ///  following no link.
 /// Why:
-///   A writer that failed after it made its staging sibling removes that
-///  sibling,
-///  and one it left in an earlier run of the same process is replaceable
-///  rather than in its way.
+///   A writer that failed after it made its staging sibling removes that sibling,
+///  and one it left in an earlier run of the same process is replaceable rather than in its way.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

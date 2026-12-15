@@ -59,8 +59,7 @@ fn the_plan_names_one_directory_and_no_option() {
 
 /// What:
 ///  A forced removal names the same directory and is a plan,
-///  so the wrapper destroys the worktree's subvolume instead of leaving Git to
-///  unlink every entry of it.
+///  so the wrapper destroys the worktree's subvolume instead of leaving Git to unlink every entry of it.
 /// Why:
 ///   Git deletes a dirty worktree only with `-f`/`--force` (`remove_worktree`,
 ///  `if (!force) check_clean_worktree(...)`),
@@ -68,8 +67,7 @@ fn the_plan_names_one_directory_and_no_option() {
 /// which the wrapper's own reports tell a person to run,
 ///  always left every entry of the tree to real Git to unlink.
 /// How much a worktree of that shape holds was not measured here;
-/// the page
-///  `doc/planning/cli-git-worktree-removal-cost-and-disk-time.md` is where it is measured.
+/// the page `doc/planning/cli-git-worktree-removal-cost-and-disk-time.md` is where it is measured.
 #[test]
 fn a_forced_removal_names_the_directory_and_the_force() {
     let root: PathBuf = fixture("remove-plan-forced");
@@ -122,8 +120,7 @@ fn a_forced_removal_names_the_directory_and_the_force() {
 
 /// An empty operand names no directory:
 /// joined to the start directory it would name the current one,
-/// and Git answers that
-///  it is not a working tree.
+/// and Git answers that it is not a working tree.
 #[test]
 fn an_empty_operand_names_no_directory() {
     let root: PathBuf = fixture("remove-plan-empty");
@@ -257,8 +254,7 @@ fn a_name_git_picks_by_its_last_component_names_the_registered_worktree() {
 }
 
 /// What:
-///  Every spelling of `git worktree remove` that names one worktree names it in
-///  the refusal's reading too,
+///  Every spelling of `git worktree remove` that names one worktree names it in the refusal's reading too,
 ///  whatever options stand before the operand.
 /// Why:
 ///  The plan serves only the plain form,
@@ -319,8 +315,7 @@ fn every_spelling_that_names_one_worktree_names_it_for_the_refusal() {
 }
 
 /// What:
-///  A name that ends one registered worktree path names that worktree for the
-///  refusal,
+///  A name that ends one registered worktree path names that worktree for the refusal,
 ///  as it does for the plan.
 /// Why:
 ///  Git matches the typed word against the registered paths before it reads it
@@ -354,24 +349,20 @@ fn a_registered_last_component_names_the_worktree_for_the_refusal() {
 }
 
 /// What:
-///  A registered worktree whose folder is gone is still the worktree
-///  `git worktree remove` names,
+///  A registered worktree whose folder is gone is still the worktree `git worktree remove` names,
 ///  by its last component,
 ///  by its path,
 ///  and by a path that reaches it through `..`.
 /// Why:
 ///  Git removes only a worktree its own list holds,
-///  and that list holds the registration's path whether or not a folder stands
-///  there:
+///  and that list holds the registration's path whether or not a folder stands there:
 ///  a slot whose folder a person moved aside or deleted keeps its registration
 ///  and its binding record,
-///  and a reading that answered nothing for it would leave the whole command to
-///  Git,
+///  and a reading that answered nothing for it would leave the whole command to Git,
 ///  whose removal deletes the registration while the clone and its record stand
 ///  (`SPEC.md`,
 ///  "Removal of a ZFS worktree clone").
-///  A name no registration holds stays Git's own answer even when no folder
-///  stands under it,
+///  A name no registration holds stays Git's own answer even when no folder stands under it,
 ///  so a mistyped name and a case variant reach no refusal.
 #[test]
 fn a_registered_worktree_whose_folder_is_gone_is_still_the_one_the_command_names() {
@@ -446,8 +437,7 @@ fn a_registered_worktree_whose_folder_is_gone_is_still_the_one_the_command_names
 ///  The measured gradation of Git 2.56.1 on this machine is:
 ///  `-f`,
 ///  `--force`,
-///  `--forc` and `--f` pass a dirty worktree and leave a
-///  locked one refused,
+///  `--forc` and `--f` pass a dirty worktree and leave a locked one refused,
 ///  while `-f -f`,
 ///  `-ff` and `--force --force` pass both,
 ///  and `--no-force` sets the count back to zero
@@ -491,8 +481,7 @@ fn every_spelling_of_git_s_force_counts_the_way_git_counts_it() {
 }
 
 /// What:
-///  A command carrying an option word Git does not accept for this command
-///  counts no force at all.
+///  A command carrying an option word Git does not accept for this command counts no force at all.
 /// Why:
 ///  Git answers such a word with its usage and no removal at all,
 ///  and this wrapper answers the spelling before Git would,
@@ -515,8 +504,7 @@ fn a_command_carrying_an_option_git_refuses_counts_no_force() {
 }
 
 /// What:
-///  A directory that stands at the operand's own spelling but is no worktree of this repository
-///  names no worktree,
+///  A directory that stands at the operand's own spelling but is no worktree of this repository names no worktree,
 ///  even though the person typed a name that resolves to it.
 /// Why:
 ///  Under `core.ignorecase` Git's suffix match picks a registered worktree whose path differs from

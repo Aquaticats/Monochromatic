@@ -1,7 +1,6 @@
 //! Controls for reading `core.fsync`:
 //! every value is checked against the flushes real Git makes with that value,
-//! counted
-//!  from Git's own trace2 `fsync` counters,
+//! counted from Git's own trace2 `fsync` counters,
 //! so a reading that drifts from Git's fails here.
 
 use super::*;
@@ -57,10 +56,8 @@ const VALUES: &[&str] = &[
 /// Why:
 ///   Every value is returned,
 /// so the round-trip assertion of the controls below runs for every one of them:
-/// a
-///  serializer that loses a component gives two values the same spelling,
-/// and a value left out here would never reach the
-///  assertion that sees it.
+/// a serializer that loses a component gives two values the same spelling,
+/// and a value left out here would never reach the assertion that sees it.
 /// Asking Git once per spelling stays the caller's business (`ask_once`),
 /// because the string is the question
 ///  and a second start of Git only repeats the answer (one took 0.9 to 2.8 s while the suite ran on 2026-11-09).
@@ -89,8 +86,7 @@ fn spellings_of(
 ///  so the control asks Git about it once and asserts the round trip for every value.
 /// Why:
 ///   The round trip is a question about the serializer and has to be asked of every value;
-/// the flush counts are a question about
-///  Git and are the same for one string.
+/// the flush counts are a question about Git and are the same for one string.
 /// Returns false for a spelling already asked.
 fn ask_once(
     asked: &mut Vec<String>,
@@ -106,8 +102,7 @@ fn ask_once(
 }
 
 /// How many flushes Git reports (trace2 `fsync` counters) for one start of `arguments` with `core.fsync` set to `value`,
-/// or
-///  not set at all for `None`.
+/// or not set at all for `None`.
 fn flushes(
     repo: &Path,
     trace: &Path,
@@ -187,8 +182,7 @@ fn history_pack(repo: &Path) -> Vec<u8> {
 ///  which keeps even a small pack,
 /// so the pack and its index are written.
 /// The message and the file hold `name`,
-/// so no earlier
-///  probe wrote the same objects (an object that exists is not written again,
+/// so no earlier probe wrote the same objects (an object that exists is not written again,
 /// and a pack of none is not made).
 fn import_flushes(
     repo: &Path,
@@ -250,8 +244,7 @@ fn reference_flushes(
 /// Each value agrees with Git:
 /// a component is named exactly when Git flushes its writes.
 /// The loop goes over the values of `VALUES` themselves:
-/// a value whose reading drifted to another
-///  reading's is exactly the value Git has to be asked about,
+/// a value whose reading drifted to another reading's is exactly the value Git has to be asked about,
 /// so no value may be left out for reading like one already asked.
 #[test]
 fn a_value_names_the_components_git_flushes() {
@@ -324,8 +317,7 @@ fn an_unset_key_is_the_default_set() {
 
 /// The value that drops the packs keeps every other component and flushes no pack,
 /// under every value checked:
-/// the pack of
-///  `fast-import` makes no flush,
+/// the pack of `fast-import` makes no flush,
 /// the loose object and the reference are flushed exactly as under the person's own value.
 #[test]
 fn the_value_without_packs_keeps_the_other_components_and_flushes_no_pack() {
@@ -395,10 +387,8 @@ fn the_value_without_packs_keeps_the_other_components_and_flushes_no_pack() {
 ///  whatever its spelling shares with another.
 /// Why:
 ///   A serializer that loses a component gives two different readings the same spelling.
-/// A grouping by spelling kept the
-///  first of them and dropped the second before its round trip ran,
-/// so the serializer's error was never
-///  asserted;
+/// A grouping by spelling kept the first of them and dropped the second before its round trip ran,
+/// so the serializer's error was never asserted;
 /// the dedupe now covers only the questions asked of Git.
 ///
 /// In TS you'd write (pseudocode):
@@ -447,8 +437,7 @@ fn only_index_added_and_all_name_the_index() {
 /// The value that adds the packs keeps every other component and flushes the pack and its index as well:
 /// `index-pack` makes
 /// as many flushes under it as under a value that names the packs alone,
-/// and the loose object and the reference are flushed
-/// exactly as under the person's own value.
+/// and the loose object and the reference are flushed exactly as under the person's own value.
 #[test]
 fn the_value_with_packs_flushes_the_pack_and_its_index_and_keeps_the_other_components() {
     let root: PathBuf = fixture("config-fsync-with-packs");

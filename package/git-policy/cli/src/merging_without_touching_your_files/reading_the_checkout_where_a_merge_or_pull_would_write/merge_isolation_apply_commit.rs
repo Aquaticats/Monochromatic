@@ -31,8 +31,7 @@ use crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_argumen
 /// signing it as the options and settings ask.
 /// Why:
 ///   `commit-tree` signs only when given `-S` and never reads `commit.gpgSign`;
-/// a merge on a signed branch must not
-///  be the one unsigned commit.
+/// a merge on a signed branch must not be the one unsigned commit.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

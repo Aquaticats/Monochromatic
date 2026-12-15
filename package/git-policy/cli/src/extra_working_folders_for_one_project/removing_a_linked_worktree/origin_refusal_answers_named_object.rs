@@ -5,8 +5,7 @@
 //! Why:
 //!  A refusal is printed for one attempt at one slot,
 //!  so the sentence and the record name the object the refusal is about,
-//!  and a person reading it can tell which clone and which slot stopped the
-//!  run
+//!  and a person reading it can tell which clone and which slot stopped the run
 //!  (`doc/planning/cli-git-zfs-deferred-destroy-checks-design.md`,
 //!  "Reading the mark").
 //!  The fields each cause carries are matched in one place here,

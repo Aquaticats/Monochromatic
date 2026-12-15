@@ -3,10 +3,8 @@
 //! Why:
 //!  Malformed,
 //!  unsafe or contradictory state is never guessed at or deleted:
-//!  the command
-//!      stops with exit status 2 and a message naming the path,
-//!  and the state stays for
-//!      inspection (`CommitTransactionRecoveryError` in the incumbent;
+//!  the command stops with exit status 2 and a message naming the path,
+//!  and the state stays for inspection (`CommitTransactionRecoveryError` in the incumbent;
 //!  implementation plan,
 //!      "Commit transactions and recovery").
 //!
@@ -21,8 +19,7 @@
 ///       A tuple-like `struct` holds one unnamed field.
 /// Why:
 ///   Every site that fails closed knows what it found and where;
-///  the message is the
-///       whole diagnostic.
+///  the message is the whole diagnostic.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -54,8 +51,7 @@ impl std::fmt::Display for RecoveryError {
 ///  A recovery failure for a filesystem step that failed.
 /// Why:
 ///   One constructor names the step,
-///  the path and the operating system's reason the same
-///       way everywhere.
+///  the path and the operating system's reason the same way everywhere.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

@@ -2,18 +2,15 @@
 //!  Finishing a merge from its record:
 //! the install of the index entries and the files,
 //! then the branch move,
-//! with the checks the branch
-//!  move needs.
+//! with the checks the branch move needs.
 //! Why:
 //!  The decision that a merge must be finished is made in `merge_isolation_recovery.rs`,
-//! and the writes it ends in are a
-//!  file of their own,
+//! and the writes it ends in are a file of their own,
 //! which is also what keeps that decision's file under the package's line limit.
 //!  The last look at `HEAD` sits beside the write because the two are one step's neighbours:
 //! `git update-ref` verifies the branch
 //!  and not the worktree,
-//! so a worktree that switched branch is met by one read after the write and put
-//!  back.
+//! so a worktree that switched branch is met by one read after the write and put back.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts

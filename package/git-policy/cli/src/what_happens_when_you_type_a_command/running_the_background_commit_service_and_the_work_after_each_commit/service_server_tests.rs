@@ -18,8 +18,7 @@ use std::os::unix::net::UnixStream;
 /// A directory of this test's own,
 /// short enough for a socket path:
 /// a socket path holds about a hundred bytes,
-/// which a fixture
-///  root the person points the tests at would not leave.
+/// which a fixture root the person points the tests at would not leave.
 fn short_directory(name: &str) -> std::path::PathBuf {
     let home: std::path::PathBuf = std::path::PathBuf::from(
         std::env::var_os("HOME").expect("a home directory for the short directory"),
@@ -110,8 +109,7 @@ fn a_path_that_holds_a_regular_file_is_left_alone() {
 const DOCUMENTED_IDLE_EXIT: Duration = Duration::from_secs(3 * 60 * 60);
 
 /// A service that exits after a few minutes would restart for nearly every commit,
-/// and one that never exits would hold a
-/// repository's memory for good;
+/// and one that never exits would hold a repository's memory for good;
 /// the default is the documented three hours.
 #[test]
 fn the_default_idle_exit_is_the_documented_three_hours() {
@@ -223,8 +221,7 @@ fn a_request_never_joins_another_branchs_or_repositorys_group() {
 /// An amend is a group of its own:
 /// it joins none,
 /// and what arrives after it starts another group instead of joining it,
-/// so
-/// the order on one branch is the order of arrival.
+/// so the order on one branch is the order of arrival.
 #[test]
 fn a_request_that_lands_alone_neither_joins_nor_is_joined() {
     let mut groups: Vec<(GroupKey, Vec<u32>)> = Vec::new();
@@ -242,8 +239,7 @@ fn a_request_that_lands_alone_neither_joins_nor_is_joined() {
 
 /// A batch an earlier service left open and the restart settled is said,
 /// once each,
-/// at the `warning` priority with the
-/// batch number as a field:
+/// at the `warning` priority with the batch number as a field:
 /// an open batch means a service stopped between its intent and its end.
 /// The commit the drop keeps on a side ref is said before it,
 /// at the `info` priority with the ref's name,

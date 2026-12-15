@@ -10,8 +10,7 @@
 //!  a question that is not a dry run once made a real commit,
 //!  in a repository the person's command never named.
 //!  Each of those is one statement about every command line,
-//!  so the control generates them rather than naming the cases someone
-//!  thought of:
+//!  so the control generates them rather than naming the cases someone thought of:
 //!  every selection option,
 //!  every option that changes whether an empty change is allowed,
 //!  and every way of naming paths.
@@ -117,12 +116,10 @@ fn every_line() -> Vec<Vec<String>> {
 ///  Whether Git's words are one of the messages the form rules stand for.
 /// Why:
 ///  Git refuses other things too (`--squash` with `--fixup`,
-/// a commit that is not
-///  there),
+/// a commit that is not there),
 ///  so a control that counted every fatal status would pass a rule that is wider
 ///  than Git.
-///  Each pattern below is one of `builtin/commit.c`'s own sentences for the forms
-///  this file names.
+///  Each pattern below is one of `builtin/commit.c`'s own sentences for the forms this file names.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

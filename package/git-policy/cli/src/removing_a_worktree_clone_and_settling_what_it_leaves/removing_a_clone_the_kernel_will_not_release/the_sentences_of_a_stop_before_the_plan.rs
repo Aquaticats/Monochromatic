@@ -308,8 +308,7 @@ impl AHolderTheCommandMayNotEnd {
 ///  its session leader and every ancestor by number and start time,
 ///  and the never-end set's own half.
 ///  The three kinds the owner's answer of 2026-12-02 names are the session leader,
-///  an ancestor and a task of the unit that
-///  asked;
+///  an ancestor and a task of the unit that asked;
 ///  the command's own process is the fourth,
 ///  because a process the wrapper was started in can stand in the clone too,
 ///  and no process ends itself.

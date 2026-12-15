@@ -11,8 +11,7 @@
 //!  filesystem and entries read back.
 //! Why:
 //!  The exclusive create is the freshness oracle:
-//!  a matched extant superblock answers `EBUSY` before the dataset's mount
-//!  path runs,
+//!  a matched extant superblock answers `EBUSY` before the dataset's mount path runs,
 //!  and a kernel older than 6.6 refuses the command with `EOPNOTSUPP`,
 //!  which the record keeps as a step that could not run
 //!  (`doc/planning/cli-git-zfs-start-probe-design.md`,
@@ -105,8 +104,7 @@ fn failed(
 ///  or the mount could not be read through `fstatfs`.
 ///
 /// Each step's line is written by `on_step` as that call returns,
-///  so a timeout inside a call names the call in flight rather than the last
-///  one that finished.
+///  so a timeout inside a call names the call in flight rather than the last one that finished.
 pub fn attach_snapshot<F: FnMut(super::probe_arms::ProbeStep)>(
     slot: &std::os::fd::OwnedFd,
     slot_path: &std::path::Path,

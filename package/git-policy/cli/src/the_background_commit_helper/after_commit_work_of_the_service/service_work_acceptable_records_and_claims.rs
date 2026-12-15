@@ -31,8 +31,7 @@ use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::log_lines_o
 /// Why:
 ///   Anyone who can write the work directory can write an item,
 /// so the fields that become a directory,
-/// a reference or a
-///  program argument are checked before they are used.
+/// a reference or a program argument are checked before they are used.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -73,8 +72,7 @@ pub(crate) fn settle_all(
 /// Why:
 ///   A claim whose renewal found it gone was taken over:
 /// another instance runs that item now,
-/// so running it here as well would
-///  do it twice.
+/// so running it here as well would do it twice.
 /// The claim is forgotten and the loss said,
 /// and nothing else is done for it.
 ///

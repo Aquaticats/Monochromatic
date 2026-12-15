@@ -1,16 +1,13 @@
 //! What:
 //!  Whether the recovery of an interrupted merge may write the index now:
-//!  the wait a merge that has part of itself
-//!  in the checkout makes,
+//!  the wait a merge that has part of itself in the checkout makes,
 //!  the one look a merge that has nothing there makes,
-//!  and the clearing of a lock a process that no
-//!  longer runs left.
+//!  and the clearing of a lock a process that no longer runs left.
 //! Why:
 //!  `git update-index` takes `index.lock` and dies when another program holds it,
 //! so the decision that reads the lock
 //!  and the decision that writes are the same decision;
-//!  it lives in a file of its own so the steps that write the index stay
-//!  under the package's line limit.
+//!  it lives in a file of its own so the steps that write the index stay under the package's line limit.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -46,11 +43,9 @@ use std::path::Path;
 ///  for the index lock,
 /// bounded and naming it.
 /// A merge with nothing of itself in the checkout has nothing to wait for:
-/// it is
-///  kept on its record and its side ref,
+/// it is kept on its record and its side ref,
 /// and the next command finishes it once the lock is free.
-/// Waiting cost every
-///  command,
+/// Waiting cost every command,
 /// a `git rev-parse HEAD` included,
 /// the whole ceiling again for as long as the lock stood
 ///  (finding 3 of the merge-and-pull audit of 2026-11-09).
@@ -89,11 +84,9 @@ pub fn may_write<W: Write + ?Sized>(
 ///  Whether the merge may be written after this wait for the index lock.
 /// Why:
 ///   A wait that ended with the lock still held by a program that lives means the index cannot be written,
-/// and trying
-///  would fail with Git's own sentence in place of the record;
+/// and trying would fail with Git's own sentence in place of the record;
 /// leaving the record and writing nothing is safe,
-/// because the
-///  recovery is idempotent.
+/// because the recovery is idempotent.
 /// A wait that ended on a lock a gone process left is answered by clearing it.
 ///  The steps that write the index for a carry,
 /// a clear and a putting back ask this same question
@@ -117,16 +110,13 @@ pub fn may_install(
 
 /// What:
 ///  Whether the index lock stands in the way of a merge that has nothing of itself in the checkout,
-///  clearing it when a
-///  process that no longer runs left it.
+///  clearing it when a process that no longer runs left it.
 /// Why:
 ///  Nothing of such a merge is installed,
 /// so a lock cannot be in its way,
-/// and a lock a gone process left is
-///  cleared on the commit service's proof of disuse.
+/// and a lock a gone process left is cleared on the commit service's proof of disuse.
 /// The line that says so is the wait's own,
-/// so a person who removes such a
-///  lock by hand learns nothing they did not already read.
+/// so a person who removes such a lock by hand learns nothing they did not already read.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -164,8 +154,7 @@ fn the_lock_of_a_merge_that_installed_nothing_stands_in_the_way<W: Write + ?Size
 ///  Whether the index lock a process that no longer runs left is gone now.
 /// Why:
 ///   The merge's own path and the recovery of an interrupted merge clear such a lock on one proof,
-/// so neither can
-///  drift from the other's conditions.
+/// so neither can drift from the other's conditions.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

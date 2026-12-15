@@ -13,8 +13,7 @@
 //!  "The pipes and parent-death signals each child owns").
 //!  The line is fixed keys and words from a closed vocabulary,
 //!  so a parent reads an outcome rather than a sentence,
-//!  and a line it cannot parse is an arm failure naming the parse
-//!  rather than a guess.
+//!  and a line it cannot parse is an arm failure naming the parse rather than a guess.
 //!  No value holds a space or a newline:
 //!  the source name is one ZFS component chain,
 //!  which the name rule already bounds.
@@ -365,8 +364,7 @@ impl LineFeed {
         };
     }
 
-    /// Keep the bytes one read answered and answer every whole line they
-    ///  completed,
+    /// Keep the bytes one read answered and answer every whole line they completed,
     ///  parsed.
     pub fn push(
         &mut self,

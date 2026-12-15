@@ -1,6 +1,5 @@
 //! What:
-//!  The judgement one reading of a repository's kept references makes of the
-//!  limits:
+//!  The judgement one reading of a repository's kept references makes of the limits:
 //!  which references go,
 //!  why each goes,
 //!  what the references that stay then reach,
@@ -10,8 +9,7 @@
 //!  so what a person reads is what the next pass does,
 //!  and the order of the rules matters:
 //!  a commit a branch reaches is no loss whatever its age,
-//!  and its objects stop counting against the size limit as soon as it is
-//!  planned.
+//!  and its objects stop counting against the size limit as soon as it is planned.
 //!  What the pass takes first is the oldest reference the rules allow,
 //!  so the cap a pass has is spent on the references that waited longest.
 //!

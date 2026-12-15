@@ -37,14 +37,12 @@ use crate::making_and_mounting_a_worktree_clone::reading_the_datasets_zfs_mounts
 /// What:
 ///  Everything one shutdown pass reads and calls.
 /// Why:
-///   The pass makes the removal's own calls on a mount that stands where it
-///  already is,
+///   The pass makes the removal's own calls on a mount that stands where it already is,
 ///  so it takes the same two seams the removal takes
 ///  (`crate::making_and_mounting_a_worktree_clone::unmounting_a_zfs_clone_folder::staging_calls::StagingCalls`,
 ///  `crate::making_and_mounting_a_worktree_clone::unmounting_a_zfs_clone_folder::slot_walk_calls::SlotWalk`)
 ///  beside the four it adds,
-///  and one value carries them so no caller can hand the pass a mount table
-///  from one machine and a walk from another.
+///  and one value carries them so no caller can hand the pass a mount table from one machine and a walk from another.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

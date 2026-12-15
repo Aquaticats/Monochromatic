@@ -7,18 +7,15 @@
 //! and `SIGHUP` to the wrapper's whole process group while the commit sits in the editor.
 //! Why:
 //!  The README promises that a closed terminal does not strand the repository.
-//! A signal to the wrapper alone must reach the
-//!  Git it waits for through the wrapper's own relay (`signal_relay.rs`),
+//! A signal to the wrapper alone must reach the Git it waits for through the wrapper's own relay (`signal_relay.rs`),
 //! and the wrapper must end with the signal's status.
 //!  The earlier controls signalled `timeout`,
 //! which forwards the signal to its whole group,
-//! so Git and the editor were
-//!  signalled directly and the relay was never the thing tested;
+//! so Git and the editor were signalled directly and the relay was never the thing tested;
 //! the `SIGQUIT` core dumps of Git on the development host came
 //!  from that shape (Git's cleanup re-raises the quit it got,
 //! and the quit's default action dumps core).
-//! Here the wrapper
-//!  runs with no `timeout` (`binary_fault_run.rs`),
+//! Here the wrapper runs with no `timeout` (`binary_fault_run.rs`),
 //! the signal goes to its process ID alone,
 //! and the Git it starts is a
 //!  stand-in script that records which signals reached it and then dies of that signal with core dumps off.
@@ -70,12 +67,10 @@ const GONE_PATIENCE: Duration = Duration::from_secs(30);
 
 /// A `git` placed after the wrapper on `PATH`,
 /// so it is the real Git the wrapper starts.
-/// It runs the real Git for every call
-///  except the commit of the preparation (`commit --quiet`),
+/// It runs the real Git for every call except the commit of the preparation (`commit --quiet`),
 /// which it turns into a stalled Git:
 /// it announces itself,
-/// records
-///  its process ID,
+/// records its process ID,
 /// waits,
 /// and on a signal records the signal's name and ends with the status Git gives a child it lost to that
 ///  signal (`128 + signal`;
@@ -142,8 +137,7 @@ fn assert_gone(
 
 /// Sends `signal` to the wrapper alone while its Git waits,
 /// and requires the relay's whole effect:
-/// the stand-in Git received that
-///  one signal and ended with it,
+/// the stand-in Git received that one signal and ended with it,
 /// the wrapper ended with `128 + signal`,
 /// nothing runs on,
 /// and the repository recovers.
@@ -249,8 +243,7 @@ fn a_quit_sent_to_the_wrapper_alone_is_relayed_to_git() {
 /// A hangup of the whole process group,
 /// as a closing terminal sends,
 /// while the real Git waits in the editor:
-/// the commit ends
-///  with status 129,
+/// the commit ends with status 129,
 /// the editor is gone,
 /// and nothing is left behind.
 #[test]
@@ -290,8 +283,7 @@ fn a_hangup_of_the_whole_group_during_the_editor_ends_the_commit_and_leaves_noth
 
 /// The control that the signal shape is sound:
 /// a wrapper whose Git is not signalled ends normally,
-/// so a status of `128 + signal`
-///  above comes from the signal and not from the stand-in.
+/// so a status of `128 + signal` above comes from the signal and not from the stand-in.
 #[test]
 fn an_unsignalled_commit_through_the_same_shape_lands() {
     let fixture: Fixture = fixture("signal-shape");

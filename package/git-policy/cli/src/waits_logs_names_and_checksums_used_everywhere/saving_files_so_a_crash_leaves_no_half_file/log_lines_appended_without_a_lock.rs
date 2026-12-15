@@ -5,19 +5,15 @@
 //! Why:
 //!  Every log lives in a Git directory that several commands (and several worktrees) write at once,
 //! and no lock may be taken,
-//! so the appender
-//!  guards the three ways a lock-free appender goes wrong:
-//! it moves the file aside only when what it took off the name is
-//!  the file it opened,
+//! so the appender guards the three ways a lock-free appender goes wrong:
+//! it moves the file aside only when what it took off the name is the file it opened,
 //! and gives any other file back (a writer that rotated a moment ago leaves a new,
-//! small file that a
-//!  second rotation would put over the full history);
+//! small file that a second rotation would put over the full history);
 //! a rotation that cannot finish never costs the line;
 //! and when the file ends without a newline (a write a full disk or a signal cut short) a line starts its own
 //!  line on a fresh one,
 //! so one torn line never swallows the next record.
-//! A writer that looks while another is half-way
-//!  through a write can add an empty line the same way;
+//! A writer that looks while another is half-way through a write can add an empty line the same way;
 //! readers skip empty lines,
 //! and nothing is lost.
 //!  Where the moved file goes,
@@ -51,14 +47,11 @@ const TAG: &str = "appendedLogLine";
 /// 2026-11-03T14:55Z):
 /// `monochromatic-git-policy-cli-audit.jsonl` of the main repository held 322,900 bytes in
 /// 950 lines from 2026-10-21T00:35:32Z to 2026-11-03T14:15:51Z,
-/// about 23 KB a day with a daily range of 1,074 to 71,328
-/// bytes,
+/// about 23 KB a day with a daily range of 1,074 to 71,328 bytes,
 /// so one mebibyte is about 45 days of audit lines at the mean rate and about 15 days at the busiest measured day.
 /// `monochromatic-git-policy-cli-commit-timing.jsonl` held 760,605 bytes in 1,040 lines from 2026-11-02T09:01:37Z to 2026-11-03T14:55:02Z,
-/// so it
-/// reaches one mebibyte in about two days.
-/// The commands and the window are in
-/// `doc/planning/cli-git-shipped-limits-audit.md`,
+/// so it reaches one mebibyte in about two days.
+/// The commands and the window are in `doc/planning/cli-git-shipped-limits-audit.md`,
 /// "Audit log rotation,
 /// 1 MiB and one generation".
 pub const ROTATE_AT_BYTES: u64 = 1024 * 1024;
@@ -75,8 +68,7 @@ type OpenLogFile = fn(&Path) -> std::io::Result<std::fs::File>;
 /// or a name that cannot be opened again,
 /// leaves this writer on the file it has:
 /// the line is never what a failed housekeeping step costs.
-/// The line starts on a fresh line when
-///  the file ends without one,
+/// The line starts on a fresh line when the file ends without one,
 /// so a torn line never swallows the next record.
 ///
 /// In TS you'd write (pseudocode):
@@ -177,8 +169,7 @@ fn append_block(
 /// Why:
 ///   `write_all` would go on with the rest after a short write,
 /// and another process may have appended in between,
-/// which
-///  splits one record around another.
+/// which splits one record around another.
 /// A short write is a torn line;
 /// the next record starts on a fresh line.
 ///
@@ -210,8 +201,7 @@ fn write_once(
 /// created when missing.
 /// Why:
 ///   A pass that removes copies writes one line per removal;
-/// knowing before the first removal that the file cannot take it
-///  keeps a directory from going without its line.
+/// knowing before the first removal that the file cannot take it keeps a directory from going without its line.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -228,8 +218,7 @@ pub fn check_appendable(target: &Path) -> std::io::Result<()> {
 /// The file opened to append,
 /// created when missing,
 /// and readable for the check of its last byte.
-/// A file the user may
-/// write but not read is opened for appending alone:
+/// A file the user may write but not read is opened for appending alone:
 /// the check of the last byte is then skipped,
 /// never a record.
 fn open_beside_the_git_directory(target: &Path) -> std::io::Result<std::fs::File> {
@@ -271,8 +260,7 @@ fn open_private_log_file(target: &Path) -> std::io::Result<std::fs::File> {
 /// `length` long,
 /// is a newline;
 /// a byte that cannot be read counts as one,
-/// so a read
-/// failure never adds a line.
+/// so a read failure never adds a line.
 fn ends_with_newline(
     file: &std::fs::File,
     length: u64,
@@ -287,8 +275,7 @@ fn ends_with_newline(
 /// Why:
 ///   Two writers can both see a full file;
 /// the second must not take the small file the first one started,
-/// which would
-///  replace a rotation's history with a few lines.
+/// which would replace a rotation's history with a few lines.
 /// A path that names another file,
 /// or none,
 /// is left alone.
@@ -333,8 +320,7 @@ pub enum RotationStep {
 /// Why:
 ///   A test acts as another writer at exactly one instant,
 /// and the shipped rotation acts at none,
-/// so a value stands where a
-///  callback stood;
+/// so a value stands where a callback stood;
 /// a closure of the right shape is an observer too,
 /// so a test passes one.
 ///
@@ -378,8 +364,7 @@ impl RotationObserver for NoObserver {
 /// unique to this process and call.
 /// Why:
 ///   The move that takes the file off its name has to land somewhere no other writer looks,
-/// and two writers (or two threads
-///  of one) must never pick the same place.
+/// and two writers (or two threads of one) must never pick the same place.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -400,8 +385,7 @@ fn private_name(target: &Path) -> PathBuf {
 /// Why:
 ///   A hard link fails when the name exists,
 /// so a file a writer started in the meantime is never replaced.
-/// A file that stays at
-///  its private name loses nothing:
+/// A file that stays at its private name loses nothing:
 /// its lines are still on disk,
 /// and writers that hold it open still write into it.
 ///
@@ -445,16 +429,13 @@ fn give_back(
 /// What:
 ///  The rotation,
 /// with a callback at each instant another writer can act;
-/// `move_aside_if_still_named` passes one that
-///  does nothing.
+/// `move_aside_if_still_named` passes one that does nothing.
 /// Why:
 ///   The check of the path and the move cannot be one step,
 /// so the move itself is the check:
-/// the name is taken with one
-///  rename to a private path (the writer that renames owns whatever it got,
+/// the name is taken with one rename to a private path (the writer that renames owns whatever it got,
 /// with no lock),
-/// then the file taken is compared
-///  with the one opened.
+/// then the file taken is compared with the one opened.
 /// The same file goes to the next free generation number,
 /// replacing nothing;
 /// any other file is a newer file that a writer that rotated first started,

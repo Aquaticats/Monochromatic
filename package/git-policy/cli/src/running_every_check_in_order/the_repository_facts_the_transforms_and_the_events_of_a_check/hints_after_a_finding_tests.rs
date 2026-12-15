@@ -3,8 +3,7 @@
 //! and the wording of the hints.
 //! Why:
 //!  A new code added without a hint would ship a block that leaves the next move to guesswork;
-//! the exhaustive match
-//!  makes adding a variant a compile error here until the new code is listed.
+//! the exhaustive match makes adding a variant a compile error here until the new code is listed.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -261,8 +260,7 @@ fn every_manual_push_cause() -> Vec<ManualPushCause> {
 
 /// Each cause of a manual-push discovery failure has its own hint,
 /// except the one whose message says what to do,
-/// and only
-///  the missing-content cause keeps the hint of the `content-unavailable` code.
+/// and only the missing-content cause keeps the hint of the `content-unavailable` code.
 #[test]
 fn each_manual_push_cause_has_its_own_hint() {
     let by_code: &str = engine_failure_hint("content-unavailable").expect("the code's hint");
@@ -297,8 +295,7 @@ fn each_manual_push_cause_has_its_own_hint() {
 /// The remedy each hint names is the one for its cause:
 /// run again,
 /// check the network and credentials,
-/// run Git's own
-///  dry run,
+/// run Git's own dry run,
 /// report the defect with the Git version,
 /// push a commit.
 #[test]

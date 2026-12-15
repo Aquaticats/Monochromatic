@@ -317,8 +317,7 @@ fn btrfs_a_tag_that_leads_a_branch_name_is_skipped_before_the_snapshot() {
 }
 
 /// What:
-///  An add that names a local branch which a tag of the same name shadows
-///  reads that branch's tree,
+///  An add that names a local branch which a tag of the same name shadows reads that branch's tree,
 /// as Git's own checkout does.
 /// Why:
 ///   `add_worktree` sets the new worktree's `HEAD` to `refs/heads/<name>` when that ref exists and the add detaches

@@ -12,8 +12,7 @@
 //!  A removal that refuses keeps the worktree and says why,
 //!  and one that removed what it could and stopped keeps it too,
 //!  with the words for a tree that is partly gone.
-//!  It is its own file because the service's own removal reached the repository's length limit
-//!  with it in it,
+//!  It is its own file because the service's own removal reached the repository's length limit with it in it,
 //!  and because it is the one answer of that removal that reads the volume report a person sees.
 //!
 //! In TS you'd write (pseudocode):
@@ -130,17 +129,14 @@ use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::log_lines_o
 ///  and say what was left where a person finds it.
 /// Why:
 ///   The record this service acts on was written before the volume may have appeared,
-/// and Git must not see a tree
-///  holding one:
+/// and Git must not see a tree holding one:
 /// its removal deletes what is mounted at a mount point and unlinks the files of a nested worktree.
-/// The steps are
-///  the person's own removal,
+/// The steps are the person's own removal,
 /// made here with the checks that removal makes,
 /// so the service and the command cannot disagree about
 ///  which tree may go.
 /// A removal that refuses keeps the worktree and says why,
-/// and a removal that removed what it could and stopped keeps
-///  it too,
+/// and a removal that removed what it could and stopped keeps it too,
 ///  with the words for a tree that is partly gone.
 ///  `context` is the Git setup the attempt that reached this removal already resolved,
 ///  handed in so this removal starts the same Git its proofs did

@@ -133,8 +133,7 @@ pub(crate) fn depth_deepest_first(path: &&PathBuf) -> std::cmp::Reverse<usize> {
 
 /// Create the directory for this invocation's copies,
 /// never one that exists:
-/// a second invocation in the same second
-///  gets a numbered sibling,
+/// a second invocation in the same second gets a numbered sibling,
 /// so no copy overwrites another.
 fn fresh_directory(
     saved_root: &Path,
@@ -183,21 +182,17 @@ pub(crate) fn fresh_saved_directory(
 /// What:
 ///  Applies the age and size limits to the folder of saved copies,
 /// now that a new save is complete and durable,
-/// and gives
-///  the sentences for whatever the pass could not do (empty when it did all it should).
+/// and gives the sentences for whatever the pass could not do (empty when it did all it should).
 /// Why:
 ///   Pruning after the save,
 /// never before,
 /// means a kill while copying costs no older copy;
-/// the directory just written is
-///  never chosen,
+/// the directory just written is never chosen,
 /// whatever its name says.
-/// Nothing waits on the pass (another pass holding the folder makes this one do
-///  nothing),
+/// Nothing waits on the pass (another pass holding the folder makes this one do nothing),
 /// and a failure of it never changes the verdict;
 /// it is said in the notice,
-/// so the person sees that the limits
-///  did not apply and why.
+/// so the person sees that the limits did not apply and why.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

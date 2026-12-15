@@ -14,8 +14,7 @@
 //!  with a clear message (`doc/handover/cli-git-rust-implementation.md`,
 //! item 1.10).
 //! Every control here is bounded,
-//! so a bound that is lost fails
-//!  it instead of holding the run.
+//! so a bound that is lost fails it instead of holding the run.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -169,8 +168,7 @@ impl Drop for StandIn {
 ///   The one state a real service cannot be put in on demand is "greeted you and then stopped reading",
 /// and that is the state the audit found a commit waiting in for ever.
 /// The stand-in speaks the service's own greeting,
-/// so the wrapper treats it as
-///  the service of this worktree.
+/// so the wrapper treats it as the service of this worktree.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -699,8 +697,7 @@ impl StandIn {
 ///  tried again while a connection is taken and answered nothing.
 /// Why:
 ///   A service that has just started takes a connection before it greets,
-/// and a control that speaks first would be talking to a connection the
-///  service is about to drop;
+/// and a control that speaks first would be talking to a connection the service is about to drop;
 /// the retry keeps the control about framing rather than about a start.
 ///
 /// In TS you'd write (pseudocode):
@@ -1218,8 +1215,7 @@ fn a_commit_killed_at_each_step_leaves_nothing_behind() {
 ///  twice,
 ///  once after a full close;
 ///  and the client's chunked write can leave exactly that stream,
-///  because a socket's buffers hold the whole
-///  JSON object and not the last newline.
+///  because a socket's buffers hold the whole JSON object and not the last newline.
 ///  The control first has the client send a real request to a stand-in that records it,
 ///  then puts the real service at the same address and sends the recorded line without its newline.
 ///

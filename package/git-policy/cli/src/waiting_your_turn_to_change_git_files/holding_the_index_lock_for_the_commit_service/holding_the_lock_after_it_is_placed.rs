@@ -66,8 +66,7 @@ pub struct IndexLock {
 /// while the lock still keeps every other writer out.
 /// The state it needs (the journal,
 /// the batch,
-/// the new
-///  commit) is a small struct that implements this.
+/// the new commit) is a small struct that implements this.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -216,18 +215,14 @@ impl IndexLock {
     /// calling `record` after the index is installed and before the lock is given up.
     /// Why:
     ///   Once the lock is gone another program may stage into the installed index,
-    /// so a restart that would replay the
-    ///  installation then loses what it staged.
+    /// so a restart that would replay the installation then loses what it staged.
     /// The caller records in `record` (durably) that the installation is done,
-    /// while the
-    ///  lock still keeps every other writer out:
+    /// while the lock still keeps every other writer out:
     /// a death before the record leaves the lock for the restart to reclaim,
-    /// and the
-    ///  replay it does is of an index nobody could have changed;
+    /// and the replay it does is of an index nobody could have changed;
     /// a death after it leaves a record that stops the replay.
     ///  A record that cannot be made keeps the lock in place and ends the service after its batch,
-    /// as an unanswerable ownership
-    ///  question does,
+    /// as an unanswerable ownership question does,
     /// so an installed index is never left unlocked and replayable.
     ///
     /// In TS you'd write (pseudocode):
@@ -253,8 +248,7 @@ impl IndexLock {
     /// Why:
     ///   The in-process update flushes its file before it renames it into place,
     /// and nothing writes to it after.
-    /// Flushing it
-    ///  again would cost a flush on the landing's path for no guarantee.
+    /// Flushing it again would cost a flush on the landing's path for no guarantee.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts

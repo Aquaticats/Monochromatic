@@ -2,8 +2,7 @@
 //!  Read one Git command's arguments the way Git 2.56.0 `parse-options.c` reads them.
 //! Why:
 //!  A policy that guesses which token is an option,
-//!  a value or a path can be bypassed by a
-//!      spelling Git accepts.
+//!  a value or a path can be bypassed by a spelling Git accepts.
 //!  Every per-command module declares Git's own option table and
 //!      this module walks the arguments exactly once with Git's rules.
 //!
@@ -14,8 +13,7 @@
 
 /// What:
 ///  `use` brings names from sibling files into this file;
-///  `super::` means "the parent
-///       module",
+///  `super::` means "the parent module",
 ///  which is where every sibling file of this crate is declared.
 /// Why:
 ///   Long and short spellings follow different Git functions,
@@ -38,8 +36,7 @@ use crate::understanding_the_git_command_you_typed::reading_options_the_way_git_
 use crate::understanding_the_git_command_you_typed::reading_options_the_way_git_does::command_options_types::WrapperOccurrence;
 /// What:
 ///  `OsString` is owned operating-system text of raw bytes.
-///  Sibling the reader might
-///       expect:
+///  Sibling the reader might expect:
 ///  `String`,
 ///  which must be valid UTF-8.
 /// Why:
@@ -55,8 +52,7 @@ use std::ffi::OsString;
 /// What:
 ///  Find a wrapper-only flag by exact byte spelling.
 ///  `&[u8]` borrows bytes;
-///  `&[&[u8]]`
-///       borrows a list of byte spellings.
+///  `&[&[u8]]` borrows a list of byte spellings.
 ///  The result is its list index or nothing.
 /// Why:
 ///   Wrapper flags are never abbreviated and never carry `=value`.

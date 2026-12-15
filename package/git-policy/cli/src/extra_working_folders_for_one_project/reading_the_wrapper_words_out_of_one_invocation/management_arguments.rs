@@ -29,8 +29,7 @@ use crate::removing_a_worktree_clone_and_settling_what_it_leaves::cancelling_a_z
     CancelMistake,
 };
 /// What:
-///  `OsString` is owned operating-system text of raw OS bytes (sibling `String`
-///       must be UTF-8).
+///  `OsString` is owned operating-system text of raw OS bytes (sibling `String` must be UTF-8).
 /// Why:
 ///   Pathspecs are file names and are kept as the exact bytes the caller gave.
 ///
@@ -185,8 +184,7 @@ pub enum ManagementAction {
     ServiceStop,
     /// `service settle-earlier-batches`:
     /// finish the batches an earlier release's commit service left open,
-    /// when no earlier
-    ///  helper runs or can start.
+    /// when no earlier helper runs or can start.
     SettleEarlierBatches,
     /// `service stop-units-of-removed-worktrees`:
     /// end the commit services of worktrees that no longer exist.

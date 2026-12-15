@@ -2,8 +2,7 @@
 //!  Encoding and field-order controls for wrapper-made JSONL events.
 //! Why:
 //!  Every event must be one valid JSON object on one line,
-//!  whatever a path or
-//!      configuration key contains,
+//!  whatever a path or configuration key contains,
 //!  with the field order existing consumers saw.
 //!
 //! In TS you'd write (pseudocode):

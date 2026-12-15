@@ -3,30 +3,22 @@
 //! kept per worktree.
 //! Why:
 //!  Two commands that capture a file from one worktree at different moments hold different states of it,
-//! and the later
-//!  capture holds everything the earlier one did (`doc/decision/cli-git-concurrent-commits.md`,
+//! and the later capture holds everything the earlier one did (`doc/decision/cli-git-concurrent-commits.md`,
 //! "Serial landing").
-//! When the
-//!  service sends a commit back because a landed commit changed the same path,
-//! the client needs to know which of the two
-//!  captured later,
+//! When the service sends a commit back because a landed commit changed the same path,
+//! the client needs to know which of the two captured later,
 //! and only the service saw the landed commit's request.
 //! The stamp is a reading of `CLOCK_MONOTONIC`,
-//! one
-//!  clock for every process of the host,
+//! one clock for every process of the host,
 //! so captures made by different wrapper processes compare.
-//! The memory lives in the
-//!  service process and starts empty with it,
+//! The memory lives in the service process and starts empty with it,
 //! so a restart can only make a capture unknown,
 //! never misordered:
-//! a commit with
-//!  no entry is treated as captured by somebody else,
+//! a commit with no entry is treated as captured by somebody else,
 //! and the client then merges instead of preferring either side.
-//! A reboot
-//!  restarts both the clock and the service together.
+//! A reboot restarts both the clock and the service together.
 //! Entries are kept per worktree,
-//! because the rule holds for captures of
-//!  one worktree only.
+//! because the rule holds for captures of one worktree only.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -48,8 +40,7 @@ use std::path::{
 /// older ones are forgotten,
 /// which makes them unknown.
 /// Measured:
-/// in the
-///  service journal (1,085 landings of the `cli-git@` units,
+/// in the service journal (1,085 landings of the `cli-git@` units,
 /// 2026-11-02T09:01:38Z to 2026-11-03T15:11:58Z) the busiest unit landed 15
 ///  commits in its busiest ten minutes and 349 in all,
 /// so this many cover eight times the busiest ten minutes and over a third
@@ -66,12 +57,10 @@ type Key = (PathBuf, PathBuf);
 /// owned by the serve loop that lands the commits and answers the clients.
 /// Why:
 ///   Only that one thread records a landed commit and reads the memory to answer a commit sent back,
-/// so the memory is a plain
-///  value it holds and passes down (`&mut` to record,
+/// so the memory is a plain value it holds and passes down (`&mut` to record,
 /// `&` to read),
 /// not a process-wide table behind a lock:
-/// nothing waits for
-///  it and nothing else can reach it.
+/// nothing waits for it and nothing else can reach it.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

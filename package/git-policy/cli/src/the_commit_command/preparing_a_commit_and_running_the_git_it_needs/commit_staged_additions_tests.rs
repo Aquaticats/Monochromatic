@@ -1,7 +1,6 @@
 //! Controls for staged additions in explicit-path commits:
 //! which entries are carried,
-//! what the private index then
-//! holds,
+//! what the private index then holds,
 //! how pathspec files read,
 //! and what the ignored-path refusal says.
 
@@ -38,8 +37,7 @@ use std::path::{
 };
 
 /// A repository whose `*.js` files are ignored,
-/// with `lib/_a.js` and `lib/_b.js` and `other.js` force-staged as
-/// additions,
+/// with `lib/_a.js` and `lib/_b.js` and `other.js` force-staged as additions,
 /// as in issue #1807,
 /// and the private indexes beside the real index.
 fn scenario(name: &str) -> (PathBuf, PathBuf, CaptureIndexes, String) {

@@ -94,8 +94,7 @@ fn a_second_send_of_one_request_holds_only_the_tree_it_names() {
 ///   The landing answers a request before the group it is in is over
 ///  (`land_group` sends the answer,
 ///  `service_server.rs` then ends the group and releases its trees),
-///  so a client told to prepare again sends the same identity with the next attempt's tree
-///  inside that window.
+///  so a client told to prepare again sends the same identity with the next attempt's tree inside that window.
 ///  A release that forgot the identity alone took the hold off the tree that attempt is still to read,
 ///  and a client killed while that attempt waited left the private index and the conclusion copies
 ///  to a collection of their age

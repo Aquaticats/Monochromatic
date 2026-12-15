@@ -3,8 +3,7 @@
 //!  and what a clear that met newer bytes does about them.
 //! Why:
 //!  A step that failed on a branch that moved is made again on the moved head,
-//! one that failed on the index lock is made again
-//!  once the lock is gone,
+//! one that failed on the index lock is made again once the lock is gone,
 //! and one that failed after the merge began is settled from the record;
 //!  a clear that met a file
 //!  newer than its capture puts the person's own layers back and makes the merge again on what the file holds,
@@ -69,8 +68,7 @@ use std::path::{
 ///  Put the person's own work back and make the merge again on the bytes their files hold now.
 /// Why:
 ///   The owner's rule is that a save is never discarded and a merge is never refused for one;
-/// the clear stops at the first path
-///  it did not judge,
+/// the clear stops at the first path it did not judge,
 /// so the record goes once the layers are back,
 /// and the round starts again on what the person has now.
 ///
@@ -132,13 +130,11 @@ pub(crate) fn a_clear_that_met_newer_bytes(
 ///  What a failed step's detail means for the command's ending.
 /// Why:
 ///   A step that failed on a branch that moved is made again on the moved head,
-/// one that failed on the index lock is
-///  made again once the lock is gone,
+/// one that failed on the index lock is made again once the lock is gone,
 /// and one that failed after the merge began is settled from the record.
 ///  A merge whose record stayed because the lock that stopped Git's update stopped the putting back of the person's
 ///  own bytes too is saved on a side ref and exits 0,
-/// because nothing the machine or another program does ends a
-///  merge with a nonzero status (`SPEC.md`,
+/// because nothing the machine or another program does ends a merge with a nonzero status (`SPEC.md`,
 /// "Merges and commits never fail").
 ///
 /// In TS you'd write (pseudocode):
@@ -167,13 +163,11 @@ pub(crate) enum StepEnding {
 /// Why:
 ///   The save writes a side ref and a record,
 /// which is the writing half's own work (`merge_isolation_apply_save.rs`),
-/// and the
-///  decision is the settle's,
+/// and the decision is the settle's,
 /// so the two meet here once rather than at every step that can fail.
 ///  The bound of the wait that ends here is `MERGE_LOCK_CEILING`,
 /// one minute,
-/// whose measurement and reason are
-///  `wait_ceilings.rs`;
+/// whose measurement and reason are `wait_ceilings.rs`;
 /// the round that a cleared lock allows is bounded by `MAX_ROUNDS`.
 ///
 /// In TS you'd write (pseudocode):
@@ -298,8 +292,7 @@ fn the_end_in_the_state_read(
 ///  What a failed step's detail means for the command's ending.
 /// Why:
 ///   A step that failed on a branch that moved is made again on the moved head,
-/// one that failed on the index lock is
-///  made again once the lock is gone,
+/// one that failed on the index lock is made again once the lock is gone,
 /// and one that failed after the merge began is settled from the record.
 ///
 /// In TS you'd write (pseudocode):

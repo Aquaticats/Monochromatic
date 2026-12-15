@@ -1,12 +1,10 @@
 //! What:
 //!  Controls of the mode's side of the holder:
-//!  a holder started without mount authority answers its attach as a failure
-//!  rather than passing,
+//!  a holder started without mount authority answers its attach as a failure rather than passing,
 //!  and its stop byte and reap are the mode's own.
 //! Why:
 //!  The scan's first pass requires the holder's mount,
-//!  so a holder that could not attach must answer `F` rather than let the
-//!  worker scan a namespace that does not exist.
+//!  so a holder that could not attach must answer `F` rather than let the worker scan a namespace that does not exist.
 //!  A control on a machine that cannot unshare a mount namespace exercises
 //!  exactly that refusal without making a mount.
 //!
@@ -81,8 +79,7 @@ fn a_holder_without_mount_authority_reports_a_failed_attach() {
     finished.end();
 }
 
-/// The old count of polls cannot see an answer that arrives after the last
-/// poll,
+/// The old count of polls cannot see an answer that arrives after the last poll,
 /// and the deadline wait does.
 /// This forces the failing order rather than repeating the control's run:
 /// the answer cannot be stored until the count has finished,

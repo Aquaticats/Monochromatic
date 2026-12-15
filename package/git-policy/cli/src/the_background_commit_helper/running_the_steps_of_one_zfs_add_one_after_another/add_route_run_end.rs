@@ -1,8 +1,7 @@
 //! What:
 //!  The end of one add:
 //!  the repair of the new worktree,
-//!  the hand-over of its
-//!  trash to the service,
+//!  the hand-over of its trash to the service,
 //!  and the record's last phase.
 //! Why:
 //!  A filled worktree is whole before either runs,
@@ -12,10 +11,8 @@
 //!  that finds nothing reports nothing
 //!  (`doc/planning/cli-git-zfs-add-binding-record-design.md`,
 //!  A12).
-//!  `add_route_run.rs` would go over the file-size limit carrying the end beside
-//!  the runner,
-//!  and the end is the one step that must not change the add's
-//!  answer.
+//!  `add_route_run.rs` would go over the file-size limit carrying the end beside the runner,
+//!  and the end is the one step that must not change the add's answer.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts

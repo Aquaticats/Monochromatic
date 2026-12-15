@@ -2,8 +2,7 @@
 //!  The proof of a registration that needs no pointer:
 //!  one registration's two records,
 //!  the folder identity the slot's record holds,
-//!  and the clone-name or clone-GUID fact that names the slot while a mount
-//!  covers it.
+//!  and the clone-name or clone-GUID fact that names the slot while a mount covers it.
 //! Why:
 //!  The managed lock outlives the slot's pointer,
 //!  so the lock may not be judged through it:
@@ -12,10 +11,8 @@
 //!  and a folder whose identity differs is not the folder the add recorded
 //!  (`doc/planning/cli-git-zfs-managed-lock-design.md`,
 //!  and `doc/decisions`' record of the second gate review's `N5`).
-//!  While a mount covers the slot that folder is the clone's root and not the
-//!  underlay the record identified,
-//!  so a record whose clone the mount table shows at the slot is proved through
-//!  the clone's own recorded GUID instead.
+//!  While a mount covers the slot that folder is the clone's root and not the underlay the record identified,
+//!  so a record whose clone the mount table shows at the slot is proved through the clone's own recorded GUID instead.
 //!  The refusals it answers with are `registration_proof_two_facts_refusals.rs`.
 //!
 //! In TS you'd write (pseudocode):
@@ -111,14 +108,11 @@ fn named_in_the_registration(
 ///  the `gitdir` back-link,
 ///  and the `commondir` name the registration,
 ///  and a folder whose identity differs is not the folder the add recorded.
-///  While a mount covers the slot that folder is the clone's root and not the underlay
-///  the record identified,
-///  so a record whose clone the mount table shows at the slot is proved through the
-///  clone's own recorded GUID instead,
+///  While a mount covers the slot that folder is the clone's root and not the underlay the record identified,
+///  so a record whose clone the mount table shows at the slot is proved through the clone's own recorded GUID instead,
 ///  and any other mount there,
 ///  a GUID the pool does not answer,
-///  or a record with no GUID to compare
-///  is refused rather than compared.
+///  or a record with no GUID to compare is refused rather than compared.
 ///
 /// # Errors
 /// The fact that differed,
@@ -227,8 +221,7 @@ pub fn prove_the_registration(
 ///  so the pool's own answer about that name is the second fact,
 ///  and a record with no GUID,
 ///  a pool that does not answer,
-///  and an answer that differs
-///  are three refusals rather than a pass.
+///  and an answer that differs are three refusals rather than a pass.
 fn proven_through_the_clone(
     facts: &RecordedLockFacts,
     guids: &dyn DatasetGuidReads,
@@ -262,10 +255,8 @@ fn proven_through_the_clone(
 ///  A mount of another dataset,
 ///  a bind mount of a subtree,
 ///  a mount at another path,
-///  and a table nothing read
-///  are four different answers,
-///  and only the clone's own root at the slot makes the recorded underlay identity
-///  unreadable there.
+///  and a table nothing read are four different answers,
+///  and only the clone's own root at the slot makes the recorded underlay identity unreadable there.
 fn the_cover_at(
     facts: &RecordedLockFacts,
     mounts: &dyn MountedDatasets,

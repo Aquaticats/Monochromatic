@@ -7,8 +7,7 @@
 //!  the clone container is a legacy dataset nothing mounts automatically,
 //!  and each clone is attached by descriptor under the container's properties,
 //!  so the role decides the properties the dataset must carry,
-//!  and the role and the reading travel together so a finding names both the
-//!  dataset and the property it failed.
+//!  and the role and the reading travel together so a finding names both the dataset and the property it failed.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -33,12 +32,10 @@ use std::path::PathBuf;
 /// Why:
 ///  The checkout is mounted at its path,
 ///  the clone container is a legacy dataset nothing mounts automatically,
-///  and each clone is attached by descriptor under the container's
-///  properties,
+///  and each clone is attached by descriptor under the container's properties,
 ///  so one property rule per role is what the checks compare against
 ///  (`doc/planning/cli-git-zfs-worktree-design-proposal.md`,
-///  "Dataset and path layout" and
-///  "Scoped delegation").
+///  "Dataset and path layout" and "Scoped delegation").
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -63,8 +60,7 @@ pub enum DatasetRole {
 ///  its role and what a read of it answered.
 /// Why:
 ///  Every property check reads the same facts,
-///  so the role and the reading travel together and a finding names both the
-///  dataset and the property it failed.
+///  so the role and the reading travel together and a finding names both the dataset and the property it failed.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

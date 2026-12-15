@@ -6,8 +6,7 @@
 //! Why:
 //!  A person reads these lines last,
 //! so each one names the state the index and the Git directory hold at the moment it is printed,
-//! and a continuation that stopped on the
-//!  next change says so rather than that the conflict is gone.
+//! and a continuation that stopped on the next change says so rather than that the conflict is gone.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -59,12 +58,10 @@ pub(super) fn closing_words(
 /// Why:
 ///   The line after a failed finish must name a way on that works for the operation at hand;
 /// Git ends a merge with `git commit`,
-/// and a
-///  rebase,
+/// and a rebase,
 /// a cherry-pick and a revert with their own `--continue`.
 /// Which operation is in progress is read from the state files Git writes,
-/// so a `pull` that runs a rebase
-///  is told the rebase's command,
+/// so a `pull` that runs a rebase is told the rebase's command,
 /// and the operation's own word is only the fallback for a state file that is gone.
 ///
 /// In TS you'd write (pseudocode):
@@ -92,14 +89,11 @@ pub(super) fn ending_command(
 ///  The line that says what is left after a finish that did not end the operation.
 /// Why:
 ///   The ending step's own text is about that step alone:
-/// a commit that could not be made ends with
-///  "Nothing in the repository changed.",
+/// a commit that could not be made ends with "Nothing in the repository changed.",
 /// which is true of the commit and false of the merge,
-/// whose conflicts the pass
-///  replaced with staged files before the commit started.
+/// whose conflicts the pass replaced with staged files before the commit started.
 /// The last word a person reads must name the state they will find,
-/// and a continuation that stopped on
-///  the next change leaves files conflicted again,
+/// and a continuation that stopped on the next change leaves files conflicted again,
 /// so the conflict is not gone and saying it is describes a state nobody has.
 ///
 /// In TS you'd write (pseudocode):
@@ -145,11 +139,9 @@ pub(super) fn moved_words(moved: &[String]) -> String {
 ///  The sentence that names the paths the pass left because it could not compare them.
 /// Why:
 ///   Two failed reads are not two equal ones:
-/// a path that could not be read says nothing about whether it still holds
-///  what the merge was computed from;
+/// a path that could not be read says nothing about whether it still holds what the merge was computed from;
 /// the sentence must not claim the file changed when nobody read it,
-/// and it must not
-///  leave the person wondering why the file still conflicts.
+/// and it must not leave the person wondering why the file still conflicts.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

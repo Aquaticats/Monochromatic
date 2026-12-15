@@ -1,18 +1,15 @@
 //! What:
 //!  The proof that every configuration value Git types at startup,
 //! in every scope the readers look at,
-//! is a value
-//!  Git accepts without a message.
+//! is a value Git accepts without a message.
 //! Why:
 //!  Git reads many keys for every command (`core.fileMode`,
 //! `core.compression`,
 //! `advice.*`,
 //! `diff.context`,
-//! and so
-//!  on) and dies (`fatal: bad boolean config value 'maybe' for 'core.filemode'`),
+//! and so on) and dies (`fatal: bad boolean config value 'maybe' for 'core.filemode'`),
 //! or warns,
-//! when a value does not
-//!  fit the key's type.
+//! when a value does not fit the key's type.
 //!  The readers never look at most of those keys,
 //! so without this proof they would answer where Git fails.
 //!  The proof accepts only spellings it can show Git accepts (a conservative subset) and leaves every other
@@ -21,15 +18,13 @@
 //!  The key table was built from the keys real Git 2.56.0 rejected or warned about when set to malformed values
 //!  (`doc/planning/cli-git-in-process-reads.md`,
 //! "Typed configuration values"),
-//! and
-//!  `every_documented_key_with_a_malformed_value_is_declined_or_equals_git` keeps it honest against the Git that
+//! and `every_documented_key_with_a_malformed_value_is_declined_or_equals_git` keeps it honest against the Git that
 //!  runs the tests.
 //!  `index.maxPathLen` joined the table when the read-cache fix that 2.56.1 merged up made every command read it
 //!  (`git_default_core_config` in `environment.c`):
 //!  a Git with the key set to a malformed value fails every command,
 //! so the readers must decline it before they answer.
-//!  Which spelling each kind of value takes is read in
-//!  `repo_read_config_typed_value_spellings.rs`.
+//!  Which spelling each kind of value takes is read in `repo_read_config_typed_value_spellings.rs`.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts

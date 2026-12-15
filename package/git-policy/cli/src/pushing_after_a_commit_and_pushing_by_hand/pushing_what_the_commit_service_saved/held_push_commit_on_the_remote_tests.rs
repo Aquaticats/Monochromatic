@@ -91,8 +91,7 @@ fn head(repo: &Path) -> String {
 ///   This is the state a held record is settled in:
 /// the branch moved,
 /// its push delivered the held commit with it,
-/// and the
-///  record would otherwise say the opposite of `git status`.
+/// and the record would otherwise say the opposite of `git status`.
 #[test]
 fn a_commit_a_later_push_carried_is_on_the_remote() {
     let world: World = world("proof-carried");
@@ -146,8 +145,7 @@ fn a_commit_no_push_carried_is_not_on_the_remote() {
 /// Why:
 ///   The question is Git's own answer about the branch's upstream ref;
 /// a branch that tracks nothing has no such ref,
-/// and a
-///  guess from the settings would settle a record on a ref nobody pushed to.
+/// and a guess from the settings would settle a record on a ref nobody pushed to.
 #[test]
 fn a_branch_with_no_upstream_is_unknown() {
     let world: World = world("proof-no-upstream");
@@ -196,11 +194,9 @@ fn a_commit_this_repository_does_not_have_is_unknown() {
 /// Why:
 ///   A push whose reference update was refused still delivered the commits,
 /// and the wrapper asks no remote,
-/// so
-///  the local record is all there is;
+/// so the local record is all there is;
 /// a lagging one leaves the held line standing,
-/// which costs a line and
-///  loses nothing.
+/// which costs a line and loses nothing.
 #[test]
 fn a_remote_tracking_ref_that_lags_the_remote_is_the_proof_s_limit() {
     let world: World = world("proof-lagging");

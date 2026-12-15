@@ -1,6 +1,5 @@
 //! Controls for a replay of a landing whose index update did not install:
-//! it is made only over the index file the landing saw
-//!  under its lock,
+//! it is made only over the index file the landing saw under its lock,
 //! and every other index is left as its writers left it.
 
 use super::tests::{
@@ -99,8 +98,7 @@ fn a_replay_over_the_index_the_landing_saw_finishes_the_update() {
 }
 
 /// A path staged back to exactly the entry the landing started from was staged by someone:
-/// the same entry is not the same
-///  history,
+/// the same entry is not the same history,
 /// so the replay does not put the landed content over it.
 #[test]
 fn a_path_staged_back_to_the_starting_entry_is_kept() {
@@ -122,8 +120,7 @@ fn a_path_staged_back_to_the_starting_entry_is_kept() {
 
 /// A commit Git built lists its paths only when it is finished,
 /// and it is replayed like any other batch:
-/// over the file the
-///  landing saw,
+/// over the file the landing saw,
 /// or not at all.
 #[test]
 fn a_commit_git_built_is_not_replayed_over_later_staging() {
@@ -143,8 +140,7 @@ fn a_commit_git_built_is_not_replayed_over_later_staging() {
 
 /// A batch with no start record (an older one,
 /// or a landing that could not write it) is not replayed:
-/// nothing says what the
-///  index was.
+/// nothing says what the index was.
 #[test]
 fn a_batch_with_no_start_record_is_not_replayed() {
     let world: World = world("service-witness-no-record");
@@ -184,8 +180,7 @@ fn a_start_record_that_cannot_be_read_leaves_the_batch_open() {
 }
 
 /// The write footprint of a reset is more than the names it was given:
-/// a file landed at `a` is reset by replacing every entry
-///  under `a/`.
+/// a file landed at `a` is reset by replacing every entry under `a/`.
 /// A directory another session staged where the landed file is must survive the replay.
 #[test]
 fn a_directory_staged_where_the_landed_file_is_survives_the_replay() {
@@ -233,8 +228,7 @@ fn a_file_staged_where_the_landed_directory_is_survives_the_replay() {
 }
 
 /// A landing stopped after its start record and before the branch moved leaves the branch and the index as they were,
-/// and the
-///  restart forgets the batch with its record.
+/// and the restart forgets the batch with its record.
 #[test]
 fn a_landing_stopped_after_the_start_record_and_before_the_move_is_dropped() {
     let world: World = world("service-witness-before-ref");
@@ -294,8 +288,7 @@ fn a_landing_stopped_after_the_move_is_finished_by_the_restart() {
 
 /// A path staged since leaves every path of the batch as it is,
 /// the untouched ones too:
-/// whether a path was touched cannot be
-///  told from its entry,
+/// whether a path was touched cannot be told from its entry,
 /// and a reset of one path can rewrite the entries around it.
 #[test]
 fn a_changed_index_resets_no_path_of_the_batch() {
@@ -328,8 +321,7 @@ fn a_changed_index_resets_no_path_of_the_batch() {
 
 /// A conflicted autostash apply left in a scratch repository:
 /// the stash is stored there,
-/// the commit's private index holds the
-///  three stages of `c.txt`,
+/// the commit's private index holds the three stages of `c.txt`,
 /// and the copy of `MERGE_AUTOSTASH` names the stash.
 /// Returns the record of the commit's cleanup.
 fn conflicted_autostash(
@@ -451,8 +443,7 @@ fn saved_conflict_stages_are_not_put_over_later_staging() {
 }
 
 /// A killed service's lock is removed by the restart and taken again a moment later;
-/// a foreign session that stages through its
-///  whole `git add` in between,
+/// a foreign session that stages through its whole `git add` in between,
 /// back to the entry the landing started from,
 /// is not overwritten.
 #[test]

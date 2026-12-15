@@ -1,24 +1,19 @@
 //! What:
 //!  Rung 2 of the cheap-worktree ladder on ZFS through the built executable:
 //! a clean add inside one dataset is served by clones of its tracked files,
-//! and every add the dataset
-//!  domain forbids ends in Git's own checkout instead.
+//! and every add the dataset domain forbids ends in Git's own checkout instead.
 //! Why:
 //!  A reflink shares data blocks only inside one ZFS dataset,
-//! and a successful `copy_file_range` can share blocks across datasets that hold
-//!  the same data key,
-//! so the domain is proven by the mount source and the device and never by whether a copy happened to share
-//!  blocks.
+//! and a successful `copy_file_range` can share blocks across datasets that hold the same data key,
+//! so the domain is proven by the mount source and the device and never by whether a copy happened to share blocks.
 //! ZFS answers `FIEMAP` with no physical extent (`filefrag` reports `FIBMAP/FIEMAP unsupported` on a ZFS file),
 //! so the shared-block reading a btrfs control takes from two equal extents is the pool's own cloned-block
 //!  counters here,
 //! read after `zpool sync` has committed the arm's transaction group.
 //! The controls therefore pair that reading with the refusal's own words:
-//! a destination on the second
-//!  dataset,
+//! a destination on the second dataset,
 //! a mounted clone at the destination and a mounted clone as the source must each be refused,
-//! and a dataset whose block cloning is off must
-//!  end in Git's checkout with its own bytes.
+//! and a dataset whose block cloning is off must end in Git's checkout with its own bytes.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -95,8 +90,7 @@ fn dataset_of(path: &Path) -> String {
 /// a second commit and an ignored directory.
 /// Why:
 ///   The same shape the btrfs clone controls use,
-/// so a clone rung is offered the same tracked files on ZFS and the
-///  extents can be compared file for file.
+/// so a clone rung is offered the same tracked files on ZFS and the extents can be compared file for file.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -132,8 +126,7 @@ fn ordinary_repository(fixture: &Fixture) -> PathBuf {
 /// on the dataset that path was made on.
 /// Why:
 ///   The source of a linked-worktree add is the worktree the person runs the add from,
-/// so a source inside a mounted clone is
-///  what the checkout-dataset slot must refuse.
+/// so a source inside a mounted clone is what the checkout-dataset slot must refuse.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -170,17 +163,13 @@ fn repository_at(
 /// into a destination sized first.
 /// Why:
 ///   The domain decision never reads the data keys,
-/// and this copy is how a control shows that blocks can be shared across two
-///  datasets while the add is still refused.
+/// and this copy is how a control shows that blocks can be shared across two datasets while the add is still refused.
 /// A fresh destination made by this call shares nothing,
-/// because `zfs_clone_range` cannot grow a
-///  destination whose block size it would have to set from a clone,
+/// because `zfs_clone_range` cannot grow a destination whose block size it would have to set from a clone,
 /// so the destination is sized to the source before the copy,
-/// which is what a
-///  copy into an existing file does;
+/// which is what a copy into an existing file does;
 /// the readings this control takes say which of the two happened,
-/// and the run that found it is in the
-///  step 3 report.
+/// and the run that found it is in the step 3 report.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -234,8 +223,7 @@ fn copy_file_range(
 /// or nothing when the log holds none.
 /// Why:
 ///   The refusal is silent to the person by design,
-/// so a control that must show the add was refused for the dataset reason reads it there
-/// rather
+/// so a control that must show the add was refused for the dataset reason reads it there rather
 ///  than trusting that Git's checkout means a refusal.
 ///
 /// In TS you'd write (pseudocode):
@@ -253,8 +241,7 @@ fn clone_refusal_reason(stderr: &str) -> Option<String> {
 /// and that Git's checkout made the worktree.
 /// Why:
 ///   A control that asserted only the fallback would pass with no domain decision at all,
-/// because a failed `FICLONE`
-///  also ends in Git's checkout;
+/// because a failed `FICLONE` also ends in Git's checkout;
 /// naming both datasets is what proves the decision ran and said why.
 ///
 /// In TS you'd write (pseudocode):
@@ -543,13 +530,11 @@ fn big_file_bytes(fixture: &Fixture) -> u64 {
 /// and how many bytes the pool counted as cloned for it.
 /// Why:
 ///   An arm that reads no cloned block after a cross-dataset copy must first show that this guest counts a clone at all,
-/// otherwise the reading
-///  says nothing about the copy;
+/// otherwise the reading says nothing about the copy;
 /// the clone is made by the same `FICLONE` the ladder uses.
 /// The count is physical:
 /// `bcloneused` is the space the cloned blocks take after compression,
-/// so a compressed file is
-///  counted as fewer bytes than it holds and only a count above none is asserted.
+/// so a compressed file is counted as fewer bytes than it holds and only a count above none is asserted.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -591,15 +576,11 @@ fn same_dataset_reflink_bytes(
 /// Why:
 ///   The domain decision never reads the data keys,
 /// so a pair that shares a key must be refused exactly as a pair that does not;
-/// the arm first
-///  shows this guest counts a same-dataset reflink,
+/// the arm first shows this guest counts a same-dataset reflink,
 /// then learns what a `copy_file_range` between the two datasets did here,
-/// and then
-///  asserts that the add into the second dataset was refused with both dataset names.
-/// The plan's premise that a same-key
-///  cross-dataset copy shares blocks did not hold in this guest,
-/// so the copy's reading is a measurement and the refusal alone is
-///  asserted.
+/// and then asserts that the add into the second dataset was refused with both dataset names.
+/// The plan's premise that a same-key cross-dataset copy shares blocks did not hold in this guest,
+/// so the copy's reading is a measurement and the refusal alone is asserted.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

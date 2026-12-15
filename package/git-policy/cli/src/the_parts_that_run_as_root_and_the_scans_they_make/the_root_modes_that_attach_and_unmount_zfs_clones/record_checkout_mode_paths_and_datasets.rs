@@ -4,10 +4,8 @@
 //!  a container sits beside the checkout and neither inside it nor above it,
 //!  and the pool a dataset stands in is the first component of its name.
 //! Why:
-//!  A record written for a folder inside a dataset would make every later proof
-//!  compare against a folder,
-//!  and a container inside the checkout would put managed clones inside a
-//!  served tree,
+//!  A record written for a folder inside a dataset would make every later proof compare against a folder,
+//!  and a container inside the checkout would put managed clones inside a served tree,
 //!  so each of those facts is proved here rather than assumed by the caller.
 //!
 //! In TS you'd write (pseudocode):
@@ -28,8 +26,7 @@ use std::path::{
 ///  Whether the checkout is the root of the mount it is on.
 /// Why:
 ///  A folder inside a dataset's mount is not the dataset's own mountpoint,
-///  and a record written for it would make every later proof compare against a
-///  folder.
+///  and a record written for it would make every later proof compare against a folder.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -42,8 +39,7 @@ pub(super) fn the_checkout_is_the_mounts_root(
     return canonical(checkout) == canonical(mount.mount_point.as_path());
 }
 
-/// A path with its `.` and `..` components resolved and its repeated slashes
-/// folded,
+/// A path with its `.` and `..` components resolved and its repeated slashes folded,
 /// as text,
 /// and the path as written when it cannot be read.
 fn canonical(path: &Path) -> PathBuf {
@@ -51,12 +47,10 @@ fn canonical(path: &Path) -> PathBuf {
 }
 
 /// What:
-///  A path's text with its `.` and `..` components resolved and its repeated
-///  slashes folded,
+///  A path's text with its `.` and `..` components resolved and its repeated slashes folded,
 ///  without asking the system.
 /// Why:
-///  A mountpoint whose own directory does not exist yet is compared as the text
-///  it is,
+///  A mountpoint whose own directory does not exist yet is compared as the text it is,
 ///  so the proof never creates a directory to compare one.
 ///
 /// In TS you'd write (pseudocode):
@@ -96,8 +90,7 @@ pub(super) fn pool_of(dataset: &str) -> String {
 ///  Refuse a container that is not beside the checkout.
 /// Why:
 ///  The route places the container beside the checkout,
-///  and a container inside the checkout would put managed clones inside a served
-///  tree,
+///  and a container inside the checkout would put managed clones inside a served tree,
 ///  while a container holding the checkout would put a clone store above it.
 ///
 /// In TS you'd write (pseudocode):

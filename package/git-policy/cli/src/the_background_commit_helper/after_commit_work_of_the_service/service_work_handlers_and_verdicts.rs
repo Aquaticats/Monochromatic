@@ -6,8 +6,7 @@
 //!  Every kind the drain runs is answered in these words,
 //!  the variants of `Verdict` (`work_item_kinds_and_their_names.rs`),
 //!  and a handler that does not know a kind skips it in words of its own;
-//!  the awaiting twin exists because a handler that starts Git cannot be
-//!  called from a task of the runtime,
+//!  the awaiting twin exists because a handler that starts Git cannot be called from a task of the runtime,
 //!  so a caller reads one trait rather than a cast per kind
 //!  (`service_work_drain_waves_of_one_kind.rs`).
 //!
@@ -103,8 +102,7 @@ pub trait WorkHandlers {
     /// awaited by a caller that is itself a task of the runtime.
     /// Why:
     ///   The drain of a round is a task,
-    /// and the synchronous disposal enters the runtime for its entry
-    /// removals,
+    /// and the synchronous disposal enters the runtime for its entry removals,
     /// which is refused from inside it;
     /// a handler that knows nothing of the runtime keeps the synchronous one
     /// as its answer.
@@ -208,10 +206,8 @@ pub trait WorkHandlers {
     /// awaited by a caller that is itself a task of the runtime.
     /// Why:
     ///   The ioctl waits for a btrfs transaction commit,
-    /// so it belongs on the blocking pool and never on a worker the
-    ///  runtime needs for the commits queued behind it;
-    /// a handler that knows nothing of the runtime keeps the synchronous one as its
-    ///  answer.
+    /// so it belongs on the blocking pool and never on a worker the runtime needs for the commits queued behind it;
+    /// a handler that knows nothing of the runtime keeps the synchronous one as its answer.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts

@@ -43,8 +43,7 @@ pub(crate) const TAG: &str = "worktreeLadder";
 /// and write that binding to the add's record.
 /// Why:
 ///   Every write below goes to the bound worktree and is checked against the binding.
-/// A binding that cannot be proven ends
-///  the ladder for this add,
+/// A binding that cannot be proven ends the ladder for this add,
 /// leaving what Git made as it is.
 ///
 /// In TS you'd write (pseudocode):

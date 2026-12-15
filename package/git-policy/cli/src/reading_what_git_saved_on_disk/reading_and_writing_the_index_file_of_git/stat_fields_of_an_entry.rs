@@ -3,8 +3,7 @@
 //! and the Git varint.
 //! Why:
 //!  Both file layouts write the same fields (the entry puts the mode between inode and owner),
-//! and both use Git's
-//!  offset varint for lengths;
+//! and both use Git's offset varint for lengths;
 //! one definition keeps the readers and writers of the in-process index update in step.
 //!
 //! In TS you'd write (pseudocode):
@@ -59,8 +58,7 @@ pub fn be32(
 /// and a file system that stores nanoseconds makes an entry written in the same second as the
 ///  index older or newer within that second.
 /// A comparison in whole seconds refuses entries Git would trust,
-/// and a
-///  comparison without the rule trusts entries Git would hash.
+/// and a comparison without the rule trusts entries Git would hash.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -89,14 +87,12 @@ impl IndexStamp {
 
     /// What:
     ///  Whether an entry whose stat data is `recorded` is racily clean against this stamp,
-    /// as Git's `is_racy_stat` with
-    ///  nanosecond times decides.
+    /// as Git's `is_racy_stat` with nanosecond times decides.
     /// Why:
     ///   A racily clean entry proves nothing by its stat data:
     /// Git hashes the file,
     /// and so does the refresh this wrapper asks Git for,
-    /// so nothing may trust the
-    ///  record as proof of the file's content.
+    /// so nothing may trust the record as proof of the file's content.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts

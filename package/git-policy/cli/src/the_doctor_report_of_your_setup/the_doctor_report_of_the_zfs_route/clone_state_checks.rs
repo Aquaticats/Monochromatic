@@ -3,8 +3,7 @@
 //!  for the ZFS section of `doctor`'s report:
 //!  the clone mounted at its slot,
 //!  the clone unmounted from its slot,
-//!  the clone a removal left mounted in a staging folder under the account's
-//!  cache,
+//!  the clone a removal left mounted in a staging folder under the account's cache,
 //!  the add that stopped part-way,
 //!  the removal in flight,
 //!  and the state no reading proves.
@@ -13,24 +12,20 @@
 //!  ...,
 //!  interrupted actions,
 //!  damaged or pruned Git registrations,
-//!  and each living clone's recorded origin"
-//!  (`doc/planning/cli-git-zfs-worktree-design-proposal.md`,
+//!  and each living clone's recorded origin" (`doc/planning/cli-git-zfs-worktree-design-proposal.md`,
 //!  "What doctor checks and prints";
 //!  plan step 18,
 //!  "What it builds").
 //!  Step 12 already decides the state of one slot from its binding record,
 //!  its plan,
 //!  its intent and the mount table,
-//!  and prints the state with one evidence line per source and the one next
-//!  safe action,
+//!  and prints the state with one evidence line per source and the one next safe action,
 //!  so this check reads that decision rather than deciding a second time.
 //!  One arm is this check's own:
-//!  a clone the mount table finds mounted somewhere else is no state step 12
-//!  can name,
+//!  a clone the mount table finds mounted somewhere else is no state step 12 can name,
 //!  and when that somewhere is a staging folder the clone is staged,
 //!  not unproven,
-//!  because a removal moved it there and a reattach or the removal's own end is
-//!  what a person needs to know.
+//!  because a removal moved it there and a reattach or the removal's own end is what a person needs to know.
 //!  A state that is neither is unknown with step 12's reason,
 //!  because a report that guessed between "mounted" and "unmounted" would tell
 //!  a person their files are gone when the mount could not be read.
@@ -64,11 +59,9 @@ use std::path::PathBuf;
 
 /// What:
 ///  The two readings one slot's state is printed from:
-///  step 12's readings and every live mount under the account's cache with a
-///  staging name.
+///  step 12's readings and every live mount under the account's cache with a staging name.
 /// Why:
-///  The staging rows are what tells a staged clone from a clone mounted at a
-///  place no removal made,
+///  The staging rows are what tells a staged clone from a clone mounted at a place no removal made,
 ///  and both values are handed in,
 ///  so a control writes the state it judges and reads no mount table.
 ///
@@ -147,15 +140,12 @@ fn described(report: &SlotStateReport) -> String {
 ///  a finding that names the state a person must act on,
 ///  or unknown with the source that could not be read.
 /// Why:
-///  A clone mounted at its slot and a clone unmounted from it are the two
-///  states the route intends,
+///  A clone mounted at its slot and a clone unmounted from it are the two states the route intends,
 ///  so each passes with its dataset and the action that is safe from it.
 ///  A staged clone,
-///  an add that stopped part-way and a removal in flight are states the design
-///  asks this report to name,
+///  an add that stopped part-way and a removal in flight are states the design asks this report to name,
 ///  so each is a finding whose field says which of the three it is.
-///  A state step 12 cannot prove stays unknown rather than passing for the
-///  unmounted clone it might not be.
+///  A state step 12 cannot prove stays unknown rather than passing for the unmounted clone it might not be.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -228,8 +218,7 @@ pub fn check_clone_state(facts: &CloneStateFacts) -> CheckOutcome {
 ///  on its own.
 /// Why:
 ///  The staged arm prints the sources it read beside its own state,
-///  and a second wording of them would let two lines disagree about the same
-///  record.
+///  and a second wording of them would let two lines disagree about the same record.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

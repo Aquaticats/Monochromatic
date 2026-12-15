@@ -2,12 +2,10 @@
 //!  The events of a settled commit with the fix summary the policies' corrections earned.
 //! Why:
 //!  The summary appears only after some pass changed candidate bytes,
-//! and a normalization that removed every change always
-//!  reports it.
+//! and a normalization that removed every change always reports it.
 //! The conclusion that once landed the commit itself (hook dispatcher,
 //! native preparation in the shadow,
-//! the
-//!  landing loop) is gone:
+//! the landing loop) is gone:
 //! the resident service is the only writer of a commit.
 //!
 //! In TS you'd write (pseudocode):

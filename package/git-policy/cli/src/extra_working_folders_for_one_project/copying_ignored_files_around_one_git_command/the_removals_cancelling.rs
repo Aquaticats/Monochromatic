@@ -5,17 +5,14 @@
 //!  The answer lives in `cancelling_a_zfs_clone_removal`,
 //!  and the forwarded command path lives in `worktree_copying`,
 //!  which may not name that folder:
-//!  the crate's layout allow list tolerates the uses it has today and may only
-//!  shrink,
+//!  the crate's layout allow list tolerates the uses it has today and may only shrink,
 //!  so a new use by the forwarded path is a finding no line may record
 //!  (`doc/decision/cli-git-layout-rules-on-with-a-shrinking-allow-list.md`).
-//!  This folder is one the forwarded path already uses and one that may name
-//!  the cancellation,
+//!  This folder is one the forwarded path already uses and one that may name the cancellation,
 //!  so the value is handed over here and the removal order takes it as a seam
 //!  (`removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::the_self_cancelling_seam`).
 //!  It decides nothing:
-//!  the stop points and the reversal belong to the order and to the cancel
-//!  folder.
+//!  the stop points and the reversal belong to the order and to the cancel folder.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts

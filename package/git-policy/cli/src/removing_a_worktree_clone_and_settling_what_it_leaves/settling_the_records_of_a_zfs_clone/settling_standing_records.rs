@@ -15,10 +15,8 @@
 //!  A plan beside a settling binding whose clone a person destroyed outside the
 //!  wrapper is otherwise a ring of commands each naming the other
 //!  (K7 of the tenth removal-side read).
-//!  A plan that cannot be read is also what a refusal about one sends a person
-//!  here about,
-//!  so that file names it beside the pool's own answer and says whether a removal
-//!  has a clone left to destroy
+//!  A plan that cannot be read is also what a refusal about one sends a person here about,
+//!  so that file names it beside the pool's own answer and says whether a removal has a clone left to destroy
 //!  (issue 6675).
 //!
 //! In TS you'd write (pseudocode):

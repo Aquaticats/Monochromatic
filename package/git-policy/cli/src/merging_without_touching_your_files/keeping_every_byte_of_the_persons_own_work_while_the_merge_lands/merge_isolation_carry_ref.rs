@@ -64,8 +64,7 @@ fn the_clock_could_not_be_read(error: std::time::SystemTimeError) -> String {
 ///  The tree that holds every captured object under a slot name.
 /// Why:
 ///   A flat list of numbered entries is a tree `git mktree` writes without a scratch index,
-/// and the slot names carry
-///  no path,
+/// and the slot names carry no path,
 /// so a path that cannot be a tree entry still captures its bytes.
 ///
 /// In TS you'd write (pseudocode):
@@ -101,13 +100,10 @@ async fn capture_tree_awaiting(
 /// and return the capture with the commit and ref that hold it.
 /// Why:
 ///   Until the ref exists the bytes are loose objects nothing points at,
-/// and a `git gc --prune=now` would
-///  collect them;
+/// and a `git gc --prune=now` would collect them;
 /// the ref is written before the first byte of the checkout changes,
-/// and the record is written
-///  between the two,
-/// so a kill leaves either loose objects with a record that names them or a ref that
-///  keeps them.
+/// and the record is written between the two,
+/// so a kill leaves either loose objects with a record that names them or a ref that keeps them.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -206,8 +202,7 @@ pub async fn keep_capture_awaiting(
 /// and both name one capture
 /// (`save_for_a_later_finish`).
 /// The capture's ref is that record's claim on the person's bytes while its carry is still to run:
-/// `git gc` collects a commit nothing
-///  points at,
+/// `git gc` collects a commit nothing points at,
 /// and the record is what finishes the merge later
 /// (a qwen4-max-preview audit of the saved merge,
 /// its second finding).
@@ -281,8 +276,7 @@ pub(crate) fn another_record_still_needs_the_capture(
 /// and say whether the name is gone.
 /// Why:
 ///   A ref left behind keeps the person's bytes reachable for ever,
-/// and a name pointing at nothing anybody uses is
-///  what a person has to clean up by hand.
+/// and a name pointing at nothing anybody uses is what a person has to clean up by hand.
 ///  The answer is what lets the caller keep the merge's record when the name stayed:
 /// the record is the only thing
 ///  that names the ref,

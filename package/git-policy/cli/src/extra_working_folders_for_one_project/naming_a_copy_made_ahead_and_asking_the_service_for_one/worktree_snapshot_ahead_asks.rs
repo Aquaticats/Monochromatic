@@ -79,13 +79,10 @@ pub const DELETE_REFERENCE: &str = "refs/worktree/cli-git-service/subvolume-dele
 /// Why:
 ///   A control must prove the claim with no service and no session bus,
 /// so the enqueue-and-wake is injected,
-/// and the
-///  ceiling is a value a control can shorten without changing what an add does.
+/// and the ceiling is a value a control can shorten without changing what an add does.
 /// The ask answers the id of the record it wrote,
-/// when
-///  it wrote one,
-/// so the wait can see the service give that request up for good and stop waiting for a
-///  copy that can never come.
+/// when it wrote one,
+/// so the wait can see the service give that request up for good and stop waiting for a copy that can never come.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -98,8 +95,7 @@ pub struct AheadService<'a> {
     pub ask: &'a dyn Fn() -> Result<Option<String>, String>,
     /// Hand the service every name this add proved stale or keeps no longer,
     /// and wake it;
-    /// the error is why it
-    ///  could not be told.
+    /// the error is why it could not be told.
     pub hand_over: &'a dyn Fn(&[OsString]) -> Result<(), String>,
     /// The longest the add waits for one to arrive.
     pub ceiling: Duration,
@@ -109,8 +105,7 @@ pub struct AheadService<'a> {
 ///  The reason a seam that reaches no service answers with.
 /// Why:
 ///   A caller with no service to ask is told so in words that name what it would have asked,
-/// and the add then takes
-///  its own snapshot instead of waiting for one that cannot come.
+/// and the add then takes its own snapshot instead of waiting for one that cannot come.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -172,8 +167,7 @@ impl AheadService<'_> {
 /// and a service that was not running,
 ///  still leave the request for the repository's next round,
 /// and the add after this one finds the pool filled.
-/// The identity
-///  is random,
+/// The identity is random,
 /// so no add's request hides behind another's in the queue's idempotency.
 ///
 /// In TS you'd write (pseudocode):
@@ -214,8 +208,7 @@ pub fn request_item(
 /// as an add wakes it for its trash.
 /// Why:
 ///   The route and the records must name one worktree:
-/// the service that answers a worktree drains that worktree's own
-///  work directory,
+/// the service that answers a worktree drains that worktree's own work directory,
 /// so a record written under another directory is refused there.
 /// Why:
 ///   A wake that cannot be made leaves the records for the next command of the repository,

@@ -5,8 +5,7 @@
 //!  and the real Git 2.56.0 facts the decision rests on.
 //! Why:
 //!  A guard that misses one spelling is worse than none:
-//!  the accident this rule exists for was a `remote
-//!       set-url --push`,
+//!  the accident this rule exists for was a `remote set-url --push`,
 //!  not the plain form.
 //!  The scope questions are Git's own:
 //!  a `--worktree` written after a key is a value,
@@ -308,8 +307,7 @@ fn an_editor_session_on_the_shared_file_is_refused() {
     }
 }
 
-/// A write that names a file is this rule's only once the caller compares the path with the
-///  shared file,
+/// A write that names a file is this rule's only once the caller compares the path with the shared file,
 ///  so the decision carries it.
 #[test]
 fn a_write_that_names_a_file_carries_its_path() {

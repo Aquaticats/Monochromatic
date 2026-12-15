@@ -1,6 +1,5 @@
 //! What:
-//!  The controls of the read every removal makes before an unmount turn's
-//!  first mount call:
+//!  The controls of the read every removal makes before an unmount turn's first mount call:
 //!  the scan file the wrapper's own reader accepts,
 //!  a scan that fell short and refuses nothing,
 //!  a turn that refuses and still files the scan,
@@ -11,8 +10,7 @@
 //!  and a refusal that names every holder where it named one.
 //! Why:
 //!  Every read of this file is the kernel's or a fixture's,
-//!  and a control states the two seams rather than entering a real mount
-//!  namespace,
+//!  and a control states the two seams rather than entering a real mount namespace,
 //!  so nothing here needs root and nothing here mounts or unmounts anything.
 //!  The scan is one of the crate's own over a fixture `/proc` tree,
 //!  because the file the wrapper reads must be the text that scan writes,
@@ -106,8 +104,7 @@ fn thread(
     }
 }
 
-/// A fixture `/proc` root with one thread that holds the clone in another
-/// namespace.
+/// A fixture `/proc` root with one thread that holds the clone in another namespace.
 fn proc_with_one_holder(root: &Path) -> PathBuf {
     let proc: PathBuf = root.join("proc");
     std::fs::create_dir_all(proc.as_path()).expect("the fixture proc root is made");
@@ -141,10 +138,8 @@ fn stat_line(command: &str) -> String {
 ///  One holder namespace's mount table and the row at the slot,
 ///  stated rather than entered.
 /// Why:
-///  Entering a real mount namespace needs a forked child and a descriptor no
-///  control has,
-///  so the release answers this seam with `run_in` and a control states the
-///  table it wants the preflight to judge.
+///  Entering a real mount namespace needs a forked child and a descriptor no control has,
+///  so the release answers this seam with `run_in` and a control states the table it wants the preflight to judge.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -301,8 +296,7 @@ fn a_scan_folder(root: &Path) -> ScanFile {
 ///  A forced removal files the scan file the wrapper's own reader accepts,
 ///  bound to the dataset and the nonce it was made for.
 /// Why:
-///  The wrapper names what root found from that file and refuses a destroy
-///  without it,
+///  The wrapper names what root found from that file and refuses a destroy without it,
 ///  so the text root writes must be the text that reader parses,
 ///  under the name that reader derives,
 ///  root-owned `0644` in a `0755` folder.
@@ -353,8 +347,7 @@ fn a_forced_removal_files_the_scan_file_its_wrappers_reader_accepts() {
 ///  no unfinished read stops a two-force removal,
 ///  the removal ends the holders it saw and goes on,
 ///  and the report prints how many reads were unfinished.
-///  A run that let a scan's own gap refuse would stop a removal the owner
-///  decided must not stop.
+///  A run that let a scan's own gap refuse would stop a removal the owner decided must not stop.
 #[test]
 fn a_scan_that_fell_short_refuses_nothing_and_is_reported() {
     let root: PathBuf = fixture("preflight-scan-fell-short");
@@ -434,8 +427,7 @@ fn a_scan_that_fell_short_refuses_nothing_and_is_reported() {
 ///  and the refusal names the design's word and prints its sentence.
 /// Why:
 ///  The file is published where the scan ran and before the preflight,
-///  so a person reads what root found beside the receipt that says the removal
-///  refused,
+///  so a person reads what root found beside the receipt that says the removal refused,
 ///  and the clone is still at its slot because nothing was bound or moved.
 #[test]
 fn a_turn_the_preflight_refused_still_files_the_scan() {
@@ -532,12 +524,10 @@ fn a_namespace_whose_tasks_could_not_be_weighed_refuses() {
 }
 
 /// What:
-///  A locked namespace whose tasks the read proved none of refuses with the
-///  design's fourth sentence.
+///  A locked namespace whose tasks the read proved none of refuses with the design's fourth sentence.
 /// Why:
 ///  The kernel locked every mount such a namespace received,
-///  so no unmount reaches the copy and its tasks are the one thing that frees
-///  it;
+///  so no unmount reaches the copy and its tasks are the one thing that frees it;
 ///  a namespace with none of them has no way out,
 ///  and the design refuses it here,
 ///  before any signal.
@@ -586,12 +576,10 @@ fn a_locked_namespace_with_no_proved_task_refuses_with_the_fourth_sentence() {
 ///  An ordinary removal files the same scan file the wrapper's own reader
 ///  accepts and goes on when the scan named no holder.
 /// Why:
-///  The owner answered on 2026-12-07 that root reads every holder namespace at
-///  every removal,
+///  The owner answered on 2026-12-07 that root reads every holder namespace at every removal,
 ///  so the file the removal's report reads,
 ///  `doctor` reads,
-///  and the destroy that refuses a missing file asks for
-///  is filed for a removal carrying no force word too,
+///  and the destroy that refuses a missing file asks for is filed for a removal carrying no force word too,
 ///  under the nonce that removal asked with.
 #[test]
 fn an_ordinary_removal_files_the_scan_and_goes_on() {
@@ -635,17 +623,13 @@ fn an_ordinary_removal_files_the_scan_and_goes_on() {
 }
 
 /// What:
-///  An ordinary removal stops before its first mount call at a holder the scan
-///  named,
+///  An ordinary removal stops before its first mount call at a holder the scan named,
 ///  with the word for a holder a removal that ends none meets and a sentence
 ///  that names every holder and both ways forward.
 /// Why:
-///  Ending a holder or taking its namespace's copy out happens only under two
-///  forces,
-///  so an ordinary removal that met a holder would otherwise destroy a clone a
-///  namespace still keeps,
-///  which is the state the owner's answer of 2026-12-07 stops before the first
-///  mount call.
+///  Ending a holder or taking its namespace's copy out happens only under two forces,
+///  so an ordinary removal that met a holder would otherwise destroy a clone a namespace still keeps,
+///  which is the state the owner's answer of 2026-12-07 stops before the first mount call.
 #[test]
 fn an_ordinary_removal_refuses_a_holder_the_scan_named() {
     let root: PathBuf = fixture("preflight-ordinary-refuses");

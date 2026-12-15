@@ -2,23 +2,18 @@
 //!  The twin harness of the landing controls:
 //! one repository state made once,
 //! copied byte for byte,
-//! then the same command
-//!  run by native Git in one copy and by the wrapper through the commit service in the other,
-//! and every stored and left-behind
-//!  field of the two compared.
+//! then the same command run by native Git in one copy and by the wrapper through the commit service in the other,
+//! and every stored and left-behind field of the two compared.
 //! Why:
 //!  A byte copy has the same history,
 //! and the dates of the new commit are pinned in both runs,
-//! so a service that builds the
-//!  same commit as native Git makes the very same object;
+//! so a service that builds the same commit as native Git makes the very same object;
 //! the fields are compared as well,
-//! because a difference is easier to
-//!  read as a field than as a hash.
+//! because a difference is easier to read as a field than as a hash.
 //! What is left behind (the index entries,
 //! the status,
 //! the state files of a merge,
-//! the
-//!  references,
+//! the references,
 //! the head) is what the person's next command sees.
 //! Every command the harness runs for its own oracle is bounded and names what it waited for,
 //!  so a control that meets a Git or a copy that never answers fails saying which one it was waiting for
@@ -226,8 +221,7 @@ fn finish(
 /// Runs a case in two byte copies of `base`,
 /// which stays as it was,
 /// and requires the same outcome,
-/// and a landing by the service whenever native
-///  Git committed.
+/// and a landing by the service whenever native Git committed.
 /// Returns the two outcomes.
 pub(super) fn compare(
     fixture: &Fixture,

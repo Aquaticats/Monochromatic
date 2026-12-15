@@ -1,21 +1,16 @@
 //! What:
 //! Whether a commit or a direct fix may change a tracked file it did not select,
-//! the
-//!       `patch-conflict` message when a fix may not,
+//! the `patch-conflict` message when a fix may not,
 //! and the note a commit writes instead.
 //! Why:
 //! `SPEC.md` ("Added paths") admits such a file only when `HEAD`,
 //! the real index,
-//! the
-//!      private index and the worktree all hold the blob the correction was computed
-//!      against,
+//! the private index and the worktree all hold the blob the correction was computed against,
 //! so neither lifecycle discards nobody's change:
 //! a fix refuses the work,
-//! and a
-//!      commit leaves the file out and says which and why,
+//! and a commit leaves the file out and says which and why,
 //! because a commit never fails for it.
-//! The reasons and the remedy are the
-//!      installed wrapper's words (`commit-transaction-added-paths.ts`,
+//! The reasons and the remedy are the installed wrapper's words (`commit-transaction-added-paths.ts`,
 //! `assertAddablePath`
 //!      and its per-lifecycle messages),
 //! checked in its order.
@@ -136,12 +131,10 @@ pub fn added_path_message(
 ///  `from` and `to` are the dependent's name and the version it keeps and would take.
 /// Why:
 ///  The person must know which dependent stayed at its old version,
-///  what the commit did
-///       instead of writing to its copy,
+///  what the commit did instead of writing to its copy,
 ///  and both ways to carry it:
 /// commit that file too,
-/// or restore
-///       it to `HEAD`.
+/// or restore it to `HEAD`.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -177,15 +170,12 @@ fn is_ordinary(mode: CandidateMode) -> bool {
 /// What:
 /// `HEAD`'s mode for the file,
 /// or why `HEAD` and the index rule it out.
-/// `index` is
-///       the private index's entry,
+/// `index` is the private index's entry,
 /// whose object the correction was computed against;
-/// for
-///       a file the fix did not select it equals the real index's entry.
+/// for a file the fix did not select it equals the real index's entry.
 /// Why:
 ///  `HEAD` must hold the same object as an ordinary file;
-/// the index must then hold it
-///       with `HEAD`'s mode.
+/// the index must then hold it with `HEAD`'s mode.
 /// The mode is what the worktree copy is checked against next.
 ///
 /// In TS you'd write (pseudocode):
@@ -240,8 +230,7 @@ fn executable_matches(
 /// What:
 /// Why the worktree copy rules out the file,
 /// if it does.
-/// `Err` is a read the system
-///       refused for another reason than the file being absent.
+/// `Err` is a read the system refused for another reason than the file being absent.
 /// Why:
 ///  The copy must be a plain file,
 /// not a link,
@@ -273,13 +262,11 @@ pub fn worktree_refusal(
 }
 
 /// What:
-///  The four copies of one path a commit compares before it adds that path to
-///       itself,
+///  The four copies of one path a commit compares before it adds that path to itself,
 ///  and the bytes the correction was computed against.
 /// Why:
 ///   One record keeps them together,
-///  so the rule that judges them cannot be handed a pair from
-///       different files.
+///  so the rule that judges them cannot be handed a pair from different files.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -305,18 +292,14 @@ pub struct CommitAddedPath<'a> {
 
 /// What:
 ///  Why a commit may not add one tracked path to itself,
-///  or nothing when every copy holds
-///       the file the correction was computed against.
+///  or nothing when every copy holds the file the correction was computed against.
 ///  `Err` is a read the system refused for another reason than a copy being absent.
 /// Why:
 ///  A commit adds a path the person did not select only while `HEAD`,
 ///  the real index,
-///  the
-///       commit's own index and the worktree all hold that one blob,
-///  so the commit lands what the
-///       person saw and the worktree copy takes the committed bytes afterwards.
-///  A copy that
-///       holds something else is somebody's work,
+///  the commit's own index and the worktree all hold that one blob,
+///  so the commit lands what the person saw and the worktree copy takes the committed bytes afterwards.
+///  A copy that holds something else is somebody's work,
 ///       and it is left exactly as it is.
 ///  The reasons are the fix's own,
 ///  checked in the same order,
@@ -376,11 +359,9 @@ fn is_tab_byte(byte: &u8) -> bool {
 ///  A path the index holds no stage-0 entry for is absent from the map.
 /// Why:
 ///   `commit_refusal` compares these with the commit's own entries,
-///  and the real index is not the
-///       index a commit reads its candidates from.
+///  and the real index is not the index a commit reads its candidates from.
 ///  One start lists every path,
-///  so a commit that
-///       adds several dependents pays one Git process and not one per file.
+///  so a commit that adds several dependents pays one Git process and not one per file.
 ///  The listing keeps none of the caller's other options,
 ///  so it names the repository the location holds:
 /// the pair Git resolved once,

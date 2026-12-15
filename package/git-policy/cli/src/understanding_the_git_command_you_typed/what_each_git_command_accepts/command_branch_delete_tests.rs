@@ -3,8 +3,7 @@
 //!  and the forms that delete nothing.
 //! Why:
 //!  A reading form or a branch creation must write no audit line,
-//!  and a deletion must be named with the
-//!       branch Git will remove.
+//!  and a deletion must be named with the branch Git will remove.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -183,8 +182,7 @@ fn a_deletion_names_the_namespace_it_deletes_from() {
 }
 
 /// Remote-tracking references are read in every spelling Git's parser accepts,
-/// because the namespace decides which
-///  reference the record names.
+/// because the namespace decides which reference the record names.
 #[test]
 fn the_namespace_is_read_the_way_gits_parser_reads_it() {
     for spelled in [

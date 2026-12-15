@@ -612,12 +612,10 @@ fn a_files_store_the_configuration_moves_away_declines_the_database() {
 }
 
 /// Reading every version of a file kept as one long delta chain decodes each stored entry about once:
-/// a base that one read
-/// decoded is not decoded again for the next version.
+/// a base that one read decoded is not decoded again for the next version.
 /// Without that,
 /// n versions cost about n squared entry decodes,
-/// which is
-/// what made the in-process listing of a large repository's trees slower than starting Git.
+/// which is what made the in-process listing of a large repository's trees slower than starting Git.
 #[test]
 fn a_delta_chain_is_decoded_about_once_for_all_its_versions() {
     let root = fixture("repo-read-odb-chain");
@@ -690,11 +688,9 @@ fn a_delta_chain_is_decoded_about_once_for_all_its_versions() {
 }
 
 /// An object that a pack holds is found in the pack without a look at the loose path first:
-/// a commit reads about two thousand
-/// objects of its base tree,
+/// a commit reads about two thousand objects of its base tree,
 /// and each loose look is a system call that fails for a packed object (Git searches packs first,
-/// then
-/// the loose files).
+/// then the loose files).
 /// Positive control:
 /// an object that is only loose is still read,
 /// after the packs were searched.

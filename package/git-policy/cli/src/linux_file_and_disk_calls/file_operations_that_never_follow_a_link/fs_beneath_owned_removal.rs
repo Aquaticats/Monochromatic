@@ -56,13 +56,10 @@ pub enum Owned {
 /// Why:
 ///   This is the one removal by name the ladder keeps,
 /// for the lock file it created and still holds open:
-/// it is what Git
-///  itself does with its own lock.
+/// it is what Git itself does with its own lock.
 /// A name can be taken between the look and the unlink,
-/// and nothing in the kernel makes the
-///  two one step,
-/// so the function is used only for a lock that no other writer can have replaced without breaking the lock
-///  protocol,
+/// and nothing in the kernel makes the two one step,
+/// so the function is used only for a lock that no other writer can have replaced without breaking the lock protocol,
 /// and never to remove a tree:
 /// a directory is refused.
 /// Everything else the ladder made stays and is reported.
@@ -107,8 +104,7 @@ pub fn remove_if_identical(
 /// failing if the name exists.
 /// Why:
 ///   The object published is the one the descriptor holds,
-/// not whatever a separately checked name refers to at the moment of a
-///  rename,
+/// not whatever a separately checked name refers to at the moment of a rename,
 /// and an existing entry is never replaced (`linkat` fails with `EEXIST`).
 ///
 /// In TS you'd write (pseudocode):

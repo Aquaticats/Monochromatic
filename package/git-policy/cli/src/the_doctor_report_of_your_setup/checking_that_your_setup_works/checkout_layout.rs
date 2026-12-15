@@ -1,16 +1,13 @@
 //! What:
 //!  How the checkout the doctor's filesystem section reports on is laid out,
-//! and the command that converts each
-//!  layout into a btrfs subvolume.
+//! and the command that converts each layout into a btrfs subvolume.
 //! Why:
 //!  The section's advice names a command,
 //! and the two layouts need different ones:
-//! `migrate-to-subvolume` converts the
-//!  repository's main worktree,
+//! `migrate-to-subvolume` converts the repository's main worktree,
 //! and `convert-worktree-to-subvolume` a linked one.
 //!  Git answers which worktree the command runs in (its Git directory equals the common one there),
-//! so the two
-//!  commands are chosen from Git's answer and never guessed.
+//! so the two commands are chosen from Git's answer and never guessed.
 //!  This module names the two layouts on every platform,
 //! so the health report speaks of a checkout everywhere,
 //!  while the facts and the wording stay with the Linux filesystem section.
@@ -24,8 +21,7 @@
 ///  How the checkout the filesystem section reports on is laid out.
 /// Why:
 ///   The command that converts a checkout depends on it,
-/// and printing the other layout's command would name one that
-///  refuses this checkout.
+/// and printing the other layout's command would name one that refuses this checkout.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

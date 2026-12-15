@@ -139,8 +139,7 @@ fn raw(
 
 /// A bitmap whose runs describe far more bits than its bit size,
 /// whose literal count passes the words it has,
-/// or whose last
-/// run-length word is not where it says is not one Git's writer makes,
+/// or whose last run-length word is not where it says is not one Git's writer makes,
 /// and reading it must not expand it.
 #[test]
 fn inconsistent_bitmaps_are_not_read() {
@@ -175,8 +174,7 @@ fn a_bitmap_larger_than_the_caller_can_use_is_not_read() {
 
 /// The twenty-byte bitmap of the review,
 /// a run of 2^32 minus 1 words of ones under a bit size of one,
-/// is refused before
-/// anything is listed.
+/// is refused before anything is listed.
 #[test]
 fn the_review_s_tiny_bitmap_is_refused() {
     let bytes: Vec<u8> = raw(1, &[0x0000_0001_ffff_ffff], 0);

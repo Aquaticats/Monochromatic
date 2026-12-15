@@ -103,8 +103,7 @@ fn name_end(bytes: &[u8]) -> usize {
 /// and both the tokenizer and the transforms that must not remove a person's value read it here.
 /// Gotcha:
 ///  `OPT_ALIAS` pairs are not modeled.
-///  No table in this crate holds an alias and its
-///         source that share a prefix,
+///  No table in this crate holds an alias and its source that share a prefix,
 ///  so the alias exception to ambiguity never applies.
 ///
 /// In TS you'd write (pseudocode):

@@ -3,8 +3,7 @@
 //!  what each value says,
 //!  and how a reader checks one.
 //! Why:
-//!  The handler proves the wrapper that asked is alive and is the process the
-//!  property names,
+//!  The handler proves the wrapper that asked is alive and is the process the property names,
 //!  so the request carries the wrapper's number,
 //!  start time,
 //!  recorded parent and parent's start time,
@@ -20,8 +19,7 @@
 //!  all with one nonce",
 //!  so a matching nonce proves the three belong to one request.
 //!  The byte length is bounded before any field is split,
-//!  because a value of another account's choosing would otherwise decide how
-//!  long one split runs.
+//!  because a value of another account's choosing would otherwise decide how long one split runs.
 //!  The writer this round built is the detached child of a two-force removal
 //!  (`the_detached_child.rs`),
 //!  which reads its own number and start time from the kernel and records the command it was
@@ -106,8 +104,7 @@ pub fn is_boot_id(text: &str) -> bool {
 /// Why:
 ///  Each cause is separate because the report names what it could not read,
 ///  and a malformed value "sets nothing":
-///  the handler declines the force word
-///  rather than reading a field it could not parse.
+///  the handler declines the force word rather than reading a field it could not parse.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -203,8 +200,7 @@ pub fn caller_property_value(identity: &CallerIdentity) -> String {
 ///  The force property's value for one request.
 /// Why:
 ///  The word carries the nonce and nothing else,
-///  so a handler that finds the three values agreeing knows they are one
-///  request's,
+///  so a handler that finds the three values agreeing knows they are one request's,
 ///  and a value without the caller property proves nothing about who asked.
 ///
 /// In TS you'd write (pseudocode):
@@ -221,8 +217,7 @@ pub fn force_property_value(nonce: &RequestNonce) -> String {
 ///  A value that is too long is refused before it is split,
 ///  a malformed one sets nothing,
 ///  and every refusal names the field it could not read,
-///  so a stale or damaged property declines the force word instead of acting
-///  on half a request.
+///  so a stale or damaged property declines the force word instead of acting on half a request.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -291,8 +286,7 @@ fn a_decimal_field<T: std::str::FromStr>(
 /// What:
 ///  Why a force value is not one this arm can prove.
 /// Why:
-///  The word is two fields and its only possible faults are a wrong version and
-///  a nonce that is not the grammar's,
+///  The word is two fields and its only possible faults are a wrong version and a nonce that is not the grammar's,
 ///  which are kept apart so a report says which.
 ///
 /// In TS you'd write (pseudocode):
@@ -358,8 +352,7 @@ pub fn parse_force_property(text: &str) -> Result<RequestNonce, ForceWordRefusal
 ///  A two-force removal is the count its holder read and its refusals are reached at,
 ///  so the handler asks this before the unmount turn acts,
 ///  and a value this grammar cannot read authorizes nothing:
-///  the removal then behaves as an ordinary one rather than acting on half a
-///  request.
+///  the removal then behaves as an ordinary one rather than acting on half a request.
 ///  The text and the value come from the functions that build them,
 ///  never from a spelling written again here.
 ///

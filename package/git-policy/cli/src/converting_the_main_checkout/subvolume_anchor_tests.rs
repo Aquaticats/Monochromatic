@@ -1,7 +1,6 @@
 //! Controls for the anchored directory:
 //! components opened without following links,
-//! children addressed through the
-//!  descriptor,
+//! children addressed through the descriptor,
 //! and a directory that was replaced after it was opened.
 
 use super::*;
@@ -101,8 +100,7 @@ fn a_directory_without_owner_permission_is_opened_after_widening_it() {
 
 /// A directory the owner cannot read is widened by adding the owner's bits,
 /// not by flipping them:
-/// a mode that keeps some
-///  of them (write,
+/// a mode that keeps some of them (write,
 /// search,
 /// or both) ends with all three,
 /// and a child can be created in it.

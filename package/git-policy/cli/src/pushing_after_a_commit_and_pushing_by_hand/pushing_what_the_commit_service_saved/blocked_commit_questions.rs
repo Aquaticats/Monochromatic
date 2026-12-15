@@ -11,8 +11,7 @@
 //!  and the wording live beside them in one place,
 //! so the push that stops and the line that explains it cannot disagree.
 //!  A reference or a commit this repository does not name is the answer "it holds nothing":
-//! only a question Git
-//!  could not put,
+//! only a question Git could not put,
 //! or one it read a side as unknown,
 //! leaves the answer open.
 //!
@@ -63,8 +62,7 @@ pub struct QueueHistory<'a> {
 /// and nothing when Git could not be asked.
 /// Why:
 ///   `merge-base --is-ancestor` fails for a reference that does not exist,
-/// and that failure is the answer "the reference
-///  holds nothing" rather than "Git could not tell".
+/// and that failure is the answer "the reference holds nothing" rather than "Git could not tell".
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -156,8 +154,7 @@ pub struct ContextHistory<'a> {
 /// and nothing when it did not run at all.
 /// Why:
 ///   The answer and the failure to ask it are one value to the questions below,
-/// and naming the step keeps the
-///  closures the package's linter refuses out of them.
+/// and naming the step keeps the closures the package's linter refuses out of them.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -293,16 +290,13 @@ pub fn upstream_of_a_branch(
 ///  The lines a command prints about the branches this worktree's verdicts hold back.
 /// Why:
 ///   The record and the repository are the only places the state exists,
-/// so the line cannot outlive the verdict and cannot
-///  disagree with `git status`:
+/// so the line cannot outlive the verdict and cannot disagree with `git status`:
 /// a commit Git already holds in the branch's remote is not named,
-/// and a line stops once the
-///  commit is off the branch's way out.
+/// and a line stops once the commit is off the branch's way out.
 /// One line per branch,
 /// naming the commits that hold it back.
 ///   A branch whose verdict cannot be judged says the uncertainty instead,
-/// because the automatic push of that branch
-///  sends nothing until it can.
+/// because the automatic push of that branch sends nothing until it can.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

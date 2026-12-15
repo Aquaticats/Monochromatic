@@ -37,13 +37,10 @@ use std::path::{
 /// so it is refused
 ///  before anything is written.
 /// The tree diff names the files the merge deletes and no entry for a directory of its own,
-/// so a directory
-///  below this one is judged by everything below it,
+/// so a directory below this one is judged by everything below it,
 /// never by a change of its own name;
-/// comparing the
-///  immediate children with the diff read a directory of the branch's own nested files as someone else's,
-/// and the
-///  saved merge could never finish
+/// comparing the immediate children with the diff read a directory of the branch's own nested files as someone else's,
+/// and the saved merge could never finish
 ///  (a cross-vendor review of the ninth round,
 /// its eighth finding).
 ///
@@ -66,17 +63,13 @@ pub fn the_directory_holds_only_what_the_merge_deletes(
 
 /// What:
 ///  Whether everything in one directory of the worktree is a path the merge deletes,
-///  looked at in every directory
-///  below it.
+///  looked at in every directory below it.
 /// Why:
 ///   A directory cannot be named as a deleted path by a tree diff,
-/// so a child that is a directory is judged by
-///  its own entries.
+/// so a child that is a directory is judged by its own entries.
 /// An emptied directory below this one is accepted only where the merge deletes a path below it,
-/// because
-///  only then does the pruning of the merge's emptied directories reach it;
-/// an emptied directory the pruning never
-///  reaches keeps the checkout from holding the merge's file,
+/// because only then does the pruning of the merge's emptied directories reach it;
+/// an emptied directory the pruning never reaches keeps the checkout from holding the merge's file,
 /// so it is refused before anything is written.
 ///  The directory this function is called on may itself be empty:
 /// a recovery killed after finishing the last deleted
@@ -157,8 +150,7 @@ fn one_change_deletes(
 ///  Whether the merge deletes a path below one directory of the branch.
 /// Why:
 ///   The pruning of the merge's emptied directories walks up from each deleted path,
-/// so an emptied directory is the
-///  branch's only when such a path lies below it.
+/// so an emptied directory is the branch's only when such a path lies below it.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

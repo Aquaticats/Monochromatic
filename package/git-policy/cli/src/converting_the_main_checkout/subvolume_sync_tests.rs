@@ -2,8 +2,7 @@
 //! a first copy of every entry kind,
 //! the repeat that changes nothing,
 //! the deletion pass,
-//! the
-//!  update-only pass,
+//! the update-only pass,
 //! a change of entry type,
 //! hard links,
 //! the files and directories this user cannot read,
@@ -119,8 +118,7 @@ fn run(
 /// A first pass copies every kind with its bytes,
 /// mode,
 /// symbolic link and modification time to the nanosecond,
-/// and the
-///  counts say what was done.
+/// and the counts say what was done.
 #[test]
 fn a_first_pass_copies_every_kind_of_entry() {
     let (parent, source, destination) = trees("sync-first");
@@ -265,8 +263,7 @@ fn the_deletion_pass_removes_extras_and_spares_the_excluded_path() {
 ///  and nothing of it is copied.
 /// Why:
 ///   A stage container holds the whole ignored state another worktree's copy is filling,
-/// credentials
-///  included,
+/// credentials included,
 /// and nothing names it in the copy;
 /// a conversion that carried it into the new subvolume would leave that
 ///  state in a worktree on another branch for good.
@@ -413,8 +410,7 @@ fn the_update_only_pass_lets_the_newer_file_win() {
 
 /// An entry that changed type is replaced:
 /// a directory where the destination has a file,
-/// a file where it has a
-///  directory,
+/// a file where it has a directory,
 /// a link where it has a file,
 /// and a link whose target changed.
 #[test]
@@ -521,8 +517,7 @@ fn hard_links_stay_hard_links_and_a_broken_link_is_restored() {
 }
 
 /// A destination directory that lacks owner write permission is made writable for the pass,
-/// and its final permission
-///  bits are applied afterwards.
+/// and its final permission bits are applied afterwards.
 #[test]
 fn a_read_only_directory_is_filled_and_ends_read_only() {
     let (parent, source, destination) = trees("sync-read-only");
@@ -766,8 +761,7 @@ fn a_killed_update_only_copy_is_not_mistaken_for_a_newer_file() {
 }
 
 /// A destination directory that took the place of a source file holds newer work:
-/// the update-only pass keeps it and
-///  names it,
+/// the update-only pass keeps it and names it,
 /// instead of deleting it recursively.
 #[test]
 fn an_update_only_pass_never_removes_a_destination_directory_or_a_newer_entry_of_another_type() {
@@ -796,8 +790,7 @@ fn an_update_only_pass_never_removes_a_destination_directory_or_a_newer_entry_of
 }
 
 /// An older destination symlink or file of another type is still replaced by the update-only pass,
-/// so a real change in
-///  the source wins.
+/// so a real change in the source wins.
 #[test]
 fn an_update_only_pass_replaces_an_older_entry_of_another_type() {
     let (parent, source, destination) = trees("sync-older-type");
@@ -919,8 +912,7 @@ fn an_update_only_pass_does_not_spread_newer_content_through_a_hard_link() {
 }
 
 /// A platform that appends to `path` (and moves its time on) at the clone calls the predicate picks,
-/// as a writer would
-///  between the moment the pass looked at the file and the moment it copies it.
+/// as a writer would between the moment the pass looked at the file and the moment it copies it.
 fn racing(
     path: PathBuf,
     picks: fn(u32) -> bool,
@@ -947,8 +939,7 @@ fn racing(
 }
 
 /// A source file that changes while it is being copied is copied again,
-/// and the copy carries the size and time of the
-///  content it holds,
+/// and the copy carries the size and time of the content it holds,
 /// not those of the directory listing.
 #[test]
 fn a_source_that_changes_during_the_copy_is_copied_again() {
@@ -1233,8 +1224,7 @@ fn acl_with_named_user(
 }
 
 /// A change of a user attribute or of a named ACL entry alone (same size,
-/// time and mode) reaches the copy on the next
-///  pass,
+/// time and mode) reaches the copy on the next pass,
 /// and an attribute the source lost is removed from the copy.
 #[test]
 fn a_changed_or_removed_extended_attribute_or_acl_reaches_the_copy() {
@@ -1405,8 +1395,7 @@ fn directory_of(destination: &Path) -> Directory {
 
 /// A read that found its entry gone is counted and skipped,
 /// a read that failed otherwise is returned,
-/// and one that worked
-///  counts nothing;
+/// and one that worked counts nothing;
 /// the metadata of a listed entry that was removed after the listing is the vanished kind.
 #[test]
 fn a_vanished_entry_is_counted_and_any_other_failure_is_returned() {
@@ -1457,8 +1446,7 @@ fn a_vanished_entry_is_counted_and_any_other_failure_is_returned() {
 }
 
 /// A directory that is gone when its turn comes is counted and adds no work;
-/// one that cannot be listed for another reason
-///  stops the pass and names the directory.
+/// one that cannot be listed for another reason stops the pass and names the directory.
 #[test]
 fn a_directory_that_vanished_is_counted_and_one_that_cannot_be_listed_is_an_error() {
     let (parent, source, destination) = trees("sync-vanished-directory");
@@ -1494,8 +1482,7 @@ fn a_directory_that_vanished_is_counted_and_one_that_cannot_be_listed_is_an_erro
 /// A file that cannot be opened is told apart by the reason:
 /// gone is counted as vanished,
 /// unreadable is listed,
-/// and any
-///  other failure stops the pass naming the file.
+/// and any other failure stops the pass naming the file.
 #[test]
 fn an_unopenable_source_file_is_vanished_unreadable_or_an_error_by_its_reason() {
     let (parent, source, destination) = trees("sync-open-reasons");
@@ -1549,8 +1536,7 @@ fn an_unopenable_source_file_is_vanished_unreadable_or_an_error_by_its_reason() 
 
 /// A file with one name leaves no record of a link behind,
 /// and a file with several names leaves exactly one;
-/// a stale
-///  record (an inode number the source reused) never makes a single-name file a link of an earlier copy.
+/// a stale record (an inode number the source reused) never makes a single-name file a link of an earlier copy.
 #[test]
 fn only_a_file_with_several_names_is_recorded_and_linked() {
     let (parent, source, destination) = trees("sync-link-records");

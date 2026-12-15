@@ -46,8 +46,7 @@ const SERVICE_LOG_KEPT_BYTES: u64 = 8 * 1024;
 /// and a file alone would take the service's words off the output a person reads while it runs;
 /// the copy keeps both.
 ///  A read that decides anything cannot wait on the clock for the copy:
-///  the pipe closes when the service's own end
-/// closes it,
+///  the pipe closes when the service's own end closes it,
 ///  and the copy ends after that,
 ///  so the channel's message is the event the read waits for.
 ///

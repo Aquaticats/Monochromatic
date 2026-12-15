@@ -27,8 +27,7 @@ use std::time::Duration;
 /// the placements that found it held,
 /// the time spent readying the acquisition (`lock_setup_ms`),
 /// flushing the marker (`lock_stage_ms`),
-/// waiting for a holder (`lock_place_ms`)
-/// and removing the staged file once the wait was decided (`lock_after_ms`),
+/// waiting for a holder (`lock_place_ms`) and removing the staged file once the wait was decided (`lock_after_ms`),
 /// and the first and the last description of the held lock.
 /// Why the four figures are split:
 ///  a wait whose whole is far longer than their sum has spent its time outside the acquisition's own work,
@@ -64,10 +63,8 @@ pub fn lock_notes_fields(notes: &WaitNotes) -> String {
 ///  Exempt from a citation under `LQM` (class:
 /// notice pacing):
 /// it times a line the person reads or a log threshold,
-/// and
-///  nothing waits on it beyond the wait that already exists.
-/// Classed once in `doc/planning/cli-git-shipped-limits-
-///  audit.md`,
+/// and nothing waits on it beyond the wait that already exists.
+/// Classed once in `doc/planning/cli-git-shipped-limits- audit.md`,
 /// "Exempt limits";
 /// the coordinator's pick under the owner's delegation,
 /// open to the owner's veto.
@@ -117,16 +114,13 @@ const LEGACY_INDEX_UPDATE_KEY: &str = "sync_ms";
 /// What:
 ///  The duration,
 /// in whole milliseconds,
-/// that an `answered` line gives for removing the conclusion state and building and
-///  installing the new index.
+/// that an `answered` line gives for removing the conclusion state and building and installing the new index.
 /// Why:
 ///   The step was first logged as `sync_ms`,
-/// which reads as a disk sync although it is the follow-up of the landing that holds
-///  the index lock;
+/// which reads as a disk sync although it is the follow-up of the landing that holds the index lock;
 /// it is `index_update_ms` now.
 /// Lines already in the journal keep the old key,
-/// so a reader asks for the new
-///  key and falls back to the old one.
+/// so a reader asks for the new key and falls back to the old one.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

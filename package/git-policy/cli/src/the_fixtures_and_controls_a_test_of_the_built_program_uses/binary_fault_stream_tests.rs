@@ -7,13 +7,11 @@
 //!  The README promises that a closed terminal or a broken pipe does not strand the repository or make the wrapper
 //!  report something other than what Git would.
 //!  Rust's runtime ignores `SIGPIPE`,
-//! so a write to a broken pipe returns `EPIPE` to the wrapper instead of ending
-//!  it,
+//! so a write to a broken pipe returns `EPIPE` to the wrapper instead of ending it,
 //! and an ignored signal survives `exec`:
 //! every control here checks that a Git process the wrapper becomes or
 //!  starts still ends the way it does when started directly,
-//! that a commit already in its transaction lands or is
-//!  recovered whichever stream failed,
+//! that a commit already in its transaction lands or is recovered whichever stream failed,
 //! and that no write to a dead stream panics.
 //!  The reader of a broken pipe is closed before the command starts,
 //! so the first write fails and no timing decides it.
@@ -285,10 +283,8 @@ fn a_commit_with_full_output_devices_lands() {
 }
 
 /// A commit whose streams are faulty ends as the same commit started directly with the same fault:
-/// Git's own status
-///  is the oracle,
-/// because a summary that cannot be written ends Git by `SIGPIPE` or a write error whichever program
-///  starts it,
+/// Git's own status is the oracle,
+/// because a summary that cannot be written ends Git by `SIGPIPE` or a write error whichever program starts it,
 /// and the wrapper must neither add a failure nor hide one.
 #[test]
 fn a_commit_with_faulty_streams_ends_as_git_does() {

@@ -53,20 +53,17 @@ use crate::extra_working_folders_for_one_project::copying_ignored_files_into_a_s
 ///  Exempt from a citation under `LQM` (class:
 ///  buffer size):
 ///  it sizes one read buffer,
-///  and the result of the comparison
-///  does not depend on it.
+///  and the result of the comparison does not depend on it.
 ///  Classed once in `doc/planning/cli-git-shipped-limits-audit.md`,
 ///  "Exempt limits";
-///  the
-///  coordinator's pick under the owner's delegation,
+///  the coordinator's pick under the owner's delegation,
 ///  open to the owner's veto.
 pub(crate) const COMPARE_BUFFER_BYTES: usize = 64 * 1_024;
 
 /// What:
 ///  One side of a byte comparison,
 ///  opened without waiting and without following a link,
-/// or nothing when the path holds
-///  something a regular file cannot equal.
+/// or nothing when the path holds something a regular file cannot equal.
 /// Why:
 ///   The comparison reads the source's entry after the walk recorded it,
 /// and a name a build replaced
@@ -75,8 +72,7 @@ pub(crate) const COMPARE_BUFFER_BYTES: usize = 64 * 1_024;
 /// The kind is taken from the handle this opens,
 ///  so a pipe,
 /// a device or a directory answers as no regular file at all,
-/// which the caller reads as the
-///  difference a settling pass retries and then drops,
+/// which the caller reads as the difference a settling pass retries and then drops,
 /// never as a wait and never as a failure of the add.
 ///
 /// In TS you'd write (pseudocode):
@@ -195,8 +191,7 @@ pub fn entry_matches(
 /// taking an unchanged stamp of the actual file as proof of its bytes.
 /// Why:
 ///   A file the stage cloned holds the very blocks the source held at the clone;
-/// when the source's stamp is still the one
-///  recorded around the clone,
+/// when the source's stamp is still the one recorded around the clone,
 /// no write reached it since,
 /// so reading both files again could only repeat the clone.
 ///

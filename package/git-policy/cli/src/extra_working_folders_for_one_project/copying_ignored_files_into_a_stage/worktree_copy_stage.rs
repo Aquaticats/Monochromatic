@@ -152,8 +152,7 @@ pub fn stage_ignored_snapshot(
 /// Why:
 ///   A command killed while it stages leaves a container holding part of the source's ignored state and no journal;
 /// the binding inside it is the only proof that the container is that copy's own,
-/// so a later command may remove it and make the copy
-///  again,
+/// so a later command may remove it and make the copy again,
 /// and nothing else at that name is ever removed.
 ///
 /// In TS you'd write (pseudocode):

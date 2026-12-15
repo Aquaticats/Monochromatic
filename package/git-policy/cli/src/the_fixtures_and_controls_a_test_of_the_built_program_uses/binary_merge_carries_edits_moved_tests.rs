@@ -1,21 +1,17 @@
 //! What:
 //!  An isolated merge that has landed and is still carrying the person's work,
-//!  while another command lands a commit on
-//!  the same branch.
+//!  while another command lands a commit on the same branch.
 //! Why:
 //!  Dozens of agents run Git in one worktree at once (`SPEC.md`,
 //! "Merges and commits never fail"),
-//!  and the window between the merge's own update and its carry is long enough for one of them to land a commit
-//!  in it.
+//!  and the window between the merge's own update and its carry is long enough for one of them to land a commit in it.
 //!  The carry then finds the merge's paths holding that commit's content,
-//!  and the record and the ref that keep every
-//!  byte of the person's work are the only copy left of the older layer.
+//!  and the record and the ref that keep every byte of the person's work are the only copy left of the older layer.
 //!  `never discard user data` says the bytes stay,
 //!  and the answer a recovery already gives for a killed merge is the one these controls demand of a running command:
 //!  the person's layers are merged with the branch as it is now,
 //!  the later commit stands,
-//!  and the command
-//!  exits 0.
+//!  and the command exits 0.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -110,8 +106,7 @@ fn assert_the_later_commit_stands(
 /// A commit another session lands on this very branch while the merge is between its own update and its carry:
 /// the later commit stands,
 /// the person's unsaved line comes back onto the branch as it is now,
-/// and the merge exits 0
-/// with no record and no side ref left.
+/// and the merge exits 0 with no record and no side ref left.
 #[test]
 fn an_edit_survives_a_commit_that_lands_while_the_carry_runs() {
     let fixture: Fixture = fixture("carry-live-commit");
@@ -181,10 +176,8 @@ fn an_edit_survives_a_commit_that_lands_while_the_carry_runs() {
 /// The interleaving the audit reported:
 /// a second wrapped merge lands on the branch while the first merge carries,
 /// both commands exit 0,
-/// the
-///  second agent's commit and line survive,
-/// and the person's earlier unsaved line is merged onto that new head
-///  rather than dropped.
+/// the second agent's commit and line survive,
+/// and the person's earlier unsaved line is merged onto that new head rather than dropped.
 #[test]
 fn an_edit_survives_a_second_merge_that_lands_while_the_carry_runs() {
     let fixture: Fixture = fixture("carry-live-second-merge");
@@ -267,13 +260,11 @@ fn an_edit_survives_a_second_merge_that_lands_while_the_carry_runs() {
 ///  and the next command puts them back.
 /// Why:
 ///   A commit that is not built on the merge is one this command may not write the merge's paths over,
-/// and the
-///  owner's bar is that the command ends and nothing of the person's is removed
+/// and the owner's bar is that the command ends and nothing of the person's is removed
 /// (`never discard user data`,
 ///  "Merges and commits never fail").
 /// A record that no later command can settle would be worse than the defect,
-/// so the next command must
-///  finish it,
+/// so the next command must finish it,
 ///  which is what the exit status of `git merge-base --is-ancestor` decides.
 ///
 /// In TS you'd write (pseudocode):

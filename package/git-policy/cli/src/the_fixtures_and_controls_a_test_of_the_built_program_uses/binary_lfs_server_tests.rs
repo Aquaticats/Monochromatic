@@ -5,8 +5,7 @@
 //! so the order "object first,
 //! ref second" is observed and not assumed.
 //! Hosts without `git-lfs` on PATH report that and check nothing;
-//! the stand-in controls in
-//!  `binary_lfs_pre_push_tests.rs` cover the same paths there.
+//! the stand-in controls in `binary_lfs_pre_push_tests.rs` cover the same paths there.
 //! A run that states the real program must be there,
 //! which the container gate image does,
 //! fails every control here instead of passing it
@@ -178,8 +177,7 @@ fn respond(
 
 /// Write one response with a body,
 /// the headers `extra` adds
-/// (each line terminated by `\r\n`)
-/// and a closed connection.
+/// (each line terminated by `\r\n`) and a closed connection.
 fn respond_with(
     mut stream: &TcpStream,
     status: &str,
@@ -736,8 +734,7 @@ fn a_push_that_adds_no_object_sends_no_batch_request() {
 /// while this clone's tracking ref for `other` stays a commit behind.
 /// Why:
 ///   That is a teammate pushing another branch this clone has not fetched:
-/// the destination reports `other` at
-///  another commit,
+/// the destination reports `other` at another commit,
 /// so only the tracking ref of the pushed branch describes the destination.
 fn stale_tracking_ref_for_another_branch(
     fixture: &Fixture,
@@ -762,12 +759,10 @@ fn stale_tracking_ref_for_another_branch(
 /// What:
 ///  A tracking ref the destination moved on drops only itself:
 /// the push names the object it adds,
-/// in one
-///  `git-lfs` run and one batch request,
+/// in one `git-lfs` run and one batch request,
 /// as `main` does.
 /// Why:
-///   The whole-history fallback this guards against named every object of the pushed history to the LFS
-///  server
+///   The whole-history fallback this guards against named every object of the pushed history to the LFS server
 /// (the integration pass measured 21 batch requests and 2052 objects named on a 2000-commit fixture,
 ///  against `main`'s one and one),
 /// and one tracking ref a teammate moved on is an ordinary clone.
@@ -831,8 +826,7 @@ fn a_stale_tracking_ref_drops_only_itself() {
 
 /// Positive control for the bound:
 /// a remote with a push URL keeps the full scan,
-/// which asks the server about every
-///  object again,
+/// which asks the server about every object again,
 /// so the same push that sent nothing above sends one batch request here.
 #[test]
 fn a_remote_with_a_push_url_keeps_the_full_scan() {
@@ -875,8 +869,7 @@ fn a_remote_with_a_push_url_keeps_the_full_scan() {
 /// with the remote name and `lfs.url` moved onto them.
 /// Why:
 ///   `git remote set-url` leaves this clone's tracking refs describing the server it fetched from,
-/// and a push that
-///  takes them as what the new server holds publishes pointers whose objects never travelled.
+/// and a push that takes them as what the new server holds publishes pointers whose objects never travelled.
 fn move_origin(
     fixture: &Fixture,
     repo: &Path,
@@ -918,12 +911,10 @@ fn move_origin(
 
 /// What:
 ///  Real Git in the fixture with the fixture's `git-lfs` on the `PATH`,
-/// so the branch's file can pass through the
-///  LFS filter.
+/// so the branch's file can pass through the LFS filter.
 /// Why:
 ///   Switching branches and committing run the clean and smudge filters,
-/// and the hermetic `PATH` of the plain
-///  helper has no `git-lfs`.
+/// and the hermetic `PATH` of the plain helper has no `git-lfs`.
 fn real_git_with_lfs(
     fixture: &Fixture,
     repo: &Path,
@@ -937,8 +928,7 @@ fn real_git_with_lfs(
 
 /// A commit that adds one LFS file on a branch of its own,
 /// made by real Git so that no auto-push runs,
-/// leaving the
-///  worktree on `main`.
+/// leaving the worktree on `main`.
 fn side_branch_with_a_pointer(
     fixture: &Fixture,
     repo: &Path,
@@ -990,8 +980,7 @@ fn side_branch_with_a_pointer(
 /// to the server the push goes to.
 /// Why:
 ///   The tracking refs describe the server the last fetch saw;
-/// taking them as what the new server holds
-///  sends nothing and publishes a pointer whose content is nowhere.
+/// taking them as what the new server holds sends nothing and publishes a pointer whose content is nowhere.
 #[test]
 fn a_remote_whose_url_moved_uploads_its_objects_to_the_new_server() {
     let fixture: Fixture = fixture("lfs-real-moved-url");
@@ -1035,8 +1024,7 @@ fn a_remote_whose_url_moved_uploads_its_objects_to_the_new_server() {
 ///  A mirror Git reads from a numeric true value publishes every branch and uploads every object.
 /// Why:
 ///   `remote.<name>.mirror=2` is true to Git and was false to the plan,
-/// so the other branches were published
-///  with pointers whose objects never travelled.
+/// so the other branches were published with pointers whose objects never travelled.
 #[test]
 fn a_numeric_mirror_uploads_the_objects_of_every_branch_it_publishes() {
     let fixture: Fixture = fixture("lfs-real-numeric-mirror");
@@ -1105,11 +1093,9 @@ fn a_numeric_mirror_uploads_the_objects_of_every_branch_it_publishes() {
 const NO_NEW_TRY_SECONDS: &str = "600";
 
 /// A typed push whose server answers HTTP 503 fails on the first answer:
-/// the wrapper does not run `git-lfs push` again (pick 12
-///  of the shipped-limits audit,
+/// the wrapper does not run `git-lfs push` again (pick 12 of the shipped-limits audit,
 /// the coordinator's under the owner's delegation),
-/// the program's words are relayed with the
-///  credentials hidden,
+/// the program's words are relayed with the credentials hidden,
 /// the explanation follows,
 /// and nothing is published.
 #[test]
@@ -1205,8 +1191,7 @@ fn an_auto_push_that_meets_a_server_error_is_left_to_the_services_retry_plan() {
 
 /// Put a recording script in place of the `git-lfs` link:
 /// it appends its arguments to the returned file,
-/// then runs the
-///  real program.
+/// then runs the real program.
 /// The file does not exist until the wrapper starts `git-lfs`.
 fn record_git_lfs(fixture: &Fixture) -> PathBuf {
     let link: PathBuf = fixture.root.join("bin/git-lfs");
@@ -1227,8 +1212,7 @@ fn record_git_lfs(fixture: &Fixture) -> PathBuf {
 
 /// The arguments of every `git-lfs push` run,
 /// one run per line.
-/// Git's own `filter-process` runs of the same program are
-///  not the upload and are left out.
+/// Git's own `filter-process` runs of the same program are not the upload and are left out.
 fn recorded_runs(log: &Path) -> Vec<String> {
     return std::fs::read_to_string(log)
         .unwrap_or_default()
@@ -1320,8 +1304,7 @@ fn a_push_without_a_new_pointer_starts_no_git_lfs() {
 /// A repository whose configuration holds a key the typed-value proof cannot vouch for (the stand-in for a user-level
 ///  `core.fsmonitor = true`,
 /// which would start a daemon in a test) is still read in process once Git has read the plan:
-/// the
-///  push adds no pointer,
+/// the push adds no pointer,
 /// so it starts no `git-lfs`.
 /// Before,
 /// the reader declined it and `git-lfs` scanned the whole push.
@@ -1360,8 +1343,7 @@ fn a_value_the_typed_proof_refuses_does_not_send_the_scan_to_git_lfs() {
 /// The same for the auto-push,
 /// which runs the push as a bounded child:
 /// a commit that adds no pointer,
-/// in a repository whose
-///  configuration holds a key the typed-value proof refuses,
+/// in a repository whose configuration holds a key the typed-value proof refuses,
 /// reaches the remote without a `git-lfs` run.
 #[test]
 fn an_auto_push_with_a_value_the_typed_proof_refuses_starts_no_git_lfs() {
@@ -1501,8 +1483,7 @@ fn a_pointer_added_and_removed_between_pushes_is_still_uploaded() {
 }
 
 /// The destination the tracking refs may not describe is scanned from the start:
-/// the object the first push sent is named
-///  again (the server answers that it has it),
+/// the object the first push sent is named again (the server answers that it has it),
 /// and only that,
 /// by name.
 #[test]
@@ -1751,8 +1732,7 @@ fn terminal() -> Terminal {
 /// What:
 ///  Run one wrapped push whose standard input is `/dev/null`
 ///  (or a terminal,
-/// when `at` is given)
-///  and whose process is in a session of its own.
+/// when `at` is given) and whose process is in a session of its own.
 /// Why:
 ///   The incident's push came from a session with no controlling terminal,
 /// and a control that inherited this host's terminal would exercise the other route;

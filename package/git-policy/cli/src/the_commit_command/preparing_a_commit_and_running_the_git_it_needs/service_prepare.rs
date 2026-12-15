@@ -10,20 +10,16 @@
 //!  The service lands what is prepared here,
 //! so the preparation covers every shape of commit:
 //! a branch,
-//! a detached head or a
-//!  branch that does not exist yet,
+//! a detached head or a branch that does not exist yet,
 //! an ordinary commit or the conclusion of a merge,
 //! a cherry-pick or a revert,
-//! a selection
-//!  by path,
+//! a selection by path,
 //! by `--include`,
 //! by `--patch`/`--interactive` or by a pathspec file,
 //! and a policy that rewrote a file.
-//! Whatever
-//!  Git alone can answer (an unmerged index,
+//! Whatever Git alone can answer (an unmerged index,
 //! nothing to commit) is marked for Git to answer in the scratch repository,
-//! so its
-//!  words and its exit status are the person's.
+//! so its words and its exit status are the person's.
 //! Nothing here locks anything,
 //! and nothing is registered
 //!  (`doc/planning/cli-git-resident-service.md`,
@@ -104,8 +100,7 @@ pub struct PrepareInputs<'a> {
     pub first: bool,
     /// The change the first preparation captured,
     /// when the service sent the commit back because the branch moved:
-    /// it is
-    ///  merged onto the branch as it is now,
+    /// it is merged onto the branch as it is now,
     /// and the worktree is not read again.
     pub replay: Option<Retry<'a>>,
 }

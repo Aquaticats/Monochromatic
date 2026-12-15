@@ -18,11 +18,9 @@
 //! a tilde,
 //! a glob,
 //! a control operator,
-//! or an
-//!  unbalanced quote) is not guessed:
+//! or an unbalanced quote) is not guessed:
 //! the merge is native Git's whole,
-//! which is where it stood before the wrapper opened the
-//!  editor at all.
+//! which is where it stood before the wrapper opened the editor at all.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -38,10 +36,8 @@ use std::ffi::OsString;
 ///   An expansion,
 /// a tilde,
 /// a glob,
-/// a control operator or a comment would give the command a meaning
-///  this reader does not reproduce,
-/// and Git's own `use_shell` decision is taken for those lines by whoever
-///  needs a shell.
+/// a control operator or a comment would give the command a meaning this reader does not reproduce,
+/// and Git's own `use_shell` decision is taken for those lines by whoever needs a shell.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -69,8 +65,7 @@ fn is_blank(character: char) -> bool {
 /// or nothing when making them would need a shell.
 /// Why:
 ///   Each word is one argument the person's editor receives,
-/// and the file the message is written in is added after them by
-///  the caller,
+/// and the file the message is written in is added after them by the caller,
 /// as `launch_editor` adds it.
 ///
 /// In TS you'd write (pseudocode):

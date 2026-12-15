@@ -5,22 +5,17 @@
 //! Why:
 //!  A rerun after a kill at any instant resumes from it:
 //! a step marked `done` is skipped,
-//! a step marked `started` is
-//!  repeated (every step is idempotent),
+//! a step marked `started` is repeated (every step is idempotent),
 //! and a step with no entry has not begun.
-//! The file lives in the checkout's
-//!  parent directory (`.cli-git-migrate-<name>.journal.json`),
+//! The file lives in the checkout's parent directory (`.cli-git-migrate-<name>.journal.json`),
 //! outside the tree that is copied and exchanged,
-//! so it
-//!  survives the exchange.
+//! so it survives the exchange.
 //! It is replaced by writing a sibling file,
 //! created exclusively under a name no other file has
 //!  (so nothing planted or left at a fixed name is truncated or followed),
 //! and renaming it,
-//! so a kill never leaves half a
-//!  journal.
-//! The plain files a killed run left under the writer's own temporary names are removed by the next write that
-//!  lands.
+//! so a kill never leaves half a journal.
+//! The plain files a killed run left under the writer's own temporary names are removed by the next write that lands.
 //! `serde_json` is already a dependency of the crate.
 //!
 //! In TS you'd write (pseudocode):
@@ -62,8 +57,7 @@ const SCHEMA: u64 = 1;
 /// as `device:inode:seconds:nanoseconds` (the birth time is `-` where the filesystem gives none).
 /// Why:
 ///   It rides in the same map as the identity of the installed checkout,
-/// so one format carries every name a later
-///  command must judge before it deletes or exchanges a directory.
+/// so one format carries every name a later command must judge before it deletes or exchanges a directory.
 pub const STAGE_ROOT: &str = "stage-root";
 
 /// What:
@@ -219,8 +213,7 @@ impl Journal {
     /// The time,
     /// in whole seconds after the epoch,
     /// at which the step got its current state;
-    /// nothing for a step with no
-    ///  record or a record written without a time.
+    /// nothing for a step with no record or a record written without a time.
     pub fn seconds_of(
         &self,
         step: &str,
@@ -234,8 +227,7 @@ impl Journal {
     /// if any.
     /// Why:
     ///   A step records what a later command must compare against,
-    /// such as the identity of the subvolume the
-    ///  migration installed.
+    /// such as the identity of the subvolume the migration installed.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -296,11 +288,9 @@ impl Journal {
     ///  Record a step's state and write the file.
     /// Why:
     ///   The file is written to a sibling created exclusively (under a name of its own,
-    /// never one an earlier run or another
-    ///  user could have planted a link at) and renamed over the journal,
+    /// never one an earlier run or another user could have planted a link at) and renamed over the journal,
     /// with the data synced first,
-    /// so a kill leaves either
-    ///  the old or the new journal.
+    /// so a kill leaves either the old or the new journal.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -324,14 +314,11 @@ impl Journal {
     ///  Record the identity of the subvolume this migration made at the stage's name.
     /// Why:
     ///   The rollback deletes the stage,
-    /// and a subvolume another process puts at that name is not the one this
-    ///  migration made;
+    /// and a subvolume another process puts at that name is not the one this migration made;
     /// the identity recorded before anything is copied into the stage is what tells them apart.
     ///  It reaches the file with the step marked next,
-    /// so one durable write carries the step and its identity and a
-    ///  kill cannot leave one without the other,
-    /// and the migration pays no second write of the journal on the step that
-    ///  creates the stage.
+    /// so one durable write carries the step and its identity and a kill cannot leave one without the other,
+    /// and the migration pays no second write of the journal on the step that creates the stage.
     pub fn record_stage_identity(
         &mut self,
         identity: crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_beneath_identity::ObjectId,
@@ -342,8 +329,7 @@ impl Journal {
     /// The identity this migration recorded for the stage,
     /// if any;
     /// nothing when the journal records none or holds a value that is not an identity,
-    /// which the
-    ///  callers treat the same way and refuse to destroy what they cannot name.
+    /// which the callers treat the same way and refuse to destroy what they cannot name.
     pub fn stage_identity(&self) -> Option<crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_beneath_identity::ObjectId>{
         return self
             .value(STAGE_ROOT)
@@ -393,8 +379,7 @@ impl Journal {
 
     /// A name for this write's temporary file that no other file has:
     /// this process and the clock make it,
-    /// and the
-    ///  creation is exclusive.
+    /// and the creation is exclusive.
     fn temporary_path(&self) -> PathBuf {
         let nanos: u128 = match std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH) {
             Ok(elapsed) => elapsed.as_nanos(),
@@ -410,8 +395,7 @@ impl Journal {
     /// Why:
     ///   Only the writer's own shapes are removed,
     /// and only plain files as the directory entry itself says (a link,
-    /// a
-    ///  directory or any other name is somebody else's and stays),
+    /// a directory or any other name is somebody else's and stays),
     /// so nothing is followed and nothing foreign is discarded.
     ///  One command at a time works on a checkout (a numbered claim file),
     /// so no live writer's temporary file is among them.

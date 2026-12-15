@@ -10,11 +10,9 @@
 //!  Git completes the file with one newline,
 //!  so the bytes on disk are the sentence and a newline,
 //!  and a killed write leaves a prefix:
-//!  only a prefix that runs past the fixed part and the whole nonce attributes
-//!  anything,
+//!  only a prefix that runs past the fixed part and the whole nonce attributes anything,
 //!  which is one byte more than the nonce's last,
-//!  because a prefix that stops at or before that byte is what any just-opened
-//!  lock leaves.
+//!  because a prefix that stops at or before that byte is what any just-opened lock leaves.
 //!  The reason is a message for a person and never authority:
 //!  nothing here parses the words for permission.
 //!
@@ -59,8 +57,7 @@ pub const LOCK_WORDS_MAXIMUM_BYTES: u64 =
 pub enum LockStanding {
     /// The file holds the whole sentence and Git's newline.
     Verified,
-    /// The file holds a proper prefix that runs past the fixed part and the
-    /// whole nonce,
+    /// The file holds a proper prefix that runs past the fixed part and the whole nonce,
     /// and so carries at least one byte of the fixed part after it.
     CutShort {
         /// How many bytes the killed write left.

@@ -3,14 +3,12 @@
 //!  the live pool,
 //!  clone and origin dataset GUIDs against the add's record,
 //!  the clone's live origin and both `createtxg` values,
-//!  the clone's whole inventory by the transaction group that separates its own history from the
-//!  history it inherited,
+//!  the clone's whole inventory by the transaction group that separates its own history from the history it inherited,
 //!  the origin-side comparison,
 //!  and the look at the origin's deferred-destroy mark.
 //! Why:
 //!  Item 11 showed why the lineage check must precede any snapshot delete:
-//!  an explicit delete erased the relocated older checkout snapshot before the kernel refused the
-//!  origin,
+//!  an explicit delete erased the relocated older checkout snapshot before the kernel refused the origin,
 //!  and promoting back did not restore it
 //!  (`doc/planning/cli-git-zfs-worktree-design-proposal.md`,
 //! "Removal and recovery",
@@ -308,13 +306,11 @@ pub fn prove_the_lineage(
 /// Why:
 ///  Two forces pass a clone the wrapper cannot prove,
 ///  and the owner answered on 2026-11-28 that such a removal
-///  "destroys the dataset the slot's record names even when the pool's answer
-///  does not match the record"
+///  "destroys the dataset the slot's record names even when the pool's answer does not match the record"
 ///  (`doc/decision/owner-answers-of-2026-11-28-guests-swap-drives-removal-and-releases.md`):
 ///  the name is the record's,
 ///  and every identity the plan records is the one the pool answered,
-///  so the plan names the object this run destroys and a person can read
-///  afterwards which one it was.
+///  so the plan names the object this run destroys and a person can read afterwards which one it was.
 ///  The recorded identities are not compared with anything here:
 ///  that comparison is exactly the proof this path was given leave to skip.
 ///  What no force skips is the first of the record's four proof checks the forced removal still runs:

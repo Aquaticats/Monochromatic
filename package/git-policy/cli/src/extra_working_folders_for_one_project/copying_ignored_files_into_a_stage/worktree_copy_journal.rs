@@ -6,14 +6,12 @@
 //!  The exact JSON encoding is in `worktree_copy_journal_encoding_and_validation.rs`,
 //! the write of one record whole is in `worktree_copy_atomic_write.rs`,
 //! the check that a path is this account's and private is in `worktree_copy_private_path.rs`,
-//! and the removal of a finished
-//!  transaction's stage and journal is in `worktree_copy_journal_removal.rs`.
+//! and the removal of a finished transaction's stage and journal is in `worktree_copy_journal_removal.rs`.
 //! Why:
 //!  A crash can happen after any step,
 //! so the journal must say which phase the copy reached
 //!  and which paths it may have touched,
-//! and recovery must never act on a journal it cannot prove
-//!  is its own.
+//! and recovery must never act on a journal it cannot prove is its own.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -207,11 +205,9 @@ pub fn create_journal_for(
 ///  Whether the journal root holds any item at all.
 /// Why:
 ///   Every forwarded command asks whether there is recovery work before it does any,
-/// and a temporary of a write a
-///  killed command never renamed is work too:
+/// and a temporary of a write a killed command never renamed is work too:
 /// a predicate that looked only for journals,
-/// claims and unfilled records let those
-///  temporaries stay for as long as the repository lived.
+/// claims and unfilled records let those temporaries stay for as long as the repository lived.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -239,12 +235,10 @@ pub fn journal_items_exist(common_dir: &Path) -> Result<bool, WorktreeCopyError>
 /// by renaming it to a name that carries the new owner.
 /// Why:
 ///   One rename is the whole claim:
-/// a command that loses the race finds the old name gone and leaves the journal to the
-///  winner,
+/// a command that loses the race finds the old name gone and leaves the journal to the winner,
 /// so two commands never install one journal.
 /// This is the lock-free single winner for recovery;
-/// no file of a lock
-///  exists,
+/// no file of a lock exists,
 /// none is waited for and none can go stale (if the winner dies,
 /// the journal's name shows a dead owner again).
 ///
@@ -304,8 +298,7 @@ pub fn journal_owner_is_dead(pending: &PendingJournal) -> Result<bool, WorktreeC
 ///   The record a copy writes is published whole,
 /// so a file at a journal's name that does not parse is the mark of a write a crash cut short;
 /// the command that found it settles it
-/// (`worktree_copy_unreadable_records`)
-/// and the commands that only need the readable journals never see it.
+/// (`worktree_copy_unreadable_records`) and the commands that only need the readable journals never see it.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -329,8 +322,7 @@ pub enum JournalFile {
 /// Why:
 ///   Another command finishes or takes over a journal at any moment,
 /// which is no fault of this reader.
-/// A file whose bytes are not the record this release writes is reported as unreadable rather than
-///  refused,
+/// A file whose bytes are not the record this release writes is reported as unreadable rather than refused,
 /// because the record a copy writes is published whole and a file that does not read is what a crash leaves;
 /// a file another account owns,
 /// or a link or a pipe at the name,

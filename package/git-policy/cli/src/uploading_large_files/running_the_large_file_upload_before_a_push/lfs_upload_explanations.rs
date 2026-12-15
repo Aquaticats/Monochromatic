@@ -3,14 +3,12 @@
 //!  the explanation after a failure,
 //! a stop,
 //! a refusal that kept the upload from starting,
-//! and the reading that says a failure
-//!  was a login nobody could be asked for.
+//! and the reading that says a failure was a login nobody could be asked for.
 //! Why:
 //!  Both faces of the upload print them (the typed push's child with the caller's streams and the
 //! bounded one the auto-push records),
 //! so one file owns every sentence a person may act on,
-//! and the two cannot explain the same
-//!  end differently.
+//! and the two cannot explain the same end differently.
 //! It stands beside `lfs_upload.rs` because the two together pass the package's length limit
 //! (`rust/max-lines`).
 //!
@@ -98,8 +96,7 @@ fn connected_ways_forward(report: &StopReport) -> String {
 ///  The words a run the wrapper stopped is explained with.
 /// Why:
 ///  The program chose no status of its own,
-/// so the explanation says which limit came first and what the person can do about a
-///  slow line,
+/// so the explanation says which limit came first and what the person can do about a slow line,
 /// as the auto-push's upload does.
 ///  The stall window and the least traffic a connection must carry are settings,
 /// and the connected window is not,
@@ -317,8 +314,7 @@ pub fn guard_failed_message(why: &str) -> String {
 /// Why:
 ///   Both faces refuse the upload with the same words,
 /// and the push that would have followed it is never started;
-/// the words
-///  name the folders searched and where that list came from.
+/// the words name the folders searched and where that list came from.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -362,8 +358,7 @@ pub fn start_failed_attempt(
 /// Why:
 ///  A server error is not run again here,
 /// for the reason given in `run_upload_interactive`:
-/// the service's push retry plan
-///  tries the push again by itself.
+/// the service's push retry plan tries the push again by itself.
 /// Both faces read one finished attempt here,
 /// so the two cannot report a failure differently.
 ///

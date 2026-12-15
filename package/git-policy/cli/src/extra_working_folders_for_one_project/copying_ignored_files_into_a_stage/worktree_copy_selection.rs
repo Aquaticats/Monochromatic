@@ -7,8 +7,7 @@
 //!  and the validation every repository path passes before it touches the filesystem.
 //! Why:
 //!  Git decides what is ignored;
-//! the copy only adds the entries Git's index-oriented listing
-//!  cannot report,
+//! the copy only adds the entries Git's index-oriented listing cannot report,
 //! and it never trusts a path that could leave the worktree.
 //!
 //! In TS you'd write (pseudocode):

@@ -118,11 +118,9 @@ pub(crate) fn oids_by_ref(listing: &str) -> HashMap<&str, &str> {
 ///  Confirm one destination's values with `git ls-remote --refs` and turn each reported update into a public update.
 /// Why:
 ///   A destination that changed after the dry run reported would publish something the scan did not see,
-/// so a
-///  mismatch between the report and the confirmation is an error,
+/// so a mismatch between the report and the confirmation is an error,
 /// never a silent repair.
-/// A report that did not state the
-///  remote's value (a deletion,
+/// A report that did not state the remote's value (a deletion,
 /// a refusal) is taken from the confirmation alone.
 ///
 /// In TS you'd write (pseudocode):

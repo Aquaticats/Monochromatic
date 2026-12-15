@@ -73,8 +73,7 @@ use std::time::{
 ///  The moments of a clone at which the controls move the source or the destination tree.
 /// Why:
 ///   The races the held handles and the descriptor comparisons close happen between two system calls,
-/// so a control that
-///  wants one must run its change there;
+/// so a control that wants one must run its change there;
 /// the release code passes calls that do nothing.
 ///
 /// In TS you'd write (pseudocode):
@@ -117,19 +116,16 @@ fn source_changed(reason: String) -> String {
 
 /// What:
 ///  Create one destination entry from its source below the held directories:
-/// a clone of a regular file with the source's
-///  mode and times,
+/// a clone of a regular file with the source's mode and times,
 /// or a link with the same target.
 /// The source's descriptor metadata must equal the frozen index entry
 ///  before the clone and be unchanged after it;
 /// the stat fields recorded for the index are those of the object made here.
 /// Why:
 ///   The bytes cloned are those of the inode that was compared,
-/// so a swap of a parent directory cannot certify other
-///  bytes as the index's,
+/// so a swap of a parent directory cannot certify other bytes as the index's,
 /// and a destination file replaced afterwards no longer has the inode the index entry records.
-/// An
-///  entry of any other type is not a tracked file Git checks out this way,
+/// An entry of any other type is not a tracked file Git checks out this way,
 /// so the rung ends.
 ///
 /// In TS you'd write (pseudocode):
@@ -293,8 +289,7 @@ impl SpentByTheEntries {
 /// recording what was created and the stat fields of the file made.
 /// Why:
 ///   One body clones an entry whichever engine owns it,
-/// so the serial rung and a slice of a parallel run check the
-///  same things in the same order.
+/// so the serial rung and a slice of a parallel run check the same things in the same order.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

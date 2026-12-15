@@ -216,11 +216,9 @@ fn is_shell_blank(byte: u8) -> bool {
 ///  whose command the caller's own words then make.
 /// Why:
 ///   The shell splits and expands its command line,
-///  so only a value whose bytes the shell passes through
-///       unchanged reads here as the words the shell runs;
+///  so only a value whose bytes the shell passes through unchanged reads here as the words the shell runs;
 ///  anything the shell would expand,
-///  quote or separate
-///  is left unread rather than guessed at.
+///  quote or separate is left unread rather than guessed at.
 ///  Git hands the shell the value's bytes after the `!` (`git.c:401` to `git.c:402`),
 ///  and the shell reads a run of blanks there as one separator,
 ///  so `! git <words>` and a TAB after `!git` run the command `!git <words>` runs.
@@ -264,8 +262,7 @@ pub(crate) fn shell_git_words(value: &[u8]) -> Option<Vec<Vec<u8>>> {
 /// What:
 ///  Whether the shell passes a byte through in the same word,
 ///  without quoting it,
-///  expanding it or separating
-///       on it.
+///  expanding it or separating on it.
 /// Why:
 ///   These are the bytes of ordinary arguments;
 ///  `$`,
@@ -273,12 +270,10 @@ pub(crate) fn shell_git_words(value: &[u8]) -> Option<Vec<Vec<u8>>> {
 ///  a quote,
 ///  a backslash,
 ///  a glob,
-///  a
-///  redirection,
+///  a redirection,
 ///  a separator,
 ///  a brace and a leading `~` all mean something to the shell,
-/// and `#` can start a
-///  comment.
+/// and `#` can start a comment.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -389,8 +384,7 @@ pub fn alias_selection(
 ///  which leaving the alias to Git reproduces.
 ///  The read runs in the directory the command was started in,
 ///  because that is where Git reads the configuration this question is about:
-///  a read that asked the process instead answered with whatever directory another
-///  test had moved the process to.
+///  a read that asked the process instead answered with whatever directory another test had moved the process to.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

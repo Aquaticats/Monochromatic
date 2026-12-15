@@ -2,8 +2,7 @@
 //!  The durable intent record of an isolated merge:
 //! the commit it created,
 //! the branch value it expects,
-//! the
-//!  process that runs it,
+//! the process that runs it,
 //! and whether that process still runs.
 //! Why:
 //!  Between the moment Git starts updating the worktree and the index for the merge commit and the moment the branch
@@ -11,8 +10,7 @@
 //! a killed process leaves a worktree and an index that agree with the merge while the branch does not.
 //!  The record,
 //! written and synced before Git starts,
-//! lets the next command decide whether
-//!  the merge never started (discard it) or must be completed.
+//! lets the next command decide whether the merge never started (discard it) or must be completed.
 //!  Records are created once and never rewritten,
 //! like the commit transaction's own state files.
 //!
@@ -97,8 +95,7 @@ const SETTLED_SUFFIX: &str = "settled";
 ///   Recovery needs the two commits,
 /// the ref that moves,
 /// the worktree to work in,
-/// and the owner whose death makes
-///  the record recoverable.
+/// and the owner whose death makes the record recoverable.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -348,11 +345,9 @@ pub fn write_merge_intent(
 /// without flushing the directory.
 /// Why:
 ///   A record that outlives its merge would be recovered again,
-/// and that is what the next command does with one a power loss
-///  brings back:
+/// and that is what the next command does with one a power loss brings back:
 /// it names a merge whose commit the branch already holds,
-/// and `settle_failed_merge` drops it as already
-///  landed,
+/// and `settle_failed_merge` drops it as already landed,
 /// or a merge whose branch moved,
 /// which it settles as it would settle any such record.
 ///  The flush was the third of the merge's fsyncs and it sat on the path the person waits for:

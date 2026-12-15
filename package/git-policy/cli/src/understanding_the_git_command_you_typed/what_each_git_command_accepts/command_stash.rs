@@ -1,13 +1,10 @@
 //! What:
 //!  Which `git stash` subcommand a region runs in Git 2.56.0,
-//!  and where wrapper-only
-//!       flags sit in it.
+//!  and where wrapper-only flags sit in it.
 //! Why:
 //!  The linked-worktree policy guards stash;
-//!  its escape hatch must be found in option
-//!      position of the subcommand that actually reads the arguments,
-//!  so a message or a
-//!      path that spells the hatch is forwarded untouched.
+//!  its escape hatch must be found in option position of the subcommand that actually reads the arguments,
+//!  so a message or a path that spells the hatch is forwarded untouched.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -44,8 +41,7 @@ use crate::understanding_the_git_command_you_typed::what_each_git_command_accept
 /// What:
 ///  Bring the shared hatch spelling,
 ///  the tokenizer,
-///  its questions and the stash tables
-///       into this file.
+///  its questions and the stash tables into this file.
 /// Why:
 ///   This module only dispatches as `cmd_stash` does and interprets the tokenizer.
 ///
@@ -60,12 +56,10 @@ use std::ffi::OsString;
 
 /// What:
 ///  The subcommand `cmd_stash` dispatches to (builtin/stash.c:2465-2479).
-///  An `enum` is
-///       a closed set of named alternatives.
+///  An `enum` is a closed set of named alternatives.
 /// Why:
 ///   `AssumedPush` is the form without a subcommand word,
-///  which Git parses as `push`
-///       with stricter flags (2515-2528).
+///  which Git parses as `push` with stricter flags (2515-2528).
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -109,8 +103,7 @@ pub enum StashSubcommand {
 ///  Facts of one `git stash` region.
 /// Why:
 ///   The shipped policy guards every stash form;
-///  the subcommand is reported for its
-///       diagnostics and the hatch for its bypass.
+///  the subcommand is reported for its diagnostics and the hatch for its bypass.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -204,16 +197,13 @@ fn grammar_of(subcommand: StashSubcommand) -> (&'static [OptionSpec], ParseMode)
 ///  or a refusal".
 /// Why:
 ///   Before assuming `push`,
-///  Git's top-level pass applies the typo check against the
-///       subcommand words,
+///  Git's top-level pass applies the typo check against the subcommand words,
 ///  so `git stash -push` is an error (parse-options.c:622-640,
 ///       1067-1072,
 ///  1127-1131).
 /// Gotcha:
-///  That pass also refuses `-no-<x>` and shows usage for `--help` and for a cluster
-///         starting with `h`.
-///  The assumed-push pass that follows refuses those tokens with
-///         the same kind at the same index,
+///  That pass also refuses `-no-<x>` and shows usage for `--help` and for a cluster starting with `h`.
+///  The assumed-push pass that follows refuses those tokens with the same kind at the same index,
 ///  so they need no check here.
 ///
 /// In TS you'd write (pseudocode):
@@ -246,8 +236,7 @@ fn check_top_level_token(
 ///  `Result<A, B>` is "either success `A` or failure `B`".
 /// Why:
 ///   Leading wrapper flags are skipped first,
-///  so `git stash --no-enforce-worktree list`
-///       still dispatches to `list`;
+///  so `git stash --no-enforce-worktree list` still dispatches to `list`;
 ///  the rest follows the selected subcommand's grammar.
 ///
 /// In TS you'd write (pseudocode):
@@ -339,8 +328,7 @@ pub fn parse_stash_region(
 ///   `list`,
 /// `show` and `create` only read:
 /// `create` writes a commit object and stores nothing,
-/// so an
-///  inspection is not blocked like `drop`.
+/// so an inspection is not blocked like `drop`.
 ///   Every other subcommand,
 /// and the form with no subcommand word,
 /// writes at least one of them.

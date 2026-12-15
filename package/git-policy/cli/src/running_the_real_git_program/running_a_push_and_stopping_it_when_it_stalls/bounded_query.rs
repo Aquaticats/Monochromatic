@@ -6,21 +6,17 @@
 //!  and a question that never returns would hold the service's push for good.
 //!  A query that shows no sign of work for the quiet window is stopped and reported,
 //! so the commit stays saved.
-//! A query that
-//!  works is never stopped for being slow:
+//! A query that works is never stopped for being slow:
 //! no total time bounds it (owner,
 //! 2026-11-03:
 //! "Stop only on no progress";
-//! the
-//!  coordinator's scope addition to picks 4 and 9 of `doc/planning/cli-git-shipped-limits-audit.md`,
-//! open to the owner's
-//!  veto).
+//! the coordinator's scope addition to picks 4 and 9 of `doc/planning/cli-git-shipped-limits-audit.md`,
+//! open to the owner's veto).
 //! Before this,
 //! a query shared the push's wall-clock stop and the journal showed a `git status` stopped at
 //!  2026-11-03T08:28 with `outcome=retrying push_ms=97398`.
 //! The longest quiet gap of every query is kept in the ledger.
-//! The run of one command and the answer it gives sit in
-//! `bounded_query_run_of_one_command.rs`,
+//! The run of one command and the answer it gives sit in `bounded_query_run_of_one_command.rs`,
 //! which this file re-exports so no caller changes.
 //!
 //! In TS you'd write (pseudocode):
@@ -52,8 +48,7 @@ use std::time::Duration;
 /// the push's stall window.
 /// Why:
 ///   One setting bounds how long every Git child of the auto-push may show no sign of work.
-/// The cap of 120 seconds a query
-///  used to have is gone with the wall-clock stop it belonged to.
+/// The cap of 120 seconds a query used to have is gone with the wall-clock stop it belonged to.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -174,8 +169,7 @@ pub(crate) fn run_bounded_git_with_hold(
 /// and no worker is held while it runs.
 /// Why:
 ///   The synchronous face enters the runtime until the callers are asynchronous themselves;
-/// from inside the runtime that face
-///  refuses,
+/// from inside the runtime that face refuses,
 /// and this one is called.
 ///
 /// In TS you'd write (pseudocode):

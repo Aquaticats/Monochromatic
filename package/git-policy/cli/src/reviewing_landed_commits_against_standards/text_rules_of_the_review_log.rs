@@ -8,8 +8,7 @@
 //!  The root `mise.toml` task `shadow-review` measures and cuts text in UTF-16 code units and prints numbers the way
 //!  ECMAScript does,
 //! and its log is compared entry by entry with this port's,
-//! so the same text must give the same
-//!  counts and the same bytes.
+//! so the same text must give the same counts and the same bytes.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -40,8 +39,7 @@ pub fn utf16_length(text: &str) -> usize {
 /// because a Rust `String` cannot hold half a pair.
 /// Why:
 ///   The model input and the failure excerpt are cut by code units;
-/// a character that a cut would split is the only
-///   place where the result differs from the script's,
+/// a character that a cut would split is the only place where the result differs from the script's,
 /// and the script would send a lone surrogate there.
 ///
 /// In TS you'd write (pseudocode):
@@ -68,13 +66,11 @@ pub fn utf16_prefix(
 /// What:
 ///  `value` as ECMAScript's `String(value)` prints a finite number:
 /// shortest digits,
-/// no exponent between 1e-6 and
-///  1e21,
+/// no exponent between 1e-6 and 1e21,
 /// otherwise `1e-7` or `1.5e+21` style.
 /// Why:
 ///   Rust prints `0.0000001` where JavaScript prints `1e-7`,
-/// and the log carries the gateway's probabilities as
-///   `Number` text.
+/// and the log carries the gateway's probabilities as `Number` text.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -152,8 +148,7 @@ pub fn seconds_with_tenth(milliseconds: u64) -> String {
 ///  The subject Git's `%s` prints for a commit message,
 /// trimmed as the script trims it:
 /// blank lines skipped,
-/// the
-///  first paragraph's lines joined by one space,
+/// the first paragraph's lines joined by one space,
 /// each line without trailing whitespace.
 /// Why:
 ///   The landing holds the commit message,

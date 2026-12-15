@@ -7,10 +7,8 @@
 //!  the control arm that runs nothing,
 //!  and the sentence a missing runtime folder prints.
 //!
-//! Each control runs the real parent over the real child in a run directory it
-//! makes under a fixture root of its own,
-//! and the pass control names the host it could not run on rather than passing
-//! in silence.
+//! Each control runs the real parent over the real child in a run directory it makes under a fixture root of its own,
+//! and the pass control names the host it could not run on rather than passing in silence.
 //! No control reads or changes the environment of this process:
 //! the runtime folder is the input the add route resolves,
 //! so a control passes one of its own.
@@ -52,8 +50,7 @@ use std::path::PathBuf;
 use std::time::Duration;
 
 /// The acknowledgement a host without user namespaces names,
-/// which the
-/// wrapper's own namespace control already reads.
+/// which the wrapper's own namespace control already reads.
 const NO_USER_NAMESPACE_ACKNOWLEDGED: &str = "CLI_GIT_NO_USER_NAMESPACE_ACKNOWLEDGED";
 
 /// What:
@@ -61,11 +58,9 @@ const NO_USER_NAMESPACE_ACKNOWLEDGED: &str = "CLI_GIT_NO_USER_NAMESPACE_ACKNOWLE
 ///  inside a fixture root the control owns.
 /// Why:
 ///  The companion takes its runtime folder as an input,
-///  so a control names a folder of its own and never the process's
-///  `XDG_RUNTIME_DIR`:
+///  so a control names a folder of its own and never the process's `XDG_RUNTIME_DIR`:
 ///  the gate's container sets none,
-///  and a control that read the variable would pass only on a host whose
-///  session made one.
+///  and a control that read the variable would pass only on a host whose session made one.
 fn runtime_folder(name: &str) -> RuntimeFolder {
     let root: PathBuf =
         crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture_with_prefix("account-companion", name);
@@ -238,8 +233,7 @@ fn records_of(records: &[StepRecord]) -> Decoded {
 }
 
 /// What:
-///  A `setgroups` step whose open answered `EACCES` is the skip the owner added
-///  on 2026-11-26,
+///  A `setgroups` step whose open answered `EACCES` is the skip the owner added on 2026-11-26,
 ///  with its line naming that call and that number,
 ///  and every other answer of that step is still the arm failure it was.
 /// Why a built record stream:
@@ -321,8 +315,7 @@ fn a_setgroups_open_that_answered_eacces_skips_and_its_other_answers_refuse() {
 }
 
 /// What:
-///  The second mapping write answering `EPERM` is the companion's own order
-///  rather than the host's policy,
+///  The second mapping write answering `EPERM` is the companion's own order rather than the host's policy,
 ///  so it refuses the arm and names that write.
 #[test]
 fn the_second_mapping_write_refuses_the_arm_and_names_that_write() {
@@ -394,8 +387,7 @@ fn an_fsmount_refused_after_the_setup_refuses_the_managed_attach() {
 }
 
 /// What:
-///  `EINVAL` at a setup call is a defect where this host has a user-namespace
-///  entry,
+///  `EINVAL` at a setup call is a defect where this host has a user-namespace entry,
 ///  which is the other half of the line M11 asks for.
 #[test]
 fn einval_at_the_setup_refuses_the_arm_where_the_entry_exists() {

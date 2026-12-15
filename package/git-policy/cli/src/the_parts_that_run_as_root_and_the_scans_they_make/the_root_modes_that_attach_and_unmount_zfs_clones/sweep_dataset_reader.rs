@@ -3,13 +3,11 @@
 //!  one dataset's identity and properties,
 //!  and the immediate children of the pinned parent.
 //! Why:
-//!  The sweep enumerates the parent's immediate children itself and verifies
-//!  each one
+//!  The sweep enumerates the parent's immediate children itself and verifies each one
 //!  (`doc/planning/cli-git-zfs-worktree-design-proposal.md`,
 //!  "Requests,
 //! results and ordering"),
-//!  and both reads go through `/dev/zfs` rather than through a started `zfs`
-//!  program.
+//!  and both reads go through `/dev/zfs` rather than through a started `zfs` program.
 //!  The trait is the seam a control drives with a scripted pool,
 //!  because no control on a person's machine may open the device;
 //!  the release implementation is the binding's own handle.
@@ -30,11 +28,9 @@ use monochromatic_zfs_request_to_openzfs_kernel_device::{
 ///  How many children one sweep visits before it stops.
 /// Why:
 ///  The listing is the only unbounded loop the sweep takes from the pool,
-///  and a parent with a runaway number of children would make one ZFS event
-///  scan for ever.
+///  and a parent with a runaway number of children would make one ZFS event scan for ever.
 ///  The design names no limit,
-///  so the project adopted this number with a measurement in the guest and its
-///  veto open
+///  so the project adopted this number with a measurement in the guest and its veto open
 ///  (`doc/decision/cli-git-zfs-step-8-sweep-choices.md`,
 ///  "Adopted with the project's veto open"):
 ///  one sweep over one more child than this visits the first this many,
@@ -42,8 +38,7 @@ use monochromatic_zfs_request_to_openzfs_kernel_device::{
 ///  and stops at the next one with a report that says where it stopped,
 ///  so a parent nobody meant to configure is reported and the clones past the
 ///  bound are left unattached rather than half swept.
-///  The measurements beside the number are the mounted shape a parent of
-///  clones holds,
+///  The measurements beside the number are the mounted shape a parent of clones holds,
 ///  measured again 2026-11-23T19:50-05:00 after the standing answer began asking
 ///  the kernel for one mount's source by its unique number,
 ///  in the throwaway guest `zfs-step-8-sweep-timing-2026-11-23`
@@ -59,10 +54,8 @@ use monochromatic_zfs_request_to_openzfs_kernel_device::{
 ///  each round rotated,
 ///  and a one-child control beside every many-child sweep.
 ///  Every figure is a median of one arm's sweeps in that run,
-///  and the raw lines are
-///  `perf/sweep-cost-2026-11-23-statmount-interleaved.json`.
-///  Steady sweeps over standing mounts were 0.34 of main's time at 1,024
-///  children (0.19 to 0.42,
+///  and the raw lines are `perf/sweep-cost-2026-11-23-statmount-interleaved.json`.
+///  Steady sweeps over standing mounts were 0.34 of main's time at 1,024 children (0.19 to 0.42,
 ///  identical-binary control 0.65 to 1.65),
 ///  which the other run kept beside it measured as 0.36 (0.30 to 0.58,
 ///  control 0.71 to 1.10);
@@ -75,13 +68,11 @@ use monochromatic_zfs_request_to_openzfs_kernel_device::{
 ///  0.90 and 1.04),
 ///  and each arm opened the mount table 3,073 and 3,074 times there,
 ///  so the attach path is not the standing answer's.
-///  A sweep whose mount table changed before every answer was 1.05 to 1.47 of
-///  main,
+///  A sweep whose mount table changed before every answer was 1.05 to 1.47 of main,
 ///  inside the identical-binary spread measured beside it.
 ///  The added call costs 3.1 to 4.4 microseconds on that guest,
 ///  so 1,024 standing answers pay 3 to 5 ms of a sweep that takes 3 to 4 s.
-///  No 2,048 or 4,096 figure is cited here because no raw line for that shape
-///  is kept for this build;
+///  No 2,048 or 4,096 figure is cited here because no raw line for that shape is kept for this build;
 ///  the earlier 4,097-child figure counted children the origin check refuses,
 ///  which is not a parent of mounted clones,
 ///  and its raw lines are not kept either.
@@ -130,11 +121,9 @@ impl From<ListedObject> for ListedChild {
 
 /// What:
 ///  One failed read of the pool,
-///  in the binding's own words and with the kernel's error number where it
-///  kept one.
+///  in the binding's own words and with the kernel's error number where it kept one.
 /// Why:
-///  A sweep decides a pool is gone from `ENOENT` rather than from a sentence the
-///  binding happens to print,
+///  A sweep decides a pool is gone from `ENOENT` rather than from a sentence the binding happens to print,
 ///  so the number travels with the words and one rule reads it.
 ///
 /// In TS you'd write (pseudocode):
@@ -215,10 +204,8 @@ pub trait DatasetReader {
 ///  The release reader:
 ///  the binding's open `/dev/zfs` handle.
 /// Why:
-///  The route reads the pool through the typed binding rather than by starting
-///  `zfs`,
-///  so the handler loads no code from a checkout and needs no program on the
-///  path.
+///  The route reads the pool through the typed binding rather than by starting `zfs`,
+///  so the handler loads no code from a checkout and needs no program on the path.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -326,8 +313,7 @@ impl ChildrenRefusal {
 ///  how many children it gave,
 ///  and why it stopped before the end when it did.
 /// Why:
-///  A sweep must keep the clones it already attached when a later step of the
-///  listing refuses,
+///  A sweep must keep the clones it already attached when a later step of the listing refuses,
 ///  so the count comes back with the stop rather than instead of it.
 ///
 /// In TS you'd write (pseudocode):

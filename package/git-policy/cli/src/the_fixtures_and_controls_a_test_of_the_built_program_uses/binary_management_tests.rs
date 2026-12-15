@@ -2,11 +2,9 @@
 //!  `git monochromatic-git-policy-cli` controls through the built executable.
 //! Why:
 //!  The management namespace belongs to the wrapper:
-//!  help and retired commands
-//!      answer without Git,
+//!  help and retired commands answer without Git,
 //!  malformed scopes exit 2,
-//!  and nothing in the namespace is
-//!      ever handed to real Git.
+//!  and nothing in the namespace is ever handed to real Git.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -232,8 +230,7 @@ fn direct_warning(sequence: u64) -> String {
 }
 
 /// A direct command reports configuration problems as events on standard output,
-///  runs the
-/// ported policies over the selected worktree files,
+///  runs the ported policies over the selected worktree files,
 ///  and refuses what it cannot do yet.
 #[test]
 fn direct_commands_validate_run_ported_policies_and_refuse_the_rest() {
@@ -535,8 +532,7 @@ fn namespace_word_elsewhere_is_an_ordinary_argument() {
 }
 
 /// `git monochromatic-git-policy-cli doctor` lists the traditional hooks of the default and the configured hooks directory,
-/// one path per
-///  line,
+/// one path per line,
 /// and exits 1 when it finds any and 0 when it finds none;
 /// samples are ignored.
 #[test]

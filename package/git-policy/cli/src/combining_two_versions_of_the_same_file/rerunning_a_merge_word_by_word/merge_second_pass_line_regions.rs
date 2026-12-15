@@ -1,6 +1,5 @@
 //! What:
-//!  How the line merge Git makes with `--zdiff3` is cut into the text Git settled and the regions it
-//! left,
+//!  How the line merge Git makes with `--zdiff3` is cut into the text Git settled and the regions it left,
 //! where a region sits in the three stages,
 //! and which of a region's split-shaped lines is Git's own.
 //!  A region's place in its stage,
@@ -8,8 +7,7 @@
 //!  are `merge_second_pass_stage_line_places.rs`.
 //! Why:
 //!   The word pass runs on the regions Git could not settle and on nothing else,
-//! so a region has to be split out of Git's answer with its three
-//!  sides and its place in the file.
+//! so a region has to be split out of Git's answer with its three sides and its place in the file.
 //! `zdiff3` is the style that keeps the lines both sides wrote identically out of a conflict
 //! (`git help merge`,
 //! `merge.conflictStyle`;

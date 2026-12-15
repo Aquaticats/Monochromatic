@@ -1,7 +1,6 @@
 //! What:
 //!  One control's fixture:
-//!  a folder of its own that holds every place this machine's route facts are
-//!  read from,
+//!  a folder of its own that holds every place this machine's route facts are read from,
 //!  the layout's configuration,
 //!  the caller's mount table,
 //!  this boot's identifier,
@@ -15,13 +14,11 @@
 //! Why:
 //!  Every read of a machine fact is a read of a place,
 //!  so one fixture that writes each place at the design's own state lets a
-//!  control gather the whole route and read what each check answered
-//!  without this machine's `/proc`,
+//!  control gather the whole route and read what each check answered without this machine's `/proc`,
 //!  store,
 //!  cache or `/dev/zfs`
 //!  (`the_route_places::TheRoutePlaces::under`).
-//!  The store's and the receipts' readers carry the owner term their folder
-//!  must answer,
+//!  The store's and the receipts' readers carry the owner term their folder must answer,
 //!  and a fixture's folder belongs to the account running the control,
 //!  so the readers are made at that account rather than at root.
 //!  The two records are published through the release's own writer,
@@ -150,8 +147,7 @@ const FOLDER_MODE: u32 = 0o755;
 ///  and the two readers whose owner terms are the account's.
 /// Why:
 ///  A control gathers with the places and the readers together,
-///  so one value hands all of them over and no control writes a place of its
-///  own.
+///  so one value hands all of them over and no control writes a place of its own.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -366,8 +362,7 @@ impl TheFixturesReaders {
     ///  opened the way the grammar opens one a control reads,
     ///  and the refusal of a folder that could not be opened.
     /// Why:
-    ///  The route opens the store under root control and a fixture's folder is
-    ///  the account's,
+    ///  The route opens the store under root control and a fixture's folder is the account's,
     ///  so a control opens it through the open that checks no control term,
     ///  and the same reading code then answers a record's facts.
     ///
@@ -383,8 +378,7 @@ impl TheFixturesReaders {
     ///  The configuration that names this fixture's three layout facts.
     /// Why:
     ///  The layout is read from the file the handler installs,
-    ///  so a control's names must arrive through that file rather than through
-    ///  a constant of the gather.
+    ///  so a control's names must arrive through that file rather than through a constant of the gather.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -423,13 +417,10 @@ impl TheFixturesReaders {
     }
 
     /// What:
-    ///  The caller's mount table with the checkout mounted at the fixture's
-    ///  path and the cache under it.
+    ///  The caller's mount table with the checkout mounted at the fixture's path and the cache under it.
     /// Why:
-    ///  The mount checks compare the table's rows with the layout's path and
-    ///  dataset,
-    ///  so a fixture's table must name the same two and one private row for
-    ///  each.
+    ///  The mount checks compare the table's rows with the layout's path and dataset,
+    ///  so a fixture's table must name the same two and one private row for each.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -451,10 +442,8 @@ impl TheFixturesReaders {
     ///  This boot's identifier,
     ///  as the kernel would write it.
     /// Why:
-    ///  The readiness record and every receipt are judged against the boot the
-    ///  kernel names,
-    ///  so a fixture must write the file the gather reads rather than state a
-    ///  string the gather never sees.
+    ///  The readiness record and every receipt are judged against the boot the kernel names,
+    ///  so a fixture must write the file the gather reads rather than state a string the gather never sees.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -487,10 +476,8 @@ impl TheFixturesReaders {
     ///  The repository's common Git directory,
     ///  which is the checkout's own `.git`.
     /// Why:
-    ///  The route's staging claims hang under the common directory beside the
-    ///  copy journal,
-    ///  so a control that states a claim writes it here and the gather reads
-    ///  the repository the fixture's checkout is.
+    ///  The route's staging claims hang under the common directory beside the copy journal,
+    ///  so a control that states a claim writes it here and the gather reads the repository the fixture's checkout is.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -505,8 +492,7 @@ impl TheFixturesReaders {
     ///  captured from the fixture's own folders.
     /// Why:
     ///  The identity checks compare records with live folders,
-    ///  and a record a control wrote by hand would prove only that the reader
-    ///  parses it,
+    ///  and a record a control wrote by hand would prove only that the reader parses it,
     ///  so the records are the ones the release's writer publishes.
     ///
     /// In TS you'd write (pseudocode):
@@ -726,8 +712,7 @@ impl EntryReader for AStatedEntry {
 ///  read through an open descriptor as the route reads it.
 /// Why:
 ///  The record must hold the identity the walk will read,
-///  and the identity is read from the folder's own descriptor rather than from
-///  a path looked at twice.
+///  and the identity is read from the folder's own descriptor rather than from a path looked at twice.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -759,8 +744,7 @@ pub(crate) fn make_folder(folder: &Path) {
 /// What:
 ///  Write one file with the mode a fixture's files carry.
 /// Why:
-///  A configuration the account alone may write and a table every account may
-///  read are the two shapes the reads judge,
+///  A configuration the account alone may write and a table every account may read are the two shapes the reads judge,
 ///  and the umask would leave the mode to the shell.
 ///
 /// In TS you'd write (pseudocode):

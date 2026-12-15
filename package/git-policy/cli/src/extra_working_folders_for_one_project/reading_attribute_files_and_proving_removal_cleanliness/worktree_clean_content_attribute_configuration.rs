@@ -2,8 +2,7 @@
 //!  Where Git takes the attributes files that apply whatever the path is:
 //! the configuration Git would list,
 //! the file `core.attributesFile` names or the default one,
-//! and the root file
-//! with `info/attributes` and the system file,
+//! and the root file with `info/attributes` and the system file,
 //! and the macros among them that set a converting attribute.
 //! Why:
 //!   The configuration decides which files are read at all,

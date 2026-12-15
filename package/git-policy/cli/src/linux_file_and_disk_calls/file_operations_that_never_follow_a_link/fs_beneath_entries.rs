@@ -63,8 +63,7 @@ pub fn create_file_at(
 
 /// Create the directory `name` in `dir` with `mode`;
 /// `Ok(true)` when it was made,
-/// `Ok(false)` when a directory was
-///  already there (a link or a file in the way is an error).
+/// `Ok(false)` when a directory was already there (a link or a file in the way is an error).
 pub fn make_directory_at(
     dir: &File,
     name: &OsStr,
@@ -89,8 +88,7 @@ pub fn make_directory_at(
 ///  Whether a directory stands at `name` in `dir`,
 ///  asked of the entry without following a link at its own name.
 /// Why:
-///  A mount that stands on a name is invisible to the strict open `make_directory_at` makes behind an
-///  `EEXIST`,
+///  A mount that stands on a name is invisible to the strict open `make_directory_at` makes behind an `EEXIST`,
 ///  which crosses nothing and so refuses `EXDEV` over a covered folder,
 ///  and a staging folder an interrupted removal left a clone mounted on is exactly that state.
 ///  This read answers what the name holds rather than what stands on it,

@@ -1,24 +1,18 @@
 //! What:
 //!  The durable record of one correction a fix is installing:
-//!  a directory inside the Git directory that
-//!       holds the corrected bytes and a record of what the file was,
-//!  so a command that finds it after a kill can
-//!       tell what happened and put the person's bytes back.
+//!  a directory inside the Git directory that holds the corrected bytes and a record of what the file was,
+//!  so a command that finds it after a kill can tell what happened and put the person's bytes back.
 //! Why:
 //!  An install replaces a file in one step and then has to judge what it displaced.
-//!  A kill
-//!       between those two steps leaves the newest version of a file under a name nobody would look
+//!  A kill between those two steps leaves the newest version of a file under a name nobody would look
 //!       for,
-//!  and the person's only copy has to be found and restored by a later command rather than
-//!       named in a document.
+//!  and the person's only copy has to be found and restored by a later command rather than named in a document.
 //!  The record is written before the file is touched,
-//!  so the bytes it holds are
-//!       never the only evidence.
+//!  so the bytes it holds are never the only evidence.
 //!  Nothing here lives in the worktree:
 //!  Git never lists it,
 //!  never stages it,
-//! and no
-//!       `gitignore` rule of the repository can make it visible.
+//! and no `gitignore` rule of the repository can make it visible.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -47,8 +41,7 @@ use std::path::{
 pub const JOURNAL_PREFIX: &str = "cli-git-direct-fix-";
 
 /// The file inside a journal directory that holds the corrected bytes,
-///  and then the bytes the
-///       install displaced.
+///  and then the bytes the install displaced.
 pub const CONTENT_FILE: &str = "content";
 
 /// The file that records what the file was and what the correction is.
@@ -99,8 +92,7 @@ pub(crate) struct JournalRecord {
     /// The extended attributes the file carried,
     ///  in name order;
     ///  a sweep that compared only bytes,
-    ///  bits and owner
-    ///       would take a file the person gave an attribute for the fix's own.
+    ///  bits and owner would take a file the person gave an attribute for the fix's own.
     pub(crate) attributes: Vec<Attribute>,
 }
 
@@ -171,8 +163,7 @@ fn bytes_of_path(path: &Path) -> Vec<u8> {
 ///  The record of one correction as the text a later command reads.
 /// Why:
 ///   One line per field keeps the record inspectable with `cat`,
-///  and hexadecimal keeps a pathname of
-///       any bytes and any digest unambiguous.
+///  and hexadecimal keeps a pathname of any bytes and any digest unambiguous.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -267,10 +258,8 @@ impl JournalRecord {
 ///  or why nothing was written.
 /// Why:
 ///   Everything a later command needs is on disk before the first file is replaced,
-///  so a kill at
-///       any later step leaves a record that says what the file was.
-///  The directory is private (`0700`) and inside the
-///       Git directory,
+///  so a kill at any later step leaves a record that says what the file was.
+///  The directory is private (`0700`) and inside the Git directory,
 ///       where no `gitignore` rule and no `git add` can reach it.
 ///
 /// In TS you'd write (pseudocode):
@@ -333,10 +322,8 @@ pub(crate) fn open_journal(
 ///  and what the person is told about it.
 /// Why:
 ///   A fix that cannot record what it is about to do must not do it:
-///  the record is what a later
-///       command reads to put a file back.
-///  A worktree whose Git directory is on another file system cannot
-///       receive the swap at all,
+///  the record is what a later command reads to put a file back.
+///  A worktree whose Git directory is on another file system cannot receive the swap at all,
 ///  and saying so is better than leaving a copy beside the person's file.
 ///
 /// In TS you'd write (pseudocode):
@@ -405,8 +392,7 @@ pub(crate) fn read_record(journal: &Path) -> Option<JournalRecord> {
 ///  in lower-case hexadecimal.
 /// Why:
 ///   A record keeps the correction's digest rather than its bytes,
-///  and every comparison against it needs
-///  the same spelling.
+///  and every comparison against it needs the same spelling.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -427,8 +413,7 @@ pub(crate) fn content_of(journal: &Path) -> PathBuf {
 ///  and say whether it is gone.
 /// Why:
 ///   A removal that fails leaves the journal behind,
-///  and a caller that reports success without naming it
-///       lets a later command act on a fix behind the person's back.
+///  and a caller that reports success without naming it lets a later command act on a fix behind the person's back.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -443,8 +428,7 @@ pub(crate) fn remove(journal: &Path) -> bool {
 ///  failing when it already exists.
 /// Why:
 ///   The journal holds a file's bytes and their record;
-///  a fresh directory also proves no other
-///       process chose the same name.
+///  a fresh directory also proves no other process chose the same name.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -497,8 +481,7 @@ fn device_of(path: &Path) -> Result<u64, JournalFailure> {
 ///  The refusal of a path whose file system identity cannot be read.
 /// Why:
 ///   A journal that cannot tell which file system it is on must not be written,
-///  because the swap that
-///       follows might cross one.
+///  because the swap that follows might cross one.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -515,8 +498,7 @@ fn unreadable(error: std::io::Error) -> JournalFailure {
 ///  so a control can stand where a kill left the record.
 /// Why:
 ///   A control cannot kill its own process and keep running;
-///  the record's writer is what a sweep
-///       judges,
+///  the record's writer is what a sweep judges,
 ///  so the control rewrites that one field.
 ///
 /// In TS you'd write (pseudocode):

@@ -5,8 +5,7 @@
 //!  so what it was given cannot be asked of it afterwards without racing it.
 //!  The name is recorded where the removal is handed over,
 //!  and a control compares it against the name the attempt that follows makes:
-//!  a removal that outlives its ceiling must never be able to name
-//!  the tree a new attempt writes.
+//!  a removal that outlives its ceiling must never be able to name the tree a new attempt writes.
 //!  Kept in a file of its own so the shipped `scratch_location.rs` holds no state a release would carry
 //!  (`rust/tests-in-sidecars`);
 //!  it is declared there under `#[cfg(test)]`,

@@ -121,8 +121,7 @@ pub fn recall(
 ///   A record that is in `failed` is read by nothing again,
 ///  so its reason would be a file the person never sees and nothing removes.
 ///  It is called only once the record is where it will stay,
-///  because a pass killed between the words and that move
-///  finds the reason still here and says the same thing again,
+///  because a pass killed between the words and that move finds the reason still here and says the same thing again,
 ///  which is what the recovery promises a kill in that window.
 ///  A file that is already gone is nothing to report.
 ///

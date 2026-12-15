@@ -10,8 +10,7 @@
 //!  and it reads no file content
 //!  (`doc/planning/cli-git-zfs-start-probe-design.md`,
 //!  "The arms" and "Limits").
-//!  An `fstatfs` the kernel answers with the ZFS magic is the mount's own
-//!  word,
+//!  An `fstatfs` the kernel answers with the ZFS magic is the mount's own word,
 //!  and the bounded read touches no file.
 //!  Every descriptor the read opens on the mount is closed here:
 //!  one the worker kept would make arm 8's unmount answer `EBUSY`.

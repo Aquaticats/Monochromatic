@@ -35,8 +35,7 @@ use std::path::Path;
 /// with the run that failed and what the person can do.
 /// Why:
 ///   The status is what tells a real change from a record of file times that is out of date;
-/// without it neither cause can be
-///  named,
+/// without it neither cause can be named,
 /// and the person can read Git's own error by running the same command.
 ///
 /// In TS you'd write (pseudocode):
@@ -68,8 +67,7 @@ pub(crate) fn status_failed(
 /// Why:
 ///   A running command and an unfinished operation are told as such;
 /// an entry no reset can undo is told as that;
-/// otherwise
-///  Git's own status decides between a real change and a record of file times that is out of date.
+/// otherwise Git's own status decides between a real change and a record of file times that is out of date.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

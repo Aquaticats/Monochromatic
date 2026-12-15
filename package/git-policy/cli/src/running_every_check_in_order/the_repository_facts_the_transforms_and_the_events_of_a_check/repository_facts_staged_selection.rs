@@ -24,8 +24,7 @@ use crate::names_kept_from_the_earlier_release::the_provider_that_asks_real_git_
 use crate::reading_what_a_commit_would_save::the_facts_a_policy_asks_and_the_work_a_command_would_throw_away::the_facts_a_repository_reads::RepositoryFacts;
 /// What:
 ///  `use` brings names from sibling files into this file;
-///  `super::` means "the parent
-///       module",
+///  `super::` means "the parent module",
 ///  where every sibling file of this crate is declared.
 /// Why:
 ///   The provider owns the Git start and the caller's global options;

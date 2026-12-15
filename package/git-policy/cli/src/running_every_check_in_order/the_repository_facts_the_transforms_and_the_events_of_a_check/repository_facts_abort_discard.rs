@@ -61,8 +61,7 @@ use std::path::PathBuf;
 ///  The paths the operation is still stopped at,
 ///  or why Git could not name them.
 /// Why:
-///   The reading that compares each side with the other cannot tell an untouched conflicted path
-///  from an edit,
+///   The reading that compares each side with the other cannot tell an untouched conflicted path from an edit,
 /// and no more can be proved about it without a recorded result;
 ///  a listing that failed is a failure and never an empty answer.
 ///
@@ -87,8 +86,7 @@ fn unresolved_paths(facts: &mut GitFacts) -> Result<Vec<Vec<u8>>, String> {
 ///  a rebase,
 /// a pick and an `am` leave `AUTO_MERGE` behind too (measured with Git 2.56.0),
 ///  and a path that still holds it was never touched by the person.
-///  A repository without the ref (an older Git)
-///  has no recorded result to compare with,
+///  A repository without the ref (an older Git) has no recorded result to compare with,
 ///  so the readings fall back to comparing each side with the other.
 ///
 /// In TS you'd write (pseudocode):

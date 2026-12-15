@@ -3,8 +3,7 @@
 //!  and word the hint each event carries.
 //! Why:
 //!  Agents and hooks read monochromatic-git-policy-cli's event stream line by line;
-//!  every wrapper-made
-//!      event must be one compact JSON object per line with stable field order.
+//!  every wrapper-made event must be one compact JSON object per line with stable field order.
 //!  A hint is keyed by the wire spelling of the code beside it,
 //! so the table that words them stands in the file that spells those codes.
 //!
@@ -41,12 +40,9 @@ pub const LEGACY_CONFIG_IGNORED_CODE: &str = "legacy-config-ignored";
 ///  debug printing and `==`.
 /// Why:
 ///   A closed set keeps the wire spelling in one place.
-///  Codes that described
-///       plugins and trust are not carried over.
-///  A shipped policy that could not finish
-///       is reported by cause:
-///  `ContentUnavailable` when something it had to read could
-///       not be read,
+///  Codes that described plugins and trust are not carried over.
+///  A shipped policy that could not finish is reported by cause:
+///  `ContentUnavailable` when something it had to read could not be read,
 ///  `WhatMakesAPolicyCheckIncomplete` when its own machinery failed.
 ///
 /// In TS you'd write (pseudocode):
@@ -68,14 +64,11 @@ pub enum EngineFailureCode {
     /// its input is missing.
     ContentUnavailable,
     /// A shipped policy's own machinery failed,
-    ///  so the policy could not finish although
-    /// its input was readable:
+    ///  so the policy could not finish although its input was readable:
     ///  its rules file could not be loaded,
-    ///  its linter could not
-    /// start,
+    ///  its linter could not start,
     ///  or it hit an internal error.
-    ///  An unreadable candidate or repository fact is
-    /// `ContentUnavailable` instead.
+    ///  An unreadable candidate or repository fact is `ContentUnavailable` instead.
     WhatMakesAPolicyCheckIncomplete,
     /// A proposed patch was not valid.
     PatchInvalid,
@@ -229,9 +222,7 @@ pub fn push_hint_field(
 /// Why:
 ///   Messages contain file paths,
 ///  quotes and user-written keys.
-///  Each character is
-///       encoded at this final step so no value can break out of its JSON string or
-///       its line:
+///  Each character is encoded at this final step so no value can break out of its JSON string or its line:
 ///  quotes,
 ///  backslashes and every control character are escaped.
 ///
@@ -289,8 +280,7 @@ pub fn json_string(text: &str) -> String {
 ///       `u64` is an unsigned 64-bit integer for the per-invocation event number.
 /// Why:
 ///   Field order and spelling match the incumbent's `JSON.stringify` output,
-///  so
-///       existing consumers parse native events unchanged.
+///  so existing consumers parse native events unchanged.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -346,8 +336,7 @@ pub fn render_engine_failure_with_hint(
 ///   A warning about configuration itself (a legacy file left beside the JSONC
 ///       file) belongs on the machine stream as an event,
 ///  never as free prose there.
-///       Unlike the incumbent's per-policy `warn-unsafe` warning it has no policy or
-///       trigger,
+///       Unlike the incumbent's per-policy `warn-unsafe` warning it has no policy or trigger,
 ///  so it carries a path instead.
 ///
 /// In TS you'd write (pseudocode):

@@ -2,27 +2,22 @@
 //!  The entries a snapshot's leave-out sets aside:
 //! the record of where they go and how many were moved,
 //! the checks and sweeps it applies to them,
-//! whether a name is another
-//!  command's stage container,
+//! whether a name is another command's stage container,
 //! the sweep that removes those from a directory moved whole,
-//! whether an entry is a directory at
-//!  all,
+//! whether an entry is a directory at all,
 //! and which trash in the trash parent is this add's own.
 //! Why:
 //!  The leave-out moves other checkouts and caches whole,
 //! and a container stands beside the destination of one add,
 //!  so it can sit inside such a directory:
 //! the sweep is what finds it there.
-//! A container holds another worktree's
-//!  ignored state,
+//! A container holds another worktree's ignored state,
 //! credentials included,
 //! and the trash stands inside the new worktree until the emptying runs,
-//! so it is
-//!  removed while the leave-out runs rather than moved.
+//! so it is removed while the leave-out runs rather than moved.
 //! These are the checks the walk asks about one entry at a time,
 //! and the record the walk keeps of them,
-//! kept
-//!  in a file of their own so the walk itself stays readable.
+//! kept in a file of their own so the walk itself stays readable.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -132,8 +127,7 @@ impl Aside {
     }
 
     /// Set one directory aside by renaming it into the trash,
-    /// or remove it when there is no trash or when it is another command's stage
-    ///  container;
+    /// or remove it when there is no trash or when it is another command's stage container;
     /// `relative` is its path below the snapshot.
     /// Why:
     ///   A stage container holds another worktree's ignored state,
@@ -142,11 +136,9 @@ impl Aside {
     ///  before the snapshot is installed,
     /// because the trash stands inside the new worktree until the emptying runs and a
     ///  command that runs `git add --all` in that window stages what it holds;
-    /// emptying the trash afterwards does not
-    ///  take those blobs out of the index.
+    /// emptying the trash afterwards does not take those blobs out of the index.
     /// Everything else still waits for the emptying,
-    /// so the add pays only the
-    ///  container's own removal.
+    /// so the add pays only the container's own removal.
     pub(crate) fn put(
         &mut self,
         relative: &Path,
@@ -351,8 +343,7 @@ fn sweep_containers(
 /// Why:
 ///   A walk reads every directory's entries anyway,
 /// and the type a listing hands back is the entry's own;
-/// re-examining the
-///  name would be one lookup per entry of every directory the leave-out sets aside.
+/// re-examining the name would be one lookup per entry of every directory the leave-out sets aside.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -372,11 +363,9 @@ fn listed_directory_of(entry: &std::fs::DirEntry) -> Option<bool> {
 /// The answer comes from the held handle,
 /// so no path is resolved twice.
 /// A subtree the sweep could not examine is not a subtree with nothing in it:
-/// an entry that
-///  cannot be looked at is a reason to keep what holds it where it is,
+/// an entry that cannot be looked at is a reason to keep what holds it where it is,
 /// and the caller names it.
-/// An entry that
-///  is gone by now is neither,
+/// An entry that is gone by now is neither,
 /// because there is nothing left to sweep.
 ///
 /// In TS you'd write (pseudocode):
@@ -410,12 +399,10 @@ fn is_directory_metadata(found: std::fs::Metadata) -> bool {
 
 /// What:
 ///  Whether a path below the snapshot names another command's stage container,
-/// by its last component of the
-///  reserved prefix.
+/// by its last component of the reserved prefix.
 /// Why:
 ///   The walk calls the setting-aside step with the container itself,
-/// so the last component is what says whether what it
-///  holds is another command's ignored state.
+/// so the last component is what says whether what it holds is another command's ignored state.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -467,29 +454,23 @@ fn is_dir_kind(kind: std::fs::FileType) -> bool {
 ///  except this add's own trash.
 /// Why:
 ///   A kill before the emptying leaves them there,
-/// and the walk skips the trash parent so that this add's own trash is
-///  not moved into itself;
+/// and the walk skips the trash parent so that this add's own trash is not moved into itself;
 /// naming them from the parent's listing is what tells the two apart.
-/// Only a directory named the
-///  way the wrapper names a trash is one:
+/// Only a directory named the way the wrapper names a trash is one:
 /// the parent is kept out of every commit,
-/// so a person may keep their own
-///  directories there,
+/// so a person may keep their own directories there,
 /// and taking those for an earlier add's trash moved them into this add's trash,
-/// where the
-///  service deleted them.
+/// where the service deleted them.
 /// The parent is reached through the held handle of the snapshot and listed once,
 /// so a name
 ///  that is not text is carried by its bytes.
 ///   A trash is recognised by the name the wrapper gives one,
 /// and what this add takes over is identified again at the move,
-/// so the
-///  emptying deletes only the directory it moved;
+/// so the emptying deletes only the directory it moved;
 /// the manifest inside a trash is what lets a record-less one be emptied
 ///  outside a copy (`worktree_trash_own_manifest.rs`),
 /// and a copy re-creates the identities it names,
-/// so it decides
-///  nothing here.
+/// so it decides nothing here.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

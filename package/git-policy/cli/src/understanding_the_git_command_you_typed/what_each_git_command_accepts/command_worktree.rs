@@ -1,12 +1,10 @@
 //! What:
 //!  The one fact the wrapper needs about `git worktree`:
-//!  whether the invocation
-//!       changes worktree registrations.
+//!  whether the invocation changes worktree registrations.
 //! Why:
 //!  The worktree-copy opt-out is written after `git worktree add` or `git worktree move`,
 //!  so the flag is recognized after that second word;
-//! only an add is a source of ignored-state
-//!      synchronization.
+//! only an add is a source of ignored-state synchronization.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -15,8 +13,7 @@
 
 /// What:
 ///  `OsString` is owned operating-system text of raw bytes.
-///  Sibling the reader might
-///       expect:
+///  Sibling the reader might expect:
 ///  `String`,
 ///  which must be valid UTF-8.
 /// Why:
@@ -111,14 +108,12 @@ const REGISTRATION_SUBCOMMANDS: &[&[u8]] = &[b"add", b"move"];
 
 /// What:
 ///  Whether the tokens after `worktree` start with `add` or `move`.
-///  `&[OsString]`
-///       borrows those tokens;
+///  `&[OsString]` borrows those tokens;
 ///  `bool` is true or false.
 /// Why:
 ///   The caller decides from this alone,
 ///  without reading the subcommand's options,
-///  so
-///       a mistaken option table can never hide a worktree creation.
+///  so a mistaken option table can never hide a worktree creation.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

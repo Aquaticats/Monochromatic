@@ -1,20 +1,16 @@
 //! What:
 //!  Controls for reaching the commit service when the unit the manager holds is not running:
-//! what the client asks the
-//!  manager,
+//! what the client asks the manager,
 //! and what it does with the answer.
 //! Why:
 //!  Provisioning leaves an installed unit alone when its text is current and its socket file is there,
-//! and systemd keeps
-//!  a stopped or failed unit's socket file,
+//! and systemd keeps a stopped or failed unit's socket file,
 //! so the client is the only place that can repair either state.
-//! Leaving it to the
-//!  client also costs the healthy path nothing:
+//! Leaving it to the client also costs the healthy path nothing:
 //! the manager is asked only after a connection found nothing listening
 //!  (`doc/planning/cli-git-entry-and-service-lifecycle-route-findings-on-main.md`,
 //! findings 2 and 5).
-//! Every control here hands the client a stand-in for the manager's two
-//!  calls,
+//! Every control here hands the client a stand-in for the manager's two calls,
 //! never the account's own manager.
 //!  The stand-in is one value of the whole test process (`MANAGER` below),
 //!  and `cargo test` runs a crate's tests as threads of one process,
@@ -74,8 +70,7 @@ use std::time::Duration;
 /// Why:
 ///   `ManagerWatch` holds plain functions,
 /// not a trait object,
-/// so what a control configures has to outlive them in
-///  one place of the test process.
+/// so what a control configures has to outlive them in one place of the test process.
 /// A control sets it up under the lock before it starts reaching and reads it back after.
 ///
 /// In TS you'd write (pseudocode):
@@ -305,8 +300,7 @@ fn address(name: &str) -> String {
 /// (`doc/planning/cli-git-entry-and-service-lifecycle-route-findings-on-main.md`,
 /// finding 5).
 /// An `inactive` unit with the client's connection refused is one nothing is starting,
-/// so the first such answer is
-///  reason enough to ask.
+/// so the first such answer is reason enough to ask.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -529,18 +523,15 @@ fn a_manager_that_cannot_be_asked_names_itself_and_asks_for_no_start() {
 
 /// What:
 ///  A service of another release that will not retire ends the command,
-/// and nothing is asked of the manager but this
-///  worktree's own unit.
+/// and nothing is asked of the manager but this worktree's own unit.
 /// Why:
 ///   Another release's answer means the unit the manager loaded is not the one the files describe,
-/// and the repair is that
-///  service's own retirement:
+/// and the repair is that service's own retirement:
 /// it finishes its batch and exits,
 /// the manager unloads the unit once nothing runs in it,
 ///  and the next start reads the file as it is now
 /// (`service_server_start_by_the_wrapper.rs`).
-/// A manager asked to re-read
-///  every unit it holds would stall every other client of it,
+/// A manager asked to re-read every unit it holds would stall every other client of it,
 /// which is what ended a desktop session on 2026-11-12
 ///  (`doc/troubleshooting/plasma-session-ended-after-service-manager-timeouts.md`),
 /// so no command may ask for it here.
@@ -703,8 +694,7 @@ fn a_service_of_another_release_that_outlasts_the_bound_ends_the_command() {
 /// and the client asks the manager to restart nothing.
 /// Why:
 ///  This is the first link of the 2026-11-12 chain:
-/// a commit waited three seconds for the greeting of a service that
-///  was starting,
+/// a commit waited three seconds for the greeting of a service that was starting,
 /// read that silence as a service stopped inside its own process,
 /// asked the manager to restart it,
 ///  and then asked the manager for a reload that held it for 139,770 ms and ended the desktop session
@@ -712,8 +702,7 @@ fn a_service_of_another_release_that_outlasts_the_bound_ends_the_command() {
 /// The service greeted five seconds later
 ///  when the person ran the commit again.
 /// A fraction of a slow machine's start is no evidence of a stopped service,
-/// and only the
-///  whole start ceiling is.
+/// and only the whole start ceiling is.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -982,8 +971,7 @@ fn a_running_unit_that_greets_nothing_ends_the_wait_without_a_restart() {
 /// for the length of a control.
 /// Why:
 ///  A connection that is taken and never answered is what a service stopped inside its own process looks like,
-/// and a
-///  control must be able to make it without a manager and without a real service.
+/// and a control must be able to make it without a manager and without a real service.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -1023,13 +1011,11 @@ fn take_connections_and_greet_nothing(
 /// Why:
 ///  `DidNotStart` was printed in this state,
 /// where the service had started and then stopped inside its own process,
-/// and it sent the
-///  person to a log that holds nothing about it
+/// and it sent the person to a log that holds nothing about it
 /// (`~/.claude/../sonnet-audits/integration-tip-never-stuck/report.md`,
 /// finding 3 of the after-alpha.9 audit).
 /// The wait says what it waits for and where within a second,
-/// so a commit held here is never a commit held in
-///  silence.
+/// so a commit held here is never a commit held in silence.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -1132,8 +1118,7 @@ fn an_address_that_answers_nothing_with_no_manager_to_ask_is_named_truly() {
 /// Why:
 ///   The two states have different next steps,
 /// and a word that covers both sends the person to the wrong one:
-/// nothing
-///  listening means no service was started,
+/// nothing listening means no service was started,
 /// and a connection nothing answers means one was and stopped.
 ///
 /// In TS you'd write (pseudocode):
@@ -1193,15 +1178,12 @@ const INSTANCE: &str = "0123456789abcdef0123456789abcdef";
 /// which is what a stopped or failed start leaves behind.
 /// Why:
 ///  Provisioning reads the two unit texts and the socket file and finds everything in place,
-/// so nothing clears
-///  the failed state and nothing starts the unit:
+/// so nothing clears the failed state and nothing starts the unit:
 /// the client heard `failed` twice and gave up with "run the commit again",
-/// which
-///  cannot work (`doc/planning/cli-git-entry-and-service-lifecycle-route-findings-on-main.md`,
+/// which cannot work (`doc/planning/cli-git-entry-and-service-lifecycle-route-findings-on-main.md`,
 /// finding 2).
 /// Reaching the service must repair it instead,
-/// by asking the manager to start the unit the
-///  failed state belongs to.
+/// by asking the manager to start the unit the failed state belongs to.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -1278,8 +1260,7 @@ fn a_unit_the_manager_calls_failed_is_asked_to_start_again_and_the_service_is_re
 /// so a control reads when the person saw it and not only what it said.
 /// Why:
 ///   The audit's finding was the silence of the wait and not only its words:
-/// a line the person reads when the
-///  command is already over says nothing about the ten seconds before it.
+/// a line the person reads when the command is already over says nothing about the ten seconds before it.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -1334,8 +1315,7 @@ impl std::io::Write for TimesOfLines {
 /// the attempt waited the whole start wait,
 ///  so the loop that says the line only reached it at the bound that ended the wait.
 /// The wait still says the same thing within the grace,
-/// and still
-///  ends at the bound it was granted.
+/// and still ends at the bound it was granted.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

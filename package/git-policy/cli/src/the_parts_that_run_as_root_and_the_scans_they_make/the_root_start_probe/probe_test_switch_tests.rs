@@ -5,8 +5,7 @@
 //!  `hold-<step>` names a step of this build,
 //!  and anything else is no switch rather than a guess.
 //! Why:
-//!  A value this build does not know must not become a hold the deadline never
-//!  ends,
+//!  A value this build does not know must not become a hold the deadline never ends,
 //!  and a shipped run sets nothing.
 //!
 //! In TS you'd write (pseudocode):

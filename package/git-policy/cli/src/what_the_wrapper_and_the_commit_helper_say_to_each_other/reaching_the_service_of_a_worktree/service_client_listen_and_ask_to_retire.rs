@@ -10,8 +10,7 @@
 //! a file
 //!  that uses neither lets each use it without using the other in a circle.
 //!  Every one of these steps waits in the kernel for a program that may have stopped,
-//! so every one of them is
-//!  bounded by the bound its caller names (`wait_ceilings.rs`).
+//! so every one of them is bounded by the bound its caller names (`wait_ceilings.rs`).
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -44,8 +43,7 @@ use std::time::{
 /// the 70 commits that also asked an older service to retire all reached the service within
 ///  that same 1041 ms (`reachMs`).
 /// A client that can ask the manager has no such bound:
-/// it ends when the manager says the
-///  start failed.
+/// it ends when the manager says the start failed.
 pub const START_WAIT: Duration = Duration::from_secs(10);
 
 /// What the client heard from the service in one read.
@@ -206,8 +204,7 @@ pub(crate) fn read_message(reader: &mut BufReader<UnixStream>) -> Option<Service
 /// within the read timeout the connection carries.
 /// Why:
 ///   A read that times out is the service saying nothing for the silence bound,
-/// which is not the same as a service that
-///  closed its end:
+/// which is not the same as a service that closed its end:
 /// the first is asked again with the same request,
 /// the second is a service that went away.
 ///  The line is read in chunks here rather than by one `read_line`,
@@ -215,14 +212,12 @@ pub(crate) fn read_message(reader: &mut BufReader<UnixStream>) -> Option<Service
 ///  ever:
 /// each chunk it takes restarts the operating system's read timeout,
 /// so no bound of the client is looked at again.
-/// The
-///  bound is the same read timeout the callers already give the connection,
+/// The bound is the same read timeout the callers already give the connection,
 /// counted from the first byte waited for,
 ///  so a line
 ///  that never ends ends the wait like a silence does,
 /// and the caller reaches the service again on a new connection,
-/// which
-///  is what it does with a silence.
+/// which is what it does with a silence.
 /// A line longer than the protocol allows is not a message,
 /// so waiting for its end waits for bytes this client never accepts.
 ///
@@ -469,11 +464,9 @@ use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::reaching_th
 /// Why:
 ///   A waiting notice tells a person about a wait that is still on,
 /// and a client that speaks before reading what has already arrived tells of a wait that is over:
-/// a client the machine held up said its commit
-///  was inside a write after the service had landed it.
+/// a client the machine held up said its commit was inside a write after the service had landed it.
 /// The asking is `MSG_DONTWAIT` on the connection the client already holds,
-/// so it waits for nothing and
-///  leaves what arrived to the read that follows.
+/// so it waits for nothing and leaves what arrived to the read that follows.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -518,12 +511,10 @@ pub(crate) fn a_message_is_already_here(reader: &mut BufReader<UnixStream>) -> b
 /// or one whose release text it cannot order,
 /// to leave (`service_release_order.rs`).
 /// It is asked politely first,
-/// in the
-///  protocol version it announced,
+/// in the protocol version it announced,
 /// so that a batch it is landing is finished;
 /// the manager then stops its units.
-/// An address
-///  nobody listens at,
+/// An address nobody listens at,
 /// or a service that does not greet,
 /// is no one to ask.
 /// The address is the one the service holds,

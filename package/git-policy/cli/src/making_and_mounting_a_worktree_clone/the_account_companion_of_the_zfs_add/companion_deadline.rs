@@ -2,20 +2,17 @@
 //!  The bound the companion's parent puts on its child,
 //!  and the margin that covers the range its measurement saw.
 //! Why:
-//!  The project's rule asks for a measurement or an owner decision beside every
-//!  shipped limit,
+//!  The project's rule asks for a measurement or an owner decision beside every shipped limit,
 //!  and the design states no value before step 10's own run
 //!  (`doc/planning/cli-git-zfs-start-probe-design.md`,
 //!  "The account companion",
 //! "Its deadline";
 //!  `doc/planning/cli-git-shipped-limits-audit.md`).
 //!  The value is this round's measurement,
-//! which
-//!  `doc/planning/cli-git-zfs-account-companion-cost.md` records:
+//! which `doc/planning/cli-git-zfs-account-companion-cost.md` records:
 //!  the slowest whole companion run of five interleaved rounds on this host,
 //!  plus a margin that covers the spread those rounds showed,
-//!  so a run inside the range the harness already saw does not refuse an add on
-//!  noise.
+//!  so a run inside the range the harness already saw does not refuse an add on noise.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -31,16 +28,14 @@ use std::time::Duration;
 ///  A missed deadline fails closed:
 ///  the add refuses,
 /// names the reason,
-/// and the slot takes the reflink or
-///  ordinary Git route.
+/// and the slot takes the reflink or ordinary Git route.
 ///
 /// Measured 2026-11-24 on this host,
 /// over five interleaved rounds of three samples each
 /// (`doc/planning/cli-git-zfs-account-companion-cost.md`):
 /// a companion run's median was 1.62 to 1.79 ms in every round,
 /// its samples ran 1.342 to 2.759 ms,
-/// and a real `git worktree add` through the same build's wrapper took a median
-/// of 11.35 to 14.04 ms,
+/// and a real `git worktree add` through the same build's wrapper took a median of 11.35 to 14.04 ms,
 /// so the companion is 1.123 to 1.144 of an add.
 /// The same probe timed in a guest that builds beside it,
 /// over ten rounds of forty samples an arm,

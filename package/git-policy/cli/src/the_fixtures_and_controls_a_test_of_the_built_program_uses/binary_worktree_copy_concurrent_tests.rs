@@ -2,8 +2,7 @@
 //!  Worktree commands beside a `git worktree add` whose real Git is still running:
 //! another add,
 //! a move,
-//! a removal and a
-//!  conversion each finish without waiting for it,
+//! a removal and a conversion each finish without waiting for it,
 //! and each new worktree receives exactly its own ignored-state copy.
 //! A command of one worktree also says nothing about a lock a live program holds in another worktree's
 //!  administrative directory,
@@ -11,12 +10,10 @@
 //! Why:
 //!  The owner decided on 2026-11-03 that locks are used as little as possible,
 //! that the wrapper almost never waits,
-//! and that
-//!  embarrassingly parallel work is not serialized.
+//! and that embarrassingly parallel work is not serialized.
 //! One add used to wait 228 s,
 //! and another over 20 minutes,
-//! for the
-//!  per-repository settlement lock another session's add held across its real Git.
+//! for the per-repository settlement lock another session's add held across its real Git.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -395,11 +392,9 @@ fn write_pid_file_after_the_lock(
 
 /// Two adds in one repository overlap:
 /// the second finishes while the first's real Git is still running,
-/// and neither
-/// receives the other's copy.
+/// and neither receives the other's copy.
 /// The first add registers its worktree before the second starts,
-/// and the second registers and finishes inside the first's
-/// real Git,
+/// and the second registers and finishes inside the first's real Git,
 /// so a comparison of the whole set of registrations around the first would find both worktrees.
 /// Two gate runs printed a standing-lock line about the first add's `index.lock` before the second's copy summary,
 /// because the file system proved that lock's PID file was born after it:
@@ -573,8 +568,7 @@ fn a_conversion_check_finishes_while_an_add_is_running() {
 }
 
 /// An add whose source is a worktree a conversion is running in (its kernel lock held,
-/// its `index.lock` in place) neither
-/// waits for the conversion nor touches either of them:
+/// its `index.lock` in place) neither waits for the conversion nor touches either of them:
 /// the ladder declines that source and Git checks the worktree out.
 #[test]
 fn an_add_beside_a_running_conversion_neither_waits_nor_touches_it() {

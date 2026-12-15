@@ -546,16 +546,13 @@ const PUSH_SIGNAL_CHILD_VARIABLE: &str = "CLI_GIT_PUSH_SIGNAL_CHILD";
 /// Why:
 ///  The route keeps a process around Git,
 /// reports its death as a value,
-/// and that value was turned into the status a
-///  shell prints (128 + the signal):
+/// and that value was turned into the status a shell prints (128 + the signal):
 /// with stacking off,
 /// and with stacking on and no divergence,
-/// that status was returned as
-///  the command's,
+/// that status was returned as the command's,
 /// so the caller saw a normal exit with 143 where native Git's caller sees `WIFSIGNALED`
 ///  (`doc/planning/cli-git-entry-and-service-lifecycle-route-findings-on-main.md`,
-/// finding 4 of the round-4
-///  review).
+/// finding 4 of the round-4 review).
 /// The body runs in a child,
 /// because the death is the assertion.
 ///

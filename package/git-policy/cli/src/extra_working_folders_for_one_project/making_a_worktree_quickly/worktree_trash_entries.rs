@@ -7,10 +7,8 @@
 //!  when it is the recorded object,
 //! so they are independent items:
 //! a reason for one entry never stops the others.
-//! They run
-//!  within the budget the host allows (`parallel_budget.rs`),
-//! which inside the commit service's control group is the two
-//!  threads and the memory that unit is given,
+//! They run within the budget the host allows (`parallel_budget.rs`),
+//! which inside the commit service's control group is the two threads and the memory that unit is given,
 //! and the reasons come back in entry order (`parallel_runner.rs`).
 //! Each removal is a job of the process's blocking pool,
 //! awaited by a task of its runtime
@@ -71,14 +69,12 @@ use std::sync::Arc;
 ///  (twice) and 400,000 names grew by 131,
 /// 113,
 /// 113 and 104 bytes a name,
-/// so the figure per name falls as the count rises and
-///  the one-million run is the case the estimate is for.
+/// so the figure per name falls as the count rises and the one-million run is the case the estimate is for.
 const MEASURED_MILLION_NAME_PEAK: u64 = 99_655_680;
 
 /// The bytes the removal of one trash entry holds at its peak:
 /// `MEASURED_MILLION_NAME_PEAK` rounded up to a power of two.
-/// The
-///  listing of a directory is held whole while its entries are removed.
+/// The listing of a directory is held whole while its entries are removed.
 /// The coordinator's pick under the owner's delegation,
 ///  open to the owner's veto (`doc/planning/cli-git-shipped-limits-audit.md`,
 /// "Parallelism caps and memory estimates").
@@ -188,8 +184,7 @@ struct OneEntryRemoval<'a> {
 /// Why:
 ///   One body removes one entry,
 /// so the job of the pool,
-/// the awaited face and the in-turn fallback cannot remove
-///  different things or report a different reason.
+/// the awaited face and the in-turn fallback cannot remove different things or report a different reason.
 fn remove_that_entry(state: OneEntryRemoval<'_>) -> Result<Removal, String> {
     return (state.remove)(
         state.inside,
@@ -202,20 +197,16 @@ fn remove_that_entry(state: OneEntryRemoval<'_>) -> Result<Removal, String> {
 /// What:
 ///  Remove the entry at `entry` of the trash `inside`,
 /// found by the name and identity the manifest recorded,
-/// and at the lowest
-///  I/O priority Linux offers.
+/// and at the lowest I/O priority Linux offers.
 /// Why:
 ///   The reason names the entry,
 /// because the list keeps no index.
-/// The
-///  priority is lowered here,
+/// The priority is lowered here,
 /// on the thread that removes,
 /// rather than on the whole service,
-/// which pushes a branch and reads the
-///  repository on its other threads meanwhile;
+/// which pushes a branch and reads the repository on its other threads meanwhile;
 /// every `unlink` of a trash starts a btrfs transaction,
-/// and hundreds of
-///  thousands of them made ten concurrent adds spend more than ten minutes each on 2026-11-10
+/// and hundreds of thousands of them made ten concurrent adds spend more than ten minutes each on 2026-11-10
 ///  (`doc/planning/cli-git-worktree-add-cost-of-its-trash.md`).
 ///
 /// In TS you'd write (pseudocode):
@@ -310,12 +301,10 @@ impl OrderedEvents<Result<Removal, String>> for KeepReasonsOfEntriesThatStay<'_>
 /// Why:
 ///   The entries are separate directories moved into the trash,
 /// each removed only when it is the recorded object,
-/// and share no
-///  state but the held trash handle,
+/// and share no state but the held trash handle,
 /// which opens each by its own name.
 /// A reason for one never stops the others.
-/// The callers of this face are synchronous (the copy path of a worktree and the service's
-/// handler),
+/// The callers of this face are synchronous (the copy path of a worktree and the service's handler),
 ///  so it enters the process's runtime once and waits there;
 /// from inside the runtime it refuses,
 ///  and `remove_entries_awaiting` is the face such a caller uses.
@@ -344,14 +333,12 @@ pub fn remove_entries(request: &EntryRemoval) -> Vec<String> {
 ///   This is the face of a caller that is already inside the runtime,
 /// where entering it is refused and no
 ///  job of the blocking pool is available either (a job of the pool is inside the runtime too):
-/// a handler that knows
-///  nothing of the runtime,
+/// a handler that knows nothing of the runtime,
 /// written against the synchronous face,
 /// still empties its trash.
 /// The removals are the pool's own,
 /// so a trash emptied here holds exactly what a trash emptied there holds;
-/// what
-///  differs is only that they run one after another rather than side by side,
+/// what differs is only that they run one after another rather than side by side,
 /// which the caller that takes this path pays for and the
 ///  drain of the service never does (it asks `empty_trash_awaiting`).
 ///

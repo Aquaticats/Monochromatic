@@ -15,8 +15,7 @@
 //!
 //! A window one of these controls times holds the wait for a note and the answer that follows it,
 //! and never a commit's landing:
-//! the release code grants a ceiling to the note's write (`LANDING_WATCH_NOTE_CEILING`)
-//! and none to a landing,
+//! the release code grants a ceiling to the note's write (`LANDING_WATCH_NOTE_CEILING`) and none to a landing,
 //! so a wall-clock bound that covered a landing would fail on a host whose disk is busy
 //! (measured 2026-11-26 in a threaded `landing::` run:
 //! the nine landings that run logged took 140 ms to 22576 ms,

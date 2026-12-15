@@ -1,7 +1,6 @@
 //! What:
 //!  The optional `mono/forbidden-root-context` policy:
-//!  a `CONTEXT.md` file at the
-//!       repository's top level must not enter the index or be checked.
+//!  a `CONTEXT.md` file at the repository's top level must not enter the index or be checked.
 //! Why:
 //!  This repository keeps no context files;
 //!  agents read the source on every probe

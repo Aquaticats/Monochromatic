@@ -7,8 +7,7 @@
 //!  and the bytes parsed by the route's own reader.
 //! Why:
 //!  The record admits or refuses an attach,
-//!  and the design names readiness as a root-published fact a caller must be
-//!  able to check before a mount
+//!  and the design names readiness as a root-published fact a caller must be able to check before a mount
 //!  (`doc/planning/cli-git-zfs-worktree-design-proposal.md`,
 //!  "ZED reconciliation and mount safety").
 //!  Every read is relative to the proved directory's descriptor,

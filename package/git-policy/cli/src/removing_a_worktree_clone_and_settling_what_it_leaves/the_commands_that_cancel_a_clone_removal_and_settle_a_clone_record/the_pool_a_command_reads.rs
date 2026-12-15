@@ -7,8 +7,7 @@
 //!  and the settling command reads the claim,
 //!  the binding and the two confirming values first,
 //!  so a mistyped slot must not need `/dev/zfs` at all.
-//!  The compatibility gate runs before the device is opened for the whole
-//!  removal
+//!  The compatibility gate runs before the device is opened for the whole removal
 //!  (`removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_reads`,
 //!  which holds that order),
 //!  so the absence reader here opens after the pool's own open answered,
@@ -47,8 +46,7 @@ use std::cell::OnceCell;
 ///  the removal's reads and the absence proof's reader over one device,
 ///  opened at the first read that needs it.
 /// Why:
-///  The cancellation takes both seams and the settling command takes the
-///  reader,
+///  The cancellation takes both seams and the settling command takes the reader,
 ///  so one value with both answers is what the grammar can build before it knows
 ///  whether the command will read the pool at all.
 ///

@@ -6,14 +6,12 @@
 //!  for the checkout and dataset the configuration resolved,
 //!  and the answer or the refusal the mode reports.
 //! Why:
-//!  The project's V5 answer makes the gate's first act set the checkout's mount
-//!  private
+//!  The project's V5 answer makes the gate's first act set the checkout's mount private
 //!  (`doc/decision/cli-git-zfs-step-19-boot-mount-provider-and-ordering-choices.md`,
 //!  "V5:
 //!  the gate makes the checkout private first"),
 //!  and `SPEC.md` narrows that call to `boot-reconcile` and the default sweep,
-//!  so one place holds the call both modes make and the seam a control hands its
-//!  own step in through.
+//!  so one place holds the call both modes make and the seam a control hands its own step in through.
 //!  The step itself,
 //!  its states,
 //!  its refusals and its record are `src/the_parts_that_run_as_root_and_the_scans_they_make/the_root_modes_that_attach_and_unmount_zfs_clones/`,

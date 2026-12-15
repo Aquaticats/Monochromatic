@@ -3,26 +3,21 @@
 //! a source with changes whose clones would copy fewer bytes than its filesystem's whole-tree size threshold takes
 //! Git's own checkout,
 //! a clean source on ZFS whose tracked files average too few bytes a file takes it too,
-//! and so does a
-//!  source with more changed files than a cut derived from its tracked path count.
+//! and so does a source with more changed files than a cut derived from its tracked path count.
 //! Why:
 //!  A clone of a tree of small files costs more than Git's write of the same files,
-//! because one clone a
-//!  file costs more than Git's one write of it,
+//! because one clone a file costs more than Git's one write of it,
 //! and a source with many changed paths pays the write step per path,
-//! so the
-//!  rung must decline both shapes,
+//! so the rung must decline both shapes,
 //! or a clone would be slower than Git's own write of the same files.
 //! A clean source is judged by its mean file size rather than its total,
-//! because a clean tree of a few
-//!  large files clones far quicker than Git's write of them
+//! because a clean tree of a few large files clones far quicker than Git's write of them
 //! (`doc/decision/cli-git-clone-rung-partial-clone-of-a-dirty-source.md`,
 //!  "The size limit on a clean source").
 //! The mean rule has no value on btrfs:
 //! no btrfs mean was measured to lose,
 //! and the project answered "Clone as main does on btrfs;
-//! keep the rule on ZFS and on filesystems nobody measured"
-//! (the same record,
+//! keep the rule on ZFS and on filesystems nobody measured" (the same record,
 //! "No size rule on btrfs").
 //! Neither has the whole-tree rule there:
 //! the guest round that measured the dirty shapes on btrfs found the clone no slower than Git's own checkout on
@@ -59,8 +54,7 @@
 //! (`~/temp/agent/integration-recheck-clone-rung-partial-clone-2026-11-22/keep/review.md`,
 //! "RM2" and "The owner's requirement per shape").
 //! What a declined add loses is the clone's gain.
-//! Every value is
-//!  provisional and open to the project's veto:
+//! Every value is provisional and open to the project's veto:
 //! the decision record accepted the proposal's option "clone with limits",
 //! and left the values to this build,
 //! to be pinned at a measured edge with the measurement beside each
@@ -122,8 +116,7 @@ use std::path::Path;
 /// and it added the shape the release pass found costly,
 /// twenty files of 8,000,000 bytes with one untracked file,
 /// at 0.54 (0.34 to 0.96),
-/// with its clean twin at 0.24 (0.19 to 0.28)
-/// (`doc/planning/cli-git-clone-rung-dirty-shapes-on-btrfs-measured.md`,
+/// with its clean twin at 0.24 (0.19 to 0.28) (`doc/planning/cli-git-clone-rung-dirty-shapes-on-btrfs-measured.md`,
 /// "The shapes,
 /// ratio by ratio").
 /// So btrfs takes no whole-tree rule
@@ -192,14 +185,11 @@ pub fn the_fewest_tracked_bytes_that_keep_the_clone_rung(kind: FilesystemKind) -
 /// The smallest mean tracked file size a clean source on ZFS may have and still be cloned.
 ///
 /// Before 2026-12-02 this was 2,600,
-/// and the argument for it was the recheck's pooled points of this round's ZFS
-/// rounds,
+/// and the argument for it was the recheck's pooled points of this round's ZFS rounds,
 /// each the copy's time over plain Git's own checkout in the same round:
-/// 2,599 read 1.23 with 11 of 12
-/// rounds above 1.0 and was the one mean with a clear loss,
+/// 2,599 read 1.23 with 11 of 12 rounds above 1.0 and was the one mean with a clear loss,
 /// so the edge sat just above it,
-/// as the project's answer
-/// "lower it to about 3,000 bytes a file ... decline only below,
+/// as the project's answer "lower it to about 3,000 bytes a file ... decline only below,
 /// where the clone clearly loses" asked
 /// (`doc/planning/cli-git-clone-rung-partial-clone-of-a-dirty-source.md`,
 /// "The measured clean-source mean-file edge").
@@ -280,8 +270,7 @@ pub fn the_smallest_mean_tracked_file(kind: FilesystemKind) -> Option<u64> {
 /// (1.748 to 2.552,
 /// 0 of 8 rounds at or below 1.0),
 /// 2.092 at 8,000 (1.927 to 2.315,
-/// 0 of 8)
-/// and 1.773 at 26,000 (1.589 to 2.068,
+/// 0 of 8) and 1.773 at 26,000 (1.589 to 2.068,
 /// 0 of 8),
 /// so the edge sits at the smallest whole number above 26,000.
 ///
@@ -304,8 +293,7 @@ pub fn the_safest_mean_tracked_file() -> u64 {
 /// so 26,001 is the smallest whole number above the last mean the copy lost every round at
 /// (`doc/planning/cli-git-clone-rung-limits-judged-by-the-declined-adds-checkout-measured.md`).
 /// The code reads XFS as `FilesystemKind::Other`,
-/// so this edge is the one `the_safest_mean_tracked_file`
-/// gives a filesystem whose own mean was never measured.
+/// so this edge is the one `the_safest_mean_tracked_file` gives a filesystem whose own mean was never measured.
 ///
 /// Provisional and open to the project's veto.
 const THE_SMALLEST_MEAN_TRACKED_FILE_ON_XFS: u64 = 26_001;
@@ -339,8 +327,7 @@ const THE_SMALLEST_MEAN_TRACKED_FILE_ON_XFS: u64 = 26_001;
 /// 8,498 of the tree,
 /// is the value it stood at before that round and is not changed by it,
 /// and the span from 4,250 to 8,498 changed paths was not measured.
-/// Every other filesystem takes the more careful
-/// XFS measurement,
+/// Every other filesystem takes the more careful XFS measurement,
 ///  which is also the one btrfs's single reading requires
 /// (a quarter of this repository's tree copied 1.219 times the checkout there,
 ///  0 of 8 rounds at or below 1.0).
@@ -407,8 +394,7 @@ const THE_SHARE_OF_TRACKED_PATHS_A_CLONE_STILL_SERVES_DIVISOR: usize = 100;
 /// Measured 2026-12-02 on this repository's tree,
 /// up to 4,249 changed paths,
 /// an eighth of it:
-/// the copy took 0.717 times the deciding checkout at 250 changed
-/// paths,
+/// the copy took 0.717 times the deciding checkout at 250 changed paths,
 /// 0.923 at 500,
 /// 0.880 at 1,000,
 /// 0.956 at 2,000 and 0.936 at 4,249,
@@ -494,8 +480,7 @@ pub fn mean_tracked_file(entries: &[StatEntry]) -> Option<u64> {
 /// so that a control can read the words on a filesystem that has no such limit:
 /// two of the three limits apply on no btrfs source,
 /// which is the fixture root of every control on a rented machine.
-/// The words say what the wrapper did not do (copy the tracked files)
-/// and why (Git writing them was quicker),
+/// The words say what the wrapper did not do (copy the tracked files) and why (Git writing them was quicker),
 /// and carry the two numbers the limit compared,
 /// which is what a person deciding whether the limit should move needs.
 ///
@@ -529,8 +514,7 @@ fn a_copy_of_a_tree_below_the_whole_tree_limit_would_have_been_slower(
 /// The edge differs by filesystem since 2026-12-02,
 ///  so the sentence names the filesystem whose measurement it is:
 /// an overlayfs source takes XFS's edge,
-///  and a sentence that claimed ZFS there would name a measurement that
-/// never ran on that source's filesystem.
+///  and a sentence that claimed ZFS there would name a measurement that never ran on that source's filesystem.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -630,8 +614,7 @@ fn a_copy_of_more_changed_paths_than_the_cut_would_have_been_slower(
 /// The figure was measured on ZFS,
 /// and the sentence says so rather than stating a speed as a fact about the person's filesystem
 /// (the release pass over alpha.45's finding M3).
-/// The words themselves are
-/// `a_copy_of_a_tree_below_the_whole_tree_limit_would_have_been_slower`,
+/// The words themselves are `a_copy_of_a_tree_below_the_whole_tree_limit_would_have_been_slower`,
 ///  beside the limits.
 ///
 /// In TS you'd write (pseudocode):
@@ -703,8 +686,7 @@ pub fn reason_the_mean_file_is_too_small(
 ///   The cut is a share of the tracked paths,
 ///  or a floor of them on every filesystem but ZFS,
 /// so the sentence must name both numbers and the cut it applied:
-/// a person reading it
-///  decides whether the next measurement should move the cut.
+/// a person reading it decides whether the next measurement should move the cut.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

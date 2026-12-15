@@ -2,13 +2,11 @@
 //!  The lines the worker says on its status pipe:
 //!  one step's line,
 //!  and the line an attach failure becomes,
-//!  which is the design's not-exercised answer for the exclusive create's
-//!  special errnos.
+//!  which is the design's not-exercised answer for the exclusive create's special errnos.
 //! Why:
 //!  The mode can name the step that was in flight only from these lines,
 //!  so the worker writes each step's line as that step ends,
-//!  and the worker and its unmount child both say theirs through one
-//!  function.
+//!  and the worker and its unmount child both say theirs through one function.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -30,8 +28,7 @@ pub(crate) fn say(
 }
 
 /// The step an attach failure happened at,
-/// or the not-exercised answer the design gives the exclusive create's two
-/// special errnos.
+/// or the not-exercised answer the design gives the exclusive create's two special errnos.
 pub(crate) fn attach_line(failure: AttachFailure) -> StepLine {
     return match (failure.step, failure.errno) {
         (ProbeStep::AttachExclusiveCreate, Some(libc::EOPNOTSUPP)) => StepLine::not_exercised(

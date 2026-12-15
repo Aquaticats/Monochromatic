@@ -104,23 +104,19 @@ pub struct PolicyDescriptor {
     /// Stable configuration key and JSONL `policyId`.
     pub name: &'static str,
     /// The incumbent policy definition's `defaultSeverity`.
-    ///  A built-in policy the
-    /// repository configuration does not name runs at this severity.
+    ///  A built-in policy the repository configuration does not name runs at this severity.
     pub default_severity: Severity,
     /// Whether `warn` keeps the policy's protection (an unsafe `warn` earns a warning event).
     pub warn_safe: bool,
     /// Whether the `["severity", { ... }]` form is accepted for this policy.
     pub accepts_options: bool,
     /// Whether the policy runs only where `monochromatic-git-policy-cli.config.jsonc` names it.
-    ///  The four
-    /// policies that plugins used to provide are off everywhere else,
-    ///  with or without
-    /// a configuration file (decided 2026-10-05).
+    ///  The four policies that plugins used to provide are off everywhere else,
+    ///  with or without a configuration file (decided 2026-10-05).
     ///  `mono/catalog-specifiers`,
     /// added afterwards,
     /// is optional the same way,
-    /// so a configuration that does not
-    /// name it behaves as it did before the policy shipped.
+    /// so a configuration that does not name it behaves as it did before the policy shipped.
     pub off_unless_listed: bool,
 }
 
@@ -129,19 +125,15 @@ pub struct PolicyDescriptor {
 ///  read-only list.
 ///       `&[T]` is a borrowed view of an array;
 ///  siblings are `Vec<T>` (owned,
-///  growable)
-///       and `[T; N]` (fixed length in the type).
+///  growable) and `[T; N]` (fixed length in the type).
 /// Why:
 ///   Execution and configuration order must be identical on every run;
-///  a borrowed
-///       constant needs no allocation and cannot be reordered at runtime.
+///  a borrowed constant needs no allocation and cannot be reordered at runtime.
 ///       Every default is the incumbent policy definition's own `defaultSeverity`.
 ///       The four formerly plugin-provided policies,
 /// and `mono/catalog-specifiers`,
-/// are additionally off unless the
-///       repository configuration names them,
-///  because the incumbent only ran them in
-///       repositories whose configuration registered their plugin.
+/// are additionally off unless the repository configuration names them,
+///  because the incumbent only ran them in repositories whose configuration registered their plugin.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -321,8 +313,7 @@ pub fn policy_descriptor(id: PolicyId) -> &'static PolicyDescriptor {
 ///  Translate a configuration word into a typed severity.
 /// Why:
 ///   Only the three documented spellings are settings;
-///  anything else is an error
-///       the caller reports with the offending key.
+///  anything else is an error the caller reports with the offending key.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

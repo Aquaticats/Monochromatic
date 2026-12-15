@@ -34,16 +34,13 @@ pub const IDENTIFIER: &str = "monochromatic-git-policy-cli-service";
 ///  Whether a field name is one journald accepts from a client:
 /// 1 to 64 upper-case letters,
 /// digits and underscores,
-/// not
-///  starting with an underscore (the journal's own fields) or a digit.
+/// not starting with an underscore (the journal's own fields) or a digit.
 /// Why:
 ///   This is systemd's `journal_field_valid` called with `allow_protected` false (`src/libsystemd/sd-journal/journal-file.c`,
 ///  read from the `main` branch;
 /// its comments say names longer than 64 are refused and a digit may not come first),
-/// which
-///  `manager_process_entry` in `src/journal/journald-native.c` applies to both forms of a field.
-/// A refused name is dropped by
-///  journald without a word,
+/// which `manager_process_entry` in `src/journal/journald-native.c` applies to both forms of a field.
+/// A refused name is dropped by journald without a word,
 /// so the entry is built without it.
 ///
 /// In TS you'd write (pseudocode):
@@ -77,8 +74,7 @@ pub(crate) fn is_field_name_byte(byte: &u8) -> bool {
 /// `NAME=value\n` when the value has no newline,
 /// otherwise the length-prefixed form,
 /// `NAME\n`,
-/// the byte
-/// length as eight little-endian bytes,
+/// the byte length as eight little-endian bytes,
 /// the value and `\n`.
 pub(crate) fn push_field(
     entry: &mut Vec<u8>,
@@ -122,16 +118,13 @@ pub fn datagram(
 /// `SYSLOG_IDENTIFIER`,
 /// `MESSAGE`,
 /// then each field,
-/// each value as written (cut
-///  to its limit),
+/// each value as written (cut to its limit),
 /// in the length-prefixed form when it holds a newline.
 /// Why:
 ///   A newline cannot be written in the simple `NAME=value` form without starting a field,
-/// and the length-prefixed form
-///  carries any bytes,
+/// and the length-prefixed form carries any bytes,
 /// so a value reads back in the journal as it was sent.
-/// A field whose name journald would refuse is left
-///  out.
+/// A field whose name journald would refuse is left out.
 /// The identifier names the sender:
 /// the service,
 /// or the wrapper a person ran.

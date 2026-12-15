@@ -42,13 +42,11 @@
 //!  and a command reaches it:
 //!  the act's own caller asks this stage for every holder the table ends by ending its blockers,
 //!  so what its rows record is what those controls showed and what a two-force removal does.
-//!  The table is data rather than prose so that the wrap-level code has one
-//!  place to ask,
+//!  The table is data rather than prose so that the wrap-level code has one place to ask,
 //!  and a round that measures a new kind changes one row.
 //!  A locked holder takes one of two routes,
 //!  and the owner's answers give each its own:
-//!  a service unit of the account's own user manager is stopped through that
-//!  manager and the removal goes on
+//!  a service unit of the account's own user manager is stopped through that manager and the removal goes on
 //!  (`a_locked_holders_own_unit.rs` is the read that tells the two apart),
 //!  and every other locked holder has its tasks ended by the signal stage,
 //!  which frees the copy with the namespace
@@ -70,8 +68,7 @@ use crate::removing_a_worktree_clone_and_settling_what_it_leaves::removing_a_clo
 ///  One kind of holder this machine produces.
 /// Why:
 ///  The design names five kinds and a sixth,
-///  and each is told by what holds the clone rather than by which account owns
-///  it,
+///  and each is told by what holds the clone rather than by which account owns it,
 ///  because the ending is the same for two kinds that hold it the same way.
 ///
 /// In TS you'd write (pseudocode):
@@ -149,15 +146,13 @@ pub enum Ending {
     /// make the copy's parent a slave,
     /// move the copy onto a short-lived directory and unmount it there.
     MakeTheParentASlaveThenMoveAndUnmount,
-    /// Stop the service unit of this account's own user manager whose tasks hold
-    /// the copy,
+    /// Stop the service unit of this account's own user manager whose tasks hold the copy,
     /// wait for its control group and namespace to go,
     /// and then take the copy out of the namespaces that are left.
     /// Where the stop was refused,
     /// a task is still in the unit's control group at `T_stop`,
     /// or the unit is active again,
-    /// its tasks are ended through the signal stage before the copy is taken
-    /// out
+    /// its tasks are ended through the signal stage before the copy is taken out
     /// (`the_units_tasks_ended_where_the_stop_did_not.rs`).
     StopTheAccountsOwnUnitThenGoOn,
     /// Enter the namespace and take its copy out,
@@ -180,8 +175,7 @@ pub enum Ending {
 ///  and the arm still owed for it.
 /// Why:
 ///  A reader of a report asks "measured where",
-///  and a later round that runs the
-///  owed arm replaces one row rather than rewriting the prose around it.
+///  and a later round that runs the owed arm replaces one row rather than rewriting the prose around it.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -283,12 +277,10 @@ pub const LOCKED_NO_UNITS_TASKS_OWED: &str = "the guest arm's phase `locked-hold
 
 /// Why the taskless namespace's ending is built where the kernel lists namespaces,
 /// and refused where it does not:
-/// this round's guest arm on `7.3.5-1-cachyos` found a namespace no task held
-/// by `listns`,
+/// this round's guest arm on `7.3.5-1-cachyos` found a namespace no task held by `listns`,
 /// entered it through the descriptor its id became,
 /// and took the copy out of it,
-/// while the same arm on the Ubuntu `6.8` guest answered `ENOSYS` and refused
-/// `holder-unendable`.
+/// while the same arm on the Ubuntu `6.8` guest answered `ENOSYS` and refused `holder-unendable`.
 pub const TASKLESS_SHOWN_BY: &str = "this round's guest arm, phase taskless-namespace on 7.3.5-1-cachyos: listns listed the namespace no task held, its id became a descriptor, the copy went by way 8 and the head destroy answered gone; on the Ubuntu 6.8 guest the same phase answered ENOSYS to listns and refused holder-unendable";
 
 /// Why the taskless namespace's ending was not built before this round:
@@ -436,8 +428,7 @@ impl std::fmt::Display for MissingKind {
 ///  wait and `SIGKILL`.
 /// Why:
 ///  A refusal ends nothing,
-///  and an act that asked a blocker for its end would be ending a job in a
-///  namespace this build does not enter.
+///  and an act that asked a blocker for its end would be ending a job in a namespace this build does not enter.
 ///  A locked holder that is a service unit of the account's own manager takes
 ///  a stop through that manager rather than this block,
 ///  and a taskless namespace has no task to ask,

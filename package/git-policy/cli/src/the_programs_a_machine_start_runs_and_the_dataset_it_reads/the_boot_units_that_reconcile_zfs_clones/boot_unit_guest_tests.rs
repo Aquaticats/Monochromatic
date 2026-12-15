@@ -15,14 +15,11 @@
 //!  `systemd-analyze verify` refuses any drop-in path by name
 //!  (`Failed to prepare filename .../x.service.d/y.conf: Invalid argument`,
 //!  measured in the step 19 guest of 2026-11-27),
-//! so a drop-in is proved
-//!  through the manager's own view of the unit it belongs to.
-//!  A unit whose `BindsTo=` names the checkout's mount unit cannot be verified
-//!  offline either,
+//! so a drop-in is proved through the manager's own view of the unit it belongs to.
+//!  A unit whose `BindsTo=` names the checkout's mount unit cannot be verified offline either,
 //!  because the manager learns that unit from the mount table and writes no file
 //!  (measured the same day:
-//! `Failed to create checkout-propagation.service/start:
-//!  Unit home-....mount not found`),
+//! `Failed to create checkout-propagation.service/start: Unit home-....mount not found`),
 //!  so the pair is proved through the manager's `Upholds=` and `UpheldBy=`.
 //!  The gate is only loaded and read,
 //! never started:
@@ -32,17 +29,14 @@
 //!  and the files this arm writes are removed on its last line.
 //!  On any other machine the arm prints `SKIPPED` and returns,
 //!  which is the shape step 8's guest arms use:
-//! a harness that skipped an
-//!  `#[ignore]`d test would run it nowhere.
+//! a harness that skipped an `#[ignore]`d test would run it nowhere.
 //!
 //! The driver sets:
 //!  `CLI_GIT_ZFS_STEP19_GUEST` to the guest's name,
 //!  `CLI_GIT_ZFS_STEP19_CHECKOUT` to the checkout path its pool serves,
-//!  `CLI_GIT_ZFS_STEP19_NESTED` to a dataset whose mountpoint lies under the
-//!  checkout,
+//!  `CLI_GIT_ZFS_STEP19_NESTED` to a dataset whose mountpoint lies under the checkout,
 //!  `CLI_GIT_ZFS_STEP19_NESTED_MOUNTPOINT` to that mountpoint,
-//!  and `CLI_GIT_ZFS_STEP19_NESTED_SLUG` to the short word its unit's name
-//!  carries.
+//!  and `CLI_GIT_ZFS_STEP19_NESTED_SLUG` to the short word its unit's name carries.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -124,8 +118,7 @@ pub(crate) struct Answer {
 ///
 /// Why:
 ///  a hung `systemd-analyze` or manager call would hold the whole test run,
-/// so
-///  the wait ends and the child is ended with it.
+/// so the wait ends and the child is ended with it.
 /// Why the output read is bounded too:
 ///  `try_wait` has already reaped the child,
 ///  so `wait_with_output` waits for no child,
@@ -237,13 +230,10 @@ fn write_plan_file(file: &InstalledUnitFile) {
 ///  with the quoting `systemctl show` adds undone.
 /// Why:
 ///  a property value is printed with C-style escaping,
-///  so a unit name `systemd-escape`
-///  wrote with backslashes answers with each of them doubled:
-///  the step 19 guest of
-///  2026-11-27 read `UpheldBy="home-zfs\\x2dstep19\\x2dfixture..."` for the
+///  so a unit name `systemd-escape` wrote with backslashes answers with each of them doubled:
+///  the step 19 guest of 2026-11-27 read `UpheldBy="home-zfs\\x2dstep19\\x2dfixture..."` for the
 ///  checkout's own mount unit,
-///  and a comparison against the escaped name would fail on the manager's
-///  spelling rather than on the dependency.
+///  and a comparison against the escaped name would fail on the manager's spelling rather than on the dependency.
 fn unquoted(said: &str) -> String {
     return said.replace("\\\\", "\\");
 }
@@ -271,8 +261,7 @@ fn property_holds(
 ///  Parse every unit file of the plan the way a machine's systemd parses it.
 /// Why:
 ///  the verifier takes unit files and nothing else,
-///  so the plan's drop-ins are proved by the manager's own reading of the unit
-///  they belong to and never here.
+///  so the plan's drop-ins are proved by the manager's own reading of the unit they belong to and never here.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -313,8 +302,7 @@ fn verify_the_unit_files(plan: &[InstalledUnitFile]) {
 
 /// What:
 ///  Read the drop-ins back through the manager,
-///  which is the only reader that resolves a unit it learned from the mount
-///  table.
+///  which is the only reader that resolves a unit it learned from the mount table.
 /// Why:
 ///  the verifier refuses a drop-in path,
 ///  so a drop-in proved nowhere would be a file nothing ever parsed.
@@ -430,8 +418,7 @@ fn the_plan_parses_and_reports_the_owner_s_order_in_a_guest() {
 
 /// The boot arm:
 /// one plan written where systemd reads it,
-/// the guest's own
-/// reboot between two readings of it.
+/// the guest's own reboot between two readings of it.
 /// It shares this file's bounded child and its variables,
 /// because a second copy of either drifts from the first.
 #[cfg(test)]

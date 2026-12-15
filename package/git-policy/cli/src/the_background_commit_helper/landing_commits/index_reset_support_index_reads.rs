@@ -6,8 +6,7 @@
 //!  the listing `git ls-files --stage --debug` prints,
 //!  and the byte lists the follow-up passes.
 //! Why:
-//!  The differential controls compare bytes and entries rather than a
-//!  summary,
+//!  The differential controls compare bytes and entries rather than a summary,
 //!  so each of these is read whole and exactly as the follow-up reads it,
 //!  and a failure carries the one thing the two arms disagree on.
 //!
@@ -34,8 +33,7 @@ pub(crate) fn index_bytes(repo: &Path) -> Vec<u8> {
 /// each field cut to the 32 bits an entry stores.
 /// Why:
 ///   A control that says the landing recorded the worktree's stat data compares the entry with this,
-/// and a comparison
-///  of the full 64-bit fields would never be equal.
+/// and a comparison of the full 64-bit fields would never be equal.
 pub(crate) fn stat_of_file(path: &Path) -> crate::reading_what_git_saved_on_disk::reading_and_writing_the_index_file_of_git::stat_fields_of_an_entry::StatData{
     use std::os::unix::fs::MetadataExt as _;
     let metadata: std::fs::Metadata = std::fs::symlink_metadata(path).expect("the file");

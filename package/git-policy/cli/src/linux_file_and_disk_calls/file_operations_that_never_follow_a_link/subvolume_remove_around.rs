@@ -7,16 +7,13 @@
 //! the look decides,
 //! and the pass deletes everything else while giving back what it kept.
 //!  A removal whose tree holds a volume the kernel cannot destroy through,
-//! or a mount point Git's own removal would delete
-//!  through,
+//! or a mount point Git's own removal would delete through,
 //! goes around it instead:
 //! the volume and the directories that lead to it stay exactly as they stand,
-//! and every
-//!  other entry of the worktree goes.
+//! and every other entry of the worktree goes.
 //!  The two halves live here,
 //! apart from the walk that refuses a boundary before it changes anything,
-//! because the
-//!  decisions differ and the steps they check are the same ones
+//! because the decisions differ and the steps they check are the same ones
 //! (`subvolume_remove_walk.rs` holds that walk).
 //!
 //! In TS you'd write (pseudocode):
@@ -120,12 +117,10 @@ fn keep_this_and_every_frame_above(
 ///  Remove one entry of a directory the pass that goes around a volume is emptying.
 /// Why:
 ///   Every entry that pass removes leaves the tree here,
-/// so a step that records what a removal deletes
-///  has one place to join it:
+/// so a step that records what a removal deletes has one place to join it:
 /// the log of the ignored files and nested repositories a removal takes
 ///  (`removal-refuses-a-worktree-a-process-works-in-and-logs-each-ignored-file-it-deletes`).
-/// Keeping the calls in one
-///  place is what makes that one place,
+/// Keeping the calls in one place is what makes that one place,
 /// rather than a second pass that reads what is already gone.
 ///
 /// In TS you'd write (pseudocode):
@@ -152,13 +147,11 @@ fn take(
 /// its handle is asked what it is and the pass goes on,
 ///  so what it holds is left exactly as it stands.
 /// A directory that holds one in its subtree is kept,
-/// and its other entries are removed as any other entry of the
-///  worktree is.
+/// and its other entries are removed as any other entry of the worktree is.
 /// A directory the kernel refuses as not empty after the pass emptied it is looked at again through the descriptor the
 ///  pass holds:
 /// a volume that appeared there is kept with the directory,
-/// and anything else that appeared is refused in the
-///  words the removal already uses,
+/// and anything else that appeared is refused in the words the removal already uses,
 /// so nothing is deleted that was not listed.
 /// A failure stops the pass where it is;
 /// what was removed before it stays removed,

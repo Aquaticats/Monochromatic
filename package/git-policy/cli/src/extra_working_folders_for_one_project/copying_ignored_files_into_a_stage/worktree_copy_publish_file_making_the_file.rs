@@ -44,8 +44,7 @@ pub(super) const UNNAMED_UNSUPPORTED_CODES: &[i32] =
     &[libc::EOPNOTSUPP, libc::ENOSYS, libc::EINVAL];
 
 /// What:
-///  The operating-system errors that mean the filesystem cannot publish a temporary
-///  by a rename that does not replace.
+///  The operating-system errors that mean the filesystem cannot publish a temporary by a rename that does not replace.
 /// Why:
 ///   Only those refusals fall back to a hard link;
 /// a name already taken is a refusal of the publication,
@@ -96,11 +95,9 @@ pub(super) fn invalid_name<T>(_refused: T) -> std::io::Error {
 /// held open for the calls that create it.
 /// Why:
 ///   Every call below names one component of that directory,
-/// so a path a rename swapped between two calls cannot send the
-///  bytes somewhere else.
+/// so a path a rename swapped between two calls cannot send the bytes somewhere else.
 /// The open asks for a directory,
-/// so a name that is no directory by now (a named pipe a dev server
-///  left in the destination's place)
+/// so a name that is no directory by now (a named pipe a dev server left in the destination's place)
 /// is refused at once instead of waiting for a writer that may never come
 ///  ("nothing should ever wait forever or indefinitely").
 ///

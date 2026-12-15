@@ -36,10 +36,8 @@ pub const PRIVATE_FILE_MODE: u32 = 0o600;
 ///  or an operating-system error".
 /// Why:
 ///   The creation mode is filtered by the process `umask`;
-///  an explicit change makes the
-///       mode exactly private whatever the caller's `umask` is,
-///  as the incumbent's
-///       `protectPath` does.
+///  an explicit change makes the mode exactly private whatever the caller's `umask` is,
+///  as the incumbent's `protectPath` does.
 ///  Windows keeps its inherited access rules (recorded under
 ///       "Choices open to veto" in `doc/handover/cli-git-native-transactions.md`).
 ///
@@ -127,8 +125,7 @@ pub fn create_private_directory_all(path: &Path) -> std::io::Result<()> {
 ///  The directory builder that creates private directories on this platform.
 /// Why:
 ///   Only Unix configures a mode;
-///  a separate function per platform keeps each body free of
-///       a `mut` the other platform would leave unused.
+///  a separate function per platform keeps each body free of a `mut` the other platform would leave unused.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -167,8 +164,7 @@ fn private_directory_builder() -> std::fs::DirBuilder {
 ///  treating an already absent tree as removed.
 /// Why:
 ///   Retired locks and transactions are removed by name after a rename;
-///  another process
-///       may have removed them first,
+///  another process may have removed them first,
 ///  which is the same end state (`rm -rf` with `force`).
 ///
 /// In TS you'd write (pseudocode):

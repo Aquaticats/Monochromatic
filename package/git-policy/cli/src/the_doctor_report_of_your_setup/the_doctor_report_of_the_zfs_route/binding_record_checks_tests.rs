@@ -8,8 +8,7 @@
 //! Why:
 //!  The removal's own refusals send a person to this record,
 //!  so the line must name the clone,
-//!  the origin and the registration a removal
-//!  proves itself against,
+//!  the origin and the registration a removal proves itself against,
 //!  and it must never turn a record nobody could read into an absence.
 //!
 //! In TS you'd write (pseudocode):
@@ -92,8 +91,7 @@ fn a_filled_record_names_every_field() {
     assert!(detail.contains("/repo/.git/worktrees/topic"), "{detail}");
 }
 
-/// A record of an earlier phase prints the absent words for the fields that
-/// phase has not proved,
+/// A record of an earlier phase prints the absent words for the fields that phase has not proved,
 /// rather than an empty value.
 #[test]
 fn an_earlier_phase_prints_the_absent_words() {

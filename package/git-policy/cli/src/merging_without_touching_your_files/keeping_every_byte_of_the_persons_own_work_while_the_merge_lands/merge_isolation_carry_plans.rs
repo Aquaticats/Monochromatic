@@ -249,8 +249,7 @@ pub(crate) async fn plan_worktree_awaiting(
 /// Why:
 ///   A staged edit is a layer of its own:
 /// it stays staged over the merged file when it merges,
-/// and holds both
-///  sides when it does not.
+/// and holds both sides when it does not.
 ///  The decision is awaited,
 ///  because the pass behind it awaits every Git start it makes.
 ///

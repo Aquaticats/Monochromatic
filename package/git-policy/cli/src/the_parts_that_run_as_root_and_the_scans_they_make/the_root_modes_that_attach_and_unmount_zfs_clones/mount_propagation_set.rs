@@ -8,8 +8,7 @@
 //!  The step acts on a set and never on one flag:
 //!  a mount can be shared and slave at once,
 //!  and an unbindable mount stands alone,
-//!  so a check that asked one word whether it were shared would misread a set
-//!  the kernel can produce
+//!  so a check that asked one word whether it were shared would misread a set the kernel can produce
 //!  (`doc/planning/cli-git-zfs-private-propagation-after-replacement-mount-design.md`,
 //!  "The call that sets it",
 //!  and its F30 read from `fs/namespace.c`'s `mnt_to_propagation_flags`).
@@ -25,23 +24,19 @@
 
 use crate::linux_file_and_disk_calls::which_disk_a_folder_is_on::mounted_disks_and_their_options::MountFacts;
 
-/// The word the record carries for a mount that passes nothing on and receives
-/// nothing.
+/// The word the record carries for a mount that passes nothing on and receives nothing.
 pub const PRIVATE_WORD: &str = "private";
 
-/// The word the record carries for a mount that passes its mounts on to its
-/// peers.
+/// The word the record carries for a mount that passes its mounts on to its peers.
 pub const SHARED_WORD: &str = "shared";
 
-/// The word the record carries for a mount that receives another mount's
-/// mounts.
+/// The word the record carries for a mount that receives another mount's mounts.
 pub const SLAVE_WORD: &str = "slave";
 
 /// The word the record carries for a mount that no peer group can hold.
 pub const UNBINDABLE_WORD: &str = "unbindable";
 
-/// The word the record carries for a mount that passes mounts on and receives
-/// them,
+/// The word the record carries for a mount that passes mounts on and receives them,
 /// which is the set a machine inside a container has.
 pub const SHARED_AND_SLAVE_WORD: &str = "shared+slave";
 
@@ -52,8 +47,7 @@ pub const LONGEST_WORD: &str = SHARED_AND_SLAVE_WORD;
 /// The optional field a mount table row prints for a mount in a peer group.
 const SHARED_FIELD: &str = "shared:";
 
-/// The optional field a mount table row prints for a mount that receives
-/// another's mounts.
+/// The optional field a mount table row prints for a mount that receives another's mounts.
 const MASTER_FIELD: &str = "master:";
 
 /// The mount option a mount table row prints for a mount no peer group holds.
@@ -63,13 +57,11 @@ const UNBINDABLE_OPTION: &str = "unbindable";
 ///  One mount's propagation,
 ///  as the three flags the kernel keeps for it.
 /// Why:
-///  The three are independent bits in `mount_setattr` and in the answer
-///  `statmount(2)` gives,
+///  The three are independent bits in `mount_setattr` and in the answer `statmount(2)` gives,
 ///  so they are held as three flags rather than as one word,
 ///  and the words are derived from them.
 ///  A `&'static str` sibling does not fit:
-/// the word is computed from three
-///  flags a caller sets at run time.
+/// the word is computed from three flags a caller sets at run time.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -95,8 +87,7 @@ impl MountPropagation {
     ///  `MS_UNBINDABLE` or `MS_PRIVATE` for a mount
     ///  (`fs/namespace.c`,
     ///  `mnt_to_propagation_flags`),
-    ///  and a set with two flags other than shared and slave would mean this
-    ///  build read another kernel's answer,
+    ///  and a set with two flags other than shared and slave would mean this build read another kernel's answer,
     ///  which the step must refuse rather than report.
     ///
     /// In TS you'd write (pseudocode):
@@ -128,8 +119,7 @@ impl MountPropagation {
     ///  The set a mount table row's own tags describe.
     /// Why:
     ///  The table prints a shared mount's peer group as `shared:<n>`,
-    ///  a slave's master as `master:<n>` and an unbindable mount as the
-    ///  `unbindable` mount option,
+    ///  a slave's master as `master:<n>` and an unbindable mount as the `unbindable` mount option,
     ///  so the row answers the same three flags the kernel's answer does
     ///  (`proc_pid_mountinfo(5)`;
     ///  `src/the_doctor_report_of_your_setup/the_doctor_report_of_the_zfs_route/mount_checks.rs`,
@@ -182,8 +172,7 @@ impl MountPropagation {
     /// What:
     ///  The word the record and the summary line carry for this set.
     /// Why:
-    ///  The record's `before` and `after` fields are read by a person and by
-    ///  `doctor`,
+    ///  The record's `before` and `after` fields are read by a person and by `doctor`,
     ///  so each set is one of the five words those readers know.
     ///
     /// In TS you'd write (pseudocode):

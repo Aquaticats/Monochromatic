@@ -164,8 +164,7 @@ fn the_option_is_added_only_after_the_process_switched_it_on() {
 }
 
 /// The options follow every global option of the caller and precede the subcommand,
-/// so nothing the caller writes among
-///  its global options (`-c`,
+/// so nothing the caller writes among its global options (`-c`,
 /// `--config-env`) can switch a hook or the hooks path back on.
 #[test]
 fn the_options_follow_the_global_options_of_the_caller() {
@@ -483,8 +482,7 @@ fn every_listed_event_is_a_hook_event_of_real_git() {
 }
 
 /// A configured hook for each switched-off event is listed by Git as disabled when the options are given,
-/// and as enabled
-///  without them (the positive control),
+/// and as enabled without them (the positive control),
 /// event by event.
 #[test]
 fn a_configured_hook_for_each_switched_off_event_does_not_run() {
@@ -544,8 +542,7 @@ fn is_event_spelling(name: &str) -> bool {
 
 /// The events the rendered manual page lists:
 /// each is a heading indented by three spaces.
-/// `None` when `man` cannot
-///  render the page.
+/// `None` when `man` cannot render the page.
 fn events_from_manual() -> Option<Vec<String>> {
     let mut command: Command = Command::new("man");
     command
@@ -602,13 +599,11 @@ fn events_from_source() -> Option<Vec<String>> {
 /// The hook events the host Git documents in `githooks(5)`,
 /// from the installed AsciiDoc source or the rendered page.
 ///  The binary lists its hook names in generated tables whose layout is not a contract,
-/// and `git hook list` can only
-///  confirm a name it is given,
+/// and `git hook list` can only confirm a name it is given,
 /// never find a missing one,
 /// so the documentation is the independent source.
 ///  The test fails when neither copy is installed,
-/// because a guard that skips on a host that lacks its source checks
-///  nothing there;
+/// because a guard that skips on a host that lacks its source checks nothing there;
 /// install Git's documentation (the `git-doc` or `git-man` package) on such a host.
 fn documented_events() -> Vec<String> {
     let found: Option<Vec<String>> = events_from_source().or_else(events_from_manual);

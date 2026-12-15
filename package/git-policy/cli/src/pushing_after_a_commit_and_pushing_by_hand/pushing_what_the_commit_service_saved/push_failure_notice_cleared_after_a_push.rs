@@ -50,8 +50,7 @@ pub fn clear_push_failures(
 /// A record written after that moment is about a newer commit,
 /// which
 ///  another instance of the service may have pushed and failed to push while this push's result was still being handled;
-/// the
-///  older push says nothing about it,
+/// the older push says nothing about it,
 /// so it stays.
 ///
 /// In TS you'd write (pseudocode):

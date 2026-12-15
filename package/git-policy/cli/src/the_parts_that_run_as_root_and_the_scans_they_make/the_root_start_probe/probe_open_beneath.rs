@@ -99,8 +99,7 @@ pub fn open_directory_beneath(
 ///  One directory named by path as the handle a mount move can land on,
 ///  which is an `O_PATH` descriptor rather than an opened folder.
 /// Why:
-///  A mount placed onto a descriptor needs the kind of handle that names the
-///  folder without opening it,
+///  A mount placed onto a descriptor needs the kind of handle that names the folder without opening it,
 ///  and the product's own walk holds its slot the same way.
 ///
 /// # Errors

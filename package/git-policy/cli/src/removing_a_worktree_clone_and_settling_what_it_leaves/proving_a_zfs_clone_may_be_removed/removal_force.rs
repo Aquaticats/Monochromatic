@@ -3,19 +3,16 @@
 //!  counted the way Git counts them,
 //!  and what each count passes.
 //! Why:
-//!  The project decided on 2026-11-28 that two forces pass every refusal a
-//!  removal has,
+//!  The project decided on 2026-11-28 that two forces pass every refusal a removal has,
 //!  and that one force passes the two states the removal itself can answer for,
-//!  with the coordinator's pick of 2026-11-28 adding Git's own cleanliness
-//!  refusal to the one force's way through:
+//!  with the coordinator's pick of 2026-11-28 adding Git's own cleanliness refusal to the one force's way through:
 //!  "Two force does everything.
 //! One force - you pick."
 //!  (`doc/decision/owner-answers-of-2026-11-28-guests-swap-drives-removal-and-releases.md`,
 //!  "What force does on a ZFS removal,
 //! two refusals without it,
 //! and the foundation pick").
-//!  One value carries the count from the words a person typed to every step that
-//!  reads it,
+//!  One value carries the count from the words a person typed to every step that reads it,
 //!  so no step counts the words again and no two steps can disagree.
 //!  Git's own gradation is the one this follows:
 //!  `builtin/worktree.c:1450` reads a lock only while `force < 2`,

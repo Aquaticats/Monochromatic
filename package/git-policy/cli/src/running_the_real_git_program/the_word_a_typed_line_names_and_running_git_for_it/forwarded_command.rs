@@ -5,13 +5,10 @@
 //!  Git expands an alias only when no built-in has that name,
 //!  keeps the last of the two spellings `alias.<name>` and `[alias "<name>"] command` in config order,
 //!  splits its value with `split_cmdline` quoting,
-//!  lets its leading words
-//!      be global options,
+//!  lets its leading words be global options,
 //!  and expands again when the result is an alias.
-//!  Index-writer
-//!      coordination and the commit rules decide from the expanded command,
-//!  so
-//!      `git -c alias.c=commit c` is a commit.
+//!  Index-writer coordination and the commit rules decide from the expanded command,
+//!  so `git -c alias.c=commit c` is a commit.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -54,8 +51,7 @@ use std::path::{
 /// Why:
 ///   Git ends a chain by reaching a name it has already expanded,
 ///  which this reading also refuses at once,
-///  so the count stands only against a configuration a second writer grows while
-///  the reading walks it:
+///  so the count stands only against a configuration a second writer grows while the reading walks it:
 ///  one expansion asks Git for the configuration again,
 ///  and a chain deeper than this costs more than a person waits for.
 ///  It is far past the chains people write:
@@ -107,10 +103,8 @@ pub enum Route {
     ///  A chain of aliases longer than this reading follows,
     ///  so the words are not the command Git runs.
     /// Why:
-    ///   A chain the reading gave up on is left to Git as an alias the wrapper
-    ///  cannot follow is,
-    ///  and no word of the half-read vector names a subcommand a planner could act
-    ///  on.
+    ///   A chain the reading gave up on is left to Git as an alias the wrapper cannot follow is,
+    ///  and no word of the half-read vector names a subcommand a planner could act on.
     Unread,
 }
 
@@ -118,8 +112,7 @@ pub enum Route {
 ///  The resolved command:
 ///  the arguments after expansion,
 ///  where the subcommand is,
-///  its
-///       name,
+///  its name,
 ///  and the route.
 /// Why:
 ///   `ResolvedGitCommand`.
@@ -148,11 +141,9 @@ pub struct ResolvedCommand {
     ///   Git runs the shell with its own executable directory first on `PATH`
     ///  (`exec-cmd.c:333` to `:350`),
     ///  so the `git` such an alias names is the real Git and no guard sees it;
-    ///  a plain reading of the alias value at
-    ///  least lets the guard read the command that the shell will run.
+    ///  a plain reading of the alias value at least lets the guard read the command that the shell will run.
     ///  The wrapper never forwards this reading:
-    ///  the shell keeps the
-    ///  environment Git gives it,
+    ///  the shell keeps the environment Git gives it,
     ///  which a substituted argument vector would lose.
     pub shell_command: Option<Vec<OsString>>,
     /// What:
@@ -247,8 +238,7 @@ fn resolved(
 ///  when this ending has one.
 /// Why:
 ///   Every ending but a shell alias leaves the shell reading absent,
-///  and one builder keeps that field from
-///       being forgotten.
+///  and one builder keeps that field from being forgotten.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -309,8 +299,7 @@ fn os_words(words: Vec<Vec<u8>>) -> Vec<OsString> {
 
 /// What:
 ///  Resolve the command a forwarded invocation runs,
-///  expanding aliases up to
-///       `MAX_ALIAS_EXPANSIONS` times;
+///  expanding aliases up to `MAX_ALIAS_EXPANSIONS` times;
 ///  a built-in name starts no Git process.
 ///  `Option<&Path>` is the directory this command was started in,
 ///       which Git starts in too and moves only for the caller's `-C`,
@@ -348,15 +337,12 @@ pub fn resolve_forwarded_command(
 ///       and nothing when it cannot be read.
 /// Why:
 ///   A `!` alias runs a shell that runs the real Git,
-///  so no guard sees that command unless the value
-///  is read here;
+///  so no guard sees that command unless the value is read here;
 ///  the count stops a shell alias that names itself from reading without end.
 ///  The Git inside the shell inherits the configuration of every `-c` option
-///  (`config.c:469`)
-///  and the exec path of the process that started it
+///  (`config.c:469`) and the exec path of the process that started it
 ///  (`exec-cmd.c:303`),
-///  so a nested
-///  reading without those globals finds no alias the caller configured.
+///  so a nested reading without those globals finds no alias the caller configured.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -535,8 +521,7 @@ fn resolve_command(
 ///  whose own reader then applies the caller's `-C` chain.
 ///  `Option<&Path>` is the directory this command was started in.
 /// Why:
-///   A reader of a relative path of that command needs the directory Git runs it
-///  in,
+///   A reader of a relative path of that command needs the directory Git runs it in,
 ///  and the slot refusals and the guard must read the same one,
 ///  so the answer stands here once rather than in each of them.
 ///
@@ -569,8 +554,7 @@ pub(crate) fn the_directory_a_commands_operands_are_read_from(
 ///  and the `git` inside it is real Git,
 ///  so what Git runs is the command the value and the caller's words make,
 ///  never the alias's own name.
-///  The destructive-command guard and the slot refusals decide about that
-///  command,
+///  The destructive-command guard and the slot refusals decide about that command,
 ///  so both read it here and cannot disagree about what an alias is.
 ///  A command the wrapper cannot read is left to Git,
 ///  which is what the guard does with it
@@ -605,8 +589,7 @@ pub fn the_command_git_runs(command: &ResolvedCommand) -> Option<ResolvedCommand
 ///  never from the caller's `-C` chain;
 ///  the guard and the slot refusals both read paths of that command,
 ///  and one answer keeps them from reading different directories.
-///  `alias_run_directory` is the same question the search for an installed
-///  `git-<word>` asks,
+///  `alias_run_directory` is the same question the search for an installed `git-<word>` asks,
 ///  so a path read here cannot land where Git never goes.
 ///  A command that is no shell alias runs where the caller's options reach,
 ///  which its own reader derives,
@@ -635,8 +618,7 @@ pub(crate) fn shell_run_directory(
 ///  `git worktree add`,
 ///  decided by the first positional token after `worktree`.
 ///  A `git worktree move` registers nothing new,
-/// so the ignored-state copy has nothing to do for it and it is forwarded
-///  like any other command.
+/// so the ignored-state copy has nothing to do for it and it is forwarded like any other command.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

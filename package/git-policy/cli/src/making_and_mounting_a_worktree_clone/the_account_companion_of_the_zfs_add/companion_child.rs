@@ -6,14 +6,12 @@
 //!  and the record each step writes.
 //! Why:
 //!  The child holds only the thread that forked it,
-//!  so it runs fixed steps over buffers its parent made and ends in `_exit` on
-//!  every path
+//!  so it runs fixed steps over buffers its parent made and ends in `_exit` on every path
 //!  (`doc/planning/cli-git-zfs-start-probe-design.md`,
 //!  "The account companion",
 //! "The child starts").
 //!  A shipped build makes no write in the host's mount namespace:
-//!  the scratch tmpfs and the attach are both inside the child's own
-//!  namespaces,
+//!  the scratch tmpfs and the attach are both inside the child's own namespaces,
 //! and they go when the child ends.
 //!
 //! In TS you'd write (pseudocode):
@@ -176,10 +174,8 @@ pub fn run(
 ///  keep its status descriptor and drop every other one.
 /// Why:
 ///  The group is what the deadline kills,
-///  the death signal is what an outer kill of the wrapper leaves nothing
-///  behind through,
-///  and the sweep is what keeps a copy of another thread's pipe or lock out of
-///  this child.
+///  the death signal is what an outer kill of the wrapper leaves nothing behind through,
+///  and the sweep is what keeps a copy of another thread's pipe or lock out of this child.
 fn own_process(status: RawFd) {
     let _group: Result<(), Failure> = set_process_group(0);
     let _death: Result<(), Failure> = parent_death_signal();
@@ -271,8 +267,7 @@ fn end_failed(
 ///  or nothing.
 /// Why:
 ///  M11's fixtures need a seam no syscall filter can give,
-///  because a filter names a system call and cannot single out one write of
-///  three.
+///  because a filter names a system call and cannot single out one write of three.
 fn fixture_at(
     buffers: &CompanionBuffers,
     step: CompanionStep,

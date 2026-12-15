@@ -41,8 +41,7 @@ use std::path::{
 ///  and every fact the move checks before and after.
 /// Why:
 ///  The destination is the clone's recorded slot,
-///  so its identity and its parent mount are the two facts a mount stacked
-///  there would change.
+///  so its identity and its parent mount are the two facts a mount stacked there would change.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

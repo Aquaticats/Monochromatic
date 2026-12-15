@@ -1,14 +1,11 @@
 //! What:
-//!  Controls for the act's own reads and its refusal of a namespace it cannot
-//!  enter:
+//!  Controls for the act's own reads and its refusal of a namespace it cannot enter:
 //!  the kernel's tags become the closure's rows,
 //!  the topmost mount at a path is the last row printed for it,
 //!  a mount id names one row,
-//!  and an act that cannot enter a namespace is refused with a word and
-//!  changes nothing.
+//!  and an act that cannot enter a namespace is refused with a word and changes nothing.
 //! Why:
-//!  Every other call this module makes is a mount change and is shown in the
-//!  guest arm,
+//!  Every other call this module makes is a mount change and is shown in the guest arm,
 //!  and these are the reads the act refuses on,
 //!  so they are shown here without a mount.
 //!

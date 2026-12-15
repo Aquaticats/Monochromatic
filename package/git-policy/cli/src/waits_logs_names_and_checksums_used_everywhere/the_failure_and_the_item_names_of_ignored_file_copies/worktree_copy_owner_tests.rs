@@ -152,14 +152,12 @@ fn an_owner_of_another_namespace_stays_while_its_item_is_recent() {
 
 /// An owner of another namespace whose item is older than the patience is neither alive nor dead (owner,
 /// 2026-11-04,
-/// "Refuse and
-/// name it (Recommended)"):
+/// "Refuse and name it (Recommended)"):
 /// judging it is an error that names the item,
 /// the owner,
 /// its namespace,
 /// the age and the `rm`;
-/// the callers
-/// stop,
+/// the callers stop,
 /// and the item is not touched.
 #[test]
 fn an_owner_of_another_namespace_with_an_old_item_is_refused_and_named() {
@@ -203,8 +201,7 @@ fn an_owner_of_another_namespace_with_an_old_item_is_refused_and_named() {
 
 /// One decision is made from one reading of the item's age (sol-1 round 3,
 /// P1 C):
-/// an owner that is young at the first look cannot be
-/// found expired at a second one,
+/// an owner that is young at the first look cannot be found expired at a second one,
 /// and the refusal is never read as "not dead".
 #[test]
 fn an_owner_of_another_namespace_is_judged_from_one_reading_of_its_item() {

@@ -8,12 +8,10 @@
 //!  so it is explained apart from the unsupported hooks and leaves the exit status at 0.
 //!  Recognition is by name and by the exact bytes of git-lfs 3.8.0,
 //! so an edited,
-//! misnamed or linked file stays an
-//!  ordinary unsupported hook.
+//! misnamed or linked file stays an ordinary unsupported hook.
 //!  Every call here reads the file system,
 //! so each read is bounded (`work_awaited_within_a_ceiling.rs`):
-//! a mount that
-//!  stopped answering must not hold the report,
+//! a mount that stopped answering must not hold the report,
 //! and a shim that could not be read is an error rather than a verdict,
 //!  because silence would read as "no hooks here".
 //!

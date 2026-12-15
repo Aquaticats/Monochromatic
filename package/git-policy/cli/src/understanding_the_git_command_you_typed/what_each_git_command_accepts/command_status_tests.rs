@@ -1,12 +1,10 @@
 //! What:
 //!  `git status` facts in every spelling Git 2.56.0 accepts,
-//!  the `advice.statusHints`
-//!       override reading,
+//!  the `advice.statusHints` override reading,
 //!  and a real-Git control of the table.
 //! Why:
 //!  A wrapper note appended to short or porcelain output would break its parsers,
-//!  and
-//!      an unnoticed override would discard the caller's explicit choice.
+//!  and an unnoticed override would discard the caller's explicit choice.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -50,8 +48,7 @@ fn machine_readable(values: &[&str]) -> bool {
 ///  `--porcelain=`,
 ///  `-z`,
 ///  `-s`,
-///  `--short`) and the
-/// clusters and abbreviations Git also accepts.
+///  `--short`) and the clusters and abbreviations Git also accepts.
 #[test]
 fn detects_machine_readable_formats() {
     for values in [

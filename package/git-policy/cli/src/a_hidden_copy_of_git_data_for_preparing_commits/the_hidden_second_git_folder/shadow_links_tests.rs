@@ -379,8 +379,7 @@ fn a_shared_entry_that_is_gone_before_it_is_linked_is_not_an_error() {
 }
 
 /// What:
-///  The directory a clean filter of the commit writes its object into is made when the repository has
-///  not got it yet,
+///  The directory a clean filter of the commit writes its object into is made when the repository has not got it yet,
 ///  and the shadow links it.
 /// Why:
 ///   A filter that stores into `<git-dir>/lfs` as `git-lfs` does needs that directory to be there:

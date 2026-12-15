@@ -1,6 +1,5 @@
 //! What:
-//!  What a recovery does when this worktree has a branch checked out that the merge was not
-//!  computed on:
+//!  What a recovery does when this worktree has a branch checked out that the merge was not computed on:
 //!  a merge nothing installed is discarded and its person's bytes are put back,
 //!  and a merge with something in this checkout is refused with every path named.
 //! Why:
@@ -13,8 +12,7 @@
 //! leaving it kept every command on another branch refused for a merge nothing installed.
 //!  A merge kept on a side ref says where its commit is;
 //! one that was only recorded has nothing to promise about it.
-//!  This is a file of its own so the recovery that decides whether a merge began
-//! stays inside the code-line limit.
+//!  This is a file of its own so the recovery that decides whether a merge began stays inside the code-line limit.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts

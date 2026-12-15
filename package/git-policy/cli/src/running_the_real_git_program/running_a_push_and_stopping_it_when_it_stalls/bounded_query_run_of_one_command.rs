@@ -185,8 +185,7 @@ fn read_back(
 /// Why:
 ///   The bytes kept are part of Git's answer,
 /// so a status that came with them is not read as an answer at all;
-/// the
-///  words say what was kept and what was not.
+/// the words say what was kept and what was not.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

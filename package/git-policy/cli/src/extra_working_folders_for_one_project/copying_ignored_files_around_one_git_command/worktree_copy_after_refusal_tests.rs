@@ -1,7 +1,6 @@
 //! Controls for the destination a refused `git worktree add` left:
 //! an empty folder this command made is removed without a word,
-//! and a folder that
-//!  holds anything stays and is named.
+//! and a folder that holds anything stays and is named.
 
 use super::*;
 use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture;

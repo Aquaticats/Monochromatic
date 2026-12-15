@@ -3,8 +3,7 @@
 //!  `git rebase --abort`,
 //!  `git cherry-pick --abort`,
 //!  `git revert --abort`,
-//!  `git am --abort` and the `--skip` forms of the same operations)
-//!  through the built executable,
+//!  `git am --abort` and the `--skip` forms of the same operations) through the built executable,
 //!  while the operation they undo is in progress.
 //! Why:
 //!  The owner's rule is that a command which would discard work standing nowhere else is refused,
@@ -12,8 +11,7 @@
 //!  (`doc/handover/cli-git-rust-implementation.md`,
 //! the answers of 2026-11-12T10:35:07).
 //!  An operation that stops with conflicts makes `git status` unclean by itself,
-//!  so a guard that read only that status refused every abort form for as long as the
-//!  operation waited,
+//!  so a guard that read only that status refused every abort form for as long as the operation waited,
 //! which is exactly when a person reaches for one.
 //!  Here the abort runs when the only changes are the operation's own,
 //!  it is refused before anything is changed when the person's own work would go,
@@ -460,8 +458,7 @@ fn a_merge_abort_refuses_a_hand_resolution_and_names_it() {
 }
 
 /// The opt-out runs the abort,
-/// and the state it leaves is the state real Git leaves
-///  in a repository built the same way.
+/// and the state it leaves is the state real Git leaves in a repository built the same way.
 #[test]
 fn the_opt_out_leaves_the_state_real_git_leaves() {
     let hatched: Fixture = fixture("abort-merge-hatch");

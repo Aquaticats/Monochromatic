@@ -31,8 +31,7 @@ use std::path::Path;
 /// Why:
 ///  Both faces ask one request,
 /// so neither can run another command,
-/// feed other bytes or read another index than
-///  the other;
+/// feed other bytes or read another index than the other;
 /// every pathspec this module writes is its own,
 /// so no pathspec mode of the caller's reaches it
 ///  (`GitRequest::own_pathspecs`),
@@ -59,8 +58,7 @@ fn request_of(
 ///  and the failure a Git that could not be started stands for.
 /// Why:
 ///  Both faces read the run through this one function,
-/// so a step Git could not start is the same failure for both of
-///  them,
+/// so a step Git could not start is the same failure for both of them,
 /// and every other answer is Git's own output whichever face asked.
 ///
 /// In TS you'd write (pseudocode):
@@ -94,11 +92,9 @@ pub(crate) fn run(
 /// Why:
 ///   A task of the runtime cannot enter it to wait for a child
 /// (`transaction_git_awaiting.rs`),
-/// and every step of this module runs
-///  from the landing once that landing is a task.
+/// and every step of this module runs from the landing once that landing is a task.
 /// The question and the reading of the answer are the synchronous face's,
-/// so
-///  the two cannot differ in what they run or in how they fail.
+/// so the two cannot differ in what they run or in how they fail.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

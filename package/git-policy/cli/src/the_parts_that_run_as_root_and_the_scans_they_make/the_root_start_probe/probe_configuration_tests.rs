@@ -4,10 +4,8 @@
 //!  the design's own names the mount table fills in,
 //!  and every refusal that names the word the record carries.
 //! Why:
-//!  The project answered on 2026-11-22 that a missing file no longer leaves the
-//!  route blocked,
-//!  so a probe with no file has to find its dataset by its design's name and its
-//!  checkout as the sweep finds one
+//!  The project answered on 2026-11-22 that a missing file no longer leaves the route blocked,
+//!  so a probe with no file has to find its dataset by its design's name and its checkout as the sweep finds one
 //!  (`doc/decision/cli-git-zfs-start-probe.md`,
 //!  "Answer of 2026-11-22:
 //! the probe needs no configuration file").
@@ -89,8 +87,7 @@ fn both(
     );
 }
 
-/// With no file the probe takes the design's probe dataset in the pool the
-/// mounted checkout dataset names,
+/// With no file the probe takes the design's probe dataset in the pool the mounted checkout dataset names,
 /// and that dataset's mount point as its checkout.
 #[test]
 fn no_file_takes_the_designs_probe_dataset_and_the_mounted_checkout() {
@@ -279,8 +276,7 @@ fn a_dataset_name_the_kernel_refuses_is_refused() {
     );
 }
 
-/// A value of the wrong type is refused rather than read as an entry the file
-/// left out.
+/// A value of the wrong type is refused rather than read as an entry the file left out.
 #[test]
 fn a_value_of_another_type_is_refused() {
     let numbered: String = format!(r#"{{ "{START_PROBE_KEY}": {{ "{DATASET_KEY}": 7 }} }}"#);
@@ -300,8 +296,7 @@ fn a_value_of_another_type_is_refused() {
     assert_eq!(checkout_refusal.word(), "name-not-text");
 }
 
-/// A document that does not parse is refused as unparsable rather than as a
-/// file naming nothing.
+/// A document that does not parse is refused as unparsable rather than as a file naming nothing.
 #[test]
 fn a_document_that_does_not_parse_is_refused() {
     let refusal: SourceRefusal = source_name(
@@ -343,13 +338,11 @@ fn a_missing_file_is_no_refusal_and_an_unreadable_one_is() {
 }
 
 /// What:
-///  A configuration file another account could write is refused with its own
-///  word,
+///  A configuration file another account could write is refused with its own word,
 ///  and the same file with no such bit is read,
 ///  so the refusal is the rule and not a reader that never reads.
 /// Why:
-///  The record must carry a closed word for this cause like every other file
-///  refusal,
+///  The record must carry a closed word for this cause like every other file refusal,
 ///  and the file names the datasets the probe acts on.
 #[test]
 fn a_configuration_another_account_could_write_is_refused_with_its_own_word() {
@@ -495,12 +488,10 @@ fn no_file_asks_the_mount_table_once() {
 }
 
 /// What:
-///  A file that names the checkout and no dataset asks the table for the one
-///  answer only the table holds.
+///  A file that names the checkout and no dataset asks the table for the one answer only the table holds.
 /// Why:
 ///  The file named a folder and not a row,
-///  so the dataset the pool comes from is a question the path can only answer
-///  through the table,
+///  so the dataset the pool comes from is a question the path can only answer through the table,
 ///  and this states the one read such a file costs.
 #[test]
 fn a_file_naming_the_checkout_reads_the_table_once_for_its_dataset() {

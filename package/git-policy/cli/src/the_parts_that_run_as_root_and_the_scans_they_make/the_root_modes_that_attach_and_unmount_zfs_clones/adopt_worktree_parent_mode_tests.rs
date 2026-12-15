@@ -238,8 +238,7 @@ fn every_refusal_names_its_cause_and_the_way_forward() {
 ///  and the sentence names the slot and the recovery it needs.
 /// Why:
 ///  The removal workflow settles a slot whose folder went with the parent,
-/// so the adoption refuses it
-///  instead of keeping it as a surviving slot
+/// so the adoption refuses it instead of keeping it as a surviving slot
 ///  or adopting over a binding nothing proves survives.
 #[test]
 fn a_recorded_slot_with_no_folder_is_an_unresolved_binding() {

@@ -214,8 +214,7 @@ fn backward_steps_in(
 ///  A command's words decide every read the slot glue makes.
 /// Why:
 ///  This is the defect the check exists for:
-///  `move_refusal_of` read the working directory and parsed the start directory for every forwarded
-///  command,
+///  `move_refusal_of` read the working directory and parsed the start directory for every forwarded command,
 ///  and the words that would have returned first were read after them.
 #[test]
 fn every_forwarded_slot_command_reads_its_words_before_it_reads_anything_else() {

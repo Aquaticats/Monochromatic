@@ -98,8 +98,7 @@ fn an_unmarked_index_is_plain_in_every_version() {
 /// An assume-unchanged entry marks the index,
 /// in the old and the prefix-compressed layout,
 /// for the first,
-/// a middle and
-///  the last entry.
+/// a middle and the last entry.
 #[test]
 fn an_assume_unchanged_entry_marks_the_index() {
     let root: PathBuf = fixture("index-flags-assume");

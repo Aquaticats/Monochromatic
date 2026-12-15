@@ -4,8 +4,7 @@
 //! Why:
 //!  A write to a pipe whose reader has stopped draining waits in the kernel until it resumes,
 //!  and `std::io::stderr()` is one handle behind one lock for the whole process,
-//!  so a note written on the commit's own thread can hold the commit for as long as the reader
-//!  does not read.
+//!  so a note written on the commit's own thread can hold the commit for as long as the reader does not read.
 //!  The owner's rule is "nothing should ever wait forever or indefinitely".
 //! Every control runs the built executable on a disposable repository with the host's Git,
 //!  with a standard error nobody reads:

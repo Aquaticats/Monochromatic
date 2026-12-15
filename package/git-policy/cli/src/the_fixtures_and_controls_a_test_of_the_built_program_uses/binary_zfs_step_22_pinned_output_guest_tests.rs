@@ -8,19 +8,16 @@
 //!  beside the same sequence over one repeated byte.
 //! Why:
 //!  The record of 2026-11-25
-//!  (`doc/planning/cli-git-zfs-step-22-guest-half-measurements.md`)
-//!  wrote twelve mebibytes of one repeated byte,
+//!  (`doc/planning/cli-git-zfs-step-22-guest-half-measurements.md`) wrote twelve mebibytes of one repeated byte,
 //!  so the pool stored the output at almost no cost,
 //!  and the figures it printed were a snapshot's own accounting rather than retained build output.
 //!  The correcting probe never ran there.
 //!  So this arm states the bytes it writes,
 //!  the snapshots it takes and the clone it removes before it runs,
 //!  prints ZFS's own figures for each stage,
-//!  and reads every free as a difference of two readings taken after their own
-//!  transaction group settled.
+//!  and reads every free as a difference of two readings taken after their own transaction group settled.
 //!  The repeated-byte case is the positive control of that reading:
-//!  the same probe must report a large pinned figure for bytes that do not
-//!  compress and a small one for bytes that do,
+//!  the same probe must report a large pinned figure for bytes that do not compress and a small one for bytes that do,
 //!  or a reading of zero would say nothing.
 //!  The arm drives the datasets as root in a guest of the driver's own,
 //!  never on a machine somebody uses.
@@ -367,12 +364,10 @@ fn next_word(state: &mut u64) -> u64 {
 ///  after their own group agree,
 ///  and answer the last reading with the rounds it took.
 /// Why:
-///  A figure read before the group holding a write or a destroy has closed is
-///  the figure from before it,
+///  A figure read before the group holding a write or a destroy has closed is the figure from before it,
 ///  and `zpool sync` is what makes the pool answer from the group it closed.
 ///  The bound is `SETTLE_ROUNDS`,
-///  so a reading that took every round is answered at the bound and is not a
-///  settled one:
+///  so a reading that took every round is answered at the bound and is not a settled one:
 ///  the stage line says which of the two it is.
 fn settle(fixture: &Fixture) -> Settled {
     sync_the_pool(fixture);

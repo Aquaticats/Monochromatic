@@ -5,8 +5,7 @@
 //!  The proof reads one dataset's identity and properties,
 //!  its snapshot list and its bookmark list,
 //!  and nothing else,
-//!  so a control can answer all three without a pool and the live answer is the binding's own
-//!  typed requests.
+//!  so a control can answer all three without a pool and the live answer is the binding's own typed requests.
 //!  Every read is the binding's,
 //!  behind the start-time compatibility gate,
 //!  so no `zfs` program starts between the proof and the kernel
@@ -15,8 +14,7 @@
 //!  The add route reads the same lists,
 //!  and this module writes its own two readers because the add's are private to it and the removal
 //!  needs the owning dataset of every object,
-//! which the add's inventory of a single dataset does not
-//!  carry.
+//! which the add's inventory of a single dataset does not carry.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts

@@ -206,8 +206,7 @@ pub fn read_the_cleanup_record(
 ///  One record when one stands,
 ///  and nothing when the folder or the file is not there.
 /// Why:
-///  A plan whose head is gone and a folder with no record is the healthy state after a finished
-///  cleanup,
+///  A plan whose head is gone and a folder with no record is the healthy state after a finished cleanup,
 ///  and a caller that had to branch on a name it cannot read would turn a permission error into
 ///  an absence sooner or later.
 ///

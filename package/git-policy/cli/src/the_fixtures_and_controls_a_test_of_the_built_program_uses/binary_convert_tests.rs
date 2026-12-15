@@ -8,10 +8,8 @@
 //! and where those files are is a
 //!  fact only the real Git the wrapper forwards to can give (`git var GIT_CONFIG_SYSTEM`,
 //! `git var GIT_ATTR_SYSTEM`).
-//! A
-//!  worktree whose index entries the stat data cannot vouch for is judged by content,
-//! and that judgment must know the real
-//!  Git without being handed the variable by its own caller:
+//! A worktree whose index entries the stat data cannot vouch for is judged by content,
+//! and that judgment must know the real Git without being handed the variable by its own caller:
 //! the command is started by a person,
 //! not by the wrapper.
 //!
@@ -62,8 +60,7 @@ fn stderr_text(observed: &Observed) -> String {
 
 /// A repository with one tracked file and two linked worktrees inside it,
 /// `clean` and `edited`,
-/// whose index entries the
-///  stat data cannot vouch for:
+/// whose index entries the stat data cannot vouch for:
 /// the tracked file's modification time is moved,
 /// and in `edited` its bytes are changed too.
 fn repository_with_unvouched_worktrees(fixture: &Fixture) -> PathBuf {
@@ -103,8 +100,7 @@ fn repository_with_unvouched_worktrees(fixture: &Fixture) -> PathBuf {
 /// The dry run of the conversion for a worktree,
 /// started as a person starts it:
 /// the fixture's environment,
-/// and `unset`
-///  variables removed from it.
+/// and `unset` variables removed from it.
 fn dry_run(
     fixture: &Fixture,
     repo: &Path,
@@ -128,10 +124,8 @@ fn dry_run(
 /// with the system configuration file and the system
 ///  attributes file both left to the real Git (the person's own environment,
 /// no `GIT_CONFIG_NOSYSTEM`),
-/// a worktree whose
-///  stat data does not vouch for it is judged by content.
-/// The unchanged one is not refused for a reason about reading
-///  Git's files,
+/// a worktree whose stat data does not vouch for it is judged by content.
+/// The unchanged one is not refused for a reason about reading Git's files,
 /// and the changed one is refused because it differs,
 /// which proves the content was compared.
 #[test]
@@ -157,11 +151,9 @@ fn a_worktree_the_stat_data_cannot_vouch_for_is_judged_by_content_not_refused_fo
 }
 
 /// Red for the same defect through the other door:
-/// the fixture's own `GIT_CONFIG_NOSYSTEM` removes the system
-///  configuration file,
+/// the fixture's own `GIT_CONFIG_NOSYSTEM` removes the system configuration file,
 /// so the configuration is readable,
-/// but the system attributes file (`GIT_ATTR_SYSTEM`) is still
-///  the real Git's to locate.
+/// but the system attributes file (`GIT_ATTR_SYSTEM`) is still the real Git's to locate.
 #[test]
 fn the_system_attributes_file_is_located_through_the_real_git_too() {
     let fixture: Fixture = fixture("convert-knows-attributes");

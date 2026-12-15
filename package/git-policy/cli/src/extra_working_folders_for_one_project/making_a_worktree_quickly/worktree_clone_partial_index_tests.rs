@@ -60,8 +60,7 @@ fn made() -> StatFields {
 /// by the checksum the rewrite verifies and the entries it walks.
 /// Why:
 ///   A file whose checksum does not verify is one Git refuses,
-/// and the entries are the paths a
-///  control asserts.
+/// and the entries are the paths a control asserts.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

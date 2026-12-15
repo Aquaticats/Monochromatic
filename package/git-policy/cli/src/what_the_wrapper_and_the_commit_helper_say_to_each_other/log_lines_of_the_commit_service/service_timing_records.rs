@@ -75,8 +75,7 @@ fn totals_of(parts: &[PreparePart]) -> Vec<(String, Duration, usize, Duration)> 
 ///  `calls` says how many stretches a sum is made of,
 ///  so a name that was marked twice is not read as one long stretch.
 ///  `childrenMs` is what the Git steps that began inside those stretches took,
-///  so a stretch whose child took all of it states the child's time
-///  beside its own rather than nothing.
+///  so a stretch whose child took all of it states the child's time beside its own rather than nothing.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -339,8 +338,7 @@ pub const UNANNOUNCED: &str = "unannounced";
 ///   The 17-second commit began with a service of another release being asked to retire;
 /// the tries,
 /// the wait for a start,
-/// the
-///  retires sent and the releases that answered tell that apart from a slow landing.
+/// the retires sent and the releases that answered tell that apart from a slow landing.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -388,8 +386,7 @@ pub struct Arrival {
     /// The moment the connection was accepted.
     pub accepted: Instant,
     /// Time from the acceptance to the whole request line being read;
-    /// a client that is slow to send shows up here and not as a
-    ///  wait in the queue.
+    /// a client that is slow to send shows up here and not as a wait in the queue.
     pub read: Duration,
 }
 
@@ -400,8 +397,7 @@ pub struct Arrival {
 ///   The wait for another program's hold on the index,
 /// the objects,
 /// the journal write,
-/// the branch move and the index update are
-///  the stretches a slow landing can lose time in;
+/// the branch move and the index update are the stretches a slow landing can lose time in;
 /// whatever else a landing did is reported as the reads that remain.
 ///
 /// In TS you'd write (pseudocode):
@@ -454,8 +450,7 @@ impl LandTiming {
     /// What `landing` spent outside the named phases:
     /// the branch reads,
     /// the comparisons with the branch,
-    /// the check for removed
-    ///  content,
+    /// the check for removed content,
     /// and the rest of what `reads_split` names one by one.
     pub fn reads(
         &self,
@@ -477,8 +472,7 @@ impl LandTiming {
 ///  the index witness,
 ///  the conclusion copy,
 ///  the records a batch owes and the head question under the lock;
-///  a landing that spent a second there
-///  could not say which one did.
+///  a landing that spent a second there could not say which one did.
 ///  Every named stretch is a part of what `reads` subtracts,
 ///  so the sum of them never exceeds it.
 ///
@@ -572,18 +566,15 @@ pub struct Answered<'record> {
     pub total: Duration,
     /// The longest quiet gap of every Git step and tool the service ran since the previous answered line,
     /// by step name,
-    /// taken
-    ///  from the ledger (`quiet_ledger.rs`).
+    /// taken from the ledger (`quiet_ledger.rs`).
     /// The landings of one service share the ledger,
-    /// so the first answer of a batch holds
-    ///  what the batch's steps showed and the others of that batch hold nothing.
+    /// so the first answer of a batch holds what the batch's steps showed and the others of that batch hold nothing.
     pub quiet: &'record [(String, Duration)],
     /// Every Git step the service started since the previous answered line,
     /// as program and subcommand with the offset from the
     ///  connection's acceptance and the duration (`transaction_step_durations.rs`).
     /// Taken like `quiet`:
-    /// the first answer of a batch
-    ///  holds the batch's steps.
+    /// the first answer of a batch holds the batch's steps.
     pub steps: &'record [StepFigure],
     /// How many steps came after the list reached its bound.
     pub steps_dropped: usize,

@@ -1,7 +1,6 @@
 //! What:
 //!  Arm 7's scan:
-//!  every mount namespace of this PID namespace that lists the probe's exact
-//!  ZFS source,
+//!  every mount namespace of this PID namespace that lists the probe's exact ZFS source,
 //!  and the two comparisons the design makes with it.
 //! Why:
 //!  The exclusive create proved no superblock existed when the probe attached,
@@ -12,8 +11,7 @@
 //!  "The arms").
 //!  A process-visible scan is not proof of absence,
 //!  which the record and the design keep saying.
-//!  The grouping and the source match are the ones the root handler's holder
-//!  scan reads too
+//!  The grouping and the source match are the ones the root handler's holder scan reads too
 //!  (`crate::mount_namespace_scan`),
 //!  so the two scans cannot disagree about which mounts a dataset;
 //!  what stays this folder's own is the arm's policy:
@@ -97,8 +95,7 @@ impl ScanRefusal {
 ///  One mount namespace the scan found,
 ///  with the representative table it read.
 /// Why:
-///   The identity is the kernel's own `mnt:[...]` text from the task's
-///  `ns/mnt` link,
+///   The identity is the kernel's own `mnt:[...]` text from the task's `ns/mnt` link,
 ///  and the table is one live task's,
 ///  so the comparison names namespaces rather than pids.
 ///
@@ -129,13 +126,11 @@ impl NamespaceTable {
 }
 
 /// What:
-///  Why the namespaces that mention the source are not the ones the pass
-///  expects.
+///  Why the namespaces that mention the source are not the ones the pass expects.
 /// Why:
 ///   The design's first pass expects exactly the worker's and the holder's,
 ///  and its later passes expect the worker's alone or none,
-///  so a namespace left over or missing is a named difference rather than a
-///  count.
+///  so a namespace left over or missing is a named difference rather than a count.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -190,8 +185,7 @@ impl ScanDifference {
 /// ```
 ///
 /// # Errors
-/// The `/proc` root could not be listed or a representative table could not
-///  be read.
+/// The `/proc` root could not be listed or a representative table could not be read.
 pub fn scan_namespaces(
     proc_root: &Path,
     source: &str,
@@ -223,8 +217,7 @@ pub fn scan_namespaces(
 /// The listing could not be read,
 ///  or a live thread's table answered an error other than its own ending.
 ///  A link the probe may not read refuses its arm for the same reason:
-///  the
-///  namespace that thread is in is unknown,
+///  the namespace that thread is in is unknown,
 ///  and an arm that compared a set it could not read would compare nothing.
 pub fn namespaces_outside(proc_root: &Path) -> Result<Vec<NamespaceTable>, ScanRefusal> {
     let listing = threads_for_the_probe(proc_root).map_err(|refusal| {
@@ -272,13 +265,11 @@ pub fn namespaces_outside(proc_root: &Path) -> Result<Vec<NamespaceTable>, ScanR
 }
 
 /// What:
-///  Whether the namespaces that mention the source are exactly the ones a pass
-///  expects,
+///  Whether the namespaces that mention the source are exactly the ones a pass expects,
 ///  and the first difference when they are not.
 /// Why:
 ///   The expected set is a list the caller owns,
-///  and comparing both directions is what makes a leaked mount and a missing
-///  one separate findings.
+///  and comparing both directions is what makes a leaked mount and a missing one separate findings.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

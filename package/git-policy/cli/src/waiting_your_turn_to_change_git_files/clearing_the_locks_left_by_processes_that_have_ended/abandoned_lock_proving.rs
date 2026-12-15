@@ -41,8 +41,7 @@
 //!    namespace or machine keeps the lock.
 //!  - a record written after the lock:
 //!    it names a later process's birth,
-//!    so the number is live or the record is another
-//!    machine's,
+//!    so the number is live or the record is another machine's,
 //!    and the lock stays either way.
 //!  - a lock made by a process that then became another program:
 //!    the same number and the same birth,
@@ -234,8 +233,7 @@ pub enum Evidence {
     PidFile,
     /// The lock's own PID file at the lock's own birth stamp,
     ///  so the two times prove no order,
-    ///  and the record of this repository's commands is what proves the number's
-    ///  process gone.
+    ///  and the record of this repository's commands is what proves the number's process gone.
     PidFileAtTheLocksStamp,
     /// The commit service's marker,
     ///  which the service itself wrote into the lock.
@@ -525,8 +523,7 @@ fn sits_on_this_machine(lock: &Path) -> bool {
 /// bounded,
 /// instead of running Git into the refusal it was about to remove.
 ///  When the holder is done the name is gone,
-/// so the second command's own last look refuses the removal and it goes on with a
-///  clear repository.
+/// so the second command's own last look refuses the removal and it goes on with a clear repository.
 ///  A file system that has no `flock` gives an answer that is not a lock,
 ///  which leaves the file alone.
 ///

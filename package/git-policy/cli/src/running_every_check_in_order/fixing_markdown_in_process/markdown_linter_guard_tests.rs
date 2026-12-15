@@ -41,8 +41,7 @@ use std::time::Duration;
 
 /// A quiet window short enough for a test to wait out.
 /// It is under the sampling interval of the meter,
-/// which is fine for a
-///  blocked job:
+/// which is fine for a blocked job:
 /// it shows nothing at any sample.
 const QUIET: Duration = Duration::from_millis(100);
 
@@ -218,10 +217,8 @@ const NOTICE_AT_ONCE: Cadence = Cadence {
 /// Why:
 ///  The notice is written on a thread of its own,
 ///  and the job can answer while that write is still in the air;
-///  a
-///       guard that returned there would drop the sink the notice thread hands back,
-///  and every later
-///       candidate of the same linter would print no notice at all,
+///  a guard that returned there would drop the sink the notice thread hands back,
+///  and every later candidate of the same linter would print no notice at all,
 ///  which is silence on a slow run rather
 ///       than a stream nobody reads.
 ///
@@ -378,8 +375,7 @@ fn a_long_wait_prints_notices_naming_the_file() {
 
 /// A job that keeps showing work is abandoned at the ceiling all the same,
 /// and the guard answers while it still runs:
-/// the
-///  window judges quiet time,
+/// the window judges quiet time,
 /// the ceiling judges length (owner,
 /// 2026-11-04,
 /// "Silence plus a ceiling (Recommended)").

@@ -1,12 +1,10 @@
 //! What:
 //!  Which repository the service commands (`monochromatic-git-policy-cli service ...`) mean:
 //! the global options name it,
-//! or Git is asked for
-//!  the Git directory of the current directory.
+//! or Git is asked for the Git directory of the current directory.
 //! Why:
 //!  `management.rs` plans the service commands;
-//! the question of which repository is asked of Git and answered as a
-//!  `Selection`,
+//! the question of which repository is asked of Git and answered as a `Selection`,
 //! in a file it uses.
 //!
 //! In TS you'd write (pseudocode):
@@ -23,8 +21,7 @@ use crate::waits_logs_names_and_checksums_used_everywhere::reading_the_pathnames
 use crate::reading_what_git_saved_on_disk::asking_the_real_git_which_settings_files_it_reads::git_system_config::with_real_git;
 use crate::reading_what_git_saved_on_disk::finding_the_git_folders::repository_location_without_git::read_layout_after_success_for;
 /// What:
-///  `OsString` is owned operating-system text of raw OS bytes (sibling `String`
-///       must be UTF-8).
+///  `OsString` is owned operating-system text of raw OS bytes (sibling `String` must be UTF-8).
 /// Why:
 ///   Arguments and environment values are never decoded.
 ///
@@ -41,8 +38,7 @@ use std::path::{
 /// What:
 ///  The global options of an invocation that choose the directory it runs in (`-C <path>`,
 /// in order),
-/// or nothing when
-///  another option could choose the repository too.
+/// or nothing when another option could choose the repository too.
 /// Why:
 ///   `git -C /path/B monochromatic-git-policy-cli service status` asks about B,
 /// wherever it is run from;
@@ -83,8 +79,7 @@ pub(crate) enum Selection {
 /// What:
 ///  The repository a `git <global options> monochromatic-git-policy-cli service status` selects:
 /// the Git directory of its worktree,
-/// outside a
-///  repository,
+/// outside a repository,
 /// or unresolved.
 /// Why:
 ///   The command needs no valid configuration,
@@ -95,11 +90,9 @@ pub(crate) enum Selection {
 /// `--work-tree`,
 /// `GIT_DIR`,
 /// an unusual layout) is put to the real Git once,
-/// which resolves the
-///  selection as every other command does;
+/// which resolves the selection as every other command does;
 /// "outside a repository" is Git's own answer,
-/// and anything Git cannot answer is
-///  unresolved,
+/// and anything Git cannot answer is unresolved,
 /// never an invitation to count unrelated services.
 ///
 /// In TS you'd write (pseudocode):

@@ -124,10 +124,8 @@ fn a_filesystem_type_the_kernel_does_not_have_is_refused_at_fsopen() {
 ///  and says it did.
 /// Why:
 ///  A mount is placed at the slot before the number is read,
-///  so a failure there that left the mount standing would report "nothing was
-///  mounted" over a mount nobody named;
-///  this control attaches a tmpfs through the same calls in a namespace of its
-///  own and fails the read on purpose.
+///  so a failure there that left the mount standing would report "nothing was mounted" over a mount nobody named;
+///  this control attaches a tmpfs through the same calls in a namespace of its own and fails the read on purpose.
 #[test]
 fn a_mount_number_read_that_fails_after_the_move_takes_the_placed_mount_down() {
     if !monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::root_namespace_test_support::in_a_root_namespace(
@@ -230,23 +228,18 @@ fn the_two_flag_spellings_are_the_same_two_bits() {
 }
 
 /// What:
-///  The attributes a caller hands the attach are the ones the mount is made
-///  with,
-///  which is what lets `mount-path-descendant` mount a dataset with the
-///  pair its own properties resolve to.
+///  The attributes a caller hands the attach are the ones the mount is made with,
+///  which is what lets `mount-path-descendant` mount a dataset with the pair its own properties resolve to.
 /// Why:
 ///  The clone attach fixes `nosuid,nodev`,
 ///  and a control that only ever passes
 ///  that pair cannot tell the parameter from the fixed value:
 ///  replacing one with the other would leave every other control green.
-///  `attach_with` names the filesystem type precisely so a control can drive
-///  the same four calls on a tmpfs,
+///  `attach_with` names the filesystem type precisely so a control can drive the same four calls on a tmpfs,
 ///  so this one attaches a tmpfs with `ro,noexec`,
-///  neither of which any
-///  attach passes,
+///  neither of which any attach passes,
 ///  in a namespace of its own,
-///  and reads them back from the
-///  mount table the kernel keeps there.
+///  and reads them back from the mount table the kernel keeps there.
 #[test]
 fn the_attributes_a_caller_hands_reach_fsmount() {
     if !monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::root_namespace_test_support::in_a_root_namespace(

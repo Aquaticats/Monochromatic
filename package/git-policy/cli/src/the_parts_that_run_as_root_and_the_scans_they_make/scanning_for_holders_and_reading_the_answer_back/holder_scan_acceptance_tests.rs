@@ -6,8 +6,7 @@
 //!  are each refused by name.
 //! Why:
 //!  A removal destroys snapshots on the strength of this answer,
-//!  so an answer to another clone's question or to the previous scan of this
-//!  clone must never be taken for a fresh one
+//!  so an answer to another clone's question or to the previous scan of this clone must never be taken for a fresh one
 //!  (`doc/planning/cli-git-zfs-worktree-design-proposal.md`,
 //!  "Mounts held by other namespaces",
 //!  which asks for a fresh,

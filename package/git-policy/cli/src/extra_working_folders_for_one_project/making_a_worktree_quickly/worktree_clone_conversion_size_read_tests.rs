@@ -1701,8 +1701,7 @@ fn fork_a_process_that_ends_with_the_read(
 /// and its exit is not delayed by one.
 /// (Red without the read's `Drop`:
 /// the exec of the fake's `sleep 30` clears the parent-death signal,
-/// so nothing else
-/// ends the child on a host where AppArmor enforces a profile for it.)
+/// so nothing else ends the child on a host where AppArmor enforces a profile for it.)
 #[test]
 fn a_process_that_ends_with_a_running_read_leaves_no_child_behind() {
     // What: the body runs in a child of its own (see the import's file). Why: this control forks the test process, and
@@ -2221,8 +2220,7 @@ fn a_context_with(pairs: &[(&str, &str)]) -> GitContext {
 /// the early read must leave the clone alone,
 /// and the same read without the variable
 /// (the serial read of the fence,
-/// which carries none)
-/// must move the count on an identical twin,
+/// which carries none) must move the count on an identical twin,
 /// so the count can move.
 fn the_early_read_fetches_nothing_where_the_serial_read_does(
     shape: &str,
@@ -2303,8 +2301,7 @@ fn build_object_directory(
 
 /// A source whose environment sets `GIT_OBJECT_DIRECTORY`
 /// (flags in an include,
-/// no markers)
-/// fetches nothing.
+/// no markers) fetches nothing.
 #[test]
 fn a_read_with_git_object_directory_set_fetches_nothing() {
     the_early_read_fetches_nothing_where_the_serial_read_does(

@@ -68,8 +68,7 @@ fn a_million_a_characters_hash_to_the_published_values() {
 /// Lengths around the padding boundaries (55,
 /// 56,
 /// 63,
-/// 64 and 65 bytes) hash without panicking and differ from each
-///  other,
+/// 64 and 65 bytes) hash without panicking and differ from each other,
 /// which a wrong padding loop would not guarantee.
 #[test]
 fn the_padding_boundaries_hash_to_distinct_digests() {
@@ -190,8 +189,7 @@ fn sha1_equals_the_reference_on_random_multiblock_inputs() {
 /// so the bit count passes 32 bits,
 /// equals the reference.
 /// It hashes the input twice,
-/// so it runs
-/// on request:
+/// so it runs on request:
 /// `--run-ignored only`.
 #[test]
 #[ignore = "hashes 512 MiB twice; run once with --run-ignored only"]
@@ -201,8 +199,7 @@ fn sha1_of_more_than_512_mib_equals_the_reference() {
 }
 
 /// The owner's ruling of 2026-11-07 ("Digests:
-/// sha1 + sha2") replaces the hand-written compression functions with the published
-///  crates,
+/// sha1 + sha2") replaces the hand-written compression functions with the published crates,
 /// so the module holds none:
 /// no round constant,
 /// no rotation,

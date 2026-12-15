@@ -5,8 +5,7 @@
 //!  and the wait that ends it.
 //! Why:
 //!  The child is the process that moves the mount and unmounts it,
-//!  so the mode can name arm 8's failing step only if that step's line
-//!  reaches it before the next step starts,
+//!  so the mode can name arm 8's failing step only if that step's line reaches it before the next step starts,
 //!  and the worker relays while the child lives rather than after it ends.
 //!  The child stays in the worker's process group,
 //!  so the mode's group kill at the deadline reaches it too.

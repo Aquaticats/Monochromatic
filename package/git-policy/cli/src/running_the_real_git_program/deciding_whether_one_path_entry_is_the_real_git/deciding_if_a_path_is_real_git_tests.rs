@@ -3,8 +3,7 @@
 //! Why:
 //!  The wrapper must recognise itself through every link,
 //!  spelling and copy,
-//!  and
-//!      recognise the TypeScript wrapper's launchers,
+//!  and recognise the TypeScript wrapper's launchers,
 //!  without misjudging real Git.
 //!
 //! In TS you'd write (pseudocode):
@@ -319,8 +318,7 @@ fn record(
 }
 
 /// A native executable with a launch record naming this wrapper's tool is a wrapper,
-/// through its own name and through a
-///  symlink to it;
+/// through its own name and through a symlink to it;
 /// no process is started,
 /// so the native branch is shown without running a launcher.
 #[test]

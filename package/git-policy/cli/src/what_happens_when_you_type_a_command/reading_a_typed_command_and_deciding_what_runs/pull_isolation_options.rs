@@ -62,8 +62,7 @@ const SHARED_OPTIONS: &[&str] = &["-q", "--quiet", "-v", "--verbose"];
 ///  What a pull reads from its command line:
 /// the arguments of its fetch,
 /// of its merge,
-/// and where the choice of merging
-///  was stated.
+/// and where the choice of merging was stated.
 /// Why:
 ///   The two halves of a pull take different options,
 /// and a pull merges only when the command line or the settings say so.

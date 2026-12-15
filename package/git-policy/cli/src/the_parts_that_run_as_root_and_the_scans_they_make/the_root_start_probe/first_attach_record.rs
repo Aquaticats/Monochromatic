@@ -29,8 +29,7 @@
 //!  Nothing gates on this file:
 //!  its `kind` line says `operation-outcome`,
 //!  it carries no verdict,
-//!  and `doctor` prints it under its own label once plan step 18 adds the
-//!  reader.
+//!  and `doctor` prints it under its own label once plan step 18 adds the reader.
 //!  The record's words and its key order are in `first_attach_record_text.rs`,
 //!  beside this file,
 //!  and every caller keeps naming them through this module.
@@ -145,8 +144,7 @@ impl FirstAttachRefusal {
 ///  held by the process that won it.
 /// Why:
 ///  The claim is the exclusive creation,
-///  so one value names the file the winner may replace and no other process
-///  writes it.
+///  so one value names the file the winner may replace and no other process writes it.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -221,13 +219,11 @@ impl FirstAttachPlace {
 
     /// What:
     ///  Make the directory at the probe record's own mode when it is absent,
-    ///  then claim the name with one exclusive creation that writes the started
-    ///  record.
+    ///  then claim the name with one exclusive creation that writes the started record.
     /// Why:
     ///  The claim is the kernel's own exclusive creation,
     ///  so exactly one process of this boot wins it,
-    ///  and the started record is already there when the winner goes on to the
-    ///  walk.
+    ///  and the started record is already there when the winner goes on to the walk.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts

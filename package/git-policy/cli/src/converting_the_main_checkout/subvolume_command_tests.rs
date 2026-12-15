@@ -1,11 +1,9 @@
 //! Controls for the command:
 //! finding the main checkout without Git from every kind of starting directory,
-//! the refusal
-//!  outside a repository,
+//! the refusal outside a repository,
 //! the help,
 //! and the preview through the real entry point (a preview changes nothing,
-//! so it
-//!  may run on any fixture).
+//! so it may run on any fixture).
 
 use super::*;
 use crate::converting_the_main_checkout::subvolume_test_support_fixtures::{
@@ -32,8 +30,7 @@ fn exit_parts(finished: Finished) -> (i32, String, String) {
 
 /// The main checkout is found from itself,
 /// from a directory inside it,
-/// and from a linked worktree and its
-///  subdirectory,
+/// and from a linked worktree and its subdirectory,
 /// each time as the same real path.
 #[test]
 fn the_main_checkout_is_found_from_every_starting_point() {
@@ -100,8 +97,7 @@ fn starts_without_a_main_checkout_are_refused_with_the_reason() {
 /// Why:
 ///   Discovery used a blocking read,
 /// so a FIFO at `.git` waited for a writer that never comes,
-/// with
-///  nothing said and no end.
+/// with nothing said and no end.
 #[test]
 fn a_named_pipe_where_the_gitfile_belongs_is_refused_at_once() {
     let parent: PathBuf = fixture("command-gitfile-pipe");
@@ -131,8 +127,7 @@ fn a_named_pipe_where_the_gitfile_belongs_is_refused_at_once() {
 ///  A `commondir` that is a named pipe with no writer ends discovery at once with a reason.
 /// Why:
 ///   A linked worktree's discovery reads its administrative directory's `commondir`,
-/// and a blocking read there
-///  waits with nothing said and no end.
+/// and a blocking read there waits with nothing said and no end.
 #[test]
 fn a_named_pipe_where_the_commondir_belongs_is_refused_at_once() {
     let parent: PathBuf = fixture("command-commondir-pipe");
@@ -166,8 +161,7 @@ fn a_named_pipe_where_the_commondir_belongs_is_refused_at_once() {
 
 /// A `.git` file that is not a gitfile,
 /// one whose administrative directory has no `commondir`,
-/// and one that cannot be
-///  read are each refused;
+/// and one that cannot be read are each refused;
 /// converting the wrong directory would be harmful.
 #[test]
 fn a_gitfile_that_does_not_lead_to_a_main_checkout_is_refused() {
@@ -232,8 +226,7 @@ fn outside_a_repository_the_command_refuses_with_status_one() {
 }
 
 /// The preview through the real entry point (the Linux platform) ends with status 0,
-/// creates nothing beside the
-///  checkout,
+/// creates nothing beside the checkout,
 /// and is the same from a linked worktree.
 /// On a filesystem without btrfs it is refused instead,
 /// with status 1
@@ -336,10 +329,8 @@ fn every_refusal_is_printed_with_its_remedy_and_one_closing_line() {
 /// Why:
 ///   `--dry-run --remove-old` on a checkout with no journal said the command "would delete the
 /// original tree" while the same invocation without `--dry-run` refused,
-/// because the preview
-/// returned before the refusals were looked at;
-/// a preview that promises what the real run refuses
-/// answers a question nobody asked it to check.
+/// because the preview returned before the refusals were looked at;
+/// a preview that promises what the real run refuses answers a question nobody asked it to check.
 #[test]
 fn a_preview_refuses_what_the_real_run_would_refuse() {
     let platform: PlainPlatform = PlainPlatform::new();

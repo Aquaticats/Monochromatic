@@ -9,10 +9,8 @@
 //!  and none of them may exist in a shipped run
 //!  (`doc/planning/cli-git-zfs-start-probe-design.md`,
 //!  M11;
-//! the switch's decision is the project's own in
-//!  `doc/planning/cli-git-rust-open-decisions.md`).
-//!  A filter for `mount` answering `EPERM` cannot single out one `write` of
-//!  three,
+//! the switch's decision is the project's own in `doc/planning/cli-git-rust-open-decisions.md`).
+//!  A filter for `mount` answering `EPERM` cannot single out one `write` of three,
 //!  so the fixtures are a seam of their own,
 //!  and a value this build does not know is no switch rather than a guess.
 //!

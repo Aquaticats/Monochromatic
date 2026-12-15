@@ -5,25 +5,18 @@
 //! the identity read,
 //! the binding's layout comparison,
 //! the second identity read and its one retry,
-//! and the
-//!  verdict this process remembers.
+//! and the verdict this process remembers.
 //! Why:
 //!  The order is the design's,
 //! and each step is a refusal a caller can act on:
-//! a missing
-//!  device is refused before any file is read,
-//! a module that moved under the check is
-//!  retried once and refused only when the retry's own two reads differ too,
-//! and
-//!  the verdict is compared with the module's identity before it is reused,
-//! so
-//!  a reload is noticed between two uses in one long process.
+//! a missing device is refused before any file is read,
+//! a module that moved under the check is retried once and refused only when the retry's own two reads differ too,
+//! and the verdict is compared with the module's identity before it is reused,
+//! so a reload is noticed between two uses in one long process.
 //!  The comparison and the cache are handed in,
-//! so a control can script both
-//!  without this machine's kernel files or device.
+//! so a control can script both without this machine's kernel files or device.
 //!  Nothing is written to disk:
-//! the cross-process cache is a question the design holds
-//!  open until a cost is measured,
+//! the cross-process cache is a question the design holds open until a cost is measured,
 //! so the verdict lives in this process's memory alone.
 //!
 //! In TS you'd write (pseudocode):
@@ -93,8 +86,7 @@ pub enum Verdict {
 ///  The gate one invocation runs before its first request.
 /// Why:
 ///  The command line takes its gate as a value,
-/// so a control can answer without this
-///  machine's kernel files or device and the release path's own gate is the
+/// so a control can answer without this machine's kernel files or device and the release path's own gate is the
 ///  only one that reads them.
 pub trait BeforeRequests {
     /// The gate's answer.
@@ -117,8 +109,7 @@ impl BeforeRequests for LiveGate {
 /// two files into a layout pass or the first refusal.
 /// Why:
 ///  The live comparison reads this machine's two files,
-/// so a control hands in
-///  a scripted one and the order,
+/// so a control hands in a scripted one and the order,
 /// the retry and the cache stay the same code.
 pub type Comparison<'a> = &'a dyn Fn(&GatePaths) -> Result<LayoutCompatible, Refusal>;
 
@@ -136,10 +127,8 @@ struct Remembered {
 ///  rechecked against the module's identity before a reuse.
 /// Why:
 ///  The rule is one parse per process,
-/// so the cache is a value a control can
-///  construct instead of a process-wide static,
-/// and only the live gate takes the
-///  static one.
+/// so the cache is a value a control can construct instead of a process-wide static,
+/// and only the live gate takes the static one.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

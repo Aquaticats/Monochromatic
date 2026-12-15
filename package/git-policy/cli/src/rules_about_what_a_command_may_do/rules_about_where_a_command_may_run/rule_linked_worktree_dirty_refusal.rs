@@ -56,8 +56,7 @@ pub(crate) struct DirtyWorktree<'a> {
 ///  The rejection text for a command run in a worktree that holds uncommitted state.
 /// Why:
 ///  The state is what the command could destroy;
-/// committing it with explicit paths or moving to a clean linked
-///  worktree are the ways forward that lose nothing.
+/// committing it with explicit paths or moving to a clean linked worktree are the ways forward that lose nothing.
 ///  Each place the judgement read is named,
 ///  because the index and the files can be two worktrees' and only a text that names both
 ///  tells a person which one to clean.

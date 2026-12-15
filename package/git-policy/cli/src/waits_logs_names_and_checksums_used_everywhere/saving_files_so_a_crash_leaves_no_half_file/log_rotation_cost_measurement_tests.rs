@@ -1,10 +1,8 @@
 //! A measurement for the record,
 //! not a control:
 //! what the rotation of a log costs on the path that appends a line,
-//! and what the audit log's
-//!  pin check costs on the thread the rotation hands it to.
-//! `schedule_trim` and the entry in
-//!  `doc/planning/cli-git-shipped-limits-audit.md`,
+//! and what the audit log's pin check costs on the thread the rotation hands it to.
+//! `schedule_trim` and the entry in `doc/planning/cli-git-shipped-limits-audit.md`,
 //! "The audit and timing logs' history",
 //! cite the result.
 //!  Run:
@@ -28,8 +26,7 @@
 //!   99th percentile 432 ms.
 //! The same pass run inside the appending call,
 //! measured before it moved to a thread,
-//! cost a median of 23.5 ms and 542 ms in those
-//!  two shapes,
+//! cost a median of 23.5 ms and 542 ms in those two shapes,
 //! and 4.4 s at the 99th percentile in the second,
 //! which is what put it on a thread of its own.
 #![cfg(unix)]

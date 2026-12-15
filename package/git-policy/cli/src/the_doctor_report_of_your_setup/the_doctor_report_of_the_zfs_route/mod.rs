@@ -1,11 +1,9 @@
 //! What:
-//!  The checks plan step 18 of the ZFS route adds to
-//!  `git monochromatic-git-policy-cli doctor`:
+//!  The checks plan step 18 of the ZFS route adds to `git monochromatic-git-policy-cli doctor`:
 //!  the device,
 //!  ABI and dataset facts,
 //!  the checkout mount and its propagation,
-//!  the snapshot directories' visibility on the checkout dataset and the clone
-//!  container,
+//!  the snapshot directories' visibility on the checkout dataset and the clone container,
 //!  the recorded parent and slot identities,
 //!  the slot identity store's folder listing,
 //!  the removal of the two staging forms a killed writer left,
@@ -14,16 +12,14 @@
 //!  ZED and service wiring,
 //!  the latest readiness and unresolved requests,
 //!  the staging folder and its bind's propagation,
-//!  the repository's staging claims against the staged folders and records
-//!  their names derive,
+//!  the repository's staging claims against the staged folders and records their names derive,
 //!  the holders of a clone,
 //!  the boot setup plan step 19 installs and the checkout's covered entry,
 //!  the cancel command step 17 built,
 //!  the saved Kopia job and its mount check,
 //!  and Sanoid's coverage plan step 20 decides.
 //! Why:
-//!  The step's checks are read-only apart from the two staging forms it
-//!  removes,
+//!  The step's checks are read-only apart from the two staging forms it removes,
 //!  and each answers one of three things:
 //!  a pass,
 //!  a finding naming the failing field or path component,
@@ -34,11 +30,9 @@
 //!  `package/git-policy/cli/SPEC.md`,
 //!  "### Doctor").
 //!  Every check takes its facts as a value,
-//!  so the wording and the decision are tested on built facts and a control
-//!  never opens this machine's `/dev/zfs`,
+//!  so the wording and the decision are tested on built facts and a control never opens this machine's `/dev/zfs`,
 //!  store or receipts.
-//!  The facts themselves are gathered once from the live system by
-//!  `machine_route_facts`,
+//!  The facts themselves are gathered once from the live system by `machine_route_facts`,
 //!  and `doctor` calls that gather and this folder's `route_checks` together:
 //!  the report the route prints is the one `extra_working_folders_for_one_project::printing_the_zfs_route_section_from_one_gather_of_facts::the_route_section`
 //!  builds,
@@ -151,8 +145,7 @@
 //!   its mode and whether its text parsed.
 //!
 //! - `handler_checks_folder_modes.rs`:
-//!   the readiness and results folders against root ownership and the modes
-//!   the design fixes.
+//!   the readiness and results folders against root ownership and the modes the design fixes.
 //!
 //! - `handler_checks_zed_wiring.rs`:
 //!   ZED's unit,
@@ -173,13 +166,11 @@
 //!   named here.
 //!
 //! - `staging_folder_checks.rs`:
-//!   the staging folder under the account's cache and the propagation of its
-//!   live bind.
+//!   the staging folder under the account's cache and the propagation of its live bind.
 //!
 //! - `staging_claim_observations.rs` keeps missing and unreadable records distinct.
 //! - `staging_claim_checks.rs`:
-//!   the repository's staging claims against the staged folders and records
-//!   their names derive,
+//!   the repository's staging claims against the staged folders and records their names derive,
 //!   and the staged forms no claim describes.
 //!
 //! - `holder_checks.rs`:
@@ -440,8 +431,7 @@ pub mod clone_retention_checks;
 /// The blocked-removal state of one clone.
 pub mod blocked_removal_checks;
 
-/// The values the boot setup's texts are read from and what stands on the
-/// machine.
+/// The values the boot setup's texts are read from and what stands on the machine.
 pub mod boot_setup_facts;
 
 /// The boot and shutdown units against the installed files and the datasets.

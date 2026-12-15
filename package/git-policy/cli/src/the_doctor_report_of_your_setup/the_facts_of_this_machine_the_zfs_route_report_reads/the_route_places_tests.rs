@@ -5,10 +5,8 @@
 //!  and the account's cache or the sentence that names no home.
 //! Why:
 //!  Every other control of this folder reads a fixture's places,
-//!  so a place that escaped its fixture root would point at this machine and
-//!  the control would read the wrong file,
-//!  and a cache nobody can name must answer a sentence rather than a path at
-//!  the file system's root.
+//!  so a place that escaped its fixture root would point at this machine and the control would read the wrong file,
+//!  and a cache nobody can name must answer a sentence rather than a path at the file system's root.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -34,8 +32,7 @@ use std::path::{
 ///  A fixture root takes nothing away from a place:
 ///  the configuration,
 ///  the store,
-///  the readiness folder and the boot identifier keep every component they
-///  carry on this machine,
+///  the readiness folder and the boot identifier keep every component they carry on this machine,
 ///  under the root.
 /// Why:
 ///  A place built with `Path::join` and an absolute path would replace the root
@@ -78,8 +75,7 @@ fn a_fixture_root_keeps_every_component_of_a_place() {
 ///  so the cache hangs under the root and never under the person's home.
 /// Why:
 ///  The staging folder is read under the account's cache,
-///  and a control that read the person's own cache would report a machine
-///  nobody set up.
+///  and a control that read the person's own cache would report a machine nobody set up.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -100,8 +96,7 @@ fn a_fixtures_cache_hangs_under_the_root() {
 ///  not a cache at the file system's root.
 /// Why:
 ///  `.cache` alone is any account's,
-///  so a cache path built without a home would read a folder the route never
-///  made.
+///  so a cache path built without a home would read a folder the route never made.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

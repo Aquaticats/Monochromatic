@@ -16,8 +16,7 @@
 //!  each proves the recorded clone may stand,
 //!  and no removal and no settling command acts on a slot whose clone stands.
 //!  The proof itself is the removal's own,
-//!  so the settling command and a removal can never disagree about what
-//!  "gone" means.
+//!  so the settling command and a removal can never disagree about what "gone" means.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -97,8 +96,7 @@ impl TheClonesPresence {
     /// or nothing for an answer that stops the run before the plan folder.
     /// Why:
     ///  A plan nobody can read is a stop at this command's sixth read,
-    ///  and its sentence says whether a removal has a clone left to destroy
-    ///  beside that plan,
+    ///  and its sentence says whether a removal has a clone left to destroy beside that plan,
     ///  which is what decides whether the release has a route.
     ///
     /// In TS you'd write (pseudocode):

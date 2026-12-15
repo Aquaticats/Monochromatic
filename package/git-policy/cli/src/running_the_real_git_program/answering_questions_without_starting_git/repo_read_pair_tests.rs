@@ -1,8 +1,7 @@
 //! Differential controls for the tree-to-tree listings the commit service and the post-commit gate ask Git for:
 //!  `diff-tree` names between two commits or between a commit and its parent.
 //!  Each answered command line prints what real Git prints in the same repository,
-//! and every state Git words
-//!  differently (a root commit,
+//! and every state Git words differently (a root commit,
 //! a merge commit,
 //! a file that became a directory,
 //! a gitlink) is declined.
@@ -28,8 +27,7 @@ use std::path::{
 /// a space,
 /// a non-UTF-8 name,
 /// an executable,
-/// a
-/// symbolic link),
+/// a symbolic link),
 /// a root commit,
 /// and a merge commit on top;
 /// returns the repository and the commit names,
@@ -90,8 +88,7 @@ fn history(
 /// Every pair of commits of the history,
 /// in both directions,
 /// equals Git,
-/// with and without the rename switch the service
-/// spells in one of its two questions.
+/// with and without the rename switch the service spells in one of its two questions.
 #[test]
 fn name_lists_between_two_commits_equal_git() {
     if !in_a_fixture_root_taking_any_name(

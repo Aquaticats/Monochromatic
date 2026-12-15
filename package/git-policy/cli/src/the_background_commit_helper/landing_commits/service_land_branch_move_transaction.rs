@@ -7,8 +7,7 @@
 //! so both are built as bytes:
 //!  a name spelled with replacement characters would read and move another ref.
 //!  The grammar around the name is the wrapper's own text,
-//! and the task statement of `AGENTS.md` rules `SYB` and `STB` is why the name is never
-//!  spelled into it.
+//! and the task statement of `AGENTS.md` rules `SYB` and `STB` is why the name is never spelled into it.
 //!  They stand here so the landing's body states what it does and not how a line is laid out.
 //!
 //! In TS you'd write (pseudocode):

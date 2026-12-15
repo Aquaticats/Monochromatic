@@ -8,15 +8,13 @@
 //!  Every verdict here comes from the order of events:
 //! which bytes arrived,
 //! whether the call reached the server,
-//! and how
-//!  the server's answer ended.
+//! and how the server's answer ended.
 //! Why:
 //!   A control that judged the host's speed failed in a loaded suite
 //! (`doc/handover/cli-git-rust-implementation.md`);
 //!  measured under `CPUQuota=3%` shared by these controls,
 //! eight of the twelve failed,
-//! seven of them
-//!  with the client's timeout wording,
+//! seven of them with the client's timeout wording,
 //! because a 400 ms quiet window elapsed before a busy host read a reply that had already arrived.
 //!  Only the controls about the window and the ceiling keep a figure,
 //! and the figure is their subject.
@@ -126,8 +124,7 @@ const TRICKLE_PAUSE: Duration = Duration::from_millis(100);
 ///  A gateway at `url` with the given quiet window and the ceiling no control reaches.
 /// Why:
 ///   The ceiling is the outer bound of every call here,
-/// so a call that neither answers nor falls silent fails
-///  with the client's own message instead of holding the test.
+/// so a call that neither answers nor falls silent fails with the client's own message instead of holding the test.
 fn gateway(
     url: &str,
     quiet_window: Duration,
@@ -314,8 +311,7 @@ fn a_reply_that_keeps_arriving_is_never_cut_off() {
 /// 2026-11-04,
 /// "Silence plus a ceiling (Recommended)":
 /// a reply that keeps arriving is ended at the ceiling all the same,
-/// with
-/// an error that names the call,
+/// with an error that names the call,
 /// the ceiling and what to run.
 /// The mock's reply is twice the ceiling in pauses,
 /// so the ceiling passes while the reply still arrives,
@@ -355,8 +351,7 @@ fn a_reply_that_keeps_arriving_is_ended_at_the_ceiling() {
 /// 2026-11-07:
 /// "Adopt tokio,
 /// do not adopt ureq,
-/// use the `hyper`
-///  set of https libs."),
+/// use the `hyper` set of https libs."),
 /// and reads the network on the process's runtime,
 /// in every file the split made of it.
 #[test]
@@ -457,8 +452,7 @@ fn run_openssl(
 
 /// A throwaway authority and a leaf it signed for `127.0.0.1`,
 /// made by the `openssl` tool in `directory`;
-/// returns the authority's
-///  certificate,
+/// returns the authority's certificate,
 /// the leaf's certificate and the leaf's private key,
 /// all as PEM text.
 fn throwaway_authority_and_leaf(directory: &std::path::Path) -> (Vec<u8>, Vec<u8>, Vec<u8>) {
@@ -613,8 +607,7 @@ fn serve_tls(
 }
 
 /// A TLS server is reached when its certificate chains to the authority the caller trusts,
-/// with the bearer header on the
-///  request,
+/// with the bearer header on the request,
 /// and the same server is refused when the caller trusts only the embedded roots,
 /// which do not know the authority.
 /// Both calls reached the server:
@@ -665,8 +658,7 @@ fn a_tls_server_is_reached_only_through_a_trusted_authority() {
 /// a thread that moves nothing of its own is at work while the call's bytes move on the process's sockets,
 ///  and at rest when only its own counters are read.
 /// The figure the measurement keeps is a stretch in which the call showed no sign of work,
-/// so it can
-///  never be shorter than the cadence of the bytes themselves.
+/// so it can never be shorter than the cadence of the bytes themselves.
 #[test]
 fn the_quiet_gap_kept_for_a_call_is_the_calls_own_and_not_the_idle_waiting_thread() {
     /// The pause between two body bytes,

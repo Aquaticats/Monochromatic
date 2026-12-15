@@ -9,8 +9,7 @@
 //!  The wrapper never starts the `btrfs` program (the repository's rule:
 //! embed instead of spawning),
 //! so each of these jobs is one ioctl on an open directory.
-//! Each call is proven by one real call in a test on
-//!  a btrfs fixture,
+//! Each call is proven by one real call in a test on a btrfs fixture,
 //!  and that proof needs a run whose fixture root is on btrfs:
 //!  where there is none,
 //!  each of those controls prints one line naming itself and passes,
@@ -18,8 +17,7 @@
 //!  (`doc/troubleshooting/btrfs-get-subvol-info-returns-one-on-success.md`).
 //!  Permissions (kernel `fs/btrfs/ioctl.c`):
 //! creating a subvolume is unrestricted;
-//! a snapshot needs ownership of the
-//!  source;
+//! a snapshot needs ownership of the source;
 //! destroying one needs the `user_subvol_rm_allowed` mount option for an unprivileged user.
 //!
 //! The request numbers are `fs_btrfs_ioctl_request_numbers.rs`,
@@ -67,14 +65,12 @@ const NAME_MAX: usize = 255;
 /// NUL terminated,
 /// into a fixed buffer.
 ///  `const N: usize` is the buffer length (a TS tuple length is not a type parameter,
-/// so this is a generic over a
-///  number).
+/// so this is a generic over a number).
 /// Why:
 ///   The kernel takes one path component:
 /// a slash,
 /// an empty name,
-/// `.` or `..` would be a different request than the
-///  caller meant,
+/// `.` or `..` would be a different request than the caller meant,
 /// so they fail with `EINVAL` here before any call.
 ///
 /// In TS you'd write (pseudocode):
@@ -135,8 +131,7 @@ fn open_directory(
 /// Why:
 ///   Creation is not restricted to privileged users.
 /// An empty subvolume is an empty directory to Git,
-/// so
-///  `git worktree add` accepts it as a destination.
+/// so `git worktree add` accepts it as a destination.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -208,8 +203,7 @@ pub fn snapshot_create(
 /// write
 ///  and search permission on the subvolume root,
 /// and no nested subvolume inside (`ENOTEMPTY`).
-/// Without the option an
-///  empty subvolume is removed by `rmdir`,
+/// Without the option an empty subvolume is removed by `rmdir`,
 /// which `btrfs_rmdir` allows for an empty subvolume root.
 ///
 /// In TS you'd write (pseudocode):
@@ -244,8 +238,7 @@ pub fn snapshot_destroy(
 /// Why:
 ///   An id names one subvolume for good,
 /// while a path names whatever is there when the call runs;
-/// the destroy by id
-///  therefore removes the subvolume that was looked at.
+/// the destroy by id therefore removes the subvolume that was looked at.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -275,12 +268,10 @@ pub fn subvolume_id(
 
 /// What:
 ///  Destroy the subvolume with id `subvolume` (`BTRFS_IOC_SNAP_DESTROY_V2` with `BTRFS_SUBVOL_SPEC_BY_ID`),
-/// through any
-///  open directory of the same filesystem.
+/// through any open directory of the same filesystem.
 /// Why:
 ///   The kernel looks the subvolume up by id,
-/// so a rename or a replacement of its path after the id was read cannot redirect
-///  the call to another subvolume.
+/// so a rename or a replacement of its path after the id was read cannot redirect the call to another subvolume.
 /// An unprivileged user needs the same mount option as for the destroy by name.
 ///
 /// In TS you'd write (pseudocode):
@@ -312,8 +303,7 @@ pub fn snapshot_destroy_by_id(
 /// Why:
 ///   The call acts on the directory that is held,
 /// not on a path that can be resolved again,
-/// so a replaced ancestor cannot
-///  redirect it.
+/// so a replaced ancestor cannot redirect it.
 /// `parent_path` is only the text of the error.
 ///
 /// In TS you'd write (pseudocode):
@@ -346,8 +336,7 @@ pub fn snapshot_destroy_in(
 /// Why:
 ///   The ioctls take the parent and a one-component name;
 /// callers hold whole paths.
-/// A path with no parent or no last
-///  component (`/`,
+/// A path with no parent or no last component (`/`,
 /// `..`) fails with `EINVAL`.
 ///
 /// In TS you'd write (pseudocode):
@@ -462,8 +451,7 @@ pub struct SubvolumeInfo {
 ///   An ioctl answers `-1` and sets `errno` when the request failed,
 /// and every answer from zero up is the request's own value:
 ///  `BTRFS_IOC_GET_SUBVOL_INFO` answers 1 for a subvolume whose root-backref search did not end at a leaf boundary,
-/// so a check against zero reads a filled
-///  structure as an error and reports whatever `errno` the process last set.
+/// so a check against zero reads a filled structure as an error and reports whatever `errno` the process last set.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -483,8 +471,7 @@ fn is_a_failure(answered: &libc::c_int) -> bool {
 /// so the one place that decides whether the request failed is also the place a portable control drives,
 ///  with an answer of 1 and an answer of 0 and an answer of -1:
 /// a comparison against zero written back here fails wherever the suite runs,
-/// and no nested subvolume's record is
-///  lost on a host whose kernel never answers 1.
+/// and no nested subvolume's record is lost on a host whose kernel never answers 1.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -521,8 +508,7 @@ fn record_from_answer(
 /// so any directory inside it answers,
 /// and the kernel needs no privilege the caller does not already have on that directory.
 /// The kernel answers 1 for a subvolume that has a parent backref
-/// (or 0 when that search ends at a leaf boundary)
-/// and 0 for the top-level subvolume,
+/// (or 0 when that search ends at a leaf boundary) and 0 for the top-level subvolume,
 /// so the answer is a value the request defines rather than a status,
 /// and the reading of it lives in one function a control on any filesystem drives.
 ///

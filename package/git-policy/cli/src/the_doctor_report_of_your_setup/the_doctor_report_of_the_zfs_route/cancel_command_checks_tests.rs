@@ -4,10 +4,8 @@
 //!  and the sentence it answers carries the command's own usage line rather
 //!  than a second copy written beside the command.
 //! Why:
-//!  the line exists so a person beside a blocked removal learns the way back
-//!  exists,
-//!  and a sentence that drifted from the command's grammar would send that
-//!  person to an argument the command refuses
+//!  the line exists so a person beside a blocked removal learns the way back exists,
+//!  and a sentence that drifted from the command's grammar would send that person to an argument the command refuses
 //!  (`AGENTS.md` rules PKG and TCV).
 //!  The facts here are read from the command's own grammar,
 //!  which is the copy the wiring run also reads,
@@ -43,8 +41,7 @@ fn facts() -> CancelCommandFacts {
 }
 
 /// The command's line is a pass,
-/// and it is never unknown because the only fact it reads is the built
-/// command.
+/// and it is never unknown because the only fact it reads is the built command.
 #[test]
 fn the_cancel_command_line_is_a_pass() {
     let outcome: CheckOutcome = check_cancel_command(&facts());

@@ -7,11 +7,9 @@
 //!  The record's reader accepts one spelling of a moment and refuses every other,
 //!  and the command path is the writer no host control reached before this one:
 //!  every other control plants `now` itself,
-//!  so each of them agreed with the reader whatever the command's own clock
-//!  wrote.
+//!  so each of them agreed with the reader whatever the command's own clock wrote.
 //!  A later change of that clock is caught here,
-//!  because this control reads the moment through the command's own function and
-//!  never restates the spelling.
+//!  because this control reads the moment through the command's own function and never restates the spelling.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -63,8 +61,7 @@ const SLOT_PATH: &str = "/home/an-account/a-checkout/.claude/worktrees/fix-flaky
 ///  whose two moments are the command's moment.
 /// Why:
 ///  The removal writes the state lines twice:
-///  an `owed` record before its first destroy and a `blocked` one when an attempt
-///  could not finish,
+///  an `owed` record before its first destroy and a `blocked` one when an attempt could not finish,
 ///  so both spellings of the moment are what the reader must accept.
 ///
 /// In TS you'd write (pseudocode):
@@ -86,8 +83,7 @@ fn a_record(now: &str) -> OriginCleanupRecord {
 }
 
 /// What:
-///  The moment the removal's command path reads is published by the record's own
-///  writer,
+///  The moment the removal's command path reads is published by the record's own writer,
 ///  read back by its own reader,
 ///  and still the same moment.
 /// Why:

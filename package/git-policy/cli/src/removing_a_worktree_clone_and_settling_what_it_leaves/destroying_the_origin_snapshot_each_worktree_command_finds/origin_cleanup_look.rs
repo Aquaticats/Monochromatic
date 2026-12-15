@@ -16,8 +16,7 @@
 //!  The look takes no claim,
 //!  reads no Git,
 //!  waits for no person and changes no command's exit status,
-//!  so two commands may attempt one record at once and the second removal of a record is the same
-//!  completion.
+//!  so two commands may attempt one record at once and the second removal of a record is the same completion.
 //!  A record this reader refuses is named and left,
 //!  a foreign entry is reported and never read,
 //!  and a staging name is reported and left for `doctor`.

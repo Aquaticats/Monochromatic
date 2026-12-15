@@ -143,8 +143,7 @@ fn unlisted_sentence(why: &str) -> String {
 ///  and that the untracked files Git's diff omits are kept.
 ///  The hatch appears exactly once:
 ///  in the sentence that offers the reset,
-///  which is the guard's own sentence only when nothing the move would overwrite was left
-///  uncopied.
+///  which is the guard's own sentence only when nothing the move would overwrite was left uncopied.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

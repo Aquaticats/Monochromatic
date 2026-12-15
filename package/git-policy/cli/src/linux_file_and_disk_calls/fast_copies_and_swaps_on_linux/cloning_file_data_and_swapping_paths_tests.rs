@@ -81,8 +81,7 @@ fn a_clone_succeeds_or_reports_a_missing_feature() {
 }
 
 /// On btrfs the clone always succeeds inside one filesystem and shares nothing observable but content;
-/// a clone of a
-///  directory descriptor is refused.
+/// a clone of a directory descriptor is refused.
 #[test]
 fn btrfs_a_clone_succeeds_with_equal_content_and_a_directory_is_refused() {
     let Some(root) = btrfs_fixture("fs-clone-btrfs") else {

@@ -97,18 +97,15 @@ use std::path::{
 
 /// What:
 ///  Before `git worktree remove` or `git worktree prune`,
-/// copies the records of the linked worktrees into snapshots that
-///  survive the removal,
+/// copies the records of the linked worktrees into snapshots that survive the removal,
 /// keeps the commit of every held batch where a removal cannot reach it,
 /// and answers the words that stop the command when one such commit cannot be kept at all.
 /// Why:
 ///   Git deletes a removed worktree's Git directory,
-/// and with it the failed pushes nobody was told about and the pushes the
-///  service had not run yet;
+/// and with it the failed pushes nobody was told about and the pushes the service had not run yet;
 /// the process is handed to Git,
 /// so only a copy made first can keep them.
-/// Which worktrees go is
-///  decided later,
+/// Which worktrees go is decided later,
 /// from whether each still exists (`worktree_removal_rescue.rs`).
 ///  A held commit that no reference of the repository can be made to hold must not reach Git,
 /// which would delete the only references that name it
@@ -184,8 +181,7 @@ pub(crate) fn snapshot_before_worktree_removal<F: RepositoryFacts>(
 /// Why:
 ///  A worktree removed by a route this program cannot see
 /// (`git worktree prune`,
-/// a registration deleted by hand)
-///  leaves the pool its commits filled,
+/// a registration deleted by hand) leaves the pool its commits filled,
 ///  and that pool is named after the worktree's own Git directory:
 ///  no commit can claim a member once the directory is gone
 /// (`shadow_pool.rs`,
@@ -231,8 +227,7 @@ pub(crate) fn sweep_shadow_pools_of_gone_worktrees<F: RepositoryFacts>(
 ///  so Git resolves the one its working directory is in.
 ///  A worktree has its top level for that answer;
 ///  a bare repository has no worktree and is itself the directory whose refs and objects the push publishes,
-///  so a push from a bare repository that ran these queries in the process's directory
-///  outside every repository
+///  so a push from a bare repository that ran these queries in the process's directory outside every repository
 ///  failed with `content-unavailable` before it reached Git.
 ///  Nothing is answered for a command outside every repository:
 ///  there the process's own directory stands,
@@ -255,8 +250,7 @@ pub(crate) fn manual_push_directory(identity: &WorktreeIdentity) -> Option<&Path
 ///  Discover the scope of a manual push and hand it to the manual-push stage as its candidates.
 /// Why:
 ///   The stage reads only what the push publishes,
-/// and the discovery runs against the repository the
-///  command targets,
+/// and the discovery runs against the repository the command targets,
 /// with the invocation's global options and environment.
 ///
 /// In TS you'd write (pseudocode):

@@ -1,24 +1,19 @@
 //! What:
 //!  The configuration that decides what Git does to the extensions of an index it reads and writes,
-//! and whether the
-//!  in-process index update may stand in for Git at all (`repo-settings.c`,
+//! and whether the in-process index update may stand in for Git at all (`repo-settings.c`,
 //! `fsmonitor-settings.c`,
 //! `read-cache.c`).
 //! Why:
 //!  `core.untrackedCache` makes Git keep,
 //! add or remove the untracked cache;
 //! `feature.manyFiles` is the three defaults Git makes of it (a version 4 index file,
-//! the untracked cache and a
-//!  skipped trailing hash),
+//! the untracked cache and a skipped trailing hash),
 //! and `index.skipHash` decides whether the file ends with its checksum;
-//! `core.fsmonitor` makes it keep the fsmonitor
-//!  extension and clear the untracked cache of replaced entries,
+//! `core.fsmonitor` makes it keep the fsmonitor extension and clear the untracked cache of replaced entries,
 //! and drop the extension when it is off;
-//! split and sparse
-//!  indexes,
+//! split and sparse indexes,
 //! the offset-table extensions,
-//! skipped hashes and a case-insensitive worktree change the file layout or the
-//!  checks.
+//! skipped hashes and a case-insensitive worktree change the file layout or the checks.
 //! Any key this module cannot reproduce makes the update decline,
 //! so Git answers it.
 //!
@@ -54,8 +49,7 @@ pub struct IndexSettings {
     pub skip_hash: bool,
     /// `core.sharedRepository` as Git reads it (`git_config_perm`):
     /// zero for the umask alone,
-    /// a positive permission bit set that
-    ///  is added to the file's mode,
+    /// a positive permission bit set that is added to the file's mode,
     /// a negative one whose absolute value replaces the permission bits.
     pub shared_repository: i32,
 }
@@ -82,12 +76,10 @@ const SHARED_EVERYBODY: i32 = 0o664;
 
 /// What:
 ///  The value Git makes of `core.sharedRepository` (`git_config_perm` in `setup.c`),
-/// or `None` for a value Git dies on or this
-///  reader cannot classify.
+/// or `None` for a value Git dies on or this reader cannot classify.
 /// Why:
 ///   The index Git writes goes through a lock file whose mode `adjust_shared_perm` widens by this value;
-/// the in-process update
-///  must publish a file with the same mode.
+/// the in-process update must publish a file with the same mode.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

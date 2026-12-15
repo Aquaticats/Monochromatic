@@ -2,21 +2,17 @@
 //!  The commits real Git builds for the commit service:
 //! an editor,
 //! a signature,
-//! and every command line the service does
-//!  not build itself.
+//! and every command line the service does not build itself.
 //! Why:
 //!  Git owns the editor,
 //! the signer and the message semantics of whatever the service cannot embed,
-//! so this module points
-//!  real `git commit` at a thin scratch repository (its `HEAD` and branch at the base,
+//! so this module points real `git commit` at a thin scratch repository (its `HEAD` and branch at the base,
 //! the policy-settled private index,
 //!  the real configuration included,
 //! every hook off) whose new objects go straight into the real object store.
-//! Nothing is
-//!  locked and nothing is registered:
+//! Nothing is locked and nothing is registered:
 //! the scratch repository sits inside the commit's own scratch directory,
-//! is removed
-//!  with it,
+//! is removed with it,
 //! and the commit it makes is only an object until the service moves the branch to it by compare-and-swap
 //!  (`doc/planning/cli-git-resident-service.md`,
 //! "Commits Git builds").
@@ -151,8 +147,7 @@ pub struct BuildInput<'a> {
     pub staged_all: bool,
     /// Whether the private index already holds a selection made with `--include`,
     /// `--patch` or `--interactive`,
-    /// so that Git
-    ///  is not given those options again.
+    /// so that Git is not given those options again.
     pub selected_privately: bool,
     /// The build phase's clock,
     /// which the shadow's creation and Git's build name their stretches under.
@@ -177,8 +172,7 @@ pub fn parents_of(raw: &[u8]) -> Vec<String> {
 
 /// What:
 ///  The kept global options and the commit options of the arguments,
-/// with the pathspecs and the selection options the
-///  private index already holds removed.
+/// with the pathspecs and the selection options the private index already holds removed.
 /// Why:
 ///   Real `git commit` must commit the private index as it stands,
 /// so it is given neither the paths nor `-a`.
@@ -211,8 +205,7 @@ pub fn private_invocation(
 /// Why:
 ///   Git's own output,
 /// editor and signer reach the person's terminal as they would from a plain `git commit`;
-/// a nonzero
-///  status of Git is the command's status and nothing lands.
+/// a nonzero status of Git is the command's status and nothing lands.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -222,8 +215,7 @@ pub fn private_invocation(
 /// # Errors
 ///
 /// `TransactionStop::NativeExit` with Git's status when Git declined or was aborted (an empty message,
-/// an editor that
-///  failed,
+/// an editor that failed,
 /// a signer that failed);
 /// `TransactionStop::Message` when Git could not be started;
 /// `TransactionStop::Failed` when the private index went before Git's own read of it.

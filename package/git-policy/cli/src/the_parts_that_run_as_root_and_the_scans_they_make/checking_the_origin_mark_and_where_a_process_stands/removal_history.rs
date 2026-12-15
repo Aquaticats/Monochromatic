@@ -2,8 +2,7 @@
 //!  The loss a removal's own record already holds,
 //!  and the one sentence every refusal of this folder prints from it.
 //! Why:
-//!  A refusal at the check after the snapshot batch finds part of the clone's history already
-//!  gone,
+//!  A refusal at the check after the snapshot batch finds part of the clone's history already gone,
 //!  and no later refusal brings it back,
 //!  so the message names it
 //!  (`doc/decision/cli-git-zfs-deferred-destroy-refusals-and-the-early-look.md`,

@@ -2,8 +2,7 @@
 //! The corpus is `package/git-policy/cli/src/policy-engine/manual-push-scope.unit.test.ts`,
 //! deleted on 2026-10-13 in `642b6d72cb` with the TypeScript wrapper,
 //! so `git show 642b6d72cb^` holds it.
-//! The cases that apply to commit
-//! pushes are reproduced here (tag,
+//! The cases that apply to commit pushes are reproduced here (tag,
 //! tree and blob targets are not ported and fail closed).
 
 use super::*;
@@ -162,8 +161,7 @@ fn prior_destination_values_join_the_published_tips() {
 /// Why:
 ///  `AGENTS.md` `RG2`:
 ///  the updates of one push have no cap,
-///  and asking the accumulated list whether it already holds each prior commit is
-///  quadratic in that list,
+///  and asking the accumulated list whether it already holds each prior commit is quadratic in that list,
 ///  which an input of distinct prior commits reaches.
 ///  The seam counts the collected names a question looked at,
 ///  which is one per update when a set answers and every earlier name when a scan does
@@ -350,14 +348,12 @@ fn the_range_error_displays_its_message() {
 /// Why:
 ///   Git reads its requests and answers in one loop.
 /// The wrapper wrote the whole list before it read anything,
-/// so a
-///  reply pipe that filled stopped Git reading the list,
+/// so a reply pipe that filled stopped Git reading the list,
 /// and the write waited for the reply for good
 /// (`doc/planning/cli-git-process-and-child-lifetime-route-findings-on-main.md`,
 /// finding 9).
 /// The stand-in fills its reply pipe and only then reads its requests,
-/// which is what a Git answering a large batch
-///  does;
+/// which is what a Git answering a large batch does;
 /// the list is larger than a pipe,
 /// and the wait is bounded,
 /// so a deadlock is reported rather than hanging the run.
@@ -435,11 +431,9 @@ fn a_request_list_larger_than_a_pipe_is_written_while_the_answers_are_read() {
 ///  The request list goes in from a thread of its own;
 /// a helper that inherited the query's input and never reads it keeps
 ///  that thread in its write for as long as it lives,
-/// so waiting for the write after the answer arrived would outlast
-///  `RANGE_QUERY_CEILING`.
+/// so waiting for the write after the answer arrived would outlast `RANGE_QUERY_CEILING`.
 /// What Git answered covers only the part of the list that went in,
-/// so the query fails and
-///  says the list was cut short (the fourth review's finding 7),
+/// so the query fails and says the list was cut short (the fourth review's finding 7),
 /// rather than answering with the replies to part of it.
 /// The helper ends by itself (`sleep 8`),
 /// so the control kills nothing.
@@ -548,17 +542,13 @@ fn no_control_of_the_range_signals_a_process_by_its_number() {
 /// and says that not all of it went.
 /// Why:
 ///  The request list of a batch query goes in on a thread of its own,
-/// and a program the query started can
-///  hold the read end of that input without ever reading it:
-/// one `write_all` then outlived the query by as long as that
-///  program lived,
+/// and a program the query started can hold the read end of that input without ever reading it:
+/// one `write_all` then outlived the query by as long as that program lived,
 /// and the handle was dropped with the write still blocked in the kernel.
-/// The deadline is the query's own
-///  ceiling,
+/// The deadline is the query's own ceiling,
 /// so the thread ends with the query it serves.
 /// The write runs on a thread of its own and is taken with a deadline,
-/// so a write that never ends is reported
-///  here rather than hanging the run.
+/// so a write that never ends is reported here rather than hanging the run.
 #[test]
 fn a_write_no_one_reads_ends_at_its_deadline() {
     let (reading, mut writing) = std::io::pipe().expect("a pipe");

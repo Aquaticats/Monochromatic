@@ -4,8 +4,7 @@
 //! Why:
 //!  The report prints one group per managed clone,
 //!  and a group's lines must describe one clone at one moment,
-//!  so every read of that clone happens once here and every value the lines
-//!  judge is built in this one place
+//!  so every read of that clone happens once here and every value the lines judge is built in this one place
 //!  (`doc/planning/cli-git-zfs-worktree-implementation-plan.md`,
 //!  step 18,
 //!  "What it builds";
@@ -101,8 +100,7 @@ use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs
 ///  gathered from one request.
 /// Why:
 ///  The report's group for a clone is one value,
-///  so the caller reads it once and no line can be built from another
-///  clone's answer.
+///  so the caller reads it once and no line can be built from another clone's answer.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -217,8 +215,7 @@ fn the_guid_the_pool_answered(identity: &Reading<CloneFactsIdentity>) -> Option<
 }
 
 /// The clone's creation group,
-/// which is `0` only where the identity read failed and the snapshot line
-/// answers unknown before it reads this number.
+/// which is `0` only where the identity read failed and the snapshot line answers unknown before it reads this number.
 fn the_group_the_pool_answered(identity: &Reading<CloneFactsIdentity>) -> u64 {
     return match identity {
         Reading::Read(held) => held.createtxg,

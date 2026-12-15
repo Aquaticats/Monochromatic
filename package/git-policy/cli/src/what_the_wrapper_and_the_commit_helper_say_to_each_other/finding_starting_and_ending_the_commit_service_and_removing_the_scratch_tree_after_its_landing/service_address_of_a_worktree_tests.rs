@@ -360,8 +360,7 @@ fn the_boundary_between_the_two_forms_is_the_one_the_kernel_has() {
 /// Why:
 ///   The client's abstract name is made once,
 ///  before anything is created,
-///  and the socket unit's name is made a moment
-/// later,
+///  and the socket unit's name is made a moment later,
 ///  after the service's own start has made the directory.
 /// A spelling whose name moved between those two moments gave the manager one address and the commit another,
 /// so nothing listened where the commit asked and the wait ran out:
@@ -370,8 +369,7 @@ fn the_boundary_between_the_two_forms_is_the_one_the_kernel_has() {
 ///  and real Git made the commit in the same directory.
 /// Every spelling here resolves to one place,
 ///  and each is made only after its name was asked for,
-///  in the order
-/// provisioning uses.
+///  in the order provisioning uses.
 #[test]
 fn one_spelling_names_one_place_before_and_after_the_directory_exists() {
     let root: PathBuf = fixture("address-one-place");

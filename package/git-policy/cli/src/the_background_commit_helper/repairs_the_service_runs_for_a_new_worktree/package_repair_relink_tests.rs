@@ -273,8 +273,7 @@ fn after_the_clock_moves(moment: &str) {
 /// Why:
 ///   A record's id is its idempotency key,
 /// and the queue answers an id it already knows as known in every state.
-/// An id made of the path alone would therefore answer the second add with the first add's settled
-/// record:
+/// An id made of the path alone would therefore answer the second add with the first add's settled record:
 /// no pending relink would exist,
 /// and the add would report a repair that can never arrive.
 #[test]

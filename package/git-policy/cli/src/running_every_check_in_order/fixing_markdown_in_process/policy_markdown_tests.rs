@@ -1,12 +1,10 @@
 //! What:
 //!  Controls for the `markdown/autofix` policy over real candidates,
-//!  with a scripted
-//!       linter in place of the linked one.
+//!  with a scripted linter in place of the linked one.
 //! Why:
 //!  Which candidates reach the linter,
 //!  in which order,
-//!  and what the policy reports and
-//!      proposes for each answer are decided here,
+//!  and what the policy reports and proposes for each answer are decided here,
 //!  independently of the program it runs.
 //!
 //! In TS you'd write (pseudocode):
@@ -250,12 +248,10 @@ fn correction(
 
 /// Only regular and executable files named `.md` or `.mdx`,
 ///  not excluded,
-///  not deleted and
-/// holding UTF-8 reach the linter,
+///  not deleted and holding UTF-8 reach the linter,
 ///  in candidate order,
 ///  from the top level;
-///  each rewrite is
-/// reported,
+///  each rewrite is reported,
 ///  and corrected only by a direct fix.
 #[test]
 fn each_eligible_candidate_reaches_the_linter_once_in_order() {
@@ -360,8 +356,7 @@ fn single(
 
 /// Findings the fixes leave follow the rewrite,
 ///  in the installed wrapper's words;
-///  an
-/// unchanged source reports only them.
+///  an unchanged source reports only them.
 #[test]
 fn remaining_findings_are_violations_after_the_rewrite() {
     let violation: PolicyFinding = PolicyFinding {
@@ -386,8 +381,7 @@ fn remaining_findings_are_violations_after_the_rewrite() {
 
 /// A candidate the linter cannot check ends the policy,
 ///  naming that candidate,
-///  and no
-/// later candidate is linted.
+///  and no later candidate is linted.
 #[test]
 fn a_candidate_the_linter_cannot_check_fails_the_policy() {
     let root: PathBuf = fixture("markdown-refused");
@@ -506,8 +500,7 @@ fn nothing_to_lint_lints_nothing() {
 }
 
 /// The top level is asked only for a candidate the linter must see;
-///  an answer without
-/// one is content that could not be read.
+///  an answer without one is content that could not be read.
 #[test]
 fn the_top_level_is_asked_only_when_a_candidate_needs_the_linter() {
     let root: PathBuf = fixture("markdown-top-level");
@@ -615,8 +608,7 @@ fn unreadable_candidate_bytes_are_content_unavailable() {
 
 /// The extension test is the linter's:
 ///  exact case,
-///  and a name that is only an extension
-/// has none.
+///  and a name that is only an extension has none.
 #[test]
 fn markdown_paths_are_the_linter_s() {
     for (path, expected) in [
@@ -643,8 +635,7 @@ fn markdown_paths_are_the_linter_s() {
 /// Why:
 ///  The option is documented as gitignore syntax,
 ///  where a brace is ordinary text:
-///  reading it as `{old,new}` would silently leave `notesold.md` unchecked and check
-///  `notes{old,new}.md`,
+///  reading it as `{old,new}` would silently leave `notesold.md` unchecked and check `notes{old,new}.md`,
 ///  which is a wrong exclusion with no word about it.
 ///
 /// In TS you'd write (pseudocode):

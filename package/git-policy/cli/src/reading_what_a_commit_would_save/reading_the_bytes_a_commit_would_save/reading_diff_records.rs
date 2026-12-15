@@ -2,11 +2,9 @@
 //!  Parse the NUL-delimited raw records of `git diff-index` and `git diff-tree`.
 //! Why:
 //!  One listing process names every changed path with its mode,
-//!  object and change
-//!      kind,
+//!  object and change kind,
 //!  so no per-path Git process is ever needed.
-//!  Pathnames are kept as the raw
-//!      bytes Git printed;
+//!  Pathnames are kept as the raw bytes Git printed;
 //!  they are never decoded.
 //!
 //! Git 2.56.0 (`Documentation/diff-format.adoc`,
@@ -48,8 +46,7 @@ use crate::reading_what_a_commit_would_save::reading_the_bytes_a_commit_would_sa
 ///  debug printing and `==`.
 /// Why:
 ///   A deleted path has no content to read,
-///  and policies may treat new files
-///       differently from changed ones.
+///  and policies may treat new files differently from changed ones.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -72,10 +69,8 @@ pub enum CandidateChange {
 ///       `Option<ObjectId>` is "an object name or nothing".
 /// Why:
 ///   Git pathnames are arbitrary bytes on Unix and must round-trip exactly.
-///  A
-///       deleted path has no object on the candidate side,
-///  which the type states
-///       instead of carrying Git's all-zero placeholder name.
+///  A deleted path has no object on the candidate side,
+///  which the type states instead of carrying Git's all-zero placeholder name.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -128,13 +123,11 @@ fn record_failure(
 ///  Turn one metadata token and its path token into a record.
 ///       `Result<T, E>` is "a value or a failure".
 /// Why:
-///   Only the statuses a listing without rename detection can print are
-///       interpreted:
+///   Only the statuses a listing without rename detection can print are interpreted:
 ///  `A`,
 ///  `M`,
 ///  `T` (type change) and `D`.
-///  `U` is a conflicted index
-///       entry,
+///  `U` is a conflicted index entry,
 ///  which has no single content to check.
 ///  Anything else is refused.
 ///

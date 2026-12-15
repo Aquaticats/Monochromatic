@@ -1,25 +1,21 @@
 //! What:
 //!  The pass one `git worktree prune` runs over the wrapper's own records
 //!  before Git starts:
-//!  every bound slot whose registration stands has its pointer compared with
-//!  the bytes the add recorded,
+//!  every bound slot whose registration stands has its pointer compared with the bytes the add recorded,
 //!  the recorded bytes are written back when the pointer is gone or changed,
 //!  and the slots nothing can restore are handed back to the caller,
 //!  which refuses the prune.
 //! Why:
-//!  An explicit `git worktree prune` drops a registration whose pointer is
-//!  missing at once,
+//!  An explicit `git worktree prune` drops a registration whose pointer is missing at once,
 //!  a `git gc` waits three months,
-//!  and the clone dataset a dropped registration named is then reachable by
-//!  nobody
+//!  and the clone dataset a dropped registration named is then reachable by nobody
 //!  (`doc/planning/cli-git-zfs-worktree-design-proposal.md`,
 //!  "Unmounted,
 //! pruned or moved worktrees";
 //!  plan step 12).
 //!  The record holds the exact bytes Git wrote,
 //!  so the pointer the add kept for prune can be put back rather than lost,
-//!  and a slot with nothing to restore stops the prune instead of losing its
-//!  registration silently.
+//!  and a slot with nothing to restore stops the prune instead of losing its registration silently.
 //!  Nothing here reads the pool,
 //!  changes a record or unmounts anything:
 //!  a restore writes one file the record itself proves.

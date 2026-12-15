@@ -1,7 +1,6 @@
 //! What:
 //!  Test-only phase markers of the isolated merge,
-//! of a commit headed for the service and of the
-//!  pruning of the references the wrapper keeps commits on,
+//! of a commit headed for the service and of the pruning of the references the wrapper keeps commits on,
 //! for crash and interleaving suites.
 //!  An explicit environment variable arms one marker:
 //!  `CLI_GIT_TEST_ONLY_PHASE_SIGNAL=<phase>:kill` ends the process with `SIGKILL` at the phase,
@@ -49,8 +48,7 @@ const RELEASE_POLL: Duration = Duration::from_millis(20);
 ///  (`waits_logs_names_and_checksums_used_everywhere/the_one_read_every_test_only_switch_of_the_program_goes_through/test_only_switches.rs` answers nothing for it in a build without the `test-only-switches` feature),
 ///  so no release build ever waits here.
 /// Five minutes is the longest any test may run (`.config/nextest.toml`:
-/// a test is stopped after
-///  `slow-timeout` 60 s times `terminate-after` 5),
+/// a test is stopped after `slow-timeout` 60 s times `terminate-after` 5),
 /// so the marker never outlives the control that armed it.
 pub const PHASE_PATIENCE: Duration = Duration::from_secs(5 * 60);
 
@@ -62,8 +60,7 @@ pub const PHASE_PATIENCE: Duration = Duration::from_secs(5 * 60);
 /// the phases of the landing
 ///  that the commit service replaced (`capture-locked` to `index-installed`,
 /// `race-lost`) are gone,
-/// and a value naming one
-///  is refused like any unknown phase.
+/// and a value naming one is refused like any unknown phase.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -463,19 +460,16 @@ fn kill_self() -> ! {
 /// What:
 ///  Waits until the release file exists,
 /// polling every 20 milliseconds,
-/// and gives up with an error when the directory the
-///  test named for its markers is gone.
+/// and gives up with an error when the directory the test named for its markers is gone.
 /// Why:
 ///   A paused phase lets a test inspect the repository before the transaction continues.
 /// The directory is the test's fixture,
 ///  which a test removes as it ends,
 /// however it ended;
 /// once it is gone nobody can write the release file,
-/// and a process that
-///  went on polling would run for ever in a directory that no longer exists.
+/// and a process that went on polling would run for ever in a directory that no longer exists.
 /// The wait watches the fixture first,
-/// and a clock
-///  second:
+/// and a clock second:
 /// the patience is the longest a test may run,
 /// so a slow host never cuts a pause short and a pause never outlives its test.
 ///

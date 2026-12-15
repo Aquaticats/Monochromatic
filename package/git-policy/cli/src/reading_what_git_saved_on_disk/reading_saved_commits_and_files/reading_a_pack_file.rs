@@ -6,8 +6,7 @@
 //!  Most objects of a real repository are packed.
 //!  The reader opens the two files,
 //! seeks for the few bytes a lookup needs,
-//!  and returns `None` for an index it does not
-//!  fully understand (a version 1 index,
+//!  and returns `None` for an index it does not fully understand (a version 1 index,
 //! an inconsistent size),
 //!  which sends the caller to Git.
 //!  What the bytes at one offset are is another job:
@@ -27,8 +26,7 @@ use std::os::unix::fs::FileExt;
 use std::path::Path;
 
 /// The most decoded bytes one pack keeps for later reads:
-/// a listing of a large tree reads thousands of trees that share
-///  delta bases,
+/// a listing of a large tree reads thousands of trees that share delta bases,
 /// and a stop at a fixed size keeps a long listing from growing without bound.
 pub(super) const CACHE_BYTE_LIMIT: usize = 32 * 1024 * 1024;
 
@@ -73,8 +71,7 @@ pub struct Pack {
     pub(crate) index_reads: std::cell::Cell<u64>,
     /// The names of each first byte already read from the index,
     /// by that byte,
-    /// so a second lookup in the same bucket reads
-    ///  nothing:
+    /// so a second lookup in the same bucket reads nothing:
     /// the lookups of one commit are many and spread over every first byte.
     pub(crate) buckets: std::cell::RefCell<std::collections::HashMap<u8, std::rc::Rc<Vec<u8>>>>,
     /// The bytes held in `buckets`;
@@ -96,8 +93,7 @@ pub(crate) fn read_at(
 
 impl Pack {
     /// Open the pack whose index is at `index_path` (the pack is the same name ending `.pack`);
-    /// `None` unless the index
-    /// is version 2 and its size agrees with its own count.
+    /// `None` unless the index is version 2 and its size agrees with its own count.
     pub fn open(
         index_path: &Path,
         hash_length: usize,

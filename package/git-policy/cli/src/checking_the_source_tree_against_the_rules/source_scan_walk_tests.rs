@@ -3,8 +3,7 @@
 //! or an error saying why the walk cannot be trusted.
 //! A listing that skips an unreadable entry,
 //! a link,
-//! or a whole empty tree would let a scan pass over sources it never
-//! read,
+//! or a whole empty tree would let a scan pass over sources it never read,
 //! so each of those is an error here instead.
 
 use std::path::{
@@ -26,8 +25,7 @@ use super::write_tree;
 /// What:
 ///  `fn relative_name(root: &Path, path: &Path) -> Result<String, String>` turns an absolute `path` under `root` into
 ///  the `/`-separated text every scan uses as the identity of a source file.
-/// `Path` is Rust's operating-system path
-///  type (sibling:
+/// `Path` is Rust's operating-system path type (sibling:
 /// `PathBuf`,
 /// the owned form);
 /// `String` is an owned text buffer (sibling:
@@ -39,8 +37,7 @@ use super::write_tree;
 /// Why:
 ///  A path joined with `/` reads the same on every host,
 /// and spells the identity an exception names,
-/// so a nested file
-///  never collides with a file of the same name elsewhere.
+/// so a nested file never collides with a file of the same name elsewhere.
 /// `String` and not `&str` because the caller keeps the text
 ///  after this function returns.
 ///
@@ -138,12 +135,10 @@ fn is_uses_folder(directory: &Path) -> bool {
 ///  Every scan needs the same complete listing.
 /// It fails,
 /// instead of returning less,
-/// when a directory cannot be
-///  listed,
+/// when a directory cannot be listed,
 /// an entry cannot be inspected,
 /// any entry is a symbolic link (its target may be outside the tree,
-/// or
-///  absent),
+/// or absent),
 /// or no source file is found at all.
 /// The one link it reads nothing through is the one a `uses` folder holds
 /// when that link names a folder below `root`:

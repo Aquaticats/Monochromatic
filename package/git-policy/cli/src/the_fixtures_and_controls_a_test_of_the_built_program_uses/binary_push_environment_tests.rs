@@ -244,8 +244,7 @@ fn an_auto_push_after_a_landed_commit_runs_git_with_the_invocation_environment()
 }
 
 /// The auto-push after a landed commit needs no system temporary directory:
-/// with `TMPDIR` naming a path that does not
-/// exist the commit lands,
+/// with `TMPDIR` naming a path that does not exist the commit lands,
 /// the push and its queries still run,
 /// and the per-user scratch directory is left empty.
 #[test]
@@ -326,8 +325,7 @@ fn a_manual_push_probes_and_pushes_with_the_invocation_environment() {
 }
 
 /// A manual push needs no system temporary directory:
-/// with `TMPDIR` naming a path that does not exist it still
-/// pushes,
+/// with `TMPDIR` naming a path that does not exist it still pushes,
 /// and the probe is a dry-run report from Git,
 /// so it creates no private directory at all while it is in flight.
 #[test]

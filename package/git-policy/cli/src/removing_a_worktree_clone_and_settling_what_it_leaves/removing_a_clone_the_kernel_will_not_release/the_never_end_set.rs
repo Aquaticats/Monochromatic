@@ -198,11 +198,9 @@ pub enum SparedBy {
 ///  A command whose line names no unit is answered by the record's narrowing:
 ///  it keeps its removal and spares no unit,
 ///  and this set spares the control group that line printed all the same,
-///  because that group is the one this machine's own harness gives every
-///  command of one Bash tool
+///  because that group is the one this machine's own harness gives every command of one Bash tool
 ///  (`.../app.slice/claude-code-bash`),
-///  and a removal that ended a task of its own group would end the job that
-///  asked it.
+///  and a removal that ended a task of its own group would end the job that asked it.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -248,8 +246,7 @@ impl TheNeverEndSet {
     /// Why:
     ///  A sentence that names no group sends a person to nothing,
     ///  and the unit's own name is what a manager and a person call the group,
-    ///  so it is used where the line names one and the group's own path
-    ///  otherwise;
+    ///  so it is used where the line names one and the group's own path otherwise;
     ///  the sentence's word "unit" covers both,
     ///  which its own module says.
     ///

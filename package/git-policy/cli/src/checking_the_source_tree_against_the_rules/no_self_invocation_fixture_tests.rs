@@ -1,6 +1,5 @@
 //! Filesystem-backed controls of the scan in `no_self_invocation_tests.rs`:
-//! each builds a small crate layout with
-//! subdirectories on disk and runs the scan over it,
+//! each builds a small crate layout with subdirectories on disk and runs the scan over it,
 //! so the discovery,
 //! the release or test-only classification and the
 //! identity of a finding are exercised on nested modules rather than assumed from the flat layout.
@@ -29,8 +28,7 @@ const OWN_EXECUTABLE: &str = "let exe = std::env::current_exe();\n";
 /// `[string, string][]`).
 /// Why:
 ///  Every control states its layout as data and reads the scan's answer,
-/// with the error kept as a value so a control
-///  can assert that a layout is refused.
+/// with the error kept as a value so a control can assert that a layout is refused.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -70,8 +68,7 @@ fn a_forbidden_text_in_a_nested_production_file_is_found_and_rejected() {
 }
 
 /// A release file in a subdirectory whose name equals the name of a test-only module elsewhere is still scanned,
-/// and
-/// the test-only module itself is not.
+/// and the test-only module itself is not.
 #[test]
 fn a_nested_release_file_with_the_name_of_test_support_is_still_scanned() {
     let found: Vec<Finding> = scan(
@@ -91,8 +88,7 @@ fn a_nested_release_file_with_the_name_of_test_support_is_still_scanned() {
 }
 
 /// An exception that names one relative path excuses that file only,
-/// even when another directory holds a file of the
-/// same name with the same finding.
+/// even when another directory holds a file of the same name with the same finding.
 #[test]
 fn an_exception_for_one_path_does_not_excuse_another_file_with_the_same_name() {
     const ONLY_A: &[Allowed] = &[Allowed {
@@ -122,8 +118,7 @@ fn an_exception_for_one_path_does_not_excuse_another_file_with_the_same_name() {
 }
 
 /// Test-only support in a subdirectory (a gated module and every module it declares) is classified as test-only,
-/// while
-/// a genuine violation in a release file still fails and an exception that matches nothing is reported as stale.
+/// while a genuine violation in a release file still fails and an exception that matches nothing is reported as stale.
 #[test]
 fn nested_test_support_is_skipped_while_genuine_violations_and_stale_exceptions_fail() {
     const GONE: &[Allowed] = &[Allowed {

@@ -3,10 +3,8 @@
 //!  whole and by one rename,
 //!  and the answers that say why it did not write.
 //! Why:
-//!  The design keeps the underlay pointer for `git worktree prune` and records
-//!  the exact bytes Git wrote,
-//!  so a pointer an account deleted or changed can be restored from the
-//!  record rather than guessed
+//!  The design keeps the underlay pointer for `git worktree prune` and records the exact bytes Git wrote,
+//!  so a pointer an account deleted or changed can be restored from the record rather than guessed
 //!  (`doc/planning/cli-git-zfs-worktree-design-proposal.md`,
 //!  "Unmounted,
 //! pruned or moved worktrees";

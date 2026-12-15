@@ -170,8 +170,7 @@ pub fn run_the_step(
 ///  and file the answer.
 /// Why:
 ///  The set is the one act that changes a mount,
-///  and the read after it is what tells a set that worked from one that
-///  answered success and left the set in place,
+///  and the read after it is what tells a set that worked from one that answered success and left the set in place,
 ///  so both are one function and no caller reports a set it never proved.
 ///
 /// In TS you'd write (pseudocode):

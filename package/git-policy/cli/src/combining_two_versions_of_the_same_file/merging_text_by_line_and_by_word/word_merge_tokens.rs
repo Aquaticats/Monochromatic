@@ -26,8 +26,7 @@ use std::ops::Range;
 pub(super) const ALGORITHM: Algorithm = Algorithm::Myers;
 
 /// The first byte of the range that UTF-8 uses for every byte of a multi-byte character;
-/// each such byte counts as a
-/// letter,
+/// each such byte counts as a letter,
 /// so a word is never cut inside a character.
 const FIRST_NON_ASCII_BYTE: u8 = 0x80;
 
@@ -83,8 +82,7 @@ pub(super) fn slices_of<'a>(
 ///  The byte ranges of the tokens of `text` at `level`.
 /// Why:
 ///   Words are the runs that `is_word_byte` accepts and the bytes between them are not tokens of their own,
-/// so a
-///  word-level diff sees only the words;
+/// so a word-level diff sees only the words;
 /// the non-word level then sees only the bytes between them.
 ///
 /// In TS you'd write (pseudocode):

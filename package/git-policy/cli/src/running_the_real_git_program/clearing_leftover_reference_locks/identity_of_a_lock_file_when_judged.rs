@@ -3,8 +3,7 @@
 //! the removal checks that it is still that file.
 //! Why:
 //!  A freed inode number may be handed to the next file created at once,
-//! so device and inode alone cannot tell the judged
-//!  lock from a new lock a live Git made at the same path;
+//! so device and inode alone cannot tell the judged lock from a new lock a live Git made at the same path;
 //! the size,
 //! birth time and modification time are compared too.
 //!

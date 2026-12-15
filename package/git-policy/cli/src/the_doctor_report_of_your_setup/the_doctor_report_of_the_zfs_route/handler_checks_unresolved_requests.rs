@@ -57,8 +57,7 @@ pub struct RequestFacts {
 /// What:
 ///  Every clone whose request no receipt of this boot answers.
 /// Why:
-///  A clone that asked to be mounted or unmounted and got no answer is the one
-///  state a person can act on,
+///  A clone that asked to be mounted or unmounted and got no answer is the one state a person can act on,
 ///  while a request answered in another boot is not answered here,
 ///  and the report names each clone rather than a count.
 ///

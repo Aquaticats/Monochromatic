@@ -7,13 +7,10 @@
 //! written back.
 //! Why:
 //!  The untracked-cache and fsmonitor index extensions store bitmaps indexed by directory or entry position.
-//! Rewriting an
-//!  index changes those positions,
-//! so each bitmap is decoded to its set bits and encoded again by the same algorithm
-//!  Git uses,
+//! Rewriting an index changes those positions,
+//! so each bitmap is decoded to its set bits and encoded again by the same algorithm Git uses,
 //! which gives the same bytes for the same bits (`ewah_set` is ported step for step,
-//! including its
-//!  run-length corner cases).
+//! including its run-length corner cases).
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -262,13 +259,11 @@ impl Ewah {
     /// (`ewah_read_mmap`) and for one of more than `max_bits` bits.
     ///
     /// The checks are the ones that keep a small input from describing a large bitmap:
-    /// every run-length word's literal words
-    /// are in the buffer,
+    /// every run-length word's literal words are in the buffer,
     /// the last run-length word is where the position says,
     /// and the words the runs and literals add up to
     /// are exactly the words a bitmap of that bit size takes (what `ewah_set` builds).
-    /// The caller names the most bits it can
-    /// use (the entries of the index,
+    /// The caller names the most bits it can use (the entries of the index,
     /// the directories of the cache),
     /// so the set bits that `bits` lists are bounded by it.
     pub fn read(

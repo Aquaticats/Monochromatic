@@ -4,16 +4,13 @@
 //! `maxSize`).
 //! Why:
 //!  The settings of the wrapper live in one file with one validation,
-//! so a limit is a key there and not a second source in
-//!  Git configuration.
+//! so a limit is a key there and not a second source in Git configuration.
 //! A value that is no limit (zero,
 //! negative,
 //! a fraction,
-//! text that is not a size) is a configuration
-//!  failure that names the key,
+//! text that is not a size) is a configuration failure that names the key,
 //! like every other bad value,
-//! and so is never read as "no limit" or as a zero that would remove
-//!  every copy.
+//! and so is never read as "no limit" or as a zero that would remove every copy.
 //! Pruning itself is `discarded_prune.rs`.
 //!
 //! In TS you'd write (pseudocode):

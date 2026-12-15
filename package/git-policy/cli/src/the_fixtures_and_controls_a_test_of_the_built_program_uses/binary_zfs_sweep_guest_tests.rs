@@ -20,15 +20,13 @@
 //!  on OpenZFS 2.4.4 in an `mvm` Ubuntu guest),
 //!  and they print `SKIP` everywhere else,
 //!  which is why the arm carries no `#[ignore]`:
-//! a harness that skips an ignored
-//!  test would run it nowhere,
+//! a harness that skips an ignored test would run it nowhere,
 //!  so the gate says what it did not run
 //!  (`doc/planning/cli-git-zfs-worktree-implementation-plan.md`,
 //!  step 8,
 //!  "Acceptance tests" and "VM measurements").
 //!  The arm drives the built executable rather than a module,
-//!  because the sweep's order and its receipts are what an operator and a
-//!  waiting caller read.
+//!  because the sweep's order and its receipts are what an operator and a waiting caller read.
 //!  The fixture is the design's own layout:
 //!  a checkout dataset mounted at the configured path,
 //!  a sibling container,
@@ -38,8 +36,7 @@
 //!  "Dataset and path layout").
 //!  The configuration names only the checkout,
 //!  so the run reads the two dataset names through the design's fallback,
-//!  and the checkout's own mount is made private because the design's route
-//!  requires a not-shared immediate parent.
+//!  and the checkout's own mount is made private because the design's route requires a not-shared immediate parent.
 //!  Four further shapes name no checkout at all,
 //!  one of them no file,
 //!  and each has to attach the designed clone on its own run
@@ -49,8 +46,7 @@
 //!  and the key arm runs both halves:
 //!  the refusal while the key is unloaded,
 //!  and the attach after the load,
-//!  so a run that skipped the unloaded half fails instead of reporting a green
-//!  suite.
+//!  so a run that skipped the unloaded half fails instead of reporting a green suite.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -64,12 +60,10 @@
 ///  and `Answer` and `LineBound` are what it takes and answers.
 /// Why:
 ///  the bound a site of this file gets is a `Duration` beside the wait,
-///  and the wait's own reading
-///  of a command's line states none,
+///  and the wait's own reading of a command's line states none,
 ///  so the bound is passed whole;
 ///  `main`'s re-export removal names each item at the module that defines it,
-///  so the two names
-///  come from the file that defines them and the wait from the file that holds it.
+///  so the two names come from the file that defines them and the wait from the file that holds it.
 use crate::support_observation_bound::wait_under_bound;
 use crate::support_observation_bound_what_the_wait_answers_with::{
     Answer,
@@ -588,8 +582,7 @@ pub(super) fn line_about<'a>(
 ///  a slot whose name is a prefix of a longer slot's,
 ///  and a refusal whose message names another clone.
 /// Why:
-///  The guest run of 2026-11-25 asked about `.../c64` and was answered with the line
-///  about `.../c643`,
+///  The guest run of 2026-11-25 asked about `.../c64` and was answered with the line about `.../c643`,
 ///  because the name was matched as a substring of the longer one.
 ///  The printed line puts the dataset in a field of its own,
 ///  so a lookup that matches that field cannot confuse the two.
@@ -696,8 +689,7 @@ fn container_in(pool: &str) -> String {
 ///  Write the start probe's record for this boot as a passed one,
 ///  in the mode's own shape and with the live fingerprint.
 /// Why:
-///  The sweep compares the record's boot and its four fingerprint lines with
-///  the running machine,
+///  The sweep compares the record's boot and its four fingerprint lines with the running machine,
 ///  so a hand-written record that named no kernel or module would be stale and
 ///  the arm would prove nothing about the sweep.
 pub(super) fn write_passing_probe_record() {
@@ -727,8 +719,7 @@ pub(super) fn write_passing_probe_record() {
 ///  Plan step 19 owns the setup run,
 ///  and this arm is the sweep's:
 ///  the parent record is its input,
-///  and a slot record left by an earlier arm would refuse the clone this arm
-///  creates.
+///  and a slot record left by an earlier arm would refuse the clone this arm creates.
 pub(super) fn prepare_the_store(checkout: &Path) {
     let _cleared: std::io::Result<()> = std::fs::remove_dir_all(STORE);
     std::fs::create_dir_all(STORE).expect("the store folder is made");
@@ -763,8 +754,7 @@ fn publish_the_parent_identity(checkout: &Path) {
 ///  A slot folder Git registered,
 ///  holding the pointer this checkout's registration gives it.
 /// Why:
-///  The first observation reads the slot's `.git` and refuses a slot that holds
-///  no registration of this checkout,
+///  The first observation reads the slot's `.git` and refuses a slot that holds no registration of this checkout,
 ///  so an empty folder is not a fixture the sweep mounts.
 pub(super) fn make_the_slot(
     checkout: &Path,
@@ -789,8 +779,7 @@ pub(super) fn make_the_slot(
 /// Why:
 ///  The origin rule is the checkout dataset's snapshot,
 ///  and the fallback finds the container beside the checkout dataset,
-///  so the fixture is the design's layout rather than a folder on the guest's
-///  root.
+///  so the fixture is the design's layout rather than a folder on the guest's root.
 pub(super) fn make_the_designs_layout(
     sbin: &str,
     pool: &str,
@@ -847,8 +836,7 @@ pub(super) fn make_the_designs_layout(
 ///  asking for its mount,
 ///  which is the shape the design's add route makes.
 /// Why:
-///  The origin must be a snapshot of the checkout dataset under the add route's
-///  prefix,
+///  The origin must be a snapshot of the checkout dataset under the add route's prefix,
 ///  so the fixture is that snapshot and this is the clone of it.
 pub(super) fn clone_the_checkouts_snapshot(
     sbin: &str,
@@ -882,16 +870,14 @@ pub(super) fn mount_request(nonce: &str) -> String {
 
 /// What:
 ///  Every arm of plan step 8 in one run of the built handler:
-///  the design's clone attached and its `done` receipt kept across a second
-///  sweep with the mount standing,
+///  the design's clone attached and its `done` receipt kept across a second sweep with the mount standing,
 ///  the pool's key unloaded and loaded,
 ///  the handler's refusals,
 ///  the descriptor unmount a rollback makes,
 ///  and the child bound the listing takes.
 /// Why:
 ///  Each arm changes the guest's datasets,
-///  so one arm owns them for the whole run and the driver's markers say which
-///  arm ran.
+///  so one arm owns them for the whole run and the driver's markers say which arm ran.
 #[test]
 fn the_built_sweep_attaches_the_designs_clone_and_refuses_each_mismatch() {
     if !guest() {

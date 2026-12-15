@@ -55,8 +55,7 @@ async fn only_beats_until_the_end(client: &mut BufReader<UnixStream>) -> Result<
 
 /// A request that waits for a long time is sent a beat the whole time,
 /// however long the wait;
-/// the beat is what the client reads
-/// in place of a clock.
+/// the beat is what the client reads in place of a clock.
 #[test]
 fn a_waiting_client_is_sent_heartbeats_until_it_is_answered() {
     let ((), ticks) = with_a_ticker_beside(async {
@@ -92,8 +91,7 @@ fn a_waiting_client_is_sent_heartbeats_until_it_is_answered() {
 /// Dropping the reply,
 /// which is what answering the request does,
 /// ends the writer and closes the connection:
-/// the client reads
-/// the end of the stream,
+/// the client reads the end of the stream,
 /// after only beats.
 #[test]
 fn the_beat_ends_with_the_reply_and_the_connection_closes() {
@@ -119,11 +117,9 @@ fn the_beat_ends_with_the_reply_and_the_connection_closes() {
 /// then only beats until the end of the stream.
 /// Why:
 ///   Beats before an answer are allowed (the writer beats whenever nothing is queued for a beat's length),
-/// so the claim is that the
-///  queued answer is written before the connection closes,
+/// so the claim is that the queued answer is written before the connection closes,
 /// not that it is the first line;
-/// a delay longer than a beat makes the
-///  beats certain.
+/// a delay longer than a beat makes the beats certain.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -166,8 +162,7 @@ fn a_queued_answer_is_written_before_the_connection_closes() {
 /// the answer is queued after the writer has beaten,
 /// as it is when the thread that sends it is
 ///  scheduled late (the gate of the branch merged with main at `944bdd30b5` read a `Heartbeat` first).
-/// The delay makes the beat
-///  certain,
+/// The delay makes the beat certain,
 /// and the answer still arrives before the close.
 #[test]
 fn a_queued_answer_is_written_before_the_connection_closes_even_when_the_sender_is_late() {
@@ -190,8 +185,7 @@ fn the_beat_ends_when_the_client_is_gone() {
 /// Beats and answers come from one writer;
 /// every line the client reads is a whole message,
 /// however long,
-/// and the answers keep
-/// the order they were queued in.
+/// and the answers keep the order they were queued in.
 #[test]
 fn beats_and_answers_never_interleave_their_bytes_and_keep_their_order() {
     let ((), _ticks) = with_a_ticker_beside(async {

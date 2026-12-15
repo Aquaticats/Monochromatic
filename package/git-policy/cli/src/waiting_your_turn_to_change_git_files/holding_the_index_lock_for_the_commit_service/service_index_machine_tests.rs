@@ -1,7 +1,6 @@
 //! Controls for the machine ID in a marker:
 //! a lock or claim whose maker is on another machine is never read as gone,
-//! and a
-//!  reboot of the same machine still ends every process in it.
+//! and a reboot of the same machine still ends every process in it.
 
 use super::claim_tests::{
     claim_at,
@@ -94,8 +93,7 @@ fn the_same_machine_in_another_boot_is_gone() {
 /// Refused:
 /// a boot ID that differs says nothing about a maker on another machine,
 /// which may run there;
-/// and a reader that has no
-///  machine ID cannot tell its own machine from the maker's.
+/// and a reader that has no machine ID cannot tell its own machine from the maker's.
 #[test]
 fn another_machine_is_unknown_and_never_gone() {
     let holder = holder_on(BOOT_A, Some(MACHINE_A));
@@ -439,8 +437,7 @@ fn lock_text_on(
 /// Refused:
 /// a stale-looking lock of a service on another machine is not removed,
 /// because its maker may run there;
-/// the answer
-///  carries the lock and its marker so the person is told how to remove it.
+/// the answer carries the lock and its marker so the person is told how to remove it.
 #[test]
 fn a_lock_of_another_machine_is_left_and_named() {
     on_machine(Some(MACHINE_A));
@@ -502,8 +499,7 @@ fn a_reader_with_no_machine_id_keeps_the_earlier_reading_of_a_marker_with_none()
 
 /// Refused:
 /// a reader that has a machine ID cannot tell a marker that names none (an earlier release's,
-/// or a writer with no
-///  machine ID) of another boot from a live service on another machine,
+/// or a writer with no machine ID) of another boot from a live service on another machine,
 /// so it leaves the lock and names it.
 #[test]
 fn a_marker_with_no_machine_id_of_another_boot_is_left_by_a_reader_that_has_one() {
@@ -549,8 +545,7 @@ fn a_marker_that_names_no_process_is_never_gone() {
 
 /// Refused:
 /// a claim whose maker is on another machine is not passed over;
-/// the reclaimer leaves the stale lock and the claim and
-///  names the claim.
+/// the reclaimer leaves the stale lock and the claim and names the claim.
 #[test]
 fn a_claim_of_another_machine_is_left_and_named() {
     on_machine(Some(MACHINE_A));
@@ -580,8 +575,7 @@ fn a_claim_of_another_machine_is_left_and_named() {
 /// The words for a file of another machine name the file,
 /// the batch and the process,
 /// say that the maker is not proven gone,
-/// and
-///  give the removal.
+/// and give the removal.
 #[test]
 fn the_words_for_a_file_of_another_machine_give_the_removal() {
     let marked = parse_marker("cli-git-service v2 7 4242 linux:1#a#b#c\n").expect("a marker");

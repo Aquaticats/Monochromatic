@@ -17,8 +17,7 @@
 //!  A gap in one name's numbers is not an error:
 //!  it is the trace of a write that was lost before it landed,
 //!  and the highest number still stands as that name's current state.
-//!  The regions arrive separately because the reader has read the header before it may ask the
-//!  file's length,
+//!  The regions arrive separately because the reader has read the header before it may ask the file's length,
 //!  which is what bounds its memory with no count ceiling.
 //!
 //! In TS you'd write (pseudocode):

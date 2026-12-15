@@ -187,8 +187,7 @@ fn as_path(bytes: &[u8]) -> &Path {
 }
 
 /// What:
-///  The two listings that name the paths where the worktree and the index differ from
-///  Git's recorded merge result,
+///  The two listings that name the paths where the worktree and the index differ from Git's recorded merge result,
 ///  which is the person's own work during a merge.
 ///  `&[OsString]` borrows the caller's global options.
 /// Why:

@@ -8,27 +8,20 @@
 //!  A source checkout that is not clean used to end the clone rung,
 //! so the machine whose main checkout other
 //!  sessions keep dirty paid the clean proof and then Git's whole checkout on every add.
-//! The files Git's
-//!  checkout would write are the tree's bytes,
-//! and a path whose file its own index entry still proves already holds
-//!  them,
+//! The files Git's checkout would write are the tree's bytes,
+//! and a path whose file its own index entry still proves already holds them,
 //! so those paths are cloned and only the paths a change reaches are written by Git
 //!  (`doc/decision/cli-git-clone-rung-partial-clone-of-a-dirty-source.md`).
-//! The index cannot come
-//!  from the source:
+//! The index cannot come from the source:
 //! a staged path records another blob,
 //! a staged deletion is missing from it,
-//! and a staged addition
-//!  names a path no tree has,
+//! and a staged addition names a path no tree has,
 //! so the index is built from the tree with the stat fields of the files the clones made,
 //!  and written under the fence's own waiting name (`worktree_clone_index`).
-//! Git writes the rest through the fence's one
-//!  `git checkout-index`,
+//! Git writes the rest through the fence's one `git checkout-index`,
 //! which runs the checkout's conversion filters exactly as Git's own checkout does,
-//! and the index takes the
-//!  worktree's name only after that run,
-//! so a kill in the window leaves no index that could vouch for a path Git had not
-//!  written.
+//! and the index takes the worktree's name only after that run,
+//! so a kill in the window leaves no index that could vouch for a path Git had not written.
 //! The two provisional limits that send a source to Git's own checkout instead live beside this module
 //!  (`worktree_clone_rung_limits`),
 //! and the ladder asks them before it chooses this rung.
@@ -90,8 +83,7 @@ const TAG: &str = "worktreeClonePartial";
 ///  What one partial clone made.
 /// Why:
 ///   A later step that fails reports the entries the clones created,
-/// and the two counts say what the rung did
-///  without reading the log.
+/// and the two counts say what the rung did without reading the log.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -121,8 +113,7 @@ impl PartCloned {
 /// what it reads from Git,
 /// what the source check proved,
 /// where its bytes go,
-/// the fence the attributes
-///  half already answered,
+/// the fence the attributes half already answered,
 /// and the host the copies' budget is derived from.
 /// Why:
 ///   The rung reads the source,
@@ -164,27 +155,21 @@ pub(crate) struct PartialClone<'a> {
 
 /// What:
 ///  Clone the unchanged tracked paths of a source with changes into the destination,
-/// write the index built from
-///  the tree of the source's `HEAD` under the fence's waiting name,
+/// write the index built from the tree of the source's `HEAD` under the fence's waiting name,
 /// let the fence answer beside the copies,
-/// and answer the
-///  entries the clones made,
+/// and answer the entries the clones made,
 /// the fence's decision widened by the changed paths,
 /// and the waiting index.
 /// Why:
 ///   See the module description.
 /// The order is the fence's own (`worktree_clone_conversion_beside_the_clone`):
-/// the attributes and the decline were
-///  decided before anything was copied,
+/// the attributes and the decline were decided before anything was copied,
 /// the remaining reads run beside the copies,
-/// the index is written under a name of its own with no
-///  stat data for a path Git still has to write,
+/// the index is written under a name of its own with no stat data for a path Git still has to write,
 /// and it takes the worktree's name only after that write,
-/// which the
-///  ladder's serving step does.
+/// which the ladder's serving step does.
 /// Nothing is removed on a failure:
-/// the entries the clones created stay and are counted by the
-///  caller,
+/// the entries the clones created stay and are counted by the caller,
 /// and the checkout that completes the worktree overwrites the tracked ones.
 ///
 /// In TS you'd write (pseudocode):
@@ -336,25 +321,20 @@ pub(crate) fn clone_the_unchanged(
 
 /// What:
 ///  Prove that the new worktree holds what Git's own `worktree add` would have written:
-/// no worktree file
-///  differs from the index entry Git's own status judges,
+/// no worktree file differs from the index entry Git's own status judges,
 /// and the index equals the new `HEAD`'s tree.
 /// Why:
 ///   The clones and the paths Git wrote must leave the state Git's checkout leaves,
-/// and Git's status is the
-///  judge a person would ask,
+/// and Git's status is the judge a person would ask,
 /// so the proof is Git's own answer and not this process's opinion of it.
-/// `--no-optional-locks` is
-///  what keeps the proof from writing an index:
-/// a read-only proof must not leave a mark on the worktree it
-///  judges,
+/// `--no-optional-locks` is what keeps the proof from writing an index:
+/// a read-only proof must not leave a mark on the worktree it judges,
 /// and an entry whose fields stayed stale costs the person one hash later,
 /// never a wrong byte.
 /// It is a control's answer,
 /// not a step of the rung:
 /// the shipped rung's guarantee is the index it wrote and the fence's write,
-/// and this reads the result the
-///  way the measurement harness does.
+/// and this reads the result the way the measurement harness does.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -421,17 +401,14 @@ pub fn prove_the_worktree(
 
 /// What:
 ///  Run one captured Git query in the new worktree and answer its status and standard output,
-/// or the reason it
-///  could not be run at all.
+/// or the reason it could not be run at all.
 /// Why:
 ///   The proof asks Git twice,
 /// and both runs name the worktree's own Git directory and work tree,
-/// so neither
-///  can read the source's.
+/// so neither can read the source's.
 /// A run that reports a failure through its status is an answer,
 /// not an error:
-/// a quiet difference
-///  check says "they differ" with status 1.
+/// a quiet difference check says "they differ" with status 1.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

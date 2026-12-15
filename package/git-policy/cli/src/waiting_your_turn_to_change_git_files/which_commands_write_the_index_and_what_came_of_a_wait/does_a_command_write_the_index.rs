@@ -153,8 +153,7 @@ fn is_equals(byte: &u8) -> bool {
 }
 
 /// What:
-///  Whether a short-option cluster sets `letter` before a value-taking letter consumes the
-///       rest.
+///  Whether a short-option cluster sets `letter` before a value-taking letter consumes the rest.
 /// Why:
 ///   `clusterHas`:
 ///  `-WS` sets `--staged`,

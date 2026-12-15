@@ -6,8 +6,7 @@
 //!  what stays disabled and offers no bypass.
 //! Why:
 //!  The release string is reporting and never a rule,
-//! so a test asserts the
-//!  sentence both ways round,
+//! so a test asserts the sentence both ways round,
 //! and the refusal's words are what an operator acts on.
 
 use super::gate_verdict::{

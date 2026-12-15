@@ -3,17 +3,12 @@
 //!  and of the answer a kernel without it gives.
 //! Why:
 //!  The rename gap this closes is a dataset swap that raises no mount event,
-//!  so the control mounts one tmpfs inside a namespace of its own and reads
-//!  the source the kernel reports for it,
+//!  so the control mounts one tmpfs inside a namespace of its own and reads the source the kernel reports for it,
 //!  which the kernel prints from the same `show_devname` the mount table uses.
-//!  A kernel before 6.13 reports no source at all and the sweep then reads the
-//!  live table,
-//!  and a container whose seccomp profile refuses the call takes that same
-//!  fallback;
-//!  the run says which of the two it is by setting
-//!  `CLI_GIT_STATMOUNT_ALLOWED_IN_CONTAINERS`,
-//!  so a gate that passes a profile and a podman that never applied it is red
-//!  rather than quiet.
+//!  A kernel before 6.13 reports no source at all and the sweep then reads the live table,
+//!  and a container whose seccomp profile refuses the call takes that same fallback;
+//!  the run says which of the two it is by setting `CLI_GIT_STATMOUNT_ALLOWED_IN_CONTAINERS`,
+//!  so a gate that passes a profile and a podman that never applied it is red rather than quiet.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -37,12 +32,10 @@ use std::os::unix::ffi::OsStrExt as _;
 /// The variable the inner half of the control sets.
 const INSIDE: &str = "CLI_GIT_STANDING_MOUNT_SOURCE_ROOT";
 
-/// The source the control that reads a mount's source through the release call
-/// mounts its tmpfs with.
+/// The source the control that reads a mount's source through the release call mounts its tmpfs with.
 const THE_SOURCE_THE_RELEASE_CONTROL_MOUNTS: &str = "a-source-this-control-names";
 
-/// The source the control that reads the answer's layout mounts its tmpfs
-/// with.
+/// The source the control that reads the answer's layout mounts its tmpfs with.
 const THE_SOURCE_THE_LAYOUT_CONTROL_MOUNTS: &str = "offset-source";
 
 /// The most bytes one source string may take here,
@@ -168,8 +161,7 @@ fn the_call_answered_nothing(
 }
 
 /// What:
-///  The source the kernel reports for one mount by its unique number is the
-///  source that mount was made with.
+///  The source the kernel reports for one mount by its unique number is the source that mount was made with.
 /// Why:
 ///  This is the call the rename gap is closed with,
 ///  so the answer has to be read here before a sweep can rest on it.
@@ -218,14 +210,11 @@ fn the_kernel_names_the_source_of_one_mount_by_its_unique_number() {
 }
 
 /// What:
-///  An answer that carries a source carries its two strings at the offsets the
-///  fixed part names,
+///  An answer that carries a source carries its two strings at the offsets the fixed part names,
 ///  behind a header of the size this build assumes.
 /// Why:
-///  The header size and the two string offsets are constants of the kernel's
-///  uapi,
-///  and a kernel that laid them out differently would put another string where
-///  the source is expected;
+///  The header size and the two string offsets are constants of the kernel's uapi,
+///  and a kernel that laid them out differently would put another string where the source is expected;
 ///  the mount's root reading `/` is what the call proves instead of assuming.
 #[test]
 fn the_answer_reads_its_strings_at_the_offsets_it_names() {

@@ -2,23 +2,19 @@
 //!  The mount of a path read from `/proc/self/mountinfo`:
 //! its mount point,
 //! filesystem type,
-//! source and both option
-//!  lists,
+//! source and both option lists,
 //! so a caller can ask whether `user_subvol_rm_allowed` is active.
 //! Why:
 //!  The option decides whether `BTRFS_IOC_SNAP_DESTROY` works for an unprivileged user (the kernel checks the
 //!  mount's super options),
 //! and the doctor must tell a person which command turns it on.
-//! Reading the table in the
-//!  process spawns nothing.
+//! Reading the table in the process spawns nothing.
 //! `filesystem_identity_mount.rs` parses the same table but keeps only the fields it needs
 //!  and declines the whole table on a shape it does not know;
-//! this reader keeps the option fields and skips a line it
-//!  cannot read,
+//! this reader keeps the option fields and skips a line it cannot read,
 //! because a missed line can only hide a mount the path is not under.
 //!  The line grammar is `proc_pid_mountinfo(5)`:
-//! `id parent major:minor root mount-point options [optional...] - fstype
-//!  source super-options`,
+//! `id parent major:minor root mount-point options [optional...] - fstype source super-options`,
 //! with space,
 //! tab,
 //! newline and backslash escaped as `\ooo` octal in the path fields.
@@ -54,8 +50,7 @@ pub const MOUNTINFO_PATH: &str = "/proc/self/mountinfo";
 ///  `Vec<String>` is an owned list of owned UTF-8 text (sibling `&[&str]` is a borrowed view).
 /// Why:
 ///   The ladder and the doctor need the mount point (to name the `mount` command),
-/// the type (btrfs or overlay) and
-///  the options (to know whether subvolume removal is allowed).
+/// the type (btrfs or overlay) and the options (to know whether subvolume removal is allowed).
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -66,8 +61,7 @@ pub struct MountFacts {
     /// The kernel's id of the mount (first field).
     pub mount_id: u64,
     /// The id of the mount this one is mounted in (second field);
-    /// a mount hidden by a later mount at its place keeps
-    ///  the id of the mount that was there before.
+    /// a mount hidden by a later mount at its place keeps the id of the mount that was there before.
     pub parent_id: u64,
     /// The root within the filesystem the mount shows,
     /// which is `/` for a dataset's own mount and another path for a bind.
@@ -100,8 +94,7 @@ impl MountFacts {
     /// in either option list.
     /// Why:
     ///   The kernel prints btrfs mount options such as `user_subvol_rm_allowed` among the super options,
-    /// but a
-    ///  per-mount option such as `ro` among the mount options;
+    /// but a per-mount option such as `ro` among the mount options;
     /// the caller should not need to know which list.
     ///
     /// In TS you'd write (pseudocode):
@@ -283,8 +276,7 @@ pub(crate) fn read_staging_mounts(path: &Path) -> std::io::Result<Vec<MountFacts
 
 /// What:
 ///  The mount whose mount point is the longest ancestor of the path (or the path itself),
-/// the later one when two share a
-///  mount point;
+/// the later one when two share a mount point;
 /// used only when the table's ids do not link up.
 /// Why:
 ///   A table read from a mount namespace that hides its root,
@@ -320,20 +312,16 @@ fn longest_mount_holding<'table>(
 /// What:
 ///  The mount that holds `path`:
 /// found by walking from the root mount down the path,
-/// taking at each directory the
-///  topmost mount made there inside the mount reached so far.
+/// taking at each directory the topmost mount made there inside the mount reached so far.
 /// Why:
 ///   Walking the way path resolution does keeps a mount that a later mount covers (the covering mount's parent is the
 ///  same,
-/// and the walk goes through the covering one) from being taken for the holder just because its mount point is
-///  longer.
+/// and the walk goes through the covering one) from being taken for the holder just because its mount point is longer.
 /// A mount whose parent id is not in the table is taken as a root of the walk;
-/// when the walk reaches no mount
-///  at all,
+/// when the walk reaches no mount at all,
 /// the longest mount point decides.
 /// Comparison is by whole path components,
-/// so `/var/home2` is not under
-///  `/var/home`.
+/// so `/var/home2` is not under `/var/home`.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -378,8 +366,7 @@ pub fn mount_holding<'table>(
 /// The last mount of the table made at `prefix` on top of the mount reached so far (`current`),
 /// or,
 /// with none reached,
-/// whose
-/// parent is not in the table (`known` holds every id).
+/// whose parent is not in the table (`known` holds every id).
 fn topmost_linked<'table>(
     table: &'table [MountFacts],
     prefix: &Path,
@@ -462,8 +449,7 @@ pub fn read_mount_facts(path: &Path) -> Result<Option<MountFacts>, String> {
 ///  Every mount row of this process's table,
 ///  read the one way every read under `/proc` is read.
 /// Why:
-///   A report that names the mounts a removal staged a clone under needs the
-///  table's rows and not one path's mount,
+///   A report that names the mounts a removal staged a clone under needs the table's rows and not one path's mount,
 ///  and the read is the bounded one this file's own reader takes,
 ///  so no caller opens a file that can wait.
 ///  A table nobody read lists no mount,

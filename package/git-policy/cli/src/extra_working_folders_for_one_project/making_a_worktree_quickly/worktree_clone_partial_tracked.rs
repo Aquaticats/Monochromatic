@@ -3,17 +3,14 @@
 //! the tree of its `HEAD`,
 //! the paths Git writes,
 //! and the stat fields the new index records,
-//! which a partial
-//!  clone reads and decides before it copies anything.
+//! which a partial clone reads and decides before it copies anything.
 //! Why:
 //!  The split compares three things (the index entry,
 //! the tree entry and the file),
-//! and the index build takes the
-//!  tree,
+//! and the index build takes the tree,
 //! so one reading answers both;
 //! the written paths and the recorded stats are what that reading decides,
-//! and they
-//!  live here so `worktree_clone_partial.rs` stays under the file-size limit.
+//! and they live here so `worktree_clone_partial.rs` stays under the file-size limit.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -52,8 +49,7 @@ const MODE_TYPE: u32 = 0o170_000;
 /// Why:
 ///   The split compares three things (the index entry,
 /// the tree entry and the file),
-/// and the index build
-///  takes the tree.
+/// and the index build takes the tree.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -73,8 +69,7 @@ pub(crate) struct Tracked {
 ///  Read the source's index and the tree of its `HEAD`.
 /// Why:
 ///   The split judges every tree path against the index entry and the file,
-/// and the index build takes
-///  the tree,
+/// and the index build takes the tree,
 /// so one reading answers both,
 /// and the tree is the source's `HEAD`'s because that is what the split and the index name;
 /// the ladder's `read-tree -m -u` carries a differing new `HEAD` in afterwards.
@@ -142,8 +137,7 @@ pub(crate) fn read_tracked(
 /// What:
 ///  The paths Git writes:
 /// the paths a change reaches,
-/// and the paths the conversion fence takes because a clone
-///  would keep bytes Git's checkout would write others for,
+/// and the paths the conversion fence takes because a clone would keep bytes Git's checkout would write others for,
 /// in path order.
 /// Why:
 ///  Both lists are sorted by path,
@@ -172,16 +166,13 @@ pub(crate) fn the_written_paths(
 /// What:
 ///  The stat fields the new index records:
 /// those of the files the clones made,
-/// with a link's entry keeping the
-///  fields its source recorded,
+/// with a link's entry keeping the fields its source recorded,
 /// and none at all for a path Git writes,
 /// so nothing records a path Git has not written.
 /// Why:
 ///   An entry whose stat data matches the file is exactly what makes Git skip it,
-/// so a path the
-///  index may not vouch for yet keeps the zero stat data the tree's own entry holds;
-/// the index then takes the
-///  worktree's name only after Git wrote those paths (`worktree_clone_index`).
+/// so a path the index may not vouch for yet keeps the zero stat data the tree's own entry holds;
+/// the index then takes the worktree's name only after Git wrote those paths (`worktree_clone_index`).
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

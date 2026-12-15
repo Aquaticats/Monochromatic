@@ -30,8 +30,7 @@ use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::wor
 pub(crate) const FREEING_THREAD: &str = "clone-size-read-freed-map";
 
 /// What:
-///  Free the answer of a read this add will not use
-///  on a thread of its own,
+///  Free the answer of a read this add will not use on a thread of its own,
 ///  so the adding thread pays neither the map's free nor its later allocations.
 /// Why:
 ///   See the module's own doc.

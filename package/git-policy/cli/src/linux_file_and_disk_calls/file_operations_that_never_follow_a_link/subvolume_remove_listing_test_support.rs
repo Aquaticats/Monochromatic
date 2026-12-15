@@ -7,8 +7,7 @@
 //! `worktree_trash_remove.rs`),
 //! so the only way a control can put a boundary or an entry in that directory after
 //!  the read is to act inside the removal,
-//! and a control that raced a live removal would pass or fail by
-//!  what the host happened to schedule.
+//! and a control that raced a live removal would pass or fail by what the host happened to schedule.
 //! The control states the act it wants at each directory the removal has just read,
 //!  the removal calls it on its own thread,
 //! and the release executable carries none of this.
@@ -28,8 +27,7 @@ use std::path::Path;
 ///  before the removal looks at what the pass left.
 /// Why:
 ///   What stands in a worktree can change while its pass runs,
-/// and a control that a volume disappears in that moment cannot time a
-///  race:
+/// and a control that a volume disappears in that moment cannot time a race:
 /// it states the act here,
 ///  and the removal calls it at the one place the state can be changed.
 ///

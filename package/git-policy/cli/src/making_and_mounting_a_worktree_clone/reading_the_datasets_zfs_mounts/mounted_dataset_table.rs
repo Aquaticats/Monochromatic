@@ -5,15 +5,12 @@
 //!  The rule that finds the checkout counts rows of a mount table,
 //!  and a control has to prove that rule on a table it chose:
 //!  two pools that hold one leaf name,
-//!  one dataset mounted twice and a bind mount of a subtree are shapes no
-//!  machine can be asked for
+//!  one dataset mounted twice and a bind mount of a subtree are shapes no machine can be asked for
 //!  (`doc/planning/cli-git-zfs-worktree-implementation-plan.md`,
 //!  step 8,
 //!  "Where the checkout and the datasets are found").
-//!  Both answers come from the same text through the release parser and the
-//!  release walk,
-//! so a control proves the release rule rather than a second
-//!  reading of it.
+//!  Both answers come from the same text through the release parser and the release walk,
+//! so a control proves the release rule rather than a second reading of it.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts

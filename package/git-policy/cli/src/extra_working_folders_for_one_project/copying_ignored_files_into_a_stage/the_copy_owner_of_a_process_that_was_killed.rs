@@ -1,15 +1,13 @@
 //! What:
 //!  The owner of a process that really started,
 //! whose birth identity was read while it ran,
-//! and which was then killed and
-//!  reaped.
+//! and which was then killed and reaped.
 //! Why:
 //!   An interrupted copy is a journal or a claim whose owner is gone;
 //! a control builds one with this owner instead of waiting
 //!  for a real crash.
 //! It sits beside `test_support.rs` rather than in it,
-//! because that file's helpers pass the line limit and this one
-//!  would put it over.
+//! because that file's helpers pass the line limit and this one would put it over.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -27,8 +25,7 @@ use std::process::Command;
 /// and was then killed and reaped.
 /// Why:
 ///   An interrupted copy is a journal or a claim whose owner is gone;
-/// a control builds one with this owner instead of
-///  waiting for a real crash.
+/// a control builds one with this owner instead of waiting for a real crash.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

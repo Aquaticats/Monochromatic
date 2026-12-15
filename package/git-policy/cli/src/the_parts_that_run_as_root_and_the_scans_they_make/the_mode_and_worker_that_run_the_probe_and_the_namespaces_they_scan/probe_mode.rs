@@ -15,8 +15,7 @@
 //!  because a worker wedged in a kernel wait never reaches its own check,
 //!  and on expiry it kills the worker's process group and the holder,
 //!  reaps with `WNOHANG`,
-//!  writes a timed-out record naming the step in flight and the last one that
-//!  finished,
+//!  writes a timed-out record naming the step in flight and the last one that finished,
 //!  and exits successfully.
 //!  A failed or timed-out probe is a verdict in the record,
 //!  never a failed unit.

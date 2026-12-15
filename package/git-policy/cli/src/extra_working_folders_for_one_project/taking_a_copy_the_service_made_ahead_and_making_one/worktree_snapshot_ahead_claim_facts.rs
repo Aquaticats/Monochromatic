@@ -59,8 +59,7 @@ pub(crate) fn identity_of_name(path: &Path) -> Option<ObjectId> {
 /// Why:
 ///   The proof opens the entry as a tree,
 /// and an entry that is a link is refused rather than renamed,
-/// because the rename
-///  would move whatever stands at the link's target.
+/// because the rename would move whatever stands at the link's target.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -82,8 +81,7 @@ pub(crate) fn is_a_directory(
 /// milliseconds below that.
 /// Why:
 ///   A control shortens the ceiling to milliseconds,
-/// and a person's sentence must state the bound it actually
-///  reached rather than rounding it to "0 s".
+/// and a person's sentence must state the bound it actually reached rather than rounding it to "0 s".
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -103,8 +101,7 @@ pub(crate) fn in_words(ceiling: Duration) -> String {
 ///   The three answers decide three different things:
 /// a claimed copy travels on to the index step,
 ///  a request the service gave up ends the rung for a copy that can never come,
-/// and a ceiling ends it with
-///  the reason the person reads.
+/// and a ceiling ends it with the reason the person reads.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -127,13 +124,10 @@ pub(crate) enum Waited {
 ///  which is the state nothing scans.
 /// Why:
 ///   A request the service refused for a condition nothing can change is answered once,
-/// and
-///  nothing later makes the copy it asked for;
-/// a wait that could only end at its ceiling would cost the add that
-///  ceiling for work that cannot come,
+/// and nothing later makes the copy it asked for;
+/// a wait that could only end at its ceiling would cost the add that ceiling for work that cannot come,
 /// where taking its own snapshot serves it.
-/// The id is the one the ask
-///  answered,
+/// The id is the one the ask answered,
 /// so another add's refused request ends no wait.
 ///
 /// In TS you'd write (pseudocode):

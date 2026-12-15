@@ -3,8 +3,7 @@
 //!  every failure and every journal it keeps.
 //! Why:
 //!  One file holds them so the protocol file stays readable and under its size limit,
-//!  and so the
-//!       words the person reads are written in one place:
+//!  and so the words the person reads are written in one place:
 //!  no message names a candidate's pathname,
 //!       because a pathname can hold the text a scan exists to keep out of output.
 //!
@@ -42,14 +41,12 @@ pub(crate) fn install_failure(detail: &str) -> String {
 
 /// What:
 ///  The failure sentence of a file that is not as the fix read it.
-///  `String` is the reason the file could
-///       not be read,
+///  `String` is the reason the file could not be read,
 ///  or what it holds now.
 /// Why:
 ///   The search for the file and its refusal read the same way to the person:
 ///  nothing was changed,
-///  and
-///       the fix can be run again.
+///  and the fix can be run again.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -123,8 +120,7 @@ pub(crate) fn could_not_remove(site: &Prepared) -> String {
 ///  The failure sentence of a journal that could not be made.
 /// Why:
 ///   Both refusals are complete answers for the person,
-///  and one of them is not an accident of this
-///       machine but a property of the repository's layout.
+///  and one of them is not an accident of this machine but a property of the repository's layout.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

@@ -237,8 +237,7 @@ impl<'a> Scan<'a> {
 
 /// Whether one byte is the `>` that closes the email address of a committer line.
 /// `&u8` borrows the byte,
-/// as
-///  `rposition` hands it over.
+/// as `rposition` hands it over.
 fn is_closing_angle_byte(byte: &u8) -> bool {
     return *byte == b'>';
 }

@@ -2,8 +2,7 @@
 //! the plain-path refusal,
 //! the clone of files,
 //! links,
-//! modes and times with the source's index
-//!  installed,
+//! modes and times with the source's index installed,
 //! a source that changed after the check,
 //! the clearing of a partial destination,
 //! and an empty run through the slices on any filesystem.
@@ -123,8 +122,7 @@ fn only_plain_paths_become_entries() {
 /// Files are cloned with the source's bytes,
 /// mode and modification time,
 /// the link has the same target,
-/// and the installed
-///  index makes the new worktree clean at once.
+/// and the installed index makes the new worktree clean at once.
 #[test]
 fn btrfs_files_links_modes_and_times_are_cloned_and_the_index_is_installed() {
     let Some(root) = btrfs_fixture("clone-files") else {
@@ -227,8 +225,7 @@ fn many_path(index: usize) -> String {
 
 /// An ordinary-directory repository with `MANY_FILES` tracked files under `many/`,
 /// committed,
-/// and a `--no-checkout`
-///  worktree beside it.
+/// and a `--no-checkout` worktree beside it.
 fn many_file_fixture(root: &Path) -> (PathBuf, PathBuf, PathBuf) {
     let repo: PathBuf = std::fs::canonicalize(repository(root, "repo")).expect("canonical");
     tracked(repo.as_path(), ".gitignore", b"ignored/\n");
@@ -259,8 +256,7 @@ fn many_file_fixture(root: &Path) -> (PathBuf, PathBuf, PathBuf) {
 
 /// An ordinary-directory repository with `MANY_FILES` empty tracked files under `many/`,
 /// committed,
-/// and a `--no-checkout`
-///  worktree beside it.
+/// and a `--no-checkout` worktree beside it.
 fn empty_many_file_fixture(root: &Path) -> (PathBuf, PathBuf, PathBuf) {
     let repo: PathBuf = std::fs::canonicalize(repository(root, "repo")).expect("canonical");
     for index in 0..MANY_FILES {
@@ -312,12 +308,10 @@ fn sliced_handles(
 ///  and the installed index leaves the destination clean at once.
 /// Why:
 ///   A file with no bytes is cloned by being created and given the source's fields,
-/// so this control needs no
-///  reflink recency and no reflink at all:
+/// so this control needs no reflink recency and no reflink at all:
 /// it covers `clone_in_slices`,
 /// the per-slice stat merge,
-/// the single
-///  index install and the created order on ZFS and in the gate image,
+/// the single index install and the created order on ZFS and in the gate image,
 /// where the btrfs controls print `BTRFS CONTROL NOT RUN`
 ///  and pass without doing anything.
 ///
@@ -450,8 +444,7 @@ fn double_it(state: usize) -> usize {
 /// Why:
 ///   A slice runs as a job of the blocking pool,
 /// which holds no recording of the add,
-/// so a step entered inside a slice is
-///  lost from the record and the step's name would depend on the engine that ran.
+/// so a step entered inside a slice is lost from the record and the step's name would depend on the engine that ran.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -494,8 +487,7 @@ fn the_wait_for_the_slices_is_a_step_of_the_record() {
 /// its slices and the workers their wait was spread across.
 /// Why:
 ///   Whether the slices ran at all is otherwise visible only as a side effect of the work sums,
-/// so a reader
-///  of the record cannot tell a sliced run from a serial one.
+/// so a reader of the record cannot tell a sliced run from a serial one.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -537,8 +529,7 @@ fn the_record_names_the_slices_the_run_was_split_into() {
 }
 
 /// Every entry of a run the slices own is cloned into its directory,
-/// and the installed index makes the whole
-///  destination clean at once.
+/// and the installed index makes the whole destination clean at once.
 #[test]
 fn btrfs_the_slices_clone_every_entry_of_a_large_run() {
     let Some(root) = btrfs_fixture("clone-slices") else {
@@ -604,8 +595,7 @@ fn btrfs_the_slices_clone_every_entry_of_a_large_run() {
 }
 
 /// A source entry that changed after the check ends its slice and stops the others,
-/// nothing is
-///  removed,
+/// nothing is removed,
 /// and no index is installed.
 #[test]
 fn btrfs_a_changed_entry_ends_a_sliced_run_and_keeps_what_the_slices_made() {
@@ -828,8 +818,7 @@ fn btrfs_a_file_written_during_the_clone_is_refused_and_listed() {
 }
 
 /// A parent directory renamed away and replaced after the handle was taken is read through the handle:
-/// the original's
-///  bytes are cloned,
+/// the original's bytes are cloned,
 /// never the stand-in's.
 #[test]
 fn btrfs_a_parent_directory_swapped_after_it_was_opened_is_read_through_its_handle() {
@@ -883,8 +872,7 @@ fn btrfs_a_parent_directory_swapped_after_it_was_opened_is_read_through_its_hand
 
 /// A failed run removes nothing:
 /// a file and a directory that were in the destination before stay,
-/// and so do the clones that
-///  were made,
+/// and so do the clones that were made,
 /// which the reason counts.
 #[test]
 fn btrfs_a_failed_run_removes_nothing_and_counts_what_stays() {
@@ -955,8 +943,7 @@ fn walk(top: &Path) -> Vec<String> {
 
 /// The index that was proven clean is the one cloned from:
 /// a source that moved to another commit after the check,
-/// with its
-///  own consistent index,
+/// with its own consistent index,
 /// is refused,
 /// never cloned as the other commit.
 #[test]
@@ -978,8 +965,7 @@ fn btrfs_the_frozen_index_is_used_not_a_second_read_of_the_file() {
 
 /// The report of what a failed run left names how many entries stay,
 /// a few of their names,
-/// and the command that lists the
-///  untracked ones.
+/// and the command that lists the untracked ones.
 #[test]
 fn the_report_of_what_stays_names_the_count_the_examples_and_the_command() {
     let created: Vec<Created> = vec![
@@ -1036,8 +1022,7 @@ fn the_report_of_what_stays_names_no_example_when_only_directories_stay() {
 /// A file replaced after it was cloned,
 /// with the same size and time,
 /// is not certified:
-/// the index records the inode that was
-///  cloned,
+/// the index records the inode that was cloned,
 /// so Git sees the replacement as changed.
 #[test]
 fn btrfs_a_destination_file_replaced_before_the_index_is_not_certified() {
@@ -1137,8 +1122,7 @@ fn btrfs_a_destination_directory_on_another_device_is_refused() {
 /// A link replaced after it was made,
 /// by another of the same length,
 /// is not certified:
-/// the index keeps the stat fields the
-///  source's entry had,
+/// the index keeps the stat fields the source's entry had,
 /// which match neither link,
 /// instead of recording those of whatever the name holds by then.
 #[test]

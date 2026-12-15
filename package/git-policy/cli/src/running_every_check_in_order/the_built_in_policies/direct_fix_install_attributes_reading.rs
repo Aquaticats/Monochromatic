@@ -2,14 +2,11 @@
 //!  The calls that read what a file carries outside its bytes:
 //!  the list of names,
 //!  one value,
-//!  and the
-//!       retry that reads them until the length the kernel reports fits the buffer it was given.
+//!  and the retry that reads them until the length the kernel reports fits the buffer it was given.
 //! Why:
 //!  A reading answers with a length and then with bytes,
-//!  and a value or a list that changes between those two
-//!       calls would otherwise read as empty;
-//!  the calls live apart from the rules about what a rewrite carries so
-//!       each file says one thing.
+//!  and a value or a list that changes between those two calls would otherwise read as empty;
+//!  the calls live apart from the rules about what a rewrite carries so each file says one thing.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -31,14 +28,11 @@ use std::path::Path;
 ///  Exempt from a citation under `LQM` (class:
 /// poll):
 /// it sets how often a condition is looked at again,
-/// so it adds at
-///  most one retry to a read that already exists.
+/// so it adds at most one retry to a read that already exists.
 /// Why:
 ///   The kernel answers a list that grew between the size question and the answer with `ERANGE`,
-///  and a
-///       second answer is the usual end of it;
-///  a file whose attributes keep changing has no list this
-///       process can name,
+///  and a second answer is the usual end of it;
+///  a file whose attributes keep changing has no list this process can name,
 ///  so the reading stops rather than loop.
 ///
 /// In TS you'd write (pseudocode):
@@ -101,8 +95,7 @@ fn named(name: &&[u8]) -> bool {
 ///  or the system's own error.
 /// Why:
 ///  Every call here answers a byte count and a negative number as a failure,
-///  so the length question and
-///       the reading are read the same way.
+///  so the length question and the reading are read the same way.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -289,8 +282,7 @@ fn length_of_value(asked: &mut ValueOnDisk) -> std::io::Result<usize> {
 ///  and report how many bytes it needs.
 /// Why:
 ///  A buffer too small for a value that grew answers `ERANGE`,
-///  and a zero-sized buffer makes
-///       the call a length question again.
+///  and a zero-sized buffer makes the call a length question again.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -315,12 +307,10 @@ fn fill_value(
 
 /// What:
 ///  The names of every extended attribute of the regular file at `path`,
-///  in the order the kernel
-///       lists them.
+///  in the order the kernel lists them.
 /// Why:
 ///   The list is what the replacement must carry;
-///  a namespace the kernel does not report here is one this
-///       process cannot see,
+///  a namespace the kernel does not report here is one this process cannot see,
 ///  and `SPEC.md` records that limit.
 ///
 /// In TS you'd write (pseudocode):
@@ -345,8 +335,7 @@ pub(super) fn names_of_attributes(path: &Path) -> std::io::Result<Vec<Vec<u8>>> 
 
 /// What:
 ///  The names of every extended attribute of the open file at `descriptor`,
-///  in the order the kernel
-///       lists them.
+///  in the order the kernel lists them.
 /// Why:
 ///  The descriptor cannot be redirected by a swap of the name,
 ///  so the list is the replacement's own,
@@ -376,8 +365,7 @@ pub(super) fn names_on_descriptor(descriptor: libc::c_int) -> std::io::Result<Ve
 ///  The bytes the extended attribute `attribute` holds on the file at `path`.
 /// Why:
 ///   The value is the person's data,
-///  and a name whose value cannot be read is a refusal rather than an
-///       attribute left behind on the replacement.
+///  and a name whose value cannot be read is a refusal rather than an attribute left behind on the replacement.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

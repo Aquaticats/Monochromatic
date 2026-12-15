@@ -1,7 +1,6 @@
 //! What:
 //! The native planner against the incumbent's recorded results,
-//! on the shared
-//!       fixtures of every incumbent unit-test scenario.
+//! on the shared fixtures of every incumbent unit-test scenario.
 //! Why:
 //! The release workflow calls the native wrapper instead of the deleted TypeScript task;
 //!      the fixtures' `expected` values were written by the incumbent planner (last at commit

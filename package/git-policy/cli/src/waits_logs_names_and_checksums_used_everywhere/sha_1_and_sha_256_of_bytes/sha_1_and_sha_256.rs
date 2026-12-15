@@ -6,12 +6,10 @@
 //! or SHA-256 in a repository of
 //!  that object format),
 //! and Git refuses an index whose checksum is wrong.
-//! The owner chose published crates over the
-//!  hand-written functions this file held (2026-11-07,
+//! The owner chose published crates over the hand-written functions this file held (2026-11-07,
 //! "Digests:
 //! sha1 + sha2");
-//! the controls still compare both functions with
-//!  the published test vectors and,
+//! the controls still compare both functions with the published test vectors and,
 //! in the migration controls,
 //! with the checksum real Git accepts.
 //!

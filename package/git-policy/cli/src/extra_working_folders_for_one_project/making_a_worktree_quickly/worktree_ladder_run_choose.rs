@@ -67,8 +67,7 @@ use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::wor
 ///  Choose the rung for one invocation and prepare it:
 /// a snapshot source and the claim on its stage,
 /// a clone source,
-/// or an
-///  empty subvolume at the destination for Git to fill;
+/// or an empty subvolume at the destination for Git to fill;
 /// with the sentence that says why it is not the snapshot,
 /// when it is not.
 /// Why:

@@ -56,10 +56,8 @@ pub const NO_OVERWRITE_IGNORE: &[&str] = &["--no-overwrite-ignore"];
 ///  `bool` is true or false.
 /// Why:
 ///   The inserted token goes first and Git applies the last one,
-///  so a caller's own
-///       `--overwrite-ignore` already decides;
-///  adding the token beside an answered question would put noise in the
-///       arguments Git receives and in the audit line.
+///  so a caller's own `--overwrite-ignore` already decides;
+///  adding the token beside an answered question would put noise in the arguments Git receives and in the audit line.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -79,16 +77,13 @@ fn answers_ignored_files(region: &[OsString]) -> bool {
 
 /// What:
 ///  The region's reading as one of the three answers a checkout region has,
-///  or nothing when
-///       Git would refuse the region.
+///  or nothing when Git would refuse the region.
 ///  `Option<Discard>` is "a reading or nothing";
-///  `&[u8]` borrows the
-///       subcommand word.
+///  `&[u8]` borrows the subcommand word.
 /// Why:
 ///   A region Git refuses runs nothing,
 ///  so it needs no token;
-///  the reading also says whether the
-///       region changes any file at all.
+///  the reading also says whether the region changes any file at all.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -113,8 +108,7 @@ fn reading(
 ///  Decide the transform for one command line.
 /// Why:
 ///   The token goes directly after the subcommand,
-///  where Git reads it as an option of that subcommand and
-///       every caller option after it still wins.
+///  where Git reads it as an option of that subcommand and every caller option after it still wins.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

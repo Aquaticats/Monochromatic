@@ -8,23 +8,19 @@
 //!  the mount point,
 //!  the filesystem type and the source.
 //! Why:
-//!  The step changes one mount instance and must prove which one before it
-//!  touches it,
-//!  so the facts are read from a descriptor this process opened rather than
-//!  from a path another act can replace
+//!  The step changes one mount instance and must prove which one before it touches it,
+//!  so the facts are read from a descriptor this process opened rather than from a path another act can replace
 //!  (`doc/planning/cli-git-zfs-private-propagation-after-replacement-mount-design.md`,
 //!  "What it verifies before",
 //!  whose F8 and F37 read the two numbers from `include/uapi/linux/mount.h`
 //!  and `fs/namespace.c`).
-//!  The descriptor's own mount is named by `statx(2)`'s unique number and then
-//!  asked about with `statmount(2)`,
+//!  The descriptor's own mount is named by `statx(2)`'s unique number and then asked about with `statmount(2)`,
 //!  which is the pair this package already calls
 //!  (`src/linux_file_and_disk_calls/file_operations_that_never_follow_a_link/fs_beneath_mount_facts.rs`;
 //!  `src/the_parts_that_run_as_root_and_the_scans_they_make/the_root_modes_that_attach_and_unmount_zfs_clones/sweep_standing_mount_source.rs`,
 //!  which states the same kernel layout for its own question).
 //!  The kernel resolves the number inside this process's own namespace,
-//!  so an instance a lazy unmount detached answers `ENOENT` and no facts at
-//!  all:
+//!  so an instance a lazy unmount detached answers `ENOENT` and no facts at all:
 //! a detached mount is never described here,
 //!  which is the refusal the design's namespace check is about.
 //!
@@ -40,11 +36,9 @@ use std::path::PathBuf;
 
 /// The kernel's `statmount(2)` number,
 /// which is 457 on x86-64 and on the asm-generic numbering aarch64 follows;
-/// every other architecture this package could build for answers "unavailable"
-/// rather than guess a number.
+/// every other architecture this package could build for answers "unavailable" rather than guess a number.
 /// Control of this call reads the same number,
-/// and `sweep_standing_mount_source`
-/// declares it for the sweep's own question.
+/// and `sweep_standing_mount_source` declares it for the sweep's own question.
 #[cfg(any(target_arch = "x86_64", target_arch = "aarch64"))]
 const STATMOUNT_NUMBER: Option<libc::c_long> = Some(457);
 
@@ -60,8 +54,7 @@ const STATMOUNT_NUMBER: Option<libc::c_long> = None;
 const MOUNT_NUMBER_REQUEST_BYTES: u32 = 24;
 
 /// The bytes `struct statmount` takes,
-/// which the uapi holds at 512 by keeping the room later fields need in its
-/// spare words;
+/// which the uapi holds at 512 by keeping the room later fields need in its spare words;
 /// the strings the answer carries begin right after it.
 const STATMOUNT_HEADER_BYTES: usize = 512;
 
@@ -101,8 +94,7 @@ const SOURCE_AT: usize = 124;
 
 /// Where `struct statmount` holds the namespace's number,
 /// which Linux 6.9 added;
-/// a kernel older than that leaves the word spare and
-/// the answer's mask says so.
+/// a kernel older than that leaves the word spare and the answer's mask says so.
 const NAMESPACE_ID_AT: usize = 112;
 
 /// The field asked for:
@@ -138,8 +130,7 @@ const ASKED_FIELDS: u64 = STATMOUNT_MNT_BASIC
 ///  The `mnt_id_req` the call takes,
 ///  at the shape every kernel from 6.8 reads.
 /// Why:
-///  The kernel refuses a request whose `size` is below the first published
-///  shape,
+///  The kernel refuses a request whose `size` is below the first published shape,
 ///  refuses a spare word that is not zero,
 ///  and reads the requested fields from `param`
 ///  (`fs/namespace.c`,
@@ -216,10 +207,8 @@ pub struct DescriptorMount {
 /// What:
 ///  Why one descriptor's mount could not be read.
 /// Why:
-///  The refused call and its errno are what the record and the summary line
-///  carry,
-///  and a kernel that cannot answer at all reads differently from a call that
-///  refused,
+///  The refused call and its errno are what the record and the summary line carry,
+///  and a kernel that cannot answer at all reads differently from a call that refused,
 ///  so the two are one value rather than one sentence.
 ///
 /// In TS you'd write (pseudocode):
@@ -288,8 +277,7 @@ impl MountReadFailure {
 ///  read by the kernel's own two calls.
 /// Why:
 ///  The descriptor proves which mount the step is about,
-///  and the unique number in the answer is the only one that proves the same
-///  instance at the read after a set,
+///  and the unique number in the answer is the only one that proves the same instance at the read after a set,
 ///  so both calls take the descriptor and no path.
 ///
 /// In TS you'd write (pseudocode):

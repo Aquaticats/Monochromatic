@@ -62,8 +62,7 @@ const THE_PROBE_S_DECLARATION: &str = "pub fn sentence_after_a_refused_probe_of_
 ///  so the sentence can be compared with the kept file byte for byte.
 /// Why:
 ///  The three texts were measured with `target` standing for the host,
-///  and a comparison against them is only exact with the
-///  same word in the slot.
+///  and a comparison against them is only exact with the same word in the slot.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

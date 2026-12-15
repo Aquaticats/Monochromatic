@@ -4,8 +4,7 @@
 //! Why:
 //!  A lock whose registration is not this slot's is never released,
 //!  and the sentence names the fact that failed,
-//!  so a `gitdir` naming another worktree and a `commondir` naming another
-//!  repository read differently.
+//!  so a `gitdir` naming another worktree and a `commondir` naming another repository read differently.
 //!  Every way forward is in the same sentence the handler prints,
 //!  because a person meets the refusal on one line of a journal
 //!  (`doc/planning/cli-git-zfs-managed-lock-design.md`,

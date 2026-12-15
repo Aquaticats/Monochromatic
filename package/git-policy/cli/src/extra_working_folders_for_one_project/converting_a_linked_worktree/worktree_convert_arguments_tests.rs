@@ -55,8 +55,7 @@ fn the_help_and_the_notice_state_the_risk() {
 /// An attribute source chosen before the command is found:
 /// `--attr-source` in both spellings,
 /// `-c attr.tree`,
-/// and the
-///  environment-supplied form;
+/// and the environment-supplied form;
 /// other global options are not.
 #[test]
 fn a_command_line_attribute_source_is_found() {

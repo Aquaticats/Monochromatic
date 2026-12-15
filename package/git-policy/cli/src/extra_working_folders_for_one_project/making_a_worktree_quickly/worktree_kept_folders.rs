@@ -1,28 +1,23 @@
 //! What:
 //!  The folder a taken worktree folder is kept in when the name it came from is taken,
-//! and the cleanup that must
-//!  leave such a folder alone.
+//! and the cleanup that must leave such a folder alone.
 //! Why:
 //!   A worktree folder is taken whole into the trash behind one rename,
 //! and the copy that arrives is looked at again
 //!  (`worktree_snapshot_placeholders.rs`):
-//! a folder that turns out to hold more than the stand-ins it was checked for is never
-//!  deleted with them.
+//! a folder that turns out to hold more than the stand-ins it was checked for is never deleted with them.
 //! It goes back to the name it came from,
 //! and when a directory has taken that name meanwhile it is kept
 //!  under a name of this command's own (`never discard user data`).
 //! The move stays inside the snapshot,
-//! because a folder that holds a stand-in of a nested subvolume cannot be
-//!  renamed out of the snapshot at all
+//! because a folder that holds a stand-in of a nested subvolume cannot be renamed out of the snapshot at all
 //! (`doc/troubleshooting/btrfs-snapshot-keeps-an-empty-placeholder-for-a-nested-subvolume.md`),
-//! so the folder is
-//!  kept beside the trash,
+//! so the folder is kept beside the trash,
 //! in the trash parent,
 //! where the repository's own exclude line keeps it out of every commit.
 //! The stage is destroyed
 //!  when the snapshot rung ends without serving the add,
-//! so that cleanup asks this module first and leaves a stage that
-//!  holds a kept folder in place,
+//! so that cleanup asks this module first and leaves a stage that holds a kept folder in place,
 //! with every kept path named (`worktree_ladder_run.rs`,
 //! `discard_stage`).
 //!
@@ -45,10 +40,8 @@ use std::path::{
 /// Why:
 ///   The name says which command made the folder,
 /// and it is no name the wrapper reads as its own anywhere else:
-/// no trash
-///  directory is named this way,
-/// so the trash's own scan carries it into a later worktree as a person's directory
-///  would be.
+/// no trash directory is named this way,
+/// so the trash's own scan carries it into a later worktree as a person's directory would be.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -62,13 +55,10 @@ pub(crate) const KEPT_PREFIX: &str = ".cli-git-worktree-kept-";
 /// and answer where it is now.
 /// Why:
 ///   A folder that changed after it was checked keeps the bytes somebody put in it (`never discard user data`),
-/// and its
-///  trash entry name can be taken before it goes back,
+/// and its trash entry name can be taken before it goes back,
 /// so it cannot stay under the name a manifest would name;
-/// one
-///  rename inside the snapshot takes it out of that name without crossing a subvolume.
-/// `None` means the trash no longer
-///  holds the folder this call set aside,
+/// one rename inside the snapshot takes it out of that name without crossing a subvolume.
+/// `None` means the trash no longer holds the folder this call set aside,
 /// so there is nothing of this command's to keep.
 ///
 /// In TS you'd write (pseudocode):
@@ -104,8 +94,7 @@ pub(crate) fn keep_the_folder(
 /// read from the path of the stage.
 /// Why:
 ///   The stage is destroyed when the snapshot rung ends without serving the add,
-/// and each of these folders holds bytes this
-///  command decided never to delete,
+/// and each of these folders holds bytes this command decided never to delete,
 /// so the cleanup asks this first and leaves the stage in place when anything is kept.
 /// A trash parent that cannot be listed holds nothing this can name.
 ///
@@ -132,11 +121,9 @@ pub(crate) fn kept_folders(stage: &Path) -> Vec<PathBuf> {
 /// the reason is the error.
 /// Why:
 ///   Two commands can keep a folder of one repository in the same instant,
-/// and a name nobody can guess keeps one from
-///  ever naming the folder another kept;
+/// and a name nobody can guess keeps one from ever naming the folder another kept;
 /// the digits are the object-name alphabet,
-/// so the name is one plain component of
-///  printable bytes.
+/// so the name is one plain component of printable bytes.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

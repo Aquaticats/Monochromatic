@@ -54,8 +54,7 @@ pub const PRESTAGE_STAGED: &str = "prestage-staged";
 /// before the landing whose commit may take it can go on.
 /// Why:
 ///  A kill here leaves a complete marker under its staging name and still no lock,
-/// which the next service collects by the
-///  name it carries.
+/// which the next service collects by the name it carries.
 pub const PRESTAGE_FLUSHED: &str = "prestage-flushed";
 
 /// The instant in the wrapper after the post-commit gate promoted a landed commit's held push into `pending`,
@@ -70,14 +69,12 @@ pub const AFTER_PROMOTE: &str = "after-promote";
 
 /// The instant after a command wrote its verdict into a held push record and before it promoted or forgot that record:
 /// a kill here leaves the record saying what the command decided,
-/// so a later command settles it from those words instead of
-///  waiting for a command that is gone
+/// so a later command settles it from those words instead of waiting for a command that is gone
 /// (`transaction_owner.rs`).
 pub const AFTER_THE_VERDICT: &str = "after-the-verdict";
 
 /// The instant after `index.lock` was created by exclusive creation
-/// (where the filesystem places no file whole)
-/// and before its marker is written:
+/// (where the filesystem places no file whole) and before its marker is written:
 /// a kill here leaves a lock without its marker,
 /// as plain Git leaves one.
 pub const LOCK_CREATED_UNMARKED: &str = "lock-created-unmarked";
@@ -240,8 +237,7 @@ pub fn stall(point: &str) {
 /// Why:
 ///   A directory sync cannot be seen from outside the process,
 /// so a control reads the order the landing reports;
-/// the release
-///  executable keeps nothing.
+/// the release executable keeps nothing.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -258,8 +254,7 @@ pub fn note(event: &str) {
 ///  Whether a control made the step at `point` fail.
 /// Why:
 ///   A landing whose index update fails after the branch moved is the case recovery exists for,
-/// and Git cannot be made to fail
-///  there on demand.
+/// and Git cannot be made to fail there on demand.
 /// A control names the point;
 /// the release executable never fails a step this way.
 ///
@@ -305,11 +300,9 @@ fn file_name_character(character: char) -> char {
 /// when it is armed.
 /// Why:
 ///   A control that sends requests in a set order needs to know that the service holds one before it sends the next;
-/// a pause
-///  of its own can only guess.
+/// a pause of its own can only guess.
 /// The file appears after the request is in the queue,
-/// so what the control sees is the service's own
-///  state.
+/// so what the control sees is the service's own state.
 /// Only the explicit variable arms it,
 /// as with the fault points.
 ///
@@ -346,8 +339,7 @@ pub const FIRST_BATCH_VARIABLE: &str = "CLI_GIT_TEST_ONLY_SERVICE_FIRST_BATCH";
 /// Why:
 ///   Two services that share a journal count from clock readings,
 /// which are equal only by chance;
-/// a control that needs them equal
-///  pins both.
+/// a control that needs them equal pins both.
 /// Only the explicit variable arms it,
 /// as with the fault points.
 ///
@@ -364,8 +356,7 @@ pub fn pinned_first_batch() -> Option<u64> {
 
 /// Hooks a control sets to run its own code at a point of a landing,
 /// on the thread that reaches the point;
-/// never part of the
-///  release executable.
+/// never part of the release executable.
 #[cfg(test)]
 #[path = "../../waits_logs_names_and_checksums_used_everywhere/stopping_the_program_at_a_named_step_for_tests/service_fault_hooks_test_support.rs"]
 pub(crate) mod hooks;

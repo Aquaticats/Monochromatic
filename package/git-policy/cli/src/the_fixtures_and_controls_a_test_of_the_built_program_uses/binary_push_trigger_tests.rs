@@ -3,15 +3,12 @@
 //! pull's merge,
 //! cherry-pick,
 //! revert,
-//! am) hand
-//!  the push to the service when they leave the branch ahead of its upstream and not diverged from it.
+//! am) hand the push to the service when they leave the branch ahead of its upstream and not diverged from it.
 //! Why:
 //!  A clean `git merge` used to stay local until the next commit pushed it.
-//! The owner chose that every command adding
-//!  commits queues the push as a commit does (2026-11-02),
+//! The owner chose that every command adding commits queues the push as a commit does (2026-11-02),
 //! and that a rebase does not,
-//! because a rebased branch would need a
-//!  forced push.
+//! because a rebased branch would need a forced push.
 //! The remote is a real bare repository,
 //! the service a real process,
 //! the commands the built wrapper.
@@ -398,8 +395,7 @@ fn a_merge_that_moves_nothing_is_not_pushed() {
 }
 
 /// A branch that has diverged from its upstream (the remote moved and was fetched) is not handed over:
-/// the push would be
-/// rejected,
+/// the push would be rejected,
 /// and the owner asked for ahead and not diverged.
 #[test]
 fn a_merge_into_a_diverged_branch_is_not_pushed() {

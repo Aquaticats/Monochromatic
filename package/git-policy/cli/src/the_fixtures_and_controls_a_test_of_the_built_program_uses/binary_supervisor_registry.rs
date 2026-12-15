@@ -113,11 +113,9 @@ impl Drop for IdleHold {
 }
 
 /// Suspend the idle rule for the command `pid` while the returned hold lives:
-/// for a wait the test itself controls (it will
-///  drain the pipe,
+/// for a wait the test itself controls (it will drain the pipe,
 /// release the lock or send the signal once its own work is done).
-/// The processor budget and the backstop
-///  keep judging.
+/// The processor budget and the backstop keep judging.
 /// A test that holds a command and never lets it go ends at the backstop.
 pub fn hold_idle_judgment(pid: u32) -> IdleHold {
     let held: i32 = i32::try_from(pid).expect("a process ID fits");

@@ -259,8 +259,7 @@ fn an_unpublished_boot_has_no_directory_and_no_refusal() {
 ///  leave one whole record and no staging sibling.
 /// Why:
 ///   The record has several writers once the boot unit and the sweeps land,
-///  and a staging name shared by two publishes would let the second remove the
-///  first one's live file.
+///  and a staging name shared by two publishes would let the second remove the first one's live file.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -354,8 +353,7 @@ fn staging_siblings(directory: &std::path::Path) -> Vec<PathBuf> {
 }
 
 /// What:
-///  A publish whose rename cannot take the record's name leaves no staging
-///  sibling,
+///  A publish whose rename cannot take the record's name leaves no staging sibling,
 ///  so this process's next publish is not blocked by one.
 /// Why:
 ///  The writer removes the sibling its failure staged,
@@ -395,8 +393,7 @@ fn a_failed_publish_leaves_no_staging_sibling() {
 ///  A readiness record this route's own reader would refuse is never written,
 ///  and a leftover staging sibling of this process does not block the retry.
 /// Why:
-///   A record nobody can read would make this boot look unready for reasons the
-///  handler never saw,
+///   A record nobody can read would make this boot look unready for reasons the handler never saw,
 ///  and a failed publish must not block the same process's next one.
 ///
 /// In TS you'd write (pseudocode):

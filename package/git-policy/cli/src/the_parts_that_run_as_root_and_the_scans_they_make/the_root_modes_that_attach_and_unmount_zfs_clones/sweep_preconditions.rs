@@ -96,15 +96,12 @@ pub fn pool_state(
 ///  its `.claude/worktrees` folder walkable,
 ///  and its own mount not shared.
 /// Why:
-///  The walk the attach starts with is the only proof that the checkout is
-///  mounted and its parent folder reachable,
-///  and the design's measured move refused `EINVAL` while the checkout was
-///  shared and passed once only it was private
+///  The walk the attach starts with is the only proof that the checkout is mounted and its parent folder reachable,
+///  and the design's measured move refused `EINVAL` while the checkout was shared and passed once only it was private
 ///  (`doc/planning/cli-git-zfs-worktree-design-proposal.md`,
 ///  "Mounts held by other namespaces"),
 ///  so a shared checkout is an unverified immediate parent and admits nothing.
-///  The state is the walk's own answer and the mount's own tag rather than a
-///  path check.
+///  The state is the walk's own answer and the mount's own tag rather than a path check.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

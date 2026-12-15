@@ -11,8 +11,7 @@
 //!  (`doc/planning/cli-git-zfs-removal-destruction-plan-record-design.md`,
 //!  "The absence rule,
 //! object by object").
-//!  The amended-plan rule submits a newly created own snapshot by the wrapper and keeps every
-//!  earlier line,
+//!  The amended-plan rule submits a newly created own snapshot by the wrapper and keeps every earlier line,
 //!  and history at or below the clone's own transaction group is transferred from the origin,
 //!  which no removal of a clone destroys.
 //!
@@ -115,8 +114,7 @@ pub fn settle_the_recorded_names(
 ///  the clone's own history,
 /// verified by its transaction group.
 /// Why:
-///  The proposal's amended-plan rule submits a newly created own snapshot by the wrapper and keeps
-///  every earlier line,
+///  The proposal's amended-plan rule submits a newly created own snapshot by the wrapper and keeps every earlier line,
 ///  and history at or below the clone's own group is transferred from the origin,
 ///  which no removal of a clone destroys.
 ///

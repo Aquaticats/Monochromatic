@@ -59,17 +59,14 @@ const IOC_TYPE_SHIFT: u32 = 8;
 /// arm64,
 /// riscv,
 /// s390,
-/// loongarch)
-///  gives the direction 2 bits at shift 30 with `_IOC_WRITE` 1;
+/// loongarch) gives the direction 2 bits at shift 30 with `_IOC_WRITE` 1;
 /// `arch/powerpc`,
 /// `arch/mips`,
-/// `arch/sparc` and
-///  `arch/alpha` define `_IOC_SIZEBITS` 13,
+/// `arch/sparc` and `arch/alpha` define `_IOC_SIZEBITS` 13,
 /// `_IOC_DIRBITS` 3 and `_IOC_WRITE` 4,
 /// which puts the field at shift 29;
 ///  `arch/parisc` keeps 14 size bits and defines `_IOC_WRITE` 2.
-/// A request number built with the wrong one reaches the
-///  kernel as a different request and fails.
+/// A request number built with the wrong one reaches the kernel as a different request and fails.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -158,8 +155,7 @@ pub const SUBVOLUME_INFO_BYTES: usize = 504;
 /// the macro's result fits 32 bits.
 /// Why:
 ///   The numbers are computed from the header's definition instead of typed in as magic constants,
-/// so a test can check
-///  the encoding against `libc::FICLONE`,
+/// so a test can check the encoding against `libc::FICLONE`,
 /// which `libc` already defines as `_IOW(0x94, 9, int)` for each architecture.
 ///
 /// In TS you'd write (pseudocode):
@@ -179,8 +175,7 @@ pub const fn ioc_write_with(
 
 /// What:
 ///  The request number `_IOR(magic, number, size)` the C macro computes under a given architecture's encoding,
-/// for an
-///  argument the kernel fills in and user space only reads back.
+/// for an argument the kernel fills in and user space only reads back.
 /// Why:
 ///   See `ioc_write_with`;
 /// the direction field holds `_IOC_READ` alone.
@@ -202,8 +197,7 @@ pub const fn ioc_read_with(
 
 /// What:
 ///  The request number `_IOWR(magic, number, size)` the C macro computes under a given architecture's encoding,
-/// for an
-///  argument that user space fills in and the kernel fills in again.
+/// for an argument that user space fills in and the kernel fills in again.
 /// Why:
 ///   See `ioc_write_with`;
 /// the direction field holds both bits.

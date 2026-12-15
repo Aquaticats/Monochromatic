@@ -2,8 +2,7 @@
 //!  The words,
 //! limits and small Git steps that the reconcile of a rejected push shares:
 //! the line prefixes,
-//! the attempt
-//!  limit,
+//! the attempt limit,
 //! the stale-rejection test,
 //! the failed-attempt value,
 //! the ancestor and fetch queries,
@@ -13,8 +12,7 @@
 //! `auto_push_reconcile_merge_commit.rs` builds the merge commit and
 //!  `auto_push_reconcile_branch_advance.rs` moves the branch after the push;
 //! all three need these,
-//! and none of them may
-//!  depend on a file that depends on it,
+//! and none of them may depend on a file that depends on it,
 //! so they live in a file that depends on none of them.
 //!
 //! In TS you'd write (pseudocode):
@@ -61,8 +59,7 @@ pub(crate) const TAG: &str = "monochromatic-git-policy-cli";
 pub const RECONCILE_LINE_PREFIX: &str = "monochromatic-git-policy-cli: auto-push: ";
 
 /// Start of the line that explains why a rejected push stays unpublished;
-/// the generic "run `git push`" note is then
-/// wrong advice and is not printed.
+/// the generic "run `git push`" note is then wrong advice and is not printed.
 pub const RECONCILE_FAILED_PREFIX: &str =
     "monochromatic-git-policy-cli: auto-push: not published: ";
 
@@ -93,12 +90,10 @@ pub(crate) const REMOTE_REJECTED_MARKER: &str = "[remote rejected]";
 /// What:
 ///  Whether a push's output shows a refusal that a moved remote branch can explain:
 /// Git's stale `[rejected]`,
-/// or the
-///  remote's own `[remote rejected]`.
+/// or the remote's own `[remote rejected]`.
 /// Why:
 ///   Only a refusal of an update that raced another push can be cured by merging;
-/// an authentication failure or an offline
-///  error must be reported as they are.
+/// an authentication failure or an offline error must be reported as they are.
 ///  The message cannot tell a race from a rule that refuses every push,
 /// so the caller compares the remote tip with the
 ///  branch and returns the refusal unchanged when the remote has not moved.
@@ -402,8 +397,7 @@ pub async fn sweep_private_fetch_refs_awaiting(git: &PushGit) -> Result<(), Sing
 /// its own leftovers and those of a process that is gone.
 /// Why:
 ///   Both faces of the sweep keep and delete the same refs here,
-/// and a ref whose process still runs belongs to another worktree of this repository reconciling at the
-///  same time.
+/// and a ref whose process still runs belongs to another worktree of this repository reconciling at the same time.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -436,8 +430,7 @@ fn refs_to_sweep(
 /// awaited by a caller that is itself a task of the runtime.
 /// Why:
 ///   The landing round's reconcile fetches the remote tip as a task,
-/// and the fetch and the reads around it enter the runtime on the synchronous face and are
-///  refused from there.
+/// and the fetch and the reads around it enter the runtime on the synchronous face and are refused from there.
 /// The ref name,
 /// what the fetch says and the deletion are the synchronous face's,
 /// so the two cannot leave different scaffolding behind.
@@ -493,8 +486,7 @@ pub async fn fetch_remote_tip_awaiting(
 /// What:
 ///  The journal identifier of the entries of a merged file:
 /// the wrapper's for a push a person typed,
-/// the service's for the
-///  auto-push,
+/// the service's for the auto-push,
 /// which runs inside the service.
 /// Why:
 ///   An entry belongs next to the others of the program that sent it.

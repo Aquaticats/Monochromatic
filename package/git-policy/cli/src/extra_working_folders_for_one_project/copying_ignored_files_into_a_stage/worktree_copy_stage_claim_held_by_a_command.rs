@@ -106,10 +106,8 @@ impl StageClaim {
     ///  The random name this claim was made under,
     /// which no other command of this process shares.
     /// Why:
-    ///   The registration one command created is told apart from another command's
-    /// by this name,
-    /// because two commands
-    ///  of one process have one process token between them.
+    ///   The registration one command created is told apart from another command's by this name,
+    /// because two commands of one process have one process token between them.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -141,8 +139,7 @@ impl StageClaim {
     /// Why:
     ///   Recovery removes a registered worktree whose add has no such record,
     /// because the add never returned success;
-    /// the
-    ///  marker is written before the person is told of the result,
+    /// the marker is written before the person is told of the result,
     /// so a worktree they were told about is never removed.
     ///
     /// In TS you'd write (pseudocode):
@@ -172,13 +169,11 @@ impl StageClaim {
     /// published whole by a rename and flushed by nobody.
     /// Why:
     ///   Used after a subvolume was swapped into place:
-    /// the swap makes the next flush in its btrfs transaction a commit of the
-    ///  whole filesystem,
+    /// the swap makes the next flush in its btrfs transaction a commit of the whole filesystem,
     /// which waited eighteen seconds behind other writers' data.
     /// The marker only silences the notice a
     ///  later command gives for an add it finds without one (recovery changes nothing),
-    /// and the filesystem's own commit makes it
-    ///  durable.
+    /// and the filesystem's own commit makes it durable.
     /// It can never be durable before the swap:
     /// both belong to one transaction,
     /// or the marker to a later one.
@@ -275,8 +270,7 @@ impl StageClaim {
     ///  once their stage folder is gone or a pending journal names it.
     /// Why:
     ///   The same reason as [`StageClaim::mark_complete_unsynced`].
-    /// Records that return after a crash only make the next command
-    ///  settle them:
+    /// Records that return after a crash only make the next command settle them:
     /// a marker present means no notice,
     /// and no record means nothing to say.
     /// While the folder stands and no journal names it,
@@ -324,19 +318,16 @@ impl StageClaim {
     /// as soon as the command that started it has its number.
     /// Why:
     ///   The record of an add exists because a copy of the source's ignored state is owed,
-    /// and it is written before Git
-    ///  runs;
+    /// and it is written before Git runs;
     /// a command killed while its Git is still making the destination leaves a record whose destination is
     ///  not there yet,
     /// and a later command that settles that record would take the worktree Git is about to
     ///  finish for one nothing made.
     /// The name is written only while the record is still planned:
-    /// once the binding is
-    ///  recorded,
+    /// once the binding is recorded,
     /// Git has returned and nothing of it runs.
     /// A name that cannot be written is logged and not fatal,
-    /// because the add's
-    ///  own work must not stop for its bookkeeping,
+    /// because the add's own work must not stop for its bookkeeping,
     /// and the settlement's bound covers such a record.
     ///
     /// In TS you'd write (pseudocode):
@@ -445,11 +436,9 @@ impl StageClaim {
     /// for an add whose destination a subvolume was swapped into.
     /// Why:
     ///   A snapshot that served an add swapped a subvolume into place,
-    /// and every flush after that swap in the same btrfs
-    ///  transaction is a commit of the whole filesystem,
+    /// and every flush after that swap in the same btrfs transaction is a commit of the whole filesystem,
     /// which waits behind other writers' data;
-    /// the marker is published whole
-    ///  by a rename and the filesystem's own commit makes it durable.
+    /// the marker is published whole by a rename and the filesystem's own commit makes it durable.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts

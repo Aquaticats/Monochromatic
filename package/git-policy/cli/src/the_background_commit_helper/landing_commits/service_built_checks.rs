@@ -1,22 +1,17 @@
 //! What:
 //!  The two questions the landing asks about a commit that Git built (a signed commit),
-//! answered from the object store without
-//!  starting Git:
+//! answered from the object store without starting Git:
 //! which parents the commit has,
 //! and whether every object it adds to the branch is present.
 //! Why:
 //!  Each question was a `git rev-list` start (about five milliseconds warm,
-//! more when the host has evicted the Git executable)
-//!  on the wait of every signed commit.
-//! A commit that has the branch tip as its only parent adds only the objects that differ
-//!  from the tip's tree,
+//! more when the host has evicted the Git executable) on the wait of every signed commit.
+//! A commit that has the branch tip as its only parent adds only the objects that differ from the tip's tree,
 //! which a walk of the two trees finds by reading the directories that changed.
-//! Only a proof is taken from
-//!  here:
+//! Only a proof is taken from here:
 //! whatever the walk cannot show (a repository with replacement objects,
 //! grafts or a shallow history,
-//! a commit with
-//!  another header,
+//! a commit with another header,
 //! an object that looks missing) is left to the `rev-list` the landing always ran,
 //! so a refusal is Git's.
 //!
@@ -52,8 +47,7 @@ use std::path::Path;
 /// How many tree entries one proof may examine before it gives up and leaves the question to Git.
 ///  Exempt from a citation under `LQM` (class:
 /// reader fallback):
-/// a walk past this bound makes the landing run the `rev-list`
-///  it always ran,
+/// a walk past this bound makes the landing run the `rev-list` it always ran,
 /// so a Git start is added and no result changes.
 const ENTRY_BUDGET: usize = 1_000_000;
 
@@ -121,8 +115,7 @@ const HISTORY_VARIABLES: &[&str] = &[
 ];
 
 /// Whether the repository has anything that makes `rev-list` show another history than the commit objects say,
-/// at the places
-///  Git looks by default.
+/// at the places Git looks by default.
 fn history_is_rewritten(common_dir: &Path) -> bool {
     return common_dir.join("shallow").exists() || common_dir.join("info").join("grafts").exists();
 }
@@ -188,8 +181,7 @@ fn hex_of_parents(parents: &[Vec<u8>]) -> Vec<String> {
 /// shows the history the commit objects say.
 /// Why:
 ///   The checks of a commit Git built are answered from the object store only then.
-/// Git reads its history from the files at the
-///  default places unless a variable names others (`GIT_SHALLOW_FILE`,
+/// Git reads its history from the files at the default places unless a variable names others (`GIT_SHALLOW_FILE`,
 /// `GIT_GRAFT_FILE`),
 /// shows replacements from a namespace a
 ///  variable names (`GIT_REPLACE_REF_BASE`) unless they are switched off (`GIT_NO_REPLACE_OBJECTS`,
@@ -197,10 +189,8 @@ fn hex_of_parents(parents: &[Vec<u8>]) -> Vec<String> {
 ///  `core.useReplaceRefs`),
 /// and reads another object store when told (`GIT_OBJECT_DIRECTORY`,
 /// `GIT_ALTERNATE_OBJECT_DIRECTORIES`).
-/// The
-///  environment is the service's own and the overlay of the landing's Git context;
-/// the configuration is the snapshot the landing
-///  read.
+/// The environment is the service's own and the overlay of the landing's Git context;
+/// the configuration is the snapshot the landing read.
 /// A configuration that could not be read,
 /// a setting of any of these and a file at a default place all say "not plain".
 ///
@@ -336,8 +326,7 @@ fn content_git_reads(
 /// What:
 ///  The parents of the commit `built`;
 /// `None` when Git is to say (the object is not a plain commit,
-/// or the repository's
-///  history is rewritten by grafts or a shallow file).
+/// or the repository's history is rewritten by grafts or a shallow file).
 /// Why:
 ///   `git rev-list --parents --max-count=1 <commit>` prints the commit and these parents,
 /// and a store this reader declines is asked of Git through `commit_content`,
@@ -403,8 +392,7 @@ impl Proof<'_> {
 
     /// Check the tree `new` against `old` (the tree the branch tip has at the same place,
     /// when it has one):
-    /// an entry equal on both
-    ///  sides is reachable from the tip,
+    /// an entry equal on both sides is reachable from the tip,
     /// every other blob must exist,
     /// and every other tree is read and checked the same way.
     fn tree(
@@ -468,17 +456,13 @@ impl Proof<'_> {
 
 /// What:
 ///  Whether every object that the commit `built` adds to a branch at `tip` is present:
-/// the commit's tree and every tree and blob
-///  below it that the tip's tree does not have the same.
+/// the commit's tree and every tree and blob below it that the tip's tree does not have the same.
 /// Why:
 ///   `git rev-list --objects <built> --not <tip>` fails when an object it would list is missing,
-/// and Git moves a branch to a
-///  commit without looking,
+/// and Git moves a branch to a commit without looking,
 /// so a prune that took an object after the commit was made must be seen before the branch moves.
-/// This
-///  answers `true` only for a commit whose one parent is the tip,
-/// where the objects to check are those that differ from the tip's
-///  tree;
+/// This answers `true` only for a commit whose one parent is the tip,
+/// where the objects to check are those that differ from the tip's tree;
 /// any other commit,
 /// and any object that looks absent,
 /// answers `false` so that Git decides.

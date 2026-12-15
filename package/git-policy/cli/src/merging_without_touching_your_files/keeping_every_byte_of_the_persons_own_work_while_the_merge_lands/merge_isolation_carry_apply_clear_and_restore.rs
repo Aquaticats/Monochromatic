@@ -4,16 +4,14 @@
 //!  and the restore of their layers when the merge did not land.
 //! Why:
 //!   Git's own two-way update refuses a path that holds anything but the branch's content,
-//! so the checkout is
-//!  cleared in one step whose every path is judged before anything is written;
+//! so the checkout is cleared in one step whose every path is judged before anything is written;
 //!  and a merge killed after the clear leaves the branch's content where the person's work was,
 //!  so the capture is what puts it back,
 //!  with no merge applied at all.
 //! A path that holds bytes neither the capture
 //!  nor the change explains belongs to someone else and is never written:
 //! it is named and left alone.
-//!  The readings these two steps judge are
-//!  `merge_isolation_carry_apply_at_the_worktree_top.rs`,
+//!  The readings these two steps judge are `merge_isolation_carry_apply_at_the_worktree_top.rs`,
 //!  the writes they plan are `merge_isolation_carry_writes.rs`,
 //!  and the merge of the person's layers is `merge_isolation_carry_apply.rs`.
 //!
@@ -93,11 +91,9 @@ use crate::merging_without_touching_your_files::keeping_every_byte_of_the_person
 /// so Git's two-way update takes them.
 /// Why:
 ///   Git refuses a merge whose paths hold anything but the branch's content,
-/// and the person's bytes are already
-///  durable elsewhere.
+/// and the person's bytes are already durable elsewhere.
 /// Every path is judged before anything is written,
-/// so a path that changed after the capture
-///  stops the clear with nothing written.
+/// so a path that changed after the capture stops the clear with nothing written.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -234,8 +230,7 @@ pub async fn clear_awaiting<W: std::io::Write + ?Sized>(
 /// for a merge that did not land.
 /// Why:
 ///   A merge killed after the clear leaves the branch's content where the person's work was;
-/// the capture is what puts
-///  it back,
+/// the capture is what puts it back,
 /// and nothing of the merge is applied,
 /// so each layer is written as captured with no merge at all.
 ///

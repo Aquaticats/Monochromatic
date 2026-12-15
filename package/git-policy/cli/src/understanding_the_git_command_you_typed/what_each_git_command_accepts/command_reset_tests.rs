@@ -1,11 +1,9 @@
 //! What:
 //!  `git reset` modes in every spelling Git 2.56.0 accepts,
-//!  with real-Git controls for
-//!       the table and for last-mode-wins.
+//!  with real-Git controls for the table and for last-mode-wins.
 //! Why:
 //!  A missed `--hard` spelling lets a destructive reset run in the main worktree;
-//!  a
-//!      mode read as destructive after a later `--soft` blocks a harmless one.
+//!  a mode read as destructive after a later `--soft` blocks a harmless one.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -154,8 +152,7 @@ fn reports_what_git_refuses() {
 }
 
 /// The copied table matches the binary;
-///  `--har` discards a worktree change and a later
-/// `--soft` keeps it.
+///  `--har` discards a worktree change and a later `--soft` keeps it.
 #[test]
 fn table_abbreviation_and_last_mode_match_git() {
     let (directory, root): (PathBuf, PathBuf) = repository_with_tracked_file("reset-table");

@@ -4,17 +4,13 @@
 //!       and the worktree files a direct `git monochromatic-git-policy-cli check` or `fix` selects.
 //! Why:
 //!  Both are answered before Git touches the real index.
-//!  `git add` is replayed on a
-//!      private copy of the index,
+//!  `git add` is replayed on a private copy of the index,
 //!  and the candidates are the entries the replay changed.
 //!  A direct command stages its scope with `git add --all` on a private copy,
 //!  and every selected entry is a candidate.
-//!  Either
-//!      way the bytes are blobs Git hashed from the worktree at that moment,
-//!  read through
-//!      the one object reader,
-//!  so the number of Git processes does not grow with the
-//!      number of files.
+//!  Either way the bytes are blobs Git hashed from the worktree at that moment,
+//!  read through the one object reader,
+//!  so the number of Git processes does not grow with the number of files.
 //!  The listings each source makes are `crate::reading_what_a_commit_would_save::reading_the_bytes_a_commit_would_save::candidate_prediction_listings`'s;
 //!  this file holds the request,
 //!  what a caller gets back and the one preparation that answers it.
@@ -58,8 +54,7 @@ use crate::reading_what_a_commit_would_save::reading_the_bytes_a_commit_would_sa
     CandidateVersion,
 };
 /// What:
-///  `OsString` is owned operating-system text of raw OS bytes (sibling `String`
-///       must be UTF-8).
+///  `OsString` is owned operating-system text of raw OS bytes (sibling `String` must be UTF-8).
 /// Why:
 ///   Arguments,
 ///  pathspecs and environment values reach Git byte for byte.
@@ -86,14 +81,11 @@ pub const INDEX_FILE_VARIABLE: &str = "GIT_INDEX_FILE";
 /// What:
 ///  What a lifecycle asks for.
 ///  An `enum` is a closed set of named alternatives;
-///  each
-///       carries the arguments it needs.
+///  each carries the arguments it needs.
 ///  `#[derive(...)]` generates cloning,
-///  debug
-///       printing and `==`.
+///  debug printing and `==`.
 /// Why:
-///   The two sources differ only in what is staged on the private copy and in which
-///       entries become candidates.
+///   The two sources differ only in what is staged on the private copy and in which entries become candidates.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -139,8 +131,7 @@ pub enum CandidateRequest {
         paths: Vec<Vec<u8>>,
     },
     /// The changes a manual push publishes:
-    /// each newly published commit's own delta and the whole tree
-    ///  of each tip with no known published base.
+    /// each newly published commit's own delta and the whole tree of each tip with no known published base.
     Pushed(
         /// The commits and trees the scan reads.
         PushedScope,
@@ -160,8 +151,7 @@ pub enum CandidateRequest {
 /// Why:
 ///   A pushed commit contributes its own delta,
 /// and a tip with no known base contributes its tree;
-/// both are
-///  listed without staging anything.
+/// both are listed without staging anything.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -179,13 +169,10 @@ pub struct PushedScope {
 /// What:
 ///  Prepared candidates:
 ///  the store that reads their bytes,
-///  the version that lists
-///       them,
+///  the version that lists them,
 ///  and the private index the store is bound to.
-///  Fields are dropped in the
-///       order written,
-///  so the store's object reader ends before the private directory
-///       is removed.
+///  Fields are dropped in the order written,
+///  so the store's object reader ends before the private directory is removed.
 /// Why:
 ///   The store keeps reading blobs after preparation;
 ///  the private index must outlive it.
@@ -215,19 +202,15 @@ pub struct PreparedCandidates {
 /// What:
 ///  Prepare the candidates of one request.
 ///  `real_git`,
-///  `global_prefix` and `overlay`
-///       are the Git executable,
-///  the caller's arguments before the subcommand and the
-///       child environment additions,
+///  `global_prefix` and `overlay` are the Git executable,
+///  the caller's arguments before the subcommand and the child environment additions,
 ///  exactly as every other Git query receives them.
 /// Why:
 ///   The real index is copied first,
 ///  so nothing below can change it.
-///  Every listing and the staging of a direct scope read their pathspecs through
-///       `magic_enabled_prefix`,
+///  Every listing and the staging of a direct scope read their pathspecs through `magic_enabled_prefix`,
 ///  so no global pathspec mode can empty them;
-///  only the replay of a
-///       `git add` keeps the caller's mode.
+///  only the replay of a `git add` keeps the caller's mode.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

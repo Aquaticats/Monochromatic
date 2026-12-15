@@ -1,20 +1,17 @@
 //! What:
 //!  The wrapper's side of a commit through the resident service:
 //! connect,
-//! wait honestly while the operating system
-//!  starts the service,
+//! wait honestly while the operating system starts the service,
 //! send the request,
 //! show the queue position,
 //! survive a service that dies mid-request,
-//! and turn
-//!  every failure into the plain text of `service_messages.rs`.
+//! and turn every failure into the plain text of `service_messages.rs`.
 //! Why:
 //!  A failure the system can resolve is resolved here without the user:
 //! a service that is starting is waited for,
 //! one
 //!  that crashed is reconnected to with the same request identity,
-//! one that was started from another release of the
-//!  wrapper (older or newer,
+//! one that was started from another release of the wrapper (older or newer,
 //! found by the release its welcome names) is asked to retire and is reached again once the
 //!  manager has started the current one.
 //! Only what cannot be resolved ends the command.

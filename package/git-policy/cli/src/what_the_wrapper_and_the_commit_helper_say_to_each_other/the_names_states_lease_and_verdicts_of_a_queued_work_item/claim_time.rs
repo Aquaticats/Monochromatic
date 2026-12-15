@@ -7,8 +7,7 @@
 //! `CLAIM_LEASE`,
 //! is here too.
 //! Two readings of one boot are compared by the monotonic clock;
-//! a reading of an earlier boot of the same
-//!  machine is past at once;
+//! a reading of an earlier boot of the same machine is past at once;
 //! the wall clock judges every other pair.
 //! Why:
 //!  A lease must run out when its holder stopped,
@@ -16,39 +15,29 @@
 //! The wall clock steps (a time sync,
 //! a person,
 //!  a virtual machine resuming),
-//! and a step forward made a live holder look an hour stale while a step back kept a dead
-//!  holder's claim alive.
+//! and a step forward made a live holder look an hour stale while a step back kept a dead holder's claim alive.
 //! `CLOCK_MONOTONIC` is one clock for every process of a host,
 //! never steps,
-//! and does not count a
-//!  suspended host's sleep,
+//! and does not count a suspended host's sleep,
 //! so a holder and a recoverer on one boot agree on how long a claim went unrenewed.
-//! It restarts at
-//!  every boot,
+//! It restarts at every boot,
 //! so a reading carries the boot ID (`/proc/sys/kernel/random/boot_id`).
 //! A restart ends the holder,
-//! so a claim of an
-//!  earlier boot has run out at once,
+//! so a claim of an earlier boot has run out at once,
 //! and a wall clock set back at boot cannot strand it.
-//! That holds only when both readings
-//!  are of one machine:
+//! That holds only when both readings are of one machine:
 //! two hosts that share a work directory have unrelated boot IDs,
-//! and the other host's boot is not the
-//!  end of its holder.
+//! and the other host's boot is not the end of its holder.
 //! So a reading also carries the machine ID (`/etc/machine-id`),
-//! and a different boot ID is evidence of a
-//!  restart only beside an equal,
+//! and a different boot ID is evidence of a restart only beside an equal,
 //! known machine ID.
 //! Equal non-empty boot IDs still compare by the monotonic clock.
-//! Where either
-//!  reading has no boot ID,
+//! Where either reading has no boot ID,
 //! only the wall clock is left to compare;
 //! where either has no machine ID,
-//! a different boot ID proves
-//!  no restart,
+//! a different boot ID proves no restart,
 //! so the wall clock judges that pair as the fallback.
-//! Machines cloned with one machine ID cannot be told
-//!  apart;
+//! Machines cloned with one machine ID cannot be told apart;
 //! their claims are judged as one machine's.
 //!
 //! In TS you'd write (pseudocode):
@@ -271,8 +260,7 @@ impl ClaimTime {
     }
 
     /// The reading a wall-clock time stands for where there is nothing else,
-    /// such as the modification time of a claim an
-    /// earlier release stamped.
+    /// such as the modification time of a claim an earlier release stamped.
     pub fn from_wall(wall: SystemTime) -> ClaimTime {
         return ClaimTime {
             machine_id: String::new(),
@@ -288,8 +276,7 @@ impl ClaimTime {
     /// the wall clock
     /// where either has no boot ID.
     /// A reading from the future of this one counts as no time at all.
-    /// Readings of two different
-    /// boots share no clock that says how long the earlier holder lived,
+    /// Readings of two different boots share no clock that says how long the earlier holder lived,
     /// so a judge asks `is_past_the_boot_of` first.
     pub fn elapsed_since(
         &self,
@@ -312,14 +299,11 @@ impl ClaimTime {
     ///   A restart ends every process of the host,
     /// so the holder of an earlier boot's claim is dead and waiting out its
     ///  lease on the wall clock only strands the claim when the clock was set back at boot.
-    /// A different boot ID of another
-    ///  machine says nothing about the holder,
+    /// A different boot ID of another machine says nothing about the holder,
     /// which may be running there,
-    /// so the answer is yes only when both machine IDs
-    ///  are known and equal.
+    /// so the answer is yes only when both machine IDs are known and equal.
     /// Without a boot ID or a machine ID on either side there is nothing to compare,
-    /// and the answer is
-    ///  no:
+    /// and the answer is no:
     /// the lease decides.
     ///
     /// In TS you'd write (pseudocode):
@@ -340,8 +324,7 @@ impl ClaimTime {
     }
 
     /// The reading as the file-name parts `boot~monotonic~wall~machine`;
-    /// a reading with no machine ID leaves the last part
-    /// out,
+    /// a reading with no machine ID leaves the last part out,
     /// which is the form every release before machine IDs wrote and reads.
     pub fn encode(&self) -> String {
         let without_machine: String = format!(
@@ -357,8 +340,7 @@ impl ClaimTime {
     /// The reading `encode` wrote,
     /// or nothing for any other text.
     /// The form without a machine ID,
-    /// which releases before
-    /// machine IDs wrote into claims that may still be on disk,
+    /// which releases before machine IDs wrote into claims that may still be on disk,
     /// reads as a reading with none.
     pub fn decode(text: &str) -> Option<ClaimTime> {
         let parts: Vec<&str> = text.split(FIELD_SEPARATOR).collect();

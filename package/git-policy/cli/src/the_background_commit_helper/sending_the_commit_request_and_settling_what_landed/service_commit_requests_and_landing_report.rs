@@ -1,14 +1,12 @@
 //! What:
 //!  The pieces of a service commit that need no loop:
 //! the request for a commit Git built,
-//! the request for a commit the service
-//!  built from the embedded message,
+//! the request for a commit the service built from the embedded message,
 //! and what a landed commit leaves for the person.
 //! Why:
 //!  `service_commit.rs` holds the retry loop;
 //! these steps take what the loop knows as parameters and use nothing from it,
-//! so
-//!  they are a file the loop uses.
+//! so they are a file the loop uses.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -109,8 +107,7 @@ pub(crate) fn request_for_embedded(
 /// the summary line of a commit the service built,
 ///  the note about builds that did not land,
 /// the warnings about conflict markers that were committed,
-/// the line about an open
-///  merge or cherry-pick,
+/// the line about an open merge or cherry-pick,
 /// and the files a policy added in the worktree.
 /// Why:
 ///  They follow the landing and change nothing the landing decided,

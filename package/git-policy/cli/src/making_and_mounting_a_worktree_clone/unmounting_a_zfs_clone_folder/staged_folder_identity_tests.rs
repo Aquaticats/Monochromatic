@@ -1,8 +1,7 @@
 //! What:
 //!  Controls for one staging folder's five recorded fields and their compare.
 //! Why:
-//!  The compare is what tells a folder the route recorded from a replacement the
-//!  account made under the same name,
+//!  The compare is what tells a folder the route recorded from a replacement the account made under the same name,
 //!  and each field must be able to fail alone.
 //!
 //! In TS you'd write (pseudocode):

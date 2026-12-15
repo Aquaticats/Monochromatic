@@ -29,8 +29,7 @@
 //! ```
 //!
 //! The mount table is the caller's,
-//! because the slot's identity is compared at the recorded path only while nothing
-//! covers it,
+//! because the slot's identity is compared at the recorded path only while nothing covers it,
 //! and a mount covering the slot is compared through the clone the record names,
 //! by its GUID as the pool answers it
 //! (`doc/planning/cli-git-zfs-add-time-git-lock-design.md`,
@@ -329,8 +328,7 @@ pub fn classify_the_managed_lock(
 /// Why:
 ///  The add records the slot's identity in a write of its own,
 ///  and one whose add was killed before that write stands at phase `claimed`,
-///  so the resume that made the folder is the one caller that knows the identity
-///  the proof compares.
+///  so the resume that made the folder is the one caller that knows the identity the proof compares.
 ///  Every other reader passes nothing,
 ///  and a record with no identity is then refused rather than guessed at.
 pub fn classify_with_a_known_slot_identity(

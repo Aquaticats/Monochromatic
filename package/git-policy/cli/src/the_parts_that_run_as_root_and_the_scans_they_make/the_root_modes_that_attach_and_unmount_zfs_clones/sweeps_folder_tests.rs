@@ -6,8 +6,7 @@
 //! Why:
 //!  The claim,
 //! the mark and the budget share one folder,
-//!  and the folder's proof is what stops a pass acting inside something another
-//!  account made
+//!  and the folder's proof is what stops a pass acting inside something another account made
 //!  (`doc/planning/cli-git-zfs-lost-last-event-triggers-design.md`,
 //!  "The records",
 //!  and veto entry V6).

@@ -54,8 +54,7 @@ fn the_lock_paths_are_the_main_one_and_one_per_linked_worktree() {
 /// A lock is created with the token,
 /// accepted again with the same token,
 /// refused with another,
-/// and a foreign lock is
-///  never accepted or released.
+/// and a foreign lock is never accepted or released.
 #[test]
 fn only_a_lock_holding_the_token_is_accepted_and_released() {
     let (parent, tree) = tree_with_worktrees("lock-tokens");

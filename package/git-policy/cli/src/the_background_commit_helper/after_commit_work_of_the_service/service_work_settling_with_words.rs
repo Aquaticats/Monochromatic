@@ -220,8 +220,7 @@ fn forget_the_reason(
 /// and why.
 /// Why:
 ///   The kinds differ only in what the person reads,
-/// and a retried item says the same thing plus what happens
-///  next,
+/// and a retried item says the same thing plus what happens next,
 /// so one function says it for both.
 ///
 /// In TS you'd write (pseudocode):

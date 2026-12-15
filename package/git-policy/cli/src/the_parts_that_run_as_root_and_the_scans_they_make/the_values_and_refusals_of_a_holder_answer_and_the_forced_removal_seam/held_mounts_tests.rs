@@ -4,8 +4,7 @@
 //!  and only the dataset's own mount shows the dataset's root.
 //! Why:
 //!  The exclusion a standing `unmount` intent makes reads the root,
-//!  so a bind of a folder inside the clone must not look like the managed
-//!  attach.
+//!  so a bind of a folder inside the clone must not look like the managed attach.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -27,8 +26,7 @@ fn the_two_mounts() -> (HeldMount, HeldMount) {
     return (HeldMount::of(&table[0]), HeldMount::of(&table[1]));
 }
 
-/// The dataset's own mount shows `/` and a bind of a folder inside it does
-/// not.
+/// The dataset's own mount shows `/` and a bind of a folder inside it does not.
 #[test]
 fn only_the_datasets_own_mount_shows_its_root() {
     let (own, bind) = the_two_mounts();

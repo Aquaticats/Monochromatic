@@ -95,21 +95,15 @@ pub(crate) fn matches_stored(
 
 /// What:
 ///  Whether a file's present stat equals what an entry recorded,
-/// with the change and modification times
-///  agreeing to the nanosecond,
-/// so no recorded field was matched as a wildcard and the file is provably the
-///  one the entry described.
+/// with the change and modification times agreeing to the nanosecond,
+/// so no recorded field was matched as a wildcard and the file is provably the one the entry described.
 /// Why:
-///   A recorded count of zero is what a Git built without nanosecond support wrote for a time it could not
-///  express,
+///   A recorded count of zero is what a Git built without nanosecond support wrote for a time it could not express,
 /// and the recorded comparison reads zero as any present value;
-/// such an entry equals a file of the
-///  same size,
+/// such an entry equals a file of the same size,
 /// inode and second even after an edit of the same length,
-/// so a caller that would skip reading the
-///  file must require the counts themselves to agree.
-/// A file whose time is exactly on a second records zero as
-///  well,
+/// so a caller that would skip reading the file must require the counts themselves to agree.
+/// A file whose time is exactly on a second records zero as well,
 /// and its zero equals the record's,
 /// which is an exact match of what the index holds.
 ///

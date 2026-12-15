@@ -7,10 +7,8 @@
 //! Why:
 //!  A drain runs on a worker and cannot change the service loop's plan,
 //!  so it returns what it did and the loop applies it;
-//!  the file of a plan a drain forgets goes on the thread that decided the
-//!  branch needs no new try,
-//!  which is the last place the file system can be asked before the file is
-//!  gone.
+//!  the file of a plan a drain forgets goes on the thread that decided the branch needs no new try,
+//!  which is the last place the file system can be asked before the file is gone.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -34,13 +32,11 @@ use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::log_lines_o
 /// What:
 ///  What one drain of a directory hands back:
 /// how long until it must be looked at again for a claim another instance holds,
-/// and
-///  the changes it asks of the retry plan.
+/// and the changes it asks of the retry plan.
 /// Why:
 ///   A drain runs on a worker and cannot change the plan,
 /// which the service loop owns;
-/// it returns what it did and the loop
-///  applies it (`PushRetries::apply`).
+/// it returns what it did and the loop applies it (`PushRetries::apply`).
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -135,8 +131,7 @@ impl Replanning {
     /// `PushRetries::apply`),
     ///  which is what keeps a repository that came back during the round trying,
     /// and the plan this reading ended travels with the ask,
-    /// so the repository that is back keeps the try the round took out of the plan
-    ///  rather than only its on-disk file.
+    /// so the repository that is back keeps the try the round took out of the plan rather than only its on-disk file.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -218,8 +213,7 @@ impl Replanning {
     /// What:
     ///  Keep the plan of the try `attempt` of the branch of `item` on disk now,
     /// before any words that promise it reach the person,
-    /// and answer whether it
-    ///  is kept.
+    /// and answer whether it is kept.
     /// Why:
     ///   The loop applies the changes a worker asks only once every repository of the round is drained,
     /// so a kill before it applies them would take the plan,

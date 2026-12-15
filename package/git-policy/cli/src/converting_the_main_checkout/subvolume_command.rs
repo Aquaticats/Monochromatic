@@ -1,24 +1,19 @@
 //! What:
 //!  `git monochromatic-git-policy-cli migrate-to-subvolume`:
 //! find the repository's main checkout from the working directory,
-//! run the
-//!  requested mode (migrate,
+//! run the requested mode (migrate,
 //! rollback,
 //! remove the old tree) and turn the result into an exit status and text.
 //! Why:
 //!  The command runs for minutes (the real checkout took about sixteen minutes of passes),
-//! so progress lines go to
-//!  standard error as they happen;
+//! so progress lines go to standard error as they happen;
 //! refusals and failures end with the cause and every way forward.
-//! Exit status 0 means
-//!  done,
+//! Exit status 0 means done,
 //! already done or previewed,
 //! 1 means a condition refused it before anything changed,
-//! and 2 means a step
-//!  failed after the journal began,
+//! and 2 means a step failed after the journal began,
 //! with the instruction to run the command again or to roll back.
-//! The main checkout is
-//!  found by reading `.git` in process (a directory,
+//! The main checkout is found by reading `.git` in process (a directory,
 //! or a gitfile naming the common directory),
 //! never by asking Git.
 //!
@@ -81,13 +76,11 @@ pub const REFUSED_EXIT_CODE: i32 = 1;
 /// Why:
 ///   Walk up to the first `.git`.
 /// A directory there marks the main checkout.
-/// A file there is a linked worktree's
-///  gitfile (`gitdir: <admin directory>`);
+/// A file there is a linked worktree's gitfile (`gitdir: <admin directory>`);
 /// the administrative directory's `commondir` names the common directory,
 ///  whose parent is the main checkout when the common directory is called `.git`.
 /// Anything else (a bare repository,
-/// a
-///  submodule,
+/// a submodule,
 /// an unreadable gitfile) is reported,
 /// because converting the wrong directory would be harmful.
 ///

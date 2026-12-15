@@ -5,8 +5,7 @@
 //!  and the byte bound the longest intent needs.
 //! Why:
 //!  A moved character in either property is a protocol that reads nothing,
-//!  and a bound smaller than the longest accepted value would refuse a
-//!  well-formed intent.
+//!  and a bound smaller than the longest accepted value would refuse a well-formed intent.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts

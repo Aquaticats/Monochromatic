@@ -1,13 +1,11 @@
 //! What:
 //!  The mount facts the companion reads back:
 //!  one descriptor's mount ID from the kernel's own `fdinfo`,
-//!  `/proc/self/mountinfo` read into the buffer the parent built before the
-//!  fork,
+//!  `/proc/self/mountinfo` read into the buffer the parent built before the fork,
 //!  and the two comparisons that prove a mount is where it says.
 //! Why:
 //!  The design asks for the mount facts read back rather than assumed,
-//!  so the attach is proved by the kernel's table and the unmount is proved by
-//!  its absence
+//!  so the attach is proved by the kernel's table and the unmount is proved by its absence
 //!  (`doc/planning/cli-git-zfs-start-probe-design.md`,
 //!  "The account companion",
 //! "What it runs").
@@ -37,8 +35,7 @@ const FDINFO_BYTES: usize = 512;
 ///  read from the kernel's own `fdinfo`.
 /// Why:
 ///  The mount's ID is what the read-back compares,
-///  and the descriptor's own table is the only place before the move that
-///  names it.
+///  and the descriptor's own table is the only place before the move that names it.
 ///
 /// # Errors
 /// The table could not be read or carries no mount ID.
@@ -67,8 +64,7 @@ pub fn mount_id_of(descriptor: RawFd) -> Result<u64, Failure> {
 ///  and answer how many bytes it holds.
 /// Why:
 ///  The read-back needs the kernel's own facts,
-///  and a table that fills the buffer is a refusal rather than a read of part
-///  of it.
+///  and a table that fills the buffer is a refusal rather than a read of part of it.
 ///
 /// # Errors
 /// The table could not be read or is longer than the buffer.

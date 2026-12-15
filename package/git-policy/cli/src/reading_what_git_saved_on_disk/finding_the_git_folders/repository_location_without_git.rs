@@ -11,19 +11,16 @@
 //! the objects and refs directories,
 //! files ref storage,
 //! a known object format,
-//! the owner of every
-//!  path,
+//! the owner of every path,
 //! no `core.bare` that is true and no `core.worktree` in any scope),
 //! and returns `None` for everything else,
-//! which
-//!  sends the caller to Git:
+//! which sends the caller to Git:
 //! a bare repository,
 //! `GIT_*` variables,
 //! a symbolic link,
 //! another file system,
 //! reftable,
-//! an
-//!  unknown extension,
+//! an unknown extension,
 //! a submodule that sets `core.worktree`.
 //!  With `extensions.worktreeConfig` on,
 //! the worktree's own `config.worktree` is read too,
@@ -32,8 +29,7 @@
 //! `read_and_verify_repository_format` in `setup.c` of Git 2.56.0):
 //!  its `core.bare` overrides the common file's,
 //! its entries are checked like the common file's,
-//! and its includes are
-//!  scanned and never interpreted.
+//! and its includes are scanned and never interpreted.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -256,8 +252,7 @@ fn finish(
 /// Why:
 ///   This is the one entry point the callers use;
 /// it never errors,
-/// because "cannot tell" and "not a repository" both
-///  mean "ask Git",
+/// because "cannot tell" and "not a repository" both mean "ask Git",
 /// which words the failure itself.
 ///
 /// In TS you'd write (pseudocode):
@@ -373,8 +368,7 @@ pub fn read_layout_after_success(
 ///  The layout for a caller that follows a successful command and holds the environment and the configuration scope itself.
 /// Why:
 ///   The merges from objects read `attr.tree` with the variables their Git children get,
-/// which the process environment alone does
-///  not say (the service adds an overlay);
+/// which the process environment alone does not say (the service adds an overlay);
 /// the controls give a hermetic scope the same way `read_layout_with` takes it.
 ///
 /// In TS you'd write (pseudocode):

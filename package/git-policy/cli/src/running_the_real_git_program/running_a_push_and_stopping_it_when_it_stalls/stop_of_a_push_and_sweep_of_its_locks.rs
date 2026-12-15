@@ -2,15 +2,13 @@
 //!  The stop of a running push (ask,
 //! wait the grace,
 //! kill,
-//! collect) and the sweep of the lock files a stopped push and everything it
-//!  started leave,
+//! collect) and the sweep of the lock files a stopped push and everything it started leave,
 //! all awaited on the runtime.
 //! Why:
 //!  `bounded_push.rs` holds the run of a push and its limits;
 //! the stop and the sweep are the part that outlives the run
 //!  (a killed child in uninterruptible I/O ends late and leaves a lock after the push was reported),
-//! and this file keeps it apart so
-//!  each file stays within the line limit.
+//! and this file keeps it apart so each file stays within the line limit.
 //! The names are re-exported from `bounded_push.rs`.
 //!
 //! In TS you'd write (pseudocode):
@@ -69,8 +67,7 @@ pub(crate) const POLL_PAUSE: Duration = Duration::from_millis(10);
 /// Ask a running push to end,
 ///  so Git can stop the helper processes it started.
 /// A child that was already reaped has no number (`OwnedChild::id` answers nothing for it),
-/// and a signal sent to
-///  number zero would reach every process in this command's group,
+/// and a signal sent to number zero would reach every process in this command's group,
 /// so no signal is sent then.
 ///
 /// In TS you'd write (pseudocode):
@@ -134,22 +131,17 @@ async fn wait_for_tree(
 /// Why:
 ///   A killed process in an uninterruptible call (a stalled disk or file system) ends only when the kernel lets it go,
 ///  and on its way out it can create a lock file that nothing will remove (measured on 2026-11-03:
-/// empty tracking-ref
-///  locks born about 37 seconds after the stop).
+/// empty tracking-ref locks born about 37 seconds after the stop).
 /// The push is reported at its deadline and does not wait for that,
-/// so
-///  the child is collected here,
+/// so the child is collected here,
 /// and its locks are swept when it is gone.
 /// The task holds no lock and ends with the child.
 ///  The child is handed over as the standard library's value and adopted inside the task,
-/// so a task that never runs
-///  leaves it as it was and never waits for it.
+/// so a task that never runs leaves it as it was and never waits for it.
 /// The wait for the child has the ceiling every stop has:
-/// past it the child is left to the
-///  kernel and said here,
+/// past it the child is left to the kernel and said here,
 /// never waited for,
-/// because a task nobody waits for must not be held by a process the
-///  kernel may never release.
+/// because a task nobody waits for must not be held by a process the kernel may never release.
 /// Returns nothing where the runtime has no worker to run the task.
 ///
 /// In TS you'd write (pseudocode):
@@ -230,11 +222,9 @@ fn sweep_task(
 /// or a control's for one child.
 /// Why:
 ///   A control must see a child the kernel does not release without waiting the stop's whole ceiling,
-///  which is three
-///  times the longest delay measured on this host;
+///  which is three times the longest delay measured on this host;
 /// and one child's ceiling belongs to that child alone,
-/// so no other
-///  sweep of the run is shortened.
+/// so no other sweep of the run is shortened.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -311,11 +301,9 @@ fn has_not_ended(child: &mut Child) -> bool {
 /// and answers how many were collected.
 /// Why:
 ///   Dropping a `Child` reaps nothing:
-/// a process that exits after its stop was reported stays a zombie for the life of
-///  the service,
+/// a process that exits after its stop was reported stays a zombie for the life of the service,
 /// and one entry of the process table per such stop is a leak the service cannot afford.
-/// `try_wait` is
-///  the non-blocking collection:
+/// `try_wait` is the non-blocking collection:
 /// it answers the exit of a child that ended and nothing of one that has not.
 ///
 /// In TS you'd write (pseudocode):
@@ -368,8 +356,7 @@ async fn wait_until_gone(
 ///  and a push that ignores the request cannot outlive the kill.
 ///  A killed push leaves its lock files,
 /// which fail every later Git command on the same refs,
-/// so once the push and
-///  what it started are gone the locks they hold are swept.
+/// so once the push and what it started are gone the locks they hold are swept.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -434,16 +421,13 @@ pub async fn stop_push(
 /// or as a task of the runtime when it has not.
 /// Why:
 ///   A killed process ends only when the kernel has run it once more,
-/// which a loaded or stalled host may not do within the
-///  grace;
+/// which a loaded or stalled host may not do within the grace;
 /// a sweep before that finds the tree running and removes nothing,
 /// and nothing would try again.
-/// The task waits for
-///  the whole tree and then sweeps.
+/// The task waits for the whole tree and then sweeps.
 /// `child` is the stopped push when it was not collected,
 /// and nothing when it was.
-/// Returns the
-///  task,
+/// Returns the task,
 /// if one was started.
 ///
 /// In TS you'd write (pseudocode):

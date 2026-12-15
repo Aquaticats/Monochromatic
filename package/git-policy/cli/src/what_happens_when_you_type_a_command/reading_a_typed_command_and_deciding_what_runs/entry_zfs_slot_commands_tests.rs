@@ -77,8 +77,7 @@ fn command_after_globals(
 ///  a command nothing placed may act on a bound slot in a repository nothing here read
 ///  (the alpha.50 review's L2).
 ///  A prune reads no operand and no directory,
-///  so the caller's own repository is the one its records belong to unless the command
-///  names another with `-C`,
+///  so the caller's own repository is the one its records belong to unless the command names another with `-C`,
 /// `--git-dir` or `--work-tree`.
 #[test]
 fn a_slot_command_the_wrapper_could_not_place_is_refused() {
@@ -131,8 +130,7 @@ fn a_slot_command_the_wrapper_could_not_place_is_refused() {
 }
 
 /// What:
-///  A move of a slot a record binds is refused with the wrapper's refusal
-///  status,
+///  A move of a slot a record binds is refused with the wrapper's refusal status,
 ///  the slot stays where it is,
 ///  and a move of a slot no record names is left to Git.
 /// Why:
@@ -365,8 +363,7 @@ fn a_repository_without_records_gets_nothing() {
 }
 
 /// What:
-///  A plain registered worktree that shares its last name with a bound slot
-///  gets no report about that slot,
+///  A plain registered worktree that shares its last name with a bound slot gets no report about that slot,
 ///  and the move of one is not the other slot's to refuse.
 /// Why:
 ///  The record is keyed by the slot's last name,
@@ -414,13 +411,11 @@ fn a_plain_same_leaf_worktree_gets_no_managed_slot_report() {
 }
 
 /// What:
-///  A move of a plain registered worktree that shares a bound slot's last name
-///  is left to Git,
+///  A move of a plain registered worktree that shares a bound slot's last name is left to Git,
 ///  and the bound slot's own move is still refused.
 /// Why:
 ///  The record is keyed by the slot's last name,
-///  so the slot path the record names is what says which of the two worktrees
-///  it belongs to;
+///  so the slot path the record names is what says which of the two worktrees it belongs to;
 ///  Git's own list names the other worktree at its own path,
 ///  so refusing that move protects a slot nothing about it endangers
 ///  (`doc/decision/cli-git-alpha-46-release-pass-four-answers.md`,
@@ -503,11 +498,9 @@ fn leave_the_pointer_gone(pointer: &Path) {
 ///  and the spelling that turns the dry run back off writes the pointer.
 /// Why:
 ///  A dry run must not write,
-/// and Git accepts abbreviations of `--dry-run` and
-///  `--no-dry-run` (its `parse-options.c` matches any unique prefix),
+/// and Git accepts abbreviations of `--dry-run` and `--no-dry-run` (its `parse-options.c` matches any unique prefix),
 /// so a pass
-///  that read only the exact words wrote the pointer on a command Git pruned
-///  nothing for.
+///  that read only the exact words wrote the pointer on a command Git pruned nothing for.
 #[test]
 fn a_prune_git_reads_as_a_dry_run_writes_nothing() {
     let bound: RegisteredSlot = slot("command-prune-dry-spellings");

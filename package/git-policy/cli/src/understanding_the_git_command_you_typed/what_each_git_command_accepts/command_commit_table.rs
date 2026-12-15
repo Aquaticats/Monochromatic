@@ -1,8 +1,7 @@
 //! What:
 //!  The complete option table of `git commit` in Git 2.56.0.
 //! Why:
-//!  Declaring every option Git accepts removes the guess about whether an undeclared
-//!      option consumes the next token.
+//!  Declaring every option Git accepts removes the guess about whether an undeclared option consumes the next token.
 //!  Rows follow `builtin_commit_options`
 //!      (builtin/commit.c:1705-1785) in source order,
 //!  which the completion control compares.
@@ -15,8 +14,7 @@
 /// What:
 ///  Bring the row type,
 ///  its builder and the arity names into this file.
-///  `UNREAD` is the
-///       identifier of rows no commit fact reads.
+///  `UNREAD` is the identifier of rows no commit fact reads.
 /// Why:
 ///   The table is data for the shared tokenizer.
 ///
@@ -89,8 +87,7 @@ pub const PATHSPEC_FILE_NUL: u16 = 15;
 ///   Each row copies one Git declaration:
 ///  letter,
 ///  name,
-///  value arity and whether
-///       `--no-<name>` is accepted (false only for `PARSE_OPT_NONEG`).
+///  value arity and whether `--no-<name>` is accepted (false only for `PARSE_OPT_NONEG`).
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

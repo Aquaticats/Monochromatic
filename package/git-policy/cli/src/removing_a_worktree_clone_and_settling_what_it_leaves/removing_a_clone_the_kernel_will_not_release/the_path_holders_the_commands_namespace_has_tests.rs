@@ -1,6 +1,5 @@
 //! What:
-//!  The controls of the words a path holder of the command's own namespace is
-//!  spoken in:
+//!  The controls of the words a path holder of the command's own namespace is spoken in:
 //!  the word and the sentence each read answers,
 //!  the bridge to the act's own words,
 //!  the mount point one path stands under,
@@ -9,8 +8,7 @@
 //!  A later round weighs these rows and prints a line for each ending,
 //!  so the words are held here against the act's own enum in both directions:
 //!  the four reads it has a word for translate,
-//!  and the two it has none for say so rather than being mistaken for one of the
-//!  four.
+//!  and the two it has none for say so rather than being mistaken for one of the four.
 //!  Every control that reads a process writes its own fixture tree.
 //!
 //! In TS you'd write (pseudocode):
@@ -153,15 +151,12 @@ fn each_read_answers_its_word_and_its_words() {
 }
 
 /// What:
-///  The four reads the act's own enum has a word for are spelled here as that
-///  enum spells them,
+///  The four reads the act's own enum has a word for are spelled here as that enum spells them,
 ///  in both the word a report names and the words a sentence says.
 /// Why:
 ///  A later round weighs these rows beside the rows the act's own read answers,
-///  and two spellings of one holding would be two vocabulary entries a person
-///  searches for separately.
-///  The act's enum has no word for the program a process runs and none for a
-///  bound socket,
+///  and two spellings of one holding would be two vocabulary entries a person searches for separately.
+///  The act's enum has no word for the program a process runs and none for a bound socket,
 ///  which is why this enum is the one that carries all seven.
 #[test]
 fn the_four_reads_the_act_spells_are_spelled_the_same_here() {
@@ -332,8 +327,7 @@ fn an_open_file_under_the_clone_holds_it() {
 /// Why:
 ///  A descriptor of a socket names an inode and no path,
 ///  so this is the only read that shows a socket holder,
-///  and the guest arm of this round measured that such a holder refuses the
-///  clone's own unmount.
+///  and the guest arm of this round measured that such a holder refuses the clone's own unmount.
 #[test]
 fn a_socket_bound_under_the_clone_holds_it() {
     let task: PathBuf = a_task_of_the_control("shows-a-socket");
@@ -416,8 +410,7 @@ fn a_mapping_from_the_clone_holds_it() {
 }
 
 /// What:
-///  A thread whose own working directory is under the clone holds it for its
-///  process,
+///  A thread whose own working directory is under the clone holds it for its process,
 ///  though the process's own working directory is elsewhere.
 /// Why:
 ///  A thread changes its own working directory with `fchdir` without its process's,
@@ -438,8 +431,7 @@ fn a_threads_own_working_directory_under_the_clone_holds_it() {
 }
 
 /// What:
-///  A task whose every read names nothing under the clone holds nothing and has no
-///  blind spot beside it.
+///  A task whose every read names nothing under the clone holds nothing and has no blind spot beside it.
 /// Why:
 ///  A removal leaves such a process alone,
 ///  and it must not refuse on a process it read whole.
@@ -455,11 +447,9 @@ fn a_task_whose_reads_name_nothing_under_the_clone_holds_nothing() {
 }
 
 /// What:
-///  A folder of mappings this account cannot read is a blind spot and not an
-///  empty answer.
+///  A folder of mappings this account cannot read is a blind spot and not an empty answer.
 /// Why:
-///  A program that hides its mappings from every reader is one that may hold the
-///  clone,
+///  A program that hides its mappings from every reader is one that may hold the clone,
 ///  and a removal that read that as "nothing here" would end a clone under it.
 #[test]
 fn a_mapping_folder_that_cannot_be_read_is_a_blind_spot() {

@@ -1,6 +1,5 @@
 //! What:
-//!  The healthy facts the coverage and scope controls change one field at a
-//!  time.
+//!  The healthy facts the coverage and scope controls change one field at a time.
 //! Why:
 //!  One builder keeps every control's starting point the same,
 //!  so a test that sees one finding knows its own change made it,

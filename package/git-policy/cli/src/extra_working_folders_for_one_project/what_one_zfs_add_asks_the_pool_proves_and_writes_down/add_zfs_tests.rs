@@ -2,12 +2,10 @@
 //!  a write's per-name failure is reported with its name and error,
 //!  a GUID the pool did not report is refused,
 //!  the clone request sends no property,
-//!  and the clone's `mountpoint` is judged from fixture facts for every state
-//!  the kernel's reply can hold.
+//!  and the clone's `mountpoint` is judged from fixture facts for every state the kernel's reply can hold.
 //! The ban on a property list reads the call by its name;
 //! it does not see a call a macro of another file expands to,
-//! nor a name a glob import (`use super::*;`)
-//! brings into scope,
+//! nor a name a glob import (`use super::*;`) brings into scope,
 //! so a reader checks each of those in a file that adds one.
 
 use super::{
@@ -148,8 +146,7 @@ fn facts_with(entry: Option<NvList>) -> CloneObjectFacts {
     return facts_of(CLONE, &identity);
 }
 
-/// A clone that reads `legacy` inherited from the container is the state the
-/// design serves,
+/// A clone that reads `legacy` inherited from the container is the state the design serves,
 /// so the add reports nothing.
 #[test]
 fn a_clone_inheriting_legacy_from_the_container_is_not_reported() {
@@ -179,8 +176,7 @@ fn a_clone_inheriting_another_value_is_reported_with_its_value_and_source() {
     );
 }
 
-/// A clone whose value came from another dataset is reported even when the
-/// value is `legacy`,
+/// A clone whose value came from another dataset is reported even when the value is `legacy`,
 /// because the source is what the design requires.
 #[test]
 fn a_clone_inheriting_the_right_value_from_another_dataset_is_reported() {
@@ -198,8 +194,7 @@ fn a_clone_inheriting_the_right_value_from_another_dataset_is_reported() {
 }
 
 /// A clone that carries its own value is reported,
-/// because a local value is
-/// one the add cannot prove the container gave it.
+/// because a local value is one the add cannot prove the container gave it.
 #[test]
 fn a_clone_setting_its_own_value_is_reported() {
     let facts: CloneObjectFacts = facts_with(Some(mountpoint_pair("legacy", CLONE)));
@@ -218,10 +213,8 @@ fn a_clone_answering_no_mountpoint_is_reported() {
     assert!(reported.contains("answers no `mountpoint`"), "{reported}");
 }
 
-/// A reply whose entry is not the `value`/`source` pair is reported as
-/// unreadable,
-/// naming why this route cannot tell a local value from an
-/// inherited one.
+/// A reply whose entry is not the `value`/`source` pair is reported as unreadable,
+/// naming why this route cannot tell a local value from an inherited one.
 #[test]
 fn a_clone_whose_mountpoint_is_not_the_pair_is_reported() {
     let mut broken: NvList = NvList::new();
@@ -339,8 +332,7 @@ const SCOPE_ANCHORS: &[(&str, &str)] = &[(
 )];
 
 /// The clone request carries no property,
-/// which is the delegation the design
-/// forbids this account,
+/// which is the delegation the design forbids this account,
 /// in every file the split made of the route.
 #[test]
 fn the_clone_request_sends_no_property() {
@@ -393,8 +385,7 @@ fn the_clone_request_sends_no_property() {
 ///  Every spelling of a property list the route may not build:
 ///  the key written out,
 ///  the key held in a constant,
-///  a name
-///  the call is imported under,
+///  a name the call is imported under,
 ///  a turbofish,
 ///  and another crate's `add_str`.
 /// Why:

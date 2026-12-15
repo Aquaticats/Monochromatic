@@ -103,8 +103,7 @@ fn the_wrappers_own_directory(path: &Path) -> bool {
 /// Why:
 ///   The pool's path is the pool's folder and the worktree's folder inside it,
 ///  and a link at either one sends a creation,
-/// a claim and the sweep of a killed fill into
-///  whatever tree somebody else chose,
+/// a claim and the sweep of a killed fill into whatever tree somebody else chose,
 ///  where the sweep removes whole trees.
 ///  A path that is not there is the empty pool every caller already handles,
 /// which `create_private_directory_all` makes.
@@ -138,8 +137,7 @@ pub(crate) fn the_pool_path_is_the_wrappers_own(root: &Path) -> bool {
 ///  only a folder named for a worktree can be proven to belong to one,
 ///  and the pool holds state of the person's own otherwise.
 ///  A name that is no directory stays as well:
-/// the pool's folder and every pool in it are directories this program
-///  made,
+/// the pool's folder and every pool in it are directories this program made,
 /// and a link at either name is somebody else's,
 /// whose target this sweep never reads and never removes
 ///  (a review finding,

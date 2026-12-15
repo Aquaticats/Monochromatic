@@ -3,8 +3,7 @@
 //!  over every variant of every mapped type.
 //! Why:
 //!  The code decides how an engine failure is reported.
-//!  A cause mapped to the wrong
-//!      code still fails closed,
+//!  A cause mapped to the wrong code still fails closed,
 //!  so only a control that names each cause can notice it.
 //!
 //! In TS you'd write (pseudocode):

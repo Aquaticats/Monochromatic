@@ -20,8 +20,7 @@
 //! so the sweep for a written value cannot find it in the instrument itself.
 //! A folder the stand-in lives in,
 //! or the shell-only folder the refusal's words name,
-//! is outside the fixture root for that
-//! reason.
+//! is outside the fixture root for that reason.
 //!  Every list these controls hand a push names this fixture's own folders alone:
 //! the last of them holds a link for each program the push needs,
 //!  and never `/usr/bin` or `/bin`,

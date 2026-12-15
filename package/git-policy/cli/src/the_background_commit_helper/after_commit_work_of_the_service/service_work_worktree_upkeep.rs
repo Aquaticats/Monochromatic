@@ -51,8 +51,7 @@ pub(crate) fn trash(item: &WorkItem) -> Verdict {
 /// its entry removals awaited on the runtime.
 /// Why:
 ///   The drain of a round is a task of the runtime,
-/// and the synchronous face enters the runtime for
-/// `remove_entries`,
+/// and the synchronous face enters the runtime for `remove_entries`,
 /// which is refused there:
 /// the trash would stay and the item would settle as failed.
 /// The record and the reasons are the synchronous face's.
@@ -76,8 +75,7 @@ pub(super) fn trash_awaiting<'a>(
 ///   The add hands this work over instead of waiting for it
 /// (`package_repair_prewarm.rs`),
 /// and the round is a task of the runtime,
-/// so the tree clone and the Cargo child are awaited here rather than entered from a
-///  synchronous face.
+/// so the tree clone and the Cargo child are awaited here rather than entered from a synchronous face.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -247,8 +245,7 @@ pub(super) fn subvolume_delete_awaiting<'a>(
 /// Why:
 ///   The call is one btrfs ioctl and starts no child,
 /// so a synchronous caller blocks here itself;
-/// the round
-///  awaits it on the blocking pool through `snapshot_ahead_awaiting`.
+/// the round awaits it on the blocking pool through `snapshot_ahead_awaiting`.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -265,11 +262,9 @@ pub(super) fn snapshot_ahead(item: &WorkItem) -> Verdict {
 /// Why:
 ///  The ioctl waits for a btrfs transaction commit of the whole filesystem,
 /// so a worker of the runtime must not hold it:
-/// the
-///  commits queued behind this one would wait on it too.
+/// the commits queued behind this one would wait on it too.
 /// The service's own thread is what takes the wait,
-/// and the
-///  add that asked for the snapshot waits for the answer instead of for the kernel
+/// and the add that asked for the snapshot waits for the answer instead of for the kernel
 /// (`worktree_snapshot_ahead.rs`).
 ///
 /// In TS you'd write (pseudocode):

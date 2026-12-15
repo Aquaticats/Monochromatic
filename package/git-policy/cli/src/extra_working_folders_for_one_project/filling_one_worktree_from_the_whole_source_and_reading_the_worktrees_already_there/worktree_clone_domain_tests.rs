@@ -35,8 +35,7 @@ const CLONE_DATASET: &str =
 const CHECKOUT_DEVICE: u64 = 57;
 
 /// The device number of a mounted clone's dataset,
-/// which the design gives a device of its own because it is a dataset
-///  of its own.
+/// which the design gives a device of its own because it is a dataset of its own.
 const CLONE_DEVICE: u64 = 64;
 
 /// Two stand-in device numbers for btrfs mounts,
@@ -50,13 +49,11 @@ const OVERLAY_DEVICE: u64 = 700;
 /// What:
 ///  The clone facts one ZFS path gives:
 /// its dataset as the mount source the kernel reports,
-/// and the device of that
-///  dataset's own mount.
+/// and the device of that dataset's own mount.
 /// Why:
 ///   The real mounts belong to the step's VM arm,
 /// whose guest fixture is the only pool this repository may write to;
-/// the decision
-///  itself is what the host proves,
+/// the decision itself is what the host proves,
 /// so its answers are supplied here.
 ///
 /// In TS you'd write (pseudocode):
@@ -149,8 +146,7 @@ fn zfs_a_clone_source_for_a_checkout_slot_is_refused() {
 /// the device that name's mount has must agree too.
 /// Why:
 ///   The device is what pins the name to one mounted dataset,
-/// so a pair that agrees on the name and not on the mount is
-///  refused rather than trusted.
+/// so a pair that agrees on the name and not on the mount is refused rather than trusted.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -330,8 +326,7 @@ fn an_overlay_pair_is_one_device() {
 /// Why:
 ///   The destination does not exist yet before Git runs,
 /// so its parent's filesystem receives the bytes;
-/// a mounted clone at
-///  the destination is exactly the case where it does exist,
+/// a mounted clone at the destination is exactly the case where it does exist,
 /// and the bytes then land in the clone's dataset.
 ///
 /// In TS you'd write (pseudocode):
@@ -355,19 +350,15 @@ fn the_clones_land_in_the_destination_when_it_is_there_and_in_its_parent_otherwi
 /// and a parent that cannot clone on its own does not hide it.
 /// Why:
 ///   Without this control the only test of the destination rule asks the helper directly,
-/// so
-///  asking the parent again leaves every other control green:
+/// so asking the parent again leaves every other control green:
 /// `/proc` is a mount of its own inside the container's root filesystem
 ///  and announces no clone,
 /// while the parent a reverted rung would ask announces one here,
-/// so the
-///  name the refusal gives is the whole difference.
+/// so the name the refusal gives is the whole difference.
 /// The assertion is the whole phrase and not the path,
-/// because another refusal can name a path that merely
-///  begins with `/proc`:
+/// because another refusal can name a path that merely begins with `/proc`:
 /// a fixture folder below `/process-<pid>/` does,
-/// and a host whose root is one ZFS dataset answers a
-///  reverted rung with the dataset refusal that names it.
+/// and a host whose root is one ZFS dataset answers a reverted rung with the dataset refusal that names it.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -396,12 +387,10 @@ fn the_clone_refusal_asks_the_filesystem_that_would_receive_the_clones() {
 /// and two real filesystems are two.
 /// Why:
 ///   This is the only control that exercises the reading itself,
-/// the device of the mount and the mount source the
-///  table reports;
+/// the device of the mount and the mount source the table reports;
 /// on a ZFS host it reads a real dataset,
 /// the container gate reads the device rule,
-/// and `/proc` is a mount of
-///  its own in every container and on every host,
+/// and `/proc` is a mount of its own in every container and on every host,
 /// so this control never needs another dataset to compare against.
 ///
 /// In TS you'd write (pseudocode):
@@ -451,13 +440,11 @@ fn the_read_facts_make_one_filesystem_one_clone_domain_and_two_filesystems_two()
 /// What:
 ///  A device that agrees is not the dataset either:
 /// two different dataset names are two datasets,
-/// whatever
-///  their devices say.
+/// whatever their devices say.
 /// Why:
 ///   The name is what says which dataset a mount is,
 /// and the device pins that name to one mount,
-/// so a pair that
-///  agrees on the device alone is refused rather than trusted.
+/// so a pair that agrees on the device alone is refused rather than trusted.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -488,8 +475,7 @@ fn zfs_two_dataset_names_on_one_device_are_refused() {
 /// Why:
 ///   Every other control of the rung meets filesystems this host or the gate really has,
 /// and the destination is refused as a filesystem that cannot clone before the domain is asked at all,
-/// so
-///  replacing the domain call with "no refusal" left every control green
+/// so replacing the domain call with "no refusal" left every control green
 /// (`~/temp/agent/integration-pass-zfs-step-3-with-the-dirty-source-waiver-2026-11-20/keep/review.md`,
 /// finding L2).
 /// A control that answers the two questions itself sees the call on any filesystem,
@@ -538,8 +524,7 @@ fn the_clone_refusal_asks_the_clone_domain_decision() {
 /// Why:
 ///   No host that merges this branch can run the refusal for real,
 /// because a pool with block cloning off is what the cost needs and this one reads 1,
-/// so
-///  a control that answers the question itself is the only one that can see the call;
+/// so a control that answers the question itself is the only one that can see the call;
 /// it fails the domain closure on purpose,
 /// which is also the control for the order of the two questions.
 ///

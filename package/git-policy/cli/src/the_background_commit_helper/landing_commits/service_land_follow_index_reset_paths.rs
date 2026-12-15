@@ -113,11 +113,9 @@ pub(crate) fn derived_names(
 ///  `derived_names` with its Git child awaited on the runtime.
 /// Why:
 ///   A task of the runtime cannot enter it to wait for a child,
-/// and the paths a batch changed are read when the index is
-///  updated from the landing.
+/// and the paths a batch changed are read when the index is updated from the landing.
 /// The arguments and the failure a refused step stands for are the synchronous face's,
-/// so the two
-///  read one list of names.
+/// so the two read one list of names.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

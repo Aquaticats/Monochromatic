@@ -1,7 +1,6 @@
 //! Controls for the awaited faces of the side references a landing leaves behind:
 //! both faces clear the same fixtures the same way,
-//! a look at a batch's intent that gives no answer
-//!  sets no removal in motion,
+//! a look at a batch's intent that gives no answer sets no removal in motion,
 //! and a task can clear a dropped batch where the synchronous face cannot.
 
 use super::*;
@@ -28,8 +27,7 @@ const THE_BATCH: u64 = 1;
 /// with a journal of its own.
 /// Why:
 ///  That is the state a landing that ended before its intent reached the journal leaves,
-/// and it is what the removal
-///  is asked about.
+/// and it is what the removal is asked about.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -59,8 +57,7 @@ fn a_repository_with_a_dropped_batch(
 /// which is the commit the person is told to look at.
 /// Why:
 ///  A removal that removes the scratch reference without keeping its commit first loses the commit,
-/// so the answer of the removal
-///  alone is not the whole result.
+/// so the answer of the removal alone is not the whole result.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -78,8 +75,7 @@ fn kept_after(
 /// which is the landing's own with this fixture's journal.
 /// Why:
 ///  The intent the removal looks for is written in the instance's journal,
-/// so a control must point
-///  the removal at one it made.
+/// so a control must point the removal at one it made.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -102,8 +98,7 @@ fn the_landing_context(
 /// which is all the removal of a failed landing reads of a batch.
 /// Why:
 ///  A failed landing's batch is described by its requests,
-/// so a control hands the removal the request that names the batch
-///  it made.
+/// so a control hands the removal the request that names the batch it made.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -140,8 +135,7 @@ fn a_request_for(repo: &Path) -> CommitRequest {
 ///  The awaited clearing removes and keeps exactly what the synchronous one does.
 /// Why:
 ///  The two faces are one recording of the same person's work,
-/// so a difference in what they keep or remove is a commit that
-///  survives on one path and not the other.
+/// so a difference in what they keep or remove is a commit that survives on one path and not the other.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -188,8 +182,7 @@ fn the_awaited_clearing_answers_what_the_synchronous_one_answers() {
 /// through both faces.
 /// Why:
 ///  Replacing the kept reference would lose the commit another batch was kept under,
-/// which is the one thing the removal must
-///  never do;
+/// which is the one thing the removal must never do;
 /// the case is the same on both faces or the guarantee holds on one path only.
 ///
 /// In TS you'd write (pseudocode):
@@ -256,8 +249,7 @@ fn a_kept_reference_another_batch_holds_leaves_the_scratch_reference_through_bot
 /// Why:
 ///  The look is a `stat` of a file in the instance's journal,
 /// which waits in the kernel on a mount that stopped answering,
-/// and a task may not
-///  wait for it.
+/// and a task may not wait for it.
 /// A look nobody answered must set no removal in motion:
 /// "no intent" hands the batch to the removal,
 /// and
@@ -303,8 +295,7 @@ fn a_look_at_an_intent_that_gives_no_answer_sets_no_removal_in_motion() {
 /// Why:
 ///  The synchronous face starts its Git by entering the runtime,
 /// which a task may not do,
-/// so a landing that becomes a task
-///  needs this face;
+/// so a landing that becomes a task needs this face;
 /// the scratch reference goes and the commit is kept,
 /// which is what pins that the Git steps ran and were awaited.
 ///

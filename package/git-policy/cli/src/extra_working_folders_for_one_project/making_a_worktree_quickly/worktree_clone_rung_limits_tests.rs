@@ -135,8 +135,7 @@ fn the_cut_declines_the_changed_counts_the_deciding_checkout_measured_the_copy_s
 /// so a control asks the limits what the ladder asks them.
 /// Why:
 ///   Both reasons read the index the source check copied and the changes it listed,
-/// and a control that built
-///  those by hand would not show what an add sees.
+/// and a control that built those by hand would not show what an add sees.
 /// The files are sparse:
 /// the limit reads the sizes the index records,
 /// never the bytes.
@@ -202,8 +201,7 @@ fn carried_of(source: &SnapshotSource) -> u64 {
 /// Why:
 ///   The whole-tree limit's edge is what the measurement was taken at,
 /// so the control is the arithmetic beside it:
-/// a
-///  limit that said "at or below" or that summed something else would show here.
+/// a limit that said "at or below" or that summed something else would show here.
 /// btrfs has no whole-tree rule
 /// (`doc/planning/cli-git-clone-rung-dirty-shapes-on-btrfs-measured.md`),
 /// so there is no value there to subtract one from,
@@ -986,8 +984,7 @@ fn every_limit_sentence_says_the_copy_would_have_been_slower_and_holds_no_word_o
 /// Why:
 ///   The cut counts the paths a checkout has to write,
 /// and an untracked file is not one of them:
-/// a
-///  limit that counted Git's whole status would decline the machine's main checkout on most days,
+/// a limit that counted Git's whole status would decline the machine's main checkout on most days,
 ///  where untracked build output outnumbers the changed files.
 ///
 /// In TS you'd write (pseudocode):

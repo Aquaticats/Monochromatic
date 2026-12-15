@@ -8,15 +8,13 @@
 //! Why:
 //!  A record whose fingerprint differs from the running kernel,
 //!  module or boot is stale,
-//!  and an add reads stale readiness as not current rather than running a
-//!  second probe
+//!  and an add reads stale readiness as not current rather than running a second probe
 //!  (`doc/planning/cli-git-zfs-start-probe-design.md`,
 //!  "The result record and its fingerprint").
 //!  No term is a rule:
 //!  the module's release string is identity and reporting,
 //!  as the project's answer of 2026-11-19 leaves it.
-//!  The three module attributes are read by the gate's own
-//!  `ModuleIdentity`,
+//!  The three module attributes are read by the gate's own `ModuleIdentity`,
 //!  not by a second sysfs reader,
 //!  and the project's plan places that reader in plan step 4:
 //!  this record is its first reuse,
@@ -61,8 +59,7 @@ pub const ATTRIBUTE_BOUND: usize = 4_096;
 ///  The six paths a fingerprint reads.
 /// Why:
 ///   A control names fixture files in this shape,
-///  so every read and every absence is exercised without this machine's
-///  kernel.
+///  so every read and every absence is exercised without this machine's kernel.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

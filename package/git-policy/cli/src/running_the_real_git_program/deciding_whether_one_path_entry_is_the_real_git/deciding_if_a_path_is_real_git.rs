@@ -4,8 +4,7 @@
 //!  or unusable.
 //! Why:
 //!  The wrapper shadows `git` on PATH and must never select itself,
-//!  a copy of
-//!      itself,
+//!  a copy of itself,
 //!  a toolchain launcher that replaces itself with the wrapper,
 //!  or a script that starts the TypeScript wrapper.
 //!
@@ -38,10 +37,8 @@ use std::path::Path;
 ///  `u64`).
 /// Why:
 ///   Generated command shims are tiny launchers;
-///  a fixed bound keeps an arbitrary
-///       PATH file from controlling how much the resolver reads.
-///  `usize` matches the
-///       buffer lengths it is compared with.
+///  a fixed bound keeps an arbitrary PATH file from controlling how much the resolver reads.
+///  `usize` matches the buffer lengths it is compared with.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -55,8 +52,7 @@ pub const MAX_SCRIPT_INSPECTION_BYTES: usize = 64 * 1024;
 ///  Mach-O and universal Mach-O executables.
 ///       `&[&[u8]]` is a borrowed list of borrowed byte strings compiled into the program.
 /// Why:
-///   A native executable that is not this wrapper is treated as Git after one
-///       four-byte read;
+///   A native executable that is not this wrapper is treated as Git after one four-byte read;
 ///  only scripts are searched for wrapper markers.
 ///
 /// In TS you'd write (pseudocode):
@@ -82,8 +78,7 @@ const NATIVE_EXECUTABLE_PREFIXES: &[&[u8]] = &[
 ///  in POSIX and Windows spellings.
 /// Why:
 ///   Such a script is the other wrapper;
-///  selecting it as real Git would make the
-///       two wrappers call each other.
+///  selecting it as real Git would make the two wrappers call each other.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -148,8 +143,7 @@ pub fn is_native_header(header: &[u8]) -> bool {
 ///  Report whether `needle` occurs anywhere inside `haystack`.
 /// Why:
 ///   Byte slices have no built-in substring search,
-///  and scripts are searched as
-///       bytes so a non-UTF-8 script cannot hide a marker.
+///  and scripts are searched as bytes so a non-UTF-8 script cannot hide a marker.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -199,11 +193,9 @@ pub fn has_wrapper_marker(content: &[u8]) -> bool {
 ///   PATH lookup only runs executable files;
 ///  a non-executable `git` is skipped.
 ///       On Unix this checks the mode bits,
-///  not the calling user's access as `access(2)`
-///       would.
+///  not the calling user's access as `access(2)` would.
 ///  Other systems have no execute bit:
-///  every regular file named by PATHEXT
-///       can run.
+///  every regular file named by PATHEXT can run.
 ///  The Markdown policy's linter lookup applies the same test.
 ///
 /// In TS you'd write (pseudocode):
@@ -264,11 +256,9 @@ fn same_inode(
 /// Why:
 ///   Self-exclusion must hold through symbolic links,
 ///  hard links,
-///  relative
-///       spellings and repeated PATH directories.
+///  relative spellings and repeated PATH directories.
 ///  Either check alone suffices;
-///  an
-///       inspection failure means "not proven the same".
+///  an inspection failure means "not proven the same".
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -305,12 +295,10 @@ pub fn same_file(
 /// What:
 ///  How many bytes of each file the content comparison holds at one time,
 ///  64 kibibytes.
-///       `usize` is the platform's index and length type (siblings `u32` and
-///  `u64`),
+///       `usize` is the platform's index and length type (siblings `u32` and `u64`),
 ///  chosen because it is the type a read's length and a buffer's length already have.
 /// Why:
-///   The comparison then needs the same small amount of memory however large the
-///  two files are.
+///   The comparison then needs the same small amount of memory however large the two files are.
 ///  Reading both whole,
 ///  as this check did until 2026-11-27,
 ///  asked for twice the file's length:
@@ -370,12 +358,10 @@ fn fill_a_chunk(
 /// What:
 ///  Report whether two files have the same length and the same bytes.
 /// Why:
-///   A copy of this executable under another name or directory is still this
-///       wrapper,
+///   A copy of this executable under another name or directory is still this wrapper,
 ///  although its inode differs.
 ///  Lengths are compared first,
-///  so real Git
-///       is never read in full for this check,
+///  so real Git is never read in full for this check,
 ///  and the bytes are then compared a chunk at a time
 ///  (`COMPARED_CHUNK_BYTES`),
 ///  so a wrapper says no to the first byte that differs and never holds two whole files at once.
@@ -444,10 +430,8 @@ pub fn identical_content(
 ///  or `None` when the read failed.
 /// Why:
 ///   One `read` call may return fewer bytes than requested.
-///  The standard library's
-///       bounded reader repeats the read until the limit or the end of the file,
-///  so the
-///       bound is exact and there is no loop here to keep in step.
+///  The standard library's bounded reader repeats the read until the limit or the end of the file,
+///  so the bound is exact and there is no loop here to keep in step.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -485,8 +469,7 @@ fn read_up_to(
 ///   The repository's `chromapm` writes the record when it installs a launcher
 ///  (`package/chromapm/cli/src/toolchain/launcher.rs`,
 /// `RECORD_SUFFIX`);
-/// the wrapper reads the same file to learn what
-///  a launcher on PATH leads to.
+/// the wrapper reads the same file to learn what a launcher on PATH leads to.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -497,8 +480,7 @@ pub const LAUNCH_RECORD_SUFFIX: &str = ".launch";
 /// What:
 ///  Report whether a launch record's text names this wrapper:
 /// its tool is this crate,
-/// or the file it replaces itself
-///  with is this executable.
+/// or the file it replaces itself with is this executable.
 ///       `Option<&Path>` is "this executable's path,
 /// or nothing when the caller has none".
 ///       `serde_json::Value` is a parsed JSON document (siblings:
@@ -506,12 +488,10 @@ pub const LAUNCH_RECORD_SUFFIX: &str = ".launch";
 /// which would need a derive macro).
 /// Why:
 ///   The launcher of another release of the wrapper has a record naming a different file,
-/// so the file the record names
-///  cannot decide alone;
+/// so the file the record names cannot decide alone;
 /// the tool id is the same for every release.
 /// Both are read from the record;
-/// neither starts
-///  anything.
+/// neither starts anything.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -549,8 +529,7 @@ pub fn record_names_this_wrapper(
 /// or nothing when there is no readable record.
 /// Why:
 ///   Most candidates (the real Git among them) have no record,
-/// and the open of a file that is not there is the whole
-///  cost.
+/// and the open of a file that is not there is the whole cost.
 /// A record is a few hundred bytes;
 /// the same bound as a script's keeps an odd file from controlling the read.
 ///
@@ -566,17 +545,14 @@ fn read_launch_record(record: &Path) -> Option<Vec<u8>> {
 
 /// What:
 ///  Report whether the candidate is a toolchain launcher of this wrapper:
-/// a file with a launch record beside it that
-///  names this wrapper.
+/// a file with a launch record beside it that names this wrapper.
 ///       The record is looked for beside the candidate's own name and beside the file its links finally lead to.
 /// Why:
 ///   A launcher replaces itself with the wrapper's executable,
 /// which is another file with other bytes,
-/// so the file
-///  checks of the identity test miss it;
+/// so the file checks of the identity test miss it;
 /// the record beside it says what it leads to.
-/// A symlink named `git` that points
-///  at a launcher has no record of its own,
+/// A symlink named `git` that points at a launcher has no record of its own,
 /// so the file it leads to is checked as well.
 ///
 /// In TS you'd write (pseudocode):
@@ -612,15 +588,13 @@ pub fn is_wrapper_launcher(
 ///  Classify one candidate against this wrapper's own executable.
 /// Why:
 ///   This is the whole self-exclusion decision:
-///  the same file (any link or
-///       spelling),
+///  the same file (any link or spelling),
 ///  a toolchain launcher of this wrapper,
 ///  an identical copy,
 ///  or a TypeScript-wrapper launcher is a wrapper;
 ///       any other executable regular file is Git.
 ///  Another release of the wrapper behind no record and no marker string cannot be told here;
-/// the marker every
-///  real-Git start carries (`started_as_git.rs`) stops it when it arrives.
+/// the marker every real-Git start carries (`started_as_git.rs`) stops it when it arrives.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

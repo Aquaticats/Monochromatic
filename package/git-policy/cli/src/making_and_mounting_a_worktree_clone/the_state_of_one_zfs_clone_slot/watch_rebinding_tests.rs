@@ -4,11 +4,9 @@
 //! and the sentence a person reads.
 //!
 //! A mount cannot be made without privilege,
-//! so a control stands one in with the
-//! move that has the same shape for a watch:
+//! so a control stands one in with the move that has the same shape for a watch:
 //! the watched directory is moved aside and another one takes its path,
-//! which is what a mount over the slot does to the directory object the path
-//! names.
+//! which is what a mount over the slot does to the directory object the path names.
 
 use super::*;
 use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture;
@@ -28,8 +26,7 @@ use std::time::{
 
 /// How long a control waits for one inotify event before it calls the wait a silence.
 ///  Short,
-///  because the write it waits for follows at once and the wait only has to
-/// outlast the kernel's own delivery.
+///  because the write it waits for follows at once and the wait only has to outlast the kernel's own delivery.
 const PATIENCE: Duration = Duration::from_millis(500);
 
 /// The name a control writes through the slot's path,
@@ -95,8 +92,7 @@ impl Probe {
     ///  Whether an event naming the control's file arrives inside `PATIENCE`.
     /// Why:
     ///  The wait is bounded,
-    ///  and a silence is one answer rather than a failure of
-    ///  this process:
+    ///  and a silence is one answer rather than a failure of this process:
     /// the control that expects a silence proves its watch works by the same call
     /// answering true on the tree the path names now.
     ///
@@ -193,8 +189,7 @@ fn names_the_file(
 ///  A fixture root with an empty slot and the directory that will take its path.
 /// Why:
 ///  A directory can be renamed over only an empty one,
-///  so the slot starts empty and the standing-in tree holds what the mount would
-///  bring.
+///  so the slot starts empty and the standing-in tree holds what the mount would bring.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -218,8 +213,7 @@ fn write_through_slot(slot: &Path) {
 ///  A slot whose tree was not replaced leaves the watches as they were,
 ///  and no sentence is written.
 /// Why:
-///   An add that mounted nothing is not a reason to ask a person to reopen an
-///  editor,
+///   An add that mounted nothing is not a reason to ask a person to reopen an editor,
 /// and a line that appeared anyway would teach readers to ignore it.
 ///
 /// In TS you'd write (pseudocode):
@@ -271,15 +265,13 @@ fn a_path_that_names_another_object_makes_every_watch_blind() {
 }
 
 /// What:
-///  A watch set on the slot before its tree was replaced sees nothing written
-///  through the slot afterwards,
+///  A watch set on the slot before its tree was replaced sees nothing written through the slot afterwards,
 ///  and one set after it sees the same write.
 /// Why:
 ///   This is the premise the sentence rests on,
 /// and the second arm is the positive control:
 /// a watch on the tree the path names now does see a file written there,
-/// so the first arm's silence is the covered directory and not a probe that
-/// cannot see anything.
+/// so the first arm's silence is the covered directory and not a probe that cannot see anything.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -314,8 +306,7 @@ fn a_watch_from_before_the_replacement_is_blind_and_one_set_after_it_sees_the_wr
 ///  A slot that is not a directory is refused.
 /// Why:
 ///   The wiring step runs after a mount it believes in,
-/// and a path that is not a directory there is a fact to report and not a
-/// panic.
+/// and a path that is not a directory there is a fact to report and not a panic.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

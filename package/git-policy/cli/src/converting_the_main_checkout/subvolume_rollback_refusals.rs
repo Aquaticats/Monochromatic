@@ -30,8 +30,7 @@ use crate::converting_the_main_checkout::subvolume_run::Run;
 /// the journal recorded `rollback-swap` beginning and the checkout is not a subvolume.
 /// Why:
 ///   A rerun reads the checkout's own state rather than trusting the journal's last line,
-/// and a preview must
-///  read the same fact to say what the real run would do.
+/// and a preview must read the same fact to say what the real run would do.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -100,12 +99,10 @@ pub(super) fn unreadable_only_in_the_old_tree(
 ///  The refusals the chosen mode meets before it changes anything,
 /// in the words the real run uses.
 /// Why:
-///   A preview that answers before the refusals are looked at promises steps the real run
-/// refuses,
+///   A preview that answers before the refusals are looked at promises steps the real run refuses,
 ///  which is the one thing a preview must not do;
 /// a preview takes no claim and must stay read-only,
-/// so it
-///  runs exactly the refusals the real run computes first.
+/// so it runs exactly the refusals the real run computes first.
 /// The refusals a later read of the old tree can add are not among them:
 /// a file that turns out unreadable while the carry-back copies it,
 /// and an entry the carry-back keeps because the original tree holds another kind of entry at its path.

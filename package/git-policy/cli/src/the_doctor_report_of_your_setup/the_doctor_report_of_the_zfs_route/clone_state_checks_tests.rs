@@ -7,8 +7,7 @@
 //!  a removal in flight,
 //!  and a state the readings cannot prove.
 //! Why:
-//!  The design asks `doctor` to name unmounted and staged clones and
-//!  interrupted actions,
+//!  The design asks `doctor` to name unmounted and staged clones and interrupted actions,
 //!  so each arm is shown here with the field a finding carries and the words
 //!  that send a person to the right place.
 //!
@@ -175,8 +174,7 @@ fn an_unmounted_clone_passes_and_names_its_dataset() {
     assert!(detail.contains("no tracked file is deleted"), "{detail}");
 }
 
-/// A clone a removal left mounted in a staging folder is a finding that names
-/// the folder,
+/// A clone a removal left mounted in a staging folder is a finding that names the folder,
 /// and names no removal that would take that slot.
 #[test]
 fn a_staged_clone_is_a_finding_naming_the_folder() {
@@ -212,8 +210,7 @@ fn a_staged_clone_is_a_finding_naming_the_folder() {
 }
 
 /// A clone mounted somewhere that is no staging folder stays unproven,
-/// because a person may have moved it and only the staging rows say a removal
-/// did.
+/// because a person may have moved it and only the staging rows say a removal did.
 #[test]
 fn a_clone_mounted_elsewhere_is_unknown() {
     let held: SlotReadings = readings(

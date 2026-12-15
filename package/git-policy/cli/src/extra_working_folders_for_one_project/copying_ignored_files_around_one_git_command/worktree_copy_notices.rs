@@ -6,19 +6,14 @@
 //!  so when the destination is not this command's.
 //! Why:
 //!   The copy writes the source's ignored state into a worktree,
-//! and only the command that made the destination
-//!  may do it:
-//! another command's registration stands at the same path whenever two adds name
-//!  one destination,
+//! and only the command that made the destination may do it:
+//! another command's registration stands at the same path whenever two adds name one destination,
 //! and Git's own status does not say whose it is.
-//! The reservation decides it before any
-//!  Git runs,
+//! The reservation decides it before any Git runs,
 //! and its identity says whether that directory is still the one at the path.
-//! A worktree that receives no
-//!  copy must say so,
+//! A worktree that receives no copy must say so,
 //! and the person needs the two facts that decide what to do:
-//! which command made
-//!  the destination,
+//! which command made the destination,
 //! and the commands that show or remove a worktree.
 //!
 //! In TS you'd write (pseudocode):
@@ -39,10 +34,8 @@ use std::path::Path;
 /// Why:
 ///   The copy writes into the registration a worktree's own ignored state,
 /// and only the command that made the destination may do it:
-/// another
-///  command's registration stands at the same path whenever two adds name one destination,
-/// and Git's own
-///  status does not say whose it is.
+/// another command's registration stands at the same path whenever two adds name one destination,
+/// and Git's own status does not say whose it is.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -64,10 +57,8 @@ pub(crate) enum DestinationOwnership {
 ///  Whose destination this command is looking at.
 /// Why:
 ///   The reservation is read first because it is the only fact that was decided before any Git ran;
-/// a destination that
-///  was never reserved (no copy was planned) is not this command's either,
-/// and the caller has already decided not to
-///  copy for the commands that come this far without one.
+/// a destination that was never reserved (no copy was planned) is not this command's either,
+/// and the caller has already decided not to copy for the commands that come this far without one.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -121,14 +112,11 @@ pub(crate) fn ownership_of(
 /// Why:
 ///   A worktree that receives no ignored-state copy must say so,
 /// and the person needs the two facts that decide what to do:
-/// which
-///  command made the destination (another `git worktree add`,
+/// which command made the destination (another `git worktree add`,
 /// or their own directory),
-/// and the commands that
-///  show or remove a worktree.
+/// and the commands that show or remove a worktree.
 /// A refused add whose destination carries another command's proof settles its own record,
-/// so
-///  promising that a later command reports one would send the person looking for a record nothing keeps.
+/// so promising that a later command reports one would send the person looking for a record nothing keeps.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -163,11 +151,9 @@ pub(crate) fn not_this_commands_destination_notice(
 /// Why:
 ///   The add made no worktree,
 /// so the folder at the path is not one the person asked for,
-/// and it is not
-///  this command's to remove while it holds anything;
+/// and it is not this command's to remove while it holds anything;
 /// they are told the path and that what it holds stays,
-/// because a
-///  folder they think is their new worktree is one a Git command there acts past.
+/// because a folder they think is their new worktree is one a Git command there acts past.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -183,18 +169,15 @@ pub(crate) fn refused_destination_written_into_notice(destination: &Path) -> Str
 /// What:
 ///  Whether the destination is absent,
 /// or an empty directory holding nothing Git made,
-/// in the cases where this command can
-///  tell.
+/// in the cases where this command can tell.
 /// Why:
 ///   A `git worktree add` that Git refused for a reason of its own leaves the empty directory this command reserved;
 /// there is
 ///  then no worktree to explain a missing copy for and nothing to report.
-/// Only an absent directory is
-///  evidence that nothing is there:
+/// Only an absent directory is evidence that nothing is there:
 /// any other refusal,
 /// a destination this command may not read included,
-/// means it cannot say what
-///  the directory holds,
+/// means it cannot say what the directory holds,
 /// so the answer is that there may be a worktree,
 /// and its unfinished record stays.
 ///
@@ -239,11 +222,9 @@ pub(crate) fn registration_changed(
 ///  Exempt from a citation under `LQM` (class:
 /// display cap):
 /// it limits how much text a message,
-/// log field or record
-///  names,
+/// log field or record names,
 /// and no command result or duration depends on it.
-/// Classed once in `doc/planning/cli-git-shipped-limits-
-///  audit.md`,
+/// Classed once in `doc/planning/cli-git-shipped-limits- audit.md`,
 /// "Exempt limits";
 /// the coordinator's pick under the owner's delegation,
 /// open to the owner's veto.
@@ -295,8 +276,7 @@ pub(crate) fn unreadable_notice(
 /// Why:
 ///   The new worktree does not hold them,
 /// and their only copy is the source's own file,
-/// which is
-///  untouched;
+/// which is untouched;
 /// the person sees how many and which first ones,
 /// and knows why they are missing.
 ///
@@ -459,8 +439,7 @@ pub const UNKNOWN_DESTINATION_NOTICE: &str = "monochromatic-git-policy-cli: this
 ///   The new worktree lacks them,
 /// so the person sees how many and which first ones;
 /// a socket or a named pipe belongs to one running system and means nothing in a copy,
-/// so the rest of the
-///  ignored state was copied without it and nothing failed.
+/// so the rest of the ignored state was copied without it and nothing failed.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -538,8 +517,7 @@ pub(crate) fn left_out_notices(
 ///  The line for a destination Git made whose registration could not be confirmed.
 /// Why:
 ///   A worktree that gets no copy must say so;
-/// here the pointer in its `.git` file and the registration it names do not
-///  name each other,
+/// here the pointer in its `.git` file and the registration it names do not name each other,
 /// so monochromatic-git-policy-cli cannot tell the worktree is the command's own and copies nothing.
 ///
 /// In TS you'd write (pseudocode):

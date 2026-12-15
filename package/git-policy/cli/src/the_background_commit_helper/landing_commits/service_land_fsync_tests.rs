@@ -1,8 +1,6 @@
 //! Controls for the flushes Git's own children make while a landing imports its commits:
-//! native Git writes the objects of a
-//!  commit as loose objects and flushes none by default,
-//! so the import flushes nothing the repository's `core.fsync` does not
-//!  ask for.
+//! native Git writes the objects of a commit as loose objects and flushes none by default,
+//! so the import flushes nothing the repository's `core.fsync` does not ask for.
 //! The flushes are counted from Git's trace2 `fsync` counters,
 //! whatever child makes them.
 
@@ -22,8 +20,7 @@ use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_
 /// Why the controls below take tens of seconds:
 ///  the landing's own phases are the cost,
 /// never the counting of the flushes.
-/// Measured on 2026-11-09 with
-///  this host at a load average of 62:
+/// Measured on 2026-11-09 with this host at a load average of 62:
 /// one landing took 107.9 s,
 /// of which the index build and install took 57.8 s,
 /// the journal write 20.6 s,
@@ -110,8 +107,7 @@ fn a_landing_flushes_no_pack_the_import_deletes() {
 /// A person who asks for flushed objects keeps them:
 /// a repository that names loose objects,
 /// `added`,
-/// `all` or the deprecated
-/// object-file switch gets the flushes Git makes for it.
+/// `all` or the deprecated object-file switch gets the flushes Git makes for it.
 /// These are the positive controls of the control above.
 #[test]
 fn a_repository_that_flushes_loose_objects_keeps_the_flushes_of_the_import() {
@@ -135,8 +131,7 @@ fn a_repository_that_flushes_loose_objects_keeps_the_flushes_of_the_import() {
 
 /// A batch above the unpack limit keeps its pack:
 /// with the default `core.fsync` it is not flushed,
-/// as native Git flushes no loose
-/// object,
+/// as native Git flushes no loose object,
 /// and when the repository flushes loose objects it is.
 #[test]
 fn a_kept_pack_is_flushed_only_where_loose_objects_are() {
@@ -174,14 +169,11 @@ fn a_kept_pack_is_flushed_only_where_loose_objects_are() {
 }
 
 /// Where native Git would harden the objects of a commit (loose objects named in `core.fsync`,
-/// or the deprecated object-file
-/// switch),
+/// or the deprecated object-file switch),
 /// a pack that the import keeps instead of unpacking is hardened too,
 /// with its index:
-/// the person's choice covers the
-/// same objects whichever way they are stored.
-/// Each case keeps its pack (`fastimport.unpackLimit=0`) and names loose objects
-/// without naming the packs,
+/// the person's choice covers the same objects whichever way they are stored.
+/// Each case keeps its pack (`fastimport.unpackLimit=0`) and names loose objects without naming the packs,
 /// which is where Git's own importer would leave the kept pack unflushed.
 #[test]
 fn a_kept_pack_gets_the_flush_native_gives_the_same_objects() {

@@ -2,8 +2,7 @@
 //!  The refusal of `git worktree move` for a slot a managed clone is bound to,
 //!  mounted or not.
 //! Why:
-//!  Plan step 12 builds the refusal as a function the wrapper's `worktree move`
-//!  handling will call
+//!  Plan step 12 builds the refusal as a function the wrapper's `worktree move` handling will call
 //!  (`doc/planning/cli-git-zfs-worktree-implementation-plan.md`,
 //!  step 12;
 //!  `doc/planning/cli-git-zfs-worktree-design-proposal.md`,
@@ -13,8 +12,7 @@
 //!  so an unmounted slot needs the wrapper's refusal,
 //!  and the guest arm shows both arms on a real pool.
 //!  The decision lives in `managed_move_refusal.rs`;
-//!  this folder is separate from `worktree_clone_slot_state` because the wiring
-//!  step calls it from the command path,
+//!  this folder is separate from `worktree_clone_slot_state` because the wiring step calls it from the command path,
 //!  which reads no report,
 //!  and because the refusal reads only the binding record.
 //!  Every forwarded `git worktree move` reaches it

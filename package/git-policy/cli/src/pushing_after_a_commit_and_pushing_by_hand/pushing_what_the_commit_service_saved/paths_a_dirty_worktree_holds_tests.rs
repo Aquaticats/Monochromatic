@@ -3,8 +3,7 @@
 //! and the overlap between them.
 //! Why:
 //!  A rename read as one path would let a move overwrite the staged work under its old name;
-//! a count that is off
-//!  by one would name the wrong files to the person.
+//! a count that is off by one would name the wrong files to the person.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts

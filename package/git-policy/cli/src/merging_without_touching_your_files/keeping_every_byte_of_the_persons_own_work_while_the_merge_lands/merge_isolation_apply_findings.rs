@@ -74,8 +74,7 @@ impl BytesAfterAFailedMerge<'_> {
 ///  The sentence that says what a lock left in the way and how a command found it.
 /// Why:
 ///   A merge that gave up waiting and one that never waited read differently to a person,
-/// and only the first may say it
-///  waited.
+/// and only the first may say it waited.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -135,8 +134,7 @@ impl WhyTheMergeIsSaved {
 /// Why:
 ///   The command exits 0 and the branch has not moved,
 /// so the person must be told where the merge is,
-/// what finishes
-///  it,
+/// what finishes it,
 /// what the checkout holds meanwhile,
 /// where their own bytes are when a lock stopped the putting back of them,
 /// and how to clear a lock no program uses.
@@ -384,8 +382,7 @@ pub(crate) fn a_merge_the_branch_moved_under(
 ///  so it cannot be saved for a later command either.
 /// Why:
 ///   A save promises that the next command finishes this very merge,
-/// and a merge built on a head the branch no longer names can never be
-///  finished as it was saved,
+/// and a merge built on a head the branch no longer names can never be finished as it was saved,
 /// so saving it would report a merge that never lands (issue 6473);
 /// the command refuses instead,
 /// with nothing of the merge and nothing of the person's changed.
@@ -410,8 +407,7 @@ pub(crate) fn a_merge_the_branch_moved_before_its_save(
 /// so the next command still has the person's own bytes to put back.
 /// Why:
 ///   The lock that stopped Git's own update stopped the putting back of the person's bytes as well,
-/// so the line must say what
-///  the files hold and where those bytes are,
+/// so the line must say what the files hold and where those bytes are,
 /// and must not claim the checkout is as it was.
 ///
 /// In TS you'd write (pseudocode):
@@ -487,8 +483,7 @@ pub(crate) fn a_merge_partly_installed_behind_the_lock(
 /// Why:
 ///   The merge is made and the branch moved,
 /// so the command exits 0;
-/// the person's bytes are in the objects the capture
-///  names,
+/// the person's bytes are in the objects the capture names,
 /// and the record is kept,
 /// so the next command in the worktree carries them.
 ///
@@ -552,8 +547,7 @@ pub(crate) fn failure_text(failure: &CarryFailure) -> String {
 /// Why:
 ///   The merge is made and the person's work is in the checkout,
 /// so the command exits `0`;
-/// the record stays because it is the only
-///  thing that still names that ref,
+/// the record stays because it is the only thing that still names that ref,
 /// and the next command's recovery removes both,
 /// which is what the line promises
 /// (`a cross-vendor audit of alpha.12`,

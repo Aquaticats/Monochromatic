@@ -3,10 +3,8 @@
 //!  read as Git 2.56.0 reads them.
 //! Why:
 //!  The commit-only transform,
-//!  the dry-run check and the commit transaction all decide
-//!      from these facts.
-//!  Every fact is the final state after Git applied each option in
-//!      order,
+//!  the dry-run check and the commit transaction all decide from these facts.
+//!  Every fact is the final state after Git applied each option in order,
 //!  so `--all --no-all` reports `all` off,
 //!  exactly as `git commit` would act.
 //!
@@ -69,12 +67,10 @@ pub const COMMIT_ESCAPE_HATCH: &str = "--no-enforce-only";
 
 /// What:
 ///  The form of a `--fixup` value (builtin/commit.c:1378-1411).
-///  An `enum` is a closed
-///       set of named alternatives.
+///  An `enum` is a closed set of named alternatives.
 /// Why:
 ///   `amend:` and `reword:` turn on `--allow-empty`;
-///  `reword:` also turns on `--only`
-///       itself and refuses paths and an explicit `-o`.
+///  `reword:` also turns on `--only` itself and refuses paths and an explicit `-o`.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -95,8 +91,7 @@ pub enum FixupKind {
 
 /// What:
 ///  Final-state facts of one `git commit` region.
-///  `Vec<usize>` is an owned list of
-///       token indexes;
+///  `Vec<usize>` is an owned list of token indexes;
 ///  `Option<bool>` is "true,
 ///  false,
 ///  or never stated".
@@ -182,8 +177,7 @@ fn fixup_kind(value: &[u8]) -> FixupKind {
 /// Why:
 ///   `--short`,
 ///  `--porcelain` and `--long` write one shared variable,
-///  so only the last
-///       of them counts and a negated form clears it (commit.c:1752-1761).
+///  so only the last of them counts and a negated form clears it (commit.c:1752-1761).
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -229,8 +223,7 @@ fn final_value(
 
 /// What:
 ///  Parse the region after `commit`.
-///  `wrapper_flags` lists the caller's other
-///       wrapper-only spellings;
+///  `wrapper_flags` lists the caller's other wrapper-only spellings;
 ///  `Result<A, B>` is "either success `A` or failure `B`".
 /// Why:
 ///   A region Git itself would refuse yields the refusal,

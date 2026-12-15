@@ -1,10 +1,8 @@
 //! Controls for the retry of a commit the service sent back:
-//! the merge of the captured change onto the branch with real
-//!  Git (clean,
+//! the merge of the captured change onto the branch with real Git (clean,
 //! conflicting,
 //! and the captured file that already holds the other commit's edit),
-//! and the words a conflict
-//!  ends the command with.
+//! and the words a conflict ends the command with.
 
 use super::*;
 use crate::asking_the_commit_service_to_save_a_commit::what_one_commit_is_made_of_and_the_record_of_its_attempt::service_prepare_ready_shapes::LandedFirst;
@@ -337,8 +335,7 @@ fn a_conflict_on_one_name_keeps_the_other_names_landed_edit() {
 //endregion
 
 /// A captured file that already holds the landed edit and one more on the next line lands as captured:
-/// Git alone calls the
-///  adjacent hunks a conflict,
+/// Git alone calls the adjacent hunks a conflict,
 /// and the worktree both commands share is why the captured bytes contain the landed edit.
 #[test]
 fn a_captured_file_that_holds_the_landed_edit_and_an_adjacent_one_lands_as_captured() {
@@ -356,8 +353,7 @@ fn a_captured_file_that_holds_the_landed_edit_and_an_adjacent_one_lands_as_captu
 }
 
 /// The later capture of one worktree lands its bytes over an overlapping landed edit it already holds:
-/// the commit that landed
-///  was captured earlier,
+/// the commit that landed was captured earlier,
 /// so the person's file held its edit when this one was captured.
 #[test]
 fn a_later_capture_lands_its_bytes_over_an_overlapping_earlier_one() {
@@ -459,8 +455,7 @@ fn capture_stamps_do_not_go_back() {
 
 /// A change that overlaps what landed,
 /// with different bytes,
-/// stays a conflict even when the file holds the landed edit
-///  partly.
+/// stays a conflict even when the file holds the landed edit partly.
 #[test]
 fn a_captured_file_that_rewrote_the_landed_lines_still_conflicts() {
     let world: World = world("replay-rewrote");
@@ -1191,8 +1186,7 @@ fn the_toplevel_keeps_a_trailing_space_in_a_directory_name() {
 /// Why:
 ///   The rule arrives with the captured tree,
 /// so only the tree the replay's merge produced holds it,
-/// and reading the landed tip alone
-///  let the file be word-merged into a commit
+/// and reading the landed tip alone let the file be word-merged into a commit
 /// (cross-vendor review of this branch,
 /// finding 2;
 /// the audit recorded this control as missing for the replay).

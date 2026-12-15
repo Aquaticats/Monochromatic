@@ -131,8 +131,7 @@ fn a_record_a_checkout_left_before_it_moved_is_named_and_kept() {
 }
 
 /// A record of an earlier place whose Git directory still stands says so,
-/// which tells a person with a clone of it left that the record's own checkout may still
-/// settle it.
+/// which tells a person with a clone of it left that the record's own checkout may still settle it.
 #[test]
 fn a_record_of_an_earlier_place_that_still_stands_says_so() {
     let root: PathBuf = fixture("owed-report-earlier-place-stands");
@@ -212,8 +211,7 @@ fn a_record_of_this_worktree_whose_index_is_gone_names_the_index() {
     remove(root.as_path());
 }
 
-/// A record of this worktree naming another index file that still stands says which command
-/// settles it,
+/// A record of this worktree naming another index file that still stands says which command settles it,
 /// and is not mistaken for one this worktree's own index settles.
 #[test]
 fn a_record_of_this_worktree_naming_another_index_file_says_so() {

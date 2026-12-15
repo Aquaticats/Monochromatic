@@ -67,8 +67,7 @@ fn object_format_is_known(option: &str) -> bool {
 }
 
 /// Whether `words` are the one `init` the wrapper runs (`shadow_create_init.rs`):
-/// `--bare --template= --object-format=<format>
-///  --ref-format=reftable <path>`,
+/// `--bare --template= --object-format=<format> --ref-format=reftable <path>`,
 /// and nothing else,
 /// so no `--separate-git-dir`,
 /// template or relocation can stand in it.
@@ -96,8 +95,7 @@ fn is_shadow_creation(words: &[String]) -> bool {
 /// the write of one name to one target without any option.
 /// Why:
 ///   The write forms the wrapper runs are in `shadow_refs.rs` and only on a shadow (`without_prefix`);
-/// a write in the person's
-///  repository,
+/// a write in the person's repository,
 /// a delete and a message (it appends a reflog entry) are branch writes or have effects the experiment did not run.
 ///
 /// In TS you'd write (pseudocode):
@@ -156,8 +154,7 @@ const MERGE_FILE_READ_OPTIONS: &[&str] = &[
 /// (`merge_second_pass_git_lines.rs`),
 ///  and it must be a step the wrapper ends:
 /// the pass parses that answer,
-/// and the captured files of a step that is never ended keep
-///  only the last 8 MiB of it (`output_capture.rs`,
+/// and the captured files of a step that is never ended keep only the last 8 MiB of it (`output_capture.rs`,
 /// `STEP_OUTPUT_LIMIT`),
 /// which is a file's beginning lost.
 ///  Measured on Git 2.56.0 in a throwaway repository on 2026-11-11,
@@ -209,8 +206,7 @@ fn is_read_option(option: &str) -> bool {
 ///   Git reports a refused process or thread as a failure after it started,
 ///  so only commands that read,
 /// write content-addressed objects,
-/// or change a private index the same way twice
-///  may be run again;
+/// or change a private index the same way twice may be run again;
 ///  reference updates,
 /// commits and every other writer are not,
 ///  and recovery already completes or rolls those back.
@@ -241,16 +237,13 @@ pub(crate) fn may_be_rerun(request: &GitRequest) -> bool {
 /// and that `RERUNNABLE` does not name.
 /// A second run of an
 ///  object writer writes the same bytes and a partial result is a loose object or a temporary pack that no reference names,
-/// so
-///  ending one costs nothing.
+/// so ending one costs nothing.
 /// Only the name is judged:
 /// none of these steps writes a reference,
 /// the index,
-/// the worktree or the
-///  configuration whatever its options.
+/// the worktree or the configuration whatever its options.
 /// `fast-import` is not among them (sol-1 round 2):
-/// its input can update branches and
-///  checkpoint them,
+/// its input can update branches and checkpoint them,
 /// and the cut experiment ran the wrapper's own stream and found a marks lock file a cut left behind that the
 ///  second run could not pass,
 /// so it is never ended.
@@ -274,12 +267,10 @@ const READS_AND_OBJECT_WRITERS: &[&str] = &[
 
 /// The setting the wrapper puts on the command line of every write of a side ref,
 /// with `--no-deref`:
-/// a side ref is not created with a
-///  reflog and is not followed through a symbolic ref.
+/// a side ref is not created with a reflog and is not followed through a symbolic ref.
 /// It is hygiene and not a proof:
 /// the write is never ended at a ceiling,
-/// whatever
-///  its argv says,
+/// whatever its argv says,
 /// because a reflog that another Git creates between any check and the write is appended to twice by a cut write and
 ///  its rerun,
 /// and nothing the wrapper holds excludes an ordinary Git (cross-vendor review of round 4,
@@ -310,14 +301,12 @@ fn is_restore_option(option: &&str) -> bool {
 /// Why:
 ///   The owner's criterion (2026-11-04,
 /// "Never cut a branch write (Recommended)"):
-/// "Steps that can safely run twice keep their
-///  ceilings".
+/// "Steps that can safely run twice keep their ceilings".
 /// Decided by experiment and not by reading (`doc/planning/cli-git-no-unbounded-waits.md`,
 /// "The cut experiment"):
 /// each
 ///  form was ended with SIGKILL and with SIGTERM at every mutating system call of its run on a throwaway repository,
-/// the lock
-///  files a killed Git leaves were removed as the wrapper's sweep removes them,
+/// the lock files a killed Git leaves were removed as the wrapper's sweep removes them,
 /// the step was run again,
 /// and the refs,
 /// reflogs,
@@ -327,26 +316,22 @@ fn is_restore_option(option: &&str) -> bool {
 /// configuration and every file of the Git directory were compared with an uncut run's.
 ///  This is a whitelist of those forms,
 /// parsed by their options and words (sol-1:
-/// a rule by the name of the step ended
-///  `config --add`,
+/// a rule by the name of the step ended `config --add`,
 /// `stash -m list` and `update-ref --create-reflog`,
 /// which are not the forms that were run):
 /// `stash list --format=%H`,
 ///  `clean --force -d`,
 /// `read-tree --reset -u <tree>`,
-/// `update-index`
-///  with `--refresh`,
+/// `update-index` with `--refresh`,
 /// with `--index-info` (and `-z`) or with `--add --cacheinfo <triple>`,
-/// `add --update` or `add --all` with
-///  optional pathspecs,
+/// `add --update` or `add --all` with optional pathspecs,
 /// `checkout-index --all --force`,
 /// `restore` with `--staged`,
 /// `--worktree`,
 /// `--source=` and paths after `--`,
 ///  `reset [--quiet] <commit> -- <paths>`,
 /// and `config [--local] <key> <value>`.
-/// The experiment ran these on Git 2.56.0 with
-///  `core.fsync=none`,
+/// The experiment ran these on Git 2.56.0 with `core.fsync=none`,
 /// the files ref backend,
 /// no hooks and no concurrent writer.
 ///  Any other form of any of them,
@@ -429,8 +414,7 @@ fn is_proven_to_run_twice(
 /// or it is a proven form.
 /// Why:
 ///   Anything else has no ceiling,
-/// because data is lost by guessing wrong and a wait is not (the coordinator's reading of the owner's
-///  criterion):
+/// because data is lost by guessing wrong and a wait is not (the coordinator's reading of the owner's criterion):
 /// the commit service's landing thread waits for it,
 /// and any other command stops waiting and leaves it running.
 ///
@@ -479,11 +463,9 @@ pub(crate) fn is_branch_write(request: &GitRequest) -> bool {
 }
 
 /// Whether the request is an `update-ref` of one of the wrapper's own side refs,
-/// `refs/cli-git/kept/<number>` or
-///  `refs/worktree/cli-git-service/<number>`,
+/// `refs/cli-git/kept/<number>` or `refs/worktree/cli-git-service/<number>`,
 /// with at most `-d` and `--no-deref` and no input:
-/// what `keep_unlanded` and the scratch
-///  deletions of `service_land.rs` run.
+/// what `keep_unlanded` and the scratch deletions of `service_land.rs` run.
 pub(crate) fn is_side_ref_write(request: &GitRequest) -> bool {
     let Some((position, name)) = subcommand_of(request.arguments.as_slice()) else {
         return false;
@@ -511,8 +493,7 @@ pub(crate) fn is_side_ref_write(request: &GitRequest) -> bool {
 ///  `is_side_ref_write` accepts an `update-ref` only for these names,
 /// and each ends in a number,
 /// with `-rescue` allowed after the kept name's number.
-///  The words are the ones
-///  `service_scratch_ref_of_a_dropped_batch.rs` writes,
+///  The words are the ones `service_scratch_ref_of_a_dropped_batch.rs` writes,
 /// spelled again here because that folder uses this one and may not be used by it.
 ///
 /// In TS you'd write (pseudocode):

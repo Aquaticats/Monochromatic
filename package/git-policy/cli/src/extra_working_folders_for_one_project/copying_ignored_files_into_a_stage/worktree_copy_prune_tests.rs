@@ -138,8 +138,7 @@ fn run_records_follow_the_toggle() {
 
 /// A `.monochromatic` outside a dependency tree,
 /// a `verification` not directly under `target`,
-/// and a `cache` not under
-/// `.serena` are ordinary names.
+/// and a `cache` not under `.serena` are ordinary names.
 #[test]
 fn record_names_need_their_parents() {
     for kept in [
@@ -167,14 +166,11 @@ fn no_rule_leaves_out_nothing() {
 
 /// What:
 ///  A stage container belongs to the one add or copy that is filling it,
-/// so no rule carries it into another
-///  worktree.
+/// so no rule carries it into another worktree.
 /// Why:
 ///   A container is an ordinary directory holding the other worktree's whole payload (its ignored state,
-/// credentials
-///  included) and its destination lies beside the one the snapshot is made for,
-/// so a snapshot of the main
-///  checkout carries it whole and nothing names it afterwards.
+/// credentials included) and its destination lies beside the one the snapshot is made for,
+/// so a snapshot of the main checkout carries it whole and nothing names it afterwards.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -219,20 +215,15 @@ fn a_directory_holding_dot_git_is_another_checkout() {
 
 /// What:
 ///  Only a directory named the way the wrapper names a trash is left out below the trash parent;
-/// a directory of
-///  the person's own there is state of the source and is copied with the rest.
+/// a directory of the person's own there is state of the source and is copied with the rest.
 /// Why:
 ///  `info/exclude` keeps the whole trash parent out of every commit,
-/// so a person may keep their own files
-///  there;
+/// so a person may keep their own files there;
 /// leaving out every path below the parent drops those files from the new worktree,
-/// and on the
-///  snapshot path it moves them into this add's trash,
-/// where the service deletes them as if the wrapper had made
-///  them.
+/// and on the snapshot path it moves them into this add's trash,
+/// where the service deletes them as if the wrapper had made them.
 /// The wrapper names a trash with forty lowercase hexadecimal digits (`new_trash_name`),
-/// so a name of any
-///  other shape is not a trash.
+/// so a name of any other shape is not a trash.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -274,18 +265,15 @@ fn a_directory_below_the_trash_parent_that_is_no_trash_name_is_state_of_the_sour
 
 /// What:
 ///  A folder that holds another command's stage container and nothing else,
-/// however many folders around the container hold
-///  nothing else either,
+/// however many folders around the container hold nothing else either,
 /// is left out whole;
 /// everything else is state the copy keeps.
 /// Why:
 ///  The copy leaves a container out,
 /// so a folder that held nothing but one is no state of the source either,
-/// and a
-///  conversion that kept it would hand the new worktree an empty folder nothing names.
+/// and a conversion that kept it would hand the new worktree an empty folder nothing names.
 /// A file,
-/// an
-///  empty folder,
+/// an empty folder,
 /// a link or a name that merely begins the prefix is the person's own state,
 /// so the folders above it stay.
 ///

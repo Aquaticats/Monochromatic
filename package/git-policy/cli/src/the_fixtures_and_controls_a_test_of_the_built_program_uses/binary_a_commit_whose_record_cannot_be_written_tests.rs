@@ -6,8 +6,7 @@
 //!  and that nothing in the repository changed.
 //! Why:
 //!  Issue 6289:
-//!  on 2026-11-12 the disk under the wrapper's state folder was full while the repository's own disk had 559 GiB
-//!  free,
+//!  on 2026-11-12 the disk under the wrapper's state folder was full while the repository's own disk had 559 GiB free,
 //!  and the refusal sent the person to the service's log for a cause the service knew.
 //!  The record's folder is made to refuse a write here,
 //!  which is the state a full file system,

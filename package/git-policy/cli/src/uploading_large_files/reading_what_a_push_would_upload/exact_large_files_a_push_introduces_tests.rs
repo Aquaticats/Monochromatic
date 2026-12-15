@@ -212,13 +212,11 @@ fn an_untrusted_destination_scans_the_whole_history() {
 
 /// What:
 ///  A tracking ref the destination moved on drops itself and nothing else,
-/// so the push names only the object it adds
-///  even though `git-lfs` is asked to scan everything.
+/// so the push names only the object it adds even though `git-lfs` is asked to scan everything.
 /// Why:
 ///   This is the path the integration pass found:
 ///  a clone whose tracking ref for another branch is behind
-///  the destination read the whole history (21 batch requests and 2052 objects on a 2000-commit fixture) where
-/// `main`
+///  the destination read the whole history (21 batch requests and 2052 objects on a 2000-commit fixture) where `main`
 ///  named one object in one request.
 #[test]
 fn a_stale_tracking_ref_does_not_drag_the_known_history_in() {

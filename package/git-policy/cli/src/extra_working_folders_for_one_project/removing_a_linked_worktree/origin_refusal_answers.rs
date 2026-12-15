@@ -8,8 +8,7 @@
 //!  and keeping them apart from the cause's fields lets both files stay short enough to read whole
 //!  while the enum stays one type a caller matches on.
 //!  One cause's answers are split by what they produce:
-//!  the words a record files it under and the object it names each sit in
-//!  the file named for them,
+//!  the words a record files it under and the object it names each sit in the file named for them,
 //!  and this file holds the form,
 //!  the record rule and the sentence a person reads,
 //!  because those three answer one question:
@@ -123,8 +122,7 @@ impl OriginRefusal {
     /// Why:
     ///  A refusal is the answer to the attempt that met it,
     ///  so every attempt prints it,
-    ///  and the history of what the plan records comes from the caller rather than from the
-    ///  call site.
+    ///  and the history of what the plan records comes from the caller rather than from the call site.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts

@@ -122,8 +122,7 @@ const PREFIX: &str = "refs/worktree/cli-git-service/";
 /// Why:
 ///   Two kinds of setting make Git's write one this writer cannot reproduce:
 ///  a reference store that is flushed (`core.fsync` naming the reference,
-/// which flushes the file and its
-///  directory),
+/// which flushes the file and its directory),
 ///  and a repository whose files are shared with a group or everyone,
 ///  whose reference files Git widens to the shared mode.
 ///  A value this module cannot read is a decline too,
@@ -326,8 +325,7 @@ fn give_the_lock_back(
 ///  or answer that Git has to.
 /// Why:
 ///   The landing has just proved every object of the commit present,
-///  so the last thing between the person's commit and its branch is a reference
-///  the wrapper names and owns;
+///  so the last thing between the person's commit and its branch is a reference the wrapper names and owns;
 ///  writing it here saves the process start the person would wait on,
 ///  and every shape whose write Git would make differently answers `LeftToGit` instead of writing,
 ///  as does a name that already stands:

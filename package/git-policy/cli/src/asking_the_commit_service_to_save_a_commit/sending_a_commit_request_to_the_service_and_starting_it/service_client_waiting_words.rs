@@ -68,14 +68,12 @@ pub(crate) fn place_number(place: (usize, usize)) -> usize {
 /// or that the service has not said where it stands.
 /// Why:
 ///   Two commits waited 62 and 32 seconds and said nothing about themselves,
-/// and a person cannot tell a commit the service has not
-///  reached from one it has lost.
+/// and a person cannot tell a commit the service has not reached from one it has lost.
 /// The telling costs one clock read of the loop the client already runs and one line;
 /// it waits for nothing,
 ///  takes no lock and writes no file.
 ///   The caller says them only when its read is about to wait and nothing the service sent is already here,
-/// since a place is
-///  news of a wait that is still on.
+/// since a place is news of a wait that is still on.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -113,11 +111,9 @@ pub(crate) fn say_where_it_stands(
 /// once the wait has mattered or the service's words about that write have changed.
 /// Why:
 ///   The service says it the moment the write begins,
-/// because a client whose ceiling falls inside the write would otherwise
-///  miss it (sol-1);
+/// because a client whose ceiling falls inside the write would otherwise miss it (sol-1);
 /// a write that takes what writes take is over in milliseconds,
-/// so a line said then reaches the person of a
-///  command that lands at once and says nothing else.
+/// so a line said then reaches the person of a command that lands at once and says nothing else.
 /// The words therefore wait for the wait the place of a waiting commit waits for
 ///  (`waiting_notice_after`),
 /// and every change of them past that wait is said,

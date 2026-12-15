@@ -3,8 +3,7 @@
 //!  the pool a dataset's name begins with,
 //!  and the three answers a pool read turns into the report's reading.
 //! Why:
-//!  A pool a configuration still names and the kernel no longer has is a
-//!  finding naming the pool,
+//!  A pool a configuration still names and the kernel no longer has is a finding naming the pool,
 //!  one this account could not read is unknown,
 //!  and both are read from the pool's own statistics,
 //!  so the two arms must be shown apart without this machine's pool.
@@ -109,13 +108,11 @@ fn the_devices_facts_name_the_place_and_the_state() {
 }
 
 /// What:
-///  The pool's facts carry the name its dataset begins with and the reading
-///  the pool answered:
+///  The pool's facts carry the name its dataset begins with and the reading the pool answered:
 ///  its GUID when it answered,
 ///  and the missing or unreadable reason when it did not.
 /// Why:
-///  The pool check decides a finding from a missing pool and an unknown from
-///  an unreadable one,
+///  The pool check decides a finding from a missing pool and an unknown from an unreadable one,
 ///  so the reading must arrive whole.
 ///
 /// In TS you'd write (pseudocode):

@@ -85,8 +85,7 @@ pub(crate) fn names_this_commit(
 /// beside the reference that keeps it.
 /// Why:
 ///   The reference outlives the worktree,
-/// and the pruning's line about a pruned commit names
-///  the worktree and batch it came from:
+/// and the pruning's line about a pruned commit names the worktree and batch it came from:
 ///  this is the one moment both are known together
 ///  (`kept_reference_record.rs`).
 ///

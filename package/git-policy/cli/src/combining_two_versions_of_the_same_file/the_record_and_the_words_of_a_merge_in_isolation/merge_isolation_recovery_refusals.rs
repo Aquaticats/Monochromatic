@@ -109,8 +109,7 @@ pub fn no_commit_names_the_merges_parent(
 /// Why:
 ///   The person needs to know the branch was moved and then restored,
 /// which branch the worktree has,
-/// and that the record
-///  waits for them.
+/// and that the record waits for them.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

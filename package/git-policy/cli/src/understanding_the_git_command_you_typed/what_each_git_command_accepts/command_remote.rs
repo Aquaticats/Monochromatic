@@ -3,14 +3,10 @@
 //!  read as Git 2.56.0 reads it.
 //! Why:
 //!  `git remote` reads `-v`/`--verbose` before its subcommand and nothing else,
-//!  so the first
-//!       token that is not one of those spellings names the subcommand,
-//!  and every token after that
-//!       belongs to the subcommand's own parser.
-//!  A rule that reads the first token blindly misses `git remote -v
-//!       set-url origin <url>`,
-//!  and a rule that parses the whole region with only this table would refuse
-//!       the subcommand's own options as unknown.
+//!  so the first token that is not one of those spellings names the subcommand,
+//!  and every token after that belongs to the subcommand's own parser.
+//!  A rule that reads the first token blindly misses `git remote -v set-url origin <url>`,
+//!  and a rule that parses the whole region with only this table would refuse the subcommand's own options as unknown.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -23,8 +19,7 @@ use crate::understanding_the_git_command_you_typed::reading_options_the_way_git_
 ///  the tokenizer and its default mode into this file.
 /// Why:
 ///   Git's own grammar decides which spellings of `-v` the wrapper accepts;
-///  this module only
-///       finds where the subcommand starts.
+///  this module only finds where the subcommand starts.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -43,8 +38,7 @@ use std::ffi::OsString;
 /// What:
 ///  The subcommand word of one `git remote` region.
 ///  `Option<OsString>` is "a word or nothing":
-///  nothing when the command
-///       runs no subcommand,
+///  nothing when the command runs no subcommand,
 ///  as `git remote -v` does.
 /// Why:
 ///   The caller decides what the subcommand changes;
@@ -66,11 +60,9 @@ pub struct RemoteRegion {
 ///  `&[OsString]` borrows the region.
 /// Why:
 ///   The options before a subcommand take no value,
-///  so the first token that does not look like an option
-///       starts the subcommand,
+///  so the first token that does not look like an option starts the subcommand,
 ///  and the parser below only has to judge the options before it.
-///  A lone
-///       `-` is an argument to Git,
+///  A lone `-` is an argument to Git,
 ///  and `--` ends the options without naming a subcommand.
 ///
 /// In TS you'd write (pseudocode):
@@ -101,11 +93,9 @@ fn first_non_option(region: &[OsString]) -> usize {
 ///  `Result<A, B>` is "either success `A` or failure `B`".
 /// Why:
 ///   A region whose options Git refuses runs nothing,
-///  so its refusal is reported rather than
-///       guessed at,
+///  so its refusal is reported rather than guessed at,
 ///  with the token index counted inside those option words;
-///  the subcommand after them is
-///       returned exactly as written.
+///  the subcommand after them is returned exactly as written.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

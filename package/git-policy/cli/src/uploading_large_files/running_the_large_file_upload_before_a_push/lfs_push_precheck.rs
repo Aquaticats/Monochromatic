@@ -8,14 +8,12 @@
 //!  When no directory of `PATH` holds `git-lfs`,
 //! one stat per `PATH` directory,
 //! with no process started,
-//! finds that
-//!  first,
+//! finds that first,
 //! and the parent says so with the full explanation.
 //! A push that bypasses the upload (`--no-verify`,
 //!  `GIT_LFS_SKIP_PUSH`,
 //! or the switch `-c hook.cli-git-lfs-pre-push.enabled=false`) needs no program,
-//! so it is never
-//!  refused here.
+//! so it is never refused here.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts

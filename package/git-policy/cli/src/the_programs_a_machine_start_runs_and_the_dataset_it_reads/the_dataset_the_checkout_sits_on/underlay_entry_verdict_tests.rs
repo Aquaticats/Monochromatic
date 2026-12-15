@@ -6,8 +6,7 @@
 //!  and the line a journal keeps.
 //! Why:
 //!  each reason is a different repair,
-//!  so a reading that answered "not protected" without the reason would leave a
-//!  person without the command to run.
+//!  so a reading that answered "not protected" without the reason would leave a person without the command to run.
 //!  The order is asserted on its own,
 //! because a mounted checkout reported as a
 //!  missing flag would send a person to `chattr` on a dataset they cannot protect

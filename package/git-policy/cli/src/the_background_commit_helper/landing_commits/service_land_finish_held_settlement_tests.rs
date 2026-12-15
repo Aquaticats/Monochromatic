@@ -7,8 +7,7 @@
 //! Why:
 //!  The restart decides what to do with an open batch from the branch,
 //!  and the branch it reads says nothing about a commit the settlement replayed a moment before:
-//!  reading the intent it parsed *before* the settlement therefore decides about a commit the
-//!  branch does not name,
+//!  reading the intent it parsed *before* the settlement therefore decides about a commit the branch does not name,
 //!  drops the batch,
 //!  and with it deletes the owed index repair of a commit that is on the branch
 //!  (a Kimi K3.1 Pro audit of every wait since `0.6.1-alpha.8`,

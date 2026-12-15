@@ -13,8 +13,7 @@
 //!  This file is one part of the module whose name it carries,
 //!  split because that module was over the line limit:
 //!  `worktree_convert_journal_text.rs` holds the journal's shape and its text,
-//!  and `worktree_convert_journal.rs` holds the claim a conversion takes and the kernel lock an older
-//!  release left.
+//!  and `worktree_convert_journal.rs` holds the claim a conversion takes and the kernel lock an older release left.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -145,8 +144,7 @@ fn maker_of(name: &str) -> Option<u32> {
 /// so a number that still runs,
 ///  a record this host refuses to read,
 /// or a number a later process got keeps the file,
-///  which costs one
-///  file rather than someone else's write.
+///  which costs one file rather than someone else's write.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -248,8 +246,7 @@ impl Journal {
 
     /// Make this the journal of a conversion that has none:
     /// it fails when any journal exists,
-    /// so a journal another command
-    ///  made is never replaced.
+    /// so a journal another command made is never replaced.
     pub fn create_new(
         &self,
         admin: &Path,

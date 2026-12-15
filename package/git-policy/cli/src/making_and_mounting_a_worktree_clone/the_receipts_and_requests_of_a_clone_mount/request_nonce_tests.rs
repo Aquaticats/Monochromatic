@@ -6,8 +6,7 @@
 //!  and a fresh nonce's shape.
 //! Why:
 //!  The nonce is the only thing a receipt is matched on,
-//!  so a second accepted spelling of one value would let a stale receipt
-//!  answer a later request.
+//!  so a second accepted spelling of one value would let a stale receipt answer a later request.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts

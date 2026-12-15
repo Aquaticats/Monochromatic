@@ -1,6 +1,5 @@
 //! What:
-//!  Why one immediate child of the pinned parent is not a clone this sweep
-//!  attaches,
+//!  Why one immediate child of the pinned parent is not a clone this sweep attaches,
 //!  one variant per cause,
 //!  and the words a person reads for each:
 //!  the step word a receipt names,
@@ -14,10 +13,8 @@
 //!  "Requests,
 //! results and ordering").
 //!  The key's refusal is told apart from every identity or permission refusal,
-//!  because an unavailable key is a question about the data rather than about
-//!  the dataset's shape.
-//!  The words are their own file so the checks that build these causes stay
-//!  short enough to read whole
+//!  because an unavailable key is a question about the data rather than about the dataset's shape.
+//!  The words are their own file so the checks that build these causes stay short enough to read whole
 //!  (rule `MXL`).
 //!
 //! In TS you'd write (pseudocode):
@@ -158,8 +155,7 @@ pub enum CloneRefusal {
         /// as the kernel named it.
         encryption_root: String,
         /// What the reply said about the encryption,
-        /// so a person can tell an encrypted clone from one whose reply is
-        /// incomplete.
+        /// so a person can tell an encrypted clone from one whose reply is incomplete.
         encryption: String,
     },
 }

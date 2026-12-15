@@ -14,8 +14,7 @@
 //! and no index entry of the merge at all.
 //!  A read that fails refuses the merge with whatever the reading already proved,
 //! so a command is never let past an index that may hold the merge.
-//!  The reading is a file of its own so the recovery that decides with it
-//! stays inside the code-line limit.
+//!  The reading is a file of its own so the recovery that decides with it stays inside the code-line limit.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts

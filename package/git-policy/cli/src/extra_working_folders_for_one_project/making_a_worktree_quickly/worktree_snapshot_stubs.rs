@@ -60,8 +60,7 @@ fn is_gone(error: &std::io::Error) -> bool {
 
 /// What:
 ///  Remove one stub from the snapshot below the held handle of its root:
-/// the directory `path` names (a path inside the
-///  source),
+/// the directory `path` names (a path inside the source),
 /// after its `.git` pointer when `pointer` is set.
 /// Why:
 ///   Every directory on the way is opened without following a link and on the snapshot's own device,
@@ -72,8 +71,7 @@ fn is_gone(error: &std::io::Error) -> bool {
 /// such a stand-in holds nothing,
 /// so the stub a registered worktree left there went with the folder when the stand-in step took it.
 /// A nested subvolume's stub is removed only as an empty directory;
-/// only the
-///  destination's own directory,
+/// only the destination's own directory,
 /// which Git made,
 /// holds a pointer file.
 ///
@@ -132,24 +130,18 @@ pub(crate) fn remove_stub(
 
 /// What:
 ///  Remove the stub that each nested worktree leaves in the snapshot,
-/// and the destination's own directory when it lies
-///  inside the source,
+/// and the destination's own directory when it lies inside the source,
 /// after the stand-ins the snapshot holds for subvolumes no worktree names;
-/// and answer the trash the add
-///  hands to the service.
+/// and answer the trash the add hands to the service.
 /// Why:
 ///   A nested worktree that is a subvolume is an empty directory in the snapshot;
-/// the destination was made by Git before
-///  the snapshot,
+/// the destination was made by Git before the snapshot,
 /// so a source that contains it holds a directory with Git's `.git` file there.
-/// Neither belongs in the new
-///  worktree,
+/// Neither belongs in the new worktree,
 /// and neither does the stand-in of a stage container of an add in flight
 /// (`worktree_snapshot_placeholders.rs`).
-/// The stand-in step runs first because it takes a folder that holds
-///  nothing but stand-ins whole,
-/// which is one rename and one folder made again rather than one removal for each
-///  worktree of the repository;
+/// The stand-in step runs first because it takes a folder that holds nothing but stand-ins whole,
+/// which is one rename and one folder made again rather than one removal for each worktree of the repository;
 /// a stub it left behind with a folder that holds somebody else's entry is then removed here.
 ///
 /// In TS you'd write (pseudocode):
@@ -183,16 +175,12 @@ pub(crate) fn remove_stubs(
 /// Why:
 ///   The bytes are the ones real Git wrote for the new worktree,
 /// so the pointer is exactly Git's.
-/// A copied `.git` directory holds the
-///  whole common directory,
+/// A copied `.git` directory holds the whole common directory,
 /// with one administrative directory for every worktree of the repository,
-/// so removing it here
-///  would cost one btrfs metadata change for each of them on the add's waiting path;
-/// it goes into the trash the leave-out and
-///  the stand-ins go into,
+/// so removing it here would cost one btrfs metadata change for each of them on the add's waiting path;
+/// it goes into the trash the leave-out and the stand-ins go into,
 /// which the commit service empties after the add returns.
-/// Nothing the new worktree needs lives in it once the
-///  index is installed.
+/// Nothing the new worktree needs lives in it once the index is installed.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

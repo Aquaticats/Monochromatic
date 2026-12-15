@@ -17,8 +17,7 @@
 //!  A line whose paths cannot be read as single files (`--patch`,
 //!  a wildcard,
 //!  pathspec magic,
-//!  a directory)
-//!  names nothing,
+//!  a directory) names nothing,
 //!  and the usual rejection stands without an extra sentence.
 //!
 //! In TS you'd write (pseudocode):

@@ -3,13 +3,11 @@
 //! overlayfs,
 //! ZFS,
 //! other),
-//! whether a directory is the root of a btrfs
-//!  subvolume,
+//! whether a directory is the root of a btrfs subvolume,
 //! and how many bytes a user can still write there.
 //! Why:
 //!  Every rung of the cheap-worktree ladder starts from these three facts,
-//! which the kernel answers in one
-//!  `statfs` call and one inode number,
+//! which the kernel answers in one `statfs` call and one inode number,
 //! so nothing is spawned:
 //! a snapshot needs btrfs and a subvolume root
 //!  (inode 256),
@@ -41,8 +39,7 @@ pub const BTRFS_SUBVOLUME_ROOT_INODE: u64 = 256;
 ///  carry (`BTRFS_EMPTY_SUBVOL_DIR_OBJECTID` in `linux/btrfs_tree.h`).
 /// Why:
 ///   A directory of a btrfs tree has an inode number of 256 or more,
-/// so this number names a stand-in and never a folder that was
-///  written by anyone;
+/// so this number names a stand-in and never a folder that was written by anyone;
 /// such a stand-in holds nothing and cannot be renamed,
 /// so a step that moves directories must leave it alone.
 ///
@@ -59,8 +56,7 @@ pub const BTRFS_STAND_IN_INODE: u64 = 2;
 /// the header the ZFS binding package names
 ///  (`package/zfs/request-to-openzfs-kernel-device`),
 /// and writes that value into its `statfs` answer;
-/// the `libc` crate defines the btrfs and
-///  overlayfs numbers but not this one,
+/// the `libc` crate defines the btrfs and overlayfs numbers but not this one,
 /// so the number is written here beside those two.
 ///
 /// In TS you'd write (pseudocode):
@@ -77,8 +73,7 @@ pub const ZFS_SUPER_MAGIC: u64 = 0x2fc1_2fc1;
 ///   Btrfs allows snapshots and reflinks,
 /// overlayfs allows reflinks of files inside it,
 /// a ZFS mount shares blocks with its own dataset and no other,
-/// and
-///  anything else gets Git's checkout.
+/// and anything else gets Git's checkout.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -104,8 +99,7 @@ pub enum FilesystemKind {
 /// siblings `u32` and `i64` are what the C field is on some targets.
 /// Why:
 ///   The C field is a signed word on some targets and an unsigned one on others,
-/// so only its low 32 bits are compared
-///  with the magic numbers,
+/// so only its low 32 bits are compared with the magic numbers,
 /// which are all 32-bit values.
 ///
 /// In TS you'd write (pseudocode):
@@ -169,8 +163,7 @@ pub fn filesystem_kind(path: &Path) -> Result<FilesystemKind, PrimitiveError> {
 /// Why:
 ///   XFS shares data blocks between files when it was made with reflink support,
 /// which the first clone reveals,
-/// so the
-///  clone rung of the cheap-worktree ladder is tried there although the ladder's `FilesystemKind` has no XFS.
+/// so the clone rung of the cheap-worktree ladder is tried there although the ladder's `FilesystemKind` has no XFS.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -193,14 +186,11 @@ pub fn is_xfs(path: &Path) -> Result<bool, PrimitiveError> {
 /// overlayfs and ZFS may.
 /// Why:
 ///   Those three are the kinds whose clone domain the ladder proves before a clone is tried:
-/// one btrfs filesystem is
-///  one mount source,
+/// one btrfs filesystem is one mount source,
 /// one ZFS dataset is one mount source and one device,
 /// and one overlay is one device;
-/// XFS is the one
-///  filesystem whose clone support the kind does not hold,
-/// so its first clone answers for it and `may_clone` asks that
-///  separately.
+/// XFS is the one filesystem whose clone support the kind does not hold,
+/// so its first clone answers for it and `may_clone` asks that separately.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -221,8 +211,7 @@ pub fn kind_may_clone(kind: FilesystemKind) -> bool {
 /// Why:
 ///   Other filesystems never clone,
 ///  so the cheap-worktree ladder's clone rung is not tried there,
-///  and a run on such a filesystem makes no `ioctl` for the copies that rung would fill
-///  with `FICLONE`.
+///  and a run on such a filesystem makes no `ioctl` for the copies that rung would fill with `FICLONE`.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -240,10 +229,8 @@ pub fn may_clone(path: &Path) -> bool {
 /// Why:
 ///   Only a subvolume root can be the source of a snapshot.
 /// Inode 256 is the root of every subvolume;
-/// on another
-///  filesystem the same inode number means nothing,
-/// so the filesystem is checked first and a directory on a
-///  filesystem other than btrfs is never a subvolume root.
+/// on another filesystem the same inode number means nothing,
+/// so the filesystem is checked first and a directory on a filesystem other than btrfs is never a subvolume root.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -272,8 +259,7 @@ pub fn is_subvolume_root(path: &Path) -> Result<bool, PrimitiveError> {
 ///   The inode number and the directory type are the whole test,
 /// and a path that cannot be examined is no stand-in;
 ///  no filesystem call is made,
-/// because a stand-in is inode 2 only inside a btrfs tree and a real directory elsewhere has
-///  another number.
+/// because a stand-in is inode 2 only inside a btrfs tree and a real directory elsewhere has another number.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

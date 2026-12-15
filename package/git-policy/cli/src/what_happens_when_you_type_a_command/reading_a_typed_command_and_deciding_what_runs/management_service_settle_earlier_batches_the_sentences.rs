@@ -75,12 +75,10 @@ fn was_or_were(count: usize) -> &'static str {
 /// with the units that are the cause and no others.
 /// Why:
 ///   The look tells this worktree's own socket and helper from the single service of the first releases,
-/// which serves every
-///  worktree;
+/// which serves every worktree;
 /// the units to stop differ,
 /// and stopping the wrong ones would leave the command refusing again.
-/// A listening socket
-///  does not stop by waiting,
+/// A listening socket does not stop by waiting,
 /// so the wait for an idle exit is offered only for a helper that runs with no socket listening,
 ///  which the look reports after the sockets.
 ///
@@ -140,11 +138,9 @@ fn way_on(
 /// then run the command again.
 /// Why:
 ///   The program may be an earlier commit service or an unrelated tool that happens to take a `--journal` option,
-/// and this check
-///  cannot tell which.
+/// and this check cannot tell which.
 /// Stopping the earlier units ends the first kind and leaves the second running,
-/// so the text says which
-///  way clears which case;
+/// so the text says which way clears which case;
 /// only waiting for the program or stopping it clears both.
 ///
 /// In TS you'd write (pseudocode):
@@ -165,16 +161,13 @@ fn unsure_way_on(
 
 /// What:
 ///  The sentences that name the program behind a hold that rests on a folder this check could not resolve,
-/// or nothing for any
-///  other hold.
+/// or nothing for any other hold.
 /// Why:
 ///   The person must be able to tell what blocks the command:
 /// the process ID and the program it runs,
-/// the folder that did not
-///  resolve and the system's answer,
+/// the folder that did not resolve and the system's answer,
 /// and why that is not enough to rule the program out.
-/// The look
-///  stops at the first such program,
+/// The look stops at the first such program,
 /// so the text says another may be named once this one is gone.
 ///
 /// In TS you'd write (pseudocode):
@@ -230,8 +223,7 @@ pub(super) fn unsure_program_sentences(holding: &Holding) -> String {
 /// Why:
 ///   A process nobody may read cannot be ruled out as the earlier commit service,
 /// so the command refuses;
-/// its reason
-///  otherwise says only that a look ran out of time,
+/// its reason otherwise says only that a look ran out of time,
 /// which no one can clear.
 /// The name is the kernel's own (`/proc/<pid>/comm`),
 /// never a word of its command line,

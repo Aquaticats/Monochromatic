@@ -55,8 +55,7 @@ fn a_capture_round_trips() {
 /// Why:
 ///   A slot is what `git mktree` writes,
 /// and an object named twice needs no second entry;
-/// a slot missing would let
-///  `git gc` collect bytes the record still promises.
+/// a slot missing would let `git gc` collect bytes the record still promises.
 #[test]
 fn every_object_a_capture_names_is_one_slot() {
     let mut value: Capture = capture();

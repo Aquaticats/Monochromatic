@@ -1,7 +1,6 @@
 //! Controls for index-writer classification:
 //!  each always-writing command,
-//!  the option-dependent
-//! forms of `restore`,
+//!  the option-dependent forms of `restore`,
 //!  `reset` and `apply`,
 //!  abbreviations,
 //!  separators and non-built-in routes.

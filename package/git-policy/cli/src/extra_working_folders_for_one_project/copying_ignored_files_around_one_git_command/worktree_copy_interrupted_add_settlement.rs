@@ -40,8 +40,7 @@ pub struct Settlement {
     /// if anything.
     pub notice: Option<String>,
     /// Whether the record and the claim stay because the state is unknown or the add is not proven whole,
-    /// so the
-    ///  next command reports it again.
+    /// so the next command reports it again.
     pub keep: bool,
 }
 
@@ -69,19 +68,16 @@ const WAITING_INDEX_LOCK: &str = "index.pending.lock";
 ///  while its Git may still be at work;
 /// nothing proves that Git gone,
 /// so the record is kept while it is younger than this,
-/// and
-///  a minute is far longer than that gap and far shorter than a record that nothing will settle should stay.
+/// and a minute is far longer than that gap and far shorter than a record that nothing will settle should stay.
 /// Measured on this host on 2026-11-09,
 /// in a scope of four CPUs,
-/// with 200 runs and the same call path the add
-///  uses:
+/// with 200 runs and the same call path the add uses:
 /// the name reached the record between 5 ms and 1.45 s after the spawn (median 24 ms,
 /// p95 99 ms),
 /// and a real `git worktree add --no-checkout` made its destination between 4.5 ms and 9.1 ms
 ///  after its own spawn,
 /// so the whole window this bound covers read 1.45 s at its longest,
-/// which a minute
-///  exceeds about forty times over.
+/// which a minute exceeds about forty times over.
 pub(crate) const UNNAMED_CHILD_GRACE: Duration = Duration::from_secs(60);
 
 /// What:
@@ -90,8 +86,7 @@ pub(crate) const UNNAMED_CHILD_GRACE: Duration = Duration::from_secs(60);
 /// Why:
 ///   An add whose Git is not proven gone may still make its destination,
 /// so its record stays and nothing is said;
-/// the age is
-///  the only bound there is,
+/// the age is the only bound there is,
 /// and past it nothing of that add can still be starting.
 ///
 /// In TS you'd write (pseudocode):
@@ -129,8 +124,7 @@ fn age_since(changed: std::time::SystemTime) -> Option<Duration> {
 /// Why:
 ///   A destination that was removed,
 /// moved or pruned holds no worktree to tell the person about,
-/// and a record whose
-///  worktree is gone settles without a word,
+/// and a record whose worktree is gone settles without a word,
 /// unlike one whose checkout is whole and whose ignored state never arrived.
 ///
 /// In TS you'd write (pseudocode):
@@ -146,14 +140,12 @@ fn destination_is_gone(destination: &Path) -> bool {
 /// so the ignored state the record still names is already there.
 /// Why:
 ///   A snapshot rung swaps its finished stage with the destination,
-/// and the record of the object its creation made then names the
-///  object standing at the destination.
+/// and the record of the object its creation made then names the object standing at the destination.
 /// That object carries the source's ignored state with the files,
 /// so nothing is missing there
 ///  and no copy is owed:
 /// saying either would send a person to rebuild a worktree that is whole.
-/// The destination must still be one of
-///  this repository's registrations,
+/// The destination must still be one of this repository's registrations,
 /// because a worktree nobody registers is named to the person instead.
 ///
 /// In TS you'd write (pseudocode):
@@ -178,16 +170,13 @@ fn the_snapshot_is_in_place(
 ///  The report of an add whose Git checkout finished and whose ignored-state copy was never marked complete.
 /// Why:
 ///   The record of an add exists because a copy of the source's ignored state was owed,
-/// and the proof that a checkout is
-///  whole reads Git's own work only:
+/// and the proof that a checkout is whole reads Git's own work only:
 /// a kill between real Git's checkout and the copy's completion marker leaves a worktree
 ///  that looks ordinary and never received the ignored state,
-/// so a scanner there refuses the repository as
-///  one with no rules file.
+/// so a scanner there refuses the repository as one with no rules file.
 /// The record goes once that is said:
 /// nothing about the worktree can make the copy appear later,
-/// and
-///  saying it on every later command would name a worktree that needs no finishing,
+/// and saying it on every later command would name a worktree that needs no finishing,
 /// only remaking.
 ///
 /// In TS you'd write (pseudocode):
@@ -215,19 +204,15 @@ fn unfinished_copy_notice(
 /// when that directory exists.
 /// Why:
 ///   A record written before the add was bound carries only the destination,
-/// so the pointer Git wrote is what names the
-///  registration and the index the proof reads;
+/// so the pointer Git wrote is what names the registration and the index the proof reads;
 /// a pointer that is not a `gitdir:` line,
-/// or one whose target is
-///  not there,
+/// or one whose target is not there,
 /// proves nothing and is no registration.
 /// The pointer is Git's own file,
 /// so it is read by the plain-file reader,
-/// which waits for no
-///  writer,
+/// which waits for no writer,
 /// follows no link and reads no more than `GIT_FILE_LIMIT`:
-/// the destination is a directory
-///  anything may write,
+/// the destination is a directory anything may write,
 /// and a name left there as a named pipe must end the proof at once rather than
 ///  hold a command on an open that waits for a writer that may never come
 /// ("nothing should ever wait forever or indefinitely").
@@ -266,8 +251,7 @@ pub(crate) fn registration_directory(destination: &Path) -> Option<PathBuf> {
 /// and a name another program left there is the only thing this could touch,
 /// which is the same price the recovery already pays for the record itself.
 /// The ZFS clone route's fill calls it too,
-///  before it writes its own waiting
-/// index again,
+///  before it writes its own waiting index again,
 ///  because `write_index_under_a_name` refuses a name that stands
 /// (`doc/planning/cli-git-zfs-dirty-main-restore-on-rung-1-design.md`,
 /// F42 and T6b).
@@ -289,8 +273,7 @@ pub(crate) fn clear_the_waiting_index(admin: &Path) {
 /// with the stale lock named first when one stands in the way.
 /// Why:
 ///   `git -C <destination> reset --no-enforce-worktree --hard --no-recurse-submodules` cannot start while that lock exists,
-/// and Git refuses it with
-/// `fatal: Unable to create '.../index.lock': File exists`;
+/// and Git refuses it with `fatal: Unable to create '.../index.lock': File exists`;
 /// so the report names the file and the condition for removing it;
 ///  the worktree's own `git status` still works,
 /// so nothing else would tell a person why every write to it fails.
@@ -330,10 +313,8 @@ pub(crate) fn finish_instructions(
 /// from a copy that ran or from a snapshot
 ///  that carried it,
 /// and it is the add's own record that nothing is left to finish.
-/// A release removes the record of the
-///  object the stage's creation made before the claim's own records,
-/// so a command killed between those
-///  removals leaves a finished add whose object record is gone;
+/// A release removes the record of the object the stage's creation made before the claim's own records,
+/// so a command killed between those removals leaves a finished add whose object record is gone;
 /// the marker is what still says it finished,
 ///  and a claim that carries one owes no copy and names no missing file.
 ///
@@ -353,18 +334,14 @@ pub(crate) fn the_add_finished(claim: &Path) -> bool {
 /// which names nothing a person or a later step reads (`clear_the_waiting_index`).
 ///   Recovery never deletes or unregisters a worktree:
 /// a path,
-/// a registration or a name can be changed by another process
-///  between any check and any act,
+/// a registration or a name can be changed by another process between any check and any act,
 /// so nothing the wrapper recorded earlier is a right to remove something later.
-/// The report
-///  names the worktree and the two commands that finish or remove it,
+/// The report names the worktree and the two commands that finish or remove it,
 /// as Git's own interrupted add leaves it.
-/// A record that
-///  cannot be read,
+/// A record that cannot be read,
 /// and a marker that cannot be looked up,
 /// are not "incomplete" and not "complete":
-/// the record stays and the
-///  report says that the state is unknown.
+/// the record stays and the report says that the state is unknown.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

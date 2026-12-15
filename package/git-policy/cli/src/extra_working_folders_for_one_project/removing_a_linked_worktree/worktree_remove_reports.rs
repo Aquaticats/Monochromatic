@@ -1,24 +1,18 @@
 //! What:
 //!  The reports a removal can end with:
 //! the command that forgets a registration whose directory is gone,
-//! the report of a refused
-//!  removal,
+//! the report of a refused removal,
 //! the report of one that destroyed the files and could not remove the registration,
-//! the report of one
-//!  refused because the snapshots this program made ahead of an add cannot be taken,
-//! the report of one refused because the registration holds a submodule's own
-//! repository,
-//! and the reports of one refused because
-//!  the registration holds a volume it cannot empty.
+//! the report of one refused because the snapshots this program made ahead of an add cannot be taken,
+//! the report of one refused because the registration holds a submodule's own repository,
+//! and the reports of one refused because the registration holds a volume it cannot empty.
 //! Why:
 //!  Each report is text a person acts on,
 //! so each names the paths and every command that finishes the job,
-//! and they live
-//!  together instead of inside the removal's steps.
+//! and they live together instead of inside the removal's steps.
 //! The refusal and the incomplete ending are different outcomes:
 //! one changed nothing,
-//! the other destroyed
-//!  files and left a registration,
+//! the other destroyed files and left a registration,
 //! and neither may be reported as the other.
 //!
 //! In TS you'd write (pseudocode):
@@ -73,8 +67,7 @@ pub(crate) fn prune_command(common_dir: &Path) -> String {
 }
 
 /// What:
-///  The report of a removal refused because the registration holds a `modules`
-///  folder,
+///  The report of a removal refused because the registration holds a `modules` folder,
 ///  where a submodule's own repository stands.
 /// Why:
 ///   Git refuses to move or remove such a worktree without a force.
@@ -106,19 +99,15 @@ pub(crate) fn a_submodule_repository_report(
 }
 
 /// What:
-///  The report of a removal whose files are gone and whose registration holds a
-///  `modules` folder,
+///  The report of a removal whose files are gone and whose registration holds a `modules` folder,
 ///  where a submodule's own repository stands.
 /// Why:
 ///   A forced removal that was cut short runs on as an unforced command,
 ///  and the registration is emptied only with the force that removal carried,
 ///  so the folder stands when the worktree's files are already gone.
-///  The general report for an unfinished removal sends the person to
-///  `git worktree prune`,
-///  which deletes the whole registration and that repository
-///  with it,
-///  so this one names the folder to copy out first and the removal that takes it
-///  afterwards.
+///  The general report for an unfinished removal sends the person to `git worktree prune`,
+///  which deletes the whole registration and that repository with it,
+///  so this one names the folder to copy out first and the removal that takes it afterwards.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -144,27 +133,22 @@ pub(crate) fn a_submodule_repository_left_in_the_registration_report(
 /// What:
 ///  The report of a removal refused because a conversion's copy lies beside the worktree:
 /// what is there,
-/// why removing the worktree now
-///  would orphan it,
+/// why removing the worktree now would orphan it,
 /// and the commands that clear it,
 /// which depend on how far the conversion got.
 /// Why:
 ///   The removal deletes the registration,
 /// and the journal that names that copy lives in it,
-/// so the copy must be
-///  finished or discarded first.
+/// so the copy must be finished or discarded first.
 /// `--abandon` refuses every conversion at or past its exchange ("past the swap:
 /// run the command again"),
 /// so naming it for a post-swap copy sends the person to a command that cannot work;
-/// the
-///  remedy that does work there is the conversion itself,
+/// the remedy that does work there is the conversion itself,
 /// which resumes,
 /// rewrites the index,
-/// removes the copy and drops
-///  the journal.
+/// removes the copy and drops the journal.
 /// A worktree with no journal beside it has no conversion to finish and only the copy a removal left:
-/// that is the
-///  one `--abandon` discards.
+/// that is the one `--abandon` discards.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -203,8 +187,7 @@ pub(crate) fn leftover_stage_report(
 /// Why:
 ///   The remedy the report names depends on it:
 /// before the exchange the stage is the copy `--abandon` may discard,
-/// and at or
-///  past the exchange the stage is the original tree the conversion itself removes.
+/// and at or past the exchange the stage is the original tree the conversion itself removes.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -226,10 +209,8 @@ pub(crate) enum StageState {
 /// from the journal in its registration.
 /// Why:
 ///   A conversion killed right after its exchange has its journal still at `Synced`,
-/// because that phase's checkpoint
-///  comes before the phase is recorded,
-/// so the journal alone would name the remedy for a copy that is no longer
-///  there.
+/// because that phase's checkpoint comes before the phase is recorded,
+/// so the journal alone would name the remedy for a copy that is no longer there.
 /// The journal and the two names together say where the original tree is,
 /// which is what the resume itself asks.
 ///
@@ -318,10 +299,8 @@ pub(crate) fn incomplete_report(
 /// with a notice on every later command until a person acted.
 /// The proof is made before anything irreversible,
 /// so the worktree and every file of it are still there,
-/// and
-///  the report names the volume and each way forward,
-/// exactly as the refusal for a volume below the worktree's own
-///  root does.
+/// and the report names the volume and each way forward,
+/// exactly as the refusal for a volume below the worktree's own root does.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -355,8 +334,7 @@ pub(crate) fn registration_volume_report(
 /// Why:
 ///   Nothing proves the registration can be emptied,
 /// and the destroy cannot be undone,
-/// so the removal stops while
-///  the worktree is whole and names what could not be read.
+/// so the removal stops while the worktree is whole and names what could not be read.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -385,8 +363,7 @@ pub(crate) fn unwalkable_registration_report(
 ///  moved out of the worktree.
 /// Why:
 ///   The leftover is this program's own and holds nothing a person still owns:
-/// the removal that renamed it
-///  proved the worktree clean and unlocked,
+/// the removal that renamed it proved the worktree clean and unlocked,
 /// and the record of its delete outlives that command.
 /// So the person is told what stands in the way of taking it,
 /// and that nothing of the worktree was removed,
@@ -414,11 +391,9 @@ pub(crate) fn pending_deletion_report(
 /// What:
 ///  The report of a removal refused because the snapshots the wrapper made ahead of an add cannot be taken.
 /// Why:
-///   A worktree that was the source of one `git worktree add` keeps those snapshots in its administrative
-///  directory,
+///   A worktree that was the source of one `git worktree add` keeps those snapshots in its administrative directory,
 /// the removal destroys the worktree's subvolume before it empties that directory,
-/// and the emptying
-///  refuses a nested subvolume,
+/// and the emptying refuses a nested subvolume,
 /// so a pool that cannot go first has to stop the removal while nothing has happened yet
 ///  (a Sonnet finding,
 /// F1).
@@ -489,8 +464,7 @@ pub(crate) enum WhyItStayed {
 ///  and every command that ends the state.
 /// Why:
 ///  The removal promises a folder that is gone,
-///  so a folder that is there must never be reported as a
-///  removal that finished;
+///  so a folder that is there must never be reported as a removal that finished;
 ///  the words name the folder,
 ///  what put it back,
 ///  and what ends it,
@@ -503,8 +477,7 @@ pub(crate) enum WhyItStayed {
 ///  that a person runs it once they are sure the folder holds nothing of theirs:
 ///  a condition weaker than that one would invite a delete of another program's work.
 ///  A walk that refused the folder quotes its own reason,
-///  so a link or a volume someone put there is
-///  answered with what the person has to remove.
+///  so a link or a volume someone put there is answered with what the person has to remove.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

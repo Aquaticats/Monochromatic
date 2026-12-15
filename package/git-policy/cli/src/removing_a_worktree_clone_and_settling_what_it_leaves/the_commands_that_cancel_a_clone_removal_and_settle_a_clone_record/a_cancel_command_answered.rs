@@ -1,6 +1,5 @@
 //! What:
-//!  What `git monochromatic-git-policy-cli cancel-worktree-removal <slot>`
-//!  answers through the management grammar:
+//!  What `git monochromatic-git-policy-cli cancel-worktree-removal <slot>` answers through the management grammar:
 //!  its usage,
 //!  every caller's mistake,
 //!  and one run of the command over the release's own seams.
@@ -10,13 +9,11 @@
 //!  and this file is the management word that reaches it:
 //!  the grammar parses the words
 //!  (`removing_a_worktree_clone_and_settling_what_it_leaves::cancelling_a_zfs_clone_removal::cancel_arguments`),
-//!  and everything else here is the composition the command's own guest arm
-//!  scripts,
+//!  and everything else here is the composition the command's own guest arm scripts,
 //!  so the word runs the command rather than a copy of its decisions.
 //!  The report goes on standard error,
 //!  as the command's module doc says,
-//!  because the round that also reaches it from the removal's command path
-//!  prints it there.
+//!  because the round that also reaches it from the removal's command path prints it there.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -53,10 +50,8 @@ use std::path::PathBuf;
 /// What:
 ///  The answer the `cancel-worktree-removal` word prints.
 /// Why:
-///  The grammar hands in what it parsed and what it could learn about where the
-///  command runs,
-///  so this function decides nothing about the words and everything about the
-///  run.
+///  The grammar hands in what it parsed and what it could learn about where the command runs,
+///  so this function decides nothing about the words and everything about the run.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

@@ -6,11 +6,9 @@
 //!  and the environment Git would be started with.
 //! Why:
 //!  Any index form,
-//!  configuration or hook the port does not reproduce returns nothing and the
-//!  caller runs Git's own command,
+//!  configuration or hook the port does not reproduce returns nothing and the caller runs Git's own command,
 //!  so the update reads the layout and the settings first,
-//!  declines on a hook that Git would run and on a monitor variable whose
-//!  daemon this update never asks,
+//!  declines on a hook that Git would run and on a monitor variable whose daemon this update never asks,
 //!  and hands the one value its caller needs rather than three.
 //!
 //! In TS you'd write (pseudocode):

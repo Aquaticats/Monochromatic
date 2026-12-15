@@ -824,8 +824,7 @@ fn a_landing_never_removes_a_lock_whose_pid_file_names_a_live_process() {
 
 /// A descriptor whose record names the lock and which the scan could not identify
 /// (a file system whose attributes are not in memory,
-/// or a process the scan may not look into)
-/// is not a scan that proved anything:
+/// or a process the scan may not look into) is not a scan that proved anything:
 /// the lock stays.
 #[test]
 fn a_descriptor_the_scan_could_not_identify_keeps_the_lock() {
@@ -849,8 +848,7 @@ fn a_descriptor_the_scan_could_not_identify_keeps_the_lock() {
 
 /// The removal reads this process's own descriptors through the reader that asks the kernel about the open file itself:
 /// `std::fs::metadata` on every `/proc/self/fd` entry asks each file system for its own attributes,
-/// and one that has
-/// stopped waits there as it waits on a path walk
+/// and one that has stopped waits there as it waits on a path walk
 /// (cross-vendor review of 2026-11-09,
 /// finding 2),
 /// while the walk a mount type cannot vouch for is refused altogether,
@@ -879,8 +877,7 @@ fn this_processes_descriptors_are_read_through_the_reader_that_walks_no_path() {
 /// a socket,
 /// an anonymous inode,
 /// a device,
-/// a file under `/proc`)
-/// cannot name the lock,
+/// a file under `/proc`) cannot name the lock,
 /// so it does not make the count unknown either:
 /// the removal would never act if it did.
 #[test]
@@ -900,12 +897,10 @@ fn a_pipe_or_a_device_of_this_process_does_not_make_the_count_unknown() {
 ///  and the same lock with a PID file naming a process this table has is left where it is.
 /// Why:
 ///  A merge that waited on the first kind used to refuse after twenty rounds with advice that could not work,
-/// so the
-///  merge clears it on this proof
+/// so the merge clears it on this proof
 /// (`doc/planning/cli-git-merge-and-repair-route-findings-on-main.md`,
 /// finding 3):
-/// the same body the
-///  service's removal uses,
+/// the same body the service's removal uses,
 /// with the PID file of a process this table does not have as its evidence of disuse instead of no PID file at all.
 ///
 /// In TS you'd write (pseudocode):

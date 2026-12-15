@@ -4,12 +4,10 @@
 //! Why:
 //!  During a merge,
 //! a rebase,
-//! a cherry-pick or a revert the usual way to settle a conflict is
-//!  `git checkout --ours|--theirs -- <path>`,
+//! a cherry-pick or a revert the usual way to settle a conflict is `git checkout --ours|--theirs -- <path>`,
 //! `git checkout <rev> -- <path>` or the `git restore` forms of the same.
 //!  The linked-worktree policy rejects them as discarding forms;
-//! the conflict-side guard lets them through for conflicted
-//!  paths after saving the file.
+//! the conflict-side guard lets them through for conflicted paths after saving the file.
 //! Only a command line whose every token is understood qualifies:
 //! a form with `--force`,
 //!  `--patch`,
@@ -17,8 +15,7 @@
 //! a branch option,
 //! an abbreviated `git restore` option,
 //! an index-only restore,
-//! or no
-//!  `--` before the paths stays rejected,
+//! or no `--` before the paths stays rejected,
 //! because what it would discard is not known from the arguments alone.
 //!
 //! In TS you'd write (pseudocode):
@@ -55,8 +52,7 @@ const TAG: &str = "conflictSideRequest";
 /// and give the answer that sends it to the usual rule.
 /// Why:
 ///   The usual rejection then stands,
-/// and a person asking why a line they thought was allowed was rejected can read the
-///  reason in the verbose log.
+/// and a person asking why a line they thought was allowed was rejected can read the reason in the verbose log.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -90,12 +86,10 @@ pub struct SideRequest {
 ///  Read a `git checkout` region for the conflict-side forms.
 /// Why:
 ///   The form is `checkout [options] [<tree-ish>] -- <path>...`,
-/// where the options are the ones that choose a side or
-///  how a file is written.
+/// where the options are the ones that choose a side or how a file is written.
 /// Any option that creates or moves a branch,
 /// forces,
-/// patches or reads paths from a file
-///  disqualifies the line.
+/// patches or reads paths from a file disqualifies the line.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

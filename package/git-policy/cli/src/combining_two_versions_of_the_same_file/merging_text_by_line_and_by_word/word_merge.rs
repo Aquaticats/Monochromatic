@@ -6,15 +6,12 @@
 //! the regions that needed the word pass are reported.
 //! Why:
 //!  Git's line merge calls two changes that touch (one ends where the other begins) a conflict,
-//! so an edit of a line plus
-//!  lines inserted right after it stops a merge that nobody needs to judge.
+//! so an edit of a line plus lines inserted right after it stops a merge that nobody needs to judge.
 //! The owner chose,
 //! on 2026-11-03,
-//! a second pass
-//!  in the way Jujutsu merges with `merge.hunk-level = "word"`:
+//! a second pass in the way Jujutsu merges with `merge.hunk-level = "word"`:
 //! re-merge the conflicted regions word by word,
-//! keep the
-//!  result only when every region resolves,
+//! keep the result only when every region resolves,
 //! and show each region it merged.
 //! The second pass gives this function one of Git's `--zdiff3` conflict regions at a time
 //! (`src/combining_two_versions_of_the_same_file/rerunning_a_merge_word_by_word/word_level_second_pass.rs`);
@@ -22,8 +19,7 @@
 //! the controls give it whole files,
 //! as the corpus stores them,
 //! which is why it merges lines itself as well.
-//! The diff is the `similar` crate's Myers
-//!  algorithm;
+//! The diff is the `similar` crate's Myers algorithm;
 //! the controls keep the results equal to Jujutsu 0.46.0's on the stored corpus
 //!  (`src/merge/word_merge_corpus/`,
 //! `doc/planning/cli-git-merge-auto-resolution.md`).
@@ -36,8 +32,7 @@
 //! in a region that spans lines on some side,
 //! a line no side holds.
 //! A region both sides only deleted lines from is not read by word at all:
-//! it resolves to the
-//! lines both sides kept,
+//! it resolves to the lines both sides kept,
 //! which is the union of the two deletions
 //! (`src/combining_two_versions_of_the_same_file/merging_text_by_line_and_by_word/word_merge_deleted_lines.rs`,
 //! issue 6529).
@@ -61,8 +56,7 @@
 //! a file whose last line has no line end keeps none,
 //! and one whose last line has a line end keeps it.
 //! The owner asked on 2026-11-10 for wrong text to land less often;
-//! the controls for both refusals are
-//!  `src/merge/word_merge_refusals/`
+//! the controls for both refusals are `src/merge/word_merge_refusals/`
 //! and merge `ef43afe9f9` (`doc/planning/cli-git-merge-auto-resolution.md`).
 //!
 //! In TS you'd write (pseudocode):
@@ -250,8 +244,7 @@ fn trivial<'a>(gap: &Gap<'a>) -> Option<&'a [u8]> {
 /// `None` unless every part resolves.
 /// Why:
 ///   A result that merged some parts and left others in conflict would mix contexts and be hard to review,
-/// so a region
-///  is taken whole or not at all.
+/// so a region is taken whole or not at all.
 /// A region each side only deleted lines from has one answer no side has to judge,
 /// and reading it word by word loses which line is which
 /// (`src/combining_two_versions_of_the_same_file/merging_text_by_line_and_by_word/word_merge_deleted_lines.rs`,
@@ -467,8 +460,7 @@ fn marker_line(
 /// and the region that holds two different changes of the same words must keep both
 ///  sides in the file for the person to judge.
 /// Every region the pass does resolve is the bytes `merge_by_word` would write,
-/// so
-///  a file that resolves has no marker in it.
+/// so a file that resolves has no marker in it.
 /// An answer `merge_by_word` refuses for writing past what the sides leave keeps both sides of every region
 ///  here as well,
 /// so the text it would have written lands with a marker rather than as the answer.
@@ -491,8 +483,7 @@ pub fn keep_both(
 /// which resolves what it can and either counts or keeps the rest.
 /// Why:
 ///   The verdict of the second pass and the text a person's conflicted file holds must be the same merge,
-/// so one
-///  walk produces both:
+/// so one walk produces both:
 /// `merge_by_word` reads its count,
 /// `keep_both` reads its bytes.
 /// An answer that writes past what the sides leave is no merge the pass may take,
@@ -532,8 +523,7 @@ fn walk(
 /// yet it is still a region the two sides disagree about,
 /// so `everything_kept` keeps both sides of it as well:
 /// an answer the copies bound refuses has to land as a conflict,
-/// and a refusal this walk could not carry
-/// would leave the refused text in the file with no marker in it.
+/// and a refusal this walk could not carry would leave the refused text in the file with no marker in it.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

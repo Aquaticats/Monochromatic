@@ -39,8 +39,7 @@ fn a_pushs_digest_names_its_branch() {
 ///  Every kind the service claims has an id the recovery reads as one of this release's.
 /// Why:
 ///   A claim a killed service left behind is settled by what `is_valid_id` answers,
-/// and an id it cannot spell is filed as another release's and given up on
-///  instead of retried,
+/// and an id it cannot spell is filed as another release's and given up on instead of retried,
 /// so a kind missing from that reading loses the work that asked for it.
 #[test]
 fn every_kind_the_service_claims_has_an_id_the_recovery_reads() {

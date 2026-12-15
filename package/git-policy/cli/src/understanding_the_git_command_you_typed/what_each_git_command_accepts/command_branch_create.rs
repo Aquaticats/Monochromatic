@@ -4,17 +4,14 @@
 //!       read as Git 2.56.0 reads them.
 //! Why:
 //!  The branch-worktree policy rejects creating a branch in the current worktree.
-//!  It
-//!      needs the explicit forms and the name Git may turn into a new local branch by
-//!      matching a remote branch,
+//!  It needs the explicit forms and the name Git may turn into a new local branch by matching a remote branch,
 //!  for every spelling Git accepts.
 //! Gotcha:
 //!  The facts read option names and argument counts only.
 //!  Where Git later refuses
 //!         for an option value,
 //!  a combination of options,
-//!  configuration or repository
-//!         state,
+//!  configuration or repository state,
 //!  the answer stays "creates":
 //!  it errs toward the policy seeing the command.
 //!
@@ -27,8 +24,7 @@
 ///  Bring the tables,
 ///  the mode and target decisions,
 ///  the shared hatch spelling,
-///  the
-///       tokenizer and its questions into this file.
+///  the tokenizer and its questions into this file.
 /// Why:
 ///   This module only selects the command's table and combines the decisions.
 ///
@@ -89,8 +85,7 @@ pub enum BranchCreationCommand {
 ///  Facts of one guarded region.
 ///  `Option<usize>` is "a token index or nothing".
 /// Why:
-///   `implicit_creation_target` names the argument a repository probe must check
-///       against remote branches;
+///   `implicit_creation_target` names the argument a repository probe must check against remote branches;
 ///  this module never runs that probe.
 ///
 /// In TS you'd write (pseudocode):

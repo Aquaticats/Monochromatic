@@ -283,8 +283,7 @@ pub(crate) fn step_about_to_start(
 ///  never in the system temporary directory.
 /// Why:
 ///   Git may write output before it reads all its input;
-///  feeding input from a file instead
-///       of a pipe can never deadlock and needs no writer thread.
+///  feeding input from a file instead of a pipe can never deadlock and needs no writer thread.
 ///  The name is removed at once,
 ///       so nothing is left behind even after a crash,
 ///  and a crash inside that moment leaves a file that the next preparation of the directory
@@ -445,8 +444,7 @@ fn end_with_the_starting_thread(_command: &mut Command) {}
 /// What:
 ///  Whether Git failed because the system would not give it a process or a thread.
 /// Why:
-///   Git words these failures with the system's own text (`unable to create thread: Resource temporarily
-///  unavailable`,
+///   Git words these failures with the system's own text (`unable to create thread: Resource temporarily unavailable`,
 /// `cannot fork() for ...`),
 /// and no other failure of a rerunnable command carries it.
 ///

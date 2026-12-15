@@ -1,14 +1,12 @@
 //! What:
 //!  The shapes the commit service's connection threads and landing thread pass between them (a queued request,
-//! the key that
-//!  groups requests,
+//! the key that groups requests,
 //! a job),
 //! the grouping of queued requests,
 //! and the one-message send to a client.
 //! Why:
 //!  The connection handler and the group lander both take part in the queue and answer clients;
-//! keeping these in a file that
-//!  uses neither lets each of them use it without using the other.
+//! keeping these in a file that uses neither lets each of them use it without using the other.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -36,17 +34,14 @@ pub(crate) type GroupKey = (std::path::PathBuf, String, bool);
 
 /// What:
 ///  Puts `member` into the latest group of its common Git directory and queue reference,
-/// or into a group of its own when
-///  it lands alone,
+/// or into a group of its own when it lands alone,
 /// when that group's request does,
 /// or when no group of that branch exists yet.
 /// Why:
 ///   Requests of one branch that may share a batch land together and in arrival order;
-/// an amend is a group of its own and
-///  what arrives after it starts another group,
+/// an amend is a group of its own and what arrives after it starts another group,
 /// so the order on one branch is the order of arrival,
-/// and a request never
-///  lands in a batch of another branch.
+/// and a request never lands in a batch of another branch.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -77,8 +72,7 @@ pub(crate) enum Job {
     Retire,
     /// The client stopped waiting for the commit of this identity (its ceiling passed):
     /// answered with the landed commit,
-    /// or
-    ///  withdrawn so that it never lands.
+    /// or withdrawn so that it never lands.
     Withdraw(String, Reply),
     /// After-commit work was announced;
     /// it only restarts the idle clock.

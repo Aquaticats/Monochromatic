@@ -4,10 +4,8 @@
 //!  the words sanoid reads a toggle as,
 //!  and the text a person pastes into their configuration.
 //! Why:
-//!  The generated sections and the correction `doctor` prints must be one
-//!  grammar,
-//!  so a correction a person applies reads back as the section the check
-//!  wanted.
+//!  The generated sections and the correction `doctor` prints must be one grammar,
+//!  so a correction a person applies reads back as the section the check wanted.
 //!  Sanoid reads a section's value as sanoid does,
 //!  not as a casual reader would:
 //!  it trims both ends,
@@ -72,8 +70,7 @@ pub const FALSE_WORDS: &[&str] = &[
 /// Why:
 ///  A setting keeps the key's spelling and the value's text,
 ///  because sanoid is case-sensitive about keys and trims only whitespace,
-///  so a check that normalized either would answer for a file sanoid reads
-///  differently.
+///  so a check that normalized either would answer for a file sanoid reads differently.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -141,11 +138,9 @@ impl SanoidSection {
 /// Why:
 ///  The three cases behave differently:
 ///  a true word honours each child's own section,
-///  a value naming `zfs` takes one recursive snapshot no child can be left out
-///  of,
+///  a value naming `zfs` takes one recursive snapshot no child can be left out of,
 ///  and anything else leaves the section not covering its children at all,
-///  so a check that answered only yes or no would report a silent
-///  reconfiguration as the same answer.
+///  so a check that answered only yes or no would report a silent reconfiguration as the same answer.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -201,8 +196,7 @@ pub fn recursion_of(value: Option<&str>) -> Recursion {
 /// Why:
 ///  A correction is pasted into a file sanoid reads,
 ///  so it must be exactly the text the check wanted to read back,
-///  including the section header and the two-space indent the design's own
-///  sample uses.
+///  including the section header and the two-space indent the design's own sample uses.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -220,8 +214,7 @@ pub fn render_section(section: &SanoidSection) -> String {
 ///  Several sections as one block of configuration text.
 /// Why:
 ///  The generated file and a multi-section correction are one shape,
-///  so a person applies the same text whether one section or all of them
-///  drifted.
+///  so a person applies the same text whether one section or all of them drifted.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

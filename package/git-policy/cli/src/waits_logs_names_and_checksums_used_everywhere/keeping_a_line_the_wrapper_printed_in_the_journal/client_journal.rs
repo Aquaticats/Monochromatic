@@ -1,18 +1,15 @@
 //! What:
 //!  One entry from the wrapper a person ran to the journal,
 //! as a datagram on the native socket,
-//! sent without waiting and
-//!  never failing the command.
+//! sent without waiting and never failing the command.
 //! Why:
 //!  The wrapper is no service:
 //! its standard error is the person's terminal or an agent's capture,
-//! which is gone when the
-//!  command ends.
+//! which is gone when the command ends.
 //! A decision the person was told about once (an add that took the slow way and why) is then recoverable
 //!  afterwards only from the journal (`journalctl --identifier=monochromatic-git-policy-cli`).
 //! The socket is unconnected and non-blocking,
-//! so a
-//!  journal that is absent,
+//! so a journal that is absent,
 //! restarting or full costs the command nothing;
 //! the entry is then only in the debug log.
 //!

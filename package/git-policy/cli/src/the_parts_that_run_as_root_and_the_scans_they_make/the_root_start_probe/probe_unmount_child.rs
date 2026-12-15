@@ -1,7 +1,6 @@
 //! What:
 //!  Arm 8's second process:
-//!  the child that moves the mount from the slot to the move target and
-//!  unmounts it there by path,
+//!  the child that moves the mount from the slot to the move target and unmounts it there by path,
 //!  which must not answer `EBUSY`.
 //! Why:
 //!  A child's close cannot release what the worker holds,
@@ -9,8 +8,7 @@
 //!  and the child then holds nothing of the mount when it unmounts
 //!  (`doc/planning/cli-git-zfs-start-probe-design.md`,
 //!  "The arms").
-//!  The child sets its own parent-death signal and rechecks the parent that
-//!  signal follows,
+//!  The child sets its own parent-death signal and rechecks the parent that signal follows,
 //!  so it goes when the worker dies,
 //!  and it reports each step on the pipe its worker owns.
 //!  The child reads the mount table rather than the mounted tree,

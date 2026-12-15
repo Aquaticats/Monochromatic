@@ -7,19 +7,15 @@
 //! Why:
 //!  The clone is a snapshot of a checkout that may hold uncommitted edits and
 //!  whose `HEAD` may not be the commit this add checks out,
-//!  so the tree must be
-//!  made equal to Git's own checkout of that commit before any name is published
+//!  so the tree must be made equal to Git's own checkout of that commit before any name is published
 //!  (`doc/planning/cli-git-zfs-dirty-main-restore-on-rung-1-design.md`,
 //!  "The restore" steps 6 to 8).
 //!  A resume must not run it twice:
-//!  the publication takes the private index's
-//!  name away,
-//!  so a Git run pointed at the gone private name would read an empty
-//!  index
+//!  the publication takes the private index's name away,
+//!  so a Git run pointed at the gone private name would read an empty index
 //!  (`doc/planning/cli-git-zfs-dirty-main-restore-on-rung-1-design.md`,
 //!  "What a resume finds").
-//!  `add_fill.rs` runs the fill in order and would go over the file-size limit
-//!  carrying the restore,
+//!  `add_fill.rs` runs the fill in order and would go over the file-size limit carrying the restore,
 //!  and the reset runs through the btrfs rung's own `restore_dirty`,
 //!  so nothing here re-implements a reset.
 //!  The conversion write is `add_fill_conversion_write.rs`'s,
@@ -58,15 +54,12 @@ const TAG: &str = "addFillRestore";
 /// Why:
 ///  The restore edits the private index and the tree,
 ///  and the publication takes that index's name away,
-///  so a resume that finds the worktree's own index already standing was
-///  past the restore and must not run it again:
+///  so a resume that finds the worktree's own index already standing was past the restore and must not run it again:
 ///  a restored tree needs no second restore,
-///  and a Git run pointed at the
-///  gone private name would read an empty index
+///  and a Git run pointed at the gone private name would read an empty index
 ///  (`doc/planning/cli-git-zfs-dirty-main-restore-on-rung-1-design.md`,
 ///  "What a resume finds",
-///  the rows for a mounted clone with the real-name index and for the saved
-///  pointer).
+///  the rows for a mounted clone with the real-name index and for the saved pointer).
 ///  A run resumed after the exchange is past the restore for the same reason.
 pub(super) fn the_restore_still_runs(
     admin_path: &Path,
@@ -88,15 +81,13 @@ pub(super) fn the_restore_still_runs(
 /// Why:
 ///  The clone is a snapshot of a checkout that may hold uncommitted edits and
 ///  whose `HEAD` may not be the commit this add checks out,
-///  so the tree must be
-///  made equal to Git's own checkout of that commit before any name is published
+///  so the tree must be made equal to Git's own checkout of that commit before any name is published
 ///  (`doc/planning/cli-git-zfs-dirty-main-restore-on-rung-1-design.md`,
 ///  "The restore" steps 6 to 8).
 ///  The restore runs only once the private index stands,
 ///  and it reads and writes
 ///  that file rather than the worktree's own,
-///  so no run touches a name the
-///  worktree does not hold yet.
+///  so no run touches a name the worktree does not hold yet.
 ///  The reset leaves a path whose file still matches its entry,
 ///  so the paths a conversion rule reaches are written through Git after it,
 ///  and the check that follows refuses a path another session wrote there,

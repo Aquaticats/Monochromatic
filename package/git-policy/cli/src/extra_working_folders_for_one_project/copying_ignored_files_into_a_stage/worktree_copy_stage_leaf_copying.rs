@@ -3,8 +3,7 @@
 //! one worker per slice of the manifest.
 //! Why:
 //!  The stage must hold every byte before the final comparison,
-//! and a clone or a copy of one file is independent of the
-//!  next,
+//! and a clone or a copy of one file is independent of the next,
 //! so a large manifest is split in slices that run side by side,
 //! each stopping when another has failed.
 //! This file splits the manifest and gathers what the slices left;
@@ -54,21 +53,17 @@ use std::sync::atomic::{
 ///   Starting threads costs more than a very small copy.
 /// Measured with `copy_manifest_entries` itself forced to 1,
 /// 2,
-/// 4 and 8
-///  workers on reflinked trees of this repository (2026-11-03,
+/// 4 and 8 workers on reflinked trees of this repository (2026-11-03,
 /// five runs each in alternating orders,
 /// other sessions running,
-/// a
-///  debug build):
+/// a debug build):
 /// 8 workers took 0.7 ms against 1.1 ms for 30 entries,
 /// 1.9 ms against 3.6 ms for 90,
-/// 5.9 ms against 13.4 ms for
-///  296,
+/// 5.9 ms against 13.4 ms for 296,
 /// 25.4 ms against 91.4 ms for 2,119,
 /// 57.3 ms against 202.6 ms for 4,722,
 /// and 104.4 ms against 397.6 ms for 9,301,
-/// so the
-///  old threshold of 4096 kept copies of up to 4,095 entries on one thread for up to 145 ms more.
+/// so the old threshold of 4096 kept copies of up to 4,095 entries on one thread for up to 145 ms more.
 /// Picked by the coordinator under the owner's delegation,
 /// open to the owner's veto
 ///  (`doc/planning/cli-git-shipped-limits-audit.md`,
@@ -100,8 +95,7 @@ pub const PARALLEL_COPY_MIN_ENTRIES: usize =
 /// 880,
 /// 555,
 /// 397 and 415 ms (three runs each,
-/// the
-///  spread of 16 workers 383 to 444 ms),
+/// the spread of 16 workers 383 to 444 ms),
 /// at 9,301 entries 619,
 /// 363,
 /// 236,
@@ -125,8 +119,7 @@ pub(crate) const PARALLEL_COPY_MAX_WORKERS: usize = 8;
 /// What:
 ///  How many threads a copy of this many entries uses:
 /// one below the threshold,
-/// else the host's budget (the CPUs the process may
-///  use less a margin,
+/// else the host's budget (the CPUs the process may use less a margin,
 /// and the free memory),
 /// capped.
 /// Why:
@@ -227,10 +220,8 @@ fn copy_leaves(
 /// Why:
 ///   A job of the blocking pool owns what it writes,
 /// so its stamps come back in its own list,
-/// which the
-///  caller places by the slice each position belongs to;
-/// an entry the source no longer holds has no stamp and no
-///  stage file,
+/// which the caller places by the slice each position belongs to;
+/// an entry the source no longer holds has no stamp and no stage file,
 /// so the job names it instead.
 ///
 /// In TS you'd write (pseudocode):
@@ -252,8 +243,7 @@ struct SliceCopy {
 ///   A stamp belongs to the entry it was taken for,
 /// and an entry the source no longer holds has no stamp
 ///  and no stage file;
-/// the caller has to know both to compare the stage with the source and to install
-///  only what exists.
+/// the caller has to know both to compare the stage with the source and to install only what exists.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -285,8 +275,7 @@ pub struct CopiedManifest {
 /// which no job has to copy an entry for.
 /// The budget runner takes a function and the state it reads,
 /// never a closure,
-/// so the slice travels as values the job owns and
-///  may be taken again where no thread can start;
+/// so the slice travels as values the job owns and may be taken again where no thread can start;
 /// the clone request travels the same way,
 /// so a control can place a write between one entry's copy and the next one's.
 ///
@@ -310,8 +299,7 @@ type ASliceToCopy = (
 /// Why:
 ///   The workers share the flag only to end early;
 /// the first failure is each worker's own result,
-/// and the caller reports the
-///  first in slice order.
+/// and the caller reports the first in slice order.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -342,8 +330,7 @@ fn copy_slice_and_flag_failure(
 /// Why:
 ///   The manifest is parent first,
 /// so every directory exists before a worker needs it;
-/// the slices are contiguous so
-///  neighbouring files share a directory,
+/// the slices are contiguous so neighbouring files share a directory,
 /// and the first failure stops the other workers.
 /// Every slice is a job of the process's blocking pool,
 /// so the copy never holds a worker of the runtime that polls tasks.
@@ -351,8 +338,7 @@ fn copy_slice_and_flag_failure(
 /// so it enters the process's runtime once and waits there.
 /// The answers are this branch's:
 /// a slice names the entries the source no longer held,
-/// and a failure of one entry
-///  carries its path.
+/// and a failure of one entry carries its path.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -374,12 +360,10 @@ pub fn copy_manifest_entries(
 
 /// What:
 ///  `copy_manifest_entries` with the clone request the caller supplies,
-/// so a control can make a source entry change or
-///  vanish at a stated moment.
+/// so a control can make a source entry change or vanish at a stated moment.
 /// Why:
 ///   The landing and the worktree copy both reach the same primitive,
-/// and only a supplied clone lets a
-///  control place a write between one entry's copy and the next one's.
+/// and only a supplied clone lets a control place a write between one entry's copy and the next one's.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

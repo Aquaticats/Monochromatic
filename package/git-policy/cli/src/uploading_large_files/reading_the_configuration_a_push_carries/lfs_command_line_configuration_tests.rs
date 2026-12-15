@@ -221,8 +221,7 @@ fn the_directory_options_become_their_variables() {
 /// as Git answers it.
 /// Why:
 ///   Decoding the name would answer for another variable or for none,
-/// and either answer is a configuration the
-///  upload never receives.
+/// and either answer is a configuration the upload never receives.
 #[cfg(unix)]
 #[test]
 fn a_variable_name_that_is_not_text_is_answered_for_by_its_bytes() {

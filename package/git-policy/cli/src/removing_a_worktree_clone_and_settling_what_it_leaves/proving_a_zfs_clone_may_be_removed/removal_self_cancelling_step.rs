@@ -66,8 +66,7 @@ pub(crate) struct TheStopTheRemovalTakes<'a> {
 ///  The stop a removal ends in at one stop point,
 ///  and nothing when no answer is wired.
 /// Why:
-///  A cancellation exits with the wrapper's refusal status because the worktree
-///  was not removed,
+///  A cancellation exits with the wrapper's refusal status because the worktree was not removed,
 ///  and a failed answer says what it left so the next command can settle it.
 ///
 /// In TS you'd write (pseudocode):
@@ -101,15 +100,12 @@ pub(crate) fn cancelled_at(the: &TheStopTheRemovalTakes<'_>) -> Option<RemovalSt
 ///  still has the clone before staging or a busy unmount was rolled back.
 /// Why:
 ///  A refused unmount remains actionable after the command exits.
-///  A later
-///  history event can detach the clone as soon as its private holder exits.
-///  The ordinary preflight refusal and the rollback both leave the clone at
-///  its slot and require a fresh mount request
+///  A later history event can detach the clone as soon as its private holder exits.
+///  The ordinary preflight refusal and the rollback both leave the clone at its slot and require a fresh mount request
 ///  (`doc/planning/cli-git-zfs-cancelled-or-interrupted-removal-and-cancel-command-design.md`,
 ///  "The stop points",
 ///  points 5 and 6).
-///  The plan is not named here because the unmount request runs before the
-///  plan's first write,
+///  The plan is not named here because the unmount request runs before the plan's first write,
 ///  and an adopted plan a rollback meets is left for the next removal to read.
 ///
 /// In TS you'd write (pseudocode):

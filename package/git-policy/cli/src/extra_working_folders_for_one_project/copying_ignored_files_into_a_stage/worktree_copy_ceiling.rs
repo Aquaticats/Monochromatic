@@ -9,8 +9,7 @@
 //! (`doc/planning/cli-git-owed-copy-off-other-commands-path.md`).
 //! The bound keeps even that command from spending an unbounded time on a checkout whose ignored
 //! state is huge or whose filesystem stopped answering,
-//!  because the owner's rule is that
-//! "nothing should ever wait forever or indefinitely".
+//!  because the owner's rule is that "nothing should ever wait forever or indefinitely".
 //! A copy is a transaction that can be cut at any instruction,
 //! so a stop at the bound is safe and loses nothing it had written:
 //! it ends as a copy that could not be finished,

@@ -26,8 +26,7 @@ use crate::the_doctor_report_of_your_setup::the_doctor_report_of_the_zfs_route::
 };
 
 /// What:
-///  One check's line is an unknown that carries the read's own sentence and
-///  prints under the check's stable name.
+///  One check's line is an unknown that carries the read's own sentence and prints under the check's stable name.
 /// Why:
 ///  A person reads which check could not be answered and why,
 ///  and the name is what a log search of another release still finds.
@@ -54,8 +53,7 @@ fn one_failed_read_answers_an_unknown_under_the_checks_name() {
 ///  in the order the read's checks were named.
 /// Why:
 ///  A read that feeds four checks leaves all four unproved,
-///  and a control that named three of them would let the fourth print a pass
-///  over nothing.
+///  and a control that named three of them would let the fourth print a pass over nothing.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

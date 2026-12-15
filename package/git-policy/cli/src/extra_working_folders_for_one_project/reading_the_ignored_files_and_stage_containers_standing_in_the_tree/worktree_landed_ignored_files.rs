@@ -132,8 +132,7 @@ impl AloneHere {
 ///  anything else may be the person's and keeps the worktree.
 ///  The question is asked of Git,
 ///  so an entry Git does not ignore is never judged here:
-///  a tracked modification or an untracked file already makes Git refuse the removal
-///  in Git's own words.
+///  a tracked modification or an untracked file already makes Git refuse the removal in Git's own words.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

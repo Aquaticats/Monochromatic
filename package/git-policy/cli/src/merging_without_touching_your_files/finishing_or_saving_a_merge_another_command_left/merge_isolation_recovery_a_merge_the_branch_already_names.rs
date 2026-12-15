@@ -11,8 +11,7 @@
 //! which may be collected by then:
 //! a kill between the drop of a ref and the removal of the record leaves exactly that,
 //!  and the read that failed there refused every command.
-//!  This is a file of its own so the recovery that decides whether a merge began
-//! stays inside the code-line limit.
+//!  This is a file of its own so the recovery that decides whether a merge began stays inside the code-line limit.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts

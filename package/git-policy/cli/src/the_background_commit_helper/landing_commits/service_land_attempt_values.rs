@@ -4,8 +4,7 @@
 //! Why:
 //!  The steps of a landing stand in files of their own
 //!  (`service_land_attempt_reads.rs` and the six beside it),
-//!  so the values they hand on between them stand in one record here
-//!  rather than in eight loose bindings of the body,
+//!  so the values they hand on between them stand in one record here rather than in eight loose bindings of the body,
 //!  and the body holds only the order the steps run in.
 //!  A batch that names two worktrees or two branches,
 //!  or that holds a request which must land alone beside another,

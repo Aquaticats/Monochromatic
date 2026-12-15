@@ -8,8 +8,7 @@
 //!  which namespace was refused,
 //!  and the closing count.
 //! Why:
-//!  The records record decided that the handler's journal lines are the record
-//!  of who a forced removal ended,
+//!  The records record decided that the handler's journal lines are the record of who a forced removal ended,
 //!  and the design builds them to say so
 //!  (`doc/planning/cli-git-zfs-forced-removal-holders-ended-and-caller-spared-design.md`,
 //!  "The act's mechanism",
@@ -20,20 +19,16 @@
 //!  which the removal prints where the act stays in the command,
 //!  and which the detached child files in its lines file where the act went to the child.
 //!  Each ending is also one entry of the account's journal,
-//!  filed through the wrapper's own client by
-//!  `the_journal_entry_of_one_ending.rs`:
+//!  filed through the wrapper's own client by `the_journal_entry_of_one_ending.rs`:
 //!  the `blocker-ended` line of a task this removal ended,
 //!  the `unit-stopped` line of a unit it stopped,
-//!  and the `units-tasks-ended` line of a unit whose tasks it ended where a stop
-//!  did not,
-//!  which is what the project's choice of the journal as the record of who a forced
-//!  removal ended asks for
+//!  and the `units-tasks-ended` line of a unit whose tasks it ended where a stop did not,
+//!  which is what the project's choice of the journal as the record of who a forced removal ended asks for
 //!  (`doc/decision/cli-git-zfs-clone-worktree-records-seven-answers.md:108-110`).
 //!  A line and its entry are built from one value,
 //!  so the two cannot name different endings.
 //!  One line carries one event with every field the design lists,
-//!  and each value is quoted so a path or a command word with a space cannot
-//!  split a line,
+//!  and each value is quoted so a path or a command word with a space cannot split a line,
 //!  because a reader that split one would lose the event.
 //!
 //! In TS you'd write (pseudocode):
@@ -290,14 +285,11 @@ pub struct AStoppedUnit<'a> {
 
 /// What:
 ///  The unit whose tasks the act ended itself,
-///  with each task's end and the manager's one answer about the unit
-///  afterwards.
+///  with each task's end and the manager's one answer about the unit afterwards.
 /// Why:
 ///  The record of who a forced removal ended is these lines alone,
-///  so a task the act ended because the manager's stop did not end it needs a
-///  line of its own,
-///  carrying the state the stop met and the answer that may explain a unit
-///  holding the next clone.
+///  so a task the act ended because the manager's stop did not end it needs a line of its own,
+///  carrying the state the stop met and the answer that may explain a unit holding the next clone.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

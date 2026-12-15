@@ -4,8 +4,7 @@
 //!  The record names an errno rather than a number,
 //!  and a word this build does not know is a line it cannot read,
 //!  so the names are one table each and the reverse lookup is the same data.
-//!  A number the table omits stays unnamed rather than being given an
-//!  invented word.
+//!  A number the table omits stays unnamed rather than being given an invented word.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts

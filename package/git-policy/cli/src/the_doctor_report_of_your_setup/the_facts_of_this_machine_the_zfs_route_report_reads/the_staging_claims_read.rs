@@ -1,8 +1,7 @@
 //! What:
 //!  The repository's staging claims,
 //!  read from the folder `<common>/monochromatic-git-policy-cli-worktree-copy/staging`,
-//!  and the staged-folder record that stands beside each claim's folder under
-//!  the account's cache,
+//!  and the staged-folder record that stands beside each claim's folder under the account's cache,
 //!  with the record names under the cache that no claim names.
 //! Why:
 //!  `doctor` reads the claims and prints what it finds and settles none
@@ -16,14 +15,12 @@
 //!  so a name swapped for a link or a pipe cannot redirect or hold the report.
 //!  A name no claim derives,
 //!  a claim the reader refuses,
-//!  a claim that vanished between the listing and its read and a record from
-//!  another boot are kept as facts,
+//!  a claim that vanished between the listing and its read and a record from another boot are kept as facts,
 //!  because an unreadable claim may name a folder whose state is unproven.
 //!  A cache that could not be named,
 //!  looked at or listed leaves the record names unproved rather than empty,
 //!  so the check answers unknown instead of a pass it did not read.
-//!  The gather hands it the repository's common directory the report already
-//!  knows,
+//!  The gather hands it the repository's common directory the report already knows,
 //!  so no path is guessed here.
 //!
 //! In TS you'd write (pseudocode):
@@ -61,11 +58,9 @@ use std::path::{
 ///  and the record names under the account's cache that no claim names.
 /// Why:
 ///  The check answers from one value,
-///  so the repository's common directory comes from the caller that holds the
-///  repository,
+///  so the repository's common directory comes from the caller that holds the repository,
 ///  and no path here is guessed:
-///  the claim folder is the design's own place under that directory and the
-///  cache is the account's own,
+///  the claim folder is the design's own place under that directory and the cache is the account's own,
 ///  which the places value names.
 ///
 /// In TS you'd write (pseudocode):
@@ -152,8 +147,7 @@ pub(crate) fn the_staging_claims(
 ///  The record names under the account's cache,
 ///  when no claim was read to match them against.
 /// Why:
-///  A report whose claim folder is not a folder still says what stands under
-///  the cache,
+///  A report whose claim folder is not a folder still says what stands under the cache,
 ///  so the same read serves both and no second spelling of it exists.
 ///
 /// In TS you'd write (pseudocode):
@@ -174,8 +168,7 @@ fn the_record_names(
 ///  read through the folder's descriptor,
 ///  and every name it lists that no claim name derives.
 /// Why:
-///  A claim's own reader answers absent when the name vanished after the
-///  listing,
+///  A claim's own reader answers absent when the name vanished after the listing,
 ///  and that answer is kept as `Gone` rather than dropping the entry,
 ///  so the report says the listing and the read disagree.
 ///

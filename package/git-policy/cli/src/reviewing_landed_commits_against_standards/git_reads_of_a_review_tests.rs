@@ -184,8 +184,7 @@ fn names_and_message_are_read_raw() {
 
 /// A commit that deletes a code file whose name holds a line feed still reads:
 /// Git echoes the whole path in its `missing` reply,
-/// so a request that an earlier name continued into must not be
-/// split at a line feed,
+/// so a request that an earlier name continued into must not be split at a line feed,
 /// and the deleted file is absent from the texts rather than a read failure.
 #[test]
 fn a_deleted_name_with_a_line_feed_is_absent() {
@@ -249,8 +248,7 @@ const LONG_FILE_LINES: usize = 200;
 /// Why:
 ///   The patch read decodes its text,
 /// and a path that does not decode must still find its own section,
-/// or the
-///  excerpt silently falls back to the head of the file.
+/// or the excerpt silently falls back to the head of the file.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

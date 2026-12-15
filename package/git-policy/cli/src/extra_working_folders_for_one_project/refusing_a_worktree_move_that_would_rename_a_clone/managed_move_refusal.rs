@@ -1,11 +1,9 @@
 //! What:
-//!  The refusal of one `git worktree move` that would rename a managed clone's
-//!  slot,
+//!  The refusal of one `git worktree move` that would rename a managed clone's slot,
 //!  mounted or not,
 //!  and the sentence that says why the slot is fixed.
 //! Why:
-//!  The design refuses `git worktree move` for a bound managed clone whether it
-//!  is mounted or not,
+//!  The design refuses `git worktree move` for a bound managed clone whether it is mounted or not,
 //!  and reports that the slot is fixed and must not be renamed
 //!  (`doc/planning/cli-git-zfs-worktree-design-proposal.md`,
 //!  "Unmounted,
@@ -13,8 +11,7 @@
 //!  plan step 12).
 //!  The kernel refuses a move only while the clone is mounted
 //!  (`Device or resource busy`),
-//!  so an unmounted slot has no such protection and the wrapper is the only
-//!  refusal there;
+//!  so an unmounted slot has no such protection and the wrapper is the only refusal there;
 //!  a guest arm shows both.
 //!  A record that cannot be read refuses too:
 //!  nothing then proves the move would not rename a managed clone's slot,
@@ -108,8 +105,7 @@ pub struct ManagedMoveRefusal {
 ///  It says the slot is fixed,
 ///  why renaming the folder does not move the clone,
 ///  and what moving the work would need,
-///  and it names the removal only where the removal's command path takes the
-///  slot:
+///  and it names the removal only where the removal's command path takes the slot:
 ///  a record at `mounted` or `filled` is a whole clone,
 ///  and a record short of those is an add that has not finished,
 ///  whose slot `git worktree remove` leaves to Git.
@@ -162,8 +158,7 @@ fn unreadable_sentence(
 ///  The sentence for a record whose slot path is not the move's source and
 ///  whose source Git's list does not name.
 /// Why:
-///  A record filed under the same leaf name for another path still leaves two
-///  statements that disagree,
+///  A record filed under the same leaf name for another path still leaves two statements that disagree,
 ///  and a move cannot be proved safe while they do.
 ///  A source Git's list does name is not this sentence's:
 ///  that move renames a worktree of its own and is left to Git.
@@ -189,21 +184,17 @@ fn another_path_sentence(
 ///  and the sentence to print when it would.
 /// Why:
 ///  The wrapper's `worktree move` handling calls this before Git runs,
-///  and the answer depends only on the record filed under the source's slot
-///  name,
+///  and the answer depends only on the record filed under the source's slot name,
 ///  which is what keeps the unmounted arm as covered as the mounted one.
 ///  A source whose last component is no plain slot name cannot hold a record,
 ///  so it is left to Git.
 ///  A record that names another path refuses only when that path is not the
 ///  source and Git's own list names no worktree at the source:
 ///  the record's key is the slot's last name,
-///  so a plain worktree that shares that name holds the same record without
-///  being the slot,
+///  so a plain worktree that shares that name holds the same record without being the slot,
 ///  and moving it renames nothing this route binds.
-///  A record that names this very slot through another spelling is that slot's
-///  record,
-///  so the two paths are compared by the file they name and not only
-///  by the bytes the record holds.
+///  A record that names this very slot through another spelling is that slot's record,
+///  so the two paths are compared by the file they name and not only by the bytes the record holds.
 ///
 /// # Errors
 /// None:
@@ -294,22 +285,17 @@ fn names_the_recorded_slot(
 }
 
 /// What:
-///  Whether Git's own worktree list of this repository names a worktree at
-///  `source`.
+///  Whether Git's own worktree list of this repository names a worktree at `source`.
 /// Why:
-///  A record filed under the slot's last name belongs to the worktree its own
-///  slot path names,
+///  A record filed under the slot's last name belongs to the worktree its own slot path names,
 ///  so the question a move of another path asks is whether Git lists a
 ///  worktree of this repository at that path at all:
-///  the registration's `gitdir` back-link and its administrative folder are what
-///  Git's list holds,
+///  the registration's `gitdir` back-link and its administrative folder are what Git's list holds,
 ///  and a source no list names is Git's to refuse or to move as it always does.
 ///  The typed operand is not asked here again:
-///  `parse_move_source` already resolved it into `source` through the one operand
-///  reading the removal shares,
+///  `parse_move_source` already resolved it into `source` through the one operand reading the removal shares,
 ///  and Git's suffix match answers nothing for a path spelling,
-///  which is exactly
-///  the spelling this allowance exists for.
+///  which is exactly the spelling this allowance exists for.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

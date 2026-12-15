@@ -138,8 +138,7 @@ pub enum ReceiptsRefusal {
         /// The GUID the file carries.
         found: String,
     },
-    /// The writer built a text its own reader does not read back as the same
-    /// receipt,
+    /// The writer built a text its own reader does not read back as the same receipt,
     /// so nothing could ever read it.
     NotWhatWasWritten {
         /// The file's name.

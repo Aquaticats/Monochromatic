@@ -20,8 +20,7 @@
 //! await waitAndPlace(platform, placing, watch, announce, holder)
 //! ```
 //!
-//! The look at the held lock and the words it answers with are declared in
-//! `service_index_holder_look.rs`,
+//! The look at the held lock and the words it answers with are declared in `service_index_holder_look.rs`,
 //! and this file serves them.
 //! The span one wait blocks for is chosen in `service_index_next_wake.rs`.
 //! That file exists because the one walk a look makes put this file over the limit,

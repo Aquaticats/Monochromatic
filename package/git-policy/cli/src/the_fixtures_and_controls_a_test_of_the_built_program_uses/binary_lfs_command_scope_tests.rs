@@ -12,8 +12,7 @@
 //! so its object must be stored there,
 //! and a positive control first shows that the fixture's ordinary upload does reach a remote's store.
 //! Hosts without `git-lfs` on PATH report that and check nothing;
-//! the stand-in controls in
-//!  `binary_lfs_pre_push_tests.rs` cover the same upload paths there.
+//! the stand-in controls in `binary_lfs_pre_push_tests.rs` cover the same upload paths there.
 //! A run that states the real program must be there,
 //! which the container gate image does,
 //! fails these controls instead of passing them
@@ -189,8 +188,7 @@ fn remote_main(
 /// with its object already there.
 /// Why:
 ///   The invocation's overlay adds a numbered configuration pair of its own,
-/// and a caller's `-c` pair that took the same slot never reached
-///  `git-lfs`:
+/// and a caller's `-c` pair that took the same slot never reached `git-lfs`:
 /// the push moved the second remote's `main` while the object stayed in the fetch remote's store.
 #[test]
 fn a_command_scoped_push_url_carries_the_upload_to_the_push_remote() {
@@ -253,8 +251,7 @@ fn a_command_scoped_push_url_carries_the_upload_to_the_push_remote() {
 /// with the second remote named by `--config-env` instead of `-c`.
 /// Why:
 ///   An environment-named configuration is the second way to select a push URL,
-/// and a translation that covered only `-c` would
-///  leave this one uploading to the fetch remote.
+/// and a translation that covered only `-c` would leave this one uploading to the fetch remote.
 #[test]
 fn a_push_url_named_by_the_environment_carries_the_upload_to_the_push_remote() {
     let fixture: Fixture = fixture("lfs-command-scope-config-env");

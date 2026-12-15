@@ -5,8 +5,7 @@
 //!  and the read-back that makes the success text true.
 //! Why:
 //!  A mount that cannot be recorded is taken down at once,
-//!  and one that cannot be taken down is reported with both paths and nothing
-//!  else tried,
+//!  and one that cannot be taken down is reported with both paths and nothing else tried,
 //!  so this is the half of the step that a misplaced attach always runs.
 //!
 //! In TS you'd write (pseudocode):
@@ -36,10 +35,8 @@ use crate::making_and_mounting_a_worktree_clone::attaching_a_zfs_clone_folder::{
 ///  and report what the rollback did.
 /// Why:
 ///  The plan carries the held target,
-///  so the unmount acts on the very folder the attach judged rather than on a
-///  path the account could have changed,
-///  and a refusal that proves no mount is retained and reported instead of
-///  retried.
+///  so the unmount acts on the very folder the attach judged rather than on a path the account could have changed,
+///  and a refusal that proves no mount is retained and reported instead of retried.
 ///  The read-back is what makes the success text true:
 ///  an unmount that answered zero is reported as a rollback only when the
 ///  canonical slot is on the parent folder's own mount again,

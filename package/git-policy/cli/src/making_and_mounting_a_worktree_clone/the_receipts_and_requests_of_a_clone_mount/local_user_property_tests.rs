@@ -5,8 +5,7 @@
 //!  local,
 //!  and each unreadable shape.
 //! Why:
-//!  The local-versus-inherited decision is what keeps an ancestor's intent from
-//!  authorizing a mount,
+//!  The local-versus-inherited decision is what keeps an ancestor's intent from authorizing a mount,
 //!  so every shape of the reply has a named answer rather than a guess.
 //!
 //! In TS you'd write (pseudocode):

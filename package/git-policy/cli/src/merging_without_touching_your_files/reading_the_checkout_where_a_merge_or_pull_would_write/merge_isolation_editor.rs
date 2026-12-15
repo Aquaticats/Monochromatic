@@ -11,18 +11,15 @@
 //!  makes it refuse before anything is edited
 //! (`doc/planning/cli-git-merge-with-staged-index.md`).
 //!  That work is carried forward instead (`SPEC.md`,
-//! "A merge whose paths hold the person's own work carries it
-//!  forward"),
+//! "A merge whose paths hold the person's own work carries it forward"),
 //! so the editor the merge would have opened is this file's:
-//! the message is written to `<git-dir>/MERGE_MSG` with the help lines
-//!  Git adds,
+//! the message is written to `<git-dir>/MERGE_MSG` with the help lines Git adds,
 //! the program `git var GIT_EDITOR` names runs on it,
 //!  and what it leaves is cleaned the way a commit that opens an editor cleans it
 //! (`COMMIT_MSG_CLEANUP_ALL`:
 //!  comment lines and trailing whitespace go).
 //!  The editor's words are made without a shell (`merge_isolation_editor_words.rs`),
-//! because the wrapper
-//!  starts no shell and writes no shell text;
+//! because the wrapper starts no shell and writes no shell text;
 //! a command line that would need one stays native Git's whole.
 //!
 //! In TS you'd write (pseudocode):
@@ -59,8 +56,7 @@ use std::process::{
 /// Why:
 ///   They are the words the person expects to read above their message;
 /// each line is a comment,
-/// so the cleanup drops
-///  them.
+/// so the cleanup drops them.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -79,8 +75,7 @@ const HELP_LINES: &str = concat!(
 /// Why:
 ///   The editor needs the invocation's Git,
 /// with the global options the person gave as a prefix,
-///  and the one
-/// Git directory whose message file the merge writes.
+///  and the one Git directory whose message file the merge writes.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -109,8 +104,7 @@ pub enum EditorRefusal {
     /// No editor this command starts:
     /// this environment resolves none,
     /// or its command line needs a shell to make its words,
-    /// which this
-    ///  wrapper never starts.
+    /// which this wrapper never starts.
     /// Native Git is the command,
     /// and it dies its own way.
     NoEditor,
@@ -182,8 +176,7 @@ pub fn edit_message(
 /// asking the person's editor only once.
 /// Why:
 ///   A round made again because the branch moved keeps the message the person wrote,
-/// so no one is asked to type it
-///  twice,
+/// so no one is asked to type it twice,
 /// and a merge that never reaches its commit leaves no message and nothing else behind.
 ///
 /// In TS you'd write (pseudocode):
@@ -267,12 +260,10 @@ pub fn edit_with(
 /// with the terminal this command was given.
 /// Why:
 ///   The person's editor is the wait and it has no ceiling (`README.md`,
-/// "a commit that opens the person's
-///  editor prints nothing and has no ceiling");
+/// "a commit that opens the person's editor prints nothing and has no ceiling");
 /// its own exit status says what happened.
 /// The program and its arguments come from the words of the editor's command line,
-/// and the
-///  message file is the last argument,
+/// and the message file is the last argument,
 /// as `launch_editor` passes it.
 ///
 /// In TS you'd write (pseudocode):
@@ -304,8 +295,7 @@ fn launch(
 ///  one final line feed.
 /// Why:
 ///   `git merge` cleans an edited message with `COMMIT_MSG_CLEANUP_ALL`,
-/// and `git stripspace
-///  --strip-comments` is that cleanup.
+/// and `git stripspace --strip-comments` is that cleanup.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -334,8 +324,7 @@ fn clean_edited(
 /// or nothing when its comment character is not `#`.
 /// Why:
 ///   The cleanup drops the lines that start with the configured comment character,
-/// so help lines written with `#`
-///  would stay in the message under `core.commentChar=;`,
+/// so help lines written with `#` would stay in the message under `core.commentChar=;`,
 /// and a message with no help lines is what the person reads then.
 ///  `git var` resolves no comment character,
 /// so the two settings Git accepts for one are read here.

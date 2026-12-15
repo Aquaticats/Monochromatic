@@ -2,12 +2,10 @@
 //!  Opening a directory,
 //! a file or a path handle below a held directory handle,
 //! one plain name at a time,
-//! through `openat2` and the `RESOLVE_*` bits that keep the lookup inside that
-//!  directory and off every link and mount.
+//! through `openat2` and the `RESOLVE_*` bits that keep the lookup inside that directory and off every link and mount.
 //! Why:
 //!  A path string is resolved again by every call that takes it,
-//! so a directory swapped for a link between two calls
-//!  redirects the second one.
+//! so a directory swapped for a link between two calls redirects the second one.
 //! Holding the handle of each directory and naming one component at a time keeps every call on the object that
 //!  was looked at,
 //! and the resolution bits are written once here instead of at every call.
@@ -126,8 +124,7 @@ pub(super) fn open_beneath_by(
 /// Why:
 /// the ancestors of a path are resolved by the kernel and may be links,
 /// so the open directory's own path,
-/// read back
-/// from the descriptor,
+/// read back from the descriptor,
 /// must equal the path asked for;
 /// a path with a link among its ancestors is refused.
 pub fn open_root(path: &Path) -> std::io::Result<File> {

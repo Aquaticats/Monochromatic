@@ -3,8 +3,7 @@
 //!  and the stable name the check carries in a report line.
 //! Why:
 //!  One value is the whole comparison's input,
-//!  so a control builds the healthy set and changes one field to see exactly
-//!  one finding,
+//!  so a control builds the healthy set and changes one field to see exactly one finding,
 //!  and the name lets a report and a control point at the same check.
 //!
 //! In TS you'd write (pseudocode):
@@ -32,8 +31,7 @@ pub const COVERAGE_CHECK_NAME: &str = "sanoid-coverage";
 ///  gathered once.
 /// Why:
 ///  One value is the whole comparison's input,
-///  so a control builds the healthy set and changes one field to see exactly
-///  one finding,
+///  so a control builds the healthy set and changes one field to see exactly one finding,
 ///  and a guest arm gathers the same facts from a real pool.
 ///
 /// In TS you'd write (pseudocode):

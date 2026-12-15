@@ -12,8 +12,7 @@
 //!  `refs/rewritten/`),
 //!  the logs under `logs` (the `HEAD` reflog,
 //!  which names the commit after every amend,
-//!  reset and rebase made in
-//!  the worktree),
+//!  reset and rebase made in the worktree),
 //!  and the records of an operation that stopped
 //!  (`ORIG_HEAD`,
 //!  `MERGE_HEAD`,

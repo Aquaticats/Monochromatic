@@ -6,11 +6,9 @@
 //! Why:
 //!  Each entry is a few metadata calls and one `FICLONE`,
 //! which the filesystem serializes at its own metadata anyway;
-//! contiguous slices keep
-//!  neighbouring entries in one slice,
+//! contiguous slices keep neighbouring entries in one slice,
 //! so neighbouring files share a directory the way they do on one thread,
-//! and the answers are read
-//!  in slice order,
+//! and the answers are read in slice order,
 //! so the entries stay in the index's order.
 //! The fan-out lives here so `worktree_clone.rs` stays under the line limit and the
 //!  run that needs no second thread is in `worktree_clone_entries.rs`.
@@ -145,8 +143,7 @@ pub(crate) struct SliceOfClones {
 ///  Clone one slice as a job of the blocking pool.
 /// Why:
 ///   A slice owns its entries and its directory handles,
-/// so its answer is its own and the flag is all it shares
-///  with the others.
+/// so its answer is its own and the flag is all it shares with the others.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -202,22 +199,18 @@ async fn clone_the_slices(states: Vec<SliceOfClones>) -> Vec<Result<ClonedEntrie
 /// What:
 ///  How many threads the clones of this many entries use:
 /// one below the break-even the copy stage and `clone_tree` were measured at,
-/// else the host's
-///  budget under the ceiling the filesystem was measured to need.
+/// else the host's budget under the ceiling the filesystem was measured to need.
 /// Why:
 ///   Making files by cloning is the copy stage's own load on the filesystem's metadata locks,
-/// so the ceiling
-///  measured for that stage is the ceiling here.
+/// so the ceiling measured for that stage is the ceiling here.
 /// Both limits are borrowed:
 /// they were measured on btrfs reflinked trees of this repository,
-/// for copies of whole
-///  files,
+/// for copies of whole files,
 /// the install and `clone_tree`,
 /// and never for this rung,
 /// not on XFS,
 /// overlayfs or ZFS,
-/// and not between the break-even this rung uses and the entry counts those
-///  measurements took,
+/// and not between the break-even this rung uses and the entry counts those measurements took,
 /// which is where a small repository sits;
 /// the borrow is stated here,
 /// and
@@ -244,8 +237,7 @@ pub(crate) fn clone_worker_count(
 /// What:
 ///  Clone the frozen entries in contiguous slices,
 /// one job of the blocking pool each,
-/// and install the index with the stat
-///  fields of every slice.
+/// and install the index with the stat fields of every slice.
 /// Why:
 ///   Each entry is a few metadata calls and one `FICLONE`,
 /// which the filesystem serializes at its own metadata anyway;

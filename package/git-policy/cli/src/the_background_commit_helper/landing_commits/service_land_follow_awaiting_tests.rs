@@ -1,7 +1,6 @@
 //! Controls for the awaited steps of the landing's follow-up:
 //! the index a reset installs is the one the synchronous reset installs,
-//! the derived names are
-//!  the ones it reads,
+//! the derived names are the ones it reads,
 //! and both are done inside the runtime,
 //! where the synchronous faces cannot start Git at all.
 
@@ -22,12 +21,10 @@ use std::path::PathBuf;
 /// What:
 ///  The entries the paths of a commit take in the index,
 ///  whichever face reset them,
-///  and an entry list that names a path whose name is not
-///  text.
+///  and an entry list that names a path whose name is not text.
 /// Why:
 ///  The two faces install the index one landing hands the person,
-/// so a difference here is a commit whose index shows
-///  another commit's entries once the landing is a task.
+/// so a difference here is a commit whose index shows another commit's entries once the landing is a task.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -91,13 +88,11 @@ fn the_awaited_reset_installs_what_the_synchronous_one_installs() {
 
 /// What:
 ///  The derived names of a batch are the bytes the synchronous face reads,
-///  for a name that is not text and for a
-///  branch that did not exist,
+///  for a name that is not text and for a branch that did not exist,
 ///  and the awaited face reads them inside the runtime.
 /// Why:
 ///  The names are the pathspecs of the index update,
-/// so a face that read another list would leave another set of
-///  entries behind;
+/// so a face that read another list would leave another set of entries behind;
 /// the empty old value is the root commit's arm,
 /// which lists the whole tree.
 ///
@@ -144,8 +139,7 @@ fn the_awaited_derived_names_are_the_ones_the_synchronous_face_reads() {
 /// Why:
 ///  The code is what the client is told (a repository that is full,
 /// an index another program holds),
-/// so a face that
-///  classified the same refusal differently tells the person about another problem.
+/// so a face that classified the same refusal differently tells the person about another problem.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

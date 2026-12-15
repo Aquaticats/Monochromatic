@@ -1,8 +1,7 @@
 //! What:
 //!  The `git commit` command of the native wrapper:
 //! the preparation and landing through the resident service,
-//! the settled
-//!  events,
+//! the settled events,
 //! the post-commit gate and the handoff of the automatic backup.
 //! Why:
 //!  The wrapper runs the commit instead of forwarding it,
@@ -254,8 +253,7 @@ fn run_timed<F: RepositoryFacts>(
 /// Why:
 ///   The push runs after the command returns,
 /// so the commit never waits for the network;
-/// a blocked gate keeps the commit
-///  local and exits 2,
+/// a blocked gate keeps the commit local and exits 2,
 /// and a handoff that fails is said plainly without changing the exit status.
 ///
 /// In TS you'd write (pseudocode):

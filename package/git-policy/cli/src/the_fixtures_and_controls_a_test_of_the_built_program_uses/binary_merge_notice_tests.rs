@@ -173,11 +173,9 @@ fn a_repository_that_deletes_a_path_with_a_space(
 /// it takes the deletion of that path and of nothing else.
 /// Why:
 ///  The line's command is advice the person pastes,
-/// and an argument a shell splits into three
-///  deletes three files the merge never named:
+/// and an argument a shell splits into three deletes three files the merge never named:
 /// `rm -- gone with space.txt` removed `gone`,
-/// `with` and `space.txt` and left the
-///  intended file where it was
+/// `with` and `space.txt` and left the intended file where it was
 /// (review `merge-notice-for-a-deleted-file` round 133,
 /// finding 1).
 ///
@@ -237,8 +235,7 @@ fn a_path_with_a_space_is_one_word_in_the_command_the_line_prints() {
 /// when the merge deletes it:
 /// both layers stand after the merge,
 ///  and no line tells the person to run `git add`,
-/// which would put the checkout's version in the index
-///  in place of the staged one.
+/// which would put the checkout's version in the index in place of the staged one.
 /// Why:
 ///  The capture's ref goes when the merge lands,
 /// so the staged version stands only in the index;
@@ -295,13 +292,10 @@ fn a_staged_version_and_a_later_save_both_stand_when_the_merge_deletes_the_path(
 /// and that line says the merge wrote nothing to it.
 /// Why:
 ///  The carry judged the path empty and built its line from that judgement before it wrote anything,
-/// so the save
-///  left the line saying the path holds nothing of the person's and that a deletion of theirs stands,
-/// beside the line saying
-///  the save was kept (review `merge-notice-for-a-deleted-file` round 133,
+/// so the save left the line saying the path holds nothing of the person's and that a deletion of theirs stands,
+/// beside the line saying the save was kept (review `merge-notice-for-a-deleted-file` round 133,
 /// finding 3):
-/// two lines that disagree about
-///  the checkout the command leaves,
+/// two lines that disagree about the checkout the command leaves,
 /// and the first offers a `git restore` over the newer bytes.
 ///
 /// In TS you'd write (pseudocode):

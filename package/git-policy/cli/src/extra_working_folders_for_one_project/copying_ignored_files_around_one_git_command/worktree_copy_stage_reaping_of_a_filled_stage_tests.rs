@@ -1,5 +1,4 @@
-//! Controls of the stage reaping against what stands at a stage's name and against the commands
-//! still filling it:
+//! Controls of the stage reaping against what stands at a stage's name and against the commands still filling it:
 //! a live command's fill,
 //! a link at the name,
 //! a folder that cannot be removed,

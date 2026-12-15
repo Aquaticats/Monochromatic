@@ -39,8 +39,7 @@ const PATIENCE: Duration = Duration::from_secs(20);
 ///  The bound is the control's own,
 /// so a control that caught a read waiting on a pipe ends and says so.
 ///  The thread is left behind at the patience:
-/// a read that the kernel never returns is ended only by the
-///  process ending,
+/// a read that the kernel never returns is ended only by the process ending,
 /// and waiting for that thread here would hang the control it belongs to.
 fn answered_within<Value: Send + 'static>(
     patience: Duration,
@@ -200,8 +199,7 @@ fn every_directory_has_its_own_entry() {
 
 /// A directory that lost its work directory,
 /// a file that holds no path,
-/// and a work directory that is a link are certainly of no
-/// use:
+/// and a work directory that is a link are certainly of no use:
 /// their files are removed,
 /// so a removed worktree is not looked at at every start.
 /// A file of another kind stays.
@@ -249,8 +247,7 @@ fn an_in_memory_watch_writes_nothing() {
 /// A file that cannot be written is not lost:
 /// the watch keeps the directory,
 /// asks to be tried again,
-/// and a try after the fault is
-/// mended writes it and hands the directory back,
+/// and a try after the fault is mended writes it and hands the directory back,
 /// so that a service killed afterwards finds it.
 #[test]
 fn a_file_that_could_not_be_written_is_written_by_a_later_try() {
@@ -291,8 +288,7 @@ fn a_file_that_could_not_be_written_is_written_by_a_later_try() {
 /// A note that cannot be read is kept,
 /// not removed,
 /// and read again once the fault is over;
-/// the watch asks to be tried again
-/// meanwhile,
+/// the watch asks to be tried again meanwhile,
 /// so that the service neither forgets the repository nor exits idle.
 #[test]
 fn a_note_that_could_not_be_read_is_kept_and_found_by_a_later_try() {
@@ -353,8 +349,7 @@ fn a_store_that_cannot_be_listed_is_tried_again() {
 
 /// A note that names a directory of another instance is not this instance's to look at:
 /// it is removed,
-/// and a directory of another
-/// instance is not written down.
+/// and a directory of another instance is not written down.
 #[test]
 fn a_directory_of_another_instance_is_neither_kept_nor_written() {
     let root: PathBuf = scratch("foreign");
@@ -485,10 +480,8 @@ fn a_taken_name_is_checked_not_trusted() {
 /// and one of another instance is not.
 /// Why:
 ///   This is the whole of the promise that a kill is followed by the work being run with no commit needed:
-/// the
-///  wrapper's wake is what would have written the note,
-/// and a wrapper killed between promoting a push and that wake
-///  leaves the note the landing wrote instead.
+/// the wrapper's wake is what would have written the note,
+/// and a wrapper killed between promoting a push and that wake leaves the note the landing wrote instead.
 #[test]
 fn a_note_written_by_the_landing_is_looked_at_by_the_next_service() {
     let root: PathBuf = scratch("noted-by-the-landing");
@@ -789,10 +782,8 @@ fn a_note_that_may_be_missing_refuses_a_directory_of_another_instance() {
 /// Why:
 ///   This is the look's whole job (`look_again`):
 /// the landing writes a note before it answers a commit,
-/// so a push
-///  promoted afterwards is found by a service that started before either,
-/// and a repository whose records are all settled is named
-///  by no look at all.
+/// so a push promoted afterwards is found by a service that started before either,
+/// and a repository whose records are all settled is named by no look at all.
 #[test]
 fn the_look_names_a_repository_holding_a_record_and_no_other() {
     let root: PathBuf = scratch("look");

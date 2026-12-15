@@ -6,20 +6,16 @@
 //!  a mount that carries this clone's name but is not its own mount,
 //!  and an empty slot.
 //! Why:
-//!  A request for a clone already attached at its slot must be answered `done`
-//!  without a second attach
+//!  A request for a clone already attached at its slot must be answered `done` without a second attach
 //!  (`doc/planning/cli-git-zfs-cancelled-or-interrupted-removal-and-cancel-command-design.md`,
 //!  A5),
 //!  and the walk never crosses a mount,
-//!  so the step asks the sweep's own standing proof and answers that mount where
-//!  the proof names this clone's own.
+//!  so the step asks the sweep's own standing proof and answers that mount where the proof names this clone's own.
 //!  Everything else at the slot keeps the walk's refusal,
-//!  and the three refusals are what keep the accept from being "any mount will
-//!  do":
+//!  and the three refusals are what keep the accept from being "any mount will do":
 //!  another dataset's mount,
 //!  a bind of this clone (the same source,
-//!  another root) and a mount whose two enforced attributes are gone are each
-//!  not this clone's own mount.
+//!  another root) and a mount whose two enforced attributes are gone are each not this clone's own mount.
 //!  A ZFS dataset cannot be mounted on a person's machine,
 //!  so the slot's tmpfs stands in for the mount and the shared fixture shapes
 //!  its table row into a dataset's own mount;
@@ -149,14 +145,12 @@ fn the_slots_mount(path: &Path) -> u64 {
 /// What:
 ///  One mount call a control answers:
 ///  it counts its calls and refuses at the move,
-///  so a slot the walk reaches is shown to reach the attach and no mount is
-///  made.
+///  so a slot the walk reaches is shown to reach the attach and no mount is made.
 /// Why:
 ///  A fixture cannot make a mount of a ZFS dataset,
 ///  and a call that answered a mount would make the post-attach proofs judge a
 ///  mount that is not there and roll a real fixture folder back;
-///  the count is what tells "the walk reached the attach" from "the step
-///  answered a standing mount".
+///  the count is what tells "the walk reached the attach" from "the step answered a standing mount".
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -164,8 +158,7 @@ fn the_slots_mount(path: &Path) -> u64 {
 /// ```
 struct ACountedRefusingMountCall<'a> {
     /// How many times the step asked it to mount,
-    /// which the control keeps so it can read the count after the step owns the
-    /// call.
+    /// which the control keeps so it can read the count after the step owns the call.
     asked: &'a Cell<usize>,
 }
 
@@ -192,8 +185,7 @@ impl CloneMountCall for ACountedRefusingMountCall<'_> {
 ///  so a call here is a control that has gone wrong.
 /// Why:
 ///  The release calls would unmount a real mount a person's machine owns,
-///  and a silent stand-in would hide the day an answer stops being what this
-///  module proves.
+///  and a silent stand-in would hide the day an answer stops being what this module proves.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -221,8 +213,7 @@ impl RollbackCalls for NothingToRollBack {
 ///  The step over one standing proof,
 ///  with a mount call that counts its calls into `asked`.
 /// Why:
-///  Whether a second attach was attempted is what separates the answer from a
-///  refusal,
+///  Whether a second attach was attempted is what separates the answer from a refusal,
 ///  and the count outlives the step because the step owns the call.
 ///
 /// In TS you'd write (pseudocode):
@@ -297,8 +288,7 @@ fn a_slot_holding_the_recorded_clones_mount_is_answered_from_it() {
 /// Why:
 ///  The proof asks the kernel for the source of the one mount at the slot,
 ///  and another dataset's name is not this clone's,
-///  so no answer of this step may put the mount at the slot down as this
-///  clone's own.
+///  so no answer of this step may put the mount at the slot down as this clone's own.
 #[test]
 fn a_slot_holding_another_datasets_mount_keeps_the_walks_refusal() {
     if !in_a_root_namespace(
@@ -335,14 +325,11 @@ fn a_slot_holding_another_datasets_mount_keeps_the_walks_refusal() {
 }
 
 /// What:
-///  A slot holding a mount that carries this clone's name but is not its own
-///  mount keeps the walk's refusal.
+///  A slot holding a mount that carries this clone's name but is not its own mount keeps the walk's refusal.
 /// Why:
 ///  A bind of a dataset shows the dataset's name as its source,
-///  and the route's identity rule tells such a mount from a dataset's own by the
-///  root it shows;
-///  a slot answered as this clone's own on its source alone would accept a bind
-///  the walk refuses.
+///  and the route's identity rule tells such a mount from a dataset's own by the root it shows;
+///  a slot answered as this clone's own on its source alone would accept a bind the walk refuses.
 #[test]
 fn a_slot_holding_a_bind_of_this_clone_keeps_the_walks_refusal() {
     if !in_a_root_namespace(

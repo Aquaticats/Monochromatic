@@ -4,8 +4,7 @@
 //!  at the moment this command reads and at instants a control states,
 //!  and each shape the grammar refuses.
 //! Why:
-//!  A reader that read a moment out of an unchecked string would decide something by a value nothing
-//!  guarantees,
+//!  A reader that read a moment out of an unchecked string would decide something by a value nothing guarantees,
 //!  and the plan's own rule is that no reader decides anything by the moment at all
 //!  (`doc/planning/cli-git-zfs-removal-destruction-plan-record-design.md`,
 //!  "Field by field").

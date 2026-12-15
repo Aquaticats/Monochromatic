@@ -5,27 +5,22 @@
 //!  when it shows no sign of work.
 //! Why:
 //!  The root `mise.toml` task `shadow-review` calls `fetch` with a 30 s signal.
-//! This port calls the same endpoint from
-//!  the wrapper itself,
+//! This port calls the same endpoint from the wrapper itself,
 //! so no `node` or `mise` is started.
 //! A call that keeps moving bytes is never cut off for being slow
 //!  (owner,
 //! 2026-11-03:
 //! "Stop only on no progress";
 //! pick 9 of `doc/planning/cli-git-shipped-limits-audit.md`,
-//! the
-//!  coordinator's under the owner's delegation and open to the owner's veto).
+//! the coordinator's under the owner's delegation and open to the owner's veto).
 //! One clock does the judging:
-//! a wrapper around the
-//!  connection (`Marking`) records every read and write that completes,
-//! and the call ends when nothing has moved for the quiet
-//!  window,
+//! a wrapper around the connection (`Marking`) records every read and write that completes,
+//! and the call ends when nothing has moved for the quiet window,
 //! the connect and the TLS handshake included (the owner,
 //! 2026-11-07:
 //! "Adopt tokio,
 //! do not adopt ureq,
-//! use the `hyper` set of
-//!  https libs.";
+//! use the `hyper` set of https libs.";
 //! the previous client set one timeout per phase),
 //! and one ceiling covers the call as a whole (owner,
 //! 2026-11-04,
@@ -33,13 +28,10 @@
 //! `wait_ceilings.rs`,
 //! `REVIEW_CALL_CEILING`).
 //! A response body is read against `MAX_RESPONSE_BYTES`,
-//! so an answer is never held whole
-//!  in memory and a server cannot spend the service's memory by sending.
-//! The longest quiet gap of every
-//!  call is measured beside the call and kept in the ledger (`quiet_ledger.rs`,
+//! so an answer is never held whole in memory and a server cannot spend the service's memory by sending.
+//! The longest quiet gap of every call is measured beside the call and kept in the ledger (`quiet_ledger.rs`,
 //! `thread_quiet.rs`).
-//! The trust roots are a
-//!  parameter:
+//! The trust roots are a parameter:
 //! production uses the roots embedded in the binary,
 //! a test passes the fixture authority of its local TLS server.
 //!
@@ -85,13 +77,11 @@ use std::time::{
 /// and the request's own cap is the only bound this route already has.
 ///  A body past it is refused while it arrives,
 /// so no answer is ever held in memory whole;
-/// the
-///  display excerpt of a failure message is separate and much smaller.
+/// the display excerpt of a failure message is separate and much smaller.
 ///  Citation:
 /// none,
 /// and **unmeasured as an answer size**:
-/// the Decisions API publishes no answer bound and no answer's size was
-///  logged,
+/// the Decisions API publishes no answer bound and no answer's size was logged,
 /// so if a measured answer ever approaches this figure,
 /// the relation to `INPUT_UNIT_CAP` has to be revisited.
 pub const MAX_RESPONSE_BYTES: usize =
@@ -100,13 +90,11 @@ pub const MAX_RESPONSE_BYTES: usize =
 
 /// How long a call may stay silent before it is ended,
 /// when the caller sets nothing else (the script's own figure,
-/// which
-///  was a total timeout there).
+/// which was a total timeout there).
 ///  Citation:
 /// none,
 /// and **unmeasured as a quiet window**:
-/// the script's 30 seconds was inherited and no quiet gap of the call was
-///  logged before `quiet_ledger.rs` kept one;
+/// the script's 30 seconds was inherited and no quiet gap of the call was logged before `quiet_ledger.rs` kept one;
 /// the number waits for that measurement.
 pub const SCRIPT_QUIET_WINDOW: Duration = Duration::from_secs(30);
 
@@ -166,14 +154,12 @@ pub struct Reply {
 /// What:
 ///  POST `body` as JSON with the bearer key;
 /// the call ends when it is silent for the quiet window or has run as long as the ceiling.
-/// Any
-///  HTTP status is a reply,
+/// Any HTTP status is a reply,
 /// not an error.
 ///  Redirects are not followed and no proxy variable is read.
 /// Why:
 ///   The script's failure line names timeouts and transport failures;
-/// a redirect or a proxy would send the key and the
-///   repository text somewhere the endpoint constant does not name.
+/// a redirect or a proxy would send the key and the repository text somewhere the endpoint constant does not name.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -386,8 +372,7 @@ fn client_config(trusted_pem: Option<&[u8]>) -> Result<rustls::ClientConfig, Str
 /// as the previous agent was per call;
 /// no redirect is followed,
 /// no proxy variable is read,
-/// and plain `http` is
-///  accepted for the loopback mock.
+/// and plain `http` is accepted for the loopback mock.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -441,8 +426,7 @@ async fn exchange(
 /// so an error answer can be as large as a success one;
 /// collecting it first
 ///  would hold every byte of it in memory and cost the service's process what a remote answer chose to send.
-/// A refused
-///  body ends with the call,
+/// A refused body ends with the call,
 /// and the review records the refusal in its entry,
 /// as it records any failed call.
 ///

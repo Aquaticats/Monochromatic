@@ -1,11 +1,9 @@
 //! What:
 //!  The word-level second pass over the files a Git merge left conflicted:
 //! which conflicted files may be re-merged,
-//! their
-//!  re-merge by `word_merge`,
+//! their re-merge by `word_merge`,
 //! the objects and the tree that carry the result,
-//! and the words that list every merged part
-//!  on standard error and in the journal.
+//! and the words that list every merged part on standard error and in the journal.
 //! Why:
 //!  The owner decided on 2026-11-03 (`doc/planning/cli-git-merge-auto-resolution.md`) that the merges a person runs and the
 //!  wrapper's own unattended merges get a second pass that accepts a file only when every part resolves and shows each part.
@@ -16,8 +14,7 @@
 //!  (`merge_second_pass_worktree.rs`),
 //! the isolated merge,
 //! the auto-push reconcile merge and the commit replay merge,
-//! which
-//!  work from objects (`merge_second_pass_tree.rs`).
+//! which work from objects (`merge_second_pass_tree.rs`).
 //! They differ in how Git is started,
 //! so they hand in a `GitRunner`,
 //! whose start is awaited:
@@ -27,14 +24,12 @@
 //! with one mode on all three,
 //! that is text,
 //! small,
-//! and not claimed by a merge
-//!  driver or the `the_fixtures_and_controls_a_test_of_the_built_program_uses` attribute,
+//! and not claimed by a merge driver or the `the_fixtures_and_controls_a_test_of_the_built_program_uses` attribute,
 //! is re-merged;
 //! everything else is left to the person exactly as Git left it.
 //!
 //! The limits,
-//! the reasons a path is left and what became of it
-//! live in `merge_second_pass_verdicts.rs`;
+//! the reasons a path is left and what became of it live in `merge_second_pass_verdicts.rs`;
 //! the blobs and the tree a merge from objects is carried by live in `merge_second_pass_objects.rs`.
 //!
 //! In TS you'd write (pseudocode):
@@ -74,12 +69,10 @@ const ATTRIBUTE_FIELDS: usize = 3;
 /// Why:
 ///   A path with a driver,
 /// with `-merge` or with `merge=binary` must be merged the way its setting says,
-/// not by a second
-///  pass that ignores the setting.
+/// not by a second pass that ignores the setting.
 /// `source` decides where the setting is read:
 /// the invocation's own source,
-/// or the tree the merge
-///  produced,
+/// or the tree the merge produced,
 /// whose `--source` outranks `--attr-source` and `GIT_ATTR_SOURCE` in Git 2.56.0.
 ///
 /// In TS you'd write (pseudocode):

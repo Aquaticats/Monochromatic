@@ -75,8 +75,7 @@ fn copy_of(
 /// sorted by path;
 /// the checkout itself,
 /// one outside it,
-/// one whose
-///  directory is gone,
+/// one whose directory is gone,
 /// and an administrative directory with no `gitdir` file are not.
 #[test]
 fn only_existing_linked_worktrees_inside_the_checkout_are_found() {
@@ -116,8 +115,7 @@ fn only_existing_linked_worktrees_inside_the_checkout_are_found() {
 /// A file with no index is reported as such;
 /// a file that is not an index,
 /// or one Git cannot have written,
-/// is declined
-///  with its reason and left as it was.
+/// is declined with its reason and left as it was.
 #[test]
 fn a_missing_and_a_declined_index_are_reported_and_left_alone() {
     let parent: PathBuf = fixture("index-files-declined");
@@ -197,8 +195,7 @@ fn a_held_lock_leaves_the_index_alone_and_says_so() {
 
 /// The lock is taken before the index is read:
 /// with another command's lock in place the index is not even opened,
-/// so a
-///  newer index installed by that command can never be replaced by a rewrite of the older one the read returned.
+/// so a newer index installed by that command can never be replaced by a rewrite of the older one the read returned.
 #[test]
 fn the_lock_is_taken_before_the_index_is_read() {
     let parent: PathBuf = fixture("index-files-lock-first");
@@ -220,8 +217,7 @@ fn the_lock_is_taken_before_the_index_is_read() {
 
 /// Under a lock the migration holds,
 /// the index is rewritten and the lock stays for its owner to release;
-/// a lock that
-///  holds other text is another command's,
+/// a lock that holds other text is another command's,
 /// and the index is left as copied.
 #[test]
 fn a_rewrite_under_the_held_lock_keeps_the_lock_and_a_foreign_lock_blocks_it() {
@@ -385,8 +381,7 @@ fn set_seconds(
 /// A repository with two tracked files whose content is then replaced by the same number of bytes and the same
 ///  modification time,
 /// as a tool that preserves times does:
-/// `racy.txt` has the time of the index file itself (Git cannot
-///  trust such an entry),
+/// `racy.txt` has the time of the index file itself (Git cannot trust such an entry),
 /// `quiet.txt` has an older time (only its change time shows the edit).
 fn repository_with_silent_edits(name: &str) -> (PathBuf, PathBuf) {
     let parent: PathBuf = fixture(name);
@@ -411,8 +406,7 @@ fn repository_with_silent_edits(name: &str) -> (PathBuf, PathBuf) {
 
 /// An entry modified in the same second as the index file is racy:
 /// the rewrite leaves its stat fields alone,
-/// so Git
-///  hashes the file and sees the edit instead of finding the copy clean.
+/// so Git hashes the file and sees the edit instead of finding the copy clean.
 #[test]
 fn a_racy_entry_is_left_for_git_to_hash() {
     let (parent, root) = repository_with_silent_edits("index-files-racy");
@@ -545,8 +539,7 @@ fn recorded_and_present() -> (StatFields, StoredStat) {
 
 /// An entry matches its file when every field it recorded agrees,
 /// whatever the device (a subvolume has its own),
-/// and each
-///  field that differs alone makes it stale;
+/// and each field that differs alone makes it stale;
 /// this is the positive control of the nanosecond rule that follows.
 #[test]
 fn an_entry_matches_a_file_when_every_recorded_field_agrees_and_not_when_one_differs() {
@@ -604,8 +597,7 @@ fn an_entry_matches_a_file_when_every_recorded_field_agrees_and_not_when_one_dif
 /// A recorded nanosecond count of zero (an index written by a Git built without nanosecond support) matches any present
 ///  count;
 /// a recorded non-zero count must equal the present one.
-/// Both rules apply to the change time and the modification
-///  time on their own.
+/// Both rules apply to the change time and the modification time on their own.
 #[test]
 fn a_recorded_zero_nanosecond_count_matches_any_and_a_non_zero_one_must_agree() {
     let (now, stored) = recorded_and_present();
@@ -664,18 +656,15 @@ fn a_recorded_zero_nanosecond_count_matches_any_and_a_non_zero_one_must_agree() 
 
 /// What:
 ///  A count recorded as zero never stands for a present count that is not zero,
-/// so an entry written by a Git
-///  without nanosecond support never proves which bytes its file holds.
+/// so an entry written by a Git without nanosecond support never proves which bytes its file holds.
 /// Why:
 ///   Zero is what such a Git wrote for a time it could not express,
-/// and the recorded comparison reads it as
-///  "any value";
+/// and the recorded comparison reads it as "any value";
 /// taken as an exact match it would vouch for a file of the same length,
 /// inode and second even
 ///  after an edit,
 /// so a caller that would skip reading the file must compare the counts themselves.
-/// A present count of zero
-///  is the one value an entry that recorded zero can match exactly,
+/// A present count of zero is the one value an entry that recorded zero can match exactly,
 /// and a file whose time is on a whole second has it.
 ///
 /// In TS you'd write (pseudocode):
@@ -904,8 +893,7 @@ fn an_index_written_before_the_publication_is_not_replaced() {
 }
 
 /// A lock name that another process took while the index was written does not change what is published:
-/// the file that was
-///  written is the one that gets the name of the index,
+/// the file that was written is the one that gets the name of the index,
 /// and the other process's lock stays.
 #[test]
 fn a_lock_replaced_before_the_publication_does_not_change_the_file_published() {
@@ -980,8 +968,7 @@ fn a_lock_taken_right_after_the_publication_stays() {
 }
 
 /// A refresh under its own lock never touches the lock name after the new index was renamed over the index:
-/// a Git command that
-///  takes the lock right after keeps it.
+/// a Git command that takes the lock right after keeps it.
 #[test]
 fn a_refresh_leaves_the_lock_of_the_next_command_alone() {
     let parent: PathBuf = fixture("index-files-next-lock");
@@ -1051,8 +1038,7 @@ fn a_refresh_that_published_nothing_removes_its_own_lock_only() {
 /// A staging name that already exists,
 /// as a link to a user's file or as a file,
 /// is neither followed nor overwritten:
-/// the
-///  refresh under a held lock is refused and the file the link names keeps its content.
+/// the refresh under a held lock is refused and the file the link names keeps its content.
 #[test]
 fn an_existing_staging_name_is_never_followed_or_overwritten() {
     let parent: PathBuf = fixture("index-files-staging");
@@ -1102,8 +1088,7 @@ fn an_existing_staging_name_is_never_followed_or_overwritten() {
 }
 
 /// A lock name whose file was unlinked before the publication fails the install closed:
-/// nothing is published and the other
-///  process's lock stays.
+/// nothing is published and the other process's lock stays.
 #[test]
 fn an_unlinked_lock_fails_the_install_closed() {
     let (root, seed, admin, held, fields) = seed_and_admin("install-index-lock-unlinked");
@@ -1136,8 +1121,7 @@ fn an_unlinked_lock_fails_the_install_closed() {
 /// What:
 ///  A named pipe where the index belongs leaves the index skipped at once,
 ///  with the reason,
-/// instead of
-///  waiting for a writer that never comes.
+/// instead of waiting for a writer that never comes.
 /// Why:
 ///   Seeing another command write the index is the one thing this read must never do by waiting.
 #[test]
@@ -1167,8 +1151,7 @@ fn a_named_pipe_where_the_index_belongs_is_skipped_at_once() {
 
 /// What:
 ///  A named pipe where the repository's configuration belongs reads as no configuration at once,
-/// instead of
-///  waiting for a writer that never comes.
+/// instead of waiting for a writer that never comes.
 /// Why:
 ///   The configuration names the object format,
 /// and a read that waits for it holds the command that owns a checkout.
@@ -1197,8 +1180,7 @@ fn a_named_pipe_where_the_configuration_belongs_reads_as_none_at_once() {
 /// What:
 ///  A named pipe where a registration's `gitdir` belongs is left out at once,
 ///  with the reason,
-/// instead of
-///  waiting for a writer that never comes.
+/// instead of waiting for a writer that never comes.
 /// Why:
 ///   The registrations are read before anything is copied,
 /// so a read that waits stops the command before its first step.

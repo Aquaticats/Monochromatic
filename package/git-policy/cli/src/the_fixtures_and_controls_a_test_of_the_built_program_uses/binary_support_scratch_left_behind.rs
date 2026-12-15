@@ -21,8 +21,7 @@
 /// The time a control gives the service to remove what it holds.
 ///
 /// Measured on 2026-11-09 in the shaped fixtures:
-/// the removal of a 9,081,951-byte tree is 34 `unlinkat` calls and
-/// 1.5 ms of system time,
+/// the removal of a 9,081,951-byte tree is 34 `unlinkat` calls and 1.5 ms of system time,
 /// and the service starts it as soon as the client's connection closes.
 /// Thirty seconds is far past that and still short enough to fail a control that would otherwise hang.
 const SETTLE: std::time::Duration = std::time::Duration::from_secs(30);

@@ -19,8 +19,7 @@ use std::fs::File;
 use std::path::Path;
 
 /// A platform that runs a hook before every clone and can make every hard link fail with `EXDEV`,
-/// as links between two
-///  subvolumes do.
+/// as links between two subvolumes do.
 pub(crate) struct Hooked {
     pub inner: PlainPlatform,
     /// Called with the number of earlier clone calls,

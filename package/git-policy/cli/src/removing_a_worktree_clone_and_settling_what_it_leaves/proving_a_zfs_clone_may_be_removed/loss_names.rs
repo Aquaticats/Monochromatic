@@ -5,17 +5,14 @@
 //!  and the exact snapshot names to be lost.
 //! Why:
 //!  The design requires a proven set to "print the slot,
-//! dataset and exact snapshot names to be
-//!  lost"
-//!  (`doc/planning/cli-git-zfs-worktree-design-proposal.md`,
+//! dataset and exact snapshot names to be lost" (`doc/planning/cli-git-zfs-worktree-design-proposal.md`,
 //! "Removal and recovery",
 //! step 2),
 //!  and the project decided the printed report is the only trace of a destruction that outlives the
 //!  removal beyond its records
 //!  (`doc/decision/cli-git-zfs-clone-worktree-records-seven-answers.md`,
 //!  "What trace of a destruction outlives the removal").
-//!  The bookmarks are named beside the snapshots because the head destroy takes the clone's
-//!  bookmarks with it:
+//!  The bookmarks are named beside the snapshots because the head destroy takes the clone's bookmarks with it:
 //!  a person who is not told cannot ask about them before the command runs.
 //!  Nothing here is a record:
 //!  the plan holds the tuples and no bookmark entry.
@@ -28,8 +25,7 @@
 /// What:
 ///  Every name one removal is about to lose.
 /// Why:
-///  One value means the line a person reads and the plan the removal writes cannot be about
-///  different objects.
+///  One value means the line a person reads and the plan the removal writes cannot be about different objects.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

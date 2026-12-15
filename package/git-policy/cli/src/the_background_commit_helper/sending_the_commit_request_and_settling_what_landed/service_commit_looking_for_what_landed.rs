@@ -4,11 +4,9 @@
 //! in the service's own journal and on the branch.
 //! Why:
 //!  An answer that was lost is not proof that the service never took the request.
-//! The audit of service restarts and version skew (2026-11-09) saw the client end with
-//!  "this commit was not made ...
+//! The audit of service restarts and version skew (2026-11-09) saw the client end with "this commit was not made ...
 //! Nothing in the repository changed" while the commit was on the branch,
-//! and with the honest
-//!  "not known whether the commit was made" while the service landed the commit seconds later.
+//! and with the honest "not known whether the commit was made" while the service landed the commit seconds later.
 //! The journal names the commit a finished batch made (`<seq>.done`) and the commit an open batch is
 //!  making (`<seq>.intent`),
 //! and the branch says whether that commit is made,
@@ -49,8 +47,7 @@ use std::time::{
 /// Why:
 ///   The look waits for a landing that is running,
 /// which takes seconds,
-/// so a quarter of a second is finer than the
-///  thing waited for and costs one directory listing and,
+/// so a quarter of a second is finer than the thing waited for and costs one directory listing and,
 /// while a batch is open,
 /// one `git merge-base` each time.
 pub const LOOK_EVERY: Duration = Duration::from_millis(250);
@@ -60,8 +57,7 @@ pub const LOOK_EVERY: Duration = Duration::from_millis(250);
 ///   The request was sent seconds ago,
 /// so the batch that made it is one of the newest.
 /// Measured:
-/// the busiest
-///  unit in the service journal landed four batches in its busiest ten seconds
+/// the busiest unit in the service journal landed four batches in its busiest ten seconds
 /// (cited with `DONE_RETAINED`,
 ///  2026-11-02T09:01:38Z to 2026-11-03T15:11:58Z),
 /// so this many reach back over forty seconds of that traffic,
@@ -179,8 +175,7 @@ fn a_finished_batch_made(
 /// nothing when no open batch names it.
 /// Why:
 ///   The intent is written before the branch moves,
-/// so an open batch that names the request is a landing that
-///  may finish it,
+/// so an open batch that names the request is a landing that may finish it,
 /// and the commit it names is the one the branch will hold.
 ///
 /// In TS you'd write (pseudocode):

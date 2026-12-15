@@ -1,27 +1,21 @@
 //! What:
 //!  The index a partial clone installs:
 //! one entry for every path of the target tree,
-//! with the stat fields of the files the
-//!  clones made and none for the paths Git writes.
+//! with the stat fields of the files the clones made and none for the paths Git writes.
 //! Why:
 //!  A source with uncommitted changes has no index equal to the tree of `HEAD`:
-//! a staged path records
-//!  another blob,
+//! a staged path records another blob,
 //! a staged deletion is missing,
 //! and a staged addition names a path no tree has.
-//! The new worktree must hold what Git's own
-//!  checkout holds,
+//! The new worktree must hold what Git's own checkout holds,
 //! so its index is built from the tree and never copied from the source.
-//! An entry with zero stat fields is
-//!  one Git checks by content before it trusts the file,
+//! An entry with zero stat fields is one Git checks by content before it trusts the file,
 //! which is what a path Git is about to write needs;
 //! an entry the clones made records the fields of the object they made,
 //! so Git's first status is cheap.
-//! A link's
-//!  entry keeps the fields the source's own index recorded,
+//! A link's entry keeps the fields the source's own index recorded,
 //! as the whole-rung clone leaves them,
-//! so no name another
-//!  process may have replaced is certified.
+//! so no name another process may have replaced is certified.
 //! Git's writer demotes a version 3 file whose entries need no extended flags to
 //!  version 2 and recomputes the checksum,
 //! so what is written here is a file Git itself could have written.
@@ -86,12 +80,10 @@ fn stat_data_of(found: StatFields) -> StatData {
 /// Why:
 ///   The entry names the tree's mode and object,
 /// and the flags carry nothing:
-/// no path here is
-///  assumed unchanged,
+/// no path here is assumed unchanged,
 /// unmerged,
 /// staged or outside the checkout.
-/// No stat fields means Git checks the file by content before it
-///  trusts it,
+/// No stat fields means Git checks the file by content before it trusts it,
 /// which is what a path Git is about to write needs.
 ///
 /// In TS you'd write (pseudocode):
@@ -121,14 +113,11 @@ fn entry_of(
 ///  The stat fields of a file as the source's own index recorded them.
 /// Why:
 ///   A link is cloned by making another link with the same target,
-/// and the object made is a different inode
-///  with a new change time,
+/// and the object made is a different inode with a new change time,
 /// so fields taken from it would certify a name another process may have replaced since.
-/// The
-///  source's fields name the target's length and nothing of the new link,
+/// The source's fields name the target's length and nothing of the new link,
 /// which is what Git compares a link by,
-/// and what the
-///  whole-rung clone leaves in the index it installs.
+/// and what the whole-rung clone leaves in the index it installs.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -177,8 +166,7 @@ fn checksum_of(hash_length: usize) -> fn(&[u8]) -> Vec<u8> {
 ///   See the module description.
 /// A path whose object name is not the repository's hash length,
 /// or one with no name,
-/// is a tree
-///  this rung never read.
+/// is a tree this rung never read.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

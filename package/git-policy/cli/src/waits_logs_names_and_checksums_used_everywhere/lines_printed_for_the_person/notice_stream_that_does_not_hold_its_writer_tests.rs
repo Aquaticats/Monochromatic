@@ -4,8 +4,7 @@
 //! and the ceiling of the wait for the writer at the end.
 //! The ban on the commit path submitting its notices itself reads the submission by its name;
 //! it does not see a call a macro of another file expands to,
-//! nor a name a glob import (`use super::*;`)
-//! brings into scope,
+//! nor a name a glob import (`use super::*;`) brings into scope,
 //! so a reader checks each of those in a file that adds one.
 
 use super::*;
@@ -357,8 +356,7 @@ fn a_reader_that_stopped_taking_lines_holds_neither_the_writer_nor_the_end() {
 /// and the code that says them is not held.
 /// Why:
 ///   A thread the system refuses is "no writer" and not "write it yourself":
-/// the command's own thread must never be
-///  the one a reader can hold.
+/// the command's own thread must never be the one a reader can hold.
 #[test]
 fn a_stream_with_no_writer_says_nothing_and_counts_every_line() {
     let mut stream: NoticeStreamThatDoesNotHoldItsWriter = NoticeStreamThatDoesNotHoldItsWriter {
@@ -383,21 +381,18 @@ fn a_stream_with_no_writer_says_nothing_and_counts_every_line() {
 
 /// What:
 ///  The commit command hands its waiting notices to this stream,
-/// and this stream writes them to the standard error descriptor rather than to the
-/// standard library's shared handle.
+/// and this stream writes them to the standard error descriptor rather than to the standard library's shared handle.
 /// Why:
 ///   The bound is only real where the stream is,
 /// and this is the one place the commit path chooses it:
-/// a later change that goes back to
-///  writing those lines straight to standard error would hold the commit again,
+/// a later change that goes back to writing those lines straight to standard error would hold the commit again,
 /// and this control names that.
 ///  The sink matters as much as the stream:
 /// `std::io::stderr()` hands out one handle behind one lock for the whole process,
 ///  so a notice line held inside a write would keep the command's own next note waiting
 /// on that lock with no end (`standard_error_descriptor.rs`,
 /// issue 6421),
-/// while
-///  the descriptor's write takes no lock another writer of this process needs.
+/// while the descriptor's write takes no lock another writer of this process needs.
 #[test]
 fn the_commit_command_hands_its_waiting_notices_to_this_stream() {
     // Each source and each needle is read without its blanks, and without the trailing comma rustfmt writes when it breaks

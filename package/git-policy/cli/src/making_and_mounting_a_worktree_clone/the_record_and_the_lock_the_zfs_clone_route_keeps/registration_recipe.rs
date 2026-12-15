@@ -119,8 +119,7 @@ impl RecipeSeams for NoSeams {
 ///  so one run serves every row the table clears.
 ///  A `modules` folder is kept,
 ///  because the add this recipe clears writes none,
-///  and a submodule's own repository that stands in one is not the add's to
-///  delete.
+///  and a submodule's own repository that stands in one is not the add's to delete.
 ///
 /// # Errors
 /// A refusal naming what stands where the recipe expected nothing,
@@ -139,12 +138,10 @@ pub fn clear_registration(
 
 /// What:
 ///  The same run,
-///  told whether the command carried the force Git asks for before
-///  it deletes a registration's `modules` folder.
+///  told whether the command carried the force Git asks for before it deletes a registration's `modules` folder.
 /// Why:
 ///  A removal's settle runs for one command,
-///  and Git's own removal deletes that folder only when the command carried a
-///  force;
+///  and Git's own removal deletes that folder only when the command carried a force;
 ///  the one force the project's records pass Git's cleanliness refusal with is
 ///  that force,
 ///  so the settle names it here rather than deciding it again.

@@ -1,7 +1,6 @@
 //! What:
 //!  The record of where one wrapped `git commit` spent its time,
-//! appended to a size-capped file in the common Git directory
-//!  beside the discard audit:
+//! appended to a size-capped file in the common Git directory beside the discard audit:
 //! preparation,
 //! building,
 //! setting up the service,
@@ -12,11 +11,9 @@
 //! the post-commit gate and the hand-over of the push.
 //! Why:
 //!  A commit that took seventeen seconds could not be split afterwards,
-//! because nothing outside verbose mode said which phase
-//!  held the time.
+//! because nothing outside verbose mode said which phase held the time.
 //! The numbers are taken from the monotonic clock as the commit runs (one `Instant` read per phase edge,
-//! no
-//!  Git start,
+//! no Git start,
 //! no flush to disk) and written once,
 //! in one append,
 //! when the command ends.
@@ -79,8 +76,7 @@ pub(crate) const TAG: &str = "commitTiming";
 /// Why:
 ///   Each field is one disjoint stretch of the command,
 /// so the phases add up to no more than the total,
-/// and what they do not
-///  cover is reported as `otherMs` instead of being hidden.
+/// and what they do not cover is reported as `otherMs` instead of being hidden.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -98,8 +94,7 @@ pub struct CommitTiming {
     /// The branch (or `HEAD`) the first preparation found.
     pub reference: Option<String>,
     /// The identity the commit's request carries,
-    /// which the service's `answered` line states as `request` and as the
-    /// journal field `CLI_GIT_REQUEST_ID`;
+    /// which the service's `answered` line states as `request` and as the journal field `CLI_GIT_REQUEST_ID`;
     /// the key that joins this record to the service's.
     pub request: Option<String>,
     /// How the command ended:
@@ -207,8 +202,7 @@ pub struct CommitTiming {
     pub closing: Duration,
     /// The longest quiet gap of every Git step and tool this command ran,
     /// by step name,
-    /// taken from the ledger when the record
-    ///  is written;
+    /// taken from the ledger when the record is written;
     /// a step that was ended for being quiet is listed apart from the steps that ended by themselves.
     pub quiet: Vec<(String, Duration)>,
     /// What the command paid outside its phases,
@@ -248,8 +242,7 @@ pub struct CommitTiming {
     closing_began: Option<Instant>,
     /// Every Git step this command started,
     /// each with its program and subcommand,
-    /// when it began (from the command's start) and how
-    ///  long it ran,
+    /// when it began (from the command's start) and how long it ran,
     /// taken from the step ledger when the record is written (`transaction_step_durations.rs`).
     pub steps: Vec<StepFigure>,
     /// How many steps came after the list reached its bound.

@@ -4,10 +4,8 @@
 //!  and the four answers a caller must tell apart.
 //! Why:
 //!  The real step mounts a real clone and only the throwaway guest may run it,
-//!  so what this host proves is that a control's step is driven with the
-//!  request the sweep built,
-//!  and that a retained mount and a rollback are different answers rather than
-//!  one "failure".
+//!  so what this host proves is that a control's step is driven with the request the sweep built,
+//!  and that a retained mount and a rollback are different answers rather than one "failure".
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -89,8 +87,7 @@ fn mounted() -> MountIdentity {
 ///  A receipt word is one of the protocol's own and `done` covers both a mount
 ///  this step made and this clone's own mount it found,
 ///  so the step's own answer must still tell the two apart:
-///  an attach claims the post-attach proofs ran and a standing mount claims
-///  none of them did.
+///  an attach claims the post-attach proofs ran and a standing mount claims none of them did.
 #[test]
 fn the_steps_answers_stay_separate() {
     let answers: [AttachStepOutcome; 4] = [
@@ -140,8 +137,7 @@ fn the_steps_answers_stay_separate() {
     );
 }
 
-/// The step is handed the checkout and the slot and the clone and the store the sweep
-/// built,
+/// The step is handed the checkout and the slot and the clone and the store the sweep built,
 /// and nothing else.
 #[test]
 fn the_step_is_handed_the_four_names_of_one_clone() {
@@ -179,8 +175,7 @@ fn the_step_is_handed_the_four_names_of_one_clone() {
 }
 
 /// What:
-///  A rollback whose unmount answered success but whose slot still shows a mount
-///  is retained,
+///  A rollback whose unmount answered success but whose slot still shows a mount is retained,
 ///  not reported as rolled back.
 /// Why:
 ///  The success text this step prints says the slot holds no mount,
@@ -198,8 +193,7 @@ fn a_rollback_whose_slot_still_holds_a_mount_is_retained() {
     ) {
         return;
     }
-    /// A rollback whose unmount answers success and whose slot always shows the
-    /// mount the attach made.
+    /// A rollback whose unmount answers success and whose slot always shows the mount the attach made.
     struct StillMounted {
         /// What the slot is on after the unmount answered.
         mount_id: u64,
@@ -355,15 +349,12 @@ fn a_rollback_whose_slot_still_holds_a_mount_is_retained() {
 }
 
 /// What:
-///  The real attach step answers a mount call that placed a mount and could not
-///  take it down as retained,
+///  The real attach step answers a mount call that placed a mount and could not take it down as retained,
 ///  not as a refusal that left nothing behind.
 /// Why:
 ///  The mapping is the step's own call,
-///  and a retained mount is the answer that files a failure receipt and makes
-///  `boot-reconcile` publish `failed`;
-///  a step that reduced it to "refused" would lose the only durable notice of
-///  the mount.
+///  and a retained mount is the answer that files a failure receipt and makes `boot-reconcile` publish `failed`;
+///  a step that reduced it to "refused" would lose the only durable notice of the mount.
 #[test]
 fn the_real_attach_step_answers_a_retained_mount_as_retained() {
     if !monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::root_namespace_test_support::in_a_root_namespace(
@@ -474,8 +465,7 @@ fn outcome_about(outcome: &AttachStepOutcome) -> String {
 }
 
 /// What:
-///  A refused attach call that placed a mount and could not take it down is
-///  answered as retained,
+///  A refused attach call that placed a mount and could not take it down is answered as retained,
 ///  and one that took it down again is answered as refused.
 /// Why:
 ///  Only the retained answer files a failure receipt,

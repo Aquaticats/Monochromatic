@@ -7,8 +7,7 @@
 //!  Such an item moves to `failed` by recovery and not by a handler,
 //!  so nothing else records why the commit was never backed up,
 //!  and a pass killed between the words and the move is told again;
-//!  a relink's words go to the worktree whose links still name another
-//!  checkout,
+//!  a relink's words go to the worktree whose links still name another checkout,
 //!  which no command in another worktree answers for.
 //!
 //! In TS you'd write (pseudocode):
@@ -97,8 +96,7 @@ fn tell_one_abandoned_relink(
 ///  Leaves a notice for each push the service gave up on without ever finishing it:
 /// its holder was stopped,
 /// or lost,
-/// on every
-///  try,
+/// on every try,
 /// and answers whether every notice is where a command will show it.
 /// Why:
 ///   Such an item moves to `failed` by recovery,

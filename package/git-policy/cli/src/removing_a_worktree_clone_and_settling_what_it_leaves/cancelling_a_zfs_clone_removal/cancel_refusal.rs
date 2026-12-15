@@ -3,8 +3,7 @@
 //!  with its exit code and the sentence a person reads,
 //!  and every state that prevents a removal's own cancellation.
 //! Why:
-//!  The design lists the refusals one by one and gives the two whose state the open item asks about
-//!  their own words
+//!  The design lists the refusals one by one and gives the two whose state the open item asks about their own words
 //!  (`doc/planning/cli-git-zfs-cancelled-or-interrupted-removal-and-cancel-command-design.md`,
 //!  "What it refuses" and "Exit codes and streams").
 //!  A caller's mistake exits `2`,
@@ -36,8 +35,7 @@ pub const THE_OPERATION_FAILED: i32 = 1;
 ///  One state in which a removal is not reversed.
 /// Why:
 ///  Each arm names the record or the object it read and the step that repairs the state,
-///  because the command changes nothing it could not prove and never attaches over an unknown
-///  outcome.
+///  because the command changes nothing it could not prove and never attaches over an unknown outcome.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

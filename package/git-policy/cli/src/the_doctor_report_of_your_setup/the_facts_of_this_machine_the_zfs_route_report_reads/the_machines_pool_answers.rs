@@ -20,8 +20,7 @@
 //!  which is the same seam the sweep's own reader is
 //!  (`crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_that_attach_and_unmount_zfs_clones::sweep_dataset_reader`).
 //!  Every read keeps the kernel's error number,
-//!  so a dataset that is gone and one this account may not read stay two
-//!  answers.
+//!  so a dataset that is gone and one this account may not read stay two answers.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -148,8 +147,7 @@ pub(crate) trait TheMachinesPool {
 ///  so every question here is a read of the kernel's own reply,
 ///  and the gate is the one the wrapper runs before its first request
 ///  (`doc/decision/cli-git-zfs-runtime-layout-checker.md`).
-///  The device's path travels with the value so a report names the same file
-///  the look judged.
+///  The device's path travels with the value so a report names the same file the look judged.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -166,8 +164,7 @@ impl TheLivePool {
     /// What:
     ///  The live answers for the places this machine runs the route from.
     /// Why:
-    ///  The device's path comes from the places rather than a second copy of
-    ///  the binding's constant,
+    ///  The device's path comes from the places rather than a second copy of the binding's constant,
     ///  so the look judges the file the gatherer names.
     ///
     /// In TS you'd write (pseudocode):
@@ -273,8 +270,7 @@ impl TheMachinesPool for TheLivePool {
 ///  The layout gate's verdict in the three states a report keeps apart.
 /// Why:
 ///  A refusal at the device step proves nothing about the layout,
-///  so it is unknown rather than a second finding about a device the device
-///  check already names,
+///  so it is unknown rather than a second finding about a device the device check already names,
 ///  and the release text is reported beside a verdict that was reached.
 ///
 /// In TS you'd write (pseudocode):
@@ -309,8 +305,7 @@ fn abi_facts_of(verdict: Verdict) -> AbiFacts {
 ///  what the kernel said,
 ///  and its own error number where it kept one.
 /// Why:
-///  A dataset the kernel says is gone is a finding and one this account may
-///  not read is unknown,
+///  A dataset the kernel says is gone is a finding and one this account may not read is unknown,
 ///  and only the error number tells them apart.
 ///
 /// In TS you'd write (pseudocode):

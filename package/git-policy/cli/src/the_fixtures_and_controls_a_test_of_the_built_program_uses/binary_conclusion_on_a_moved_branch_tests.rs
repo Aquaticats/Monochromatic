@@ -242,8 +242,7 @@ fn git_expecting(
 
 /// What:
 ///  A repository where `picked.txt` was changed on `other` and again on `main`,
-///  with `git cherry-pick other` stopped on that conflict and the conflicted file
-///  resolved and staged,
+///  with `git cherry-pick other` stopped on that conflict and the conflicted file resolved and staged,
 /// and `x.txt` as a tracked file the pick does not touch.
 /// Why:
 ///   `git cherry-pick --no-commit` leaves no `CHERRY_PICK_HEAD` and makes no conclusion;

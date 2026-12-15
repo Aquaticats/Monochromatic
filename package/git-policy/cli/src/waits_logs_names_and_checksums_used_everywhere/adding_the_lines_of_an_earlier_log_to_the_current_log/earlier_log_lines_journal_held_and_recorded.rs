@@ -66,11 +66,9 @@ fn parse_journal_line(whole_line: &str) -> Option<Round> {
 /// The round a journal's text records:
 /// its last complete line that is a record,
 /// or nothing when there is none.
-/// A line cut short
-///  records nothing (nothing was appended yet then,
+/// A line cut short records nothing (nothing was appended yet then,
 /// because the append starts after the journal is synced),
-/// and the journal only
-///  grows,
+/// and the journal only grows,
 /// so a round is never recorded by overwriting the one before it.
 pub(crate) fn parse_journal(text: &str) -> Option<Round> {
     return text
@@ -90,12 +88,10 @@ pub(crate) struct HeldJournal {
 /// What:
 ///  Open the journal (creating it),
 /// take its exclusive lock without waiting,
-/// and check that the name still refers to the
-///  file that was locked.
+/// and check that the name still refers to the file that was locked.
 /// Why:
 ///   A process that locks a file another process has just removed holds a lock nobody else sees;
-/// the check of the name after
-///  the lock makes that case a retry.
+/// the check of the name after the lock makes that case a retry.
 /// A lock held by another process means that process is folding this log.
 ///
 /// In TS you'd write (pseudocode):
@@ -161,8 +157,7 @@ impl HeldJournal {
     }
 
     /// Record a round as a new last line and make the record durable before the round's append starts.
-    /// A last line that a kill cut
-    ///  short is ended first,
+    /// A last line that a kill cut short is ended first,
     /// so the new line is a line of its own and the cut one stays unreadable.
     pub(crate) fn record(
         &mut self,

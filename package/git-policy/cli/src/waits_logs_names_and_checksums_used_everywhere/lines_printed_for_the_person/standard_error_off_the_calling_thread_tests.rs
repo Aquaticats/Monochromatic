@@ -107,8 +107,7 @@ fn whole_lines_are_handed_over_one_each_and_the_unfinished_line_stays() {
 ///  when its newline arrives.
 /// Why:
 ///  `write!` and `writeln!` hand over their words,
-///  their values and their newline as separate
-///  writes,
+///  their values and their newline as separate writes,
 ///  and a reader must see one line rather than three.
 ///
 /// In TS you'd write (pseudocode):
@@ -289,8 +288,7 @@ fn a_line_the_thread_of_this_process_refused_is_an_error_of_the_stream() {
 /// What:
 ///  A line this process's own queue put in its stream is no error of the stream.
 /// Why:
-///  The check above is only worth its answer if a line that reaches the stream is told apart
-///  from one that does not.
+///  The check above is only worth its answer if a line that reaches the stream is told apart from one that does not.
 #[test]
 fn a_line_the_thread_of_this_process_took_is_no_error_of_the_stream() {
     monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(

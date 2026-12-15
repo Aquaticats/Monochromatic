@@ -61,8 +61,7 @@
 //!   the staging folders under the account's cache.
 //! - `the_staging_records_read.rs` reads the cache records for the claim listing.
 //! - `the_staging_claims_read.rs`:
-//!   the repository's staging claims and the staged-folder record beside each
-//!   claim's folder.
+//!   the repository's staging claims and the staged-folder record beside each claim's folder.
 //! - `the_cancel_command_read.rs`:
 //!   the command's word and usage from this build.
 //! - `the_saved_backup_job.rs`:

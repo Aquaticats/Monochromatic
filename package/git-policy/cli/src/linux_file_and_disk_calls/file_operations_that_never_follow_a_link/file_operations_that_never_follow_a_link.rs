@@ -1,23 +1,19 @@
 //! What:
 //!  Directory-relative file operations that never follow a symbolic link or cross a mount:
 //! open a directory,
-//! a file or a
-//!  link below a held directory handle one plain name at a time (`openat2` with `RESOLVE_BENEATH`,
+//! a file or a link below a held directory handle one plain name at a time (`openat2` with `RESOLVE_BENEATH`,
 //! `RESOLVE_NO_SYMLINKS`,
 //!  `RESOLVE_NO_XDEV` and `RESOLVE_NO_MAGICLINKS`),
 //! create entries there,
 //! set times on them,
 //! rename them,
-//! publish an open
-//!  file under a new name without replacing anything,
+//! publish an open file under a new name without replacing anything,
 //! and remove a lock file whose identity is the one that was recorded.
 //! Why:
 //!  A path string is resolved again by every call that takes it,
-//! so a directory swapped for a link between two calls
-//!  redirects the second one.
+//! so a directory swapped for a link between two calls redirects the second one.
 //! A name that was checked may also name another object when it is unlinked,
-//! and nothing in the
-//!  kernel makes the two one step,
+//! and nothing in the kernel makes the two one step,
 //! so no tree is deleted through this module:
 //! what the ladder made is kept and reported.
 //!  The clone rung and the snapshot's stub removal work on trees other processes can rename into;

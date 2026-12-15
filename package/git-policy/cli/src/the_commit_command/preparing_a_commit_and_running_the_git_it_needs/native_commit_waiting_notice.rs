@@ -1,8 +1,7 @@
 //! What:
 //!  The waiting notice and the ceiling of the commit Git builds in the scratch repository:
 //! while that `git commit` runs,
-//! a line on standard error
-//! says what the command waits for,
+//! a line on standard error says what the command waits for,
 //! how long it has waited,
 //! and when the step is stopped;
 //! when the ceiling comes,

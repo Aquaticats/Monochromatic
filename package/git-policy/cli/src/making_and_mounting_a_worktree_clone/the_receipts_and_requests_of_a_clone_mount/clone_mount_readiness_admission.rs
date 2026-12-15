@@ -35,8 +35,7 @@ const TAG: &str = "cloneMountReadinessAdmission";
 ///  Why an attach is not admitted.
 /// Why:
 ///   The design asks for the readiness refusal to name what is not ready,
-///  and a key-load event before the checkout mounts must report the checkout
-///  rather than a generic failure,
+///  and a key-load event before the checkout mounts must report the checkout rather than a generic failure,
 ///  so each cause names its own field and value.
 ///
 /// In TS you'd write (pseudocode):
@@ -133,8 +132,7 @@ impl AdmissionRefusal {
 }
 
 /// What:
-///  Whether this boot's record admits an attach for the given pool and
-///  checkout.
+///  Whether this boot's record admits an attach for the given pool and checkout.
 /// Why:
 ///   The comparison is one place,
 ///  so a bookkeeping record and a live caller cannot decide differently,

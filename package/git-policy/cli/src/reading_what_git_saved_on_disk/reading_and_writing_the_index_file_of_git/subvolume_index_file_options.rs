@@ -51,8 +51,7 @@ pub(crate) fn read_worktree_index(path: &Path) -> std::io::Result<Vec<u8>> {
 ///   Git replaces an index through `index.lock`.
 /// A rewrite that runs by itself takes that lock,
 /// as Git does,
-/// before it
-///  reads the index and holds it until the new index is in place.
+/// before it reads the index and holds it until the new index is in place.
 /// The migration already holds the lock of every index
 ///  while it completes the new checkout,
 /// so its rewrite uses the held lock instead of creating one.
@@ -75,8 +74,7 @@ pub enum IndexLock {
 ///  `&'a [PathBuf]` borrows the list of trees.
 /// Why:
 ///   The lock decides how the index is protected,
-/// the references decide which entries Git recorded for the files the
-///  copy was made from,
+/// the references decide which entries Git recorded for the files the copy was made from,
 /// and the hash length (read from the repository's configuration) decides how an index with an
 ///  all-zero checksum is read.
 ///
@@ -89,8 +87,7 @@ pub struct RefreshOptions<'a> {
     /// How the index is locked while it is rewritten.
     pub lock: IndexLock,
     /// Trees whose files the index may describe (the tree the copy was made from).
-    /// An entry is refreshed only if the
-    ///  file in one of them still has the stat fields the entry records;
+    /// An entry is refreshed only if the file in one of them still has the stat fields the entry records;
     /// empty means every entry may be refreshed.
     pub references: &'a [PathBuf],
     /// The repository's hash length in bytes,
@@ -129,8 +126,7 @@ pub struct RefreshReport {
 /// Why:
 ///   An index does not say which hash it uses;
 /// the configuration does.
-/// The reading is the plain `[section]` and
-///  `key = value` grammar,
+/// The reading is the plain `[section]` and `key = value` grammar,
 /// case-insensitive for section and key names,
 /// without includes.
 ///

@@ -9,8 +9,7 @@
 //!  a child started without the retry,
 //!  and a storage call
 //!  or a blocking wait inside a task all hold the worker that would end the very wait they are in,
-//!  which turns a bounded
-//!  wait into a stall (`doc/planning/git-policy-cli-full-tokio.md`,
+//!  which turns a bounded wait into a stall (`doc/planning/git-policy-cli-full-tokio.md`,
 //! "The place a worker was held,
 //! measured").
 
@@ -209,8 +208,7 @@ pub(crate) struct Allowed {
     /// The file's path relative to `src`,
     /// `/`-separated (`start_retry.rs`,
     /// or `push/start_retry.rs` for a nested one);
-    /// a file name alone
-    ///  excuses nothing in a subdirectory.
+    /// a file name alone excuses nothing in a subdirectory.
     pub(crate) file: &'static str,
     /// The rule that file is excused from.
     pub(crate) rule: &'static str,

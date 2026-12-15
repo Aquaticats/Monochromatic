@@ -122,8 +122,7 @@ fn claim_path_of(root: &Path) -> PathBuf {
 ///  How far apart a control places a claim and the entries around it.
 /// Why:
 ///  A filesystem may keep its moments to a coarse step,
-///  so the two instants a control compares are a minute apart and no
-///  rounding can make one look like the other.
+///  so the two instants a control compares are a minute apart and no rounding can make one look like the other.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

@@ -4,8 +4,7 @@
 //!  its order and its words,
 //!       and the names that stay inside the repository.
 //! Why:
-//!  A value that escaped the repository would let configuration choose a file
-//!      anywhere on the machine;
+//!  A value that escaped the repository would let configuration choose a file anywhere on the machine;
 //!  a refused ordinary name would block a valid setting.
 //!
 //! In TS you'd write (pseudocode):

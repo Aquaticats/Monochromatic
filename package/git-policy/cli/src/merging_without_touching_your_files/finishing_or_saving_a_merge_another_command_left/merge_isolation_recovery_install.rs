@@ -102,30 +102,24 @@ fn everything_taken(
 ///  Put the index entries and the worktree files of the changed paths to the state each change ends in.
 /// Why:
 ///   Git takes `index.lock` for the index write and dies when another program holds it,
-/// so the write waits for
-///  a holder first,
+/// so the write waits for a holder first,
 /// bounded and naming it (`doc/planning/cli-git-merge-and-repair-route-findings-on-main.md`,
-/// finding 2)
-///  when part of the merge is already in the checkout;
-/// a merge with nothing of itself in the checkout does not wait at
-///  all,
+/// finding 2) when part of the merge is already in the checkout;
+/// a merge with nothing of itself in the checkout does not wait at all,
 /// because the next command finishes it once the lock is free
 /// (finding 3 of the merge-and-pull audit of 2026-11-09).
 ///  A lock that outlasts the bound leaves everything as it was and the record for the next command,
-/// and a lock whose PID file
-///  names a process that no longer runs is cleared on the commit service's proof of disuse,
+/// and a lock whose PID file names a process that no longer runs is cleared on the commit service's proof of disuse,
 /// so the merge happens
 ///  instead of every command exiting 2 until the person deletes the file (finding 4 of the merge-and-pull audit
 ///  of 2026-11-09).
 ///   Every path that is not already at the state the change ends in is taken aside before anything is written,
-/// and
-///  the taken file is checked against what was judged,
+/// and the taken file is checked against what was judged,
 /// so a file saved in between is never replaced with no notice
 ///  (finding 4);
 /// one path that changed after it was judged puts all of them back and writes nothing.
 ///  The index entries are set first so a file written by `checkout-index` is recorded with the object it holds.
-/// The
-///  merge's completion and the roll back to a moved branch both end here,
+/// The merge's completion and the roll back to a moved branch both end here,
 /// with a different end state.
 ///
 /// In TS you'd write (pseudocode):
@@ -367,8 +361,7 @@ pub fn install_entries(
 /// Why:
 ///   Git removes a deleted file's emptied directories too,
 /// and the take has already removed the file itself;
-/// a
-///  directory that still holds anything stays.
+/// a directory that still holds anything stays.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

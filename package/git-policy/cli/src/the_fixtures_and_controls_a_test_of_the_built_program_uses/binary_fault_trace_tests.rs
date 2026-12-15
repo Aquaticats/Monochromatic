@@ -10,27 +10,21 @@
 //!  The README promises that a full disk,
 //! slow storage and a process killed at any instruction do not strand the repository.
 //!  A kill at a chosen phase marker or journal point shows that the recovery for that point works;
-//! these controls cover the
-//!  places between them.
+//! these controls cover the places between them.
 //! Each control counts the calls of one kind that the flow makes (a run with no fault),
-//! then repeats the
-//!  flow with the fault at a spread of those positions,
+//! then repeats the flow with the fault at a spread of those positions,
 //! first and last included,
-//! and requires after every run that the command
-//!  ended on its own,
+//! and requires after every run that the command ended on its own,
 //! that the next ordinary command succeeds without a person repairing anything,
-//! that the repository passes
-//!  `git fsck`,
+//! that the repository passes `git fsck`,
 //! and that nothing of the wrapper stays behind.
 //! The counters of `strace` are per process,
-//! so a position is the
-//!  `n`th call of the busiest process.
+//! so a position is the `n`th call of the busiest process.
 //! A sweep that faults a service arms its fault on the start the command makes itself,
 //!  which is the service that writes the commit,
 //!  and gives the command the fixture's stand-in for this session's manager for that start.
 //! A control whose run has no `strace` fails with both ways forward,
-//! or names itself and passes when the run states that
-//! the absence is known (`CLI_GIT_STRACE_ABSENT_ACKNOWLEDGED`,
+//! or names itself and passes when the run states that the absence is known (`CLI_GIT_STRACE_ABSENT_ACKNOWLEDGED`,
 //! `package/disposable-test-folders/core-rust/src/folders_child_processes_and_sinks_a_test_throws_away/strace_the_controls_run_under.rs`),
 //! as the budget controls do.
 //!
@@ -125,8 +119,7 @@ const SLOW_FLUSH_MICROSECONDS: u64 = 100_000;
 /// a disk that is full
 ///  or failing makes a write,
 /// a flush or a rename fail,
-/// while the lock files that a failed removal would leave behind need a
-///  person to remove them,
+/// while the lock files that a failed removal would leave behind need a person to remove them,
 /// with native Git as with the wrapper.
 /// `fdatasync` is not listed:
 /// the measured commit made no `fdatasync` in the service or in the Git it starts (2026-11-09),
@@ -204,8 +197,7 @@ fn tracer(
 }
 
 /// How many calls of `syscall` the busiest process of a trace made:
-/// the trace of a followed tree has the process ID first on
-///  each line,
+/// the trace of a followed tree has the process ID first on each line,
 /// and a trace of one process has none.
 fn busiest_count(
     trace: &str,
@@ -274,8 +266,7 @@ fn require_every_listed_call_is_made(
 
 /// Every `(call, position)` of a sweep over `counts`,
 /// the budget shared in proportion to how often each call is made,
-/// each
-///  call that is made at all getting at least its first and last.
+/// each call that is made at all getting at least its first and last.
 fn sweep_points(
     counts: &[(&'static str, usize)],
     budget: usize,
@@ -327,14 +318,12 @@ fn recovers_any_way(
 }
 
 /// Recovery after the service itself was killed.
-/// A service killed holding Git's index lock leaves the lock with its mark and its
-///  process identity;
+/// A service killed holding Git's index lock leaves the lock with its mark and its process identity;
 /// the next landing removes it,
 /// because only the service can prove the lock is its own dead instance's
 ///  (`service_index_lock.rs`).
 /// A `git add` before that landing meets the lock as Git does,
-/// so the first command after the
-///  kill is the commit,
+/// so the first command after the kill is the commit,
 /// and the staging of another file follows it.
 fn recovers_after_service_death(
     fixture: &Fixture,
@@ -509,8 +498,7 @@ fn the_commit_of_a_case(
 
 /// One commit whose service `service` starts under a tracer that injects `fault`,
 /// then the fault ends (the service is stopped,
-/// the next one
-///  runs as in production,
+/// the next one runs as in production,
 ///  with no tracer and no manager),
 /// and the repository must recover.
 fn service_case(
@@ -997,12 +985,10 @@ fn slow_flushes_delay_a_commit_and_change_nothing_else() {
 }
 
 /// One commit through the service while every call in `calls` fails from the first on with `EOPNOTSUPP`,
-/// in the service and in each
-///  Git it starts:
+/// in the service and in each Git it starts:
 /// the commit still lands.
 /// The native control runs the same commit with real Git under the same fault,
-/// and must
-///  land too ("what Git completes,
+/// and must land too ("what Git completes,
 /// we complete").
 fn commit_lands_while_calls_are_refused(
     label: &str,
@@ -1093,8 +1079,7 @@ fn a_filesystem_that_refuses_hard_links_does_not_stop_a_commit() {
 /// A repository on a filesystem that makes neither a hard link nor a rename that does not replace (a FUSE server such as `s3fs-fuse`
 ///  answers `ENOTSUP` to both) must not stop a commit:
 /// Git creates `index.lock` by exclusive creation and needs neither call,
-/// so the
-///  service takes its lock that way too.
+/// so the service takes its lock that way too.
 /// The native control lands the same commit with real Git under the same fault.
 #[test]
 fn a_filesystem_with_neither_no_replace_rename_nor_links_does_not_stop_a_commit() {
@@ -1243,8 +1228,7 @@ fn kill_calls(
 
 /// The wrapper is killed at the `n`th call of `syscall` in `flow`;
 /// the processes it started end by themselves;
-/// the next commands
-///  recover the repository.
+/// the next commands recover the repository.
 /// One control covers one call,
 /// so each call's positions stay inside the per-test limit.
 fn sweep_wrapper_kill(
@@ -1338,8 +1322,7 @@ fn merge_setup(fixture: &Fixture) -> PathBuf {
 /// After a merge killed anywhere:
 /// the next command recovers;
 /// either nothing changed or the merge is whole;
-/// the other session's
-///  staged work is intact;
+/// the other session's staged work is intact;
 /// nothing is left;
 /// the merge can be asked for again.
 fn merge_recovered(

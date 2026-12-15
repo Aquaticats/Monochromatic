@@ -450,8 +450,7 @@ fn what_maintenance_says_is_kept_in_the_journal() {
 /// a task beside it runs while Git works.
 /// Why:
 ///   The landing round runs as tasks of the runtime,
-/// and a wait that held its thread would stop the round's other
-///  directories;
+/// and a wait that held its thread would stop the round's other directories;
 /// the count is zero for a wait that slept the thread
 /// (`package/disposable-test-folders/core-rust/src/folders_child_processes_and_sinks_a_test_throws_away/ticker_beside_a_wait.rs`).
 #[cfg(unix)]
@@ -486,8 +485,7 @@ fn the_wait_for_maintenance_lets_other_tasks_run() {
 /// the awaited face answers what the synchronous face answers.
 /// Why:
 ///   The two faces read one configuration and run one command line;
-/// a difference between them would be a landing whose upkeep differs from
-///  a command's.
+/// a difference between them would be a landing whose upkeep differs from a command's.
 #[test]
 fn the_awaited_face_answers_what_the_synchronous_face_answers() {
     let root: PathBuf = fixture("maintenance-awaiting-same-answer");

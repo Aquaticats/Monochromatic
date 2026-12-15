@@ -9,8 +9,7 @@
 //! so it awaits this face;
 //! the lines,
 //! the order and the exit status are the synchronous face's.
-//! Finding the targets and their lanes (a scan of the linked worktrees) runs on the task that
-//!  awaits this face,
+//! Finding the targets and their lanes (a scan of the linked worktrees) runs on the task that awaits this face,
 //! not on the blocking pool,
 //! because a job of the pool must own what it reads.
 //!
@@ -100,8 +99,7 @@ pub struct ConvertRun<'run> {
 /// the order and the exit status are the synchronous face's.
 /// One limit,
 /// said rather than hidden:
-/// finding the targets and their lanes (a scan of the linked worktrees)
-/// runs on the task that awaits this face,
+/// finding the targets and their lanes (a scan of the linked worktrees) runs on the task that awaits this face,
 /// not on the blocking pool,
 /// because a job of the pool must own what it reads.
 ///

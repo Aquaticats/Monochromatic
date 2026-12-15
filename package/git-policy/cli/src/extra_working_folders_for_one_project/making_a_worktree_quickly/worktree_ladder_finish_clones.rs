@@ -70,8 +70,7 @@ use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::wor
 /// an error removes nothing:
 /// the entries the run created stay,
 /// are reported,
-/// and Git's
-///  own checkout completes the worktree and overwrites the tracked ones.
+/// and Git's own checkout completes the worktree and overwrites the tracked ones.
 /// The fence's two shapes put the same steps in a different order
 /// (`CloneFence`):
 /// beside the copies,

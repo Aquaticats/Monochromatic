@@ -27,8 +27,7 @@ use std::time::Duration;
 /// before `ready`:
 /// the release it announces,
 /// the protocol,
-/// its process and the worktree
-///  instance it serves.
+/// its process and the worktree instance it serves.
 pub fn started_line(
     release: &str,
     protocol: u32,

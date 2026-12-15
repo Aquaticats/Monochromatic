@@ -1,8 +1,7 @@
 //! What:
 //!  The refusals of an isolated merge,
 //! as the finding events a caller reads,
-//! each naming the paths involved and
-//!  every valid way forward.
+//! each naming the paths involved and every valid way forward.
 //! Why:
 //!  A merge that cannot proceed changes nothing,
 //! and the person (or the agent) who ran it must learn which files
@@ -58,8 +57,7 @@ fn render(
 /// Why:
 ///   A conflict needs a worktree to resolve in,
 /// and this checkout's worktree and index hold other work;
-/// resolving
-///  there would mix the two.
+/// resolving there would mix the two.
 ///  The merge was computed from objects alone,
 /// so nothing was changed.
 ///
@@ -91,8 +89,7 @@ pub fn conflict_finding(
 /// Why:
 ///   The last step is Git's own,
 /// and it can still refuse (an untracked file in the way,
-/// a path changed after the
-///  check);
+/// a path changed after the check);
 /// the branch,
 /// the index and the worktree are then as they were,
 /// and the commit stays unreachable.

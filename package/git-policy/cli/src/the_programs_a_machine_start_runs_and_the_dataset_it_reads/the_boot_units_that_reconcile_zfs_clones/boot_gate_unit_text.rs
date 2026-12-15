@@ -1,8 +1,7 @@
 //! What:
 //!  The gate's own unit text,
 //!  the stop-failure drop-in beside it,
-//!  and the provider drop-in that asks the gate to reconcile after the provider
-//!  ran.
+//!  and the provider drop-in that asks the gate to reconcile after the provider ran.
 //! Why:
 //!  The owner's answers of 2026-11-24 fix every line:
 //!  `Wants=` and `After=` for the provider (V2),
@@ -10,8 +9,7 @@
 //!  no before-login ordering (V8a),
 //!  and the two bounds (V8b).
 //!  The key lines are conditional,
-//! because a unit that requires a unit the boot
-//!  does not install stays `inactive` with `Result=success` and writes no
+//! because a unit that requires a unit the boot does not install stays `inactive` with `Result=success` and writes no
 //!  journal line at all,
 //! which is a gate that silently never runs
 //!  (`doc/planning/cli-git-zfs-checkout-boot-mount-provider-and-ordering-design.md`,
@@ -19,10 +17,8 @@
 //!  "Why each line";
 //!  `doc/decision/cli-git-zfs-step-19-boot-mount-provider-and-ordering-choices.md`,
 //!  V1 to V8).
-//!  The provider drop-in is what re-runs the gate after a post-key-load checkout
-//!  mount,
-//! and it is a reload so a provider restart leaves the gate and every
-//!  attached clone alone
+//!  The provider drop-in is what re-runs the gate after a post-key-load checkout mount,
+//! and it is a reload so a provider restart leaves the gate and every attached clone alone
 //!  (`doc/decision/cli-git-zfs-lost-event-triggers-hook-nudge-and-cost-cap.md`,
 //!  "Which trigger runs after the checkout becomes ready").
 //!
@@ -61,8 +57,7 @@ use std::path::{
     PathBuf,
 };
 
-/// The word before the start probe's line that keeps a failing probe from
-/// failing the gate.
+/// The word before the start probe's line that keeps a failing probe from failing the gate.
 /// Value:
 ///  the dash systemd reads as "ignore this command's failure".
 pub const FAILURE_IGNORED_PREFIX: char = '-';
@@ -76,8 +71,7 @@ pub const FAILURE_IGNORED_PREFIX: char = '-';
 /// Why:
 ///  the plan installs this text and the design's guest measured it booting
 ///  green with the same order the owner's answers describe,
-/// so the text is
-///  written here and asserted rather than retyped by each setup run.
+/// so the text is written here and asserted rather than retyped by each setup run.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -131,11 +125,9 @@ pub fn boot_gate_unit(facts: &CheckoutBootFacts) -> Result<String, UnitTextRefus
 ///  The drop-in that decides what a bound does when it fires:
 ///  `TimeoutStopFailureMode=terminate`.
 /// Why:
-///  a machine whose packaging sets `abort` sends SIGABRT to an overrunning stop
-///  stage and leaves a coredump;
+///  a machine whose packaging sets `abort` sends SIGABRT to an overrunning stop stage and leaves a coredump;
 ///  this file's name sorts after Fedora's own `10-timeout-abort.conf`,
-/// so the
-///  value it sets is the one in force.
+/// so the value it sets is the one in force.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -156,12 +148,10 @@ pub fn stop_failure_drop_in() -> String {
 /// ask the gate to reconcile by a reload.
 /// Why:
 ///  a key-load event can arrive before the checkout is mounted,
-///  so the trigger that must run afterwards belongs to the provider whose
-///  command brought the checkout up,
+///  so the trigger that must run afterwards belongs to the provider whose command brought the checkout up,
 ///  including a provider started by something other than the boot.
 ///  The dash prefix keeps the provider green when the request cannot be queued,
-///  and the request is a reload so that no stop pass runs and no attached clone
-///  is unmounted.
+///  and the request is a reload so that no stop pass runs and no attached clone is unmounted.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

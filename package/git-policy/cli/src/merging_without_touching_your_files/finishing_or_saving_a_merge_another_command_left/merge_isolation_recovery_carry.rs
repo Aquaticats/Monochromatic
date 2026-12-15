@@ -8,8 +8,7 @@
 //!  A merge replaces exactly the paths this work holds,
 //! so every byte of it is in the record's capture before a path changes,
 //!  and putting it back is what makes the record removable;
-//! the carries have a file of their own because each is one awaited
-//!  sequence of reads and writes over the same capture
+//! the carries have a file of their own because each is one awaited sequence of reads and writes over the same capture
 //! (`merge_isolation_recovery.rs`).
 //!
 //! In TS you'd write (pseudocode):
@@ -47,8 +46,7 @@ use crate::merging_without_touching_your_files::finishing_or_saving_a_merge_anot
 /// Why:
 ///   A merge that landed holds the merge's content at those paths,
 /// so their bytes are in the capture and nowhere else;
-/// the
-///  carry is idempotent,
+/// the carry is idempotent,
 /// so a kill between two paths is finished by the next command with the same answer.
 ///
 /// In TS you'd write (pseudocode):
@@ -112,8 +110,7 @@ pub(crate) async fn carry_the_capture_awaiting<W: std::io::Write + ?Sized>(
 /// which is the moved head when the branch was built on the merge.
 /// Why:
 ///   A carry onto the old merge's own commit would leave the moved head's later changes out of the files,
-/// and a
-///  carry onto the moved head keeps them.
+/// and a carry onto the moved head keeps them.
 ///  Each line names the command the person typed,
 /// which is the merge itself for a command that is still running
 ///  and the branch a recovery finished the merge on otherwise.
@@ -201,8 +198,7 @@ pub(crate) async fn carry_onto_awaiting<W: std::io::Write + ?Sized>(
 /// for a merge that does not land.
 /// Why:
 ///   The clear may have run before the merge did,
-/// so the checkout can hold the branch's content where their bytes
-///  were;
+/// so the checkout can hold the branch's content where their bytes were;
 /// a merge that is abandoned gives them back.
 ///
 /// In TS you'd write (pseudocode):
@@ -279,8 +275,7 @@ pub(crate) fn the_work_could_not_be_carried(failure: &CarryFailure) -> String {
 /// or nothing when the list has none.
 /// Why:
 ///   A captured path asks both the moved head's difference and the merge's own for its entry,
-/// and a named function
-///  answers it without a closure that a reader has to follow across the loops.
+/// and a named function answers it without a closure that a reader has to follow across the loops.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -319,8 +314,7 @@ fn the_changes_could_not_be_read(error: String) -> MergeRefusal {
 ///  and refusing with what the caller knows of the install when the record itself cannot be removed.
 /// Why:
 ///   Every caller of the cleanup needs the same three answers and the same line,
-/// and a refusal that names whether the
-///  merge began is what they already report.
+/// and a refusal that names whether the merge began is what they already report.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -355,8 +349,7 @@ pub(crate) async fn drop_the_records_refs_then_the_record_or_say<W: Write + ?Siz
 ///  The line a command prints when a merge's record stayed because a ref it names could not be deleted.
 /// Why:
 ///   The person learns that the merge itself is settled and that the wrapper still owes a cleanup,
-/// so a name left in
-///  their repository is expected rather than mysterious,
+/// so a name left in their repository is expected rather than mysterious,
 /// and the next command's recovery is what finishes it
 /// (`a cross-vendor audit of alpha.12`,
 /// "Capture-ref cleanup is never retried after a transient failure").

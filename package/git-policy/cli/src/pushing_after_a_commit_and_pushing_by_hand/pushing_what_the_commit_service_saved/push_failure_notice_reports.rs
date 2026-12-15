@@ -8,14 +8,11 @@
 //! so the words reach nobody unless they are left where the next command reads them.
 //!   The record is a `.txt` file of the notice directory,
 //! so the reading,
-//! the claiming and the removal of a shown record are the steps every
-//!  notice takes (`push_failure_notice.rs`),
+//! the claiming and the removal of a shown record are the steps every notice takes (`push_failure_notice.rs`),
 //! and its name carries a prefix of its own,
 //! because a report is not a failure:
-//! a later
-//!  successful push of the branch removes the failure records of that branch
-//! (`clear_push_failures_before`) and
-//!  must not remove a report nobody has read.
+//! a later successful push of the branch removes the failure records of that branch
+//! (`clear_push_failures_before`) and must not remove a report nobody has read.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -53,12 +50,10 @@ pub(crate) const REPORT_MAGIC: &str = "monochromatic-git-policy-cli push report 
 /// so it does not carry the prefix a successful push of the branch removes
 /// (`clear_push_failures_before`):
 /// a report nobody has read yet must survive the next push of its branch,
-/// which
-///  says nothing about what the earlier push did.
+/// which says nothing about what the earlier push did.
 /// It is a `.txt` record of the notice directory,
 /// so the reading,
-/// the claiming and the
-///  removal of a shown record are the same steps every notice takes.
+/// the claiming and the removal of a shown record are the same steps every notice takes.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -82,22 +77,18 @@ fn report_name(
 /// replacing an earlier record of the same commit on the same branch.
 /// Why:
 ///   A push that reconciled a moved remote publishes a merge and says what became of the local branch in its own output,
-/// and the
-///  command that ran it returned long before the push ended,
+/// and the command that ran it returned long before the push ended,
 /// so the words would reach nobody.
-/// The record carries them to the
-///  next command,
+/// The record carries them to the next command,
 /// which shows it once.
 ///  It keeps every line the push chose to show,
 /// because nothing makes an accepted push say it again:
-/// a push of what the
-///  remote already holds prints `Everything up-to-date` and runs no hook,
+/// a push of what the remote already holds prints `Everything up-to-date` and runs no hook,
 /// so a line cut here is a line lost
 ///  (`SPEC.md`,
 /// "Reconcile and bounds").
 ///  The record is replaced in one rename,
-/// so a kill while a second try writes its record leaves the first record whole
-///  rather than none.
+/// so a kill while a second try writes its record leaves the first record whole rather than none.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

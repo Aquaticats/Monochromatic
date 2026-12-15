@@ -42,12 +42,10 @@ use crate::waits_logs_names_and_checksums_used_everywhere::why_the_engine_failed
 /// What:
 ///  Turn the selected policy names into policy identities.
 ///       `Result<Vec<PolicyId>, ConfigError>` is the identities,
-///  or the error naming the
-///       first name no shipped policy has.
+///  or the error naming the first name no shipped policy has.
 /// Why:
 ///   `--policy` selects among shipped policies only;
-///  a mistyped ID must stop the
-///       command instead of selecting nothing.
+///  a mistyped ID must stop the command instead of selecting nothing.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

@@ -8,8 +8,7 @@
 //!  from a linked worktree Git hands the alias's shell `GIT_DIR` of that worktree,
 //!  and a caller's `--git-dir`,
 //!  `--work-tree` or `-c` before the alias name is stored in the same environment,
-//!  so `git g -C <other worktree> reset --hard` wrote that worktree's files with the caller's index and
-//!  `HEAD`.
+//!  so `git g -C <other worktree> reset --hard` wrote that worktree's files with the caller's index and `HEAD`.
 //!  The wrapper measured one place and ran a command that changed two:
 //!  an untracked file of the other worktree was overwritten with the caller's committed text,
 //!  and a staged new file of the main checkout disappeared from disk.
@@ -252,8 +251,7 @@ fn through_real_git_alone(
 ///  where the first worktree holds an untracked `c2.txt` its own index does not track and the caller's branch commits
 ///  that path.
 ///  Real Git keeps the caller's `GIT_DIR`,
-///  so it writes the caller's committed text over the untracked file and
-///  resets the caller's index;
+///  so it writes the caller's committed text over the untracked file and resets the caller's index;
 ///  nothing records the untracked text afterwards.
 ///  alpha.50 refused this by accident,
 ///  judging the dirty caller,

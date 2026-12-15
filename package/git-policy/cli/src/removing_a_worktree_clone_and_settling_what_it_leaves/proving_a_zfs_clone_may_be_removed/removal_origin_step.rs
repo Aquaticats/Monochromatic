@@ -3,8 +3,7 @@
 //!  the record published before the first destroy,
 //!  and the attempt that destroys the checkout's origin snapshot or records why it cannot.
 //! Why:
-//!  The project decided the cleanup runs under the account's descendants-only `mount,destroy` on the
-//!  checkout,
+//!  The project decided the cleanup runs under the account's descendants-only `mount,destroy` on the checkout,
 //!  with a separate durable record,
 //!  and that the registration is settled whatever the origin does
 //!  (`doc/planning/cli-git-zfs-worktree-design-proposal.md`,
@@ -52,8 +51,7 @@ use std::path::PathBuf;
 /// Why:
 ///  The record is what carries the cleanup past the clone,
 ///  so a removal whose write fails destroys nothing,
-///  and a rerun that finds the record keeps it when the identities agree and refuses when they
-///  differ.
+///  and a rerun that finds the record keeps it when the identities agree and refuses when they differ.
 ///
 /// # Throws
 /// A record that refuses the write,
@@ -130,8 +128,7 @@ pub(crate) fn publish_the_origin_record(
 ///  the file the record would stand at and the field the reader refused.
 /// Why:
 ///  The stop's sentence promises a path and a person needs the field too,
-///  so the path is the record's own file and the field travels in the record's
-///  own words,
+///  so the path is the record's own file and the field travels in the record's own words,
 ///  which is how the reader's message already spells a refusal
 ///  (cause,
 ///  field and the value it held).
@@ -151,8 +148,7 @@ fn a_refused_record(
 }
 
 /// What:
-///  The stop one record's refused write leaves where the write is the removal's
-///  own attempt,
+///  The stop one record's refused write leaves where the write is the removal's own attempt,
 ///  which runs after the clone's own history and its head are destroyed.
 /// Why:
 ///  The attempt runs straight after the head goes,
@@ -208,8 +204,7 @@ fn same_identity(
 ///  and the record removed on completion or rewritten on a block.
 /// Why:
 ///  The removal attempts its cleanup straight after the head goes,
-///  so the ordinary case removes the record before the settle and the registration is settled
-///  whatever the origin did.
+///  so the ordinary case removes the record before the settle and the registration is settled whatever the origin did.
 ///
 /// # Throws
 /// A record that cannot be read or rewritten.

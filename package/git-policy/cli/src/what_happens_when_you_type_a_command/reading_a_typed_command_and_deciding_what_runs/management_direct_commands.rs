@@ -88,8 +88,7 @@ use crate::rules_about_what_a_command_may_do::checking_the_repository_link::repo
 ///  where a fix installs corrected files.
 use crate::running_the_real_git_program::the_repository_locations_and_worktree_command_plans_of_one_command::worktree_identity::worktree_root;
 /// What:
-///  `OsString` is owned operating-system text of raw OS bytes (sibling `String`
-///       must be UTF-8).
+///  `OsString` is owned operating-system text of raw OS bytes (sibling `String` must be UTF-8).
 /// Why:
 ///   Arguments and environment values are never decoded.
 ///
@@ -175,8 +174,7 @@ pub(crate) fn refusal(reason: ManagementRefusal) -> Action {
 ///  Stop a direct command with a `config-invalid` event on standard output.
 /// Why:
 ///   Direct commands report policy events on standard output,
-///  and an invalid
-///       configuration or an unknown selected policy exits 2 before any policy runs.
+///  and an invalid configuration or an unknown selected policy exits 2 before any policy runs.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -193,15 +191,12 @@ pub(crate) fn direct_config_failure(error: &ConfigError) -> Action {
 /// What:
 ///  Run the policy pass of one direct command and build its action.
 ///       `&LoadedConfig` borrows the accepted configuration;
-///  `&mut ShippedChecks<GitFacts>`
-///       lends the shipped policies over real Git for writing.
+///  `&mut ShippedChecks<GitFacts>` lends the shipped policies over real Git for writing.
 /// Why:
 ///   Direct commands report every event on standard output.
-///  `check` first reports a
-///       legacy file left beside the JSONC file,
+///  `check` first reports a legacy file left beside the JSONC file,
 ///  and policy events continue its numbering.
-///       A policy that cannot be evaluated here stops the command with exit status 2 and
-///       a notice on standard error,
+///       A policy that cannot be evaluated here stops the command with exit status 2 and a notice on standard error,
 ///  after the events gathered so far.
 ///
 /// In TS you'd write (pseudocode):

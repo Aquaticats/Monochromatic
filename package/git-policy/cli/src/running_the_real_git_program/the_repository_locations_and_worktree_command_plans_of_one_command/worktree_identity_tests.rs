@@ -1,8 +1,7 @@
 //! What:
 //!  Disposable-repository controls for repository and worktree identity.
 //! Why:
-//!  Configuration location and worktree policies depend on what real Git 2.56.0
-//!      reports for main,
+//!  Configuration location and worktree policies depend on what real Git 2.56.0 reports for main,
 //!  linked,
 //!  bare,
 //!  absent and option-selected repositories.

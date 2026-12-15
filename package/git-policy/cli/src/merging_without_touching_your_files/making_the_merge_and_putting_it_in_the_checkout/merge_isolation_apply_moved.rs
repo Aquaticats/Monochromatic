@@ -6,20 +6,16 @@
 //! Why:
 //!  Dozens of agents run Git in one worktree at once (`SPEC.md`,
 //! "Merges and commits never fail").
-//!  Another command lands a commit on this very branch in the window between this merge's own update and its
-//!  carry,
+//!  Another command lands a commit on this very branch in the window between this merge's own update and its carry,
 //!  and the carry then finds the merge's paths holding that commit's content.
-//!  The capture behind them holds every
-//!  byte of the person's work,
+//!  The capture behind them holds every byte of the person's work,
 //!  so dropping the record and the ref at that point leaves those bytes reachable nowhere,
 //!  which is what `never discard user data` rules out.
 //!  The recovery of a merge whose process died carries the capture onto the moved
 //!  head (`merge_isolation_recovery_carry.rs`);
 //!  this is the same answer while the command still runs,
-//!  so the merge ends
-//!  with the person's work in the files instead of leaving it to a later command.
-//!  The carrier itself is
-//!  `merge_isolation_carry_apply.rs`,
+//!  so the merge ends with the person's work in the files instead of leaving it to a later command.
+//!  The carrier itself is `merge_isolation_carry_apply.rs`,
 //!  and the merge that asks is `merge_isolation_apply.rs`,
 //!  which is at its code-line limit.
 //!
@@ -72,8 +68,7 @@ use std::path::Path;
 ///  and whether the record and the ref that keep the person's bytes may go.
 /// Why:
 ///   The lines are printed by the command that ran the merge,
-/// and the two things the caller must know are whether the
-///  person's work is in the files and what to print about it.
+/// and the two things the caller must know are whether the person's work is in the files and what to print about it.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -93,10 +88,8 @@ pub(crate) struct CarryEnding {
 /// and settle their work against the branch as it is now when it moved meanwhile.
 /// Why:
 ///   A path this carry wrote nothing to holds bytes another command put there,
-/// and that command may be one that landed
-///  a commit on this very branch,
-/// so the branch is read again before the record and the ref that keep the person's
-///  bytes are dropped.
+/// and that command may be one that landed a commit on this very branch,
+/// so the branch is read again before the record and the ref that keep the person's bytes are dropped.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -311,8 +304,7 @@ fn the_carry_onto_the_branch_as_it_is(
 ///  The line for a branch that moved away from the merge while its carry ran.
 /// Why:
 ///   This merge is not in the branch any more,
-/// so the person's work is put back by the command that owns the moved
-///  checkout,
+/// so the person's work is put back by the command that owns the moved checkout,
 /// and this one names where their bytes are until then.
 ///
 /// In TS you'd write (pseudocode):
@@ -335,8 +327,7 @@ fn the_branch_is_not_built_on_it(
 ///  The line for a branch that moved onto the merge while another program held the index.
 /// Why:
 ///   The carry onto the moved head waits for the index lock,
-/// so the record and the ref stay and the next command
-///  writes the same person's bytes;
+/// so the record and the ref stay and the next command writes the same person's bytes;
 /// the command that ends here says where they are.
 ///
 /// In TS you'd write (pseudocode):
@@ -359,8 +350,7 @@ fn the_index_kept_it(
 ///  The line for a branch this command could not read after the merge landed.
 /// Why:
 ///   A branch read that fails cannot prove the checkout matches the merge,
-/// so nothing is dropped and the next command
-///  decides from a reading it makes itself.
+/// so nothing is dropped and the next command decides from a reading it makes itself.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

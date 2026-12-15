@@ -6,8 +6,7 @@
 //!  and a saved merge that a live holder defers at once.
 //! Why:
 //!  One held lock used to end every command in the worktree with status 2,
-//!  and a recovery that wrote the index after giving up would put Git's own sentence
-//!  in place of the record.
+//!  and a recovery that wrote the index after giving up would put Git's own sentence in place of the record.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -154,8 +153,7 @@ fn recovery_waits_for_another_programs_index_lock() {
 ///  The decision is the whole of recovery's behaviour on a held lock,
 /// and every half of it is checked:
 ///  a recovery that wrote the index after giving up would put Git's own sentence in place of the record,
-/// while one that
-///  treated a dead Git's lock as a live holder's left every command in the worktree exiting 2
+/// while one that treated a dead Git's lock as a live holder's left every command in the worktree exiting 2
 ///  (finding 4 of the merge-and-pull audit of 2026-11-09).
 ///
 /// In TS you'd write (pseudocode):
@@ -218,8 +216,7 @@ fn only_a_lock_that_is_free_or_left_by_a_gone_process_lets_the_merge_be_written(
 ///  The holder lives here,
 /// because a lock a gone process left is cleared and the merge finished
 ///  (`recovery_clears_the_index_lock_of_a_git_that_was_killed_and_finishes_the_merge`),
-/// and the ceiling is shortened so the
-///  control ends in a moment.
+/// and the ceiling is shortened so the control ends in a moment.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -333,8 +330,7 @@ fn a_held_index_defers_a_merge_that_installed_nothing_and_stops_an_installed_one
 ///  where real Git answers `git status` with 0 in the same state
 ///  (finding 4 of the merge-and-pull audit).
 /// The merge's own path already removes such a lock (`merge_isolation_apply_record.rs`),
-/// and recovery is the same
-///  decision from the same evidence.
+/// and recovery is the same decision from the same evidence.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -392,15 +388,13 @@ fn recovery_clears_the_index_lock_of_a_git_that_was_killed_and_finishes_the_merg
 ///  one minute);
 /// after that every command,
 /// `git rev-parse HEAD` included,
-/// waited the whole ceiling again for as long as
-///  the lock stood,
+/// waited the whole ceiling again for as long as the lock stood,
 /// where real Git answers each of them in a few milliseconds
 ///  (finding 3 of the merge-and-pull audit of 2026-11-09).
 /// Nothing of the merge is in the checkout,
 ///  so the next command has nothing to wait for:
 /// the merge is on its record and its side ref,
-/// and a later
-///  command finishes it once the lock is free.
+/// and a later command finishes it once the lock is free.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

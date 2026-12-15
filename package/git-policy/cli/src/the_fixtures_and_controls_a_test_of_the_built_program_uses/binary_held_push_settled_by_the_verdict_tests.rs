@@ -3,22 +3,17 @@
 //!  and what the branch's backup does about it.
 //! Why:
 //!  The service holds a landed commit's push before it answers,
-//! and the command that landed the commit is the one that
-//!  promotes or forgets that record.
+//! and the command that landed the commit is the one that promotes or forgets that record.
 //! A command that stops first leaves a record nothing in the process table will settle,
-//! so the
-//!  branch's backup waits on a command that cannot answer,
-//! and every command said the push was held without naming what would ever
-//!  make it
+//! so the branch's backup waits on a command that cannot answer,
+//! and every command said the push was held without naming what would ever make it
 //! (`doc/handover/questions-for-the-owner.md`,
 //! "A commit whose command died before its checks ran now stays local").
 //! Both halves are checked here against real Git,
 //! a real bare remote and a real service:
-//! a record whose own words
-//!  say the checks passed is released and pushed,
+//! a record whose own words say the checks passed is released and pushed,
 //! a record whose words say they were refused stays local and is named,
-//! and a record
-//!  with no verdict names the command that ended and the push that sends the commit.
+//! and a record with no verdict names the command that ended and the push that sends the commit.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -209,8 +204,7 @@ fn stderr_of(observed: &Observed) -> String {
 /// so the commit is on the branch and its push record is where the command left it.
 /// Why:
 ///   A fault point is the only way to stand inside a window of the command that lasts microseconds;
-/// it is inert unless
-///  the variable names it,
+/// it is inert unless the variable names it,
 /// so no command of a person reaches it.
 fn commit_and_die_at(
     setup: &Setup,
@@ -247,8 +241,7 @@ fn commit_and_die_at(
 /// Why:
 ///   The checks cleared the commit,
 /// so the hold may end,
-/// and the words the record keeps are the only statement left that
-///  they did:
+/// and the words the record keeps are the only statement left that they did:
 /// the next command releases it,
 /// says the push is queued,
 /// and wakes the service that makes it.
@@ -457,8 +450,7 @@ fn a_commit_whose_command_left_a_refusal_stays_local_and_is_named() {
 /// Why:
 ///   Nothing may publish a commit whose checks never ran,
 /// and the person must still be told which commit waits,
-/// which
-///  command ended,
+/// which command ended,
 /// and what sends it instead,
 /// rather than a next push nothing in this worktree makes.
 #[test]

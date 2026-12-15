@@ -65,8 +65,7 @@ pub(super) const COMMIT_BOUND_SECONDS: &str = "120";
 
 /// Remove the fixture once nothing writes into it any more.
 ///  A landed commit may leave a maintenance child finishing for a moment under load,
-/// and removing a directory that
-///  still gains entries fails with "Directory not empty";
+/// and removing a directory that still gains entries fails with "Directory not empty";
 /// the removal is tried again for up to five seconds.
 pub(super) fn remove_settled(fixture: &Fixture) {
     for _ in 0..50 {
@@ -178,8 +177,7 @@ fn edited_repository(
 /// Git 2.56.0 repacks even a repository this small in the background,
 /// and its `tmp_pack_*` and `tmp_idx_*`
 ///  files are what `git count-objects -v` reports as garbage while the repack runs;
-/// a check made right after the
-///  wrapper returns then races with it.
+/// a check made right after the wrapper returns then races with it.
 pub(super) fn keep_maintenance_in_the_foreground(
     fixture: &Fixture,
     repo: &Path,
@@ -697,8 +695,7 @@ const A_WRITER_IS_LOOKED_FOR_EVERY: Duration = Duration::from_millis(10);
 /// What:
 ///  One reading of the pack directory and of `git count-objects -v`,
 ///  with the directory taken before and after the count,
-///  so that the count and the listing of one
-///  message cannot disagree.
+///  so that the count and the listing of one message cannot disagree.
 /// Why:
 ///  `git count-objects -v` names on standard error each file it counted,
 ///  and a listing taken a moment later is another instant's:
@@ -732,14 +729,12 @@ struct PackRead {
 ///  bounded,
 ///  and a directory that still moves,
 ///  or a count still above zero,
-///  at the bound is judged once more and said
-///  to have changed.
+///  at the bound is judged once more and said to have changed.
 /// Why:
 ///  A count and a listing of two instants cannot judge a writer's state,
 ///  and a red that names a file its own next look does not hold sends its reader to the wrong writer.
 ///  `until_the_count_is_zero` is the strict read's wait:
-///  a maintenance a landing started can be between writing
-///  its temporary pack and renaming it,
+///  a maintenance a landing started can be between writing its temporary pack and renaming it,
 ///  so two looks agree while its work is unfinished,
 ///  and only a look that finds the count at zero knows that writer ended.
 ///  The sweeps' read judges names,
@@ -1224,8 +1219,7 @@ fn the_read_reports(
 ///  and one it does not hold is.
 /// Why:
 ///  A control that plants a lone pack has to say whether the pack was there before the fault,
-///  because that is the whole difference between Git's own cut removal and this wrapper's writer's
-///  new pack.
+///  because that is the whole difference between Git's own cut removal and this wrapper's writer's new pack.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -1413,8 +1407,7 @@ fn a_new_pack_with_no_index_is_reported_when_no_listing_is_given() {
 ///  so the same checksum under the repack's shape proves the repack wrote the pack.
 ///  The listing given here is empty on purpose:
 ///  the pack is new to the read,
-///  and the repack's names are the
-///  only thing that sets it aside.
+///  and the repack's names are the only thing that sets it aside.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -1450,16 +1443,13 @@ const FILLER_FILES: usize = 3000;
 
 /// The automatic maintenance a landing hands to the service runs:
 /// with detaching off and the repack threshold at 1,
-/// the loose
-///  objects of the filler are packed once the service has settled the work records,
+/// the loose objects of the filler are packed once the service has settled the work records,
 /// and nothing of the repack stays behind.
 ///  The count before the commit is the positive control:
 /// the filler is loose then.
 ///  Git 2.56.0 decides automatic maintenance with its default geometric strategy,
-/// whose repack task reads
-///  `maintenance.geometric-repack.auto` (6700 objects by default) and not `gc.auto`;
-/// `gc.auto` of 1 alone leaves 3000 loose
-///  objects alone even when `git maintenance run --auto` is started by hand,
+/// whose repack task reads `maintenance.geometric-repack.auto` (6700 objects by default) and not `gc.auto`;
+/// `gc.auto` of 1 alone leaves 3000 loose objects alone even when `git maintenance run --auto` is started by hand,
 /// so this control sets the threshold Git reads.
 #[test]
 fn the_maintenance_a_landing_hands_to_the_service_runs_once_the_work_settled() {
@@ -1693,8 +1683,7 @@ fn a_final_newline_correction_lands_under_literal_pathspec_mode() {
     }
 }
 
-/// `commit -a` stages every tracked change into the private index under both spellings of literal
-/// pathspec mode,
+/// `commit -a` stages every tracked change into the private index under both spellings of literal pathspec mode,
 /// and the real index still holds only what was staged before:
 /// the private staging is a magic pathspec too.
 #[test]
@@ -2062,12 +2051,10 @@ fn an_unknown_option_is_refused_by_git_and_nothing_lands() {
 }
 
 /// A termination signal sent to the wrapper alone while the commit sits in the editor ends the commit's Git,
-/// leaves no
-///  transaction behind,
+/// leaves no transaction behind,
 /// and exits with 128 plus the signal number.
 /// The wrapper runs with no `timeout` in front of it:
-/// `timeout`
-///  forwards a signal to its whole process group,
+/// `timeout` forwards a signal to its whole process group,
 /// which would end Git and the editor directly and leave the wrapper's own
 ///  relay untested (`binary_fault_signal_tests.rs`).
 #[test]
@@ -2262,8 +2249,7 @@ fn a_pathspec_file_selects_the_committed_paths() {
 }
 
 /// An explicit-path commit cannot record a deletion staged for a path that stays on disk:
-/// the finding says so and
-/// offers the index-backed form,
+/// the finding says so and offers the index-backed form,
 /// and that form records the deletion and keeps the file (issue 472).
 #[test]
 fn an_explicit_path_commit_of_a_staged_deletion_that_stays_on_disk_offers_the_index_form() {
@@ -3199,8 +3185,7 @@ fn intent_empty_with_subdirectory(
 /// where native Git leaves that path out of its tree.
 /// Why the wrapper keeps it:
 /// the file's removal is not the person's work,
-/// and the scratch `git commit` builds its tree from the base for every
-/// path the command does not name (`SPEC.md`,
+/// and the scratch `git commit` builds its tree from the base for every path the command does not name (`SPEC.md`,
 /// "Explicit-path commit").
 /// The repository turns `require-root` off,
 /// because the shipped default refuses every command run below the root.
@@ -3869,8 +3854,7 @@ fn a_staging_failure_that_is_not_a_pathspec_matching_nothing_stays_an_engine_fai
 }
 
 /// A repository nothing was staged in has no index file;
-/// an explicit-path commit there reads it as empty instead of
-///  failing on the missing file.
+/// an explicit-path commit there reads it as empty instead of failing on the missing file.
 #[test]
 fn an_explicit_path_commit_works_before_any_index_exists() {
     let fixture: Fixture = fixture("commit-no-index");
@@ -3902,8 +3886,7 @@ fn an_explicit_path_commit_works_before_any_index_exists() {
 }
 
 /// An explicit-path commit leaves every other staged entry (a rename,
-/// a new file) exactly as it was and says nothing
-///  about staged entries moving.
+/// a new file) exactly as it was and says nothing about staged entries moving.
 #[test]
 fn an_explicit_path_commit_keeps_other_staged_entries_without_a_warning() {
     let fixture: Fixture = fixture("commit-keeps-staged");

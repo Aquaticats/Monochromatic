@@ -67,10 +67,8 @@ fn remove_the_trash_parent(state: (&File, &Path)) -> std::io::Result<()> {
 /// Why:
 ///   A name can be taken between the read and the unlink,
 /// and nothing in the kernel makes the two one step;
-/// comparing the
-///  identity means the file that is removed is one that was examined,
-/// and a file another process moved onto the name
-///  keeps the whole directory and is reported instead.
+/// comparing the identity means the file that is removed is one that was examined,
+/// and a file another process moved onto the name keeps the whole directory and is reported instead.
 /// It is visible to this folder because the emptying's controls
 /// (`worktree_trash_dispose_tests.rs`) ask only this step.
 ///

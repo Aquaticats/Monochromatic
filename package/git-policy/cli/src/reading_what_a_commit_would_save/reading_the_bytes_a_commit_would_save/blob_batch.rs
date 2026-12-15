@@ -1,12 +1,10 @@
 //! What:
 //!  Loading many blobs through one `git cat-file --batch`,
-//!  optionally from a private object
-//!       store,
+//!  optionally from a private object store,
 //!  with strict parsing of the batch output.
 //! Why:
 //!  Post-landing completion reads the original and intended bytes of every added path;
-//!  one
-//!      batch replaces a Git start per object.
+//!  one batch replaces a Git start per object.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -96,13 +94,11 @@ fn is_ascii_digit(byte: u8) -> bool {
 
 /// What:
 ///  Parse ordered batch output for the requested objects,
-///  never reading blob bytes as
-///       delimiters.
+///  never reading blob bytes as delimiters.
 /// Why:
 ///   `parseBatchOutput`:
 ///  every header names the requested object,
-///  every content ends with a
-///       newline,
+///  every content ends with a newline,
 ///  and nothing trails.
 ///
 /// In TS you'd write (pseudocode):
@@ -158,10 +154,8 @@ pub fn parse_batch_output(
 /// in first-seen order.
 /// Why:
 ///   One batch carries one line per name,
-/// so a repeat is wasted work and a
-///  reorder would answer in another order than the caller asked;
-///  a set answers "already requested" by naming the one collected name the
-///  candidate is compared with,
+/// so a repeat is wasted work and a reorder would answer in another order than the caller asked;
+///  a set answers "already requested" by naming the one collected name the candidate is compared with,
 /// so the preparation is one pass (`AGENTS.md` `RG2`).
 ///
 /// In TS you'd write (pseudocode):
@@ -182,8 +176,7 @@ fn requested_object_names(oids: &[String]) -> Vec<String> {
 
 /// What:
 ///  Load every distinct requested blob through one batch,
-///  optionally reading a private
-///       object store (whose alternates still reach the real one).
+///  optionally reading a private object store (whose alternates still reach the real one).
 /// Why:
 ///   `loadBlobBatch`;
 ///  request order is first-seen order.

@@ -11,11 +11,9 @@
 //!  a truncated,
 //!  reordered,
 //!  padded or foreign file is refused,
-//!  and the GUID and the scan's nonce are read so a caller can compare them
-//!  with the scan it asked for
+//!  and the GUID and the scan's nonce are read so a caller can compare them with the scan it asked for
 //!  (`crate::the_parts_that_run_as_root_and_the_scans_they_make::scanning_for_holders_and_reading_the_answer_back::holder_scan_acceptance`).
-//!  The bound comes first so a huge file is refused without being split into
-//!  lines.
+//!  The bound comes first so a huge file is refused without being split into lines.
 //!  The place a line is read at is `crate::the_parts_that_run_as_root_and_the_scans_they_make::the_values_and_refusals_of_a_holder_answer_and_the_forced_removal_seam::holder_scan_parse_cursor`'s,
 //!  the fields of one line are `crate::the_parts_that_run_as_root_and_the_scans_they_make::scanning_for_holders_and_reading_the_answer_back::holder_scan_parse_line_fields`'s,
 //!  and one incomplete read is `crate::the_parts_that_run_as_root_and_the_scans_they_make::scanning_for_holders_and_reading_the_answer_back::holder_scan_parse_incomplete_reads`'s;

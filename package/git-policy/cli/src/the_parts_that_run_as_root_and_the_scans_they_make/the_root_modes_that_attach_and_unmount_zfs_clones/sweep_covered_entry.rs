@@ -78,8 +78,7 @@ const TAG: &str = "sweepCoveredEntry";
 ///  the account of the folder that holds the checkout.
 /// Why:
 ///  the verdict compares the entry's owner with this one,
-///  and a check that compared it with the reading process's own account would compare
-///  root with the account,
+///  and a check that compared it with the reading process's own account would compare root with the account,
 ///  so it would refuse the account-owned entry the route serves.
 ///
 /// In TS you'd write (pseudocode):

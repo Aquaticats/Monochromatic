@@ -1,26 +1,20 @@
 //! What:
 //!  What is left to do once the ignored state of a new worktree is in place:
-//! hand the trash a snapshot left there to
-//!  the commit service,
+//! hand the trash a snapshot left there to the commit service,
 //! and repair the package-manager state.
 //! Why:
 //!  A copy or a snapshot keeps links and build state exactly as the source had them,
-//! so each tool's own offline
-//!  repair makes them work at the new location;
+//! so each tool's own offline repair makes them work at the new location;
 //! and the trash of the leave-out is the service's work,
 //! not the add's:
-//! the add
-//!  writes the record and returns,
+//! the add writes the record and returns,
 //! so the person never waits for hundreds of thousands of deletions
 //!  (`doc/planning/cli-git-worktree-add-cost-of-its-trash.md`).
 //! Neither step can fail the add:
-//! a repair that cannot finish
-//!  names the command to run,
-//! and a trash the service could not be told about is named with the record that still
-//!  empties it later.
+//! a repair that cannot finish names the command to run,
+//! and a trash the service could not be told about is named with the record that still empties it later.
 //! The code sits in a file of its own so `worktree_copy.rs` stays under the line limit,
-//! and that file
-//!  re-exports what its caller needs.
+//! and that file re-exports what its caller needs.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -48,14 +42,12 @@ use std::path::PathBuf;
 /// What:
 ///  What is left to do once the ignored state is in place:
 /// the source the ignored files came from,
-/// the worktrees the
-///  command created,
+/// the worktrees the command created,
 /// and the trash a snapshot left.
 /// Why:
 ///   The package-manager repairs touch only the new worktrees and read the source,
 /// so no other add has to wait for them;
-/// they
-///  run last,
+/// they run last,
 /// with the facts the copy found.
 ///
 /// In TS you'd write (pseudocode):
@@ -82,17 +74,14 @@ pub(crate) struct AfterLock {
 /// once its ignored state is in place.
 /// Why:
 ///   A copy or a snapshot keeps links and build state exactly as the source had them;
-/// each tool's own offline repair makes
-///  them work at the new location (`package_repair.rs`).
+/// each tool's own offline repair makes them work at the new location (`package_repair.rs`).
 /// It never fails the add:
-/// a repair that cannot finish says so in one
-///  line that names the command to run.
+/// a repair that cannot finish says so in one line that names the command to run.
 /// A bare repository has no source worktree,
 /// so nothing was copied and nothing is repaired.
 ///  It runs on the worktree the registration binding confirmed,
 /// and no lock stands around it,
-/// so a slow tool never holds
-///  another add.
+/// so a slow tool never holds another add.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -249,8 +238,7 @@ pub(crate) fn finish_trash_and_repair(
 /// Why:
 ///   The caller of this file is the same on every platform,
 /// so the shape of the call is too,
-/// and the work that this build cannot do is
-///  nothing.
+/// and the work that this build cannot do is nothing.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

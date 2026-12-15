@@ -31,8 +31,7 @@ pub const MANAGER_INTERFACE: &str = "org.freedesktop.systemd1.Manager";
 /// authenticate,
 /// say hello,
 /// make the calls) may take;
-/// a stuck bus never holds a
-///  commit longer.
+/// a stuck bus never holds a commit longer.
 pub const EXCHANGE_WAIT: Duration = Duration::from_secs(20);
 
 /// The manager's bus name.

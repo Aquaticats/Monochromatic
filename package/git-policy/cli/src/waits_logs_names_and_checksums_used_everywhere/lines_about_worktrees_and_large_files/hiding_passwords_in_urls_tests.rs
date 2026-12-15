@@ -354,8 +354,7 @@ fn a_token_in_the_path_of_an_lfs_url_is_hidden() {
 ///  so `Org` and `Repo.git` were replaced and the line named no repository.
 ///  The owner's answer of 2026-11-24
 ///  (`doc/decision/memory-settings-persist-and-lfs-url-mask-shows-short-segments.md`,
-///  "Short path segments stay shown in a relayed git-lfs line")
-///  makes the length of a segment the rule.
+///  "Short path segments stay shown in a relayed git-lfs line") makes the length of a segment the rule.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

@@ -8,27 +8,22 @@
 //!  and the records a push leaves for the person.
 //! Why:
 //!  The drain runs as a task of the runtime (`service_work_drain_pending_claims.rs`),
-//! and every one of these steps reads or
-//!  renames files,
+//! and every one of these steps reads or renames files,
 //! which can wait on a disk,
 //! a network file system or a FUSE mount:
-//! a worker that waited there would hold a
-//!  thread the runtime needs,
+//! a worker that waited there would hold a thread the runtime needs,
 //! so each step goes to the pool and the worker awaits it.
 //! The held claims go with it:
 //!  they have one owner at a time
 //! (`service_claim_renewal.rs`,
 //! `HeldClaims`),
-//! so a step that reads or renames a claim takes the
-//!  whole set,
+//! so a step that reads or renames a claim takes the whole set,
 //! and hands it back with its answer;
 //! nothing locks it.
 //! A step the system refuses a thread for does nothing and says so;
-//! the step that carried the claims cannot hand them
-//!  back,
+//! the step that carried the claims cannot hand them back,
 //! so it ends the round there,
-//! and every record the round had claimed keeps its lease for the next one
-//!  to find.
+//! and every record the round had claimed keeps its lease for the next one to find.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -112,8 +107,7 @@ pub(crate) async fn clear_push_failures_before_awaiting(
 /// A refusal is answered with the words it refused,
 /// in the journal:
 /// a caller leaves the work unsettled so that a later try says it again,
-/// and a journal is what a
-///  person reading the log has until then.
+/// and a journal is what a person reading the log has until then.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -329,8 +323,7 @@ pub(crate) async fn record_push_skip_awaiting(
 /// Why:
 ///   The answer is a listing of the claim names,
 /// and it is what wakes the service once another instance's lease is over,
-/// so a failure to
-///  read it is said and given back as a failure rather than read as "nothing is held".
+/// so a failure to read it is said and given back as a failure rather than read as "nothing is held".
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -368,8 +361,7 @@ pub(crate) async fn next_claim_expiry_awaiting(
 /// Why:
 ///   It lists the claim names and the states and moves records,
 /// which is storage;
-/// a lookup of the person's notice is written from
-///  inside the same step (`SkipNotice`),
+/// a lookup of the person's notice is written from inside the same step (`SkipNotice`),
 /// so the words of a place that could not be reached are said where they are learned.
 ///  The answer is the same one the claim step gives the round:
 /// a step that got no place claimed nothing,

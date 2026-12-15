@@ -8,8 +8,7 @@
 //! (`/home/user/...` through the link `/home`,
 //!  `/var/home/user/...`),
 //! and a folder an earlier helper has not made yet has no identity to compare,
-//! so the same two
-//!  answers are needed wherever a word or a journal is judged,
+//! so the same two answers are needed wherever a word or a journal is judged,
 //! and they are written once here.
 //!  These answers depend on the file system only,
 //! so this module uses nothing of the look.
@@ -55,14 +54,11 @@ type FileIdentity = (u64, u64);
 ///  differently by the process that runs this command and by the unit that started an earlier helper
 ///  (`/home/user/...` through the link `/home`,
 ///  `/var/home/user/...`).
-/// The longest existing part is what the
-///  file system can answer for,
+/// The longest existing part is what the file system can answer for,
 /// so resolving it compares the two spellings,
-/// and a name below it that does not exist yet is the
-///  same name in both.
+/// and a name below it that does not exist yet is the same name in both.
 /// A word that reaches past a name the file system will not look through resolves to nothing,
-/// and a
-///  word that resolves to nothing proves nothing either way.
+/// and a word that resolves to nothing proves nothing either way.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

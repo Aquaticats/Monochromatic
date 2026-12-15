@@ -63,8 +63,7 @@ fn the_setting_follows_what_git_reads_from_core_abbrev() {
 
 /// The automatic length is half the bit length of the object count rounded up,
 /// never below the fallback:
-/// a repository of
-///  about 380000 packed objects (as this one) gets ten characters.
+/// a repository of about 380000 packed objects (as this one) gets ten characters.
 #[test]
 fn the_automatic_length_grows_with_the_object_count() {
     assert_eq!(automatic_length(0), FALLBACK_ABBREVIATION);
@@ -208,8 +207,7 @@ fn packed_objects_agree_with_git() {
 }
 
 /// Requires every name `open_index` reads from the one pack index of `repo` to be the name Git lists at that position;
-/// the
-///  listing of every object is in name order,
+/// the listing of every object is in name order,
 /// which is the order of a pack index's names.
 fn index_names_equal_git(
     repo: &Path,
@@ -276,8 +274,7 @@ fn index_names_equal_git(
 
 /// Every name read from a version 2 pack index is the one Git lists at that position,
 /// from the first to the last;
-/// agreement
-///  on the abbreviations alone passes with a shifted name table,
+/// agreement on the abbreviations alone passes with a shifted name table,
 /// because only the neighbours of the names that collide decide.
 #[test]
 fn every_name_of_a_version_2_pack_index_is_read_where_git_has_it() {

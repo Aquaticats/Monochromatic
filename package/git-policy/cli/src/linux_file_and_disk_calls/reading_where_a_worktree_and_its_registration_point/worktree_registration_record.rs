@@ -28,8 +28,7 @@ const RECORD_LIMIT: u64 = 4096;
 /// while a proof that could not be read for a reason that may pass
 /// (a permission,
 /// an input-output error,
-/// a descriptor table that is full)
-/// keeps the work queued to be tried again,
+/// a descriptor table that is full) keeps the work queued to be tried again,
 /// because nothing was decided about that directory.
 ///
 /// In TS you'd write (pseudocode):

@@ -7,8 +7,7 @@
 //! Why:
 //!  `mount_path_descendant_mode.rs` gathers the proofs and places the mount and
 //!  would go over the file-size limit carrying this vocabulary too,
-//!  and these decisions are the only ones the mode makes out of a dataset's own
-//!  properties,
+//!  and these decisions are the only ones the mode makes out of a dataset's own properties,
 //!  so a reader can hold them beside upstream's rules rather than among the
 //!  proofs about the record and the mount table.
 //!
@@ -57,8 +56,7 @@ pub const EXEC_PROPERTY: &str = "exec";
 pub const READONLY_PROPERTY: &str = "readonly";
 /// The property that says a mount of the dataset carries set-user-ID execution.
 pub const SETUID_PROPERTY: &str = "setuid";
-/// The property that has no Linux mount attribute and is read as the no-op it
-/// is.
+/// The property that has no Linux mount attribute and is read as the no-op it is.
 pub const NBMAND_PROPERTY: &str = "nbmand";
 /// The value `canmount` holds when nothing may mount the dataset itself.
 pub const CANMOUNT_OFF: &str = "off";
@@ -80,8 +78,7 @@ pub const MOUNTPOINT_DASH: &str = "-";
 ///  naming the property and its value.
 /// Why:
 ///  An explicit `zfs mount` fails loudly for each of these and returns 1,
-///  and a unit that reported success while mounting nothing is the failure this
-///  refusal replaces;
+///  and a unit that reported success while mounting nothing is the failure this refusal replaces;
 ///  the receive-token case also names the resume a person can run.
 ///
 /// In TS you'd write (pseudocode):

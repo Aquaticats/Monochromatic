@@ -80,8 +80,7 @@ const OID: &str = "0123456789abcdef0123456789abcdef01234567";
 /// shown to a buffer and removed as a command shows and removes them.
 /// Why:
 ///   A record goes only once its words are out,
-/// so these controls read one through the step the person's terminal receives
-///  it by.
+/// so these controls read one through the step the person's terminal receives it by.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -363,8 +362,7 @@ fn a_failed_push_leaves_a_notice_that_is_shown_once() {
 }
 
 /// A later push of the branch that goes through removes the branch's records that nobody has seen yet;
-/// another branch's
-///  record stays.
+/// another branch's record stays.
 #[test]
 fn a_later_successful_push_of_the_branch_clears_its_unshown_failure() {
     let repo: Repo = repo("work-notice-cleared");
@@ -405,8 +403,7 @@ fn a_later_successful_push_of_the_branch_clears_its_unshown_failure() {
 /// A skipped push settles as done,
 /// because nothing is left to retry,
 /// and leaves a notice that says so;
-/// an earlier failure of
-///  the branch is still true and stays beside it,
+/// an earlier failure of the branch is still true and stays beside it,
 /// where a successful push would have removed it.
 #[test]
 fn a_skipped_push_leaves_a_notice_and_keeps_an_earlier_failure() {
@@ -551,8 +548,7 @@ fn an_item_for_another_repository_or_with_a_bad_reference_is_refused() {
 
 /// A claim a service left when it died is run again by the next service's drain once its lease is over,
 /// not before:
-/// the
-///  holder may be alive beside the new instance.
+/// the holder may be alive beside the new instance.
 /// The drain says how long to wait,
 /// so the service looks again then.
 #[test]
@@ -623,8 +619,7 @@ impl Drop for LetGo<'_> {
 
 /// A handler that holds its push open until the test lets it go,
 /// and says when the push began;
-/// the other handler of a pair
-/// drains the same directory meanwhile.
+/// the other handler of a pair drains the same directory meanwhile.
 struct Gate {
     began: std::sync::mpsc::Sender<()>,
     release: std::sync::Mutex<std::sync::mpsc::Receiver<()>>,
@@ -787,8 +782,7 @@ fn a_holder_that_does_not_renew_loses_its_claim_to_the_next_instance() {
 }
 
 /// A push that every try of was cut short by a stopped service is given up by recovery with nothing having said why,
-/// so the
-///  drain leaves the notice for it;
+/// so the drain leaves the notice for it;
 /// an item that still has tries is simply run again.
 #[test]
 fn a_push_given_up_by_recovery_leaves_a_notice() {
@@ -835,8 +829,7 @@ fn a_push_given_up_by_recovery_leaves_a_notice() {
 
 /// A skip with nothing to say settles as done and leaves no notice,
 /// but it is not a successful push:
-/// an earlier failure of the
-///  branch stays.
+/// an earlier failure of the branch stays.
 #[test]
 fn a_silent_skip_keeps_an_earlier_failure_and_adds_no_notice() {
     let repo: Repo = repo("work-silent-skip");
@@ -953,8 +946,7 @@ fn a_linked_worktrees_wake_drains_the_records_left_in_the_common_directory_of_a_
 }
 
 /// A claim in the common directory of a bare repository is only taken back after its lease:
-/// another linked worktree's
-///  instance may be running it.
+/// another linked worktree's instance may be running it.
 #[test]
 fn a_claim_in_the_common_directory_is_taken_back_only_after_its_lease() {
     let repo: Repo = repo("work-common-lease");
@@ -1017,8 +1009,7 @@ fn the_common_directory_is_not_drained_twice_from_the_main_worktree() {
 }
 
 /// A repository with a main worktree keeps its common directory for the main worktree's instance,
-/// which has its own records
-///  there:
+/// which has its own records there:
 /// a linked worktree's instance neither runs them nor takes back a claim the main instance holds,
 /// however old.
 #[test]
@@ -1054,8 +1045,7 @@ fn a_linked_worktrees_wake_leaves_the_common_directory_of_a_repository_with_a_ma
 }
 
 /// The common directory of a bare repository is shared by its linked instances,
-/// so its own drain does not take back a claim
-///  at once either;
+/// so its own drain does not take back a claim at once either;
 /// only the lease does.
 #[test]
 fn a_bare_repositorys_common_directory_is_not_drained_with_the_claims_of_a_live_instance_taken_back()
@@ -1133,8 +1123,7 @@ fn a_common_directory_is_bare_only_when_its_config_says_so() {
 /// `git rev-parse --is-bare-repository` prints `true` for a bare repository whose `config`
 ///  has no `core.bare` and whose `config.worktree` has it),
 /// so that spelling makes the directory bare too,
-/// and the last of the
-///  two files decides.
+/// and the last of the two files decides.
 /// Without the extension Git does not read the file,
 /// and neither does this reader.
 #[test]
@@ -1289,8 +1278,7 @@ impl WorkHandlers for RenewalProbe {
 
 /// A drain renews every claim it holds while it runs the first push,
 /// including the claim of an item that waits behind it,
-/// so
-///  none of them looks abandoned to another instance however long the push takes.
+/// so none of them looks abandoned to another instance however long the push takes.
 #[test]
 fn a_drain_renews_the_claims_it_holds_while_it_works() {
     let repo: Repo = repo("work-renewal");
@@ -1328,8 +1316,7 @@ fn a_drain_renews_the_claims_it_holds_while_it_works() {
 }
 
 /// A handler whose first push is the moment another instance takes over every claim of the directory,
-/// and that waits for this
-/// instance's renewal to notice.
+/// and that waits for this instance's renewal to notice.
 struct TakenOver<'a> {
     work_dir: PathBuf,
     lease: Duration,
@@ -1497,8 +1484,7 @@ fn a_claim_taken_over_when_no_renewal_has_run_is_not_run_from_the_old_claim() {
 
 /// The credential a wake brought is held for that repository only,
 /// in the copy of the handlers made for its round;
-/// the handlers
-///  the service keeps never hold one.
+/// the handlers the service keeps never hold one.
 #[test]
 fn the_review_key_is_held_per_repository_in_the_round_copy_only() {
     let handlers: GitHandlers = GitHandlers::new(crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::git_context());
@@ -1525,8 +1511,7 @@ fn the_review_key_is_held_per_repository_in_the_round_copy_only() {
 
 /// A round keeps a wake's credential only for itself:
 /// nothing of it is left in the service's handlers afterwards,
-/// for the
-/// repository that brought it or any other,
+/// for the repository that brought it or any other,
 /// and a repeated directory is drained once.
 #[test]
 fn a_round_leaves_no_credential_in_the_handlers() {
@@ -1552,12 +1537,10 @@ fn a_round_leaves_no_credential_in_the_handlers() {
 }
 
 /// A review runs end to end through the real handlers with the context the service really has,
-/// which names no
-/// repository:
+/// which names no repository:
 /// the work item is claimed,
 /// the commit is read with real Git (the patch,
-/// and the file texts through a
-/// Git command that takes input),
+/// and the file texts through a Git command that takes input),
 /// the loopback gateway is asked with the key from the wake,
 /// and the entry is appended.
 /// The lane is what claims a review in the service,
@@ -1770,8 +1753,7 @@ fn every_push_leaves_an_entry_that_names_the_branch_and_how_it_ended() {
 }
 
 /// Upkeep that ran and a review that finished each leave an entry too,
-/// so a quiet repository is told from a service that did
-/// nothing.
+/// so a quiet repository is told from a service that did nothing.
 #[test]
 fn upkeep_and_review_that_ran_leave_entries() {
     let repo: Repo = repo("work-upkeep-entry");
@@ -1809,8 +1791,7 @@ fn upkeep_and_review_that_ran_leave_entries() {
 }
 
 /// The production lease is two minutes and the holder renews every third of it,
-/// so the margin for a starved service is two
-/// intervals,
+/// so the margin for a starved service is two intervals,
 /// forty seconds each:
 /// a renewal has to be more than eighty seconds late for a second instance to take a push
 /// that is still running.
@@ -1863,8 +1844,7 @@ fn lock_pid_files_enabled(environment: &[(OsString, OsString)]) -> bool {
 }
 
 /// Every Git the service starts for a push writes the `~pid.lock` file beside each lock,
-/// so a lock left by a stopped push
-/// names its owner;
+/// so a lock left by a stopped push names its owner;
 /// without it such a lock cannot be told from another process's.
 #[test]
 fn the_service_starts_its_push_git_with_lock_pid_files_on() {
@@ -2359,17 +2339,13 @@ fn a_plan_replaced_by_a_later_pushs_plan_gives_up_the_values_of_the_record_it_ca
 
 /// What:
 ///  A plan a round kept is still the file that is on disk after the round's changes are applied,
-/// even though an
-///  earlier change of the same round forgets that branch.
+/// even though an earlier change of the same round forgets that branch.
 /// Why:
 ///   A worker keeps its branch's plan on disk at once,
 /// and the loop applies the round's changes afterwards,
-/// so
-///  the forget of an earlier push of that branch would remove the very file the new plan was published as;
-/// a service
-///  killed between the two changes would then find no retry where the notice promised one.
-/// The file is named here by
-///  the inode it was published as:
+/// so the forget of an earlier push of that branch would remove the very file the new plan was published as;
+/// a service killed between the two changes would then find no retry where the notice promised one.
+/// The file is named here by the inode it was published as:
 /// a forget that removed it would leave the plan change to publish another one.
 #[test]
 fn a_plan_kept_after_an_older_forget_survives_its_replay() {
@@ -2427,14 +2403,12 @@ fn a_plan_kept_after_an_older_forget_survives_its_replay() {
 
 /// What:
 ///  A round that plans a retry,
-/// forgets the branch and plans it again leaves the last plan after a kill at any
-///  of its changes.
+/// forgets the branch and plans it again leaves the last plan after a kill at any of its changes.
 /// Why:
 ///   The workers publish their plans at once,
 /// so replaying the first plan removes the file the second one wrote,
 /// and the forget replayed after that finds nothing to keep;
-/// a restarted service would then find no retry where the newer
-///  push's notice promised one.
+/// a restarted service would then find no retry where the newer push's notice promised one.
 #[test]
 fn a_plan_forgotten_and_planned_again_survives_a_kill_after_any_of_its_changes() {
     let repo: Repo = repo("work-retry-plan-forget-plan");
@@ -2519,12 +2493,10 @@ fn a_plan_forgotten_and_planned_again_survives_a_kill_after_any_of_its_changes()
 ///  A push whose retry plan cannot be kept is not told that the service keeps trying.
 /// Why:
 ///   The plan is what keeps that promise across a restart;
-/// with none on disk the words would outlive the service that
-///  could have kept them,
+/// with none on disk the words would outlive the service that could have kept them,
 /// and the person would wait for a retry nothing knows about.
 /// The words are then Git's own alone,
-/// and the
-///  service that is running still tries,
+/// and the service that is running still tries,
 /// whose journal says so.
 #[test]
 fn a_retry_the_plan_cannot_keep_is_not_promised() {
@@ -2997,8 +2969,7 @@ fn a_repository_to_review(
 /// The handlers' review answers the same verdict whether a task or a plain thread asks it,
 /// and each writes its own repository's entry.
 /// The awaited face is the one a round of tasks may ask:
-/// the synchronous one waits for its contained job on the
-///  caller's thread.
+/// the synchronous one waits for its contained job on the caller's thread.
 #[test]
 fn the_awaited_review_of_the_handlers_answers_what_the_synchronous_one_answers() {
     // This control's own runner, so no other control's review can find it busy.
@@ -3232,8 +3203,7 @@ fn journal_of(body: impl FnOnce()) -> Vec<String> {
 /// and a service that logged 15 of them spent 1 h 37 min in one round without making the person's
 ///  push (`doc/troubleshooting/git-policy-cli-service-answers-a-commit-late-while-a-round-is-busy.md`).
 /// A bound makes a round say "not this round" instead of starting another trash,
-/// and the records it did not
-///  start go back to `pending` so nothing is lost.
+/// and the records it did not start go back to `pending` so nothing is lost.
 /// The first item starts because a look that could spend its whole slice on the claim and the refusal that come before the
 ///  housekeeping would otherwise leave every item for a later look that would spend its slice the same way.
 ///
@@ -3318,8 +3288,7 @@ fn a_round_that_has_spent_its_housekeeping_leaves_the_rest_for_a_later_round() {
 /// Why:
 ///   The bound above must be what leaves work for later,
 /// not the drain answering nothing at all:
-/// with the shipped bound the same
-///  records run and settle.
+/// with the shipped bound the same records run and settle.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -3759,14 +3728,12 @@ fn a_repository_that_returns_before_the_forget_lands_keeps_its_retry() {
 /// Why:
 ///  A copy of the source that cannot be deleted,
 /// and a snapshot ahead the service could not make,
-/// both answer
-///  `Retry` for a condition that can pass:
+/// both answer `Retry` for a condition that can pass:
 /// a busy volume,
 /// a full disk,
 /// an I/O error.
 /// Failing the record drops that work for good,
-/// and a
-///  record in `failed` is never queued again under its id,
+/// and a record in `failed` is never queued again under its id,
 /// so a copy that proved stale then stays on the disk for ever,
 ///  pinning the source's blocks.
 ///  The recovery is asked twice,
@@ -4577,8 +4544,7 @@ fn a_repository_proved_gone_gives_up_the_values_of_its_push_records() {
 /// Why:
 ///   Replacing only the names that travelled would let the manager's `GIT_SSH_COMMAND`,
 /// `GIT_SSH`,
-/// `GIT_PROXY_COMMAND` or `GIT_EXEC_PATH` decide how a push whose command
-///  set none of them reaches its remote,
+/// `GIT_PROXY_COMMAND` or `GIT_EXEC_PATH` decide how a push whose command set none of them reaches its remote,
 /// and its `PATH` decide which `git-lfs` the push runs,
 /// which is the defect the carried list exists for
 ///  (`push_record_waiting_for_its_programs`).

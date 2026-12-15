@@ -1,19 +1,14 @@
 //! What:
 //!  Undo a migration (`--rollback`) and delete the old tree after a finished one (`--remove-old`),
-//! plus the removal of
-//!  a subvolume tree that both depend on.
+//! plus the removal of a subvolume tree that both depend on.
 //! Why:
 //!  Rollback carries back what was written to the new root since the exchange (files newer there win),
-//! swaps the trees
-//!  again,
+//! swaps the trees again,
 //! rewrites the restored indexes' stat fields (the carried-back index describes the new tree's inodes),
-//! and
-//!  deletes the new subvolume deepest nested subvolume first,
-//! because the kernel refuses to destroy a subvolume that
-//!  holds another (`ENOTEMPTY`).
+//! and deletes the new subvolume deepest nested subvolume first,
+//! because the kernel refuses to destroy a subvolume that holds another (`ENOTEMPTY`).
 //! Where the mount does not allow an unprivileged destroy,
-//! an emptied subvolume is
-//!  removed with `rmdir`,
+//! an emptied subvolume is removed with `rmdir`,
 //! which the kernel allows for an empty subvolume root.
 //! The old tree is an ordinary directory,
 //!  so deleting it is a file walk,

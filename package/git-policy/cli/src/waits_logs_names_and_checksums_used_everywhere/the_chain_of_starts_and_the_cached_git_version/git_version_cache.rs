@@ -267,8 +267,7 @@ pub fn read_version_text(
 ///  unreadable or stale entry.
 /// Why:
 ///   Every fact that is a property of the executable's bytes (its version,
-/// its compiled-in configuration path)
-///  shares the identity check and the private-file check;
+/// its compiled-in configuration path) shares the identity check and the private-file check;
 /// only the file name and tag differ.
 ///
 /// In TS you'd write (pseudocode):

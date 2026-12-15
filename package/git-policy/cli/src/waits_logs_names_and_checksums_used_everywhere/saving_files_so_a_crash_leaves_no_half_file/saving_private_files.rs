@@ -5,11 +5,9 @@
 //!  and the publish that makes a record appear whole.
 //! Why:
 //!  Lock records,
-//!  transaction journals and capture records must survive a crash in a
-//!      readable state,
+//!  transaction journals and capture records must survive a crash in a readable state,
 //!  must never be written through a planted link,
-//!  and must be private to
-//!      the account.
+//!  and must be private to the account.
 //!  Each primitive is the one place that rule is written,
 //!  so every record of the wrapper is created,
 //!      synced and read the same way.
@@ -65,14 +63,12 @@ use std::path::Path;
 use std::time::Duration;
 
 /// How long the checked rename waits for another thread of this process that is publishing the same name:
-/// the bound of "nothing
-///  should ever wait forever" for a step that takes a check and a rename.
+/// the bound of "nothing should ever wait forever" for a step that takes a check and a rename.
 /// It is the owner's multiple of the longest delay measured
 ///  (`foundation/worst_delay_seen_on_this_host.rs`:
 /// 6.03 s of wall time for a check and a rename,
 /// once,
-/// under a load average of about
-///  70;
+/// under a load average of about 70;
 /// the owner,
 /// 2026-11-07,
 /// "3x worst case"),
@@ -85,15 +81,12 @@ use std::time::Duration;
 /// three runs of 4,000:
 /// longest 93 to 296227 us;
 /// eight threads:
-/// longest
-///  453 to 1126 us;
+/// longest 453 to 1126 us;
 /// a rerun in a scope capped at twenty-four processors:
 /// longest 94 us).
-/// Whether the disk or the scheduler caused the 6.03 s
-///  is not measured.
+/// Whether the disk or the scheduler caused the 6.03 s is not measured.
 /// Only a filesystem with neither exclusive publish reaches this wait,
-/// and none was available to measure (an S3
-///  bucket through `s3fs-fuse`).
+/// and none was available to measure (an S3 bucket through `s3fs-fuse`).
 const HELD_NAME_WAIT: Duration =
     monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::worst_delay_seen_on_this_host::WORST_CASE_WITH_MARGIN;
 
@@ -104,8 +97,7 @@ const HELD_NAME_WAIT: Duration =
 ///       `#[cfg(unix)]` compiles the block only on Unix-like systems.
 /// Why:
 ///   `O_EXCL` makes a second writer fail instead of replacing the record;
-///  `O_NOFOLLOW`
-///       refuses a planted final link;
+///  `O_NOFOLLOW` refuses a planted final link;
 ///  mode `0600` keeps the record private from the start.
 ///
 /// In TS you'd write (pseudocode):
@@ -144,11 +136,9 @@ fn open_exclusively(staged: &std::path::Path) -> std::io::Result<std::fs::File> 
 /// Why:
 ///   Recovery finds records by their exact names,
 /// so a staging file never looks like one;
-/// the file is made with
-///  `O_EXCL` and `O_NOFOLLOW`,
+/// the file is made with `O_EXCL` and `O_NOFOLLOW`,
 /// so a second writer never shares it and a planted link is never written through,
-/// and the
-///  `tempfile` crate removes it when the value is dropped before it was published.
+/// and the `tempfile` crate removes it when the value is dropped before it was published.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -248,11 +238,9 @@ pub(crate) fn is_a_staging_name(name: &str) -> bool {
 ///  (Recommended)",
 /// after being told that "Commits keep working on those disks.
 /// We own 10 lines plus a 15-line test.
-/// On those
-///  disks only,
+/// On those disks only,
 /// two programs saving the same file at the same instant could overwrite one another."
-/// The check then rename is
-///  atomic but not exclusive:
+/// The check then rename is atomic but not exclusive:
 /// a name taken between the two is replaced without an error.
 ///
 /// In TS you'd write (pseudocode):
@@ -337,16 +325,13 @@ pub fn rename_noreplace(
 /// What:
 ///  The outcome of the exclusive publish `persist_noclobber` made:
 /// a taken name is the operating system's own `EEXIST`,
-/// and
-///  any other refusal publishes the staged file by the checked rename.
+/// and any other refusal publishes the staged file by the checked rename.
 /// Why:
 ///   `persist_noclobber` tries `renameat2` with `RENAME_NOREPLACE`,
 /// then a hard link;
-/// a filesystem that answers neither
-///  leaves the staged file where it was,
+/// a filesystem that answers neither leaves the staged file where it was,
 /// and "Commits should never fail" asks for the rename there.
-/// A function of the result
-///  lets a test feed the refusal that no filesystem on a test host produces.
+/// A function of the result lets a test feed the refusal that no filesystem on a test host produces.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -386,21 +371,17 @@ fn settle_exclusive_publish(
 ///  Write `bytes` to a staging file beside `path`,
 /// sync it when `durable`,
 /// and publish it at `path`;
-/// any failure
-///  removes the staging file,
+/// any failure removes the staging file,
 /// so `path` holds all the bytes or does not exist.
 ///  `mode` is applied to the file before it is published,
 /// when given.
 /// Why:
 ///   A file created at its final name and then written is a record that a kill,
 /// or a full disk,
-/// between the two
-///  steps leaves empty or cut:
+/// between the two steps leaves empty or cut:
 /// recovery then stops every guarded command until a person removes it.
-/// Publishing a
-///  complete file with `persist_noclobber` makes the record appear whole or not at all,
-/// whether or not its bytes are
-///  synced;
+/// Publishing a complete file with `persist_noclobber` makes the record appear whole or not at all,
+/// whether or not its bytes are synced;
 /// a record that the tearing table shows to be benign when a power loss tears it skips the sync.
 ///
 /// In TS you'd write (pseudocode):
@@ -447,8 +428,7 @@ fn write_then_publish(
 ///       `&[u8]` borrows the exact bytes.
 /// Why:
 ///   A journal state file is created once and never rewritten,
-///  so a crash leaves either
-///       no file or a complete one after the caller syncs the directory.
+///  so a crash leaves either no file or a complete one after the caller syncs the directory.
 ///  The file is written under a staging name and published whole (`write_then_publish`),
 /// so that the promise
 ///  also holds for a kill between the creation and the write and for a write cut short by a full disk.
@@ -492,8 +472,7 @@ pub fn write_private_file_unsynced(
 ///       without the explicit mode change.
 /// Why:
 ///   Owner-lock candidates are written this way by the incumbent's `writeCandidate`:
-///  the
-///       creation mode alone,
+///  the creation mode alone,
 ///  then a sync before publication.
 ///  The file is published whole,
 /// as `write_private_file` does.
@@ -539,8 +518,7 @@ pub fn write_exclusive_scratch(
 #[cfg(test)]
 thread_local! {
     /// A control may fail a publish on this thread after the staging file was made and written,
-    /// which is where a full disk or a
-    ///  kill ends one.
+    /// which is where a full disk or a kill ends one.
     pub(crate) static AFTER_THE_STAGING_FILE_IS_WRITTEN: std::cell::RefCell<Option<Box<dyn Fn() -> std::io::Result<()>>>> = const { std::cell::RefCell::new(None) };
 }
 
@@ -551,8 +529,7 @@ thread_local! {
     /// which no filesystem of a test host gives.
     pub(crate) static THE_FILESYSTEM_ANSWERS_NEITHER_EXCLUSIVE_PUBLISH: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
     /// A control may stop the checked rename on this thread between its check and its rename,
-    /// where a second publisher of the
-    ///  same name can slip in.
+    /// where a second publisher of the same name can slip in.
     pub(crate) static BETWEEN_THE_CHECK_AND_THE_RENAME: std::cell::RefCell<Option<Box<dyn Fn()>>> = const { std::cell::RefCell::new(None) };
 }
 

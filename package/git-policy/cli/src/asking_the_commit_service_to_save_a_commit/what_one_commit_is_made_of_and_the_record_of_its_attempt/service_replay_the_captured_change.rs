@@ -48,8 +48,7 @@ pub struct Captured {
     pub tree: String,
     /// When the worktree's bytes were captured (`CommitRequest::captured`);
     /// zero when unknown.
-    /// A retry keeps the first
-    ///  capture's stamp,
+    /// A retry keeps the first capture's stamp,
     /// because the merged bytes are not a new capture.
     pub captured: u64,
     /// The commits the service landed since,
@@ -85,8 +84,7 @@ pub enum Merged {
     /// the merged tree exists in the repository.
     Tree(String),
     /// The change applies after the word-level second pass merged every file Git's line merge left in conflict;
-    /// the tree
-    ///  exists in the repository,
+    /// the tree exists in the repository,
     /// and the files are listed to the person and in the journal.
     Combined {
         /// The merged tree.
@@ -120,8 +118,7 @@ pub struct MergeSite<'a> {
 /// from the preparation that was sent back:
 /// its tree on its base,
 /// its capture stamp,
-/// and the commits
-///  the service says landed since.
+/// and the commits the service says landed since.
 /// Why:
 ///   Both the commit the service builds and the commit Git builds are replayed from the tree of their private index.
 ///

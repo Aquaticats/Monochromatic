@@ -2,8 +2,7 @@
 //!  A consumer of the candidate and scanner layers that sees only the library's public interface.
 //! Why:
 //!  The policy engine will call these layers from other modules.
-//!  This control makes
-//!      one whole policy pass the way that caller must:
+//!  This control makes one whole policy pass the way that caller must:
 //!  list,
 //!  load rules once,
 //!  scan,

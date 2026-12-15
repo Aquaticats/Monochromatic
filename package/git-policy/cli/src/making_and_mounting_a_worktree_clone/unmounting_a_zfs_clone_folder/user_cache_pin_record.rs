@@ -7,8 +7,7 @@
 //!  its atomic write,
 //!  and the words a person checks a refusal by.
 //! Why:
-//!  The pin says which dataset must stand at the account's `.cache` and which
-//!  mount root it must have,
+//!  The pin says which dataset must stand at the account's `.cache` and which mount root it must have,
 //!  so a bind made before that dataset mounts cannot land on the home underlay
 //!  (`doc/decision/cli-git-zfs-staging-under-cache.md`,
 //!  "Decision").
@@ -71,8 +70,7 @@ pub struct UserCachePin {
 ///  A missing pin,
 ///  a pin of another dataset,
 ///  a cache mount whose root is not the dataset's,
-///  and a cache folder that is not a directory are distinct things a person
-///  checks,
+///  and a cache folder that is not a directory are distinct things a person checks,
 ///  and each refusal names what it compared.
 ///
 /// In TS you'd write (pseudocode):
@@ -259,8 +257,7 @@ pub fn pin_from_text(text: &str) -> Result<UserCachePin, PinRefusal> {
 ///  Read the pin from its root-owned file.
 /// Why:
 ///  The release path reads the file step 19's setup writes;
-///  a missing file is a refusal rather than a pin derived from whatever is
-///  mounted,
+///  a missing file is a refusal rather than a pin derived from whatever is mounted,
 ///  because such a pin would agree with the mount it is meant to check.
 ///
 /// In TS you'd write (pseudocode):

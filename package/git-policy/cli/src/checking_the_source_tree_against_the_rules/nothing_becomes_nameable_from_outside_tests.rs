@@ -21,8 +21,7 @@
 //!  a member whose declaration opens its body on a later line than its header,
 //!  an item of a kind and name another module already publishes (keyed by its module path),
 //!  a re-export written over several lines or under a name of its own,
-//!  and an item a gate keeps out of the test build alone
-//!  are all read now,
+//!  and an item a gate keeps out of the test build alone are all read now,
 //!  because a split writes all of them and the first version saw none
 //!  (review M1:
 //! 154 published `async` names,

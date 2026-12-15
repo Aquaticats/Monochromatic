@@ -535,8 +535,7 @@ fn clone_accepts_and_copies(
 /// pinned to an instant stated against the source's own change time,
 /// so the question is answered by the order
 ///  (change time to clock) and never by how long the host took between the write and the look:
-/// a run of this
-///  control failed once with `left: Some(FileStamp { .. })` because that gap was more than the 20 ms
+/// a run of this control failed once with `left: Some(FileStamp { .. })` because that gap was more than the 20 ms
 ///  granularity.
 #[cfg(unix)]
 #[test]
@@ -805,8 +804,7 @@ fn the_copy_slices_take_places_of_the_processs_bound() {
 }
 
 /// Where the system starts no thread the copy workers' slices are copied in turn and every file arrives with its bytes.
-/// The body runs
-/// in a child that is refused every thread.
+/// The body runs in a child that is refused every thread.
 #[test]
 fn a_parallel_stage_copy_where_no_thread_can_start_copies_in_turn() {
     monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::no_threads_child_test_support::run_the_body_where_no_thread_can_start(

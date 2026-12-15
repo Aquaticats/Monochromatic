@@ -46,8 +46,7 @@ impl LandingBoard {
     }
 
     /// The words that tell a client what the service is stuck in,
-    /// when the landing thread has been inside a write that is never
-    ///  ended for longer than the board's `slow_after`;
+    /// when the landing thread has been inside a write that is never ended for longer than the board's `slow_after`;
     /// nothing otherwise.
     pub fn describe(&self) -> Option<String> {
         let (_, command, found, running) = self.running()?;
@@ -78,8 +77,7 @@ impl LandingBoard {
     ///  "Short extra wait");
     /// the words that follow a minute's stuck write are the longer ones.
     /// The words name no moment of the write:
-    /// the client says them once the person's wait
-    ///  has mattered (`waiting_notice_after`),
+    /// the client says them once the person's wait has mattered (`waiting_notice_after`),
     /// so a moment taken here would be false by the time it is read.
     ///
     /// In TS you'd write (pseudocode):

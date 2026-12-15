@@ -7,19 +7,15 @@
 //! and the author line an amend makes of them.
 //! Why:
 //!  An amend keeps the parents of the commit it replaces,
-//! keeps its message when no message option is given and keeps
-//!  its author unless the command line says otherwise.
+//! keeps its message when no message option is given and keeps its author unless the command line says otherwise.
 //! All of that is arithmetic on the replaced commit's own record,
 //!  so the wrapper embeds it;
-//! each rule is compared field by field with native `git commit --amend` in
-//!  `binary_service_amend_tests.rs`.
+//! each rule is compared field by field with native `git commit --amend` in `binary_service_amend_tests.rs`.
 //! A commit with a header the amend would have to carry (another encoding,
-//! a merge
-//!  tag) returns nothing and native Git handles the line.
+//! a merge tag) returns nothing and native Git handles the line.
 //! The reading has two faces:
 //! the synchronous one a caller on a thread asks (`read_amend_source`),
-//! and the awaited one a task of the runtime
-//!  asks (`read_amend_source_awaiting`),
+//! and the awaited one a task of the runtime asks (`read_amend_source_awaiting`),
 //! which awaits every Git question on the runtime.
 //!
 //! In TS you'd write (pseudocode):
@@ -82,12 +78,10 @@ pub struct StoredCommit {
 /// Why:
 ///   An amend keeps extra headers (a merge tag,
 /// for one) and the encoding of the commit it replaces.
-/// The signature is
-///  the exception:
+/// The signature is the exception:
 /// native Git drops it,
 /// because the amended commit is not the one that was signed.
-/// Anything else is not
-///  carried here,
+/// Anything else is not carried here,
 /// so the line stays native.
 ///
 /// In TS you'd write (pseudocode):
@@ -134,8 +128,7 @@ pub fn parse_stored_commit(raw: &str) -> Option<StoredCommit> {
 ///  as both faces read Git's answer.
 /// Why:
 ///   A problem that is not the line's own is the stop the amend ends with,
-/// and a query Git could not start and one Git
-///  answered with a failure both cover nothing,
+/// and a query Git could not start and one Git answered with a failure both cover nothing,
 /// so the two faces cannot differ in which commit they carry over.
 ///
 /// In TS you'd write (pseudocode):
@@ -191,8 +184,7 @@ async fn query_awaiting(
 /// Why:
 ///   Resolved once,
 /// before the message and the author are made,
-/// so everything an amend takes from the old commit comes
-///  from the same commit;
+/// so everything an amend takes from the old commit comes from the same commit;
 /// the preparation then checks that the branch is still there.
 ///
 /// In TS you'd write (pseudocode):
@@ -251,11 +243,9 @@ pub fn read_amend_source(
 /// Why:
 ///   A task of the runtime cannot enter it to wait for a child
 /// (`transaction_git_awaiting.rs`),
-/// and the amend's source is read on the
-///  commit path once that path is a task.
+/// and the amend's source is read on the commit path once that path is a task.
 /// The order of the questions,
-/// the base they are all asked about and what each answer
-///  covers are the synchronous face's,
+/// the base they are all asked about and what each answer covers are the synchronous face's,
 /// so the two cannot carry over different commits.
 ///
 /// In TS you'd write (pseudocode):
@@ -335,11 +325,9 @@ pub fn split_author(line: &str) -> Option<(String, String, String)> {
 ///   Native Git keeps the replaced commit's name,
 /// address and date;
 /// `--author` replaces the name and address,
-/// `--date`
-///  the date,
+/// `--date` the date,
 /// and `--reset-author` makes the committer the author with a new date.
-/// Git's own `var` makes the line
-///  whenever a part is replaced,
+/// Git's own `var` makes the line whenever a part is replaced,
 /// so a date or an identity is read as Git reads it.
 ///
 /// In TS you'd write (pseudocode):

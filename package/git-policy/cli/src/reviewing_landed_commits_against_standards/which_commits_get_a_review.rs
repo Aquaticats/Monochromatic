@@ -1,18 +1,15 @@
 //! What:
 //!  The pure part of the standards-review shadow run:
 //! which landed commits get an entry,
-//! and the capped model input
-//!  built from the commit's patch and the excerpts of its changed code files.
+//! and the capped model input built from the commit's patch and the excerpts of its changed code files.
 //! Why:
 //!  This is the root `mise.toml` task `shadow-review` after its Git reads:
 //! the no-entry,
-//! no-code-files and review
-//!  cases,
+//! no-code-files and review cases,
 //! the 2000-line patch cap,
 //! the eight-file and 4000-line excerpt caps,
 //! and the 24000-unit input cap.
-//! Taking
-//!  the patch and the file contents as plain values lets the caps be tested without Git,
+//! Taking the patch and the file contents as plain values lets the caps be tested without Git,
 //! a network or a clock.
 //!
 //! In TS you'd write (pseudocode):
@@ -44,8 +41,7 @@ use std::collections::BTreeMap;
 /// Why:
 ///  A path on Linux is a byte string,
 /// and a name that does not decode must not be read as one that does:
-/// Git would then
-///  answer with another file's object,
+/// Git would then answer with another file's object,
 /// whose content would leave the machine as this file's excerpt.
 /// Text appears only
 ///  where a person or the model reads a label,
@@ -112,8 +108,7 @@ impl ChangedPath {
 /// Why:
 ///   A label is read by a person;
 /// the object it labels was already read by the path's own bytes,
-/// so the replacement here
-///  cannot reach another file.
+/// so the replacement here cannot reach another file.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -130,8 +125,7 @@ impl std::fmt::Display for ChangedPath {
 
 /// The tracked log's repository-relative path:
 /// the repository's switch for the review,
-/// and the file a commit changes
-/// without getting an entry.
+/// and the file a commit changes without getting an entry.
 /// It is frozen history that the service never writes.
 pub const TRACKED_LOG_RELATIVE: &str = "doc/audit/standards-review-gate-shadow.md";
 
@@ -146,8 +140,7 @@ pub const SHARED_LOG_RELATIVE: &str = "monochromatic-git-policy-cli/standards-re
 /// Why:
 ///   The log sits in the common Git directory,
 /// which `git status` never lists and no worktree copy reaches,
-/// and one
-///   file serves all worktrees.
+/// and one file serves all worktrees.
 /// The service already knows the directory from the work item,
 /// so no Git start finds it.
 ///
@@ -165,8 +158,7 @@ pub fn shared_log_path(common_dir: &std::path::Path) -> std::path::PathBuf {
 /// Why:
 ///   The tracked file's presence is the repository's own switch;
 /// no configuration names a program,
-/// the wrapper leaves a
-///   review item only where it is true,
+/// the wrapper leaves a review item only where it is true,
 /// and the service never writes that file.
 ///
 /// In TS you'd write (pseudocode):
@@ -204,8 +196,7 @@ pub const CODE_SUFFIXES: &[&str] = &[".ts", ".tsx", ".rs", ".js", ".mjs", ".cjs"
 /// Why:
 ///   A commit with no names (a root commit,
 /// a merge) or only the log gets no entry,
-/// and a commit with no code gets a
-///   three-line skip entry;
+/// and a commit with no code gets a three-line skip entry;
 /// neither needs the patch or any file,
 /// so neither costs a Git start.
 ///
@@ -267,8 +258,7 @@ pub fn plan_for(names: &[ChangedPath]) -> Plan {
 /// What:
 ///  Everything the review reads about one landed commit:
 /// the patch,
-/// and the new-side text of each code file that
-///  will be excerpted.
+/// and the new-side text of each code file that will be excerpted.
 /// A path missing from `contents` has no new-side file (it was deleted).
 /// Why:
 ///   One value is all the pure builder needs,
@@ -331,11 +321,9 @@ pub struct ReviewInput {
 /// Why:
 ///   Returns the window's line count too,
 /// which the 4000-line cap adds up.
-/// The script cut the window from old-side
-///   numbers,
+/// The script cut the window from old-side numbers,
 /// which sit in the wrong place after an earlier insertion,
-/// and gave a file without hunks a nonsensical
-///   negative window.
+/// and gave a file without hunks a nonsensical negative window.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -386,8 +374,7 @@ fn excerpt(
 ///   The input is the first `CAP_LINES` patch lines,
 /// a blank line,
 /// then each excerpt separated by blank lines,
-/// cut to
-///   `INPUT_UNIT_CAP` UTF-16 units.
+/// cut to `INPUT_UNIT_CAP` UTF-16 units.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

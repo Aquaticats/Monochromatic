@@ -67,8 +67,7 @@ pub(crate) const TAG: &str = "worktreeSnapshotPlaceholders";
 /// The bits of a folder's mode that a fresh folder takes from the one it replaces.
 /// Why:
 ///  A worktree folder carries the permissions its source has,
-/// and a folder made again with other permissions would
-///  change what a person and every tool may do in it.
+/// and a folder made again with other permissions would change what a person and every tool may do in it.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -79,22 +78,18 @@ const MODE_BITS: u32 = 0o7777;
 /// What:
 ///  The trash this step puts whole worktree folders into:
 /// the one the leave-out answered with,
-/// or one made here when
-///  the leave-out set nothing aside,
+/// or one made here when the leave-out set nothing aside,
 /// and the worktree it is made at,
 /// which names where a folder that cannot go back is kept.
 /// Why:
 ///   One record names one trash,
 /// so a folder taken here joins the leave-out's trash rather than making a second one;
 /// and a source whose Git does not ignore the trash place must never get one,
-/// because a trash inside
-///  the new worktree that Git does not ignore can be staged,
-/// and one add's ignored state must never reach another worktree's
-///  index.
+/// because a trash inside the new worktree that Git does not ignore can be staged,
+/// and one add's ignored state must never reach another worktree's index.
 /// A folder that cannot go back is kept in the trash parent,
 /// one rename inside the stage,
-/// because a folder that
-///  holds a stand-in of a nested subvolume cannot be renamed out of the snapshot at all,
+/// because a folder that holds a stand-in of a nested subvolume cannot be renamed out of the snapshot at all,
 /// and the warning names the path it will have in the new worktree.
 ///
 /// In TS you'd write (pseudocode):
@@ -127,8 +122,7 @@ impl HandOver {
     /// Why:
     ///   One trash is one work item,
     /// so every step that sets something aside adds to the same manifest,
-    /// and the add hands
-    ///  the service one record of everything it left out.
+    /// and the add hands the service one record of everything it left out.
     pub(crate) fn starting(carried: Option<TrashManifest>) -> HandOver {
         return HandOver {
             carried,
@@ -144,8 +138,7 @@ impl HandOver {
     /// so a folder kept inside it is named by the path the person will find.
     /// Why:
     ///   The name a folder came from can be taken between its rename into the trash and its put back,
-    /// and the folder is then kept in the
-    ///  trash parent of the stage,
+    /// and the folder is then kept in the trash parent of the stage,
     /// which becomes that path once the add puts the stage in place.
     pub(crate) fn name_the_new_worktree(
         &mut self,
@@ -185,13 +178,10 @@ impl HandOver {
     /// and answer whether it went.
     /// Why:
     ///   The snapshot's own `.git` is a copy of the whole common directory,
-    /// with one administrative directory for
-    ///  every worktree of the repository,
+    /// with one administrative directory for every worktree of the repository,
     /// and nothing the new worktree needs lives in it once the index is installed,
-    /// so
-    ///  removing it inside the add would cost one btrfs metadata change for each worktree of the repository.
-    /// `false`
-    ///  means this source has no trash place and the caller removes the entry where it is.
+    /// so removing it inside the add would cost one btrfs metadata change for each worktree of the repository.
+    /// `false` means this source has no trash place and the caller removes the entry where it is.
     pub(crate) fn take_entry(
         &mut self,
         root: &File,
@@ -210,14 +200,11 @@ impl HandOver {
 
     /// What:
     ///  Move the entry `name` of `parent` into the trash and answer the name it has there with its identity,
-    /// or
-    ///  nothing when this source has no trash place.
+    /// or nothing when this source has no trash place.
     /// Why:
     ///   A folder that is taken whole is looked at again once it is in the trash (`never discard user data`),
-    /// so
-    ///  a step that moves an entry without checking it afterwards needs the move without the record,
-    /// and the record is
-    ///  written once what arrived is proven to be what may go.
+    /// so a step that moves an entry without checking it afterwards needs the move without the record,
+    /// and the record is written once what arrived is proven to be what may go.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -245,8 +232,7 @@ impl HandOver {
     /// when it is still the object `moved` that was put there.
     /// Why:
     ///   The check after the move reads the very copy the service would delete,
-    /// so it is reached through the trash's own
-    ///  held directory and only after its identity is compared.
+    /// so it is reached through the trash's own held directory and only after its identity is compared.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -270,8 +256,7 @@ impl HandOver {
     /// or answer why it cannot go there.
     /// Why:
     ///   A folder that is no longer only empty stand-ins is not the folder the check passed,
-    /// so it is not deleted with
-    ///  them;
+    /// so it is not deleted with them;
     /// it goes back where it was,
     /// and the caller removes its stand-ins one by one.
     ///
@@ -296,16 +281,14 @@ impl HandOver {
 
     /// What:
     ///  Move the whole folder `name` of `parent` into the trash and make a fresh empty folder in its place,
-    /// when every
-    ///  entry of it is an empty stand-in,
+    /// when every entry of it is an empty stand-in,
     /// and answer how many stand-ins went with it.
     /// Why:
     ///   btrfs refuses to rename a stand-in,
     /// so the only way to take one off the add's waiting path is to move the folder
     ///  that holds it;
     /// one entry that is not such a stand-in keeps the folder where it is,
-    /// because it may be someone's
-    ///  data,
+    /// because it may be someone's data,
     /// and the fresh folder keeps the mode of the one it replaces.
     /// `None` means the folder stays and its stand-ins are removed one by one.
     pub(crate) fn take_folder(
@@ -370,8 +353,7 @@ impl HandOver {
     ///  Whether the folder the trash holds as `to` still holds nothing but empty stand-ins.
     /// Why:
     ///   The folder was checked before the rename,
-    /// and this is the same question asked of the copy the service would
-    ///  delete;
+    /// and this is the same question asked of the copy the service would delete;
     /// nothing is proven when the entries cannot be listed,
     /// and a part of a folder that cannot be read must never be deleted.
     ///
@@ -402,13 +384,10 @@ impl HandOver {
     ///  where it is.
     /// Why:
     ///   Its stand-ins may then be removed one by one,
-    /// and the directory somebody made beside them keeps its place and its
-    ///  bytes;
+    /// and the directory somebody made beside them keeps its place and its bytes;
     /// when the name it came from is taken meanwhile,
-    /// the folder is kept beside the trash under a name of this command's
-    ///  own and the warning names where,
-    /// because the add's own cleanup removes the stage and everything in it that this add did
-    ///  not keep.
+    /// the folder is kept beside the trash under a name of this command's own and the warning names where,
+    /// because the add's own cleanup removes the stage and everything in it that this add did not keep.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -460,8 +439,7 @@ impl HandOver {
     /// the trash's own name and the entry's inside it.
     /// Why:
     ///   A person who has to copy a folder out of a trash needs the path it is at,
-    /// and an entry's name alone names no
-    ///  folder.
+    /// and an entry's name alone names no folder.
     fn shown_trash_entry(
         &self,
         to: &str,
@@ -482,8 +460,7 @@ impl HandOver {
     /// and the path it has now otherwise.
     /// Why:
     ///   A path inside the stage is the one that stops existing when the add puts the stage in place,
-    /// so the person is told the
-    ///  path the folder will have when the add serves it,
+    /// so the person is told the path the folder will have when the add serves it,
     /// and the stage's own path only when the add ends without serving it.
     fn shown(
         &self,
@@ -501,8 +478,7 @@ impl HandOver {
     /// Why:
     ///   A trash this step made that stayed empty goes again,
     /// as the leave-out's does,
-    /// so no folder is left
-    ///  behind that no record names.
+    /// so no folder is left behind that no record names.
     pub(crate) fn finish(self) -> Option<TrashManifest> {
         return match self.carried {
             Some(mut manifest) => {

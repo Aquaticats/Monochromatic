@@ -3,8 +3,7 @@
 //!  its whole-object write and its bounded read.
 //! Why:
 //!  A reader that accepted half a record,
-//!  a record from another GUID or another shape would act on a folder nothing
-//!  described,
+//!  a record from another GUID or another shape would act on a folder nothing described,
 //!  so each refusal is proved by its own fixture.
 //!
 //! In TS you'd write (pseudocode):

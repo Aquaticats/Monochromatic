@@ -195,12 +195,10 @@ fn parse_line(
 /// it is not a record.
 /// The log is read through the plain-file reader,
 /// which waits for no writer and follows no link,
-/// so a
-///  name some other process of this user left as a named pipe in the stage is refused at once instead of
+/// so a name some other process of this user left as a named pipe in the stage is refused at once instead of
 ///  holding every later command of the copy on an open that waits for a writer that may never come
 ///  ("nothing should ever wait forever or indefinitely");
-/// the read has no length limit because the log grows
-///  with the entries one install recorded.
+/// the read has no length limit because the log grows with the entries one install recorded.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

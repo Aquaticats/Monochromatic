@@ -15,8 +15,7 @@ use super::{
 ///  A record of one copy comes back with both names whole,
 ///  including a name that is not text at all.
 /// Why:
-///   A copy waits under a name made of hashes and beside a path that may hold any
-///  byte a file system takes,
+///   A copy waits under a name made of hashes and beside a path that may hold any byte a file system takes,
 /// so a record that lost a byte would name a copy no command could find
 ///  or a path no command could read.
 ///
@@ -77,8 +76,7 @@ fn a_record_comes_back_with_both_names_whole() {
 /// and it must never be read as a path
 ///  that was never written:
 /// the copy it named is still beside its own path,
-/// where the
-///  person meets it in `git status`.
+/// where the person meets it in `git status`.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

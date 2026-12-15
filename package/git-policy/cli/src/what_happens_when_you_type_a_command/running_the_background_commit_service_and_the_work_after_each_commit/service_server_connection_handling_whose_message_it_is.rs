@@ -50,14 +50,12 @@ pub(crate) fn instance_read_point(git_dir: &std::path::Path) -> String {
 /// nothing when the pool could not run it.
 /// Why:
 ///  A request that names this worktree's own Git directory exactly is this instance's without that ask:
-/// the same text
-///  names the same directory,
+/// the same text names the same directory,
 /// so the same instance,
 /// and the filesystem is asked only for a request that spells it another way
 ///  or belongs to another worktree.
 ///  The ask resolves a real path,
-/// which under a busy disk took thirty-two seconds in the record of
-///  2026-11-10T17:50:19Z,
+/// which under a busy disk took thirty-two seconds in the record of 2026-11-10T17:50:19Z,
 /// and it is on the answering path of every commit and every wake.
 ///
 /// In TS you'd write (pseudocode):

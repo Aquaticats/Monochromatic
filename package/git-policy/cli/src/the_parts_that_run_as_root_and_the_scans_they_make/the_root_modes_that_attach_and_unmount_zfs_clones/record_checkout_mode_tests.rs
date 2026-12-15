@@ -6,8 +6,7 @@
 //!  and the `--replace` a legitimate restore needs.
 //! Why:
 //!  The record decides which checkout the route places a mount under,
-//!  so every proof and every refusal is held here against scripted reads and a
-//!  fixture folder,
+//!  so every proof and every refusal is held here against scripted reads and a fixture folder,
 //!  with no pool,
 //!  no `/dev/zfs` request and nothing of this machine's own record.
 //!
@@ -224,13 +223,11 @@ impl MountedDatasets for ScriptedTable {
 
 /// What:
 ///  A control's own folder,
-///  whose checkout is a folder inside it and whose configuration names that
-///  checkout and the container.
+///  whose checkout is a folder inside it and whose configuration names that checkout and the container.
 /// Why:
 ///  The mode reads the configuration for the container and compares the
 ///  checkout's own mountpoint against the path it was given,
-///  so a fixture that named this machine's checkout would read this machine's
-///  table;
+///  so a fixture that named this machine's checkout would read this machine's table;
 ///  a fixture that names its own folder asks nothing of the system.
 struct Fixture {
     /// The folder the record,
@@ -422,8 +419,7 @@ fn a_path_inside_the_mount_is_not_a_mount_point() {
 }
 
 /// A mount that is not ZFS is refused,
-/// because a record for it would make the route's gate pass on a checkout it
-/// cannot clone.
+/// because a record for it would make the route's gate pass on a checkout it cannot clone.
 #[test]
 fn a_checkout_on_another_filesystem_is_refused() {
     let fixture: Fixture = Fixture::new("ext4");
@@ -706,8 +702,7 @@ fn the_kernels_guid_replaces_the_record() {
 /// and the record keeps the container it holds.
 ///
 /// The two differences are one run's,
-/// because the GUID is the first field the comparison reaches and the
-/// replacement is the only admitted change:
+/// because the GUID is the first field the comparison reaches and the replacement is the only admitted change:
 /// a run whose container differs is a different container,
 /// which no `--replace` token names.
 #[test]

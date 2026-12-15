@@ -132,13 +132,11 @@ fn the_add_s_own_steps_are_what_the_notice_names() {
 /// and it stops when the add's notice goes out of scope.
 ///
 /// The wait here is a few milliseconds instead of the shipped seconds,
-/// so the control's bound is the machine's speed
-/// rather than a person's patience.
+/// so the control's bound is the machine's speed rather than a person's patience.
 /// The step the notice prints is one record for the whole process,
 /// so this control runs its body in a child of its own
 /// (`testing/process_wide_state_child_test_support.rs`):
-/// in the run's own process a control beside it that finishes its add
-/// ends the step this one published,
+/// in the run's own process a control beside it that finishes its add ends the step this one published,
 /// and the notice then prints nothing.
 /// Measured on 2026-11-27:
 /// a threaded run of this module failed this control,
@@ -417,8 +415,7 @@ fn one_read(
 /// Why:
 ///  The notice writes to descriptor 2,
 /// so the pipe is where a stuck reader lives,
-/// and the room left is the
-///  whole difference between a write that fits and one that waits.
+/// and the room left is the whole difference between a write that fits and one that waits.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -487,27 +484,21 @@ fn standard_error_with_room(room: usize) -> (StandardErrorWithRoom, RestoredStan
 /// How long one write of a line longer than the room a pipe has left takes to be refused.
 /// Why:
 ///  The notice's thread is given this long to reach its write,
-/// so the control asks about a write that
-///  is under way rather than one it hopes has started.
+/// so the control asks about a write that is under way rather than one it hopes has started.
 /// A refused write returns nothing to wait for,
-/// so the only
-///  time spent is the thread's own start.
+/// so the only time spent is the thread's own start.
 const TIME_FOR_ONE_REFUSED_WRITE: Duration = Duration::from_millis(200);
 
 /// What:
 ///  A notice stuck in its own write holds no lock the add needs.
 /// Why:
 ///  `std::io::stderr()` is one handle behind one lock for the whole process,
-/// and a write through it
-///  holds that lock for as long as the write takes.
+/// and a write through it holds that lock for as long as the write takes.
 ///  The notice is printed on a thread of its own,
 ///  and a reader that stopped draining leaves its write waiting,
-/// so a notice written through the shared
-///  handle would hold the lock the add's own reports need,
-/// and the add would wait behind its own notice
-///  with room in the pipe for what it has to say.
-/// The owner's rule is "nothing should ever wait forever or
-///  indefinitely",
+/// so a notice written through the shared handle would hold the lock the add's own reports need,
+/// and the add would wait behind its own notice with room in the pipe for what it has to say.
+/// The owner's rule is "nothing should ever wait forever or indefinitely",
 /// and the notice's own comment says it must not hold the add's stream.
 /// The step a notice names is one record for the whole process,
 /// and so is descriptor 2,
@@ -584,8 +575,7 @@ fn a_notice_stuck_in_its_write_holds_no_lock_the_add_needs() {
 /// in the order the text enters it.
 /// Why:
 ///  A scan of the crate's own text is what keeps the table of sentences true,
-/// so the reading of
-///  `begin_step("…")` is one function the control can be read against.
+/// so the reading of `begin_step("…")` is one function the control can be read against.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -609,13 +599,11 @@ fn step_names(text: &str) -> Vec<String> {
 /// and every sentence names a step an add enters.
 /// Why:
 ///   A step entered with no sentence is told to the person as "a step its timing record names",
-/// which
-///  says nothing about the wait,
+/// which says nothing about the wait,
 /// and the review of release 0.6.1-alpha.12 found seven such steps while an
 ///  add spent most of its 71.9 seconds in them.
 /// The scan reads the crate's own text,
-/// so a step added
-///  later cannot be without words and a sentence whose step is gone cannot stay.
+/// so a step added later cannot be without words and a sentence whose step is gone cannot stay.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -682,18 +670,15 @@ fn every_step_an_add_enters_has_its_own_sentence() {
 /// Why:
 ///   The line is the same one a served add prints,
 /// so a plainly run add is never silent,
-/// and it names the
-///  folder the destination needs,
+/// and it names the folder the destination needs,
 /// which is what the ladder's own reading refused.
 /// The route a notice names is one record for the whole process,
 /// so this control runs its body in a child of its own
 /// (`testing/process_wide_state_child_test_support.rs`):
-/// in the run's own process a control beside it that finishes its add
-/// ends the route this one published,
+/// in the run's own process a control beside it that finishes its add ends the route this one published,
 /// and the line then names a step without the fact that put the add on the plain route.
 /// Measured on 2026-11-27:
-/// a threaded run of this module failed this control at
-/// `the line names the route and the fact that caused it`.
+/// a threaded run of this module failed this control at `the line names the route and the fact that caused it`.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

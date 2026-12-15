@@ -5,24 +5,20 @@
 //! set as resource limits on the
 //!  wrapper or on the commit service (`setrlimit` and `sched_setaffinity` between `fork` and `exec`,
 //! no privilege),
-//! with the
-//!  pressure ended afterwards.
+//! with the pressure ended afterwards.
 //! Why:
 //!  The README promises that limits close to exhaustion and a starved host do not strand the repository or leave a command
 //!  that never ends.
 //! A resource limit is the real mechanism:
 //! `RLIMIT_NOFILE` makes every open,
-//! pipe and socket fail with
-//!  `EMFILE` from some point on,
+//! pipe and socket fail with `EMFILE` from some point on,
 //! `RLIMIT_NPROC` makes every thread and process start fail with `EAGAIN`,
-//! and `RLIMIT_AS`
-//!  makes an allocation fail,
+//! and `RLIMIT_AS` makes an allocation fail,
 //! which ends a Rust program with an abort.
 //! The limit is set on one side at a time,
 //! because the fixture's service and the wrapper are separate programs,
 //! and a service a command starts itself inherits the command's own limits.
-//! The pressure ends when a person
-//!  closes something else,
+//! The pressure ends when a person closes something else,
 //! so each control ends it (a service restarted by the manager,
 //! or the limit raised in place) and
 //!  requires that the next ordinary command succeeds with nothing left behind (`verify_recovery_with_the_packs_before`).
@@ -179,8 +175,7 @@ fn limited_commit(
 ///  1 or 2) or as a process that never started (126 or 127),
 /// or,
 /// when `may_abort`,
-/// by the abort that a failed allocation ends a
-///  Rust program with;
+/// by the abort that a failed allocation ends a Rust program with;
 /// a failed run says why.
 pub(super) fn check_limited_run(
     label: &str,
@@ -253,8 +248,7 @@ struct Case {
 
 /// One commit with `service` limits on the commit service and `wrapper` limits on the wrapper,
 /// then the pressure ends (and,
-/// when
-///  `verify` is set,
+/// when `verify` is set,
 /// the repository must recover):
 /// the services are stopped (the manager starts a new one at the next command),
 /// and the repository must recover.
@@ -485,8 +479,7 @@ fn the_search_answers_only_a_limit_its_own_probe_accepted() {
 /// Runs a case for each value,
 /// `SWEEP_WIDTH` at a time,
 /// and requires that every repository recovered.
-/// `limits_for` gives the
-///  service's and the wrapper's limits for a value.
+/// `limits_for` gives the service's and the wrapper's limits for a value.
 /// Returns how many cases landed their commit and how many did not.
 fn sweep(
     label: &str,
@@ -605,16 +598,13 @@ struct StartOutcome {
 /// Why:
 ///   A service that cannot start its acceptor thread still binds its socket first,
 /// and then exits within a millisecond,
-/// so
-///  its socket accepts a connection only in that moment.
+/// so its socket accepts a connection only in that moment.
 /// A probe that counted any connection as starting gave an answer
 ///  that depended on whether the poll landed in that moment,
 /// which a loaded host changes:
-/// the sweep then began below the
-///  limits at which a service can run,
+/// the sweep then began below the limits at which a service can run,
 /// and the fixture waited for services that had ended.
-/// Only a greeting proves the
-///  service runs,
+/// Only a greeting proves the service runs,
 /// and a service that ended without one does not start at this limit.
 fn start_service_under(
     kind: LimitKind,
@@ -707,8 +697,7 @@ fn start_service_under(
 static START_COUNTER: AtomicUsize = AtomicUsize::new(0);
 
 /// The smallest value of `kind` (mebibytes for the address space) under which the commit service starts and greets a client:
-/// the sweep of the service's limits begins
-///  here,
+/// the sweep of the service's limits begins here,
 /// because a service that cannot greet has no commit to fail (the manager reports it as a failed unit).
 fn smallest_service_limit(
     kind: LimitKind,
@@ -886,8 +875,7 @@ fn the_landing_search_names_a_machine_where_no_limit_lands() {
 
 /// A descriptor limit of each size on the wrapper,
 /// from the smallest under which a commit lands downward:
-/// the commit fails with a
-///  message or lands,
+/// the commit fails with a message or lands,
 /// and the repository recovers either way.
 #[test]
 fn a_descriptor_limit_close_to_exhaustion_on_the_wrapper_leaves_a_recoverable_repository() {
@@ -912,8 +900,7 @@ fn a_descriptor_limit_close_to_exhaustion_on_the_wrapper_leaves_a_recoverable_re
 
 /// A descriptor limit of each size on the commit service,
 /// from the smallest under which it starts,
-/// up to the smallest under which a
-///  commit lands:
+/// up to the smallest under which a commit lands:
 /// the commit fails with a message or lands,
 /// and the repository recovers either way.
 #[test]
@@ -944,8 +931,7 @@ fn a_descriptor_limit_close_to_exhaustion_on_the_service_leaves_a_recoverable_re
 }
 
 /// Whether a process limit makes the next start fail for this user (a privileged test run is exempt from `RLIMIT_NPROC`),
-/// so
-///  the controls that need the limit to bite can say they did not run instead of passing without testing.
+/// so the controls that need the limit to bite can say they did not run instead of passing without testing.
 /// The probe is a shell
 ///  that must start a second process:
 /// with the limit at one it cannot.
@@ -1091,14 +1077,11 @@ fn a_commit_service_at_its_process_limit_fails_plainly_and_serves_again_when_it_
 /// A failure of these controls carries what the service itself logged.
 /// Why:
 ///  The recorded failure of 2026-11-07 was a service that could not start the thread for its after-commit work;
-/// its line
-///  names the error and the exit that followed,
+/// its line names the error and the exit that followed,
 /// so a failure that keeps it is settled without a rerun,
-/// and the sweep runs
-///  several cases at once so the inherited stream alone says nothing about which case wrote it.
+/// and the sweep runs several cases at once so the inherited stream alone says nothing about which case wrote it.
 ///  The copy of that stream runs on a thread of its own,
-/// so this control ends the service and waits for the copy's
-///  end before it reads:
+/// so this control ends the service and waits for the copy's end before it reads:
 ///  the words are then an event and not a race with a thread,
 ///  and a copy that missed its bound fails here by name instead of letting a failure carry nothing.
 #[test]
@@ -1423,20 +1406,17 @@ fn a_wrapper_at_its_process_limit_fails_plainly_and_leaves_a_recoverable_reposit
 ///  and the repository recovers after each.
 /// Why:
 ///  The sweep's largest limit is the search's own answer,
-///  which is a whole mebibyte at most one above the size at which a
-///  commit first lands,
+///  which is a whole mebibyte at most one above the size at which a commit first lands,
 ///  so on a build whose threshold sits a few kilobytes under that mebibyte the largest case is a coin flip.
 ///  The landing this control needs is therefore asked for once more above the search's answer,
 ///  and that case carries the landing:
 ///  this control asserts that the commit there landed,
-///  and not only that some case of
-///  the sweep did,
+///  and not only that some case of the sweep did,
 ///  because a refused case above the boundary is what this control exists to catch.
 ///  The margin is twice the search's answer,
 ///  which is the one margin the descriptor control in this file states as well
 ///  (`sweep_up_to_the_smallest_landing`).
-///  It was a fixed
-///  `mebibytes_of_the_search_step_and_one_thread_pair` above the answer until 2026-12-01,
+///  It was a fixed `mebibytes_of_the_search_step_and_one_thread_pair` above the answer until 2026-12-01,
 ///  and that margin is not above the boundary on every machine:
 ///  measured on a rented `c3-16-flex` at 2026-12-02T03:27:13Z,
 ///  in the executable's own target,
@@ -1466,8 +1446,7 @@ fn a_wrapper_at_its_process_limit_fails_plainly_and_leaves_a_recoverable_reposit
 ///  so the largest case of the sweep stood 180 KiB above the threshold.
 ///  What it does not prove is that the sweep's own largest case lands:
 ///  the boundary is the boundary,
-///  and a case at it
-///  may refuse on any host.
+///  and a case at it may refuse on any host.
 #[test]
 fn a_memory_limit_close_to_exhaustion_on_the_wrapper_leaves_a_recoverable_repository() {
     let Some(lands_at): Option<u64> = smallest_working(1, MOST_MEBIBYTES, &|value| {
@@ -1691,8 +1670,7 @@ fn a_memory_limit_close_to_exhaustion_on_the_service_leaves_a_recoverable_reposi
 ///  A service whose address-space limit leaves the runtime plan no worker ends before it accepts a connection:
 /// the limited process itself ends,
 ///  by itself,
-///  with the status the program gives a service that cannot run a task it
-/// cannot serve without,
+///  with the status the program gives a service that cannot run a task it cannot serve without,
 /// within `SERVICE_END_BOUND` of the commit's return.
 /// The commit is served by the start the command makes itself,
 /// and the repository recovers with a fresh service that has no limit.
@@ -1710,8 +1688,7 @@ fn a_memory_limit_close_to_exhaustion_on_the_service_leaves_a_recoverable_reposi
 ///  where a start whose mapped size was 8 KiB smaller needed one worker less.
 ///  That is what the integration pass of 2026-11-14 measured at its tip (`b7af79961f`):
 ///  "a service under 117 MiB cannot run,
-///  so no commit can have landed through it" at a tree where the same path first
-///  landed at 117 MiB or lower,
+///  so no commit can have landed through it" at a tree where the same path first landed at 117 MiB or lower,
 ///  with the wrapper right in both runs.
 ///  This control sets the limit `mebibytes_of_the_search_step_and_one_thread_pair` below the size the search answers,
 ///  which is below the size at which any worker fits whatever the build's mapped size is.
@@ -1722,8 +1699,7 @@ fn a_memory_limit_close_to_exhaustion_on_the_service_leaves_a_recoverable_reposi
 ///  because it read the service's own claim
 ///  that it ends;
 ///  with the copy of the service's stream held for 250 ms it failed a service that had ended,
-///  because that claim is
-///  copied by a thread nothing waited for.
+///  because that claim is copied by a thread nothing waited for.
 ///  So the end is the limited process's own exit status,
 ///  read from the child within the bound,
 ///  and what the service wrote is carried only by a failure,
@@ -1827,8 +1803,7 @@ fn a_service_that_ends_before_it_listens_leaves_a_recoverable_repository() {
 ///  in mebibytes.
 /// Why:
 ///  A search here answers a whole mebibyte (`MEBIBYTE`),
-///  so its answer is at most one mebibyte above the size at which the
-///  runtime plan first leaves a worker,
+///  so its answer is at most one mebibyte above the size at which the runtime plan first leaves a worker,
 ///  and one worker and its blocking-pool partner take `THREAD_VIRTUAL_BYTES` twice
 ///  (`runtime_plan::workers_by_address_space`).
 ///  A limit this far below an answer fits no worker,
@@ -1857,30 +1832,25 @@ const BAND_STARTS: usize = 100;
 /// even when the poll and the service share one processor.
 /// Why:
 ///   The service listens for about a millisecond before it exits there.
-/// On one processor the poll lands in that moment
-///  often (a few starts in a hundred on the measured host,
+/// On one processor the poll lands in that moment often (a few starts in a hundred on the measured host,
 /// none on an idle many-processor host),
-/// so a probe that counted a
-///  connection as starting began the sweep below the working limits on a loaded host,
+/// so a probe that counted a connection as starting began the sweep below the working limits on a loaded host,
 /// and the fixture then waited a minute
 ///  for each service that had already ended.
 ///  The limit is `mebibytes_of_the_search_step_and_one_thread_pair` below the size the search answers and not one
 ///  mebibyte below it:
 ///  one mebibyte below an answer is inside the search's own rounding,
-///  a few kilobytes of the build away from the
-///  threshold.
+///  a few kilobytes of the build away from the threshold.
 ///  Measured on this host at 2026-11-14T23:10-05:00 in a scope held to `CPUQuota=400%`,
 ///  by halving over one mebibyte:
 ///  the search answered 118 MiB while the probe's own path first greeted a client at 117 MiB + 76 KiB,
 ///  so one mebibyte below the answer stood 76 KiB under the threshold,
 ///  and a start whose mapped size was 76 KiB lighter would have greeted and failed this control with the wrapper right.
 ///  Below this control's limit the plan fits no worker whatever the build's mapped size is,
-///  and the socket is still
-///  bound,
+///  and the socket is still bound,
 ///  because the bind comes before the plan is read.
 ///  What it no longer proves is that the one mebibyte the search subtracts is itself in this state:
-///  that was the
-///  search's step,
+///  that was the search's step,
 ///  not a fact about what the service can do.
 #[test]
 fn a_limit_that_lets_the_service_bind_but_not_run_is_never_counted_as_starting() {
@@ -1929,12 +1899,10 @@ fn a_limit_that_lets_the_service_bind_but_not_run_is_never_counted_as_starting()
 /// The wrapper,
 /// the service and every Git they start share one processor,
 /// as on a host with no other free capacity:
-/// the commit
-///  lands,
+/// the commit lands,
 /// the next one lands,
 /// and nothing is left behind.
-/// The processes then wait for each other instead of running side by
-///  side,
+/// The processes then wait for each other instead of running side by side,
 /// which is where an assumption about timing between them shows.
 #[test]
 fn a_commit_on_a_single_processor_lands_and_leaves_nothing() {

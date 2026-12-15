@@ -1,8 +1,7 @@
 //! What:
 //!  The merge tree of an isolated merge:
 //! the merge computed from objects alone,
-//! and the word-level second pass over
-//!  the conflicts it leaves.
+//! and the word-level second pass over the conflicts it leaves.
 //! Why:
 //!  `merge_isolation_round.rs` computes this merge tree before anything is written,
 //! and `merge_isolation_apply.rs` moves the checkout afterwards;
@@ -59,19 +58,16 @@ use std::path::Path;
 /// or refuse a conflict.
 /// Why:
 ///   `merge-tree --write-tree` exits 1 for a conflicted merge and prints the tree with the conflicted files' stages;
-/// nothing
-///  is written to the worktree or the index.
+/// nothing is written to the worktree or the index.
 /// The conflicts get the word-level second pass,
-/// and the merge continues only when
-///  every conflicted file resolved;
+/// and the merge continues only when every conflicted file resolved;
 /// otherwise it is refused as before,
 /// naming the paths.
 /// The attributes of the first side's tip apply to the merge itself,
 /// and the tree the merge produced to the second pass,
 /// because no worktree is read.
 /// A conflict with a clean index is not computed here at all:
-/// native Git writes
-///  the markers for the person,
+/// native Git writes the markers for the person,
 /// and the second pass then runs on the stopped merge.
 ///
 /// In TS you'd write (pseudocode):

@@ -1,8 +1,7 @@
 //! What:
 //!  Controls for the one-rule linter configuration and its temporary file.
 //! Why:
-//!  The document must select exactly the policy's rules at `warn` and carry every
-//!      exclude pattern as data,
+//!  The document must select exactly the policy's rules at `warn` and carry every exclude pattern as data,
 //!  whatever characters the pattern holds.
 //!
 //! In TS you'd write (pseudocode):
@@ -95,8 +94,7 @@ fn empty_lists_stay_empty() {
 /// Patterns holding JSON and JSONC syntax,
 ///  escapes,
 ///  line breaks,
-///  control and astral
-/// characters come back exactly as data.
+///  control and astral characters come back exactly as data.
 #[test]
 fn hostile_patterns_stay_data() {
     let exclude: Vec<String> = [

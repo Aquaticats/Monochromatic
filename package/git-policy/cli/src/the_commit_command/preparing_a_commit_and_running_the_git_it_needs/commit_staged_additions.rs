@@ -4,17 +4,14 @@
 //!  that tells which selection they belong to.
 //! Why:
 //!  A path staged as an addition in the real index is tracked there,
-//! so native `git commit -- <path>` takes its
-//!  worktree content without asking any ignore rule.
+//! so native `git commit -- <path>` takes its worktree content without asking any ignore rule.
 //!  The private index of an explicit-path commit starts from the recorded base,
 //! where such a path is untracked,
 //!  so `git add` applies the ignore rules:
 //! a directory pathspec silently matches nothing,
-//! and a file pathspec fails
-//!  with a hint to force-add that `commit` does not accept.
+//! and a file pathspec fails with a hint to force-add that `commit` does not accept.
 //!  Carrying the real index's entry first makes the path tracked in the private index,
-//! and `git add` then
-//!  refreshes it from the worktree exactly as native Git does.
+//! and `git add` then refreshes it from the worktree exactly as native Git does.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -49,11 +46,9 @@ use std::path::Path;
 ///  so a long selection never nears the operating system's argument limit.
 ///  Exempt from a citation under `LQM` (class:
 /// chunk size):
-/// it splits one command into several starts of the same
-///  command,
+/// it splits one command into several starts of the same command,
 /// so the result is the same and only the number of starts changes.
-/// Classed once in
-///  `doc/planning/cli-git-shipped-limits-audit.md`,
+/// Classed once in `doc/planning/cli-git-shipped-limits-audit.md`,
 /// "Exempt limits";
 /// the coordinator's pick under the owner's delegation,
 ///  open to the owner's veto.
@@ -85,8 +80,7 @@ pub struct StagedAddition {
 ///  The additions staged in the real index that the pathspecs select.
 /// Why:
 ///   Only these paths make the private index disagree with native Git about what is tracked;
-/// the read touches no
-///  index,
+/// the read touches no index,
 /// object store or worktree file.
 ///
 /// In TS you'd write (pseudocode):
@@ -145,8 +139,7 @@ fn unreadable_record() -> GitFailure {
 /// What:
 ///  Reads the NUL-separated raw records of `git diff-index --raw -z`:
 /// a `:old new oldoid newoid status` line,
-/// then
-///  the path.
+/// then the path.
 /// Why:
 ///   A malformed record means the read cannot be trusted,
 /// and carrying a wrong entry would commit wrong content.
@@ -188,8 +181,7 @@ fn parse_raw_additions(stdout: &[u8]) -> Result<Vec<StagedAddition>, GitFailure>
 ///  Carries the additions into the private index with `git update-index --add --cacheinfo`.
 /// Why:
 ///   The entries come from the real index,
-/// so the private index tracks the paths and `git add` then refreshes them
-///  from the worktree.
+/// so the private index tracks the paths and `git add` then refreshes them from the worktree.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -232,8 +224,7 @@ pub fn carry_additions(
 /// Why:
 ///   Git lists additions only for pathspecs given as arguments,
 /// so a file's elements have to become arguments;
-///  `None` means the file holds something this reader does not take (an empty element or a quote that does not
-///  close),
+///  `None` means the file holds something this reader does not take (an empty element or a quote that does not close),
 /// and the caller then leaves the selection to Git alone.
 ///
 /// In TS you'd write (pseudocode):
@@ -286,8 +277,7 @@ pub fn pathspecs_of_file(
 /// What:
 ///  Undoes the quoting Git applies to a path with unusual bytes:
 /// a leading and a closing double quote,
-/// the
-///  one-letter escapes,
+/// the one-letter escapes,
 /// and three-digit octal escapes.
 /// Why:
 ///   A pathspec file may quote any element,

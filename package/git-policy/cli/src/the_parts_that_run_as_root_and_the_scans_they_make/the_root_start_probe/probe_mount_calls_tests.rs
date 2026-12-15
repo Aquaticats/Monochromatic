@@ -5,8 +5,7 @@
 //!  and the mount table of this process reads as this namespace's own.
 //! Why:
 //!  The probe's three mount calls are covered by the guest arms,
-//!  and this control holds the one thing that must be true without
-//!  authority:
+//!  and this control holds the one thing that must be true without authority:
 //!  a refused call answers its errno rather than a made-up success.
 //!
 //! In TS you'd write (pseudocode):

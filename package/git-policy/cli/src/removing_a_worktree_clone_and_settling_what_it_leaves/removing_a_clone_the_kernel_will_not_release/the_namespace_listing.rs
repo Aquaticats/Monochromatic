@@ -7,11 +7,9 @@
 //!  and one listed id as a namespace descriptor.
 //! Why:
 //!  `listns(2)` is newer than the C library bindings this crate links,
-//!  so its number and its records are written here from the kernel's own
-//!  headers
+//!  so its number and its records are written here from the kernel's own headers
 //!  (`include/uapi/linux/nsfs.h`,
-//!  `include/linux/exportfs.h` and
-//!  `include/uapi/asm-generic/ioctl.h`),
+//!  `include/linux/exportfs.h` and `include/uapi/asm-generic/ioctl.h`),
 //!  and a call whose numbers were guessed would answer `ENOTTY` or `ESTALE` and
 //!  look like a kernel that cannot list namespaces.
 //!  Nothing here decides what the walk does with the answer:
@@ -36,8 +34,7 @@ use std::os::fd::{
 /// Why:
 ///  The crate's C library bindings stop at syscall 462,
 ///  so the number is this build's own,
-///  and a build for another architecture must refuse rather than call a
-///  number that means something else there.
+///  and a build for another architecture must refuse rather than call a number that means something else there.
 /// Gotcha:
 ///  Syscall numbers are per architecture:
 ///  470 is `listns` on x86-64 and is no promise of anything elsewhere.
@@ -56,8 +53,7 @@ pub const LISTNS_SYSCALL: Option<libc::c_long> = if cfg!(target_arch = "x86_64")
 ///  The bit `_IOC_READ` sets in an ioctl number,
 ///  which says the call writes its answer into the caller's buffer.
 /// Why:
-///  `NS_GET_ID` is written as `_IOR(NSIO, 13, __u64)` in
-///  `include/uapi/linux/nsfs.h`,
+///  `NS_GET_ID` is written as `_IOR(NSIO, 13, __u64)` in `include/uapi/linux/nsfs.h`,
 ///  and this build carries no binding for that macro's result.
 ///
 /// In TS you'd write (pseudocode):
@@ -67,8 +63,7 @@ pub const LISTNS_SYSCALL: Option<libc::c_long> = if cfg!(target_arch = "x86_64")
 pub const IOCTL_READING: libc::c_ulong = 2;
 
 /// What:
-///  The ioctl group `NSIO` that `include/uapi/linux/nsfs.h` gives the
-///  namespace calls.
+///  The ioctl group `NSIO` that `include/uapi/linux/nsfs.h` gives the namespace calls.
 /// Why:
 ///  The group is part of every namespace ioctl's number,
 ///  and `NS_GET_ID` is built here the way that header's `_IOR` builds it.
@@ -83,8 +78,7 @@ pub const NSIO: libc::c_ulong = 0xb7;
 ///  The number `NS_GET_ID` carries inside its group.
 /// Why:
 ///  It is the ioctl that answers a namespace descriptor's own id,
-///  which is the only way this build turns a task's `/proc` link into the id
-///  `listns` lists.
+///  which is the only way this build turns a task's `/proc` link into the id `listns` lists.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -109,10 +103,8 @@ pub const NS_GET_ID_WIDTH: libc::c_ulong = 8;
 ///  built the way `include/uapi/asm-generic/ioctl.h`'s `_IOR` builds it.
 /// Why:
 ///  The walk asks every task's namespace for its id with this call,
-///  and a mis-built number would answer `ENOTTY` and look like a kernel
-///  without namespace ids.
-///  The control beside this file checks the same arithmetic against the C
-///  library's own `NS_GET_USERNS`,
+///  and a mis-built number would answer `ENOTTY` and look like a kernel without namespace ids.
+///  The control beside this file checks the same arithmetic against the C library's own `NS_GET_USERNS`,
 ///  which is built by the same macro.
 ///
 /// In TS you'd write (pseudocode):
@@ -136,8 +128,7 @@ pub const NS_GET_ID: libc::c_ulong =
 pub const MNT_NAMESPACE_TYPE: u64 = 1 << 17;
 
 /// What:
-///  The `user_ns_id` that asks `listns(2)` for the caller's own user
-///  namespace's namespaces,
+///  The `user_ns_id` that asks `listns(2)` for the caller's own user namespace's namespaces,
 ///  which is `LISTNS_CURRENT_USER` in that header.
 /// Why:
 ///  The handler runs in the initial user namespace,
@@ -154,8 +145,7 @@ pub const LISTNS_CURRENT_USER: u64 = u64::MAX;
 
 /// What:
 ///  The width of `struct ns_id_req`,
-///  which is `NS_ID_REQ_SIZE_VER0` in
-///  `include/uapi/linux/nsfs.h`.
+///  which is `NS_ID_REQ_SIZE_VER0` in `include/uapi/linux/nsfs.h`.
 /// Why:
 ///  The kernel reads the request's own size first,
 ///  so a request that names a size it does not have would be read past its end.
@@ -169,12 +159,10 @@ pub const NS_ID_REQUEST_BYTES: u32 = 32;
 /// What:
 ///  How many namespace ids one `listns(2)` call is given room for.
 /// Why:
-///  The first version of the call fills this many and the walk asks again from
-///  the last id,
+///  The first version of the call fills this many and the walk asks again from the last id,
 ///  so one page covers the eleven mount namespaces the design's own guest held
 ///  (`doc/planning/cli-git-zfs-measurements-owed-before-acceptance.md`,
-///  "T0-10 with the handler's privileges")
-///  and the call after it is the one that answers `ENOENT`.
+///  "T0-10 with the handler's privileges") and the call after it is the one that answers `ENOENT`.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -186,8 +174,7 @@ pub const IDS_ONE_CALL_ASKS_FOR: usize = 64;
 ///  The width of `struct nsfs_file_handle`,
 ///  which is `NSFS_FILE_HANDLE_SIZE_VER0` in `include/uapi/linux/nsfs.h`.
 /// Why:
-///  The kernel reads a handle whose own byte count matches the version it
-///  knows,
+///  The kernel reads a handle whose own byte count matches the version it knows,
 ///  and this build writes that one version.
 ///
 /// In TS you'd write (pseudocode):
@@ -284,8 +271,7 @@ struct TheRequest {
 ///  in the three parts the kernel's own structure holds.
 /// Why:
 ///  The kernel reads the id and the type from these bytes,
-///  and the byte count and the handle type come before them in the same
-///  record,
+///  and the byte count and the handle type come before them in the same record,
 ///  so one value carries the whole of what the call is given.
 ///
 /// In TS you'd write (pseudocode):
@@ -314,13 +300,11 @@ struct TheHandle {
     ///  its type and its inode number,
     ///  as the kernel writes them.
     /// Why:
-    ///  The measured construction put the id in the first eight bytes and left
-    ///  the two leaves zero,
+    ///  The measured construction put the id in the first eight bytes and left the two leaves zero,
     ///  and it answered the descriptor of the namespace that id names.
     /// Gotcha:
     ///  The two leaves are what the kernel fills when it encodes a handle:
-    ///  this build writes zeroes there because the id alone was measured to
-    ///  answer,
+    ///  this build writes zeroes there because the id alone was measured to answer,
     ///  and the guest arm re-measures that on the template's own kernel.
     f_handle: [u8; NSFS_FILE_HANDLE_BYTES],
 }
@@ -330,8 +314,7 @@ struct TheHandle {
 ///  the ids it filled and the errno the call answered.
 /// Why:
 ///  The paging rule is the walk's one piece of real logic,
-///  and a control makes pages of its own rather than needing a kernel to
-///  answer them.
+///  and a control makes pages of its own rather than needing a kernel to answer them.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -351,8 +334,7 @@ pub struct PageAnswer {
 ///  A namespace call the kernel refused,
 ///  named by the call and the errno it answered.
 /// Why:
-///  The three calls this build makes fail for reasons the design reads as two
-///  different refusals,
+///  The three calls this build makes fail for reasons the design reads as two different refusals,
 ///  and the errno is what decides which,
 ///  so the call and its errno travel together and no caller guesses.
 ///
@@ -384,8 +366,7 @@ impl std::fmt::Display for TheCallsRefusal {
 ///  Walk the listing one page at a time until the kernel says the list ended,
 ///  and answer every id it gave.
 /// Why:
-///  The call fills a page and takes the last id of that page as its next
-///  cursor,
+///  The call fills a page and takes the last id of that page as its next cursor,
 ///  so the walk is one page after another until `ENOENT`,
 ///  and a page that adds no new id would loop forever if the walk kept asking.
 ///
@@ -433,8 +414,7 @@ where
 ///  as `listns` lists them.
 /// Why:
 ///  The walk's first half is the kernel's own list,
-///  and a caller that meets `ENOSYS` here learns this kernel cannot answer for
-///  a namespace no task holds.
+///  and a caller that meets `ENOSYS` here learns this kernel cannot answer for a namespace no task holds.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

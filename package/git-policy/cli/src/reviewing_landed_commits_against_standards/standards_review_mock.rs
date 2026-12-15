@@ -5,8 +5,7 @@
 //!  and answers with fixed bytes or stays silent.
 //! Why:
 //!  The review must be tested against a gateway that never leaves the machine,
-//! so no repository text and no key can reach
-//!  the real endpoint;
+//! so no repository text and no key can reach the real endpoint;
 //! never part of the release executable.
 //!  Every wait here is bounded and names what it waits for:
 //! a call that never connects is an event the control reads,
@@ -44,10 +43,8 @@ use std::time::{
 ///   A control that reads an answer must never be ended by the window before it has read that answer,
 /// whatever the host is doing with this process.
 ///  Measured under `CPUQuota=3%` shared by the twelve controls of the client module:
-/// a loopback reply was first read after more than
-///  400 ms and within a few seconds,
-/// so this figure is more than twenty times that delay and still far below the
-///  `SCRIPT_QUIET_WINDOW` production uses.
+/// a loopback reply was first read after more than 400 ms and within a few seconds,
+/// so this figure is more than twenty times that delay and still far below the `SCRIPT_QUIET_WINDOW` production uses.
 /// A control this window does end fails with the client's own wording,
 ///  which names the call.
 pub(crate) const ANSWER_WINDOW: Duration = Duration::from_secs(10);
@@ -58,8 +55,7 @@ pub(crate) const ANSWER_WINDOW: Duration = Duration::from_secs(10);
 ///   The outer bound ends a call that neither answers nor falls silent,
 /// with the ceiling's wording naming the call,
 ///  well below nextest's five-minute stop.
-/// A control that reaches it fails with a message naming the call instead of
-///  leaving the test to be killed.
+/// A control that reaches it fails with a message naming the call instead of leaving the test to be killed.
 pub(crate) const CONTROL_CEILING: Duration = Duration::from_secs(30);
 
 /// What:
@@ -387,8 +383,7 @@ impl Mock {
     /// Why:
     ///   A mock whose call never connected fails the control here,
     /// naming the wait and its figure,
-    /// so
-    ///  the control it serves cannot pass having proved nothing and cannot wait at the runner's stop.
+    /// so the control it serves cannot pass having proved nothing and cannot wait at the runner's stop.
     pub(crate) fn finish(self) -> Served {
         let _joined = self.handle.join();
         let bytes: Vec<u8> = self

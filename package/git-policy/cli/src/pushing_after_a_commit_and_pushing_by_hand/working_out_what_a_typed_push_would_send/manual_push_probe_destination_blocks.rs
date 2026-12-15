@@ -3,14 +3,12 @@
 //!  confirmed:
 //!  the local objects a new ref needs,
 //!  the updates Git printed for that destination,
-//!  and the two pieces that confirm every destination side by side
-//!  in the order Git printed them.
+//!  and the two pieces that confirm every destination side by side in the order Git printed them.
 //! Why:
 //!   Each destination is its own `To` block with its own `ls-remote`,
 //!  so the blocks are independent reads and run at once;
 //!  the runner shares the Git context,
-//!  the global options and the remote name
-//!  among its worker threads;
+//!  the global options and the remote name among its worker threads;
 //!  it reports on the calling thread only,
 //!  in block order,
 //!  and the first block that fails decides the error.
@@ -148,8 +146,7 @@ fn confirm_block(
 /// Why:
 ///   The Git context,
 /// the global options and the remote name are what each confirmation reads;
-/// the runner shares them among its
-///  worker threads.
+/// the runner shares them among its worker threads.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

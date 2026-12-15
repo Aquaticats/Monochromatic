@@ -4,8 +4,7 @@
 //!  and a terminal that refuses the line.
 //! Why:
 //!  The order is the whole of what this file owes a person,
-//!  and a closed terminal is the case that would otherwise keep a removal from
-//!  running,
+//!  and a closed terminal is the case that would otherwise keep a removal from running,
 //!  so each is held here rather than argued from the source.
 //!
 //! In TS you'd write (pseudocode):
@@ -48,10 +47,8 @@ const THE_REPORT: &str = "the clone, its snapshots and its records are destroyed
 ///  The line is out before the removal runs,
 ///  and the removal's own answer is what comes back.
 /// Why:
-///  A person waiting at a terminal reads the line only if it is written before
-///  the work starts,
-///  so the control reads what the stream held at the moment the removal was
-///  entered.
+///  A person waiting at a terminal reads the line only if it is written before the work starts,
+///  so the control reads what the stream held at the moment the removal was entered.
 #[test]
 fn the_line_is_out_before_the_removal_runs() {
     let sink: SharedSink = SharedSink::default();

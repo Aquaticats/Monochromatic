@@ -466,8 +466,7 @@ fn a_filling_killed_after_it_published_leaves_nothing_of_its_own() {
 /// so no build trusts the copy's artifacts and no `cargo clean` ever runs in the add.
 /// Why:
 ///   Cargo treats the copied artifacts of the worktree's own crates as fresh,
-///  so a build that started before a clean would
-///  reuse them at the wrong paths;
+///  so a build that started before a clean would reuse them at the wrong paths;
 /// the add answers within its bound only if the state is out of the way before it returns.
 /// A rename does that in one step,
 ///  and the clean of that state is the filling's work.
@@ -639,8 +638,7 @@ fn a_staging_name_another_writer_holds_is_never_renamed_over() {
 ///  A worktree whose build directory is not there has nothing to move aside.
 /// Why:
 ///   The plan asks this before it says the state is staged,
-///  and a worktree that never had one must not be sent to the
-/// service for a clean of nothing.
+///  and a worktree that never had one must not be sent to the service for a clean of nothing.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -675,8 +673,7 @@ fn a_worktree_with_no_build_state_has_nothing_to_move_aside() {
 /// the folder Cargo's layout names before the hash is made before the marker and the staging copy beside it.
 /// Why:
 ///  `build.build-dir` writes an external build directory as `<root>/<two characters>/<hash>`,
-/// and a worktree that has
-///  never been built has neither,
+/// and a worktree that has never been built has neither,
 /// so the marker the filling writes first was refused with `No such file or directory` and
 ///  nothing of the workspace was filled
 ///  (the binary suite's `package_repair::real_cargo_rebuilds_own_crates_with_an_external_build_directory`,
@@ -950,8 +947,7 @@ const INCREMENTAL_SETTINGS: &[&str] = &["0", "1"];
 ///  Every entry of a build directory whose file name starts with `prefix`.
 /// Why:
 ///   The promise is about a crate's artifacts,
-/// not about the directory
-/// Cargo happens to keep them in:
+/// not about the directory Cargo happens to keep them in:
 /// a crate's fingerprint,
 /// dep-info and incremental directory are all keyed by its name,
 /// and which of them exist depends on settings this control does not own.
@@ -1218,8 +1214,7 @@ fn item_for(
 /// whether it was there and stale or absent,
 /// when nothing else writes it.
 /// Why:
-///   `cargo clean` resolves the worktree's workspace even when it deletes only from directories of
-/// this job's own,
+///   `cargo clean` resolves the worktree's workspace even when it deletes only from directories of this job's own,
 /// which rewrites a lock that no longer matches its manifest and creates one that is missing.
 /// The add's own clean puts the lock back (`package_repair_cargo_lock.rs`),
 /// and the service's clean runs after the add has returned,
@@ -1839,8 +1834,7 @@ fn the_worktrees_own_cargo_link_is_found_from_the_worktree_root_for_a_nested_wor
     remove(root.as_path());
 }
 
-/// The deadline one control gives a filling whose whole work is a fixture's clone and a stand-in
-/// Cargo,
+/// The deadline one control gives a filling whose whole work is a fixture's clone and a stand-in Cargo,
 /// so a filling that waits on something it must not wait on fails here instead of holding the suite.
 const FILLING_DEADLINE: std::time::Duration = std::time::Duration::from_secs(10);
 
@@ -1961,8 +1955,7 @@ fn a_named_pipe_at_the_marker_name_never_holds_the_filling() {
 ///  is never removed,
 ///  and the worktree is filled under names of this run's own.
 /// Why:
-///   The filling looks at the three usual names once and then claims the marker by an exclusive
-/// write,
+///   The filling looks at the three usual names once and then claims the marker by an exclusive write,
 /// and another command can create that name in between.
 /// An exclusive write that answers "it is there already" proves only that somebody's file is there,
 /// never that this run's is,
@@ -2276,8 +2269,7 @@ fn a_prewarm_whose_worktree_still_stands_fills_it() {
 ///  using the program's own third way to publish:
 ///  the file is staged under a name of this run's own and moved there with a rename that refuses a name already taken.
 ///  A stand-in for the program's `publish_by_checked_rename`,
-///  which a file system that answers neither a rename that
-///  refuses to replace nor a hard link takes instead.
+///  which a file system that answers neither a rename that refuses to replace nor a hard link takes instead.
 /// Why:
 ///  A file system can refuse both of the program's first two ways,
 ///  and the project decided to keep the third (`doc/planning/cli-git-full-tokio.md`,

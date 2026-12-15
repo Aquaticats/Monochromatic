@@ -3,14 +3,11 @@
 //! Why:
 //!  Every step names what it did to which path and why it stopped,
 //! so the report can tell the person the cause,
-//! the
-//!  state the journal holds,
+//! the state the journal holds,
 //! and the way forward.
-//! The interrupt hook stops a run at a named point exactly as a kill
-//!  would (all state is on disk or in the journal;
+//! The interrupt hook stops a run at a named point exactly as a kill would (all state is on disk or in the journal;
 //! nothing else survives a kill),
-//! so the resume controls can stop at
-//!  every journal step without killing the test process.
+//! so the resume controls can stop at every journal step without killing the test process.
 //! Release code passes `Interrupt::never()`.
 //!
 //! In TS you'd write (pseudocode):
@@ -165,8 +162,7 @@ impl From<PrimitiveError> for MigrateError {
 /// runs,
 /// sees the `Interrupted` error,
 /// and runs again with `Interrupt::never()`.
-/// Worktrees converted
-///  side by side share one hook,
+/// Worktrees converted side by side share one hook,
 /// so the hits are counted across all of them and exactly one hit is the chosen one.
 ///
 /// In TS you'd write (pseudocode):

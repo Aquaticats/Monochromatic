@@ -12,8 +12,7 @@
 //!   the words sanoid reads a toggle as,
 //!   and the text a person pastes.
 //! - `sanoid_conf_reading.rs`:
-//!   a configuration text's sections in file order and the reasons one cannot
-//!   be proved.
+//!   a configuration text's sections in file order and the reasons one cannot be proved.
 //! - `measured_dataset_tree.rs`:
 //!   the datasets one machine measured,
 //!   their ancestry,
@@ -39,8 +38,7 @@
 //! ```
 /// One `sanoid.conf` section,
 /// one setting,
-/// the toggle words and the text a
-/// correction adds.
+/// the toggle words and the text a correction adds.
 pub mod sanoid_section;
 
 /// A configuration text's sections in file order and its refusals.

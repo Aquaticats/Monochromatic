@@ -3,8 +3,7 @@
 //! Why:
 //!  Classification is only as exact as its header,
 //!  marker,
-//!  identity and content
-//!      comparisons,
+//!  identity and content comparisons,
 //!  so each one is pinned at its boundaries on disposable files.
 //!
 //! In TS you'd write (pseudocode):

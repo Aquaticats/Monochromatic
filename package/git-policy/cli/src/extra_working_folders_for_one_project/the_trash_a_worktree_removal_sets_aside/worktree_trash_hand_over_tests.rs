@@ -63,8 +63,7 @@ use std::path::{
 
 /// A worktree whose `.git` file names a directory below the common one,
 /// with a trash of `count` entries in it,
-/// and the
-///  manifest a leave-out would have written for it.
+/// and the manifest a leave-out would have written for it.
 fn worktree_with_planted_trash(
     label: &str,
     name: &str,
@@ -226,8 +225,7 @@ fn record_of(
 
 /// The reach of a control:
 /// a route finder and a starter,
-/// with a start wait short enough that a service which never answers cannot hold the
-///  control.
+/// with a start wait short enough that a service which never answers cannot hold the control.
 fn reach<'a>(
     router: crate::extra_working_folders_for_one_project::the_trash_a_worktree_removal_sets_aside::worktree_trash_hand_over::Router<'a>,
     starter: crate::extra_working_folders_for_one_project::the_trash_a_worktree_removal_sets_aside::worktree_trash_hand_over::Starter<'a>,
@@ -241,12 +239,10 @@ fn reach<'a>(
 
 /// What:
 ///  A trash the service cannot be told about is still named by a record,
-/// which sits under the repository's common
-///  directory,
+/// which sits under the repository's common directory,
 /// and the trash is left in the worktree for that service to empty.
 /// Why:
-///   The record is the whole difference between a trash that is emptied later and one nobody knows
-/// about;
+///   The record is the whole difference between a trash that is emptied later and one nobody knows about;
 /// the common directory is where it must be,
 /// because one repository's service drains one work
 ///  directory after another and empties one worktree's trashes one at a time.
@@ -322,10 +318,8 @@ fn a_hand_over_with_no_service_leaves_the_trash_and_its_record_under_the_common_
 /// Why:
 ///   The id of a record is the trash's name,
 /// so offering the same trash again finds the settled record and writes nothing;
-/// waking a
-///  service for it would tell the service about work it never claims,
-/// and the person would be told the trash
-///  empties when only they can remove it.
+/// waking a service for it would tell the service about work it never claims,
+/// and the person would be told the trash empties when only they can remove it.
 #[test]
 fn a_trash_whose_record_the_service_gave_up_on_is_not_handed_over_again() {
     let name: String = "5".repeat(40);
@@ -381,17 +375,14 @@ fn a_trash_whose_record_the_service_gave_up_on_is_not_handed_over_again() {
 
 /// What:
 ///  A routine trash handed over with a service in reach is left standing for it,
-/// the service is woken for the repository's
-///  common directory,
+/// the service is woken for the repository's common directory,
 /// and the person reads nothing.
 /// Why:
 ///   The wake names the common directory because that is the work directory the record is in and the one the
 ///  service drains;
 /// a wake that named the new worktree would leave the record where nothing looks for it.
-/// Every add now hands the
-///  snapshot's stand-ins and its own `.git` copy over,
-/// so a line about a trash the add made itself would print on every add and
-///  tell nobody anything.
+/// Every add now hands the snapshot's stand-ins and its own `.git` copy over,
+/// so a line about a trash the add made itself would print on every add and tell nobody anything.
 #[cfg(target_os = "linux")]
 #[test]
 fn a_routine_hand_over_wakes_the_service_and_says_nothing() {
@@ -443,8 +434,7 @@ fn a_routine_hand_over_wakes_the_service_and_says_nothing() {
 /// Why:
 ///   Nothing of this add would ever empty a trash another add left,
 /// and no other command mentions it,
-/// so the person
-///  hears about it once,
+/// so the person hears about it once,
 /// here;
 /// a routine trash is said by the snapshot's own note and needs no line of its own.
 ///
@@ -576,12 +566,10 @@ fn a_start_that_fails_keeps_the_record_and_names_its_reason() {
 
 /// What:
 ///  The record a hand-over writes is emptied by the service's handler,
-/// and the worktree's pointer into the common
-///  directory is the proof the handler asks for.
+/// and the worktree's pointer into the common directory is the proof the handler asks for.
 /// Why:
 ///   The record names the common directory,
-/// while the trash sits in a linked worktree whose `.git` file points at
-///  `<common>/worktrees/<name>`;
+/// while the trash sits in a linked worktree whose `.git` file points at `<common>/worktrees/<name>`;
 /// the handler must accept exactly that and nothing else.
 #[test]
 fn the_handlers_record_of_a_linked_worktree_is_emptied_from_the_common_directory() {
@@ -623,8 +611,7 @@ fn the_handlers_record_of_a_linked_worktree_is_emptied_from_the_common_directory
 /// Why:
 ///   A removal takes the worktree and its trash together,
 /// so a record that outlived it names nothing on this disk;
-/// a failure
-///  would report a trash nobody can find.
+/// a failure would report a trash nobody can find.
 #[test]
 fn the_handler_is_done_with_a_record_whose_worktree_was_removed() {
     let name: String = "6".repeat(40);
@@ -692,8 +679,7 @@ impl FixtureService {
 /// which greets and then reads one line per connection.
 /// Why:
 ///   The wake speaks the service's own protocol,
-/// and a control must hear the line the wrapper sent without a
-///  real unit and a real service.
+/// and a control must hear the line the wrapper sent without a real unit and a real service.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -749,13 +735,10 @@ fn serve_this_release(name: &str) -> FixtureService {
 /// A service
 ///  that keeps sending heartbeats instead resets the silence bound on every read,
 /// so a loop that only reads has no end,
-/// and the
-///  whole `git worktree add` waits behind it:
+/// and the whole `git worktree add` waits behind it:
 /// the owner's rule is "nothing should ever wait forever or indefinitely".
-/// The
-///  record is already written when the wake starts,
-/// so a wake that reaches its bound costs the person nothing it was going
-///  to get.
+/// The record is already written when the wake starts,
+/// so a wake that reaches its bound costs the person nothing it was going to get.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -824,12 +807,10 @@ impl ChattyService {
 /// Serve `name` as a service of this release on an abstract socket,
 /// which greets,
 /// reads one line,
-/// and then sends a
-///  heartbeat every few milliseconds until it is stopped or the client hangs up.
+/// and then sends a heartbeat every few milliseconds until it is stopped or the client hangs up.
 /// Why:
 ///   A service that never closes a connection it has read is the state the wake must be bounded against,
-/// and a
-///  fixture is cheaper and more deterministic than a wedged release service.
+/// and a fixture is cheaper and more deterministic than a wedged release service.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

@@ -3,18 +3,15 @@
 //! its notices and the record of each unfinished push.
 //! Why:
 //!  A worktree Git removed took its Git directory with it,
-//! so what a snapshot holds is promoted to the directory whose notices any
-//!  worktree shows,
+//! so what a snapshot holds is promoted to the directory whose notices any worktree shows,
 //! and each item is removed from the snapshot as soon as it is promoted,
 //! so a snapshot kept after a
 //!  failure promotes only what is left on the next try and a notice already shown is not made again.
-//! A failure is
-//!  reported to the person and the snapshot stays,
+//! A failure is reported to the person and the snapshot stays,
 //! because the snapshot is then the last copy of that record.
 //! The promotion
 //!  is its own file because the settle of every snapshot and the finish of an interrupted destroy both use it,
-//! and
-//!  neither may depend on the other's file.
+//! and neither may depend on the other's file.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -107,14 +104,12 @@ pub(crate) fn promote_notice(
 /// What:
 ///  Turns what a snapshot of a removed worktree kept into notices any worktree shows,
 /// and removes what it promoted;
-/// whether
-///  everything was promoted.
+/// whether everything was promoted.
 /// Why:
 ///   Each item is removed from the snapshot as soon as it is promoted,
 /// so a snapshot kept after a failure promotes only what is
 ///  left on the next try and a notice already shown is not made again.
-/// A failure is reported to the person and the snapshot
-///  stays,
+/// A failure is reported to the person and the snapshot stays,
 /// because the snapshot is then the last copy of that record.
 ///
 /// In TS you'd write (pseudocode):
@@ -209,8 +204,7 @@ pub(crate) fn promote(
 ///   Two callers settle one snapshot:
 /// the settle of every snapshot,
 /// and the finish of an interrupted destroy,
-/// which
-///  promotes the snapshot it just took before that registration goes.
+/// which promotes the snapshot it just took before that registration goes.
 /// A failure keeps the snapshot,
 /// which is then the last copy of that record.
 ///

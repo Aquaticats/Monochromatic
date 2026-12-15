@@ -46,10 +46,8 @@ fn make_save_at(
 ///  A survey that never answers ends at the ceiling with one line that says so.
 /// Why:
 ///  The survey opens and lists the saved-copy directories,
-/// and a hard-mounted network file system whose server
-///  stopped answering holds such a call in the kernel with no end;
-/// the owner's rule is "nothing should ever wait forever or
-///  indefinitely",
+/// and a hard-mounted network file system whose server stopped answering holds such a call in the kernel with no end;
+/// the owner's rule is "nothing should ever wait forever or indefinitely",
 /// and a section silently left out would read as "no saved copies here".
 #[test]
 fn a_saved_copy_folder_that_never_answers_gives_up_at_its_ceiling() {
@@ -128,10 +126,8 @@ fn the_report_names_the_folder_and_what_it_holds() {
 /// Why:
 ///  The read-only report chose one folder,
 /// and a repository that holds both names is a supported state:
-/// the
-///  earlier folder's copies are a person's recoverable data,
-/// so a report that named only the current folder hid them from
-///  the person who asked what is there.
+/// the earlier folder's copies are a person's recoverable data,
+/// so a report that named only the current folder hid them from the person who asked what is there.
 #[test]
 fn saved_copies_under_both_folder_names_are_both_reported() {
     use crate::waits_logs_names_and_checksums_used_everywhere::every_name_this_program_answers_to_and_keeps_on_disk::wrapper_names_old_and_new::DATA_FOLDER;

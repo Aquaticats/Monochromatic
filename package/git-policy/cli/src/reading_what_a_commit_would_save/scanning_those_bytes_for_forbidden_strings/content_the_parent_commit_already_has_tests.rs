@@ -3,8 +3,7 @@
 //! Why:
 //!  The lookup decides which bytes a policy never reads,
 //!  so its basis per request,
-//!  its comparison by
-//!      object name alone,
+//!  its comparison by object name alone,
 //!  its stop at published history and its refusal to vouch for corrected files each get a
 //!      control on a disposable repository with real Git.
 //!

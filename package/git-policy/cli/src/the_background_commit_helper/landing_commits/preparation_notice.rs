@@ -4,17 +4,13 @@
 //! Why:
 //!  These lines are printed on the commit's own path,
 //! before its request reaches the service,
-//! and a standard error whose
-//!  reader has stopped draining waits in the kernel with no end.
+//! and a standard error whose reader has stopped draining waits in the kernel with no end.
 //!  The owner's rule is "nothing should ever wait forever or indefinitely",
-//! and no notice is worth a
-//!  commit that never returns,
-//! so a line is given to a thread of its own and awaited no longer than
-//!  `WARNING_WRITE_CEILING`;
+//! and no notice is worth a commit that never returns,
+//! so a line is given to a thread of its own and awaited no longer than `WARNING_WRITE_CEILING`;
 //! what cannot be said in that time is left unsaid and logged.
 //!  The write goes to the descriptor itself and not through the standard library's shared handle,
-//! whose lock every
-//!  synchronous write takes,
+//! whose lock every synchronous write takes,
 //! so a worker left at the ceiling holds nothing another writer would wait for.
 //!
 //! In TS you'd write (pseudocode):
@@ -39,11 +35,9 @@ use crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_
 ///  `bool` is whether it reached the person.
 /// Why:
 ///  These notices are printed on the commit's own path,
-/// and a standard error whose reader has stopped draining waits in the
-///  kernel with no end;
+/// and a standard error whose reader has stopped draining waits in the kernel with no end;
 /// the owner's rule is "nothing should ever wait forever or indefinitely",
-/// and the commit's
-///  result is never one of these lines.
+/// and the commit's result is never one of these lines.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

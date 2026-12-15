@@ -185,14 +185,12 @@ fn identity_of(path: &Path) -> Option<(u64, u64)> {
 
 /// What:
 ///  The clone request the control supplies:
-/// it makes the change of the control's mode and then asks the
-///  filesystem for a clone,
+/// it makes the change of the control's mode and then asks the filesystem for a clone,
 /// so a control never depends on whether this filesystem clones.
 /// Why:
 ///   The change has to land at a stated moment of the copy,
 /// which is what the request's own call is;
-/// the answer
-///  stays the real one,
+/// the answer stays the real one,
 /// so the copy takes the byte path here whenever it would in use.
 ///
 /// In TS you'd write (pseudocode):
@@ -301,14 +299,12 @@ fn copy_and_settle(
 /// Review round 5,
 /// the owner's second live failure:
 /// a file a build removed between the listing and its copy has nothing left to copy,
-/// so the stage simply
-///  does not hold it and the add goes on.
+/// so the stage simply does not hold it and the add goes on.
 /// Why:
 ///   The previous code compared the manifest by position,
 /// so one vanished entry made every later entry
 ///  differ and the add failed with "ignored source paths changed while snapshot was staged";
-/// the person then
-///  held a worktree with no ignored state and a branch they did not ask for.
+/// the person then held a worktree with no ignored state and a branch they did not ask for.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -354,8 +350,7 @@ fn a_file_the_source_removed_while_the_copy_ran_is_left_out_and_not_a_failure() 
 /// Why:
 ///   A build rewrites a stamp file while its own copy runs,
 /// and the copy is seconds long;
-/// one more copy of that
-///  one entry is what makes the stage match the source it is installed from.
+/// one more copy of that one entry is what makes the stage match the source it is installed from.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -389,16 +384,13 @@ fn a_file_that_changed_under_the_copy_is_copied_again() {
 
 /// What:
 ///  A file that a neighbouring copy keeps rewriting is copied again a bounded number of times,
-/// then left in its
-///  source and named,
+/// then left in its source and named,
 /// while its neighbour is staged.
 /// Why:
 ///   Nothing may fail an add for a cache file a build keeps writing,
-/// and nothing may delete the
-///  person's file to make the comparison succeed;
+/// and nothing may delete the person's file to make the comparison succeed;
 /// the stage does not hold the entry,
-/// the source keeps it
-///  untouched,
+/// the source keeps it untouched,
 /// and the person is told which path it was.
 ///
 /// In TS you'd write (pseudocode):
@@ -494,15 +486,13 @@ fn mode_of(path: &Path) -> u32 {
 
 /// What:
 ///  A directory the source removed while the copy ran is left out with the entries below it,
-/// and the add goes
-///  on.
+/// and the add goes on.
 /// Why:
 ///   A build removes a whole stamp directory,
 /// not one file at a time,
 /// and the staged tree holds
 ///  that directory's children,
-/// so dropping the directory has to take them with it instead of failing
-///  the copy with "Is a directory".
+/// so dropping the directory has to take them with it instead of failing the copy with "Is a directory".
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -540,8 +530,7 @@ fn a_directory_the_source_removed_while_the_copy_ran_is_left_out_and_not_a_failu
 /// Why:
 ///   A directory's only mutable property is its mode,
 /// and its content belongs to the entries below it,
-/// so a
-///  changed mode is applied instead of removing the staged tree and copying nothing into its place
+/// so a changed mode is applied instead of removing the staged tree and copying nothing into its place
 ///  ("Is a directory").
 ///
 /// In TS you'd write (pseudocode):
@@ -819,19 +808,15 @@ fn the_copy_answered<T: Send + 'static>(
 
 /// What:
 ///  A named pipe that replaces a cache file between its listing and its own copy is left out,
-/// and the copy answers
-///  instead of waiting for a writer that never comes.
+/// and the copy answers instead of waiting for a writer that never comes.
 /// Why:
 ///   A dev server leaves a socket or a pipe in an ignored cache while an add copies the same directory,
-/// and
-///  opening a pipe for reading waits until some process writes to it,
+/// and opening a pipe for reading waits until some process writes to it,
 /// which nothing promises;
 /// a command
 ///  that waits there holds the checkout and every other command that wants it,
-/// with nothing said and no
-///  end ("nothing should ever wait forever or indefinitely").
-/// The handle the copy opens is where the entry's type is
-///  settled,
+/// with nothing said and no end ("nothing should ever wait forever or indefinitely").
+/// The handle the copy opens is where the entry's type is settled,
 /// because the walk and the copy are two passes over a directory anything may write.
 ///
 /// In TS you'd write (pseudocode):
@@ -884,18 +869,15 @@ fn a_pipe_that_replaces_a_file_before_its_copy_is_left_out_without_waiting() {
 
 /// What:
 ///  A named pipe that replaced a source file before its copy leaves the settled copy,
-/// and the neighbours
-///  of the entry are installed as they were.
+/// and the neighbours of the entry are installed as they were.
 /// Why:
 ///   A socket,
 /// a named pipe and a device node cannot be copied into a worktree,
-/// so the walk leaves
-///  each of them out and nothing fails over one (SPEC,
+/// so the walk leaves each of them out and nothing fails over one (SPEC,
 /// "Linked-worktree ignored-state synchronization");
 /// a name
 ///  that became one between the listing and its copy is the same entry,
-/// so the pass that settles the stage
-///  drops it by its path rather than failing an add whose worktree Git already made.
+/// so the pass that settles the stage drops it by its path rather than failing an add whose worktree Git already made.
 /// The settling answers instead of waiting for a writer that never comes.
 ///
 /// In TS you'd write (pseudocode):

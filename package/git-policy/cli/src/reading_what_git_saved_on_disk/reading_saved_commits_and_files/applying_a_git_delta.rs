@@ -53,8 +53,7 @@ fn delta_size(
 ///  Apply a Git delta to its base.
 /// Why:
 ///   A delta states the base size and the result size and then copies from the base or inserts bytes;
-/// every number is
-///  checked,
+/// every number is checked,
 /// because a corrupt delta must be refused and not read past a buffer.
 ///
 /// In TS you'd write (pseudocode):
@@ -120,8 +119,7 @@ pub fn apply_delta(
 /// like a TypeScript `interface`.
 /// Why:
 ///   The database that owns the pack also owns the other packs and the loose objects,
-/// and it follows a delta chain one step
-///  deeper each time;
+/// and it follows a delta chain one step deeper each time;
 /// a type that holds the database and the depth so far implements this.
 ///
 /// In TS you'd write (pseudocode):

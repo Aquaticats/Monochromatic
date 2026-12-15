@@ -6,8 +6,7 @@
 //! Why:
 //!  The incumbent's rules (`commit-only`,
 //! `commit-index`,
-//! `commit-sequencer`) ask real Git about the real index and
-//!  the real sequencer state,
+//! `commit-sequencer`) ask real Git about the real index and the real sequencer state,
 //! while the content policies read the private commit index that the transaction corrects.
 //!  Pointing every fact at the private index would answer the rules about a state the user never staged.
 //!

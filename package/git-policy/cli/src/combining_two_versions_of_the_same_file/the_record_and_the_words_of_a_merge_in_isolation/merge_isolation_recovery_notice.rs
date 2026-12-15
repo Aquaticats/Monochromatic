@@ -5,10 +5,8 @@
 //!  started,
 //! and it can finish a merge that was saved on a side ref;
 //! both are state changes the person did not ask for,
-//! so they are
-//!  said on standard error,
-//! and the wording lives in a file of its own so the file that decides what recovery does stays
-//!  readable.
+//! so they are said on standard error,
+//! and the wording lives in a file of its own so the file that decides what recovery does stays readable.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -106,10 +104,8 @@ pub(crate) fn the_saved_merge_made_again(
 ///  The line for a merge that is saved on its side ref and waits for another program to let go of the index lock.
 /// Why:
 ///  The command goes on at once instead of waiting out the ceiling,
-/// so it has to say where the merge is and what
-///  finishes it;
-/// otherwise a person who ran `git rev-parse HEAD` learns that their branch has not moved and nothing
-///  more.
+/// so it has to say where the merge is and what finishes it;
+/// otherwise a person who ran `git rev-parse HEAD` learns that their branch has not moved and nothing more.
 ///  The line names where the merge is saved and the lock,
 /// never the wrapper's own record files.
 ///
@@ -142,12 +138,10 @@ pub fn saved_merge_waits_for_the_index_lock(
 ///  (`doc/planning/cli-git-merge-and-repair-route-findings-on-main.md`,
 /// finding 1).
 ///  A discarded record,
-/// a live owner's record and one whose branch already names the merge changed
-///  nothing of the branch,
+/// a live owner's record and one whose branch already names the merge changed nothing of the branch,
 /// so they say nothing.
 /// The line names the ref and the commit,
-/// never the wrapper's own
-///  record files.
+/// never the wrapper's own record files.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

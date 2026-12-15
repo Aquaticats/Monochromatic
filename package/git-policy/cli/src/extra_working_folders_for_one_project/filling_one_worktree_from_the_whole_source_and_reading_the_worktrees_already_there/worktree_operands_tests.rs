@@ -19,12 +19,10 @@ fn read(values: &[&str]) -> Vec<String> {
 }
 
 /// What:
-///  The plain form and every option spelling leave the worktree as the one
-///  operand.
+///  The plain form and every option spelling leave the worktree as the one operand.
 /// Why:
 ///  Git's parser drops each of these before the subcommand sees its arguments,
-///  and a reading that took an option for the worktree would name the wrong
-///  path.
+///  and a reading that took an option for the worktree would name the wrong path.
 #[test]
 fn the_options_leave_the_worktree_as_the_operand() {
     for (values, expected) in [
@@ -50,8 +48,7 @@ fn the_options_leave_the_worktree_as_the_operand() {
 ///  and a word of one `-` is an operand wherever it stands.
 /// Why:
 ///  Git reads both as names,
-///  so a scan that kept skipping words by their first character would lose the
-///  worktree a person named.
+///  so a scan that kept skipping words by their first character would lose the worktree a person named.
 #[test]
 fn the_separator_and_a_single_dash_keep_words_as_operands() {
     assert_eq!(

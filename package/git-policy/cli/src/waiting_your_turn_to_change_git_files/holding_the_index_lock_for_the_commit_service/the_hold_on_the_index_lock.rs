@@ -2,8 +2,7 @@
 //!  The service's hold on Git's own `index.lock` across a landing:
 //! taken first,
 //! by exclusive creation,
-//! waited for without
-//!  polling when another program holds it,
+//! waited for without polling when another program holds it,
 //! and released by moving the new index over the real one.
 //! Why:
 //!  Git's own `commit` takes the index lock before it moves the branch and gives it up after the index is written.
@@ -11,25 +10,20 @@
 //!  that moved the branch first and took the lock afterwards left the index showing content a landed commit had replaced for
 //!  as long as a foreign `git` held the lock,
 //! and a commit prepared from that index could land a revert.
-//! The wait for a
-//!  foreign holder is event-driven:
-//! an inotify watch on the Git directory wakes the service when the lock itself is removed or
-//!  moved away,
+//! The wait for a foreign holder is event-driven:
+//! an inotify watch on the Git directory wakes the service when the lock itself is removed or moved away,
 //! and the only timer is the repetition of the holder's notice.
-//! On
-//!  platforms without inotify a held lock fails at once with the plain message.
+//! On platforms without inotify a held lock fails at once with the plain message.
 //! The lock carries a marker with the batch
 //!  number and the holding process from the moment it exists until it is removed after the new index is in place,
-//! so a
-//!  restart can tell its own stale lock from a foreign one wherever the service was killed,
+//! so a restart can tell its own stale lock from a foreign one wherever the service was killed,
 //! and never takes over a lock
 //!  whose holder still runs (`doc/planning/cli-git-resident-service.md`,
 //! "Landing every command line").
 //! The marker,
 //! the inotify watch,
 //! the placement of the marked file,
-//! and the attempts and the wait
-//! are in `service_index_marker.rs`,
+//! and the attempts and the wait are in `service_index_marker.rs`,
 //! `service_index_watch.rs`,
 //! `service_index_placement.rs`
 //! and `service_index_attempts.rs`,
@@ -74,18 +68,14 @@ use std::time::Duration;
 /// Why:
 ///   Git's own protocol:
 /// creation fails while any process holds the lock.
-/// The wait blocks on an inotify watch set before the
-///  first attempt,
+/// The wait blocks on an inotify watch set before the first attempt,
 /// so a release between the attempt and the wait is not missed,
 /// and it wakes only for the lock itself.
-/// The
-///  marker is written once,
+/// The marker is written once,
 /// before the first attempt,
-/// so the attempts themselves create and remove nothing in the watched
-///  directory.
+/// so the attempts themselves create and remove nothing in the watched directory.
 /// A holder is waited for until it lets go or `LANDING_LOCK_CEILING` passes,
-/// and a dead owner (a PID file naming a process that is gone) ends the wait at once with
-///  nothing changed;
+/// and a dead owner (a PID file naming a process that is gone) ends the wait at once with nothing changed;
 /// the clients learn who held the lock.
 ///
 /// In TS you'd write (pseudocode):
@@ -96,8 +86,7 @@ use std::time::Duration;
 /// # Errors
 ///
 /// `LockFailure` with `IndexInUse` when the lock's owner is dead,
-/// and with the storage
-///  code when the lock cannot be created.
+/// and with the storage code when the lock cannot be created.
 pub fn acquire(
     index: &Path,
     seq: u64,

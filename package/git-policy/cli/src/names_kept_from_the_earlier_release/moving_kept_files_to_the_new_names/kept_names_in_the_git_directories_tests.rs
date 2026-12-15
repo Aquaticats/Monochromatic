@@ -6,11 +6,9 @@
 //! work records,
 //! logs,
 //! merge records,
-//! copy records) must move in place
-//!  with its content intact when only the earlier name exists,
+//! copy records) must move in place with its content intact when only the earlier name exists,
 //! be used when only the current name exists,
-//! and leave the
-//!  earlier one untouched and reported when both exist.
+//! and leave the earlier one untouched and reported when both exist.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts

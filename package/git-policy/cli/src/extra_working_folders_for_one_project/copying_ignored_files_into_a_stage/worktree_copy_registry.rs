@@ -1,8 +1,7 @@
 //! What:
 //!  The linked worktree a `git worktree add` registered at the destination its command line names:
 //!  whether that destination was a registered worktree before real Git ran,
-//! and whether it is one registered by this
-//!  command after Git returned,
+//! and whether it is one registered by this command after Git returned,
 //! with the canonical root of every registered worktree.
 //! Why:
 //!  The destination is read from the command line and its registration is found by following the pointer in its `.git`
@@ -12,8 +11,7 @@
 //!  A worktree that Git registered before failing still receives the ignored files,
 //!  so the check runs after Git returns whatever its status was.
 //!  The main worktree is observed only through `observe_copy_source`,
-//! which the caller reaches only for a command that
-//!  creates a worktree,
+//! which the caller reaches only for a command that creates a worktree,
 //! so its other invocations cost no filesystem reads.
 //!
 //! In TS you'd write (pseudocode):
@@ -65,8 +63,7 @@ use std::path::{
 ///  The facts captured before real Git runs for an applicable invocation.
 /// Why:
 ///   The copy after Git needs the common directory that owns the journals,
-/// the source worktree and which of its ignored
-///  paths are taken;
+/// the source worktree and which of its ignored paths are taken;
 /// nothing of the repository's other worktrees is read,
 /// so a concurrent add is none of its business.
 ///
@@ -92,8 +89,7 @@ pub struct WorktreeCopyObservation {
 ///  One linked worktree this command registered.
 /// Why:
 ///   Its root is where the copy lands,
-/// and the binding is the registration the copy verifies before every
-///  write,
+/// and the binding is the registration the copy verifies before every write,
 /// so a worktree that another command removed or replaced is never filled.
 ///
 /// In TS you'd write (pseudocode):
@@ -244,8 +240,7 @@ fn observation(
 /// Why:
 ///   It is asked before real Git runs:
 /// a destination already registered then is not this command's creation,
-/// whatever Git
-///  does with it.
+/// whatever Git does with it.
 /// The answer follows the pointer in the destination's `.git` file and checks that the registration it names
 ///  names the destination back,
 /// so no other worktree is read.
@@ -339,8 +334,7 @@ pub(crate) fn read_registered_roots(
 /// whatever its status was,
 /// so a worktree Git registered before failing still counts.
 ///  It is this command's when the destination was not registered before Git ran and is registered now:
-/// the destination is
-///  the one the command line named,
+/// the destination is the one the command line named,
 /// so another add's worktree is never taken for it.
 ///
 /// In TS you'd write (pseudocode):
@@ -412,10 +406,8 @@ fn nothing_created(other_commands: Option<String>) -> CreatedWorktrees {
 ///  Whether the registration at `destination` carries another command's proof.
 /// Why:
 ///   A command whose Git failed may find a registration another command made in the directory it reserved,
-/// and that
-///  command's worktree is whole once its proof is there;
-/// the failed command must not keep a record describing that
-///  worktree as unfinished,
+/// and that command's worktree is whole once its proof is there;
+/// the failed command must not keep a record describing that worktree as unfinished,
 /// because every other command would then refuse to take it as a source.
 /// This only reads the proof and claims nothing.
 ///
@@ -459,8 +451,7 @@ mod tests;
 ///   The name tells two commands of one process apart,
 /// and the process lets the person's line name who made the worktree.
 /// A command whose claim could not be made still proves a registration of its own,
-/// with a
-///  name made here.
+/// with a name made here.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

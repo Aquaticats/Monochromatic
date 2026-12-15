@@ -1,10 +1,8 @@
 //! What:
 //!  The Git steps of a landing and the text it feeds Git:
-//! running one step and telling a step ended at its ceiling from other
-//!  failures,
+//! running one step and telling a step ended at its ceiling from other failures,
 //! the `fast-import` stream of a batch and the marks it exports,
-//! and the
-//!  tests of which requests of a batch touch the same paths.
+//! and the tests of which requests of a batch touch the same paths.
 //! Why:
 //!  `service_land.rs` holds the landing itself;
 //! these steps depend on nothing in it,
@@ -15,8 +13,7 @@
 //! `checked_bytes`,
 //! `requests_that_land`),
 //! and the awaited one a task of the runtime asks,
-//! which awaits every
-//!  child on the runtime.
+//! which awaits every child on the runtime.
 //!  A landing's own side references,
 //! and every write of one,
 //! are in a file of their own
@@ -83,11 +80,9 @@ fn owned_words<S: AsRef<std::ffi::OsStr>>(arguments: &[S]) -> Vec<std::ffi::OsSt
 /// Why:
 ///   A task of the runtime cannot enter it to wait for a child
 /// (`transaction_git_awaiting.rs`),
-/// and every step of a landing runs from
-///  the landing once that landing is a task.
+/// and every step of a landing runs from the landing once that landing is a task.
 /// The question and the failure a step stands for are the synchronous face's,
-/// so the
-///  two cannot run another command or answer it differently.
+/// so the two cannot run another command or answer it differently.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -135,8 +130,7 @@ pub(crate) fn run_words(
 /// Why:
 ///   A task of the runtime cannot enter it to wait for a child,
 /// and the branch move of a landing is a step of that\n///  landing once it is a task;
-/// the message of a commit whose text is not UTF-8 reaches Git as its own bytes on
-///  both faces.
+/// the message of a commit whose text is not UTF-8 reaches Git as its own bytes on both faces.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -211,11 +205,9 @@ pub(crate) fn checked<S: AsRef<std::ffi::OsStr>>(
 ///  `checked` with its Git child awaited on the runtime.
 /// Why:
 ///   A task of the runtime cannot enter it to wait for a child,
-/// and the landing asks its questions from one
-///  once it is a task.
+/// and the landing asks its questions from one once it is a task.
 /// The step and the reading of its answer are the synchronous face's,
-/// so the two cannot
-///  answer different text.
+/// so the two cannot answer different text.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -242,8 +234,7 @@ pub(crate) async fn checked_awaiting(
 ///  and the failure code of one that did not.
 /// Why:
 ///  Both faces read a step's answer through this one function,
-/// so a step Git refused is classified the same whichever
-///  face ran it.
+/// so a step Git refused is classified the same whichever face ran it.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -278,11 +269,9 @@ pub(crate) fn checked_bytes<S: AsRef<std::ffi::OsStr>>(
 ///  `checked_bytes` with its Git child awaited on the runtime.
 /// Why:
 ///   A task of the runtime cannot enter it to wait for a child,
-/// and the listing a batch's paths are read from is asked
-///  from the landing once it is a task;
+/// and the listing a batch's paths are read from is asked from the landing once it is a task;
 /// the listing reaches the caller as the bytes Git wrote on both faces,
-/// so
-///  a name that is not text survives.
+/// so a name that is not text survives.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -357,8 +346,7 @@ pub(crate) fn holders_of(batch: &[&CommitRequest]) -> Vec<String> {
 /// Why:
 ///   The values that chose it are held only in the memory of the service that received them
 /// (`push_record_waiting_for_its_programs`),
-/// so the intent must say that one was chosen
-///  even though it can never hold which:
+/// so the intent must say that one was chosen even though it can never hold which:
 /// a restart re-holds these pushes,
 /// and one whose values are gone must stop rather than speak a transport nobody
 ///  asked for (`push_without_its_transport`).
@@ -416,12 +404,10 @@ pub(crate) fn requests_that_land<'a>(
 ///  `requests_that_land` with every listing awaited on the runtime.
 /// Why:
 ///   A task of the runtime cannot enter it to wait for a child,
-/// and the requests one batch lands are chosen from the landing
-///  once it is a task.
+/// and the requests one batch lands are chosen from the landing once it is a task.
 /// The questions,
 /// the fold and the answers are the synchronous face's,
-/// so the two cannot land another
-///  set of requests.
+/// so the two cannot land another set of requests.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -485,8 +471,7 @@ fn names_of(listing: &[u8]) -> BTreeSet<Vec<u8>> {
 /// so the commit its import built is on the scratch branch
 ///  and no intent will finish it;
 /// the marker names why the commit was not made,
-/// and the message names the ref the commit is kept
-///  at.
+/// and the message names the ref the commit is kept at.
 ///  A keep that could not be written leaves the scratch reference where it is,
 ///  and the person is told the commit's name and that reference:
 ///  a reference that is the only name of a built commit is removed only after another name is written

@@ -212,8 +212,7 @@ fn the_index_file_is_not_absent_when_the_question_is_not_the_default_index() {
 
 /// The ignored-paths query asks Git for the named paths alone,
 /// exactly as they are,
-/// in as many bounded
-///  starts as the paths need.
+/// in as many bounded starts as the paths need.
 #[test]
 fn the_ignored_paths_query_names_each_path_exactly() {
     let prefix: Vec<OsString> = os_arguments(&["-C", "dir"]);
@@ -400,8 +399,7 @@ fn real_git_lists_the_ignored_file_the_tree_tracks() {
 }
 
 /// Every directory on the way to a tracked path is a path the worktree may hold as a file,
-/// and an answer
-///  inside one of those directories is not such a path.
+/// and an answer inside one of those directories is not such a path.
 #[test]
 fn the_question_names_every_directory_the_tree_needs() {
     let tracked: Vec<Vec<u8>> = vec![

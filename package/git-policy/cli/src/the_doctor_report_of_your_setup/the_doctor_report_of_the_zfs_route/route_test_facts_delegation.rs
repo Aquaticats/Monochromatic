@@ -5,8 +5,7 @@
 //! Why:
 //!  The delegation checks read the grants and the datasets that carry them,
 //!  so the whole decided set is built once here,
-//!  and a control takes out the one grant it judges to read the finding that
-//!  names it.
+//!  and a control takes out the one grant it judges to read the finding that names it.
 //!  Never part of the release executable.
 //!
 //! In TS you'd write (pseudocode):

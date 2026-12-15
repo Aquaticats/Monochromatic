@@ -2,20 +2,17 @@
 //!  Writes a `FullIndex` as Git's `do_write_index` does for the plain case:
 //! the version Git picks,
 //! the entries,
-//! the kept
-//!  extensions in Git's order,
+//! the kept extensions in Git's order,
 //! and the trailing checksum (`read-cache.c`:
 //! `do_write_index`,
 //! `ce_write_entry`).
 //! Why:
 //!  The in-process index update must produce the bytes Git's own write produces.
-//! A version 3 file with no extended flag is
-//!  written as version 2;
+//! A version 3 file with no extended flag is written as version 2;
 //! a version 4 file prefix-compresses names;
 //! the cache-tree,
 //! resolve-undo,
-//! untracked-cache and
-//!  fsmonitor extensions follow in that order;
+//! untracked-cache and fsmonitor extensions follow in that order;
 //! the offset-table extensions are not written because the configuration that
 //!  asks for them is declined before this runs.
 //!

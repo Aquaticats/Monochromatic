@@ -9,8 +9,7 @@
 //! (`doc/troubleshooting/git-policy-cli-gate-skips-the-real-git-lfs-controls.md`).
 //!  A run that must have the program sets `CLI_GIT_REQUIRE_REAL_GIT_LFS`,
 //! which the gate image does,
-//! and a control whose program is then absent fails with that variable named
-//!  rather than passing;
+//! and a control whose program is then absent fails with that variable named rather than passing;
 //! the gate image installs `git-lfs`,
 //! so such a failure means an image that lost it.
 //! A run that sets nothing keeps the old behaviour:

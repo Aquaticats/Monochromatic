@@ -6,8 +6,7 @@
 //!  the two known staging forms with their count and age,
 //!  and a dot entry that matches neither.
 //! Why:
-//!  A misfiled record and a foreign name are the two states only a reader of
-//!  every name and every record finds,
+//!  A misfiled record and a foreign name are the two states only a reader of every name and every record finds,
 //!  and a third dot form would prove a writer this layout never accounted for,
 //!  so each control writes the names and records it chose.
 //!
@@ -175,8 +174,7 @@ fn both_known_staging_forms_are_one_finding_with_count_and_age() {
     assert!(detail.contains("30s old"), "{detail}");
 }
 
-/// A staging form whose age could not be read says so rather than passing for
-/// fresh.
+/// A staging form whose age could not be read says so rather than passing for fresh.
 #[test]
 fn a_staging_form_without_an_age_says_so() {
     let mut store: StoreListingFacts = healthy_store();
@@ -250,8 +248,7 @@ fn the_dot_rule_tells_a_known_form_from_a_stranger() {
     assert!(!is_unknown_dot_entry("one"));
 }
 
-/// The foreign rule accepts a plain slot name and refuses a name the slot
-/// grammar refuses.
+/// The foreign rule accepts a plain slot name and refuses a name the slot grammar refuses.
 #[test]
 fn the_foreign_rule_follows_the_slot_grammar() {
     assert!(!is_foreign_entry("one"));

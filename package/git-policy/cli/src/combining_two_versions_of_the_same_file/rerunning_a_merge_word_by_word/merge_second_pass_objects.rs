@@ -71,8 +71,7 @@ pub fn resolved_record(
 /// from a scratch index.
 /// Why:
 ///   The tree `git merge-tree` wrote holds the conflicted file with markers;
-/// replacing it by the merged blob makes the tree
-///  of the merge as if Git had merged cleanly.
+/// replacing it by the merged blob makes the tree of the merge as if Git had merged cleanly.
 /// A scratch index is the way to edit a tree with Git's own commands.
 ///
 /// In TS you'd write (pseudocode):

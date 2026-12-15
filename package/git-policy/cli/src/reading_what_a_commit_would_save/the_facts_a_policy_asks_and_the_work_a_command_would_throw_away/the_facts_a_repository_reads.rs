@@ -62,14 +62,12 @@ use std::path::PathBuf;
 
 /// What:
 ///  The facts a rule may ask for.
-///  A `trait` is a named set of methods a type promises
-///       to provide,
+///  A `trait` is a named set of methods a type promises to provide,
 ///  like a TS `interface`;
 ///  `&mut self` lends the provider for writing,
 ///       because it remembers answers.
 ///  `Result<T, String>` is "a value,
-///  or a message
-///       saying why Git could not be asked or understood".
+///  or a message saying why Git could not be asked or understood".
 /// Why:
 ///   Two providers exist:
 ///  real Git for the executable,
@@ -100,8 +98,7 @@ pub trait RepositoryFacts {
         scope: DirtyScope,
     ) -> Result<bool, String>;
     /// The worktree's ignored files whose paths the given revision's tree also tracks,
-    /// asked for a
-    ///  forced checkout,
+    /// asked for a forced checkout,
     ///  a forced switch and a hard reset.
     /// A revision Git cannot resolve falls back to `HEAD`,
     /// because every form that names no tree writes `HEAD`'s content there;
@@ -179,8 +176,7 @@ pub trait RepositoryFacts {
     ///  cherry-pick or revert awaits its concluding commit.
     fn sequencer_state(&mut self) -> Result<SequencerState, String>;
     /// The directory of the main checkout,
-    ///  the worktree that owns the configuration file every worktree of the
-    /// repository shares.
+    ///  the worktree that owns the configuration file every worktree of the repository shares.
     /// Asked by a refusal in a linked worktree,
     ///  which must name where the setting belongs.
     fn main_worktree_root(&mut self) -> Result<PathBuf, String>;
@@ -200,8 +196,7 @@ pub trait RepositoryFacts {
         target: &OsStr,
     ) -> Result<bool, String>;
     /// The candidates a content policy reads for this request,
-    ///  prepared on a private
-    /// index;
+    ///  prepared on a private index;
     ///  a failure carries the candidate layer's cause.
     fn candidates(
         &mut self,
@@ -224,8 +219,7 @@ pub trait RepositoryFacts {
         return None;
     }
     /// The invocation's own Git directory (the worktree's,
-    /// which holds its work records and notices) when it is known without
-    ///  starting Git:
+    /// which holds its work records and notices) when it is known without starting Git:
     /// from the location already asked,
     /// or from the file system.
     /// A provider that has neither answers nothing.

@@ -3,10 +3,8 @@
 //! Why:
 //!  Help,
 //!  refusals and retired commands need no repository;
-//!  `check` and `fix`
-//!      validate their policy selection and configuration,
-//!  then run one policy pass over
-//!      the selected repository and report its events on standard output.
+//!  `check` and `fix` validate their policy selection and configuration,
+//!  then run one policy pass over the selected repository and report its events on standard output.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -115,8 +113,7 @@ fn retired_name(command: RetiredCommand) -> &'static str {
 ///  line-terminated explanation.
 /// Why:
 ///   Trust existed to approve executing a repository's configuration code.
-///  JSONC
-///       configuration is data,
+///  JSONC configuration is data,
 ///  so there is nothing to approve,
 ///  revoke or report.
 ///       Old trust records are neither read nor deleted.
@@ -138,8 +135,7 @@ pub fn retired_explanation(command: RetiredCommand) -> String {
 /// What:
 ///  The pathspecs of a direct command's scope.
 ///  `all` is `--all`;
-///  `Vec<OsString>`
-///       is the owned list of pathspecs written after `--`.
+///  `Vec<OsString>` is the owned list of pathspecs written after `--`.
 /// Why:
 ///   `--all` selects the whole worktree from its top level,
 ///  which Git spells `:/`,
@@ -163,19 +159,15 @@ fn scope_pathspecs(
 /// What:
 ///  Decide the action for the arguments after `git monochromatic-git-policy-cli`.
 ///       `&[OsString]` borrows argument lists;
-///  `&Controls` borrows what the wrapper
-///       controls written before `monochromatic-git-policy-cli` asked for;
+///  `&Controls` borrows what the wrapper controls written before `monochromatic-git-policy-cli` asked for;
 ///  `&ResolutionInputs` borrows process facts.
 /// Why:
 ///   Help,
-///  refusals and retired commands answer without resolving Git or reading
-///       any repository.
+///  refusals and retired commands answer without resolving Git or reading any repository.
 ///  A direct command validates its selection,
-///  asks Git once where it
-///       runs,
+///  asks Git once where it runs,
 ///  refuses beside commit transactions it cannot recover,
-///  loads that
-///       worktree's configuration and runs one policy pass.
+///  loads that worktree's configuration and runs one policy pass.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -210,12 +202,10 @@ pub fn plan_management(
 /// What:
 ///  The same decision with the doctor's filesystem section supplied by the caller.
 ///  `&dyn Fn(&CheckoutViewpoint) -> String` is a borrowed function from the checkout Git named,
-/// how that checkout is laid
-///  out and the home the invocation names to the section text.
+/// how that checkout is laid out and the home the invocation names to the section text.
 /// Why:
 ///   The executable passes the section read from the running system (`host_filesystem_section`);
-/// the controls of the
-///  doctor and of the management command pass an empty one,
+/// the controls of the doctor and of the management command pass an empty one,
 /// so their exact output does not depend on the host.
 ///
 /// In TS you'd write (pseudocode):
@@ -250,13 +240,11 @@ pub fn plan_management_with_section(
 }
 
 /// What:
-///  The same decision with the host sections of the doctor supplied by the
-///  caller.
+///  The same decision with the host sections of the doctor supplied by the caller.
 /// Why:
 ///  The executable reads both from the running system,
 ///  and the doctor's own control hands in a fixture's text for each,
-///  so the lines a person reads and the lines a control compares are built by
-///  one body.
+///  so the lines a person reads and the lines a control compares are built by one body.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

@@ -1,7 +1,6 @@
 //! What:
 //!  Controls of the repository's staging claims,
-//!  of the record beside each claim's folder and of the record names under the
-//!  account's cache that no claim names.
+//!  of the record beside each claim's folder and of the record names under the account's cache that no claim names.
 //! Why:
 //!  The claims are read through the removal's own readers,
 //!  so a control writes the shape those readers write,
@@ -203,8 +202,7 @@ fn a_claim_the_reader_refuses_is_kept_as_its_refusal() {
     assert_eq!(facts.claims[0].record, StagedRecordEvidence::Absent);
 }
 
-/// A name in the claim folder that no claim derives is kept as a stranger with
-/// its reader's reason.
+/// A name in the claim folder that no claim derives is kept as a stranger with its reader's reason.
 #[test]
 fn a_name_no_claim_derives_is_a_stranger() {
     let root: PathBuf = fixture("staging-claims-stranger");
@@ -260,8 +258,7 @@ fn a_record_the_reader_refuses_is_kept_as_its_refusal() {
 
 /// A record name no claim names is an orphan of the claims,
 /// and a temporary record name is one too,
-/// because a write that stopped before its rename still stands beside the
-/// folder.
+/// because a write that stopped before its rename still stands beside the folder.
 #[test]
 fn a_record_name_no_claim_names_is_an_orphan() {
     let root: PathBuf = fixture("staging-claims-orphan-record");

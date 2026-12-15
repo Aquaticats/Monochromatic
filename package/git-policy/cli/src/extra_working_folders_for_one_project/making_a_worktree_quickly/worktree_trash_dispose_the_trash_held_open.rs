@@ -106,8 +106,7 @@ pub(crate) struct ATrashToOpen {
 /// a trash that is gone is done,
 ///  and a directory that is not the recorded object is left alone.
 /// A worktree that is gone is done too:
-/// a removal of that worktree took
-///  the trash with it,
+/// a removal of that worktree took the trash with it,
 /// so a record that outlived it names nothing on this disk and needs no report.
 /// It is visible to this folder because the emptying's two faces
 ///  (`worktree_trash_dispose.rs`) are what hand it the state it reads.

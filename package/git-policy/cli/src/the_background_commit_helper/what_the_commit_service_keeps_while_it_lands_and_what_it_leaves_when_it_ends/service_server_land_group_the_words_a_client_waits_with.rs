@@ -55,8 +55,7 @@ impl Announcer for AnnounceToStreams<'_> {
     }
 
     /// Whether the client of the request at `place` of the batch is gone:
-    /// its channel is closed when the task that writes its
-    /// connection ends,
+    /// its channel is closed when the task that writes its connection ends,
     /// which it does when the connection breaks.
     fn client_is_gone(
         &self,
@@ -74,12 +73,10 @@ impl Announcer for AnnounceToStreams<'_> {
 /// in the order of the batch.
 /// Why:
 ///   A request that is not the batch's first goes behind the ones before it,
-/// so it is told how many commits go first however
-///  short its wait;
+/// so it is told how many commits go first however short its wait;
 /// the first is next,
 /// and is told so only once its own wait has mattered,
-/// so a batch that begins at once says
-///  nothing new to anybody (and a client of an earlier release,
+/// so a batch that begins at once says nothing new to anybody (and a client of an earlier release,
 /// which prints every place it is told,
 /// sees no new line for a quick commit).
 ///

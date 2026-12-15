@@ -16,8 +16,7 @@
 //!  "The pipes and parent-death signals each child owns").
 //!  The wait is one `poll` on the worker's pid descriptor,
 //!  bounded by the deadline,
-//!  so a wedged worker is killed at the deadline rather than polled with a
-//!  clock.
+//!  so a wedged worker is killed at the deadline rather than polled with a clock.
 //!  A child ends in `_exit` on every path:
 //!  returning through the parent's frames would run a second copy of the mode.
 //!
@@ -43,8 +42,7 @@ use std::time::Duration;
 ///  One pipe pair,
 ///  each end owned once.
 /// Why:
-///   A pipe created per child keeps a sibling from holding an end of another
-///  child's channel,
+///   A pipe created per child keeps a sibling from holding an end of another child's channel,
 ///  and the ownership is what closes it when the holder of a value goes.
 ///
 /// In TS you'd write (pseudocode):
@@ -108,8 +106,7 @@ pub fn fork() -> Result<Option<libc::pid_t>, CallError> {
 ///  from the parent's side.
 /// Why:
 ///  The group must exist even if the child dies before its own call,
-///  so the deadline's `SIGKILL` to the group reaches the child and every
-///  process it started.
+///  so the deadline's `SIGKILL` to the group reaches the child and every process it started.
 ///
 /// # Errors
 /// The call refused.
@@ -207,8 +204,7 @@ pub enum Exit {
 ///  Take one child's ending,
 ///  without waiting when it has not ended.
 /// Why:
-///  The mode reaps with `WNOHANG` so a missed deadline does not wait for a
-///  worker a `SIGKILL` cannot interrupt,
+///  The mode reaps with `WNOHANG` so a missed deadline does not wait for a worker a `SIGKILL` cannot interrupt,
 ///  and its one blocking wait is the pid descriptor rather than this call.
 ///
 /// # Errors

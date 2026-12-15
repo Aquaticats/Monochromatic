@@ -6,14 +6,11 @@
 //! Why:
 //!  The landing thread answers withdrawals between two landings (`service_busy.rs`),
 //! so behind a stuck write none would be answered,
-//! and a client queued behind it would
-//!  reach its own answer ceiling and end with an error that names nothing.
+//! and a client queued behind it would reach its own answer ceiling and end with an error that names nothing.
 //! This part answers a request that has not begun,
-//! and it has its own file so
-//!  the decisions the landing thread makes stay in one place.
+//! and it has its own file so the decisions the landing thread makes stay in one place.
 //! A request that has not begun cannot land while the thread is stuck,
-//! and the decision
-//!  keeps it from beginning later.
+//! and the decision keeps it from beginning later.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -44,14 +41,12 @@ use std::sync::atomic::{
 
 /// The most confirmed withdrawals the record holds at any moment,
 /// twice what it retains:
-/// only the landing thread forgets (between two
-///  groups,
+/// only the landing thread forgets (between two groups,
 /// so there is one pruner),
 /// and while it is stuck in a write that is never ended nothing is forgotten,
 /// so past this number
 ///  the connection threads leave further withdrawals to the landing thread instead of growing the record without a bound.
-/// Two connection
-///  threads that count together can pass it by the number of connection threads at that moment.
+/// Two connection threads that count together can pass it by the number of connection threads at that moment.
 pub(crate) const WITHDRAWALS_CEILING: usize = 2 * WITHDRAWALS_RETAINED;
 
 /// Distinguishes the tokens of withdrawals.
@@ -79,10 +74,8 @@ impl LandingBoard {
     /// A request
     ///  that has not begun cannot land while the thread is stuck,
     /// and the decision keeps it from beginning later.
-    /// The journal is
-    ///  asked before the decision is tried and again after it is won,
-    /// because a request that landed and was let go of between the
-    ///  two looks like a request nobody took.
+    /// The journal is asked before the decision is tried and again after it is won,
+    /// because a request that landed and was let go of between the two looks like a request nobody took.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -158,8 +151,7 @@ impl LandingBoard {
 
     /// How many confirmed withdrawals the record holds;
     /// the ceiling is reached when the directory cannot be listed,
-    /// so that a record that
-    ///  cannot be counted is not grown.
+    /// so that a record that cannot be counted is not grown.
     fn confirmed_withdrawals(&self) -> usize {
         let Ok(entries) = std::fs::read_dir(self.directory.as_path()) else {
             return usize::MAX;

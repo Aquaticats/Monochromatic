@@ -4,8 +4,7 @@
 //!  who covers a request it left standing,
 //!  and which record could not be read.
 //! Why:
-//!  A held trigger and a trigger a second pass covered are the two states a
-//!  person meets most,
+//!  A held trigger and a trigger a second pass covered are the two states a person meets most,
 //!  and neither may read as a fault
 //!  (`doc/planning/cli-git-zfs-lost-last-event-triggers-design.md`,
 //!  "What the marks guarantee,

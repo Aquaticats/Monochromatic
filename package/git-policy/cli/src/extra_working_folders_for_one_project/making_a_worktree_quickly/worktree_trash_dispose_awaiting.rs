@@ -6,18 +6,14 @@
 //! Why:
 //!   The drain of the service's work is a task of the runtime
 //! (`the_background_commit_helper/after_commit_work_of_the_service/service_work_drain_pending_claims.rs`),
-//! and the synchronous disposal enters the runtime for its
-//!  entry removals (`worktree_trash_entries.rs`,
+//! and the synchronous disposal enters the runtime for its entry removals (`worktree_trash_entries.rs`,
 //! `remove_entries`),
 //! which is refused from inside it:
-//! a trash item would be settled as failed and its
-//!  directory left behind.
+//! a trash item would be settled as failed and its directory left behind.
 //! So the task asks this face,
-//! which awaits the entries and the two lookups as jobs of the blocking
-//!  pool,
+//! which awaits the entries and the two lookups as jobs of the blocking pool,
 //! and the synchronous face keeps its callers outside the runtime.
-//! The record is decoded and every reason is worded by the synchronous face's
-//! functions,
+//! The record is decoded and every reason is worded by the synchronous face's functions,
 //! so the two cannot empty different things or report a different reason.
 //!
 //! In TS you'd write (pseudocode):

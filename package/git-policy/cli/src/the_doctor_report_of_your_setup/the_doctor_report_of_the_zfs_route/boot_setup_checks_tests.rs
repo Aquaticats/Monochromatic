@@ -5,8 +5,7 @@
 //!  each file state answers its own finding or unknown,
 //!  and a dataset left `canmount`-mounted answers the command V4 decided.
 //! Why:
-//!  the check stands where a person learns whether the machine's boot carries
-//!  the setup they were told to install,
+//!  the check stands where a person learns whether the machine's boot carries the setup they were told to install,
 //!  so every line and file state is asserted on its own,
 //!  and the property beside them:
 //!  a branch nobody tests is a machine state that reads as a pass
@@ -291,8 +290,7 @@ fn a_file_nobody_installed_is_a_finding() {
     assert!(text.contains("which a setup run installs"), "{text}");
 }
 
-/// A file an older release or a hand edit wrote names the first line that
-/// differs,
+/// A file an older release or a hand edit wrote names the first line that differs,
 /// with what stands there and what this build writes.
 #[test]
 fn a_file_whose_text_differs_names_the_line() {
@@ -359,8 +357,7 @@ fn a_file_nobody_could_read_is_unknown() {
     assert!(text.contains("permission denied"), "{text}");
 }
 
-/// A dataset left `canmount=on` is a finding whose correction is the command
-/// the owner's answer V4 decided.
+/// A dataset left `canmount=on` is a finding whose correction is the command the owner's answer V4 decided.
 #[test]
 fn a_dataset_left_canmount_mounted_is_a_finding() {
     let mut facts: BootSetupFacts = healthy();

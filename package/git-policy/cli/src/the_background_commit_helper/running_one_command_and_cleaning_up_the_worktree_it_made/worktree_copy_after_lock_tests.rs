@@ -1,7 +1,6 @@
 //! What happens once the ignored state of a new worktree is in place:
 //! the trash a snapshot left is handed to the commit service and left standing,
-//! its record outlives the
-//!  command,
+//! its record outlives the command,
 //! and no command waits for the emptying.
 
 use super::*;
@@ -124,25 +123,20 @@ fn creating_invocation() -> Invocation {
 }
 
 /// What:
-///  A trash that no commit service can be told about is named by a record under the repository's common
-///  directory,
+///  A trash that no commit service can be told about is named by a record under the repository's common directory,
 /// and it is left in the worktree,
 /// so the service empties it when it next runs.
 /// Why:
 ///   The add no longer empties anything,
 /// so the record is the only thing that says the directories exist;
-/// it goes
-///  into the common work directory because that is the one the repository's service drains,
-/// and a trash left
-///  without one would be disk nobody knows about.
+/// it goes into the common work directory because that is the one the repository's service drains,
+/// and a trash left without one would be disk nobody knows about.
 /// A fixture's administrative directory reaches no service at all,
 /// because the child this control
 ///  runs its body in hands the route a runtime directory of the fixture's own and no session bus,
 /// which a build made for tests reads from that hand-in alone,
-/// so this is the path every
-///  add takes on a machine whose units are not installed.
-/// That child is what
-///  keeps the reach inside the fixture:
+/// so this is the path every add takes on a machine whose units are not installed.
+/// That child is what keeps the reach inside the fixture:
 /// a body that handed in nothing would answer the same,
 /// but the world this control describes is a session that names a runtime directory of its own,
 /// and naming it is how the control states that world (issues 6582 and 6586).

@@ -71,8 +71,7 @@ pub(super) fn nested_under(
 /// Why:
 ///   A path that goes through one is part of another copy's stage,
 /// or a whole copy of the source that no worktree owns yet,
-/// and is
-///  never staged:
+/// and is never staged:
 /// a snapshot ahead that the ignored state of one new worktree carried would be a second copy of the
 ///  source inside a worktree.
 ///

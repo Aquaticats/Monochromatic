@@ -171,8 +171,7 @@ fn reset_hard_with_out_dir(
 ///  holding an edit no person made.
 /// Why:
 ///  A linked worktree keeps its Git directory inside the clone
-///  (`<clone>/.git/worktrees/<name>`)
-///  and its files wherever it was added,
+///  (`<clone>/.git/worktrees/<name>`) and its files wherever it was added,
 ///  so the two can stand on opposite sides of the build script's directory.
 fn linked_worktree_of_the_clone(
     fixture: &Fixture,
@@ -380,8 +379,7 @@ fn a_checkout_in_a_clone_under_the_cargo_build_directory_is_refused_with_the_var
 }
 
 /// A relative value names nothing:
-///  `CARGO_TARGET_DIR=.` would name the clone itself if the wrapper resolved it against its own
-///  working directory,
+///  `CARGO_TARGET_DIR=.` would name the clone itself if the wrapper resolved it against its own working directory,
 /// and Cargo resolves the variable against a directory the Git child does not work in.
 #[test]
 fn a_checkout_in_a_clone_under_a_relative_cargo_build_directory_is_refused() {

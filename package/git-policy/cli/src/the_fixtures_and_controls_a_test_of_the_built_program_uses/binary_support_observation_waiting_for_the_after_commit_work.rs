@@ -37,8 +37,7 @@ const SAMPLE_PAUSE: std::time::Duration = std::time::Duration::from_millis(20);
 ///  The folders a record of this queue is in flight in,
 ///  in the order a record moves through them.
 /// Why:
-///   `take_entry` (`work_item.rs`)
-/// claims a record in three steps:
+///   `take_entry` (`work_item.rs`) claims a record in three steps:
 /// a rename from `pending` into `recovering`,
 /// a stamp there,
 /// and a rename into `claimed`,
@@ -180,8 +179,7 @@ pub fn work_listing(work: &Path) -> String {
 ///  Waits until the commit service has settled the after-commit work of the repository around `directory`.
 /// Why:
 ///   A commit that landed through the service returns before its push and its upkeep run,
-/// so a control that inspects the
-///  origin,
+/// so a control that inspects the origin,
 /// the packs or the push's failure after the command must first wait for the records to leave `pending`,
 ///  `claimed` and `recovering`;
 /// it waits only where a work directory exists.

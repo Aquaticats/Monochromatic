@@ -63,8 +63,7 @@ pub(crate) enum Removal {
 ///   A process number alone can be reused,
 /// so the birth identity recorded with it decides.
 /// A record that cannot be read,
-/// or a
-///  process that cannot be inspected,
+/// or a process that cannot be inspected,
 /// is an owner that may be alive:
 /// discarding the snapshot on a guess would lose the records.
 ///
@@ -183,8 +182,7 @@ fn has_a_name(path: &Path) -> bool {
 /// Why:
 ///   Git deletes the checkout first and the Git directory last,
 /// and refuses before it deletes anything.
-/// So a missing Git
-///  directory is a removal;
+/// So a missing Git directory is a removal;
 /// an intact checkout whose taker has ended is a refusal;
 /// a checkout that is gone
 ///  while its taker has ended cannot come back,

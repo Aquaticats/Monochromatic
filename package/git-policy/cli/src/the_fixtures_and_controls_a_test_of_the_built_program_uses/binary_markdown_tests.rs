@@ -4,14 +4,11 @@
 //!  and a policy option that stops Markdown work.
 //! Why:
 //!  The policy's promises are about the program a person runs as `git`:
-//!  an add warns
-//!      about a Markdown file the linter would rewrite and stages it unchanged,
-//!  `check`
-//!      reports it,
+//!  an add warns about a Markdown file the linter would rewrite and stages it unchanged,
+//!  `check` reports it,
 //!  `fix` rewrites only the worktree file,
 //!  an excluded file is left alone,
-//!      and a candidate the policy cannot check stops the command with exit status 2 and
-//!      stages nothing.
+//!      and a candidate the policy cannot check stops the command with exit status 2 and stages nothing.
 //!  No linter is installed or found on PATH:
 //! the controls run with only the system programs after the wrapper.
 //!
@@ -81,8 +78,7 @@ fn run_with(
 /// A repository with an LFS endpoint,
 ///  the PNG rule,
 ///  one tracked image,
-///  the Markdown policy
-/// configured with `setting` and `final-newline` off,
+///  the Markdown policy configured with `setting` and `final-newline` off,
 ///  and all of that committed.
 fn lfs_repository(
     fixture: &Fixture,
@@ -259,8 +255,7 @@ fn the_linked_linter_rewrites_through_add_check_and_fix() {
 }
 
 /// The engine failure of a Markdown candidate the policy could not check,
-/// with no path because the failure is the
-/// policy's own option.
+/// with no path because the failure is the policy's own option.
 fn unchecked_without_path(
     trigger: &str,
     reason: &str,
@@ -279,8 +274,7 @@ fn unchecked_without_path(
 }
 
 /// An exclude pattern the matcher cannot compile leaves a Markdown candidate unchecked:
-/// an add and a direct check
-/// stop with exit status 2 naming the pattern's reason,
+/// an add and a direct check stop with exit status 2 naming the pattern's reason,
 /// while an add with no Markdown file needs no pattern;
 /// escaping the policy lets the Markdown add through.
 /// A trailing escape is the shape that still cannot compile:
@@ -345,8 +339,7 @@ const COMMIT_BOUND_SECONDS: &str = "120";
 /// which is
 /// after the client printed the summary,
 /// so the control reads the directory a moment later.
-/// The wait is bounded because a
-/// tree that stays is the finding this control means to report.
+/// The wait is bounded because a tree that stays is the finding this control means to report.
 const SCRATCH_SETTLE: std::time::Duration = std::time::Duration::from_secs(30);
 
 /// The commit `main` names,
@@ -362,8 +355,7 @@ fn head(
 
 /// A commit of a Markdown file lands with the linter linked in and no linter on the PATH:
 /// the stale object URL in the file comes back as the policy's warning on standard error,
-/// which only a run of the
-/// linter produces,
+/// which only a run of the linter produces,
 /// and the commit still lands with exit status 0.
 #[test]
 fn a_markdown_commit_is_checked_in_process_with_no_linter_on_the_path() {
@@ -405,14 +397,12 @@ fn a_markdown_commit_is_checked_in_process_with_no_linter_on_the_path() {
 }
 
 /// A commit needs no system temporary directory either:
-/// with `TMPDIR` naming a path that does not exist the commit
-/// lands,
+/// with `TMPDIR` naming a path that does not exist the commit lands,
 /// the private scratch directory exists beside the repository's other private storage,
 /// and the commit's own scratch tree is gone from it once the service that held it lets go.
 /// The tree goes when the service removes it,
 /// which is after this command was answered,
-/// so the control waits for the directory
-/// to be empty rather than reading it once.
+/// so the control waits for the directory to be empty rather than reading it once.
 #[test]
 fn a_commit_keeps_its_git_input_in_the_repository_scratch_directory() {
     let fixture: Fixture = fixture("commit-scratch-location");

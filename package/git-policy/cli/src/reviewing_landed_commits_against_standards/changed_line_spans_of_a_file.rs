@@ -1,18 +1,14 @@
 //! What:
 //!  Reading one file's changed new-side line spans out of a `git show --patch` text,
-//! so the review needs no
-//!  `git diff -U0` start per excerpted file.
+//! so the review needs no `git diff -U0` start per excerpted file.
 //! Why:
 //!  The script runs `git diff -U0 <sha>^ <sha> -- <name>` for each of up to eight files.
-//! A hunk of the three-line-context
-//!  patch is a list of change runs,
+//! A hunk of the three-line-context patch is a list of change runs,
 //! and each run is one zero-context hunk,
-//! so the same spans follow from the patch the
-//!  review already holds.
+//! so the same spans follow from the patch the review already holds.
 //! The spans are on the new side because the excerpt is cut from the new-side file.
 //! The patch is read and matched as the bytes Git wrote:
-//! with `core.quotePath` off Git prints a path's bytes as
-//!  they are,
+//! with `core.quotePath` off Git prints a path's bytes as they are,
 //! so a path that is not UTF-8 reaches the header as those bytes and decoding the patch first would
 //!  lose the section it names.
 //!
@@ -33,11 +29,9 @@ const HUNK_PREFIX: &[u8] = b"@@ ";
 ///  A pure deletion touches the new line that now stands where the removed lines were.
 /// Why:
 ///   The excerpt window is the union of these spans over the file's runs,
-/// cut from the new-side file the commit
-///   produced.
+/// cut from the new-side file the commit produced.
 /// The script applied the old-side numbers to the new-side file,
-/// which shifts the window after an earlier
-///   insertion;
+/// which shifts the window after an earlier insertion;
 /// this port uses the new side on both ends.
 ///
 /// In TS you'd write (pseudocode):
@@ -63,8 +57,7 @@ pub struct NewSpan {
 /// with `core.quotePath` on,
 ///  a byte above 0x7f,
 /// and the header then carries escapes where the name carries bytes.
-/// A path it does not quote is
-///  printed as it is,
+/// A path it does not quote is printed as it is,
 /// spaces included,
 /// so nothing needs splitting.
 ///
@@ -151,8 +144,7 @@ fn take_quoted(text: &[u8]) -> Option<(Vec<u8>, &[u8])> {
 /// Why:
 ///   Git quotes both sides or neither,
 /// so a header that quotes is read as its two printed paths,
-/// and one that does not
-///  is compared with the name's exact bytes.
+/// and one that does not is compared with the name's exact bytes.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -187,8 +179,7 @@ fn header_is_for(
 ///  `&[&[u8]]` borrows a list of borrowed lines.
 /// Why:
 ///   `section_is_for` asks it of the lines after a section header,
-/// and a loop with an early return stands where
-///  a closure given to `any` stood.
+/// and a loop with an early return stands where a closure given to `any` stood.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -228,8 +219,7 @@ fn is_hunk_or_section_line(line: &&[u8]) -> bool {
 
 /// What:
 ///  Whether `header` and the extended lines after it describe `name` as the section's new path:
-/// either both sides
-///  name it,
+/// either both sides name it,
 /// or a `rename to` line does.
 /// Why:
 ///   A renamed file is excerpted under its new name,
@@ -276,8 +266,7 @@ fn parse_new_start(line: &[u8]) -> Option<u64> {
 /// a mode change or a pure rename).
 /// Why:
 ///   These replace the script's per-file `git diff -U0` start,
-/// and `standards_review_patch_tests.rs` checks them
-///   against that command's new-side headers.
+/// and `standards_review_patch_tests.rs` checks them against that command's new-side headers.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

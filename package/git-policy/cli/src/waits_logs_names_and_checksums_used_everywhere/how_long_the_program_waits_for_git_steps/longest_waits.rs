@@ -1,10 +1,8 @@
 //! What:
 //!  The longest the wrapper waits for each thing it waits for without a person at the keyboard,
-//! with the measurement or the
-//!  decision beside each number.
+//! with the measurement or the decision beside each number.
 //! A step that cannot be run twice (the branch write above all) has no ceiling at all:
-//! the
-//!  owner,
+//! the owner,
 //! 2026-11-04,
 //! "Never cut a branch write (Recommended)".
 //! Why:
@@ -14,8 +12,7 @@
 //! Every wait on the commit path ends at one of these,
 //!  the request is withdrawn so it never lands later,
 //! the person's index and worktree stay as they were,
-//! and the command exits
-//!  non-zero naming the blocker (`doc/planning/cli-git-no-unbounded-waits.md`).
+//! and the command exits non-zero naming the blocker (`doc/planning/cli-git-no-unbounded-waits.md`).
 //! The data was read on 2026-11-03 from this
 //!  repository's commit timing log (1,329 records) and the commit service's journal (1,335 landings).
 //!
@@ -58,18 +55,14 @@ pub const MOVED_BRANCH_REBUILD_CEILING: Duration = ANSWER_CEILING;
 /// `reachMs`).
 /// One minute is 58 times that.
 ///  Why this and no shorter bound for a greeting that has not come:
-/// a greeting that is late is
-///  never by itself read as a service stopped inside its own process.
+/// a greeting that is late is never by itself read as a service stopped inside its own process.
 /// On 2026-11-12T01:21:10-05:00 a commit waited three
 ///  seconds for the greeting of a service that was starting on a machine with dozens of agents,
-/// read the silence as a
-///  service stopped inside its own process,
+/// read the silence as a service stopped inside its own process,
 /// asked the manager to restart it,
-/// and then asked the manager for a reload that held
-///  it for 139,770 ms and ended the desktop session
+/// and then asked the manager for a reload that held it for 139,770 ms and ended the desktop session
 /// (`doc/troubleshooting/plasma-session-ended-after-service-manager-timeouts.md`);
-/// the service greeted the next time it was
-///  asked,
+/// the service greeted the next time it was asked,
 /// five seconds later.
 /// The start ceiling is what separates a start that is merely slow from a service that is
 ///  stopped inside its own process,
@@ -146,8 +139,7 @@ pub const PROCESS_LOOK_CEILING: Duration = Duration::from_secs(10);
 /// The longest wait for a foreign program's `index.lock` that ended because the program let go,
 /// in the commit service's journal.
 ///  Measured on 2026-11-07 over the `lock_wait_ms` of the 3,634 `answered` lines of the journal since 2026-11-01:
-/// ten landings waited
-///  more than a second and ended because the holder let go,
+/// ten landings waited more than a second and ended because the holder let go,
 /// at 1,034,
 /// 1,110,
 /// 1,230,
@@ -158,8 +150,7 @@ pub const PROCESS_LOOK_CEILING: Duration = Duration::from_secs(10);
 /// 2,483,
 /// 5,629 and 8,000 ms;
 ///  the other waits over a second were one lock that never went (five refusals at 600,090 to 600,718 ms,
-/// and one 497,803 ms wait that
-///  ended when a person removed the lock).
+/// and one 497,803 ms wait that ended when a person removed the lock).
 /// The sample is ten waits on one host.
 /// Read again on 2026-11-08T18:43-05:00 over the journal's 4,386 `answered` lines
 /// (both the pre-rename `cli-git-service` identifier and `monochromatic-git-policy-cli-service`):
@@ -169,8 +160,7 @@ pub const PROCESS_LOOK_CEILING: Duration = Duration::from_secs(10);
 /// the line names no holder,
 /// so it says only that something let go).
 /// The whole acquisition (`lock_wait_ms`) reaches 11,490 ms
-/// (2026-11-08T18:35:52-05:00)
-/// because it also holds the wrapper's own staging of a cold index:
+/// (2026-11-08T18:35:52-05:00) because it also holds the wrapper's own staging of a cold index:
 /// 9,467 of those ms.
 /// Five times either is under 60 s,
 /// so the one minute derived below holds on both readings.
@@ -189,14 +179,12 @@ const fn whole_minutes_at_least(wait: Duration) -> Duration {
 
 /// The longest a landing waits for a foreign program's `index.lock`,
 /// and so the longest a commit waits behind one:
-/// the longest
-///  self-released wait with a margin of five,
+/// the longest self-released wait with a margin of five,
 /// in whole minutes (40 s,
 /// so one minute).
 /// It replaces an unmeasured ten minutes,
 ///  which let four queued commits wait 678 to 1,229 s each on 2026-11-07.
-/// After a wait this long the commit is
-///  withdrawn,
+/// After a wait this long the commit is withdrawn,
 /// kept on a side ref,
 /// and the person is told the holder's number,
 /// program and start time;
@@ -393,15 +381,13 @@ pub fn stall_ceiling_of(ceiling: Duration) -> Duration {
 }
 
 /// The longest the settling of an earlier service's open batches took in the commit service's journal:
-/// the `settle_ms` of the
-///  `answered` lines since 2026-11-01 (3,630 lines,
+/// the `settle_ms` of the `answered` lines since 2026-11-01 (3,630 lines,
 /// 150 of them above zero,
 /// 99th percentile 20 ms,
 /// longest 172 ms).
 /// The settle runs before
 ///  each batch and waits for a foreign `index.lock` only when an earlier batch's landing meets one;
-/// no settle in that journal waited
-///  longer than 172 ms for anything.
+/// no settle in that journal waited longer than 172 ms for anything.
 /// Read again on 2026-11-08T18:43-05:00 over 4,386 `answered` lines:
 /// 4,214 settles are zero and 172 are above it,
 /// the 99th percentile is 17 ms and the longest is still 172 ms.
@@ -413,8 +399,7 @@ pub const LONGEST_SETTLE_WAIT: Duration = Duration::from_millis(172);
 /// so one minute).
 /// The sample is the settle's whole time,
 /// which holds any wait it made,
-/// so it can only
-///  overstate the wait;
+/// so it can only overstate the wait;
 /// no settle in the journal waited on a foreign lock for any time worth naming.
 /// The commit timing log holds no settle at all (the settling is the management command
 /// `service settle-earlier-batches`),
@@ -432,18 +417,15 @@ pub const SETTLE_LOCK_CEILING: Duration = whole_minutes_at_least(Duration::from_
 /// a merge's wait is on the person's terminal
 ///  and no log keeps its length,
 /// so the landing's population of holders (another program's `git`,
-/// an editor-held commit) is the
-///  sample.
+/// an editor-held commit) is the sample.
 ///  Checked against the commit timing log on 2026-11-08 (1,332 records,
 /// 2026-11-05T03:13:38Z to 2026-11-08T20:59:20Z):
-/// the log holds no record of a merge at
-///  all,
+/// the log holds no record of a merge at all,
 /// though 278 merge commits were made in that window,
 /// because the record is written by the commit command alone.
 /// In the borrowed
 ///  population the longest wait that ended because the holder let go was under 23,783 ms of answer time,
-/// under two fifths of
-///  this ceiling,
+/// under two fifths of this ceiling,
 /// and the ten minutes this replaces is 25 times that.
 /// A person's own `git commit` with an editor open longer than this makes the merge stop where native Git would have
 ///  failed at once.
@@ -455,16 +437,13 @@ pub const SETTLE_LOCK_CEILING: Duration = whole_minutes_at_least(Duration::from_
 pub const MERGE_LOCK_CEILING: Duration = LANDING_LOCK_CEILING;
 
 /// The longest the index reconciliation of a commit whose corrections removed every change waits for a foreign `index.lock`:
-/// the
-///  landing's ceiling,
+/// the landing's ceiling,
 /// for the same reason as the merge's;
 /// the reconciliation runs in the client and logs no duration.
 ///  Checked against the commit timing log on 2026-11-08 (1,332 records):
 /// no record names the `git reset` this step runs,
-/// so the
-///  reconciliation did not run in that window;
-/// the preparation phase it belongs to took 21,878 ms at the 99th percentile and 230,525 ms at
-///  most,
+/// so the reconciliation did not run in that window;
+/// the preparation phase it belongs to took 21,878 ms at the 99th percentile and 230,525 ms at most,
 /// and that phase holds it and everything else a policy does.
 /// Read again on 2026-11-08T18:43-05:00:
 /// none of the 1,608 records names a `git reset` step,
@@ -473,17 +452,14 @@ pub const RECONCILE_LOCK_CEILING: Duration = LANDING_LOCK_CEILING;
 
 /// The longest a forwarded `git add`,
 /// `rm` or `mv` waits for the commit service's hold on the index,
-/// and the longest its whole
-///  series of reruns lasts.
+/// and the longest its whole series of reruns lasts.
 /// Measured:
 /// the longest of 715 logged service holds was 119,721 ms (disk sync of the new index).
-/// Ten
-///  minutes is five times that.
+/// Ten minutes is five times that.
 pub const SERVICE_HOLD_CEILING: Duration = Duration::from_secs(10 * 60);
 
 /// The longest a client waits for the service to answer a withdrawal of its request.
-/// The service answers it as soon as the landing
-///  it is in the middle of ends,
+/// The service answers it as soon as the landing it is in the middle of ends,
 /// which the landing's ceiling and the step bounds limit;
 /// the number is the longest observed landing
 ///  (journal `landing_ms` 119,836 ms) with the same margin of five.
@@ -537,8 +513,7 @@ pub const WARM_REQUEST_CONNECT_CEILING: Duration = Duration::from_millis(250);
 ///  Ten seconds is what a look whose answer a command needs is granted
 /// (`PROCESS_LOOK_CEILING`),
 /// and it is far more than a courtesy request may cost:
-/// a commit that finds its rules cold
-/// would wait it before the connect's own ceiling even starts.
+/// a commit that finds its rules cold would wait it before the connect's own ceiling even starts.
 ///  Measured on this host,
 /// 2026-11-13,
 /// 25 whole looks at the processes of this user
@@ -568,15 +543,12 @@ pub const HEARTBEAT_SILENCE: Duration = Duration::from_secs(5);
 /// The longest one connection to the commit service is waited for before the client gives it up.
 ///  Why:
 ///   A connect to a local socket is a kernel step that returns at once,
-/// so the only thing it waits for is room in the socket's queue
-/// of connections nothing has accepted yet.
+/// so the only thing it waits for is room in the socket's queue of connections nothing has accepted yet.
 /// A queue that is full is a service that has accepted nothing for a long time,
-/// and a blocking connect into it
-///  waits until the service accepts,
+/// and a blocking connect into it waits until the service accepts,
 ///  which for a stopped service is never:
 /// measured on this host on 2026-11-12,
-/// a blocking connect into a listening socket whose queue of one was full
-///  was still waiting after 2,000 ms,
+/// a blocking connect into a listening socket whose queue of one was full was still waiting after 2,000 ms,
 /// though the two connections before it went in at once.
 ///  Measured on this host,
 /// 2026-11-12,
@@ -599,8 +571,7 @@ pub const CONNECT_CEILING: Duration = Duration::from_secs(5);
 ///  233,152 bytes with nothing reading,
 /// so a request of one mebibyte waits in the kernel for the other end to read it.
 /// A service that reads takes bytes in a few microseconds,
-/// so a write that puts no byte anywhere for this
-///  long is a service that stopped reading,
+/// so a write that puts no byte anywhere for this long is a service that stopped reading,
 /// and it is five beats of a service that is working.
 pub const REQUEST_WRITE_SILENCE: Duration = HEARTBEAT_SILENCE;
 
@@ -608,11 +579,9 @@ pub const REQUEST_WRITE_SILENCE: Duration = HEARTBEAT_SILENCE;
 ///  Measured on this host,
 /// 2026-11-12:
 /// one mebibyte written into a socket whose reader drains it took 0.4 ms at the median,
-/// 16.6 ms at the 99th
-///  percentile and 18.2 ms at the slowest of 50 runs.
+/// 16.6 ms at the 99th percentile and 18.2 ms at the slowest of 50 runs.
 /// Ten seconds is 550 times the slowest of them,
-/// and it is the wait a command already grants a service's own
-///  start (`START_WAIT`):
+/// and it is the wait a command already grants a service's own start (`START_WAIT`):
 /// a request that is not in by then is one the person should not wait for any longer,
 /// however steadily the service takes it.
 pub const REQUEST_WRITE_CEILING: Duration = Duration::from_secs(10);
@@ -621,8 +590,7 @@ pub const REQUEST_WRITE_CEILING: Duration = Duration::from_secs(10);
 ///  Unmeasured,
 /// labelled as the other quiet windows are:
 /// no log holds a quiet gap of a connected push.
-/// It is twice the longest
-///  whole push in the journal (72.4 s of 794 pushes),
+/// It is twice the longest whole push in the journal (72.4 s of 794 pushes),
 /// which includes the connected time.
 pub const CONNECTED_PUSH_QUIET_WINDOW: Duration = Duration::from_secs(150);
 
@@ -634,8 +602,7 @@ pub const CONNECTED_PUSH_QUIET_WINDOW: Duration = Duration::from_secs(150);
 ///  even while it shows signs of work.
 /// Measured:
 /// the longest read step of the service's landings was 9,663 ms (`reads_ms`,
-/// 1,651
-///  landings);
+/// 1,651 landings);
 /// two minutes is 12 times that.
 /// It is below `ANSWER_CEILING`,
 /// so the service answers first.
@@ -644,8 +611,7 @@ pub const PLUMBING_STEP_CEILING: Duration = Duration::from_secs(2 * 60);
 /// The longest one package-manager tool of a worktree repair (`pnpm install`,
 /// `cargo metadata`,
 /// `cargo clean`,
-/// `chromapm install`)
-///  takes to start,
+/// `chromapm install`) takes to start,
 /// before the run says it gave no answer and stops the child it finally starts.
 ///  Why:
 ///  `Command::spawn` returns only after the child's own `exec`,
@@ -656,12 +622,10 @@ pub const PLUMBING_STEP_CEILING: Duration = Duration::from_secs(2 * 60);
 /// the ceiling and the notice above are all read from a clock the command has not reached
 ///  while that wait stands,
 /// so the start is what has to be bounded;
-/// the owner's rule is "nothing should ever wait
-///  forever or indefinitely".
+/// the owner's rule is "nothing should ever wait forever or indefinitely".
 ///  Measured:
 /// no log here holds the length of a start,
-/// because every start it recorded returned as soon as
-///  the program was found;
+/// because every start it recorded returned as soon as the program was found;
 /// the value is `START_CEILING`,
 /// the wait a client grants the commit service's own start
 ///  (the slowest of 52 cold starts took 1,041 ms),
@@ -674,8 +638,7 @@ pub const PLUMBING_STEP_CEILING: Duration = Duration::from_secs(2 * 60);
 ///  That promise holds because the tool is held before its own `exec` until the run lets it go
 /// (`start_within`):
 /// a start this bound ends has run nothing of the tool,
-/// and the one child that was already let go and then did not
-///  come up is stopped and named as stopped,
+/// and the one child that was already let go and then did not come up is stopped and named as stopped,
 /// because what it wrote stands.
 pub const REPAIR_TOOL_START_CEILING: Duration = START_CEILING;
 
@@ -688,8 +651,7 @@ pub const REPAIR_TOOL_START_CEILING: Duration = START_CEILING;
 /// it runs with the terminal attached and has its own ceiling,
 /// `SCRATCH_COMMIT_STEP_CEILING`.
 /// Measured:
-/// the longest client-side preparation of the timing log was
-///  250,280 ms (`prepareMs`,
+/// the longest client-side preparation of the timing log was 250,280 ms (`prepareMs`,
 /// 1,400 records) and the longest build 183,296 ms;
 /// the service's object step took at most 1,358 ms
 ///  (`objects_ms`).
@@ -698,8 +660,7 @@ pub const OBJECT_STEP_CEILING: Duration = Duration::from_secs(10 * 60);
 
 /// How long a write that the wrapper never ends (`transaction_git.rs`,
 /// `may_be_ended`:
-/// the branch write above all) runs before
-///  the commit service tells the clients queued behind it what it is stuck in,
+/// the branch write above all) runs before the commit service tells the clients queued behind it what it is stuck in,
 /// and before it lets a queued client be withdrawn
 ///  while the landing thread is inside it (`service_busy.rs`).
 /// This is a notice threshold,
@@ -708,8 +669,7 @@ pub const OBJECT_STEP_CEILING: Duration = Duration::from_secs(10 * 60);
 ///  Measured:
 /// the longest of 2,093 reference updates in the service journal (`answered` lines,
 /// `ref_ms`,
-/// 2026-11-02T04:01:38-05:00
-///  to 2026-11-04T09:11:09-05:00) took 3,438 ms (99th percentile 47 ms);
+/// 2026-11-02T04:01:38-05:00 to 2026-11-04T09:11:09-05:00) took 3,438 ms (99th percentile 47 ms);
 /// one minute is 17 times the longest.
 pub const NEVER_ENDED_STEP_SLOW_AFTER: Duration = Duration::from_secs(60);
 
@@ -727,8 +687,7 @@ pub const NEVER_ENDED_STEP_SLOW_AFTER: Duration = Duration::from_secs(60);
 pub const AFTER_COMMIT_STATE_CEILING: Duration = START_CEILING;
 
 /// The longest a landing's own state step waits:
-/// the read of a worktree's `HEAD` file and of the `commondir` that proves the directory is that
-///  worktree's,
+/// the read of a worktree's `HEAD` file and of the `commondir` that proves the directory is that worktree's,
 /// which `the_background_commit_helper/landing_commits/service_head.rs` reads as a job of the blocking pool.
 /// The owner's rule is "nothing should ever wait forever or indefinitely",
 /// and such a read waits in the kernel on a mount that stopped answering,
@@ -736,8 +695,7 @@ pub const AFTER_COMMIT_STATE_CEILING: Duration = START_CEILING;
 /// No measurement fixes the value:
 /// it is `START_CEILING`,
 /// the wait a state step of the after-commit work is granted (`AFTER_COMMIT_STATE_CEILING`),
-/// because both are the same kind of read and a step that outlasts either is one the answer Git
-///  gives serves better.
+/// because both are the same kind of read and a step that outlasts either is one the answer Git gives serves better.
 pub const LANDING_STATE_CEILING: Duration = START_CEILING;
 
 /// The longest a landing waits for the note that names its repository to the service that starts next,
@@ -782,47 +740,34 @@ pub const LANDING_WATCH_NOTE_CEILING: Duration = Duration::from_secs(1);
 /// How long a serving service waits between two looks at these notes.
 /// Why:
 ///   A record that exists and is due is found whether or not anything woke the service:
-/// a wrapper killed between writing a record and
-///  the wake that would run it,
+/// a wrapper killed between writing a record and the wake that would run it,
 /// a wake lost on a socket that was full or a service that was starting,
-/// and a wake that a
-///  command never sent all leave a record nothing told the running service about.
+/// and a wake that a command never sent all leave a record nothing told the running service about.
 /// The look is what finds it,
-/// and
-///  this is the longest it can wait.
-/// Five seconds rather than a minute because the record is a person's backup of a commit they
-///  just made,
+/// and this is the longest it can wait.
+/// Five seconds rather than a minute because the record is a person's backup of a commit they just made,
 /// and rather than a second because an idle service should not be made to work.
-/// It is also the interval the
-///  client's own silence window has (`HEARTBEAT_SILENCE`),
+/// It is also the interval the client's own silence window has (`HEARTBEAT_SILENCE`),
 /// which is as long as this service lets anything wait without a word;
 /// a round that deferred housekeeping asks for its own wake at its own
 ///  `LOOK_AGAIN_AFTER_DEFERRING` (`housekeeping_of_one_round.rs`),
 /// which is the same five seconds for the same reason.
 ///  Measured on this host on 2026-11-13
-/// (`measure-idle.ts` in
-/// `${HOME}/temp/agent/pending-push-wake-scratch/measurements`,
-/// its log in
-///  `keep/measurements/idle-ten-minutes.log`):
+/// (`measure-idle.ts` in `${HOME}/temp/agent/pending-push-wake-scratch/measurements`,
+/// its log in `keep/measurements/idle-ten-minutes.log`):
 /// two services of the same repository shape,
-/// one built from `main` (9376f1722e) with no
-///  look and one from this change,
+/// one built from `main` (9376f1722e) with no look and one from this change,
 /// ran side by side for ten minutes with nothing to do,
-/// each with one note in its journal and an
-///  empty `pending` (debug builds).
-/// Over its 120 looks the service with the look used four clock ticks more than the one without
-/// it,
+/// each with one note in its journal and an empty `pending` (debug builds).
+/// Over its 120 looks the service with the look used four clock ticks more than the one without it,
 /// 0.040 s of processor,
 /// which is 0.0067 % of one,
 /// and 897 more context switches.
-/// That is at most 333
-///  microseconds of processor and 7.5 wake-ups for each look,
-/// so 355 services running together would cost 0.024 % of one processor and
-///  about 500 wake-ups a second between them.
+/// That is at most 333 microseconds of processor and 7.5 wake-ups for each look,
+/// so 355 services running together would cost 0.024 % of one processor and about 500 wake-ups a second between them.
 /// One look is one listing of the notes,
 /// one read for each note,
-/// one `stat` of the work directory it names and one listing of that
-///  directory's `pending` (`look_again`,
+/// one `stat` of the work directory it names and one listing of that directory's `pending` (`look_again`,
 /// traced with `strace` in the same folder).
 /// The bound the words of a queued push name is this one
 /// (`queued_push_line` in `service_handoff.rs`).
@@ -837,8 +782,7 @@ pub const LOOK_AGAIN_AFTER: Duration = Duration::from_secs(5);
 /// No measurement fixes the value:
 /// it is `START_CEILING`,
 /// the wait a landing's own state step is granted (`LANDING_STATE_CEILING`),
-/// because both are the same kind of read and a step that outlasts either is one the answer Git
-///  gives serves better.
+/// because both are the same kind of read and a step that outlasts either is one the answer Git gives serves better.
 pub const ROUTE_STATE_CEILING: Duration = START_CEILING;
 
 /// The longest a preparation's own file read waits:
@@ -876,23 +820,19 @@ pub const REPAIR_TOOL_NOTICE_AFTER: Duration = Duration::from_secs(2);
 /// The longest the notice of a repair tool's wait may take to reach the person's stream.
 ///  Why:
 ///  The line is written by the loop that reads the quiet window and `REPAIR_TOOL_CEILING`,
-/// and a stream whose reader has stopped
-///  draining waits in the kernel until it resumes.
+/// and a stream whose reader has stopped draining waits in the kernel until it resumes.
 /// A write still waiting here held that loop,
 /// so neither bound ever fired:
-/// the tool the repair owns
-///  was never stopped,
+/// the tool the repair owns was never stopped,
 /// its process group kept running,
 /// and an add ended with a signal left it behind
 /// (2026-11-12,
 /// a full pipe on standard error whose reader stalled,
 /// reproduced through `git worktree add`).
-/// The line is advisory beside the tool's own
-///  result,
+/// The line is advisory beside the tool's own result,
 /// so it is abandoned and logged,
 /// and the loop goes on reading the bounds that end the tool.
-///  The value is
-/// `WARNING_WRITE_CEILING`'s:
+///  The value is `WARNING_WRITE_CEILING`'s:
 /// a line of 1 KiB took 0.006 ms at the median and 3.6 ms at the slowest of 200 writes to a
 ///  stream whose reader drains it (this host,
 /// 2026-11-09),
@@ -900,8 +840,7 @@ pub const REPAIR_TOOL_NOTICE_AFTER: Duration = Duration::from_secs(2);
 /// so one measured pace of one kind of line serves both.
 ///  The descriptor is written without Rust's shared standard-error lock
 /// (`standard_error_descriptor.rs`),
-/// so a
-///  write this run abandons holds nothing the run's next line waits for.
+/// so a write this run abandons holds nothing the run's next line waits for.
 pub const REPAIR_NOTICE_WRITE_CEILING: Duration = WARNING_WRITE_CEILING;
 
 /// The longest one step of the cheap-worktree ladder that owns the checkout's conversion filters (`git read-tree`)
@@ -927,8 +866,7 @@ pub const REPAIR_NOTICE_WRITE_CEILING: Duration = WARNING_WRITE_CEILING;
 pub const LADDER_READ_TREE_CEILING: Duration = OBJECT_STEP_CEILING;
 
 /// The longest a whole checkout the wrapper runs itself (the fallback `git reset --hard` of a refused rung)
-/// runs before the
-///  wrapper ends it with a `SIGKILL` to Git,
+/// runs before the wrapper ends it with a `SIGKILL` to Git,
 /// which leaves the helpers Git started to run,
 /// as a Git the person kills does.
 /// Measured:
@@ -941,13 +879,11 @@ pub const LADDER_READ_TREE_CEILING: Duration = OBJECT_STEP_CEILING;
 /// the factor the ceilings above use,
 /// so 20 minutes.
 /// A stopped checkout loses nothing of the person's:
-/// it writes the new
-///  worktree,
+/// it writes the new worktree,
 /// whose files are the ones Git's own checkout had just written,
 /// and the source is never written.
 /// The report of an interrupted `git worktree add` then names the worktree,
-/// the index lock a stopped
-///  Git leaves (when it stands),
+/// the index lock a stopped Git leaves (when it stands),
 /// and the two commands that finish or remove it.
 pub const LADDER_CHECKOUT_CEILING: Duration =
     whole_minutes_at_least(Duration::from_millis(229_386 * CEILING_MARGIN as u64));
@@ -959,26 +895,21 @@ pub const LADDER_CHECKOUT_CEILING: Duration =
 ///  "Silence plus a ceiling (Recommended)").
 /// The linter runs on a thread of the wrapper,
 /// which cannot be stopped from outside,
-/// so
-///  the ceiling is the moment the wrapper abandons the thread,
+/// so the ceiling is the moment the wrapper abandons the thread,
 /// as the quiet window is.
 ///  Measured:
 /// the linter program on the four largest Markdown files of this repository (188 kB to 748 kB,
 /// five runs each,
-/// through
-///  standard input,
+/// through standard input,
 /// host load average 3.7 of 28 threads) took 8 to 43 ms;
 /// the whole policy gate of a commit,
-/// which holds every
-///  lint of it,
+/// which holds every lint of it,
 /// took at most 38,551 ms over 1,838 commits (99th percentile 943 ms).
 /// Margin:
-/// the smallest whole number of minutes at
-///  least five times the longest gate,
+/// the smallest whole number of minutes at least five times the longest gate,
 /// so 192.8 s is 4 minutes.
 /// The program was timed as a separate process,
-/// not as the linked
-///  thread the wrapper runs;
+/// not as the linked thread the wrapper runs;
 /// the gate figure is the one that covers the thread.
 pub const LINT_CEILING: Duration = Duration::from_secs(4 * 60);
 
@@ -995,36 +926,30 @@ pub const LINT_CEILING: Duration = Duration::from_secs(4 * 60);
 ///  median of 0.9 s,
 /// a 99th percentile of 2.6 s and a longest of 9.8 s.
 /// Margin:
-/// the smallest whole number of minutes at least five
-///  times the longest,
+/// the smallest whole number of minutes at least five times the longest,
 /// so 49 s is 1 minute.
 pub const REVIEW_CALL_CEILING: Duration = Duration::from_secs(60);
 
 /// The longest the whole standards review of one landed commit (its Git reads,
 /// the call,
-/// the write of the entry) runs before the
-///  service stops waiting for it (owner,
+/// the write of the entry) runs before the service stops waiting for it (owner,
 /// 2026-11-04,
 /// "Silence plus a ceiling (Recommended)").
-/// The review runs on a thread that
-///  cannot be stopped from outside,
+/// The review runs on a thread that cannot be stopped from outside,
 /// so the service stops waiting and the thread ends with the process.
 ///  Measured:
 /// the service journal's `review_ms` of 1,764 reviews (2026-11-01T12:19:57-05:00 to 2026-11-04T09:01:52-05:00) had a
 ///  median of 668 ms,
 /// a 99th percentile of 2,351 ms and a longest of 18,208 ms. Margin:
-/// the smallest whole number of minutes at
-///  least five times the longest,
+/// the smallest whole number of minutes at least five times the longest,
 /// so 91 s is 2 minutes.
 pub const REVIEW_CEILING: Duration = Duration::from_secs(2 * 60);
 
 /// How much longer a command whose own write is still running waits,
 /// after its own bound,
-/// before it reports that the result is not
-///  known:
+/// before it reports that the result is not known:
 /// the client of the commit service whose request is inside the stuck branch write,
-/// and a command that started a write in
-///  place that cannot be run twice and has outlasted its class's ceiling.
+/// and a command that started a write in place that cannot be run twice and has outlasted its class's ceiling.
 /// The write is left running,
 /// never ended.
 ///  Owner,
@@ -1032,11 +957,9 @@ pub const REVIEW_CEILING: Duration = Duration::from_secs(2 * 60);
 /// commit protocol revision 12,
 /// "Short extra wait (Recommended)":
 /// "the command waits a few more seconds,
-/// a
-///  constant to be measured,
+/// a constant to be measured,
 /// for the write it started;
-/// if the disk is still stalled it exits non-zero saying the result is not
-///  known,
+/// if the disk is still stalled it exits non-zero saying the result is not known,
 /// naming `git log -1` and the side ref".
 /// Owner,
 /// 2026-11-04,
@@ -1045,8 +968,7 @@ pub const REVIEW_CEILING: Duration = Duration::from_secs(2 * 60);
 ///  Measured:
 /// the longest of 2,093 reference updates in the service journal (`answered` lines,
 /// `ref_ms`,
-/// 2026-11-02T04:01:38-05:00
-///  to 2026-11-04T09:11:09-05:00) took 3,438 ms (99th percentile 47 ms);
+/// 2026-11-02T04:01:38-05:00 to 2026-11-04T09:11:09-05:00) took 3,438 ms (99th percentile 47 ms);
 /// twice that is 6.9 s,
 /// 7 s.
 pub const SHORT_EXTRA_WAIT: Duration = Duration::from_secs(7);
@@ -1055,8 +977,7 @@ pub const SHORT_EXTRA_WAIT: Duration = Duration::from_secs(7);
 /// after the answer was lost,
 /// before it says the result is not known.
 ///  The look reads the service's journal for the request's own batch and the branch it moved,
-/// so it turns a lost answer into the
-///  commit that was made instead of a re-run the person has to make,
+/// so it turns a lost answer into the commit that was made instead of a re-run the person has to make,
 /// and the words that say nothing is known stay for the case where it finds nothing.
 ///  Measured:
 /// the audit of service restarts and version skew (2026-11-09,
@@ -1065,8 +986,7 @@ pub const SHORT_EXTRA_WAIT: Duration = Duration::from_secs(7);
 /// with the commit landing seconds later,
 ///  and a restarted service's recovery of a killed batch took 4 to 21 s (8.3 s in one run).
 /// Ten seconds is twice the owner's 5 s bound on what a commit may add to native Git,
-/// the derivation
-///  `WAITING_NOTICE_AFTER` uses,
+/// the derivation `WAITING_NOTICE_AFTER` uses,
 /// and it covers the 5 to 9 s the client used to give up inside.
 /// The look waits only while an open batch names the request,
 /// so a request nothing is landing costs one look and no wait.
@@ -1153,12 +1073,10 @@ pub const SERVICE_GONE_AFTER_A_STOP: Duration = Duration::from_secs(2);
 pub const WAITING_NOTICE_AFTER: Duration = Duration::from_secs(10);
 
 /// The environment variable that sets how long a commit waits before the wrapper says where it stands,
-/// in whole
-///  seconds.
+/// in whole seconds.
 /// Why:
 ///   A control that checks what a healthy commit prints must not depend on how slowly the host runs one,
-/// so it sets
-///  this past its own bound,
+/// so it sets this past its own bound,
 /// as `CLI_GIT_WAIT_NOTICE_SECONDS` does for the holder's lines.
 pub const WAITING_NOTICE_VARIABLE: &str = "CLI_GIT_STANDING_NOTICE_SECONDS";
 
@@ -1185,8 +1103,7 @@ pub fn waiting_notice_after() -> Duration {
 ///  Owner,
 /// 2026-11-03:
 /// "60s is fine for adding worktrees",
-/// with the brief's "an add that is still waiting after a few seconds says what it
-///  waits for".
+/// with the brief's "an add that is still waiting after a few seconds says what it waits for".
 ///  Measured on this host,
 /// 2026-11-11,
 /// load average 58 to 61:
@@ -1211,12 +1128,10 @@ pub const ADD_STANDING_NOTICE_AFTER: Duration = Duration::from_secs(5);
 pub const ADD_STANDING_NOTICE_REPEAT: Duration = Duration::from_secs(15);
 
 /// The environment variable that sets how long an add waits before it says which step it is in,
-/// in whole
-///  seconds.
+/// in whole seconds.
 /// Why:
 ///   A control that checks what a healthy add prints must not depend on how slowly the host runs one,
-/// so it sets
-///  this past its own bound.
+/// so it sets this past its own bound.
 pub const ADD_STANDING_NOTICE_VARIABLE: &str = "CLI_GIT_ADD_NOTICE_SECONDS";
 
 /// How long an add waits before it says which step it is in:
@@ -1276,47 +1191,38 @@ pub fn notice_after_from(
 }
 /// The longest the optional configuration warning of a commit may take to reach the stream it is written to.
 ///  The warning is written on the commit's preparation path before the request is submitted,
-/// and a stream whose reader
-///  has stopped draining waits in the kernel until it resumes.
+/// and a stream whose reader has stopped draining waits in the kernel until it resumes.
 /// Owner,
 /// 2026-11-03:
 /// "nothing should ever wait forever or indefinitely",
-/// with the commit delta the
-///  owner allows at 5,000 ms (`native:perf`,
+/// with the commit delta the owner allows at 5,000 ms (`native:perf`,
 /// "commits vs native git should not take 5s longer"),
-/// so this value leaves
-///  4,750 ms of that slack untouched.
+/// so this value leaves 4,750 ms of that slack untouched.
 ///  Measured on this host,
 /// 2026-11-09:
 /// writing one line of 1 KiB to a pipe whose reader drains it took
 ///  0.006 ms at the median and 3.6 ms at the slowest of 200 writes,
-/// so 250 ms is about 39,000 times the median and 69 times
-///  the slowest of them.
+/// so 250 ms is about 39,000 times the median and 69 times the slowest of them.
 /// A write that is still waiting at this value is abandoned and logged;
 /// the commit goes on,
-///  because the line
-///  is optional beside the command's own result.
+///  because the line is optional beside the command's own result.
 pub const WARNING_WRITE_CEILING: Duration = Duration::from_millis(250);
 
 /// The longest a read of the health report's own file system facts may take:
 /// the hook directories it scans,
-/// the shim
-///  files it compares,
+/// the shim files it compares,
 /// and the checkout's `statfs` and mount table.
 ///  Those calls wait in the kernel on a mount whose server has stopped answering,
-/// and the owner's rule is
-///  "nothing should ever wait forever or indefinitely".
+/// and the owner's rule is "nothing should ever wait forever or indefinitely".
 /// Doctor runs on request,
 /// never on the commit path,
-/// so its
-///  ceiling may be generous;
+/// so its ceiling may be generous;
 /// what it must not do is wait with no end.
 ///  Measured on this host,
 /// 2026-11-09:
 /// listing 50 entries of a hooks directory and statting each took 0.36 ms at the
 ///  median and 0.79 ms at the slowest of 200 scans,
-/// so 5 s is about 14,000 times the median and 6,300 times the
-///  slowest of them.
+/// so 5 s is about 14,000 times the median and 6,300 times the slowest of them.
 pub const REPORT_SCAN_CEILING: Duration = Duration::from_secs(5);
 
 /// The longest the service's own shutdown waits for the removal of the markers it made ahead

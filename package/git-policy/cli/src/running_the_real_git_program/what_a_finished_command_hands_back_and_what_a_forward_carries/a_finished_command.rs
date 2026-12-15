@@ -165,8 +165,7 @@ impl Finished {
 /// Why:
 ///   Only a run that failed before or after Git needs its own text;
 /// otherwise the status is Git's,
-/// and a Git that
-///  was ended by a signal is this process's to end by (`Killed`).
+/// and a Git that was ended by a signal is this process's to end by (`Killed`).
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

@@ -104,8 +104,7 @@ pub struct ARefusedBatch<'a> {
 ///   The record is published before the client is answered,
 ///  so a kill at any instruction leaves either no record and the batch's intent
 ///  (which a restart settles from the branch,
-///  keeping the commit on `refs/cli-git/kept/<batch>`)
-///  or a record that names the batch.
+///  keeping the commit on `refs/cli-git/kept/<batch>`) or a record that names the batch.
 ///  Nothing is removed here:
 ///  the lock is left where it is,
 ///  and the side reference and the intent stay,

@@ -7,17 +7,14 @@
 //!  read from the folder's own descriptor,
 //!  and their field-by-field compare.
 //! Why:
-//!  The design says to check the target folder's recorded identity rather than
-//!  its kind,
+//!  The design says to check the target folder's recorded identity rather than its kind,
 //!  and lists the fields every check compares
 //!  (`doc/planning/cli-git-zfs-worktree-design-proposal.md`,
 //!  "Descriptor mount and unmount";
 //!  `doc/planning/cli-git-zfs-staging-under-cache-design.md`,
 //!  "What a writer can settle without asking").
-//!  A folder the account replaced under the same name has another inode and
-//!  often another birth time,
-//!  so the compare names the field that moved rather than refusing "the folder
-//!  changed".
+//!  A folder the account replaced under the same name has another inode and often another birth time,
+//!  so the compare names the field that moved rather than refusing "the folder changed".
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -33,8 +30,7 @@ use std::os::unix::fs::MetadataExt;
 /// Why:
 ///  The record keeps this,
 ///  the wrapper compares the folder with it before any removal,
-///  and the handler compares the folder it opened with the one the record
-///  describes.
+///  and the handler compares the folder it opened with the one the record describes.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -169,8 +165,7 @@ impl StagedFolderIdentity {
     ///  and the store keeps device,
     ///  inode,
     ///  owner and mode plus both ACLs but no birth time,
-    ///  so the field the store does not hold is left unrecorded rather than
-    ///  guessed.
+    ///  so the field the store does not hold is left unrecorded rather than guessed.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts

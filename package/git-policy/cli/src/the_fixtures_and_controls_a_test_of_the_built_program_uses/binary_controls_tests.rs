@@ -1,15 +1,12 @@
 //! What:
 //!  Wrapper controls and escape hatches through the built executable:
-//!  where they are
-//!       removed,
+//!  where they are removed,
 //!  where they are left alone,
 //!  and what happens to a command Git refuses.
 //! Why:
 //!  A control Git sees is an "unknown option" failure;
-//!  a control that hides the
-//!      subcommand from the rules lets a guarded command through;
-//!  a file named like a
-//!      hatch must stay a file.
+//!  a control that hides the subcommand from the rules lets a guarded command through;
+//!  a file named like a hatch must stay a file.
 //!  All three are promises about the program run as `git`.
 //!
 //! In TS you'd write (pseudocode):

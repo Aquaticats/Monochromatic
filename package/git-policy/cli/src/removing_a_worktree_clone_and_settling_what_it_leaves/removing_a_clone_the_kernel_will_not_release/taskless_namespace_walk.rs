@@ -6,8 +6,7 @@
 //!  the descriptor each remaining id becomes,
 //!  and the copy that descriptor's namespace holds.
 //! Why:
-//!  A mount namespace whose tasks are gone still holds the clone's copy and
-//!  still keeps the dataset busy,
+//!  A mount namespace whose tasks are gone still holds the clone's copy and still keeps the dataset busy,
 //!  and no `/proc/<pid>` path names it,
 //!  so every read the rest of this arm makes is blind to it
 //!  (`doc/planning/cli-git-zfs-forced-removal-holders-ended-and-caller-spared-design.md`,
@@ -27,8 +26,7 @@
 //!  the walk lists,
 //!  reads and opens,
 //!  and the act that follows is the folders' own stages.
-//!  The kernel's own numbers and records are the sibling
-//!  `the_namespace_listing.rs`,
+//!  The kernel's own numbers and records are the sibling `the_namespace_listing.rs`,
 //!  which this file reads and never repeats.
 //!
 //! In TS you'd write (pseudocode):
@@ -272,8 +270,7 @@ fn the_walks_refusal_of_the_id_call(
 /// Why:
 ///  The act's stages take a descriptor and the namespace's identity,
 ///  and the preflight needs its rows to plan the receivers,
-///  so all four travel together and no caller opens a second descriptor for
-///  the same namespace.
+///  so all four travel together and no caller opens a second descriptor for the same namespace.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -284,8 +281,7 @@ pub struct TasklessNamespace {
     ///  The id `listns` listed,
     ///  which a report names beside the identity.
     /// Why:
-    ///  The identity is the object's inode and the id is the one the listing
-    ///  answered,
+    ///  The identity is the object's inode and the id is the one the listing answered,
     ///  and the design records that both may be reused after the object dies,
     ///  so a report names both.
     pub id: u64,
@@ -305,8 +301,7 @@ pub struct TasklessNamespace {
     /// What:
     ///  The namespace's mount table as its own child read it.
     /// Why:
-    ///  The preflight decides which namespaces receive the unmount from these
-    ///  rows,
+    ///  The preflight decides which namespaces receive the unmount from these rows,
     ///  and a taskless namespace has no `/proc/<pid>/mountinfo` to read.
     pub rows: Vec<MountRow>,
 }
@@ -315,8 +310,7 @@ pub struct TasklessNamespace {
 ///  Every mount namespace id one of this machine's tasks is in.
 /// Why:
 ///  The listing holds both kinds,
-///  and a namespace some task is in is reached by `/proc` and ended by the
-///  signal stage,
+///  and a namespace some task is in is reached by `/proc` and ended by the signal stage,
 ///  so only the ids this answer does not hold are the walk's own kind.
 ///
 /// In TS you'd write (pseudocode):
@@ -410,8 +404,7 @@ pub fn the_ids_no_task_holds(
 ///  read by a child that enters it.
 /// Why:
 ///  `/proc/self/mountinfo` is the namespace the reader is in,
-///  and only a child may change its own mount namespace (`setns` in a threaded
-///  process is refused `EINVAL`),
+///  and only a child may change its own mount namespace (`setns` in a threaded process is refused `EINVAL`),
 ///  so the table is read through the folders' own child.
 ///
 /// In TS you'd write (pseudocode):

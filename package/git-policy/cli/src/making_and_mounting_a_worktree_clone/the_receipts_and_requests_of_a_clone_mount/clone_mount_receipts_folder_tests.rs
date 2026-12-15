@@ -396,8 +396,7 @@ fn the_staging_sibling_is_not_a_receipt() {
 }
 
 /// What:
-///  A first publish in an empty parent makes the results directory at its
-///  designed mode and files the receipt,
+///  A first publish in an empty parent makes the results directory at its designed mode and files the receipt,
 ///  which is what a fresh boot needs.
 /// Why:
 ///  Nothing else creates the results directory,
@@ -430,13 +429,11 @@ fn a_first_publish_makes_its_directory() {
 }
 
 /// What:
-///  A receipt whose canonical path is at the path bound is one the reader reads
-///  back,
+///  A receipt whose canonical path is at the path bound is one the reader reads back,
 ///  and it fits the receipt's own byte bound.
 /// Why:
 ///   The file bound and the path bound must agree,
-///  or a deep checkout leaves the handler's own answer unreadable and nothing
-///  says why.
+///  or a deep checkout leaves the handler's own answer unreadable and nothing says why.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -512,8 +509,7 @@ fn a_receipt_no_reader_accepts_is_not_written() {
 }
 
 /// What:
-///  A failed publish behind a name the rename cannot take leaves no staging
-///  sibling,
+///  A failed publish behind a name the rename cannot take leaves no staging sibling,
 ///  so this process's next publish is not blocked by it.
 /// Why:
 ///   A handler that retries after a failed publish in the same process met
@@ -559,8 +555,7 @@ fn a_failed_publish_leaves_no_staging_sibling() {
 ///  A staging sibling this process left in an earlier run blocks nothing.
 /// Why:
 ///   Every attempt has a name of its own,
-///  so a leftover from this process's earlier failure is neither reused nor in
-///  the way,
+///  so a leftover from this process's earlier failure is neither reused nor in the way,
 ///  and the control keeps the plant so the property is held rather than assumed.
 ///
 /// In TS you'd write (pseudocode):
@@ -598,8 +593,7 @@ fn a_staging_sibling_of_this_process_blocks_nothing() {
 ///  Two publishes of one dataset in one process,
 ///  at the same time,
 ///  leave one whole receipt and no staging sibling,
-///  so neither can remove the other's live sibling or rename a half-written
-///  file into the receipt's name.
+///  so neither can remove the other's live sibling or rename a half-written file into the receipt's name.
 /// Why:
 ///   Parallel sweeps reach one process,
 ///  and a staging name shared by both would let the second publish unlink the
@@ -675,8 +669,7 @@ fn two_publishes_at_once_leave_one_whole_receipt() {
 }
 
 /// Every refusal carries the way forward and says nothing acted on the file,
-/// and no sentence sends a person to a `doctor` line or a journal unit this
-/// release does not have.
+/// and no sentence sends a person to a `doctor` line or a journal unit this release does not have.
 #[test]
 fn every_refusal_carries_the_way_forward() {
     let folder: ReceiptsFolder = ReceiptsFolder::at(PathBuf::from("/nonexistent/receipts"), 0);

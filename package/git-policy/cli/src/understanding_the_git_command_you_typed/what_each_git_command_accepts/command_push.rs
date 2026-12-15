@@ -3,8 +3,7 @@
 //! Why:
 //!  The atomic-push transform must know whether the caller already chose atomicity,
 //!      and the manual-push gate whether the push is a dry run;
-//!  both in every spelling Git
-//!      accepts (`--at`,
+//!  both in every spelling Git accepts (`--at`,
 //!  `--no-at`,
 //!  `-nf`),
 //!  which a list of exact tokens misses.
@@ -107,8 +106,7 @@ pub const RECURSE_SUBMODULES: u16 = 32768;
 /// Why:
 ///   `--branches` is an `OPT_ALIAS` of `--all`;
 ///  the two names share no prefix,
-///  so the
-///       alias needs no special ambiguity handling and is a row of its own.
+///  so the alias needs no special ambiguity handling and is a row of its own.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -238,8 +236,7 @@ pub fn parse_push_region(
 /// read from its option region.
 /// Why:
 ///   The Git LFS upload that runs before a push needs the destination remote and the refs the push will send;
-/// an
-///  explicit repository and explicit refspecs name them,
+/// an explicit repository and explicit refspecs name them,
 /// and the options that send more than the named refs
 ///  (`--all`,
 /// `--tags`,
@@ -286,8 +283,7 @@ pub struct PushShape {
 
 /// What:
 ///  The text written after the last occurrence of one option of a push,
-/// or `None` when the option is absent or
-///  was written without a value.
+/// or `None` when the option is absent or was written without a value.
 ///  `Option<OsString>` is "the text,
 /// or no answer".
 /// Why:
@@ -363,8 +359,7 @@ pub fn push_shape(region: &[OsString]) -> Option<PushShape> {
 /// Options after which a rejected push is never integrated:
 ///  each either rewrites or removes remote history,
 /// sends more than one kind of ref,
-/// changes what the caller
-///  reads back,
+/// changes what the caller reads back,
 /// or names its destination in a way the stacked push does not reproduce.
 const NOT_STACKABLE: &[u16] = &[
     DRY_RUN,

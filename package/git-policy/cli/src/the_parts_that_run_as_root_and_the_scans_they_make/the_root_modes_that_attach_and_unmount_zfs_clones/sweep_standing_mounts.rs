@@ -1,13 +1,10 @@
 //! What:
-//!  How one sweep answers whether a clone's own mount already stands at its
-//!  slot:
+//!  How one sweep answers whether a clone's own mount already stands at its slot:
 //!  one read of the kernel's mount table for the mount's shape,
 //!  refreshed whenever the namespace's poll says the table changed,
-//!  and the mount's source asked of the kernel by that one mount's unique
-//!  number.
+//!  and the mount's source asked of the kernel by that one mount's unique number.
 //! Why:
-//!  Reading the whole table for every standing child made a steady sweep cost
-//!  grow faster than the child count,
+//!  Reading the whole table for every standing child made a steady sweep cost grow faster than the child count,
 //!  and answering from a table that was never refreshed let a mount whose flags
 //!  changed or whose number was reused stand as the clone's own.
 //!  The kernel raises its namespace event after a mount,
@@ -15,11 +12,9 @@
 //!  a move and a remount or `mount_setattr` that changes flags,
 //!  so a poll before every answer keeps the copy right about those;
 //!  a poll that cannot be made counts as a change,
-//!  so a sweep without a descriptor pays the read `main` makes rather than
-//!  trusting a copy nothing watches.
+//!  so a sweep without a descriptor pays the read `main` makes rather than trusting a copy nothing watches.
 //!  One change to a field the answer reads raises no event at all:
-//!  renaming a dataset whose mountpoint is `legacy` moves the source the
-//!  kernel prints for its mount,
+//!  renaming a dataset whose mountpoint is `legacy` moves the source the kernel prints for its mount,
 //!  so the copy's source is never trusted for the answer and the source is
 //!  asked of the kernel for the one mount at the slot
 //!  (`sweep_standing_mount_source.rs`).
@@ -57,16 +52,14 @@ use std::collections::HashMap;
 use std::path::Path;
 
 /// What:
-///  Whether one mount is this clone's own rather than a bind or another
-///  dataset's mount.
+///  Whether one mount is this clone's own rather than a bind or another dataset's mount.
 /// Why:
 ///  A bind of the same dataset prints the same source,
 ///  and the route's identity rule tells a mount from another mount of the same
 ///  dataset by its mount ID and a bind by its parent mount and its source
 ///  (`src/making_and_mounting_a_worktree_clone/attaching_a_zfs_clone_folder/attached_mount_identity.rs`).
 ///  The table here has no parent mount of the attach to compare,
-///  so the bind is told by the root the mount shows and by the two attributes
-///  the attach itself enforces:
+///  so the bind is told by the root the mount shows and by the two attributes the attach itself enforces:
 ///  a dataset's own mount shows root `/`,
 ///  and a mount this route made carries `nosuid` and `nodev`.
 ///  Anything else is left to the attach step,
@@ -90,8 +83,7 @@ pub(crate) fn is_this_clones_own_mount(
 ///  A bind shows another root,
 ///  another filesystem type is another kind of mount,
 ///  and the two attributes are the ones the attach itself enforces;
-///  the dataset a mount is of is the one field a rename can move without a
-///  mount event,
+///  the dataset a mount is of is the one field a rename can move without a mount event,
 ///  so it is asked of the kernel rather than read here.
 ///
 /// In TS you'd write (pseudocode):
@@ -108,12 +100,10 @@ pub(crate) fn the_facts_are_a_datasets_own_mount(facts: &MountFacts) -> bool {
 /// What:
 ///  What the canonical slot holds before this clone's attach.
 /// Why:
-///  The ordinary sweep runs over a clone whose own mount still stands at the
-///  slot,
+///  The ordinary sweep runs over a clone whose own mount still stands at the slot,
 ///  and recognising that mount needs the kernel's table,
 ///  which a control on a person's machine cannot mount into;
-///  the seam is what makes the recognition provable here and the guest proves
-///  the table read.
+///  the seam is what makes the recognition provable here and the guest proves the table read.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -138,24 +128,18 @@ pub trait StandingMounts {
 /// Why:
 ///  A slot holding another clone's mount or a bind answers nothing here,
 ///  and the attach step's own walk refuses it as before.
-///  Reading the whole table for every standing child made a steady sweep cost
-///  grow faster than the child count,
+///  Reading the whole table for every standing child made a steady sweep cost grow faster than the child count,
 ///  because each child scanned the same table again;
-///  one table for the run makes that work independent of how many children
-///  stand.
+///  one table for the run makes that work independent of how many children stand.
 ///  The table is not trusted while the namespace changes:
 ///  the poll is checked before every answer,
 ///  a poll that cannot be made counts as a change,
 ///  and a firing re-reads the whole table.
-///  The one field a change can move without any event is the source a
-///  `legacy` dataset's mount prints,
-///  so the source of the mount at the slot is asked of the kernel by that
-///  mount's unique number,
-///  and where the kernel cannot answer it the live table is read for that
-///  mount,
+///  The one field a change can move without any event is the source a `legacy` dataset's mount prints,
+///  so the source of the mount at the slot is asked of the kernel by that mount's unique number,
+///  and where the kernel cannot answer it the live table is read for that mount,
 ///  which is `main`'s call.
-///  A column of the table is rebuilt as a map only when a second answer needs
-///  it,
+///  A column of the table is rebuilt as a map only when a second answer needs it,
 ///  the same read,
 ///  so a table that changes between every answer costs a scan per answer
 ///  where `main` pays a whole parse.
@@ -270,8 +254,7 @@ impl LiveStandingMounts {
     }
 
     /// Read the whole table again,
-    /// clearing it when the read refuses so every child falls back to its own
-    /// live read.
+    /// clearing it when the read refuses so every child falls back to its own live read.
     fn refresh(&self) {
         self.reads.set(self.reads.get() + 1);
         let mut table = self.table.borrow_mut();
@@ -332,8 +315,7 @@ impl LiveStandingMounts {
     ///  and the source the answer names.
     /// Why:
     ///  The copy's source is the one field a rename moves without an event,
-    ///  so the kernel is asked about the one mount at the slot by that mount's
-    ///  unique number,
+    ///  so the kernel is asked about the one mount at the slot by that mount's unique number,
     ///  which the kernel never reuses;
     ///  an answer it cannot give,
     ///  a kernel without the call and an answer that disagrees with the walk all

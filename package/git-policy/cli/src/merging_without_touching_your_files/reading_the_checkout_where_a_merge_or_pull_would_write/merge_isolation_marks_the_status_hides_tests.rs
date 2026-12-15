@@ -27,8 +27,7 @@ fn context_in(repo: &Path) -> GitContext {
 /// an `assume-unchanged` path whose bytes the person changed is hidden work,
 /// so is a `skip-worktree` one,
 /// while a marked path that still holds the branch's bytes is not,
-/// a marked path with no file is a
-///  sparse checkout's own state,
+/// a marked path with no file is a sparse checkout's own state,
 /// and a path with no mark is status's business,
 /// which already lists it.
 #[test]
@@ -86,8 +85,7 @@ fn only_a_marked_path_whose_bytes_differ_is_hidden_work() {
 
 /// The marks Git prints for a `skip-worktree` and an `assume-unchanged` entry are read,
 /// a plain entry is not,
-/// an unmerged
-///  entry is left to the merge's own answer,
+/// an unmerged entry is left to the merge's own answer,
 /// and a path whose bytes are another field is kept whole.
 #[test]
 fn the_tags_git_prints_for_each_mark_are_read_and_no_other() {
@@ -184,11 +182,9 @@ fn a_marked_path_whose_mode_differs_is_hidden_work() {
 
 /// What:
 ///  Bytes that clean to the object the index records are no edit,
-///  so a path marked text in a checkout with CRLF line
-///  endings is not carried.
+///  so a path marked text in a checkout with CRLF line endings is not carried.
 /// Why:
-///  A comparison of raw worktree bytes with the index would report every such file as edited and carry
-/// it,
+///  A comparison of raw worktree bytes with the index would report every such file as edited and carry it,
 /// while Git's own refresh reads the cleaned form and reports nothing;
 /// the clean-filtered object is what makes the answer Git's
 ///  (measured with Git 2.56.0:

@@ -174,8 +174,7 @@ pub fn stop_units(
 ///  its socket file and the record of the unit texts the manager was told about.
 /// Why:
 ///   The record says what the manager read for an instance whose units no longer exist,
-/// and a worktree that is gone never
-///  comes back at that Git directory,
+/// and a worktree that is gone never comes back at that Git directory,
 /// so nothing will ask the manager about it again
 /// (`the_earlier_releases_unit_files_and_their_markers.rs`).
 ///
@@ -252,8 +251,7 @@ pub fn stop_units_of_a_gone_worktree(
 /// An instance whose socket file and note are both gone has no service that could be running,
 /// so only its journal is decided:
 /// that is how the journal of a removal which kept one,
-/// and left no file that named the instance but the journal
-/// itself,
+/// and left no file that named the instance but the journal itself,
 /// is cleared here.
 /// A refused ending keeps its note,
 /// so the next sweep tries the instance again,

@@ -1,7 +1,6 @@
 //! What:
 //!  Keeps the lease of the claims one service instance holds fresh while it works,
-//! so a claim is taken over only when its holder
-//!  stopped,
+//! so a claim is taken over only when its holder stopped,
 //! never because its holder is slow,
 //! and tells the holder when its claim was taken over anyway.
 //! Why:
@@ -9,18 +8,14 @@
 //!  out.
 //! A push can take longer than any fixed lease,
 //! and an item can wait behind other claimed work;
-//! a claim that is never
-//!  renewed would make both look abandoned.
+//! a claim that is never renewed would make both look abandoned.
 //! A holder that dies stops renewing,
 //! so its claims still expire,
-//! and no lock file is
-//!  involved:
+//! and no lock file is involved:
 //! the claim's file name is the whole protocol.
 //! A renewal renames the claim from the name the renewal last wrote,
-//! so
-//!  it can only reach its own claim,
-//! and a claim that was taken over is found gone instead of being renewed or settled on
-//!  another instance's behalf.
+//! so it can only reach its own claim,
+//! and a claim that was taken over is found gone instead of being renewed or settled on another instance's behalf.
 //!  Claim kept:
 //! the lease stays because a killed holder's claims are recognised as abandoned only by their reading (no process
 //!  identity or lock file is involved),
@@ -33,21 +28,17 @@
 //! The renewal task is the one owner of the claims' current names (the drain never
 //!  renames a claim except to settle it);
 //! the drain tells the task of a claim it takes over a channel,
-//! and the two share only
-//!  atomic flags per claim.
+//! and the two share only atomic flags per claim.
 //! A settlement finds the claim's file by its id and generation,
 //! which a renewal never changes,
-//! and
-//!  asks again when a renewal renamed the file between the look and the rename,
+//! and asks again when a renewal renamed the file between the look and the rename,
 //! so neither side ever waits for the other.
 //! The drain itself is a task of the runtime whose storage steps are jobs of the blocking pool
 //!  (`service_work_storage_awaited.rs`),
 //! so the list of held claims would be touched by whichever pool thread runs a step;
-//! it is
-//!  therefore never shared:
+//! it is therefore never shared:
 //! the task moves the set into the job and the job hands it back,
-//! and a job the system refuses a
-//!  thread for ends the round rather than the set.
+//! and a job the system refuses a thread for ends the round rather than the set.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -91,18 +82,15 @@ pub const RENEWALS_PER_LEASE: u32 = 3;
 
 /// How many times a look for a claim's file is repeated before the claim is called gone.
 /// A rename inside a directory during a listing can make the listing miss the entry once,
-/// and a renewal renames the claim at most
-/// once per interval,
+/// and a renewal renames the claim at most once per interval,
 /// so a claim that is still there is found within a few looks.
 const LOOKS: usize = 3;
 
 /// How often a holder renews its claims for a lease of `lease`:
 /// a third of it,
-/// so that a renewal that is late by up to two
-/// intervals still beats the lease.
+/// so that a renewal that is late by up to two intervals still beats the lease.
 /// The production lease is 120 seconds,
-/// so a holder renews every 40 seconds and loses its
-/// claim only when a renewal is late by more than 80.
+/// so a holder renews every 40 seconds and loses its claim only when a renewal is late by more than 80.
 pub fn renewal_interval(lease: Duration) -> Duration {
     return lease / RENEWALS_PER_LEASE;
 }
@@ -115,8 +103,7 @@ pub fn renewal_interval(lease: Duration) -> Duration {
 /// Why:
 ///   The id and the generation never change over the claim's life,
 /// so they are plain data both sides read;
-/// only the file name
-///  changes (with each renewal),
+/// only the file name changes (with each renewal),
 /// and the renewal alone knows it.
 /// The flags are atomic,
 /// so neither side waits for the other.
@@ -152,14 +139,12 @@ type Taken = (Arc<Claim>, String);
 /// Why:
 ///   The drain must refuse to run an item whose claim was taken over,
 /// and settle a claim under the name it has now.
-/// The list is
-///  the drain's own,
+/// The list is the drain's own,
 /// and the drain's storage steps run as jobs of the blocking pool:
 /// the set is moved into the job
 ///  that reads or renames it and comes back with the answer,
 /// so one owner holds it at a time and nothing locks it.
-/// What the renewal task learns of a claim reaches the drain as the claim's
-///  flags,
+/// What the renewal task learns of a claim reaches the drain as the claim's flags,
 /// and what the drain learns of a new claim reaches the renewal as a command.
 ///
 /// In TS you'd write (pseudocode):
@@ -184,12 +169,10 @@ pub struct HeldClaims {
 /// by the id each name carries.
 /// Why:
 ///   A drain holds many claims and settles them one after another,
-/// and a listing of the whole directory for
-///  each claim costs a multiple of the directory per round (`RG2`).
+/// and a listing of the whole directory for each claim costs a multiple of the directory per round (`RG2`).
 /// One listing serves every name the round needs;
 /// a name the listing does not hold is looked for in a fresh listing,
-/// because a renewal renames the claim of a
-///  live holder.
+/// because a renewal renames the claim of a live holder.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -208,8 +191,7 @@ impl ClaimNames {
     /// Why:
     ///   The names are kept whole,
     /// so a claim is found by its id and generation alone,
-    /// and the listing is the one
-    ///  directory read the round makes.
+    /// and the listing is the one directory read the round makes.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -234,8 +216,7 @@ impl ClaimNames {
     /// or nothing when this listing holds no such file.
     /// Why:
     ///   A claim is found by its id and the generation of its acquisition,
-    /// so another instance's claim of the same item is
-    ///  not taken for this one's.
+    /// so another instance's claim of the same item is not taken for this one's.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -397,8 +378,7 @@ impl HeldClaims {
     /// or nothing when no file does.
     /// Why:
     ///   A renewal changes the reading in the name and nothing else,
-    /// so the id and the generation find the claim whatever its
-    ///  reading is,
+    /// so the id and the generation find the claim whatever its reading is,
     /// and a claim that was taken over and claimed again by another instance has another generation and is not found.
     /// The listing is taken once and serves every claim of the round;
     /// a name it does not hold is looked for in a fresh listing,
@@ -481,12 +461,10 @@ impl HeldClaims {
     ///   The rename names the claim's current file,
     /// found by its generation,
     /// so a claim that was taken over,
-    /// or taken over and
-    ///  claimed again by another instance,
+    /// or taken over and claimed again by another instance,
     /// is not moved:
     /// that instance's work is its own to settle.
-    /// A renewal that renames the
-    ///  file between the look and the rename makes the rename find nothing,
+    /// A renewal that renames the file between the look and the rename makes the rename find nothing,
     /// and the look is made again.
     pub fn settle(
         &self,
@@ -548,8 +526,7 @@ impl Renewer {
 
     /// Renew every claim held at the reading `now`;
     /// a claim whose file is not there under its name is marked taken over,
-    /// and a
-    /// claim the drain settled is dropped.
+    /// and a claim the drain settled is dropped.
     pub fn renew(
         &mut self,
         now: &ClaimTime,

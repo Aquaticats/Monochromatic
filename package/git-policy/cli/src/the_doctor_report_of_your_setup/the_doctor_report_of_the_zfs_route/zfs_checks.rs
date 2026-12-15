@@ -3,41 +3,34 @@
 //!  `/dev/zfs` and the account's open of it,
 //!  the loaded module's layout against the request contract,
 //!  the pool the checkout dataset names,
-//!  the checkout dataset and the clone container with their decided
-//!  properties,
+//!  the checkout dataset and the clone container with their decided properties,
 //!  each dataset's encryption key,
 //!  and every clone's attach properties.
 //! Why:
 //!  The design's preflight reads these facts before a claim,
-//!  slot or clone is
-//!  written,
+//!  slot or clone is written,
 //!  and `doctor` reports the same facts without acting on them
 //!  (`doc/planning/cli-git-zfs-worktree-design-proposal.md`,
-//!  "What doctor checks and prints" and
-//!  "Add and Git registration",
+//!  "What doctor checks and prints" and "Add and Git registration",
 //!  step 1;
 //!  `doc/planning/cli-git-zfs-runtime-layout-checker-design.md`,
 //!  whose verdict the ABI check reads).
 //!  Every value here is a reading,
 //!  so a dataset that is not there,
-//!  a dataset this account could not read and a dataset whose property moved
-//!  are three different answers:
+//!  a dataset this account could not read and a dataset whose property moved are three different answers:
 //!  the first two decide between a finding and unknown,
 //!  and the third is always a finding naming the property.
 //!  Nothing here opens the device:
 //!  the caller hands in what it read,
 //!  so a control answers without this machine's kernel files.
-//!  The checks are split across siblings because this file is over the line
-//!  limit:
+//!  The checks are split across siblings because this file is over the line limit:
 //!  this one lists one report per dataset,
-//!  `zfs_checks_limits.rs` holds the numbers and words the kernel and the
-//!  design fix,
+//!  `zfs_checks_limits.rs` holds the numbers and words the kernel and the design fix,
 //!  `zfs_checks_reading.rs` reads one failed dataset read,
 //!  `zfs_checks_machine_prerequisites.rs` judges the device,
 //!  the module layout and the pool,
 //!  `zfs_checks_dataset_roles.rs` holds a dataset's role and its facts,
-//!  `zfs_checks_dataset_properties.rs` compares one dataset against the
-//!  properties its role requires,
+//!  `zfs_checks_dataset_properties.rs` compares one dataset against the properties its role requires,
 //!  and `zfs_checks_key_and_clones.rs` judges the keys and the clones.
 //!
 //! In TS you'd write (pseudocode):

@@ -110,8 +110,7 @@ pub fn enqueue(
 /// Why:
 ///   The id is the idempotency key;
 /// the exclusive publish makes two racing producers agree on one winner.
-/// A round that asked `claimed` and `recovering` once per item cost one listing
-///  per item,
+/// A round that asked `claimed` and `recovering` once per item cost one listing per item,
 /// so a producer of N items cost N listings (`RG2`);
 /// the round takes each of those listings once.
 /// The price is the window the listing opens:
@@ -122,8 +121,7 @@ pub fn enqueue(
 /// # Errors
 ///
 /// A state directory that cannot be made,
-/// or a pending record that cannot be written for a reason other than its id
-/// being there already.
+/// or a pending record that cannot be written for a reason other than its id being there already.
 pub fn enqueue_all(
     work_dir: &Path,
     items: &[WorkItem],

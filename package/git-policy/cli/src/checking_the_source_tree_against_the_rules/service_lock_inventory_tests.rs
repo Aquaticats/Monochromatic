@@ -2,21 +2,17 @@
 //!  Guard for the lock inventory of the service and its support modules:
 //! a lock primitive (a mutex,
 //! a read-write lock,
-//! a
-//!  condition variable,
+//! a condition variable,
 //! a `flock`) may stand in these sources only on the inventory below,
-//! and only with its reason written in
-//!  the comment block directly above its declaration (the first line that uses it).
+//! and only with its reason written in the comment block directly above its declaration (the first line that uses it).
 //! Why:
 //!  The owner's rule is lock-free first:
 //! atomic rename,
 //! exclusive creation,
 //! one owner per item,
-//! and an unavoidable lock that
-//!  covers the smallest unit with its reason beside it (`AGENTS.md`,
+//! and an unavoidable lock that covers the smallest unit with its reason beside it (`AGENTS.md`,
 //! "Concurrency is lock-free first").
-//! A lock added to one of
-//!  these modules later must therefore be a decision recorded here and explained in the code,
+//! A lock added to one of these modules later must therefore be a decision recorded here and explained in the code,
 //! never a reflex.
 //! Every file is named by its module name and never by the folder it stands in,
 //! because a move carries a file into another folder and leaves its module name alone.
@@ -66,8 +62,7 @@ use crate::checking_the_source_tree_against_the_rules::{
 /// the service,
 /// the work queue,
 /// the discarded store,
-/// the index
-/// lock handling,
+/// the index lock handling,
 /// the support modules they use,
 /// and the per-slot root claim of the clone-mount handler,
 /// whose claim must stay lock-free (`per_slot_`).
@@ -112,8 +107,7 @@ const COVERED_PREFIXES: &[&str] = &[
 /// Why:
 ///   Their locks are a test's own,
 ///  and an inventory entry would say one of them ships;
-///  keeping the
-///       file out of the scan instead would hide the production locks beside it.
+///  keeping the file out of the scan instead would hide the production locks beside it.
 /// `service_fault_hooks_test_support` holds the hold a control sets on whichever thread reaches a fault point,
 /// and `service_fault` declares it under `#[cfg(test)]`.
 ///  It arrived with `7663284896`,
@@ -282,8 +276,7 @@ fn lock_lines(source: &str) -> Vec<usize> {
 ///  every lock line that is not under `#[cfg(test)]`.
 /// Why:
 ///   A test's own lock protects nothing a person runs,
-///  and the reason an inventory entry
-///       demands is about what ships.
+///  and the reason an inventory entry demands is about what ships.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -323,8 +316,7 @@ fn reason_above(
 ///  Markdown check,
 ///  standards review and commit preparation.
 /// Why:
-///   These are the modules a lock is most tempting in (the checks run before every
-///       commit),
+///   These are the modules a lock is most tempting in (the checks run before every commit),
 ///  and a lock added there must be a decision recorded here like any other.
 ///  Each is named by its module name and never by a folder,
 ///  because the move that scatters this crate's source folders carries every one of these files
@@ -351,8 +343,7 @@ const CHECK_ROUTE_MODULES: &[&str] = &[
 /// Why:
 ///   The guard enforced the owner's "use as few locks as possible" for the service and
 ///       missed the whole route that runs before a commit,
-///  so a lock added to a candidate or policy file shipped
-///       without a reason and nothing reported it.
+///  so a lock added to a candidate or policy file shipped without a reason and nothing reported it.
 ///  A source counted here can be flagged by the inventory control,
 ///  and a module no source answers for is a scope that quietly shrank.
 ///
@@ -381,11 +372,9 @@ fn the_check_route_is_covered() {
 /// Why:
 ///  The service and the check route hold test-only locks (a handoff gate,
 /// a mock server);
-///  an
-///       inventory entry for one would say it ships,
+///  an inventory entry for one would say it ships,
 ///  which is wrong,
-///  and leaving the file out of the scan would
-///       hide the production locks beside it.
+///  and leaving the file out of the scan would hide the production locks beside it.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

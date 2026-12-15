@@ -1,14 +1,12 @@
 //! What:
 //!  Controls of the mode at the user boundary:
 //!  a gate refusal writes a skipped record naming the gate's step,
-//!  and a run whose worker cannot unshare writes a record naming that step
-//!  with the errno the kernel answered,
+//!  and a run whose worker cannot unshare writes a record naming that step with the errno the kernel answered,
 //!  leaving no mount anywhere.
 //! Why:
 //!  The record is what the add preflight and `doctor` read,
 //!  so the two endings that decide a boot's route must be visible in it,
-//!  and a non-root control must be able to run the mode without mounting
-//!  anything:
+//!  and a non-root control must be able to run the mode without mounting anything:
 //! its first call refuses before any mount exists.
 //!
 //! In TS you'd write (pseudocode):

@@ -3,8 +3,7 @@
 //!  `disabled` passes on both datasets the step names,
 //!  `hidden`,
 //!  `visible`,
-//!  the default and a value this build does not name each answer their own
-//!  state,
+//!  the default and a value this build does not name each answer their own state,
 //!  the container's line says what the clones inherit,
 //!  the command is printed and the module floor is stated,
 //!  and a dataset nobody read is unknown rather than a finding.
@@ -12,8 +11,7 @@
 //!  The setting is the only thing standing between an account and a mount
 //!  table it can grow by listing a snapshot directory,
 //!  so the words a person meets here must name the value,
-//!  the command and the module floor without ever claiming this machine's
-//!  module is old enough or new enough.
+//!  the command and the module floor without ever claiming this machine's module is old enough or new enough.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -271,8 +269,7 @@ fn the_containers_line_says_what_the_clones_inherit() {
 }
 
 /// The container's pass says that every clone inherits its value too,
-/// so a person reading only the passing line still learns it covers the
-/// clones.
+/// so a person reading only the passing line still learns it covers the clones.
 #[test]
 fn the_containers_pass_names_the_inheritance() {
     let answer: CheckOutcome =
@@ -286,8 +283,7 @@ fn the_containers_pass_names_the_inheritance() {
     assert!(detail.contains("every clone below it inherits"), "{detail}");
 }
 
-/// A value this build does not name is unknown rather than a finding about a
-/// word nobody read.
+/// A value this build does not name is unknown rather than a finding about a word nobody read.
 #[test]
 fn an_unnamed_value_is_unknown() {
     assert!(matches!(
@@ -350,8 +346,7 @@ fn the_role_decides_the_checks_name() {
 }
 
 /// A clone reported directly names the container its value comes from,
-/// so a caller that hands one in reads where the setting belongs rather than a
-/// sentence about the checkout.
+/// so a caller that hands one in reads where the setting belongs rather than a sentence about the checkout.
 #[test]
 fn a_clone_names_the_container_its_value_comes_from() {
     let facts: DatasetFacts = dataset(

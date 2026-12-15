@@ -38,18 +38,15 @@
 //!  (`git update-ref -d <ref> <old>`),
 //!  so a reference another pass removed,
 //! or one a keeper wrote after the listing,
-//! is left alone by
-//!  the pass that listed it,
+//! is left alone by the pass that listed it,
 //!  and two passes end where one of them alone would have.
 //!
-//!  The pass is split across siblings because this file is over the line
-//!  limit:
+//!  The pass is split across siblings because this file is over the line limit:
 //!  this one runs one pass and lists which references it removed,
 //!  `kept_reference_pass_bounds.rs` holds the three bounds it is held to,
 //!  `kept_reference_pass_plan.rs` makes the judgement one reading leads to,
 //!  `kept_reference_pass_removal.rs` removes one reference conditionally,
-//!  and `kept_reference_pass_after_a_commit.rs` is where the pass runs by
-//!  itself.
+//!  and `kept_reference_pass_after_a_commit.rs` is where the pass runs by itself.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts

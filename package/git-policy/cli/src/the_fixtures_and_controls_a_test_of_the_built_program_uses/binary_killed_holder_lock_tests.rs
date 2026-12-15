@@ -629,8 +629,7 @@ fn a_merge_killed_while_its_checkout_stalled(
 /// What:
 ///  The lock a killed merge left is cleared,
 ///  and the next command goes on,
-///  when the lock and its PID file carry one birth stamp and the wrapper's own record names the
-///  number.
+///  when the lock and its PID file carry one birth stamp and the wrapper's own record names the number.
 /// Why:
 ///  This is the state a kill leaves on this volume.
 ///  Measured 2026-11-30 on this host's `zfs` home:
@@ -845,8 +844,7 @@ fn a_lock_whose_file_system_records_no_birth_time_is_kept_and_named() {
 ///  `HEAD`,
 /// the shallow file,
 /// the packed references,
-/// a reference and the reftable backend's list
-///  are all filled and renamed the same way,
+/// a reference and the reftable backend's list are all filled and renamed the same way,
 ///  so the same proof and the same removal apply to every one.
 ///
 /// In TS you'd write (pseudocode):
@@ -1498,8 +1496,7 @@ fn a_live_commits_editor_phase_lock_is_kept_when_a_dead_record_names_its_number(
 ///  which is the worst defect the project knows (a review of `d4a0803231`),
 ///  so the record's own answer is a guard and this control states it.
 ///  Measured 2026-11-30:
-///  two files made back to back on this volume share one birth stamp in sixteen
-///  of twenty pairs,
+///  two files made back to back on this volume share one birth stamp in sixteen of twenty pairs,
 ///  and one Git writes its lock and its PID file back to back.
 ///
 /// In TS you'd write (pseudocode):
@@ -1701,8 +1698,7 @@ fn no_line_names_a_live_gits_own_lock() {
 ///  or one that is not Git,
 ///  writes one all the same.
 ///  Measured 2026-11-30 on this volume:
-///  two files fifty milliseconds apart never share a birth
-///  stamp in twenty pairs,
+///  two files fifty milliseconds apart never share a birth stamp in twenty pairs,
 ///  so a PID file that outlived the lock it was written for cannot carry a later lock's stamp.
 ///
 /// In TS you'd write (pseudocode):
@@ -1954,8 +1950,7 @@ fn a_lock_with_no_record_of_the_wrapper_is_kept() {
 /// A writer and a reader,
 /// not two writers:
 /// Git itself lets one index writer at a time hold `index.lock`,
-/// so two simultaneous
-///  `git add`s die with Git's own `File exists` whatever the wrapper does (`binary_tests.rs`,
+/// so two simultaneous `git add`s die with Git's own `File exists` whatever the wrapper does (`binary_tests.rs`,
 ///  `the_second_of_two_adds_at_once_...`).
 /// The lock this control is about is the *dead* one,
 /// and the reader meets it too.

@@ -2,8 +2,7 @@
 //!  The lines the origin cleanup prints,
 //!  and the rule that decides when a blocked record speaks.
 //! Why:
-//!  The project decided the look prints one line when it destroys a snapshot and one when a
-//!  record's reason changes,
+//!  The project decided the look prints one line when it destroys a snapshot and one when a record's reason changes,
 //!  and stays silent while nothing changed
 //!  (`doc/decision/cli-git-zfs-clone-worktree-records-seven-answers.md`,
 //!  "How often a pending origin cleanup speaks").

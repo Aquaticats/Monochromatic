@@ -2,29 +2,24 @@
 //!  The history of each log of the wrapper:
 //! where a rotated file goes,
 //! which generations may be removed,
-//! and the pass that
-//!  removes them.
+//! and the pass that removes them.
 //! Why:
 //!  Every log keeps numbered generations,
 //! so a reader of a log reads its history and not the few lines that came
 //!  after the last rotation.
 //! The owner answered on 2026-11-10 (the question tool,
 //! "Keep more,
-//! capped (Recommended)") that each log keeps up
-//!  to `LOG_HISTORY_BYTES`,
+//! capped (Recommended)") that each log keeps up to `LOG_HISTORY_BYTES`,
 //! and that an audit line naming a saved copy that still exists is never dropped.
-//! A log that pins its
-//!  generations says so through `LogRetention::pins`,
+//! A log that pins its generations says so through `LogRetention::pins`,
 //! and its pinned generations stay past the bound
 //!  (`discard_audit_pins.rs`).
 //! No lock is taken:
 //! a number is claimed with a hard link,
-//! which fails when
-//!  the name exists,
+//! which fails when the name exists,
 //! so two writers cannot take one number,
 //! and a removal that another pass did first is not an error.
-//! A file a
-//!  killed rotation left at its private name is given the next number by the same pass,
+//! A file a killed rotation left at its private name is given the next number by the same pass,
 //! because readers go by number.
 //!
 //! In TS you'd write (pseudocode):
@@ -53,18 +48,14 @@ const TAG: &str = "logGenerations";
 /// capped (Recommended)") set it at 32 MiB per log,
 /// with an audit generation that names a saved copy still on disk kept past it.
 /// Measured on this host on 2026-11-10T14:31Z:
-/// the commit timing log held 1,143,526 bytes in
-/// 229 records from 2026-11-10T09:08:07Z to 2026-11-10T14:31:41Z,
+/// the commit timing log held 1,143,526 bytes in 229 records from 2026-11-10T09:08:07Z to 2026-11-10T14:31:41Z,
 /// about 0.21 MiB an hour,
-/// so 32 MiB
-/// is about six days of that log at the pace of the day the answer was given.
-/// The audit log held 782,685 bytes in 1,619 lines
-/// from 2026-10-21 to 2026-11-10,
+/// so 32 MiB is about six days of that log at the pace of the day the answer was given.
+/// The audit log held 782,685 bytes in 1,619 lines from 2026-10-21 to 2026-11-10,
 /// about 42 KB a day,
 /// so the bound is the whole history of an ordinary repository and only a
 ///  repository that discards work continuously reaches it.
-/// The measurement and the earlier four mebibytes are in
-/// `doc/planning/cli-git-shipped-limits-audit.md`,
+/// The measurement and the earlier four mebibytes are in `doc/planning/cli-git-shipped-limits-audit.md`,
 /// "The audit and timing logs' history".
 pub const LOG_HISTORY_BYTES: u64 = 32 * 1024 * 1024;
 
@@ -72,8 +63,7 @@ pub const LOG_HISTORY_BYTES: u64 = 32 * 1024 * 1024;
 ///  A `struct` is a record with named fields.
 /// Why:
 ///   Every log is bounded by the same owner-chosen total;
-/// only the audit log's generations can explain a
-///  saved copy that still exists,
+/// only the audit log's generations can explain a saved copy that still exists,
 /// so only its `pins` reads a generation before dropping it.
 ///
 /// In TS you'd write (pseudocode):
@@ -89,8 +79,7 @@ pub struct LogRetention {
     /// `Ok(true)` keeps it,
     /// `Ok(false)` lets it go,
     /// and an error keeps it,
-    /// because a wrong answer in that direction costs disk and the
-    ///  other costs what a reader needs.
+    /// because a wrong answer in that direction costs disk and the other costs what a reader needs.
     pub pins: fn(&Path) -> std::io::Result<bool>,
 }
 
@@ -122,8 +111,7 @@ fn numbered(
 /// Why:
 ///   The pass needs each file's number,
 /// size and identity together,
-/// and a struct keeps the listing and the choice
-///  of what to remove readable.
+/// and a struct keeps the listing and the choice of what to remove readable.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -148,8 +136,7 @@ struct Piece {
 /// Why:
 ///   One read of the directory serves both the choice of the next number and the pass that trims.
 /// A directory,
-/// a link or
-///  anything else with such a name is not a log file and is left alone.
+/// a link or anything else with such a name is not a log file and is left alone.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -202,13 +189,11 @@ fn list_pieces(target: &Path) -> std::io::Result<Vec<Piece>> {
 /// and removes the private name.
 /// Why:
 ///   A hard link fails when the name exists,
-/// so each writer claims a number nobody holds and never replaces another's
-///  generation;
+/// so each writer claims a number nobody holds and never replaces another's generation;
 /// on a failure each tries the number after.
 /// A failure means another writer's success,
 /// so the loop ends.
-/// A kill
-///  between the link and the removal leaves two names for one file,
+/// A kill between the link and the removal leaves two names for one file,
 /// which the next `trim_generations` pass removes.
 ///
 /// In TS you'd write (pseudocode):
@@ -219,8 +204,7 @@ fn list_pieces(target: &Path) -> std::io::Result<Vec<Piece>> {
 /// Those words end the numbering:
 ///  a name that exists but is not a regular file (a directory a person left there,
 /// a socket) will never become free,
-/// so the rotation reports it instead of counting up for
-///  ever.
+/// so the rotation reports it instead of counting up for ever.
 ///
 /// # Errors
 /// The system's error when the directory cannot be read or a link cannot be made for a reason other than a taken name.
@@ -280,21 +264,17 @@ fn is_a_regular_file(found: std::fs::Metadata) -> bool {
 /// and returns at once.
 /// Why:
 ///   A rotation happens on the path of a command a person waits for,
-/// and the pass reads a generation to see whether
-///  it names a saved copy;
+/// and the pass reads a generation to see whether it names a saved copy;
 /// measured on 2026-11-10 (`log_rotation_cost_measurement_tests.rs`,
 /// the entry in
 ///  `doc/planning/cli-git-shipped-limits-audit.md`) the pass takes a median of 13 ms and a 99th percentile of 254 ms
 ///  to drop one generation that names no saved copy,
-/// and a median of 369 ms and a 99th percentile of 432 ms where every generation
-///  pins and is read to its end.
+/// and a median of 369 ms and a 99th percentile of 432 ms where every generation pins and is read to its end.
 /// Run inside the appending call,
 /// as it was before it had a thread,
-/// the second shape reached a 99th percentile
-///  of 4.4 s,
+/// the second shape reached a 99th percentile of 4.4 s,
 /// which is the owner's whole 5 s margin ("commits vs native git should not take 5s longer").
-/// On a thread of its own the rotation costs the command a median of 385 us and a
-///  99th percentile of 580 us,
+/// On a thread of its own the rotation costs the command a median of 385 us and a 99th percentile of 580 us,
 /// and one under the bound 267 us and 322 us.
 /// So the rotation itself (one rename and one link) stays on the command's path and this pass does not:
 /// a command
@@ -302,8 +282,7 @@ fn is_a_regular_file(found: std::fs::Metadata) -> bool {
 /// and the next command's rotation runs the pass again,
 /// which is safe
 ///  because the pass removes only what the bound asks for and edits nothing else.
-/// One log has one pass at a time in a
-///  process,
+/// One log has one pass at a time in a process,
 /// so a burst of rotations cannot start a thread for each;
 /// a skipped schedule is no loss,
 /// because the pass
@@ -368,8 +347,7 @@ fn passes_in_flight() -> std::sync::MutexGuard<'static, BTreeSet<PathBuf>> {
 /// Why:
 ///   The decision is one step under a lock,
 /// so two rotations of one log never start two threads,
-/// and a log no passing thread
-///  looks at is a log whose generations wait for the next rotation.
+/// and a log no passing thread looks at is a log whose generations wait for the next rotation.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -394,34 +372,27 @@ pub fn a_pass_is_running(target: &Path) -> bool {
 
 /// What:
 ///  Removes the second name of any file that has two,
-/// gives a file left at a private name by a killed rotation the next
-///  generation number,
+/// gives a file left at a private name by a killed rotation the next generation number,
 /// and removes the oldest generations until the others fit the log's budget.
 /// Why:
 ///   Readers go by number,
 /// so a file that stays at a private name is read by nobody:
-/// its lines are on disk and in no
-///  reader's sight.
+/// its lines are on disk and in no reader's sight.
 /// The pass gives it a number by the hard link that gives a rotation its own,
-/// so two passes cannot take one
-///  number.
+/// so two passes cannot take one number.
 /// A writer that is not killed but between its take and its install finds its private name gone and reports an error
 ///  that costs nothing:
 /// the line it was appending went to the file it held,
 /// which is now the generation.
-/// If two passes did
-///  give one file two numbers,
+/// If two passes did give one file two numbers,
 /// the higher name goes,
 /// which loses no line.
 /// The oldest goes first,
-/// and a generation the log's `pins` keeps is
-///  skipped:
+/// and a generation the log's `pins` keeps is skipped:
 /// such a generation stays past the budget,
 /// because its lines explain something still on disk.
-/// A generation is read only when
-///  the budget is already exceeded and only until the others fit,
-/// so a log under its budget costs one listing and no read
-///  at all.
+/// A generation is read only when the budget is already exceeded and only until the others fit,
+/// so a log under its budget costs one listing and no read at all.
 /// A removal another pass did first is the same result,
 /// and the pass never waits.
 ///
@@ -459,8 +430,7 @@ pub fn trim_generations(
 
 /// What:
 ///  Removes the oldest generations of `generations` until their bytes fit `retention.budget`,
-/// reading a generation only
-///  to ask whether the log's `pins` keeps it,
+/// reading a generation only to ask whether the log's `pins` keeps it,
 /// and never the newest,
 /// the file the rotation that asked for the pass has just made.
 /// Why:
@@ -468,11 +438,9 @@ pub fn trim_generations(
 /// and the read of a generation that pins costs disk once,
 ///  where every generation read on every rotation would cost the whole history each time.
 /// The sort is by number,
-/// which is the order the rotations
-///  happened in.
+/// which is the order the rotations happened in.
 /// Removing the newest would mean a log whose oldest generations all pin loses each new generation as it is made:
-/// the
-///  newest history would be the first to go.
+/// the newest history would be the first to go.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -523,8 +491,7 @@ fn drop_oldest_generations(
 /// What:
 ///  Whether `pieces` holds a file that `file` is a second name of:
 /// a numbered piece with the same device and inode,
-/// which a
-///  lower number or a numbered name already stands for.
+/// which a lower number or a numbered name already stands for.
 /// Why:
 ///   A second name keeps the file's bytes and says nothing new,
 /// so it may go;
@@ -558,16 +525,13 @@ fn is_second_name(
 
 /// What:
 ///  Removes the second names of files and gives each file left at a private name its generation number;
-/// whether the listing
-///  changed.
+/// whether the listing changed.
 /// Why:
 ///   The two repairs of a killed rotation.
 /// A kill between the link and the removal leaves a private name beside the number;
-/// a
-///  kill after the take leaves a private name alone.
+/// a kill after the take leaves a private name alone.
 /// Either way the work is one hard link or one removal,
-/// and a failure is a
-///  debug line,
+/// and a failure is a debug line,
 /// never an error:
 /// the file stays and the next pass tries again.
 ///

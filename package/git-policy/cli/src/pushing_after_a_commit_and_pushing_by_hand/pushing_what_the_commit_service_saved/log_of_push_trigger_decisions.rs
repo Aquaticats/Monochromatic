@@ -93,8 +93,7 @@ pub struct Decision<'record> {
 }
 
 /// The reasons that mean the wrapper could not decide or could not hand the push over,
-/// so a reader scanning the file
-/// finds them;
+/// so a reader scanning the file finds them;
 /// every other reason is a decision working as intended (a branch that did not grow,
 /// a detached `HEAD`).
 const WARN_REASONS: &[&str] = &[
@@ -130,11 +129,9 @@ pub fn level_of(
 /// `instance`),
 /// which command,
 /// which release,
-/// which branch and the
-///  one reason with what it read,
+/// which branch and the one reason with what it read,
 /// so a missing push is diagnosed from the file alone;
-/// the userinfo of a URL in the
-///  detail is masked,
+/// the userinfo of a URL in the detail is masked,
 /// because a failure the service reports can name a remote.
 ///
 /// In TS you'd write (pseudocode):

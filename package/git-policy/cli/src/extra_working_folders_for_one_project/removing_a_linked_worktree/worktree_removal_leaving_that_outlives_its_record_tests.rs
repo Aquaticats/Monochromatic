@@ -31,8 +31,7 @@ use std::io::Write;
 ///  A repository's common directory and one item of a renamed subvolume inside a fresh fixture root.
 /// Why:
 ///  A leaving names a path below a directory that holds worktrees and stands in the queue of a common directory,
-/// and
-///  nothing else about either is asked here.
+/// and nothing else about either is asked here.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

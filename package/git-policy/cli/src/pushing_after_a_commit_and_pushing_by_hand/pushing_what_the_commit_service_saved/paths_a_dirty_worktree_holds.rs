@@ -1,15 +1,12 @@
 //! What:
 //!  The paths a dirty worktree has uncommitted work in,
 //! the paths a fast-forward would change,
-//! and the overlap
-//!  between them.
+//! and the overlap between them.
 //! Why:
 //!  After an auto-push publishes a merge,
-//! local `main` can follow it even in a worktree that holds uncommitted
-//!  work,
+//! local `main` can follow it even in a worktree that holds uncommitted work,
 //! provided the move changes none of the files that work touches.
-//! Another session's staged renames then
-//!  never keep this branch behind the remote.
+//! Another session's staged renames then never keep this branch behind the remote.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -23,8 +20,7 @@ use crate::waits_logs_names_and_checksums_used_everywhere::answering_the_byte_qu
 /// What:
 ///  The paths named by `git status --porcelain=v1 -z`:
 /// each entry's path,
-/// and the original path of a rename or
-///  copy.
+/// and the original path of a rename or copy.
 ///  `&[u8]` borrows Git's output;
 /// `Vec<Vec<u8>>` is an owned list of byte paths.
 /// Why:
@@ -109,11 +105,9 @@ pub fn overlapping_paths(
 ///  Exempt from a citation under `LQM` (class:
 /// display cap):
 /// it limits how much text a message,
-/// log field or record
-///  names,
+/// log field or record names,
 /// and no command result or duration depends on it.
-/// Classed once in `doc/planning/cli-git-shipped-limits-
-///  audit.md`,
+/// Classed once in `doc/planning/cli-git-shipped-limits- audit.md`,
 /// "Exempt limits";
 /// the coordinator's pick under the owner's delegation,
 /// open to the owner's veto.

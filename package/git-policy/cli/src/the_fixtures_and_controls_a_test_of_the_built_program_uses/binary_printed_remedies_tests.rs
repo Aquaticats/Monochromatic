@@ -1,19 +1,15 @@
 //! What:
 //!  Every command the wrapper prints as a remedy runs as printed:
 //! through the built executable,
-//! in a disposable
-//!  repository put into the state that prints it,
+//! in a disposable repository put into the state that prints it,
 //! and with the words a shell reads back.
 //! Why:
-//!  A message that names a command the wrapper's own policy then refuses leaves the person with no
-//!  way forward,
+//!  A message that names a command the wrapper's own policy then refuses leaves the person with no way forward,
 //! and that happened:
 //! the interrupted add's `git -C <path> reset --hard`,
 //! `git stash branch`,
-//! and
-//!  `git clean -fd` were all printed as ways forward and all refused.
-//! The controls read the command out of the printed
-//!  text rather than restating it,
+//! and `git clean -fd` were all printed as ways forward and all refused.
+//! The controls read the command out of the printed text rather than restating it,
 //! so a message that changes keeps being checked.
 //!
 //! In TS you'd write (pseudocode):
@@ -71,8 +67,7 @@ fn backticked_commands(text: &str) -> Vec<String> {
 ///  read as a POSIX shell reads them.
 /// Why:
 ///  The wrapper quotes a path that needs it with single quotes and leaves a plain one bare,
-/// so a reader that only
-///  splits on spaces would run a different command than the person pastes.
+/// so a reader that only splits on spaces would run a different command than the person pastes.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -113,8 +108,7 @@ fn shell_words(command: &str) -> Vec<String> {
 ///  through the wrapper from `directory`.
 /// Why:
 ///  The printed line starts with the `git` a person types,
-///  and a shell resolves that word to the wrapper on the
-///  fixture's `PATH`,
+///  and a shell resolves that word to the wrapper on the fixture's `PATH`,
 ///  so the program word is the wrapper itself and the rest are its arguments.
 ///
 /// In TS you'd write (pseudocode):
@@ -162,8 +156,7 @@ fn repository_with_a_tracked_file(
 ///  (the shape a kill between Git's registration and its checkout leaves),
 ///  and a second linked worktree to run commands from.
 /// Why:
-///   Only a command in a linked worktree or a bare repository runs the recovery that reports the
-///  worktree,
+///   Only a command in a linked worktree or a bare repository runs the recovery that reports the worktree,
 ///  which is where the person reads the line;
 ///  the main worktree bypasses it by design.
 ///
@@ -367,8 +360,7 @@ fn git_line(
 /// What:
 ///  A repository whose `main` holds one commit,
 /// its clone,
-/// and a remote commit that adds
-///  `new.txt` at `name` (making the folders above it),
+/// and a remote commit that adds `new.txt` at `name` (making the folders above it),
 /// with `name` in the clone untracked.
 /// Why:
 ///   That is the state the review reproduced:
@@ -468,8 +460,7 @@ fn a_copy_the_words_name(
 
 /// The pull's recovery,
 /// run as printed,
-/// leaves the untracked file it would have overwritten
-/// in the copy the words name.
+/// leaves the untracked file it would have overwritten in the copy the words name.
 #[test]
 fn the_pulls_recovery_runs_as_printed_and_keeps_the_untracked_file() {
     const PRECIOUS: &str = "the only copy of this line\n";
@@ -570,8 +561,7 @@ fn the_pulls_recovery(
     return ran;
 }
 
-/// A pull typed with `-C <the clone>` from the clone's parent
-/// keeps the untracked file the move would overwrite:
+/// A pull typed with `-C <the clone>` from the clone's parent keeps the untracked file the move would overwrite:
 ///  the listing runs in the directory the person typed it in,
 ///  so Git reads that relative change once.
 #[test]
@@ -629,8 +619,7 @@ fn the_pulls_recovery_keeps_the_file_behind_a_relative_directory_change() {
     remove(&fixture);
 }
 
-/// A file Git does not track standing where an added path needs a folder
-/// is what the pull's reset removes,
+/// A file Git does not track standing where an added path needs a folder is what the pull's reset removes,
 /// so it is copied and the words name its copy rather than the path below it.
 #[test]
 fn the_pulls_recovery_keeps_a_file_standing_where_an_added_path_needs_a_folder() {
@@ -681,8 +670,7 @@ fn the_pulls_recovery_keeps_a_file_standing_where_an_added_path_needs_a_folder()
     remove(&fixture);
 }
 
-/// A symbolic link standing where an added path needs a folder
-/// is kept as a link with its own target,
+/// A symbolic link standing where an added path needs a folder is kept as a link with its own target,
 /// which is the only record of that target when it leads nowhere.
 #[test]
 fn the_pulls_recovery_keeps_a_link_standing_where_an_added_path_needs_a_folder() {

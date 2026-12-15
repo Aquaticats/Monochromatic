@@ -6,15 +6,13 @@
 //!  cherry-pick,
 //! revert or pull resolves,
 //! the operation ends the way Git ends it after a clean run,
-//! and the options that stop a
-//!  clean run (`--no-commit`,
+//! and the options that stop a clean run (`--no-commit`,
 //! `--squash`,
 //! `--edit`) stop it here too.
 //! Why:
 //!  The owner answered on 2026-11-03:
 //! "Finish like a clean merge (Recommended)".
-//! The continuing step goes through the wrapper's
-//!  own command path,
+//! The continuing step goes through the wrapper's own command path,
 //! so a later pick of a rebase gets the second pass and the commit gets the policies and the hooks.
 //!
 //! In TS you'd write (pseudocode):
@@ -311,8 +309,7 @@ fn a_finish_that_cannot_reach_the_commit_service_names_what_changed() {
 
 /// A file that does not resolve keeps today's stop:
 /// nothing is committed and Git's status stays.
-/// (A revert has no such input in the
-///  corpus:
+/// (A revert has no such input in the corpus:
 /// its later state is the resolved text of the input.)
 #[test]
 fn a_part_that_does_not_resolve_keeps_the_stop_for_every_operation() {
@@ -703,8 +700,7 @@ fn a_pull_is_finished_like_a_clean_one() {
 
 /// The commit that ends the merge goes through the wrapper's command path:
 /// a policy of the repository judges it,
-/// and a rejected
-///  commit leaves the merge in progress with the files staged.
+/// and a rejected commit leaves the merge in progress with the files staged.
 #[test]
 fn the_ending_commit_is_judged_by_the_repositorys_policies() {
     let fixture: Fixture = fixture("finish-policy");
@@ -795,8 +791,7 @@ fn autostash_is_gone(
 /// A merge told `--autostash`,
 /// or set to it by `merge.autoStash`,
 /// is finished by `git commit`,
-/// which applies the stash after it
-///  concludes the merge (`builtin/commit.c` line 1982);
+/// which applies the stash after it concludes the merge (`builtin/commit.c` line 1982);
 /// the unstaged work comes back and nothing is left in the stash.
 #[test]
 fn a_merge_autostash_is_applied_by_the_ending_commit() {
@@ -865,8 +860,7 @@ fn with_overlapping_work(
 /// What a person keeps after a merge with `--autostash` ends:
 /// the stash list,
 /// the porcelain status,
-/// the merged file and the file
-///  the unsaved work touches.
+/// the merged file and the file the unsaved work touches.
 type End = (String, String, String, String);
 
 /// The end state of a repository after a merge with `--autostash`.
@@ -904,8 +898,7 @@ impl Ask {
 }
 
 /// A repository whose merge conflicts for Git and resolves by word,
-/// carrying unstaged work the stash will conflict with when it
-///  is applied after the merge:
+/// carrying unstaged work the stash will conflict with when it is applied after the merge:
 /// a change on the line the merge keeps and,
 /// when `with_dirty_file` is set,
 /// a change of a second file.
@@ -959,8 +952,7 @@ fn conflicted_autostash_repo(
 /// What real Git ends with when the merge stops,
 /// the person resolves it as the word pass does,
 /// and `git commit` concludes it:
-/// the
-///  status of that commit,
+/// the status of that commit,
 /// the end state,
 /// and whether `MERGE_AUTOSTASH` is gone.
 /// `unsaved_after_stop` writes the second file again
@@ -1005,8 +997,7 @@ fn git_twin(
 /// The wrapper's merge with `--autostash`,
 /// whose stash conflicts when it is applied after the merge,
 /// ends as Git ends:
-/// the merge
-///  commit is made,
+/// the merge commit is made,
 /// the apply conflicts,
 /// `stash@{0}: autostash` is kept,
 /// the file is unmerged,
@@ -1147,8 +1138,7 @@ fn a_commit_that_applies_a_conflicting_autostash_keeps_the_stash_as_git_keeps_it
 
 /// The case the finish's dry run never modelled:
 /// unsaved changes in the worktree to a file the stash touches.
-/// Git's apply refuses
-///  them and keeps the whole stash;
+/// Git's apply refuses them and keeps the whole stash;
 /// the wrapper's commit ends the same way.
 #[test]
 fn a_commit_over_unsaved_changes_to_a_stash_file_keeps_the_stash_as_git_keeps_it() {
@@ -1249,8 +1239,7 @@ fn a_pull_autostash_is_applied_by_the_ending_commit() {
 
 /// A `branch.<name>.mergeOptions` setting is applied as Git applies it,
 /// before the command line:
-/// `--no-commit` there stops the
-///  merge as a clean run stops,
+/// `--no-commit` there stops the merge as a clean run stops,
 /// and a quoted `-m` there is the merge message.
 #[test]
 fn a_merge_options_setting_is_applied_to_the_finish() {
@@ -1370,21 +1359,18 @@ fn events_in(log: &Path) -> Vec<String> {
 }
 
 /// A user's hooks see the same on a finished run as on a clean one.
-/// The wrapper supports no external hook program (every Git it
-///  starts has every hook event switched off),
+/// The wrapper supports no external hook program (every Git it starts has every hook event switched off),
 /// so both see nothing;
 /// the positive control is that real Git,
 /// run directly,
-/// does
-///  fire them,
+/// does fire them,
 /// so the recorder can tell.
 /// If hooks were ever supported,
 /// the clean merge would run `pre-merge-commit`,
 ///  `prepare-commit-msg`,
 /// `commit-msg` and `post-merge` (`builtin/merge.c` lines 931,
 /// 966,
-/// 975 and 537) and a concluding `git commit`
-///  `pre-commit`,
+/// 975 and 537) and a concluding `git commit` `pre-commit`,
 /// `prepare-commit-msg`,
 /// `commit-msg` and `post-commit` (`builtin/commit.c` lines 780,
 /// 1116,
@@ -1489,12 +1475,10 @@ fn two_stops_ready(name: &str) -> (Fixture, PathBuf) {
 /// not the state before the continuation ran.
 /// Why:
 ///   `git rebase --continue` commits the resolved pick and stops on the next one's conflict,
-/// so the file the wrapper staged is
-///  unmerged again when it prints
+/// so the file the wrapper staged is unmerged again when it prints
 /// (cross-vendor review of this branch,
 /// finding 5):
-/// "the conflict is gone" and "stays staged as resolved"
-///  describe a state the person does not have.
+/// "the conflict is gone" and "stays staged as resolved" describe a state the person does not have.
 #[test]
 fn a_rebase_that_stops_again_is_told_what_is_conflicted_now() {
     let (fixture, repo) = two_stops_ready("finish-rebase-stopped-again");
@@ -1537,12 +1521,10 @@ fn a_rebase_that_stops_again_is_told_what_is_conflicted_now() {
 /// not `git commit`.
 /// Why:
 ///   A pull runs either a merge or a rebase as its child (`builtin/pull.c`),
-/// so the operation's own word says
-///  nothing about which command ends it
+/// so the operation's own word says nothing about which command ends it
 /// (cross-vendor review of this branch,
 /// finding 6);
-/// `git commit` does not resume the rebase or
-///  process its remaining commits.
+/// `git commit` does not resume the rebase or process its remaining commits.
 #[test]
 fn a_rebasing_pull_that_stops_again_is_told_to_continue_the_rebase() {
     let (fixture, repo) = two_stops_ready("finish-pull-rebase-stopped-again");

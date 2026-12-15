@@ -3,8 +3,7 @@
 //!  driven by a scripted implementer.
 //! Why:
 //!  The loop decides whether corrected content is accepted.
-//!  A wrong bound accepts
-//!      content that never settled or refuses content that did;
+//!  A wrong bound accepts content that never settled or refuses content that did;
 //!  a missed cycle spins.
 //!
 //! In TS you'd write (pseudocode):

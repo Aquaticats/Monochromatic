@@ -1,11 +1,9 @@
 //! What:
-//!  Controls of the staging folder under the account's cache and of its live
-//!  bind's propagation.
+//!  Controls of the staging folder under the account's cache and of its live bind's propagation.
 //! Why:
 //!  A staging folder another account owns,
 //!  one at another mode,
-//!  one holding content and one whose name no removal derived are each a
-//!  state the design names,
+//!  one holding content and one whose name no removal derived are each a state the design names,
 //!  and a shared bind delivers a mount to another namespace,
 //!  so each control changes one fact.
 //!

@@ -29,8 +29,7 @@ use std::time::Duration;
 ///  A claim this look kept (a retryable answer,
 /// a settling step that could not run) has nothing else to look at it again:
 ///  the service's own words promise it is tried again when its claim runs out,
-/// so the look that kept it owes that moment
-///  to the one loop that will come back.
+/// so the look that kept it owes that moment to the one loop that will come back.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

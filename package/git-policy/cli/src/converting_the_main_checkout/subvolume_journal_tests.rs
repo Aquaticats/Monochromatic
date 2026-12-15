@@ -182,17 +182,13 @@ fn a_journal_path_that_cannot_be_removed_is_reported() {
 
 /// What:
 ///  The identity of the stage reaches the file with the step marked after it and reads back,
-/// and a journal that records none or
-///  holds something that is not an identity answers none.
+/// and a journal that records none or holds something that is not an identity answers none.
 /// Why:
 ///   The rollback and the resume delete and fill that subvolume,
 /// and both judge it by this record;
-/// the identity
-///  stored in the same map as every other value is what lets one file carry all of them,
-/// it rides with the step's mark so one
-///  durable write carries both,
-/// and a value that is not an identity answers none so the callers refuse rather than
-///  guess.
+/// the identity stored in the same map as every other value is what lets one file carry all of them,
+/// it rides with the step's mark so one durable write carries both,
+/// and a value that is not an identity answers none so the callers refuse rather than guess.
 #[test]
 fn the_stage_identity_reads_back_from_the_recorded_value() {
     let (parent, path) = journal_path("journal-stage-identity");
@@ -234,8 +230,7 @@ fn the_stage_identity_reads_back_from_the_recorded_value() {
 
 /// What:
 ///  A value recorded beside a step reaches the file with that step and is read back after a reload,
-///  and a journal of an
-///  earlier release,
+///  and a journal of an earlier release,
 /// which has no values,
 /// loads as one with none.
 #[test]
@@ -261,8 +256,7 @@ fn a_value_recorded_beside_a_step_is_read_back() {
 }
 
 /// Each step keeps the time it was recorded at when a later step is marked,
-/// and a record written without a time reads as
-///  having none.
+/// and a record written without a time reads as having none.
 #[test]
 fn a_step_keeps_its_own_time_and_an_old_record_has_none() {
     let directory = crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture("journal-times");
@@ -336,8 +330,7 @@ fn old_fixed_sibling(journal: &Path) -> PathBuf {
 /// A leftover of a killed run in the shape the writer names its temporary files:
 /// the journal's path,
 /// `.tmp.`,
-/// a process
-///  number and a clock reading.
+/// a process number and a clock reading.
 fn leftover_sibling(
     journal: &Path,
     process: &str,
@@ -350,8 +343,7 @@ fn leftover_sibling(
 
 /// Red until the write is exclusive:
 /// a symbolic link planted at the old fixed sibling name must not be followed,
-/// so the
-///  file it points at keeps its bytes and the journal still lands.
+/// so the file it points at keeps its bytes and the journal still lands.
 #[test]
 fn a_link_planted_at_the_old_sibling_name_is_not_written_through() {
     let (parent, path) = journal_path("journal-planted-link");
@@ -382,8 +374,7 @@ fn a_link_planted_at_the_old_sibling_name_is_not_written_through() {
 }
 
 /// Red until the write is exclusive:
-/// a dangling link planted at the old fixed sibling name must not make the write create
-///  the file it points at.
+/// a dangling link planted at the old fixed sibling name must not make the write create the file it points at.
 #[test]
 fn a_dangling_link_planted_at_the_old_sibling_name_creates_nothing() {
     let (parent, path) = journal_path("journal-dangling-link");
@@ -407,8 +398,7 @@ fn a_dangling_link_planted_at_the_old_sibling_name_creates_nothing() {
 }
 
 /// Red until leftovers are swept:
-/// the plain files a killed run left under the writer's own temporary names are removed once
-///  a later write lands,
+/// the plain files a killed run left under the writer's own temporary names are removed once a later write lands,
 /// while a file under any other name,
 /// a directory under a temporary name and a link under one stay.
 #[test]
@@ -452,8 +442,7 @@ fn leftovers_of_a_killed_run_are_swept_and_nothing_else_is() {
 
 /// The exclusive write refuses every kind of path that already exists,
 /// and leaves it as it was:
-/// a plain file keeps its
-///  bytes,
+/// a plain file keeps its bytes,
 /// a link is not followed and a dangling link creates nothing.
 #[test]
 fn the_exclusive_write_refuses_anything_already_there() {
@@ -485,8 +474,7 @@ fn the_exclusive_write_refuses_anything_already_there() {
 
 /// The temporary file is private to its owner,
 /// and the names of the writer's leftovers are recognized exactly:
-/// the old fixed
-///  name and the name with a process number and a clock reading,
+/// the old fixed name and the name with a process number and a clock reading,
 /// nothing longer,
 /// shorter or non-numeric.
 #[test]
@@ -533,11 +521,9 @@ fn the_temporary_file_is_private_and_only_the_writers_own_names_are_leftovers() 
 ///  that never comes.
 /// Why:
 ///   Opening a named pipe for reading waits until something writes to it,
-/// and the command that waits holds the
-///  claim of the checkout,
+/// and the command that waits holds the claim of the checkout,
 /// so every later command on it is refused as busy with a process that never ends.
-/// The
-///  conversion's reader already refuses such a file;
+/// The conversion's reader already refuses such a file;
 /// the migration's must too.
 #[test]
 fn a_named_pipe_where_the_journal_belongs_is_refused_at_once() {

@@ -2,14 +2,11 @@
 //!  Self-exclusion and recursion-prevention controls through the built executable.
 //! Why:
 //!  The wrapper is installed as `git` ahead of real Git.
-//!  It must never forward to
-//!      itself,
+//!  It must never forward to itself,
 //!  to a link to itself,
 //!  to a copy of itself earlier or later on PATH,
-//!  or
-//!      to the TypeScript wrapper's launcher,
-//!  and it must stop instead of looping when
-//!      a different wrapper build is all that PATH offers.
+//!  or to the TypeScript wrapper's launcher,
+//!  and it must stop instead of looping when a different wrapper build is all that PATH offers.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -83,8 +80,7 @@ use std::time::Duration;
 ///  Measured on 2026-11-27 on this host at load average 79.6 on ten threads:
 ///  one such start used 0.72 s of processor time inside its reads and 1.0 s in all,
 ///  and the same command through the real Git in that fixture 0.002 s.
-///  Issue 6547 records the same start using 10.0 s of processor time on the loaded host of
-///  2026-11-26,
+///  Issue 6547 records the same start using 10.0 s of processor time on the loaded host of 2026-11-26,
 ///  where the shared processor budget of ten seconds ended it and reported a loop.
 ///  Thirty seconds is three times the slowest figure on record,
 ///  and a start that really loops through the copies is still ended by it.
@@ -112,8 +108,7 @@ const LOOPING_BOUND_SECONDS: &str = "1";
 ///  which sizes one such window at thirty times its command's own bound),
 ///  so a host that wakes this control's thread late spends this window and never the command's promise.
 ///  A wait of exactly the command's own second raced it and lost on the rented machine:
-/// it answered its own
-///  `TimedOut` instead of the status the control reads.
+/// it answered its own `TimedOut` instead of the status the control reads.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -160,8 +155,7 @@ fn path_of(
 /// The line the Git under test prints for `--version`,
 ///  which is the first line the wrapper passes on.
 ///  The query runs under `bound` seconds,
-///  so a Git that never answers ends this control
-///  with a verdict that names the query and the bound.
+///  so a Git that never answers ends this control with a verdict that names the query and the bound.
 fn git_version_line(
     fixture: &Fixture,
     program: &Path,
@@ -330,8 +324,7 @@ fn time_bound_detects_a_forwarding_loop() {
 }
 
 /// Whichever wrapper form is started,
-///  with wrapper forms before and after real Git on
-/// PATH (repeated,
+///  with wrapper forms before and after real Git on PATH (repeated,
 ///  relative,
 ///  linked and copied),
 ///  exactly real Git answers.
@@ -471,8 +464,7 @@ fn typescript_wrapper_launcher_is_skipped() {
 }
 
 /// A different wrapper build cannot be recognised by file identity or content;
-///  the
-/// marker every real-Git start carries makes it stop on arrival instead of forwarding back.
+///  the marker every real-Git start carries makes it stop on arrival instead of forwarding back.
 #[test]
 fn different_wrapper_build_stops_instead_of_looping() {
     let fixture: Fixture = fixture("other-build");

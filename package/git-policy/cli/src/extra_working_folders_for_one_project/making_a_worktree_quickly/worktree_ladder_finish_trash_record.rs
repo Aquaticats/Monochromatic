@@ -5,18 +5,15 @@
 //! Why:
 //!   The record is what outlives the command,
 //! so it is written before the rung that published the worktree returns,
-//! and a command killed after
-//!  the swap leaves a trash the service empties.
+//! and a command killed after the swap leaves a trash the service empties.
 //! A record that does not stand is a trash nothing will ever empty,
-//! and the add
-//!  pays the emptying itself in that case,
+//! and the add pays the emptying itself in that case,
 //! which no ordinary add reaches;
 //! a trash that then stays is reported with its path
 //!  and the reason.
 //! The queue knows a trash's record by the trash's name,
 //! so an id the queue already holds is this trash's record,
-//! and only a
-//!  record the service settled as failed leaves nothing to empty the trash.
+//! and only a record the service settled as failed leaves nothing to empty the trash.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -45,8 +42,7 @@ const TAG: &str = "worktreeLadderFinishTrashRecord";
 /// Why:
 ///   See the module description:
 /// the record is what outlives the command,
-/// and a record that does not stand is a trash the
-///  add empties itself,
+/// and a record that does not stand is a trash the add empties itself,
 /// before it returns,
 /// and says so when even that leaves it.
 ///

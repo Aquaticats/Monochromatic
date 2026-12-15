@@ -11,8 +11,7 @@
 //!  (`doc/decision/cli-git-layout-rules-on-with-a-shrinking-allow-list.md`,
 //!  "Decision").
 //!  So the word a receipt carries,
-//!  the sentence a person reads and the line the journal keeps are this
-//!  folder's,
+//!  the sentence a person reads and the line the journal keeps are this folder's,
 //!  and these controls hold the stop's answer to them.
 //!  Never part of the release executable.
 
@@ -75,8 +74,7 @@ fn the_stops_word_is_this_folders_locked_holder_word() {
 }
 
 /// The stop's answer is the sentence's stop-failed clause,
-/// and the sentence a person reads carries the manager's own words and the
-/// command that stops the unit.
+/// and the sentence a person reads carries the manager's own words and the command that stops the unit.
 #[test]
 fn the_stops_answer_is_the_sentences_stop_failed_clause() {
     let answer: UnitNotStopped = an_answer();

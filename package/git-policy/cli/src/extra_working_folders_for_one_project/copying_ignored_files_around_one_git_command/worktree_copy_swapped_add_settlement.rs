@@ -7,30 +7,25 @@
 //!  The record beside the claim names the directory Git made for the destination,
 //!  and the record of the stage's creation names the snapshot.
 //!  After the exchange the object at the stage name is the first of those,
-//! and the object at the
-//!  destination is the second,
+//! and the object at the destination is the second,
 //! so those two identities prove the step completed and nothing else does.
 //! Without this settlement the stage name keeps a folder forever.
 //!  The proof that removes an unswapped stage reads the snapshot's own identity there and finds Git's
 //!  directory instead,
 //! and the pass that finishes the copy an interrupted add owes reads a destination whose identity the
 //!  exchange itself changed as another command's work,
-//! so every command says a copy is still owed that
-//!  no command makes.
+//! so every command says a copy is still owed that no command makes.
 //! Nothing of the person's is removed:
 //! the folder holds Git's pointer and an empty directory,
 //! what was added to it meanwhile moves into the worktree that is there,
 //! and a folder holding anything else is named and kept.
 //! The snapshot carries the source's whole ignored state,
-//! so an add settled here owes no copy and no
-//!  command may say that one never finished.
+//! so an add settled here owes no copy and no command may say that one never finished.
 //!  A record of the stage's creation that names no identity
-//!  (`worktree_copy_stage_made_object.rs`)
-//! leaves the snapshot unnamed,
+//!  (`worktree_copy_stage_made_object.rs`) leaves the snapshot unnamed,
 //! so the destination is never taken for the snapshot it holds:
 //! nothing is moved into a folder whose identity no record proves,
-//! and a folder holding anything else is named and
-//!  kept exactly as it is when the destination is gone.
+//! and a folder holding anything else is named and kept exactly as it is when the destination is gone.
 //! The add's records are still settled once the stage name is clear of Git's directory,
 //! because no copy of the source's ignored state
 //!  can be made for a worktree that holds that state or that no longer stands,
@@ -130,11 +125,9 @@ pub(crate) enum SwappedSettlement {
 /// What:
 ///  Whether a claim names an add whose own snapshot was swapped into the destination.
 /// Why:
-///   The copy an interrupted add owes is not owed at all when its snapshot carried the source's whole
-///   ignored state.
+///   The copy an interrupted add owes is not owed at all when its snapshot carried the source's whole ignored state.
 /// So the pass that reads such claims asks this before it says a copy is still owed,
-/// and before it
-///   refuses a destination whose identity the exchange itself changed.
+/// and before it refuses a destination whose identity the exchange itself changed.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -150,17 +143,14 @@ pub(crate) fn is_a_completed_exchange(
 /// What:
 ///  Settles the exchange a kill interrupted,
 /// before the reaping's own proof is asked,
-/// and answers whether
-///  the claim is done with.
+/// and answers whether the claim is done with.
 /// Why:
 ///   The proof that removes an unswapped stage reads the snapshot's own identity at the stage name,
-/// and the
-///   directory Git made never has it,
+/// and the directory Git made never has it,
 /// so the settlement has to come first.
 /// It is one empty folder and a few identity checks,
 /// never a copy,
-/// so every command may do it wherever it
-///   runs.
+/// so every command may do it wherever it runs.
 /// The claim is done with once it is settled or once the folder is kept,
 /// with the lines the person reads.
 ///
@@ -186,12 +176,10 @@ pub(crate) fn settle_before_the_stage_proof(
 ///  Settle the add one dead claim names,
 /// when the exchange of its own snapshot completed.
 /// Why:
-///   A command killed after the exchange leaves Git's directory at the stage name and the snapshot at the
-///   destination.
+///   A command killed after the exchange leaves Git's directory at the stage name and the snapshot at the destination.
 /// Settling it costs a few identity checks and one empty folder,
 /// never a copy,
-/// so any command may do it
-///   wherever it runs.
+/// so any command may do it wherever it runs.
 /// The claim goes only once nothing stands at the stage name.
 ///
 /// In TS you'd write (pseudocode):
@@ -224,8 +212,7 @@ pub(crate) fn settle_swapped_add(
 ///  The exchange one dead claim proves,
 /// or nothing when its records prove none.
 /// Why:
-///   The record beside the claim names the destination Git made and the object it was when the add bound
-///   itself,
+///   The record beside the claim names the destination Git made and the object it was when the add bound itself,
 /// and the record of the stage's creation names the snapshot.
 /// The object at the stage name after the exchange is the one the first record names,
 /// and a command killed
@@ -235,13 +222,10 @@ pub(crate) fn settle_swapped_add(
 /// Any other pair of objects proves nothing,
 /// so the conservative answers of the reaping stand unchanged.
 ///  The second record may name no object at all,
-/// because a command writes it before its stage exists and a kill in
-///  the instant between is what that record is for.
+/// because a command writes it before its stage exists and a kill in the instant between is what that record is for.
 /// That loses only the ability to name what stands at the destination:
-/// the exchange is
-///  still proven by the object at the stage name,
-/// and a stage name already clear tells the add's records
-///  nothing a later command could finish,
+/// the exchange is still proven by the object at the stage name,
+/// and a stage name already clear tells the add's records nothing a later command could finish,
 /// because no copy of the source's ignored state serves a worktree
 ///  that holds it or no longer stands.
 ///
@@ -297,14 +281,11 @@ fn completed_swap_of(
 /// Why:
 ///   The record of the stage's creation names the snapshot,
 ///   so the object at the destination is the snapshot only while it has that identity.
-/// A record written before its stage exists names
-///  none,
+/// A record written before its stage exists names none,
 /// and then nothing is compared:
 /// an object no record names is never taken for the snapshot,
-/// a person's
-///  entry is never moved into a folder nothing proves is the worktree it belongs to,
-/// and the words say that
-///  the two were not compared rather than which one stands there.
+/// a person's entry is never moved into a folder nothing proves is the worktree it belongs to,
+/// and the words say that the two were not compared rather than which one stands there.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -329,8 +310,7 @@ enum AtTheDestination {
 /// the object at the destination against the snapshot the record of the stage's creation names.
 /// Why:
 ///   The two identities the add recorded are what prove an exchange,
-/// and one of them may be absent from
-///  the record that holds it,
+/// and one of them may be absent from the record that holds it,
 /// so absence is answered as its own case and never as another object.
 ///
 /// In TS you'd write (pseudocode):
@@ -374,15 +354,12 @@ enum Displacement {
 ///  Clear the stage name of the directory Git made,
 /// or say why it stays.
 /// Why:
-///   The destination is the worktree the folder's entries belong to when the snapshot is what stands
-///   there,
+///   The destination is the worktree the folder's entries belong to when the snapshot is what stands there,
 /// so they are settled exactly as the creating command settles them.
 /// When the destination is gone,
 /// is a different worktree,
-/// or no record names the identity that would
-///   tell either,
-/// only the pointer Git wrote for this add is
-///   provably the add's,
+/// or no record names the identity that would tell either,
+/// only the pointer Git wrote for this add is provably the add's,
 /// so the folder goes only when it holds nothing else.
 ///
 /// In TS you'd write (pseudocode):
@@ -417,19 +394,16 @@ fn clear_the_displaced_directory(
 }
 
 /// What:
-///  Remove the directory Git made from the stage name when it holds nothing but the pointer this add
-///  recorded,
+///  Remove the directory Git made from the stage name when it holds nothing but the pointer this add recorded,
 /// or say what keeps it.
 /// Why:
 ///   The destination is gone,
 /// is another worktree,
 /// or is an object no record names,
-/// so the folder's entries belong to nobody this command
-///   can name.
+/// so the folder's entries belong to nobody this command can name.
 /// Only the pointer bytes are proven to be Git's by the binding,
 /// and anything else may be a person's,
-/// so a
-///   folder holding it is named and kept.
+/// so a folder holding it is named and kept.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -521,14 +495,11 @@ fn remove_the_directory_git_made(
 ///   The person reads what became of the stage,
 /// and,
 /// where the worktree is the one the add made,
-/// that its
-///   ignored state is whole,
+/// that its ignored state is whole,
 /// so no later line promises a copy that this add never owed.
-/// Where the record of the stage's
-///  creation names no identity,
+/// Where the record of the stage's creation names no identity,
 /// the two were not compared,
-/// and the words say what that leaves open instead of
-///  claiming either answer.
+/// and the words say what that leaves open instead of claiming either answer.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -551,13 +522,11 @@ fn settled_words(swapped: &CompletedSwap) -> String {
 
 /// What:
 ///  The words for a folder at the stage name that holds something this add did not put there,
-/// why it was
-///  not changed,
+/// why it was not changed,
 /// and how to remove it.
 /// Why:
 ///   A folder that stays must be named with what keeps it and how the person clears it,
-/// so nothing waits on
-///   the wrapper's next command to say the same.
+/// so nothing waits on the wrapper's next command to say the same.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

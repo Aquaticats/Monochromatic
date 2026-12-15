@@ -47,13 +47,11 @@ pub const READINESS_STAGING_NAME: &str = "result.staging";
 /// What:
 ///  The sibling one publish of the record is staged under before its rename.
 /// Why:
-///   The name carries this process's id and a counter of this process's own
-///  attempts,
+///   The name carries this process's id and a counter of this process's own attempts,
 ///  so two publishes in one process never share a staging name (a shared name
 ///  lets the second publish remove the first one's live sibling and rename a
 ///  half-written record into the record's name),
-///  and a writer killed before its rename leaves a name no later attempt
-///  reuses.
+///  and a writer killed before its rename leaves a name no later attempt reuses.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -69,12 +67,10 @@ pub fn readiness_staging_name() -> String {
 static STAGING_COUNTER: AtomicU64 = AtomicU64::new(0);
 
 /// What:
-///  Write one whole record under the staging name and rename it over the
-///  record's name,
+///  Write one whole record under the staging name and rename it over the record's name,
 ///  through the descriptor of the directory already proved.
 /// Why:
-///  The text is proved readable by the route's own reader before a byte is
-///  written,
+///  The text is proved readable by the route's own reader before a byte is written,
 ///  every way out after the staging sibling was made removes it,
 ///  so this process's next publish is never blocked by its own failure,
 ///  and a caller reads the whole earlier answer or the whole new one.

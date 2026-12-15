@@ -3,8 +3,7 @@
 //! and the live set the gate's one caller uses.
 //! Why:
 //!  The paths are the caller's to name,
-//! because the binding performs no configuration of
-//!  its own and owns no environment;
+//! because the binding performs no configuration of its own and owns no environment;
 //! a test names a fixture set instead of the live one,
 //!  so no test reaches this machine's kernel files or its device.
 //!
@@ -39,9 +38,7 @@ pub const MODULE_BTF_PATH: &str = "/sys/kernel/btf/zfs";
 ///  The paths one check reads.
 /// Why:
 ///  A test hands its own six paths in the same shape the live check uses,
-///  so
-///  the read order and every refusal are exercised without this machine's
-///  kernel.
+///  so the read order and every refusal are exercised without this machine's kernel.
 pub struct GatePaths {
     /// The device file a raw request would open.
     pub device: PathBuf,

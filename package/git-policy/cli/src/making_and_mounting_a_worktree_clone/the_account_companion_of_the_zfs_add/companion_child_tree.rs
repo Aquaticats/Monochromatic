@@ -6,13 +6,11 @@
 //! Why:
 //!  Nothing the child moves or unmounts exists before this,
 //!  and every name is inside the filesystem the child owns,
-//!  so the walk the product uses is judged over a tree nobody else can rename
-//!  into
+//!  so the walk the product uses is judged over a tree nobody else can rename into
 //!  (`doc/planning/cli-git-zfs-start-probe-design.md`,
 //!  "The account companion",
 //! "What it runs").
-//!  The identity the walk answers is what the changed-identity control
-//!  compares.
+//!  The identity the walk answers is what the changed-identity control compares.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -37,8 +35,7 @@ use std::os::fd::RawFd;
 ///  Make every directory the companion's own tmpfs holds.
 /// Why:
 ///  The slot and the move target must exist before a mount lands on either,
-///  and the refusal tree's two folders are where the controls plant their
-///  names.
+///  and the refusal tree's two folders are where the controls plant their names.
 ///
 /// # Errors
 /// A directory could not be made.

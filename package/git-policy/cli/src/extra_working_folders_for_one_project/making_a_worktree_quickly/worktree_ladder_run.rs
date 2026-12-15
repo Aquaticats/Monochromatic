@@ -2,23 +2,19 @@
 //!  The ladder around one `git worktree add` on Linux:
 //! the choice of rung before real Git runs,
 //! and,
-//! after it
-//!  returned,
+//! after it returned,
 //! the snapshot rung's steps with a fall back to Git's own checkout whenever one cannot finish.
 //! Why:
 //!  `doc/planning/cli-git-btrfs-worktree.md` designs it.
-//! With a snapshot source Git runs with `--no-checkout` (branch
-//!  validation,
+//! With a snapshot source Git runs with `--no-checkout` (branch validation,
 //! administrative files,
 //! configuration copy and every message stay Git's),
-//! the wrapper snapshots the source
-//!  into a stage name beside the destination,
+//! the wrapper snapshots the source into a stage name beside the destination,
 //! makes it the worktree,
 //! applies the difference between the source's tree
 //!  and the new `HEAD` with `git read-tree -m -u`,
 //! and swaps it into place.
-//! Any failure before the swap destroys the
-//!  stage and completes the worktree the way Git does,
+//! Any failure before the swap destroys the stage and completes the worktree the way Git does,
 //! with `git reset --hard`;
 //! the person only ever sees Git's result.
 //!
@@ -90,20 +86,17 @@ pub struct Ladder {
 /// What:
 ///  What the ladder tells the lifecycle after Git:
 /// Git's status as the person should see it,
-/// the destination whose
-///  ignored state the rung already carried,
+/// the destination whose ignored state the rung already carried,
 /// the object the rung left at that destination,
 /// the trash a snapshot left there,
 /// and the claim that names this add.
 /// Why:
 ///   A snapshot carries the source's ignored state,
 /// so the lifecycle's own copy skips that destination.
-/// The trash is only emptied
-///  once the repair has run,
+/// The trash is only emptied once the repair has run,
 /// beside it,
 /// so the lifecycle owns the emptying.
-/// A rung that swapped its own snapshot into the destination
-///  replaced the directory Git made,
+/// A rung that swapped its own snapshot into the destination replaced the directory Git made,
 /// so the object at the path is the snapshot and not the one the lifecycle reserved,
 ///  and only the rung can say which object that is.
 /// The claim is handed over rather than released:
@@ -248,8 +241,7 @@ pub fn begin_ladder(
 ///  The path `path` as the text a person reads.
 /// Why:
 ///   The cleanup names every kept folder,
-/// and one named function keeps that naming out of the closure check it would
-///  otherwise be reported as.
+/// and one named function keeps that naming out of the closure check it would otherwise be reported as.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -264,22 +256,17 @@ fn path_text(path: &Path) -> String {
 /// a subvolume or,
 /// where the mount does not allow the destroy,
 /// a tree,
-/// but only if the
-///  name still holds the object that was made.
+/// but only if the name still holds the object that was made.
 /// Why:
 ///   A name can be taken by another process;
 /// nothing is removed that is not the object this process made,
-/// and a stage that
-///  cannot be proven is left and reported.
+/// and a stage that cannot be proven is left and reported.
 /// The stage name is random and private,
-/// so the window between the check and the
-///  destroy has no other party in practice.
+/// so the window between the check and the destroy has no other party in practice.
 /// A stage that holds a folder the stand-in sweep kept is left as well,
 /// with every kept path named:
-/// those
-///  bytes are what the add decided never to delete (`never discard user data`),
-/// and destroying the stage would
-///  take them.
+/// those bytes are what the add decided never to delete (`never discard user data`),
+/// and destroying the stage would take them.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -350,8 +337,7 @@ impl Ladder {
     /// when it made one.
     /// Why:
     ///   The rungs that prepare an empty destination settle it themselves,
-    /// and the lifecycle must not reserve a second
-    ///  one on top of it;
+    /// and the lifecycle must not reserve a second one on top of it;
     /// the identity is what it needs to tell the two apart.
     ///
     /// In TS you'd write (pseudocode):

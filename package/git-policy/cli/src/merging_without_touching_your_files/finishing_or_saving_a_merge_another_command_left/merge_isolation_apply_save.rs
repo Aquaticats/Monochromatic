@@ -18,8 +18,7 @@
 //!  a lock another program took after that look,
 //!  and a lock that stopped both Git's own update and the putting back of the person's own bytes.
 //!  A save is a promise that a later command finishes this very merge,
-//! and only a branch still standing where the merge
-//!  was made can keep it:
+//! and only a branch still standing where the merge was made can keep it:
 //! a branch that moved first is refused,
 //! never saved,
 //! because no later command could land it
@@ -124,8 +123,7 @@ pub(crate) enum WhatHeldTheCheckout<'a> {
 /// Why:
 ///   A name a landing already kept is never written over;
 /// the next number is tried instead,
-/// and a host that
-///  took all of them is a refusal rather than a loop.
+/// and a host that took all of them is a refusal rather than a loop.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -140,11 +138,9 @@ const SIDE_REF_ATTEMPTS: u128 = 8;
 /// Why:
 ///   The record that names the merge is not enough:
 /// `git gc` collects a commit nothing points at,
-/// and a
-///  deferred merge must still be finishable after the lock frees.
+/// and a deferred merge must still be finishable after the lock frees.
 /// The write is an `update-ref` whose old value is all zeros,
-/// so a name
-///  another command kept is never written over,
+/// so a name another command kept is never written over,
 /// and the walk to the next number is bounded.
 ///
 /// In TS you'd write (pseudocode):
@@ -184,8 +180,7 @@ fn keep_on_a_side_ref(
 ///   The record keeps the whole reference,
 /// and a person reads `main`,
 /// not `refs/heads/main`;
-/// a merge
-///  made from a detached HEAD has no branch at all,
+/// a merge made from a detached HEAD has no branch at all,
 /// so the line names the thing that moved instead.
 ///
 /// In TS you'd write (pseudocode):
@@ -304,20 +299,17 @@ fn refuse_the_moved_branch(
 /// keep its commit on a side ref,
 /// record that the checkout is still to be finished,
 /// say so,
-/// and end
-///  with status 0.
+/// and end with status 0.
 /// Why:
 ///   The owner's answer for a live foreign `index.lock` (`SPEC.md`,
-/// "Merges and commits never fail") is that a merge
-///  saves its result on a side ref,
+/// "Merges and commits never fail") is that a merge saves its result on a side ref,
 /// exits 0,
 /// and finishes the checkout when the lock frees.
 /// A second record,
 ///  created once like every other,
 /// names the side ref,
 /// the merge,
-/// and the same capture of the person's bytes the first record
-///  names,
+/// and the same capture of the person's bytes the first record names,
 /// so the next command finishes this very merge even though nothing of it is in the checkout yet.
 /// A merge whose commit cannot be kept that way is not saved,
 /// and the line says so and what the next command does with the person's own bytes,

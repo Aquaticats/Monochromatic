@@ -5,8 +5,7 @@ use super::*;
 /// The first line names the commit Git builds,
 /// says there is no limit and adds the hint;
 /// a repeat is the same without the hint;
-/// a
-///  signed commit says why,
+/// a signed commit says why,
 /// and a signer below it is named.
 #[test]
 fn the_line_names_the_step_the_limit_and_the_signer() {
@@ -40,8 +39,7 @@ fn the_line_names_the_step_the_limit_and_the_signer() {
 ///  A program below the step is shown between backticks,
 ///  and its name is a name another program chose (`/proc/<pid>/stat`).
 /// Why:
-///  A name holding a backtick would end the backticks that show it and speak the rest of the
-///  line as its own,
+///  A name holding a backtick would end the backticks that show it and speak the rest of the line as its own,
 ///  and one holding an escape or a line break would move the cursor or start a line.
 ///
 /// In TS you'd write (pseudocode):

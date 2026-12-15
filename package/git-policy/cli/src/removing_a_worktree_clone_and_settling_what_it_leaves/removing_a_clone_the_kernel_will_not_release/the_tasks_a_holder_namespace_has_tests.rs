@@ -1,12 +1,10 @@
 //! What:
-//!  The controls of the read that decides which task of a holder namespace
-//!  something shows to hold the clone.
+//!  The controls of the read that decides which task of a holder namespace something shows to hold the clone.
 //! Why:
 //!  The act ends a process only where this read shows it holds the clone,
 //!  so each way of holding one,
 //!  the one answer that leaves a task alone,
-//!  and the reads this account may not make are held here over a fixture tree
-//!  this control writes.
+//!  and the reads this account may not make are held here over a fixture tree this control writes.
 //!  No control mounts anything or reads another account's process:
 //!  every folder here is one this control made.
 //!
@@ -142,8 +140,7 @@ fn a_task_with_a_mapping_from_the_clone_holds_it() {
 /// What:
 ///  A task whose root is the clone holds it.
 /// Why:
-///  A sandbox whose root is the clone holds it without any working directory
-///  inside it,
+///  A sandbox whose root is the clone holds it without any working directory inside it,
 ///  and the design counts a root among the ways to hold.
 #[test]
 fn a_task_whose_root_is_the_clone_holds_it() {
@@ -390,17 +387,13 @@ fn a_tasks_control_group_line_is_read_whole() {
 }
 
 /// What:
-///  The live read of a task's mount-namespace link tells a task that ended from
-///  a read the kernel refused,
-///  and names the file and the answer for the
-///  second.
+///  The live read of a task's mount-namespace link tells a task that ended from a read the kernel refused,
+///  and names the file and the answer for the second.
 /// Why:
 ///  A link that has gone is the churn the weighing skips without a word,
-///  and a link that is there and cannot be read as a link is a task the removal
-///  did not weigh,
+///  and a link that is there and cannot be read as a link is a task the removal did not weigh,
 ///  whose line the report carries (issue 6821).
-///  A folder where the link belongs is the one refusal this control can make
-///  without a privilege it has not got:
+///  A folder where the link belongs is the one refusal this control can make without a privilege it has not got:
 ///  `readlink(2)` answers `EINVAL` for a name that is not a link.
 #[test]
 fn the_live_read_of_a_namespace_link_tells_churn_from_a_refusal() {
@@ -443,8 +436,7 @@ fn the_live_read_of_a_namespace_link_tells_churn_from_a_refusal() {
 
 /// What:
 ///  The live read of a task's control-group file tells churn from a refusal,
-///  and a file of no unified hierarchy is the refusal that names what the file
-///  answered.
+///  and a file of no unified hierarchy is the refusal that names what the file answered.
 /// Why:
 ///  The control-group read is the second of the two reads that place a task,
 ///  and its refusal is what the report's line names (issue 6821).

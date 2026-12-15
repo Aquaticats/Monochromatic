@@ -3,23 +3,19 @@
 //!  linked in and loaded once per invocation.
 //! Why:
 //!  The TypeScript wrapper wrote each candidate to a temporary file,
-//!  started the
-//!      scanner as a child process and parsed its standard error.
-//!  Here candidate bytes
-//!      go straight to the scanner library,
+//!  started the scanner as a child process and parsed its standard error.
+//!  Here candidate bytes go straight to the scanner library,
 //!  and its own typed findings come back.
 //!      Nothing is re-derived:
 //!  rule loading,
 //!  the rule cache,
 //!  matching,
-//!  redaction and
-//!      the fail-closed findings all stay the scanner's.
+//!  redaction and the fail-closed findings all stay the scanner's.
 //!
 //! What the linking executable owes the scanner (`package/forbidden-strings/cli/README.md`,
 //! "In-process candidate scans"):
 //!  an unwinding panic strategy,
-//!  which this file checks at
-//! build time,
+//!  which this file checks at build time,
 //!  and a panic hook that prints no payload,
 //!  installed before the first scan.
 //! The scanner catches its own loader and matcher panics;
@@ -37,8 +33,7 @@ use crate::running_the_real_git_program::the_word_a_typed_line_names_and_running
 /// What:
 ///  The scanner library's public types:
 ///  its fixed-token cache diagnostic,
-///  its
-///       per-candidate result,
+///  its per-candidate result,
 ///  and the loaded rule set.
 /// Why:
 ///   They are returned to callers unchanged,
@@ -83,8 +78,7 @@ const _: () = assert!(
 /// Why:
 ///   Both causes stop policy evaluation:
 ///  no rules means nothing was checked,
-///  and a
-///       pathname that cannot be handed to the scanner was not checked.
+///  and a pathname that cannot be handed to the scanner was not checked.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -151,10 +145,8 @@ impl std::error::Error for ScannerError {}
 ///       `Vec<RulesEntry>` is an owned list of the scanner library's own entries
 ///  (a path and an `optional` flag).
 /// Why:
-///   The standalone scanner tolerates a missing default rules file when the
-///       built-in baseline is on,
-///  and never a missing file that was named
-///       explicitly unless its entry is optional.
+///   The standalone scanner tolerates a missing default rules file when the built-in baseline is on,
+///  and never a missing file that was named explicitly unless its entry is optional.
 ///  The same facts are passed to the library.
 ///
 /// In TS you'd write (pseudocode):
@@ -177,8 +169,7 @@ pub struct RulesSource {
 ///  the only way to obtain a value is `load`.
 /// Why:
 ///   Holding the loaded rules in one value is what makes "load once,
-///  scan many"
-///       a property of the type:
+///  scan many" a property of the type:
 ///  scanning borrows it and cannot reload.
 ///
 /// In TS you'd write (pseudocode):
@@ -212,11 +203,9 @@ impl CandidateScanner {
     ///  `Result<T, E>` is "a value or a failure".
     /// Why:
     ///   The scanner's loader validates rules,
-    ///  reuses its compiled-rule cache and
-    ///       catches its own panics.
+    ///  reuses its compiled-rule cache and catches its own panics.
     ///  Any failure leaves no scanner at all,
-    ///  so nothing
-    ///       can be scanned with half a rule set.
+    ///  so nothing can be scanned with half a rule set.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -323,12 +312,10 @@ impl CandidateScanner {
     ///  the result is the scanner's own `CandidateScan`.
     /// Why:
     ///   The scan's identity is the candidate's position in its version,
-    ///  so a
-    ///       finding is attributed without reading the pathname,
+    ///  so a finding is attributed without reading the pathname,
     ///  which may be masked.
     ///       Fail-closed findings (an engine error,
-    ///  a line break in a pathname) are
-    ///       returned like any other finding and are never filtered here.
+    ///  a line break in a pathname) are returned like any other finding and are never filtered here.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts

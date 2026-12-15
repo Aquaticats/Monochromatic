@@ -3,13 +3,10 @@
 //!  one variant per cause,
 //!  naming the argument a person typed and every way forward.
 //! Why:
-//!  `handler_mode_arguments.rs` reads the words and would go over the
-//!  file-size limit carrying the answers too,
+//!  `handler_mode_arguments.rs` reads the words and would go over the file-size limit carrying the answers too,
 //!  and each answer is what a person meeting a refused mode reads,
-//!  so a reader holds the refusals together apart from the grammar that raises
-//!  them.
-//!  Every refusal opens with the words every root mode is reached through and
-//!  says what was not done.
+//!  so a reader holds the refusals together apart from the grammar that raises them.
+//!  Every refusal opens with the words every root mode is reached through and says what was not done.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts

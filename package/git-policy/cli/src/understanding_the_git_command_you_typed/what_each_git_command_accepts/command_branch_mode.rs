@@ -13,8 +13,7 @@
 //!         for an option value (`--track=bogus`,
 //!  `--column` with `-v`),
 //!  for configuration
-//!         (`--recurse-submodules` without `submodule.propagateBranches`) or for repository
-//!         state (an existing name,
+//!         (`--recurse-submodules` without `submodule.propagateBranches`) or for repository state (an existing name,
 //!  a missing copy source) still answers "creates".
 //!
 //! In TS you'd write (pseudocode):
@@ -89,8 +88,7 @@ fn track_is_override(parsed: &ParsedOptions) -> bool {
 /// What:
 ///  Count the `true` entries of a list.
 ///  `&[bool]` borrows the list;
-///  `usize` is the
-///       count type every list length uses.
+///  `usize` is the count type every list length uses.
 /// Why:
 ///   Git adds up the selected actions and refuses more than one (branch.c:1093-1097).
 ///
@@ -111,12 +109,10 @@ fn count_true(flags: &[bool]) -> usize {
 
 /// What:
 ///  Decide whether the region creates a branch.
-///  `positional_count` is the number of
-///       non-option arguments.
+///  `positional_count` is the number of non-option arguments.
 /// Why:
 ///   A copy creates its target;
-///  otherwise a branch is created only when no action was
-///       selected,
+///  otherwise a branch is created only when no action was selected,
 ///  one or two names are given,
 ///  and no option makes Git refuse.
 ///

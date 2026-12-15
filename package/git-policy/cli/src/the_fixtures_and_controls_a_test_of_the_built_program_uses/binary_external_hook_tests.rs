@@ -1,8 +1,7 @@
 //! External hooks through the built executable:
 //! none runs,
 //! the configuration that defines them is reported loudly,
-//! and
-//!  the declared post-commit action does what a `post-commit` hook did.
+//! and the declared post-commit action does what a `post-commit` hook did.
 //! Why:
 //!  The wrapper supports no external hook program at all.
 //!  Git never starts the wrapper for a hook,
@@ -108,8 +107,7 @@ fn configure_marker_hook(
 
 /// A hook for every commit event never runs,
 /// the commit lands with the message it was given,
-/// and standard error
-/// carries one `configuration-warning` naming the hooks and the ways forward.
+/// and standard error carries one `configuration-warning` naming the hooks and the ways forward.
 #[test]
 fn configured_hooks_for_the_commit_events_never_run_and_are_reported() {
     let fixture: Fixture = fixture("external-commit-events");
@@ -326,8 +324,7 @@ fn doctor_names_the_inert_index_lock_and_landing_keys() {
 }
 
 /// A start name that used to be a hook entry's name behaves as `git`:
-/// nothing dispatches on the name the wrapper was
-/// started under,
+/// nothing dispatches on the name the wrapper was started under,
 /// except the installed ZED history event's own name,
 /// which selects the ZFS route's root modes and nothing a Git command means
 /// (`doc/decision/cli-git-zfs-the-zed-hook-name-selects-a-root-mode-and-oomd-reads-cgroups.md`).
@@ -468,11 +465,9 @@ fn a_callers_own_config_options_cannot_redirect_the_commit_or_bring_a_hook_back(
 
 /// A configured `pre-push` hook never runs on a push,
 /// a dry-run push or a push whose caller tries to re-enable it,
-/// and
-/// each of them reports the hook:
+/// and each of them reports the hook:
 /// `pre-push` is the one event not switched off as a whole,
-/// so the hook is switched off
-/// by its name.
+/// so the hook is switched off by its name.
 /// The positive control is the same hook run through real Git,
 /// which writes the marker.
 #[test]

@@ -80,8 +80,7 @@ fn the_message_names_the_file_the_reason_and_both_remedies() {
 }
 
 /// `HEAD` must hold the computed-against object as an ordinary file;
-/// the index must hold it
-/// with `HEAD`'s mode.
+/// the index must hold it with `HEAD`'s mode.
 #[test]
 fn head_and_index_must_hold_the_same_ordinary_file() {
     let regular: Entry = entry(CandidateMode::Regular, b'a');
@@ -175,8 +174,7 @@ fn the_worktree_copy_must_match_head() {
 
 /// The commit-lifecycle message names the dependent,
 /// both versions,
-/// the reason and both
-/// remedies,
+/// the reason and both remedies,
 /// so the person knows which dependent stayed behind and what to do about it.
 #[test]
 fn the_commit_message_names_the_dependent_and_both_remedies() {
@@ -198,10 +196,8 @@ fn the_commit_message_names_the_dependent_and_both_remedies() {
 
 /// A commit adds a path only while `HEAD`,
 /// its own index,
-/// the real index and the worktree copy
-/// all hold the file the bump was computed against,
-/// and each copy that differs is named by its own
-///  reason.
+/// the real index and the worktree copy all hold the file the bump was computed against,
+/// and each copy that differs is named by its own reason.
 #[test]
 fn a_commit_adds_a_path_only_while_every_copy_agrees() {
     let root: PathBuf = fixture("added-path-commit");
@@ -275,11 +271,9 @@ fn a_commit_adds_a_path_only_while_every_copy_agrees() {
 }
 
 /// The real index's stage-0 entries are read for the paths asked about in one listing,
-/// a path it does not
-///  hold is absent from the answer,
+/// a path it does not hold is absent from the answer,
 /// and an unmerged entry is absent too,
-/// because it has no
-///  single content.
+/// because it has no single content.
 #[test]
 fn the_real_index_entries_are_listed_for_the_paths_asked_about() {
     let root: PathBuf = fixture("added-path-real-index");

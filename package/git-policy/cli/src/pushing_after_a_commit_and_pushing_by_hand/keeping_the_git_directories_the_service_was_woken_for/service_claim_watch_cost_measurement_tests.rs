@@ -1,12 +1,10 @@
 //! A measurement for the record,
 //! not a control:
 //! what one write of the note a landing keeps for the next service costs on this machine,
-//! written on the
-//!  landing's own thread and on a thread of its own,
+//! written on the landing's own thread and on a thread of its own,
 //! timed round by round with the two arms interleaved.
 //! `wait_ceilings.rs`'s `LANDING_WATCH_NOTE_CEILING` cites the first arm's spread,
-//! and the
-//!  report of the change that bounded that wait cites the ratio between the arms.
+//! and the report of the change that bounded that wait cites the ratio between the arms.
 //! Run:
 //! `mise run //package/git-policy/cli:native:test:host -- --run-ignored only --no-capture the_note_a_landing_writes`.
 //!

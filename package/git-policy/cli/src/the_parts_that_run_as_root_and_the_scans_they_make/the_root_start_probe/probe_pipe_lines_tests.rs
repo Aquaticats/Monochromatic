@@ -4,8 +4,7 @@
 //!  a non-blocking read says nothing-yet rather than end of file,
 //!  and an ended pipe says so.
 //! Why:
-//!  A status pipe that reported its end on every empty read would fail a
-//!  child that was still working.
+//!  A status pipe that reported its end on every empty read would fail a child that was still working.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts

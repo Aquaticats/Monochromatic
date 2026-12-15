@@ -7,8 +7,7 @@
 //! which is never a btrfs filesystem,
 //! so the btrfs ioctls cannot run there and a control there must not pass
 //!  as coverage it does not have.
-//! It fails with the filesystem it found unless the run states that the absence is
-//!  known,
+//! It fails with the filesystem it found unless the run states that the absence is known,
 //! and then it prints one line naming itself and the reason it did not run.
 //! Three copies of that decision
 //!  lived in the test files themselves and had already drifted apart in visibility and in wording.
@@ -27,8 +26,7 @@ use git_policy_cli::linux_file_and_disk_calls::which_disk_a_folder_is_on::which_
 /// The environment variable that acknowledges "this run has no btrfs fixture root".
 /// The container gate image sets it;
 /// the host task `native:test:host:btrfs` unsets it,
-/// so no control on btrfs can
-///  quietly pass.
+/// so no control on btrfs can quietly pass.
 pub const ABSENT_ACKNOWLEDGED_VARIABLE: &str = "CLI_GIT_BTRFS_ABSENT_ACKNOWLEDGED";
 
 /// What:
@@ -36,8 +34,7 @@ pub const ABSENT_ACKNOWLEDGED_VARIABLE: &str = "CLI_GIT_BTRFS_ABSENT_ACKNOWLEDGE
 /// or `false` after one line naming the control and the filesystem it found.
 /// Why:
 ///   A control that needs the ioctls returns early on `false`,
-/// and a run that never said it has no btrfs fails the
-///  control with both ways forward instead of reporting a pass.
+/// and a run that never said it has no btrfs fails the control with both ways forward instead of reporting a pass.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

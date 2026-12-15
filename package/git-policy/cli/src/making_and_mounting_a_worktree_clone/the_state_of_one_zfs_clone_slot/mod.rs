@@ -1,6 +1,5 @@
 //! What:
-//!  Whether a file watch opened before a clone's mount still sees the tree
-//!  afterwards,
+//!  Whether a file watch opened before a clone's mount still sees the tree afterwards,
 //!  and the line that tells the person which watches to reopen.
 //! Why:
 //!  An inotify watch belongs to the directory object it was set on,
@@ -12,8 +11,7 @@
 //!  "Dependency repair and watchers").
 //!  The wrapper can act on that fact in three ways,
 //!  and this folder owns the two the wrapper can prove:
-//!  it decides whether the path names another directory object than the one the
-//!  registration recorded,
+//!  it decides whether the path names another directory object than the one the registration recorded,
 //!  and it writes the sentence naming the watches a person must reopen.
 //!  It never reopens another process's watch and never stops a daemon:
 //!  an editor's watcher is the editor's,
@@ -43,8 +41,7 @@
 //!   the report and the lines it prints.
 //! - `watch_rebinding.rs`:
 //!   the comparison,
-//!   the sentence and the one call the
-//!   add's end makes.
+//!   the sentence and the one call the add's end makes.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -71,8 +68,7 @@ pub mod slot_state_next_actions;
 pub mod slot_state_report;
 
 /// The binding record's own fixture,
-///  shaped here so a control of this folder and of the move refusal build the
-///  same record,
+///  shaped here so a control of this folder and of the move refusal build the same record,
 ///  and never part of the release executable.
 #[cfg(test)]
 #[path = "slot_state_test_records.rs"]

@@ -57,8 +57,7 @@ use std::path::{
 /// through a file that never holds a name until it is whole.
 /// Why:
 ///   Neither the bytes nor the mode are ever readable at the destination's name before both are complete,
-/// so a
-///  credential is never at a wider mode than its source,
+/// so a credential is never at a wider mode than its source,
 /// and a kill leaves nothing at that name for a resumed copy to refuse.
 ///  `temporary` names the file the fallback fills where the filesystem has no unnamed files;
 /// it is this copy's own name for this entry.
@@ -81,8 +80,7 @@ pub fn publish_copy_of_file(
 /// so a control can make the filesystem refuse an unnamed one and see both paths on every machine.
 /// Why:
 ///   Whether a filesystem has unnamed files is its choice,
-/// and the fallback must be exercised where the
-///  preferred path exists too.
+/// and the fallback must be exercised where the preferred path exists too.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

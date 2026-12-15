@@ -5,18 +5,14 @@
 //! whether this command's or a recovery's.
 //! Why:
 //!  A worktree's administrative directory is found by following the pointer in its `.git` file,
-//! and Git reuses a path and an
-//!  administrative name after a worktree is removed.
-//! The destination of a copy can therefore be a different registration
-//!  by the time the copy installs,
+//! and Git reuses a path and an administrative name after a worktree is removed.
+//! The destination of a copy can therefore be a different registration by the time the copy installs,
 //! and a worktree another command is still checking out is not this copy's to fill.
-//! The journal
-//!  names a destination path,
+//! The journal names a destination path,
 //! which proves nothing about the registration behind it,
 //! so the binding the creating command
 //!  verified is carried beside the staged payload and checked again before every write.
-//! A stage
-//!  without one is a journal an earlier release wrote;
+//! A stage without one is a journal an earlier release wrote;
 //! its destination check stands alone as it did.
 //!
 //! In TS you'd write (pseudocode):
@@ -60,8 +56,7 @@ pub const STAGE_BINDING_NAME: &str = "registration";
 /// Why:
 ///   The record is written before the journal names the stage,
 /// so a journal this release writes always has one,
-/// and a copy killed
-///  between staging and its journal is still bound to the worktree it was made for.
+/// and a copy killed between staging and its journal is still bound to the worktree it was made for.
 /// It is published whole by its rename and flushed by nobody,
 /// for the reason `SPEC.md` gives under "The records an add writes for itself".
 ///
@@ -105,8 +100,7 @@ pub enum BindingFile {
 /// Why:
 ///   A binding is written before the journal and published whole by one rename,
 /// so a file at its name that does not decode is the mark of a write a crash cut short;
-/// the command that found it
-///  moves it aside and goes on,
+/// the command that found it moves it aside and goes on,
 /// and the copy it belongs to proves its destination from that destination's own registration alone,
 ///  as a stage an earlier release made does.
 ///

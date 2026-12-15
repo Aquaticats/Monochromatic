@@ -2,18 +2,15 @@
 //!  The take of a worktree file a merge must replace or delete:
 //! its private name,
 //! the check that the file taken is the file that was judged,
-//! putting back what a
-//!  stopped command left.
+//! putting back what a stopped command left.
 //! Why:
 //!  A judgement and a write were separate steps,
 //! so a file saved between them was replaced with no notice;
-//! one rename
-//!  takes the file atomically,
+//! one rename takes the file atomically,
 //! so the bytes that are checked are the bytes that make way for the merge
 //!  (`doc/planning/cli-git-merge-and-repair-route-findings-on-main.md`,
 //! finding 4).
-//!  A command that stops between the rename and the write leaves the file under a private name that names its
-//!  path,
+//!  A command that stops between the rename and the write leaves the file under a private name that names its path,
 //! which the next command puts back,
 //! and a file written after the take checked it is kept rather than removed.
 //!  What comes of the files one take moved aside is `merge_isolation_take_asides_finish.rs`:
@@ -78,8 +75,7 @@ use std::path::{
 ///  so the file goes back and the command says so;
 /// the path holds something else,
 /// so both stay,
-/// the
-///  private name is said,
+/// the private name is said,
 /// and the copy is recorded so a later command ends it
 ///  (`merge_isolation_kept_copies.rs`).
 /// This runs before the paths are judged,
@@ -92,8 +88,7 @@ use std::path::{
 /// ```
 ///  The paths a copy went back to are answered,
 /// because the file that arrives there is the one the merge judged:
-///  its
-///  identity is unchanged by the rename and its change time is not,
+///  its identity is unchanged by the rename and its change time is not,
 /// and a caller that judges those paths against a reading
 ///  the command that moved the checkout made has to read them again.
 pub async fn put_back_stranded_takes_awaiting<W: Write + ?Sized>(
@@ -123,8 +118,7 @@ pub async fn put_back_stranded_takes_awaiting<W: Write + ?Sized>(
 /// Why:
 ///   The rename happens before the bytes are read,
 /// so a read that fails has already changed the worktree;
-/// the
-///  caller must add that file to its rollback and say the merge began when the file cannot go back
+/// the caller must add that file to its rollback and say the merge began when the file cannot go back
 ///  (a cross-vendor review of the fourth round,
 /// the brief's item 3).
 ///
@@ -172,18 +166,14 @@ pub enum Take {
 /// and check that what was taken is the file that was judged.
 /// Why:
 ///   A judgement and the write of a merged file were separate steps,
-/// so a file saved between them was
-///  overwritten with no notice
+/// so a file saved between them was overwritten with no notice
 /// (`doc/planning/cli-git-merge-and-repair-route-findings-on-main.md`,
 /// finding 4).
-/// One `rename` takes
-///  the file atomically,
+/// One `rename` takes the file atomically,
 /// so the bytes that are checked are exactly the bytes that make way for the merge;
-/// a
-///  file that differs from the judgement is put back and never replaced.
+/// a file that differs from the judgement is put back and never replaced.
 /// The check is the file's identity,
-/// which is
-///  what `stale_ref_lock_retire.rs` compares for a lock.
+/// which is what `stale_ref_lock_retire.rs` compares for a lock.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -279,8 +269,7 @@ pub async fn take_aside_awaiting(
 ///  and say what the take made of it.
 /// Why:
 ///  A file that changed after the judgement belongs to someone else,
-/// so it goes back where it was found and the
-///  merge stops for it rather than replacing it.
+/// so it goes back where it was found and the merge stops for it rather than replacing it.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -323,8 +312,7 @@ async fn put_back_and_report_awaiting(
 ///  and say whether it went back.
 /// Why:
 ///   A read that fails after the rename still changed the worktree,
-/// so the caller's rollback must know about this
-///  file,
+/// so the caller's rollback must know about this file,
 /// and a file that cannot go back is named and counted as installed.
 ///
 /// In TS you'd write (pseudocode):

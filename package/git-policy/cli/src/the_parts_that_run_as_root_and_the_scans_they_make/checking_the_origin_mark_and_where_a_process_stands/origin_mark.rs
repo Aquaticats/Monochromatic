@@ -4,14 +4,12 @@
 //!  the two numbers a refusal prints beside it,
 //!  and the one read of it a caller outside this folder makes.
 //! Why:
-//!  A snapshot somebody marked with `zfs destroy -d` is destroyed by ZFS itself once its
-//!  last clone is gone,
+//!  A snapshot somebody marked with `zfs destroy -d` is destroyed by ZFS itself once its last clone is gone,
 //!  so destroying that clone inside a removal can destroy history another program asked
 //!  to keep (`doc/planning/cli-git-zfs-deferred-destroy-checks-design.md`,
 //!  "Reading the mark",
 //!  F1 to F10).
-//!  The mark is a property of the object-stats reply the route already reads for the
-//!  object's identity,
+//!  The mark is a property of the object-stats reply the route already reads for the object's identity,
 //!  so the check adds no request kind,
 //!  and a reply without the property is unreadable rather than off:
 //!  a check that cannot read its one field has not checked
@@ -204,8 +202,7 @@ pub fn mark_of_reply(identity: &DatasetIdentity) -> OriginMark {
 ///  One read of one dataset's or snapshot's mark,
 ///  for a caller that judges the mark and not the object's identity.
 /// Why:
-///  The origin-cleanup design reads a leftover origin snapshot's mark in five `git worktree`
-///  commands,
+///  The origin-cleanup design reads a leftover origin snapshot's mark in five `git worktree` commands,
 ///  and a second reader for the same property would be a second answer to one question
 ///  (`doc/planning/cli-git-zfs-deferred-destroy-checks-design.md`,
 ///  "Where the code lives,

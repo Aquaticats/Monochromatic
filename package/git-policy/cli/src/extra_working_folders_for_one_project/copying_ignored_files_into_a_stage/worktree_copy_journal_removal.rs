@@ -2,8 +2,7 @@
 //!  The removal of a finished or abandoned copy transaction's stage and journal.
 //! Why:
 //!  A stage can hold directories whose modes forbid their own removal and very many files,
-//! so the removal makes the stage
-//!  owner-accessible first and removes large subtrees side by side;
+//! so the removal makes the stage owner-accessible first and removes large subtrees side by side;
 //! the journal goes only after the stage is gone.
 //!
 //! In TS you'd write (pseudocode):
@@ -163,8 +162,7 @@ pub fn remove_pending_journal(pending: &PendingJournal) -> Result<(), WorktreeCo
 /// 281,
 /// 304,
 /// 325,
-/// 437 and
-///  512 ms;
+/// 437 and 512 ms;
 /// depths 2 and 3 overlap (251 to 305 ms and 253 to 309 ms),
 /// and depths 1,
 /// 4,
@@ -222,8 +220,7 @@ fn remove_subtrees_until_none_is_left(
 /// Why:
 ///   The unlinks are independent,
 /// so they run side by side,
-/// and every worker takes a place of the process's one bound
-/// on blocking jobs before its work runs
+/// and every worker takes a place of the process's one bound on blocking jobs before its work runs
 /// (`side_by_side_on_the_runtime.rs`).
 /// The person waits here while the pool works,
 /// never on a worker of the runtime that polls tasks.
@@ -264,14 +261,12 @@ async fn remove_subtrees_awaiting(
 ///   Unlinking a staged copy entry by entry took longer than staging it on a tree of hundreds of thousands of entries;
 ///  the unlinks are independent,
 /// and the worker count follows the host's budget (the CPUs the process may use less a margin,
-/// and the free
-///  memory),
+/// and the free memory),
 /// capped at eight.
 /// The walk to the split depth and the removal of what is left above it run on the calling thread,
 /// which is this call's own;
 /// the subtrees below it are removed by jobs of the pool.
-/// The callers of this face are synchronous (the recovery of an interrupted copy and the reaping of
-/// abandoned stages),
+/// The callers of this face are synchronous (the recovery of an interrupted copy and the reaping of abandoned stages),
 ///  so it enters the process's runtime once and waits there;
 /// where no runtime can be built the removal reports it,
 /// and `remove_tree_if_present` falls back to one plain recursive removal.
@@ -333,15 +328,13 @@ async fn remove_tree_split_awaiting(path: &Path) -> std::io::Result<()> {
 /// where the system refuses one,
 ///  the walk runs in turn,
 /// as the removal it serves did before the pool was asked,
-/// and the control that runs it with no
-///  thread to start still removes the tree.
+/// and the control that runs it with no thread to start still removes the tree.
 /// The pool queues a job's closure before it asks the system for a thread
 /// (`tokio-1.54.1/src/runtime/blocking/pool.rs`,
 /// `spawn_task`),
 /// so only a refusal that took the claim on the job's work
 /// (`run_a_job_or_in_turn`,
-/// and `a_refused_thread_start`)
-/// proves the queued closure will do nothing and the same walk may run here:
+/// and `a_refused_thread_start`) proves the queued closure will do nothing and the same walk may run here:
 /// walking in turn beside a queued walk that runs later deletes an entry a later writer put at that path.
 ///
 /// In TS you'd write (pseudocode):
@@ -380,12 +373,10 @@ fn walk_to_the_split_depth_of(path: PathBuf) -> std::io::Result<(Vec<PathBuf>, V
 /// What:
 ///  The entries of the tree at `path` down to the split depth:
 /// the subtrees at that depth,
-/// and the directories above it that
-///  are removed once those subtrees are gone.
+/// and the directories above it that are removed once those subtrees are gone.
 /// Why:
 ///   This is one job of the blocking pool rather than a walk of the task that called the removal,
-/// because a stage holds an
-///  unbounded number of directories.
+/// because a stage holds an unbounded number of directories.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -443,8 +434,7 @@ fn walk_to_the_split_depth(path: &Path) -> std::io::Result<(Vec<PathBuf>, Vec<Pa
 /// Why:
 ///   The subtrees were removed by their own jobs,
 /// so what is left above them is empty;
-/// this is the second
-///  job of the split removal.
+/// this is the second job of the split removal.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -466,8 +456,7 @@ fn remove_shallow_directories(shallow: &[PathBuf]) -> std::io::Result<()> {
 /// sharing its subtrees among workers of the blocking pool.
 /// Why:
 ///   An absent tree is the normal answer for a retried removal;
-/// a failed split removal falls back to the plain recursive
-///  removal,
+/// a failed split removal falls back to the plain recursive removal,
 /// which reports what remains.
 ///
 /// In TS you'd write (pseudocode):

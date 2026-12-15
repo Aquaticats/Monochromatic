@@ -11,14 +11,12 @@
 //!  then the two inventories,
 //!  then the binding,
 //!  then the claim.
-//!  The plan goes before the inventories so the binding stays the witness a
-//!  replayed run reads,
+//!  The plan goes before the inventories so the binding stays the witness a replayed run reads,
 //!  and the claim goes last because it is what keeps a second command out.
 //!  With a checkout begun only the records go:
 //!  the registration and the slot stay for `git worktree remove`,
 //!  and no lock is written there,
-//!  because an ordinary worktree is never locked and a lock would make that
-//!  removal refuse
+//!  because an ordinary worktree is never locked and a lock would make that removal refuse
 //!  (U19 of the seventh add-side read).
 //!
 //! In TS you'd write (pseudocode):

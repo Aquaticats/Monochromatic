@@ -8,11 +8,9 @@
 //!  another writer left refuses without replacing them unless the person asked.
 //! Why:
 //!  The texts are the release's and the paths are systemd's,
-//!  so each control holds one of the two against a fixture folder that stands
-//!  in for `/etc/systemd/system`:
+//!  so each control holds one of the two against a fixture folder that stands in for `/etc/systemd/system`:
 //!  no control writes under `/etc`,
-//!  none reads this machine's record and none
-//!  runs `systemctl`
+//!  none reads this machine's record and none runs `systemctl`
 //!  (`package/git-policy/cli/doc/how-to-write-this-packages-code-and-tests.md`,
 //!  "One fixture folder per test").
 //!
@@ -61,8 +59,7 @@ const POOL: &str = "zpcachyos";
 ///  the folder that stands in for `/etc/systemd/system`,
 ///  and the checkout the record names.
 /// Why:
-///  the record's folder is proved to be root's and no group or other account
-///  may write it,
+///  the record's folder is proved to be root's and no group or other account may write it,
 ///  and the fixture holds the checkout inside its own folder,
 ///  so no control reads or writes anything this machine owns.
 ///
@@ -202,8 +199,7 @@ fn written(
 }
 
 /// What:
-///  A caller that is not root is refused before it reads the record or writes a
-///  file.
+///  A caller that is not root is refused before it reads the record or writes a file.
 /// Why:
 ///  the files are the ones root's boot unit runs,
 ///  so the refusal has to come before anything is read or written,
@@ -248,8 +244,7 @@ fn a_caller_that_is_not_root_is_refused_first() {
 /// Why:
 ///  the plan is the only thing that builds the texts,
 ///  so its refusal is the mode's,
-///  and a mode that wrote the four files before the fifth refused would leave
-///  a machine half set up.
+///  and a mode that wrote the four files before the fifth refused would leave a machine half set up.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -295,8 +290,7 @@ fn a_fact_set_the_plan_refuses_answers_the_refusal_and_writes_no_file() {
 ///  with each text equal to the plan's.
 /// Why:
 ///  the answer is the list a person compares with `doctor`'s boot setup,
-///  and a mode that wrote the release's texts in another order would leave a
-///  gate whose drop-ins were read before it.
+///  and a mode that wrote the release's texts in another order would leave a gate whose drop-ins were read before it.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -339,8 +333,7 @@ fn an_accepted_fact_set_writes_one_file_per_plan_entry_in_the_plans_order() {
 }
 
 /// What:
-///  A second run that changes nothing answers every file as standing and
-///  writes none of them again.
+///  A second run that changes nothing answers every file as standing and writes none of them again.
 /// Why:
 ///  a setup runbook that runs twice must be harmless,
 ///  and the answer says which files this run wrote rather than which exist.
@@ -376,8 +369,7 @@ fn a_second_run_that_changes_nothing_says_every_file_stands() {
 ///  A file another writer left is refused without being replaced,
 ///  and every other file of the plan is left unwritten beside it.
 /// Why:
-///  a person's hand edit or an older release's file is the case this refusal
-///  exists for,
+///  a person's hand edit or an older release's file is the case this refusal exists for,
 ///  and the run that refused must write nothing at all,
 ///  because it read every file before it wrote one.
 ///
@@ -422,8 +414,7 @@ fn a_second_run_over_bytes_another_writer_left_refuses_and_replaces_nothing() {
 }
 
 /// What:
-///  The replacement the person asked for writes this build's text over the
-///  bytes another writer left.
+///  The replacement the person asked for writes this build's text over the bytes another writer left.
 /// Why:
 ///  `--replace` is the one way a hand-edited file is replaced,
 ///  and the answer says it wrote that path.
@@ -509,8 +500,7 @@ fn print_answers_every_text_and_writes_nothing() {
 ///  with both paths in the sentence.
 /// Why:
 ///  the units' lines name the path the route's record proved,
-///  so a text built for another checkout would serve a folder this machine's
-///  route does not own.
+///  so a text built for another checkout would serve a folder this machine's route does not own.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -574,8 +564,7 @@ fn a_machine_with_no_record_is_refused() {
 }
 
 /// What:
-///  A plan path outside `/etc/systemd/system` is refused as the build's own
-///  defect,
+///  A plan path outside `/etc/systemd/system` is refused as the build's own defect,
 ///  and nothing under any other folder is written.
 /// Why:
 ///  the mode writes no file systemd does not read for this route,

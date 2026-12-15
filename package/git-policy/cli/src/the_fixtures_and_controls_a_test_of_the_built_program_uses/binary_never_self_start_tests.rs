@@ -1,7 +1,6 @@
 //! What:
 //!  Controls that the built executable never starts itself as Git,
-//! whatever stands between the wrapper and the file it
-//!  selected:
+//! whatever stands between the wrapper and the file it selected:
 //! a toolchain launcher,
 //! a link,
 //! a copy,
@@ -11,13 +10,11 @@
 //!  wrapper processes,
 //! each one the Git of the one above it,
 //! each command line longer than its parent's,
-//! until the
-//!  control group it ran in refused another process
+//! until the control group it ran in refused another process
 //!  (`doc/planning/cli-git-no-self-invocation.md`,
 //! section "The wrapper never starts itself as Git").
 //!  Every control here runs the chain behind a counting stand-in that ends it after `START_CAP` starts,
-//! so a regression
-//!  shows as a start count and an exit code,
+//! so a regression shows as a start count and an exit code,
 //! never as a host that runs out of processes.
 //!
 //! In TS you'd write (pseudocode):
@@ -63,8 +60,7 @@ use std::path::{
 /// The most starts a counting stand-in allows before it ends the chain with `STAND_IN_STOP_CODE`.
 ///  The value is a fixture bound and not a limit of the wrapper:
 /// it only has to be small,
-/// because the chain this
-///  control exists to catch grows by one process per start,
+/// because the chain this control exists to catch grows by one process per start,
 /// and larger than the one or two starts a correct run makes
 ///  so that a correct run never meets it.
 const START_CAP: usize = 6;
@@ -77,8 +73,7 @@ const STAND_IN_STOP_CODE: i32 = 97;
 ///  The deepest place in one chain a control's stand-in may reach before it ends the chain with `STAND_IN_STOP_CODE`
 ///  itself.
 /// Why:
-///   The wrapper's own bound on one chain of starts (`started_as_git::MOST_STARTS_IN_ONE_CHAIN`)
-/// is reached first by a
+///   The wrapper's own bound on one chain of starts (`started_as_git::MOST_STARTS_IN_ONE_CHAIN`) is reached first by a
 ///  correct run;
 /// this is the fixture's backstop above it,
 /// so a chain that ignores the bound fails as a level
@@ -101,16 +96,13 @@ const LAUNCHER_NAME: &str = "monochromatic-git-policy-cli";
 ///  Write a stand-in launcher:
 /// a script that counts its start in `counter`,
 /// ends the chain after `START_CAP` starts,
-/// and
-///  otherwise replaces itself with `target`.
+/// and otherwise replaces itself with `target`.
 /// Why:
 ///  The real launcher replaces itself with the wrapper's executable.
 /// The stand-in does the same and also counts,
-/// so a
-///  control can assert how many times the wrapper reached the launcher.
+/// so a control can assert how many times the wrapper reached the launcher.
 /// It uses shell built-ins only,
-/// because the
-///  hermetic `PATH` of a control holds no `echo` or `wc`.
+/// because the hermetic `PATH` of a control holds no `echo` or `wc`.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -139,8 +131,7 @@ fn counting_stand_in(
 
 /// What:
 ///  Write the record the toolchain's launcher keeps beside it,
-/// naming this wrapper's tool and the file it replaces
-///  itself with.
+/// naming this wrapper's tool and the file it replaces itself with.
 /// Why:
 ///  The wrapper recognises a launcher of itself by this record (`toolId` and `real`),
 /// so the control needs the same
@@ -175,15 +166,13 @@ fn starts(counter: &Path) -> usize {
 
 /// What:
 ///  Write a stand-in `git` that starts `target` as a **child** and waits,
-/// recording its place in one chain in `counter` and
-///  ending the chain itself past `cap`.
+/// recording its place in one chain in `counter` and ending the chain itself past `cap`.
 /// Why:
 ///  The covered failure is a script that names the wrapper without `exec`,
 /// which puts a shell between the wrapper
 ///  that replaced itself with the script and the wrapper the script starts.
 /// The place in the chain travels in `CHAIN_LEVEL_VARIABLE`,
-/// so one level counts once however many starts
-///  it makes;
+/// so one level counts once however many starts it makes;
 /// the cap is the control's own backstop,
 /// not a wrapper limit,
 /// because without it a regression here
@@ -222,8 +211,7 @@ fn counting_child_stand_in(
 /// Why:
 ///   A level makes more than one start (its own reads then its forward),
 /// so the place in the chain is the deepest number,
-/// not
-///  the number of lines.
+/// not the number of lines.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -259,8 +247,7 @@ fn directory(
 /// and with no commit service record to fall back on.
 /// Why:
 ///  The reported failure had no directory of real Git on `PATH` at all,
-/// so the controls run with only the directories
-///  they name,
+/// so the controls run with only the directories they name,
 /// and the wrapper's own `bin/git` link is the program that starts first.
 ///  A wrapper that finds no real Git on `PATH` now uses the Git its commit service recorded beside its socket
 ///  (`asking_the_commit_service_to_save_a_commit/choosing_which_git_each_start_runs/real_git_resolution.rs`,
@@ -329,8 +316,7 @@ fn words(observed: &Observed) -> String {
 /// Why:
 ///  The launcher is a different file from the running wrapper,
 /// with different bytes,
-/// so neither file identity nor content
-///  recognised it;
+/// so neither file identity nor content recognised it;
 /// it was started as Git,
 /// replaced itself with the wrapper,
 /// and the wrapper did the same again.
@@ -388,8 +374,7 @@ fn a_symlink_to_the_toolchain_launcher_alone_on_path_starts_nothing_and_says_wha
 /// Why:
 ///  The version line proved nothing about the chain:
 /// the banner names the Git the wrapper selected,
-/// and which Git it
-///  selects depends on `PATH`,
+/// and which Git it selects depends on `PATH`,
 /// so under the launcher-only `PATH` the same command must stop too.
 ///
 /// In TS you'd write (pseudocode):
@@ -431,12 +416,10 @@ fn a_toolchain_launcher_alone_on_path_answers_version_with_a_stop_and_not_a_chai
 /// What:
 ///  A launcher file that is itself named `git`,
 /// with its record beside it,
-/// and a chain of two symlinks that ends at a
-///  launcher.
+/// and a chain of two symlinks that ends at a launcher.
 /// Why:
 ///  The record is found beside the candidate's own name and beside the file the links finally lead to,
-/// so both
-///  spellings of a launcher on `PATH` are recognised and skipped.
+/// so both spellings of a launcher on `PATH` are recognised and skipped.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -493,12 +476,10 @@ fn a_launcher_named_git_and_a_symlink_chain_to_a_launcher_are_skipped() {
 
 /// What:
 ///  Another release of the wrapper behind a launcher that keeps no record,
-/// reached once by a child start and once by
-///  process replacement.
+/// reached once by a child start and once by process replacement.
 /// Why:
 ///  Nothing on disk says that this launcher leads to a wrapper.
-/// The wrapper that starts it has set its marker in the
-///  environment of the start,
+/// The wrapper that starts it has set its marker in the environment of the start,
 /// so the other release finds itself the process,
 /// or the child,
 /// of a wrapper that started it
@@ -563,8 +544,7 @@ fn another_wrapper_release_behind_an_unrecorded_launcher_stops_on_arrival() {
 /// each alone on `PATH`.
 /// Why:
 ///  File identity and content recognise these forms of this very executable;
-/// with nothing else on `PATH` the run must
-///  end with the stop and the explanation,
+/// with nothing else on `PATH` the run must end with the stop and the explanation,
 /// not with a start of the wrapper by itself.
 ///
 /// In TS you'd write (pseudocode):
@@ -607,17 +587,14 @@ fn a_symlink_a_hard_link_and_a_copy_of_the_wrapper_alone_on_path_are_skipped() {
 /// anywhere on `PATH`.
 /// Why:
 ///  A `replace` start keeps its process number,
-/// so the arriving wrapper's parent is the process the marker
-///  names,
+/// so the arriving wrapper's parent is the process the marker names,
 /// not its own number;
 /// the guard that compares only the number therefore matched nothing,
-/// and each level
-///  started another wrapper with nothing printed
+/// and each level started another wrapper with nothing printed
 /// (`doc/planning/cli-git-entry-and-service-lifecycle-route-findings-on-main.md`,
 ///  "Reproductions" A).
 /// The chain must end within the wrapper's own bound,
-/// with the stop and the message that names the
-///  `git` on `PATH` that led back.
+/// with the stop and the message that names the `git` on `PATH` that led back.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -665,16 +642,12 @@ fn a_script_named_git_that_starts_the_wrapper_without_exec_ends_the_chain() {
 
 /// What:
 ///  Nine shell aliases that each run the next one through `git` on `PATH`,
-/// the last of them running the command the
-///  person asked for.
+/// the last of them running the command the person asked for.
 /// Why:
 ///  Every level is a real Git of its own that runs an alias,
-/// and the wrapper of each level arrives as a child of a
-///  shell rather than of the level above,
+/// and the wrapper of each level arrives as a child of a shell rather than of the level above,
 /// so each is a legitimate nesting;
-/// the count of the marker ended
-///  the chain at
-/// `MOST_STARTS_IN_ONE_CHAIN`,
+/// the count of the marker ended the chain at `MOST_STARTS_IN_ONE_CHAIN`,
 /// and nine aliases needed a tenth start
 /// (`doc/planning/cli-git-entry-and-service-lifecycle-route-findings-on-main.md`,
 /// finding 3 of the round-1 review).
@@ -761,11 +734,9 @@ fn a_finite_chain_of_aliases_reaches_the_command_the_person_asked_for() {
 ///  This is the shape a count of starts loses:
 /// the launcher replaces itself with `env`,
 /// which runs the first relay,
-///  which
-///  starts the second and waits,
+///  which starts the second and waits,
 /// and the second starts the wrapper and waits,
-/// so two processes stand between the record the
-///  wrapper writes and the wrapper that reads it.
+/// so two processes stand between the record the wrapper writes and the wrapper that reads it.
 /// Neither relay carries a marker,
 /// because the launcher cleared the environment.
 ///
@@ -816,18 +787,13 @@ fn relays_behind_a_launcher_that_clears_the_environment(
 ///  A chain of relays longer than the ancestors the record is looked for in still ends.
 /// Why:
 ///  The walk read four processes above the arriving wrapper,
-/// and a launcher that starts five relays puts the
-///  start that wrote the record further above than that;
-/// the record was then rejected and the count started again
-///  at one at every generation,
-/// so the wrapper kept starting itself and accumulating waiting shells until an
-///  outside limit stopped it
+/// and a launcher that starts five relays puts the start that wrote the record further above than that;
+/// the record was then rejected and the count started again at one at every generation,
+/// so the wrapper kept starting itself and accumulating waiting shells until an outside limit stopped it
 /// (`doc/planning/cli-git-entry-and-service-lifecycle-route-findings-on-main.md`,
-/// finding 1 of the round-4
-///  review).
+/// finding 1 of the round-4 review).
 /// The record is now looked for in every process above this one,
-/// so the length of the relay chain is not what
-///  ends the count.
+/// so the length of the relay chain is not what ends the count.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -874,14 +840,12 @@ fn a_chain_of_five_relays_still_ends() {
 ///  Two relays between the start that wrote the chain record and the wrapper that reads it still end the chain.
 /// Why:
 ///  The rule that continued the record accepted only the reading process and the one that started it,
-/// so two relays
-///  reset the count to one at every generation,
+/// so two relays reset the count to one at every generation,
 /// every wrapper wrote a first-start marker,
 /// and wrappers
 ///  and relays accumulated until an outside limit stopped them
 /// (`doc/planning/cli-git-entry-and-service-lifecycle-route-findings-on-main.md`,
-/// finding 2 of the round-3
-///  review).
+/// finding 2 of the round-3 review).
 /// A record of a live process above is one of this chain,
 /// however many relays it started between the two.
 ///
@@ -934,19 +898,16 @@ fn a_chain_of_relays_between_two_starts_still_ends() {
 /// and waits for it.
 /// Why:
 ///  `env --ignore-environment` removes the marker variable from the environment of the wrapper it starts,
-/// so neither
-///  check that reads the marker sees anything there,
+/// so neither check that reads the marker sees anything there,
 /// and a launcher that starts the wrapper again is a chain no count ends
 ///  (`doc/planning/cli-git-entry-and-service-lifecycle-route-findings-on-main.md`,
 /// finding 2 of the round-1 review).
 /// The launcher waits for its child,
 /// as the reported chain's levels did,
-/// and it is the process whose own environment still
-///  holds the marker the wrapper wrote for it.
+/// and it is the process whose own environment still holds the marker the wrapper wrote for it.
 /// The level travels in the environment the launcher itself builds after the wipe,
 /// so one level counts once;
-/// the
-///  cap is the control's own backstop and not a wrapper limit.
+/// the cap is the control's own backstop and not a wrapper limit.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -984,20 +945,16 @@ fn launcher_that_clears_the_environment(
 
 /// What:
 ///  The reported launcher that clears the environment **and replaces itself with the wrapper**,
-/// so that one process runs the
-///  launcher,
+/// so that one process runs the launcher,
 /// the clearing and the wrapper again.
 /// Why:
 ///  No second process and no environment of its own are left,
-/// so the environment marker and the environment of the process
-///  above both say nothing,
+/// so the environment marker and the environment of the process above both say nothing,
 /// and the wrapper started itself without end
 /// (`doc/planning/cli-git-entry-and-service-lifecycle-route-findings-on-main.md`,
-/// finding 1 of the round-2
-///  review).
+/// finding 1 of the round-2 review).
 /// What survives an `exec` is the descriptor the chain record lives in,
-/// and the pair of the start that
-///  wrote it,
+/// and the pair of the start that wrote it,
 /// so the same process arriving as the wrapper again reads its own pair and stops.
 ///
 /// In TS you'd write (pseudocode):
@@ -1063,13 +1020,11 @@ fn a_launcher_that_clears_the_environment_and_replaces_itself_ends_the_chain() {
 /// Why:
 ///  Both recursion checks read a variable of the environment,
 /// and the clearing launcher removes it,
-/// so the
-///  wrapper saw a fresh start at every level and started one more wrapper
+/// so the wrapper saw a fresh start at every level and started one more wrapper
 /// (`doc/planning/cli-git-entry-and-service-lifecycle-route-findings-on-main.md`,
 /// finding 2 of the round-1 review).
 /// What survives the wipe is what the wrapper can read about the process that started it:
-/// the environment
-///  the launcher itself was started with,
+/// the environment the launcher itself was started with,
 /// which no child can clear.
 ///
 /// In TS you'd write (pseudocode):

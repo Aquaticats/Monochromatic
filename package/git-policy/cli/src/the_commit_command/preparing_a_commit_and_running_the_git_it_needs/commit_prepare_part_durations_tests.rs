@@ -3,10 +3,8 @@
 //!  the Git steps taken out of them,
 //!  and their bound and record.
 //! Why:
-//!  A stretch that keeps the time of a Git child it started would name the same
-//!  milliseconds twice;
-//! one whose name is lost when a preparation stops early
-//!  would hide the stretch a stopped commit waited in;
+//!  A stretch that keeps the time of a Git child it started would name the same milliseconds twice;
+//! one whose name is lost when a preparation stops early would hide the stretch a stopped commit waited in;
 //! and an unbounded list would grow with the work.
 //!  The list of stretches,
 //!  and the step ledger `step_time_between` reads,
@@ -76,10 +74,8 @@ fn each_stretch_keeps_its_name_and_the_open_one_is_kept() {
     );
 }
 
-/// A Git step that ran inside a stretch is taken out of it and kept under the
-/// stretch's own name,
-/// and a stretch with no step keeps its whole span and says
-/// it held no child.
+/// A Git step that ran inside a stretch is taken out of it and kept under the stretch's own name,
+/// and a stretch with no step keeps its whole span and says it held no child.
 #[test]
 fn a_git_step_inside_a_stretch_is_taken_out_of_it_and_named_beside_it() {
     monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(

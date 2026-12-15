@@ -132,8 +132,7 @@ fn a_head_that_is_a_named_pipe_cannot_answer_at_once() {
 }
 
 /// A detached head is what a commit on `HEAD` needs and a branch is what a commit on that branch needs;
-/// each is read from the
-/// `HEAD` file without starting Git,
+/// each is read from the `HEAD` file without starting Git,
 /// and the other answer is the opposite.
 #[test]
 fn the_checked_out_state_is_read_for_a_branch_and_for_a_detached_head() {
@@ -179,11 +178,9 @@ fn the_checked_out_state_is_read_for_a_branch_and_for_a_detached_head() {
 }
 
 /// A linked worktree whose index file sits in the main worktree's Git directory (an alternate index) still has its own head:
-/// the
-/// head is read from the Git directory of the worktree that asked,
+/// the head is read from the Git directory of the worktree that asked,
 /// not from the directory the index is in,
-/// so the main worktree's
-/// branch is never taken for the linked worktree's.
+/// so the main worktree's branch is never taken for the linked worktree's.
 #[test]
 fn a_linked_worktrees_head_is_read_from_its_own_git_directory() {
     use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture;

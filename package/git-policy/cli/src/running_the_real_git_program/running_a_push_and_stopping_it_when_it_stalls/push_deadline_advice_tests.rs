@@ -4,8 +4,7 @@ use super::*;
 
 /// In a terminal the variable is the remedy;
 /// in the service the stop and the variable set for the command that starts the service are,
-/// and the
-///  service text never tells a person to set a variable in another terminal.
+/// and the service text never tells a person to set a variable in another terminal.
 #[test]
 fn the_service_advice_reaches_the_service_and_the_terminal_advice_names_the_variable() {
     let terminal: String = extend_clause_for(false);

@@ -6,8 +6,7 @@
 //!  this file reads the header a commit states
 //!  (its tree,
 //! its parents in order,
-//! its message after the blank line)
-//!  and the first paragraph `show --no-patch --format=%s` prints.
+//! its message after the blank line) and the first paragraph `show --no-patch --format=%s` prints.
 //!  A commit with an `encoding` line or a carriage return returns `None`,
 //!  because Git would re-encode or cut that text and this reader must not guess.
 //!  These stood in `repo_read_tree.rs`,
@@ -91,8 +90,7 @@ pub fn parse_commit(
 /// Why:
 ///   Git skips leading blank lines,
 /// stops at the first blank line,
-/// trims each line's trailing white space and joins
-///  with a single space;
+/// trims each line's trailing white space and joins with a single space;
 /// any message the plain rule does not cover (a carriage return) returns `None`.
 ///
 /// In TS you'd write (pseudocode):

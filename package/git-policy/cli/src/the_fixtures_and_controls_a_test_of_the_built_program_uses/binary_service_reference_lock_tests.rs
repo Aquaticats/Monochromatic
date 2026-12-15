@@ -437,8 +437,7 @@ fn a_commit_that_meets_a_lock_nothing_proves_gone_is_held_and_moves_the_branch_w
 ///  with both sessions' work.
 /// Why:
 ///  The branch can move before the lock goes,
-///  and the rule for a commit that lands on a moved branch is the one in
-///  `doc/decision/cli-git-concurrent-commits.md`:
+///  and the rule for a commit that lands on a moved branch is the one in `doc/decision/cli-git-concurrent-commits.md`:
 ///  the change is carried onto the branch as it is now,
 ///  and nothing of either session is lost.
 #[test]

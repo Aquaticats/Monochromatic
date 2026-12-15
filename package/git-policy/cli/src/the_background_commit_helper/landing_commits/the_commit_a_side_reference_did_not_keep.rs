@@ -88,8 +88,7 @@ pub(crate) struct AKeptCommit {
 ///   The owner's answer for a wait that reaches its bound is that nothing lands later by itself and the commit is kept for a retry;
 ///  the person's staged changes are untouched,
 /// so running the commit again builds the same commit,
-/// and the side ref lets them
-///  recover this one if the worktree changed meanwhile.
+/// and the side ref lets them recover this one if the worktree changed meanwhile.
 ///  A keep Git refused leaves the batch's own scratch reference as the only name the commit has,
 ///  so the person is told the commit's name and that reference:
 ///  a sentence that named a recoverable commit without saying where it is would read as a commit that was lost.
@@ -137,11 +136,9 @@ pub(crate) fn keep_unlanded(
 ///  `keep_unlanded` with the write of the kept reference awaited on the runtime.
 /// Why:
 ///   A task of the runtime cannot enter it to wait for a child,
-/// and the line that tells the person where their commit is kept is
-///  written when a landing that ended at a step ends;
+/// and the line that tells the person where their commit is kept is written when a landing that ended at a step ends;
 /// the reference,
-/// the two sentences and the reason each of them is
-///  said are the synchronous face's,
+/// the two sentences and the reason each of them is said are the synchronous face's,
 /// so the person is told the same thing on both faces.
 ///
 /// In TS you'd write (pseudocode):

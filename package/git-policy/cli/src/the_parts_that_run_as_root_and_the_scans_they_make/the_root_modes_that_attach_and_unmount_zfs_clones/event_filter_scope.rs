@@ -1,12 +1,10 @@
 //! What:
 //!  The event filter's rule:
-//!  whether one ZED delivery is about the route's clone parent or a dataset
-//!  below it,
+//!  whether one ZED delivery is about the route's clone parent or a dataset below it,
 //!  decided on the delivery's names alone.
 //! Why:
 //!  ZED forks the installed zedlet for every history event of every pool,
-//!  including every sanoid snapshot of the checkout and the home datasets and
-//!  every `zfs set` another tool makes,
+//!  including every sanoid snapshot of the checkout and the home datasets and every `zfs set` another tool makes,
 //!  and one pass per such event is the cost the filter exists to hold
 //!  (`doc/planning/cli-git-zfs-lost-last-event-triggers-design.md`,
 //!  "The event filter,
@@ -53,8 +51,7 @@ pub const SNAPSHOT_MARKER: char = '@';
 ///  Whether this delivery is the route's to act on.
 /// Why:
 ///   See the file's own description:
-///  the answer is decided from the delivery's pool and dataset and the parent's
-///  two names,
+///  the answer is decided from the delivery's pool and dataset and the parent's two names,
 ///  and nothing else is read.
 ///
 /// In TS you'd write (pseudocode):
@@ -98,10 +95,8 @@ pub fn decide_about_the_event(
 ///  with a snapshot's own name taken off.
 /// Why:
 ///   A snapshot of a clone is a change to the clone's own dataset,
-///  and a `zfs set` on the clone and a snapshot of it are the same dataset's
-///  events as far as the sweep is concerned;
-///  the distribution's own list-cacher zedlet cuts the name the same way before
-///  it decides,
+///  and a `zfs set` on the clone and a snapshot of it are the same dataset's events as far as the sweep is concerned;
+///  the distribution's own list-cacher zedlet cuts the name the same way before it decides,
 /// at its line 20.
 ///
 /// In TS you'd write (pseudocode):
@@ -120,8 +115,7 @@ pub(super) fn before_its_snapshot(dataset: &str) -> &str {
 /// Why:
 ///   A name that merely begins with the parent's characters is another dataset:
 ///  `…/clones-two` is no child of `…/clones`,
-///  so the comparison is on the separator that follows the parent's name and
-///  never on the letters alone.
+///  so the comparison is on the separator that follows the parent's name and never on the letters alone.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

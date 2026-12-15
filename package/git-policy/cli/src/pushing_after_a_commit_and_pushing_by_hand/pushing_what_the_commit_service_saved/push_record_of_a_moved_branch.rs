@@ -87,8 +87,7 @@ pub(crate) fn push_record_item(
 ///   A merge,
 /// a cherry-pick,
 /// a revert,
-/// an applied patch or a pull's merge adds commits that the next commit would otherwise
-///  be the first to push.
+/// an applied patch or a pull's merge adds commits that the next commit would otherwise be the first to push.
 /// Only the push is left:
 /// the review and the upkeep belong to a commit.
 ///   The record is a directory of this worktree's own Git directory,

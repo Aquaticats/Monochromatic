@@ -1,7 +1,6 @@
 //! Controls for the landing's follow-up with real Git:
 //! the index entries of a commit Git built,
-//! whatever its names and
-//!  however many,
+//! whatever its names and however many,
 //! and the conclusion state removal.
 
 use super::*;
@@ -154,8 +153,7 @@ fn an_empty_list_leaves_the_index_alone() {
 }
 
 /// A holder proven alive that keeps the lock for longer than every try of the old five put together is waited for:
-/// the index is
-///  updated once it lets go,
+/// the index is updated once it lets go,
 /// and nothing failed.
 #[test]
 fn a_holder_proven_alive_is_waited_for_past_all_the_tries() {
@@ -193,8 +191,7 @@ fn a_holder_proven_alive_is_waited_for_past_all_the_tries() {
 
 /// A lock nothing proves anyone holds is waited for like one proven alive:
 /// the index is updated once the lock goes,
-/// however much
-///  longer than the old backoff that is.
+/// however much longer than the old backoff that is.
 #[test]
 fn an_owner_nothing_proves_alive_is_waited_for_like_a_proven_one() {
     let (root, repo, _first, second) =
@@ -548,13 +545,11 @@ fn a_cleanup_whose_comparison_is_gone_removes_nothing_and_answers_so() {
 /// What:
 ///  A worktree with the state a concluded merge leaves,
 /// the copies a preparation makes of it in the client's scratch directory,
-/// and the copy the
-///  landing keeps in its journal.
+/// and the copy the landing keeps in its journal.
 /// Why:
 ///   The finding is about the instant between the two:
 /// the client is gone and its scratch directory with it,
-/// and the
-///  state it would have removed is still there.
+/// and the state it would have removed is still there.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -663,8 +658,7 @@ fn a_copy_of_the_conclusion_state_that_fails_half_way_publishes_nothing() {
 
 /// A cleanup that failed once is finished after the client's scratch directory is gone:
 /// the copy the landing kept in its journal is what the comparison reads,
-/// so the concluded merge's state goes and the next
-///  commit does not conclude the merge again.
+/// so the concluded merge's state goes and the next commit does not conclude the merge again.
 #[test]
 fn a_conclusions_state_goes_when_the_clients_scratch_directory_is_gone_and_its_copy_was_kept() {
     let (root, repo, cleanup, kept) = concluded_merge_with_the_scratch_gone("service-follow-kept");
@@ -694,8 +688,7 @@ fn a_conclusions_state_goes_when_the_clients_scratch_directory_is_gone_and_its_c
 /// as the service makes it.
 /// Why:
 ///   The owner's rule is that no Git start of the service gets `--quiet` or `-q`:
-/// the three forms of the update (a listed
-///  path,
+/// the three forms of the update (a listed path,
 /// a named path as bytes,
 /// a path derived from the old branch) each start `reset`,
 /// and each is looked at.
@@ -792,8 +785,7 @@ fn what_reset_says_is_kept_in_the_journal() {
 
 /// The landing's index update starts no Git `reset` and no Git `diff-tree`,
 /// whichever way the paths are given,
-/// and the index it
-/// builds equals the commit for those paths.
+/// and the index it builds equals the commit for those paths.
 #[test]
 fn the_follow_up_starts_no_git_reset_and_no_git_diff_tree() {
     let files: Vec<Vec<u8>> = vec![b"top.txt".to_vec(), b"dir/inner.txt".to_vec()];
@@ -864,8 +856,7 @@ fn staged_against(
 
 /// A change another session staged before the lock was taken,
 /// to a path the commit does not name,
-/// survives the in-process
-/// build and its installation;
+/// survives the in-process build and its installation;
 /// a stage attempted after the lock was taken is refused until the installation;
 /// and no Git starts.
 #[test]
@@ -934,8 +925,7 @@ fn what_was_staged_before_the_lock_survives_and_a_stage_after_it_is_refused() {
 }
 
 /// An installation that cannot be made leaves the old index and removes the lock;
-/// a lock another program replaced keeps the
-/// index and stays with that program.
+/// a lock another program replaced keeps the index and stays with that program.
 #[test]
 fn a_failed_installation_keeps_the_index_and_a_replaced_lock_is_left_alone() {
     use crate::waiting_your_turn_to_change_git_files::holding_the_index_lock_for_the_commit_service::service_index_lock_without_a_wait::try_acquire;
@@ -998,8 +988,7 @@ fn a_failed_installation_keeps_the_index_and_a_replaced_lock_is_left_alone() {
 /// An entry that is racily clean for the lock's copy (its modification time is not before the copy's) sends the follow-up to
 /// Git's own `reset --no-refresh` on the private copy,
 /// which gives the same result:
-/// the committed paths at the commit and the
-/// racily clean path still staged.
+/// the committed paths at the commit and the racily clean path still staged.
 #[test]
 fn a_racily_clean_entry_sends_the_follow_up_to_git_with_the_same_result() {
     use crate::waiting_your_turn_to_change_git_files::holding_the_index_lock_for_the_commit_service::service_index_lock_without_a_wait::try_acquire;
@@ -1050,8 +1039,7 @@ fn a_racily_clean_entry_sends_the_follow_up_to_git_with_the_same_result() {
 }
 
 /// The record of the installed index is made after the index is installed and while the lock is still held;
-/// a record that cannot
-/// be made keeps the lock in place (the restart reclaims it) and the installed index,
+/// a record that cannot be made keeps the lock in place (the restart reclaims it) and the installed index,
 /// and the error is returned.
 #[test]
 fn the_record_is_made_between_the_installation_and_the_unlock_and_a_failed_record_keeps_the_lock() {
@@ -1119,8 +1107,7 @@ fn the_record_is_made_between_the_installation_and_the_unlock_and_a_failed_recor
 }
 
 /// The landing's private copy is a file of its own:
-/// when the live index is itself named like a private copy (a client's
-/// `GIT_INDEX_FILE`),
+/// when the live index is itself named like a private copy (a client's `GIT_INDEX_FILE`),
 /// the live index is neither removed nor taken for the copy,
 /// and nothing staged in it is lost.
 #[test]
@@ -1218,8 +1205,7 @@ fn locked_index(
 }
 
 /// The private copy's name does not grow with the live index's:
-/// the longest index name the lock accepts (the lock's own staging
-/// name overflows a file name first,
+/// the longest index name the lock accepts (the lock's own staging name overflows a file name first,
 /// at `service_index_staging.rs`,
 /// long before the 246 bytes the review named) still gets a copy.
 #[test]
@@ -1274,12 +1260,10 @@ fn leftovers_under_the_old_names_do_not_exhaust_the_private_copies() {
 
 /// A private copy left by a service that died is removed by the next landing,
 /// identified by the directory name,
-/// its owner and
-/// the death of whoever held it:
+/// its owner and the death of whoever held it:
 /// a directory with the name pattern that is not ours,
 /// one a live owner holds,
-/// and a plain file with
-/// the name are not touched.
+/// and a plain file with the name are not touched.
 /// A marker names a process number,
 /// which a living process may have taken over since,
 /// and a service
@@ -1358,8 +1342,7 @@ fn only_a_dead_services_leftover_is_removed() {
 }
 
 /// Another client's lock at the name a private copy used to have does not stop a landing whose live index is absent:
-/// the copy
-/// is in a directory of its own,
+/// the copy is in a directory of its own,
 /// so no name beside the index is shared.
 #[test]
 fn a_foreign_lock_at_the_old_copy_name_does_not_stop_a_landing_without_an_index() {
@@ -1398,8 +1381,7 @@ fn a_foreign_lock_at_the_old_copy_name_does_not_stop_a_landing_without_an_index(
 }
 
 /// The private copy is made where only its owner can open it,
-/// and the index it installs when nothing changed has the mode the
-/// live index has,
+/// and the index it installs when nothing changed has the mode the live index has,
 /// whatever the process mask is.
 #[test]
 fn the_private_copy_is_owner_only_and_a_no_change_keeps_the_live_mode() {

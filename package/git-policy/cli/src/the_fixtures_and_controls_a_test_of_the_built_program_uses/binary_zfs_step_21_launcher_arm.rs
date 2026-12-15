@@ -3,15 +3,12 @@
 //!  a worktree whose launcher record names another checkout's lock,
 //!  the repair that rebuilds it beside an interleaved control.
 //! Why:
-//!  The plan asks to check "mise and launcher repair"
-//!  (`doc/planning/cli-git-zfs-worktree-implementation-plan.md`,
+//!  The plan asks to check "mise and launcher repair" (`doc/planning/cli-git-zfs-worktree-implementation-plan.md`,
 //!  step 21),
 //!  and the guest recipe carries no `chromapm`,
 //!  so the program the repair starts is a stand-in that records its arguments,
-//!  prints the summary line a real install prints and writes the record an
-//!  install writes.
-//!  The state it repairs is `binary_zfs_step_21_dependency_fixtures.rs`'s and the
-//!  reading of the repair's line is
+//!  prints the summary line a real install prints and writes the record an install writes.
+//!  The state it repairs is `binary_zfs_step_21_dependency_fixtures.rs`'s and the reading of the repair's line is
 //!  `binary_zfs_step_21_repair_readings.rs`'s.
 //!
 //! In TS you'd write (pseudocode):
@@ -110,8 +107,7 @@ fn launcher_in_a_control_folder(
 ///  and the record the install left.
 /// Why:
 ///  The plan asks to check the mise launcher repair;
-///  the record naming this worktree's own lock after the add is the repair's
-///  result,
+///  the record naming this worktree's own lock after the add is the repair's result,
 ///  and the root the program was given is how it knew which checkout to relink.
 ///
 /// In TS you'd write (pseudocode):
@@ -167,8 +163,7 @@ fn launcher_after_an_add(
 ///  then interleaved rounds of the control and the add.
 /// Why:
 ///  The plan asks to check the mise launcher repair,
-///  and a ratio to a control run in the same round is how a timing here is
-///  reported.
+///  and a ratio to a control run in the same round is how a timing here is reported.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

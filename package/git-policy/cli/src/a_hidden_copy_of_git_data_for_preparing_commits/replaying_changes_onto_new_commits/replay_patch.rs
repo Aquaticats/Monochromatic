@@ -351,8 +351,7 @@ fn find_bytes(
 }
 
 /// What:
-///  Parse `git diff-tree -p` output over index-named single-level trees
-///       into hunks per entry name;
+///  Parse `git diff-tree -p` output over index-named single-level trees into hunks per entry name;
 ///       an entry without a section has no change.
 /// Why:
 ///   Subsumption reads each candidate's landed and prepared hunks by its index name,

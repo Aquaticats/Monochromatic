@@ -1,14 +1,11 @@
 //! What:
-//!  The pre-forward built-in policies and the fixed transforms through the built
-//!       executable,
+//!  The pre-forward built-in policies and the fixed transforms through the built executable,
 //!  each with the command it stops and the neighbouring command it lets run.
 //! Why:
 //!  These are the rules a person meets on ordinary commands.
-//!  Each must stop exactly
-//!      what it names,
+//!  Each must stop exactly what it names,
 //!  leave the repository untouched when it does,
-//!  and let Git run
-//!      unchanged otherwise.
+//!  and let Git run unchanged otherwise.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -146,8 +143,7 @@ fn require_root_reads_the_directory_git_works_in() {
 }
 
 /// linked-worktree-only stops destructive commands in the main worktree,
-/// and in a linked worktree while it holds
-///  uncommitted state.
+/// and in a linked worktree while it holds uncommitted state.
 #[test]
 fn destructive_commands_run_only_in_a_linked_worktree() {
     let fixture: Fixture = fixture("builtin-linked");

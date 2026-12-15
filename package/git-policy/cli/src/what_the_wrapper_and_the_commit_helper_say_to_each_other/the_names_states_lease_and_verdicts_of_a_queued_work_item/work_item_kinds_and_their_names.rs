@@ -4,11 +4,9 @@
 //! and what a handler of that work came to (`Verdict`).
 //! Why:
 //!  One record format carries every asynchronous job (`work_item.rs`),
-//! and the kind is the first part of an item's id and
-//!  the first part of a claim's file name,
+//! and the kind is the first part of an item's id and the first part of a claim's file name,
 //! so the names are written here once and read by the queue,
-//! the claims and the service's
-//!  handlers.
+//! the claims and the service's handlers.
 //! The types sit in a file of their own so the record's file stays short enough to read whole.
 //!
 //! In TS you'd write (pseudocode):

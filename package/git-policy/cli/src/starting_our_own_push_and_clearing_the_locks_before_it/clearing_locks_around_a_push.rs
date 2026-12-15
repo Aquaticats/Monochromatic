@@ -5,14 +5,11 @@
 //! Why:
 //!  The commit service pushes unattended,
 //! and the reconcile fetch runs inside it,
-//! so a lock that a killed Git left blocks
-//!  them with nobody there to clear it.
-//! Clearing before every start also covers every repetition of a push (each repetition
-//!  starts through here),
+//! so a lock that a killed Git left blocks them with nobody there to clear it.
+//! Clearing before every start also covers every repetition of a push (each repetition starts through here),
 //! and nothing is waited for.
 //! A failed attempt carries the notice,
-//! so the person who reads the
-//!  failure (or the refusal Git prints and still exits 0 on) finds what was removed,
+//! so the person who reads the failure (or the refusal Git prints and still exits 0 on) finds what was removed,
 //! what was left,
 //! and the command that clears a lock the wrapper will not remove.
 //!

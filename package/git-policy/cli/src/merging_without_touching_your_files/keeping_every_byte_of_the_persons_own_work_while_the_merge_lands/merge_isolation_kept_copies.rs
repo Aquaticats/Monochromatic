@@ -163,8 +163,7 @@ fn path_of_hex(text: &str) -> Option<PathBuf> {
 /// Why:
 ///   Both are paths a person can make out of any byte,
 /// so hex keeps a name that is not valid text intact,
-/// and the
-///  record's own name is a key,
+/// and the record's own name is a key,
 /// which stays short enough for any path the file system takes.
 ///
 /// In TS you'd write (pseudocode):

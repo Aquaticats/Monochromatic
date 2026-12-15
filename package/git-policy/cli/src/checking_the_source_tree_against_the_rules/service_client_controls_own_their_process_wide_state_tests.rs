@@ -15,8 +15,7 @@
 //!  nine of the reach-service controls failed in their own module's threaded run,
 //!  and both stop controls failed in the client module's (issue 6522).
 //!  A control that hands its body to `run_the_body_in_a_child_of_its_own`
-//!  (`testing/process_wide_state_child_test_support.rs`)
-//!  owns the state it changes.
+//!  (`testing/process_wide_state_child_test_support.rs`) owns the state it changes.
 //!  The interrupted module's own controls answer the stop note with their lock instead,
 //!  so the stop ban names the note by the path the client tests reach it by
 //!  (`crate::asking_the_commit_service_to_save_a_commit::sending_a_commit_request_to_the_service_and_starting_it::service_client_interrupted::stop_requested_for_test(`),

@@ -2,9 +2,7 @@
 //!  Controls for rules-file selection and candidate eligibility.
 //! Why:
 //!  A wrong rules path scans with the wrong rules or none,
-//!  and a wrong eligibility
-//!      decision either skips a file that must be checked or scans a rule source
-//!      against itself.
+//!  and a wrong eligibility decision either skips a file that must be checked or scans a rule source against itself.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts

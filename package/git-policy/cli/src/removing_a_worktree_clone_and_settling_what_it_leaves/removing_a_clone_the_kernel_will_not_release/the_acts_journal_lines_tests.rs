@@ -4,8 +4,7 @@
 //!  every value is quoted so a space cannot split it,
 //!  the record names the blocker and its end,
 //!  the structural refusal says no copy moved,
-//!  the unit whose tasks the act ended carries the state its stop met and the
-//!  read after the last signal,
+//!  the unit whose tasks the act ended carries the state its stop met and the read after the last signal,
 //!  and the closing line counts what the design asks.
 //! Why:
 //!  The journal is the only record of who a forced removal ended,

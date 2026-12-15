@@ -13,8 +13,7 @@
 //!  so a real `git prune` cannot delete a pending commit.
 //!  The private files it makes and the facts it is made from are in sibling modules,
 //!  re-exported here under the paths they had,
-//!  and the checks and parts that belong to one commit alone are in
-//!  `shadow_create_for_one_commit.rs`.
+//!  and the checks and parts that belong to one commit alone are in `shadow_create_for_one_commit.rs`.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -100,11 +99,9 @@ pub fn create_shadow_repository(
 /// whose parent directory exists.
 /// Why:
 ///   The commit service builds the commits Git must build (an editor,
-/// a signature) in a scratch repository inside its own
-///  scratch directory,
+/// a signature) in a scratch repository inside its own scratch directory,
 /// away from the registry directory that recovery scans,
-/// so no other process mistakes it for a dead
-///  transaction's shadow.
+/// so no other process mistakes it for a dead transaction's shadow.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -137,10 +134,8 @@ pub fn create_shadow_repository_at(
 /// Why:
 ///   A commit of named paths while another session's merge is unfinished must build as an ordinary commit of those paths on
 ///  `HEAD` (real Git refuses it as a partial commit during a merge);
-/// a scratch repository that holds no `MERGE_HEAD` builds
-///  exactly that,
-/// and the landing then leaves the worktree's own conclusion state alone because the scratch repository
-///  never held it.
+/// a scratch repository that holds no `MERGE_HEAD` builds exactly that,
+/// and the landing then leaves the worktree's own conclusion state alone because the scratch repository never held it.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -204,8 +199,7 @@ pub struct ShadowTree {
 /// one directory for the conclusion copies,
 ///  and the ref store.
 /// A commit that takes a finished member makes one `rename` instead,
-/// and a commit the pool cannot serve
-///  makes the creation exactly as it did before
+/// and a commit the pool cannot serve makes the creation exactly as it did before
 /// (`doc/planning/cli-git-commit-latency-under-many-agents.md`,
 /// "What each part of a commit's private repository is for,
 /// and how many commits need it").

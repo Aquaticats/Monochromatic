@@ -11,8 +11,7 @@
 //!  "Commit and say so"),
 //!  because real Git needs no such reference and the commit it makes is the same commit.
 //!  These controls show each way the write can fail to be proven,
-//!  and that the commit survives a maintenance that drops every object no reference names
-//!  whatever the answer was.
+//!  and that the commit survives a maintenance that drops every object no reference names whatever the answer was.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -398,8 +397,7 @@ fn a_write_whose_wait_ended_before_the_write_did_leaves_the_commit_made() {
 ///  A batch whose import could not write its own reference lands the commits it made.
 /// Why:
 ///  `fast-import` writes the commits and updates the batch's reference last,
-///  so a marks file naming every commit is a batch whose objects the repository holds and whose reference it
-///  refused.
+///  so a marks file naming every commit is a batch whose objects the repository holds and whose reference it refused.
 ///  Before 2026-11-12 such a batch was answered as not made;
 ///  now it is made as real Git makes it,
 ///  and the person is told once what the missing reference exposed.

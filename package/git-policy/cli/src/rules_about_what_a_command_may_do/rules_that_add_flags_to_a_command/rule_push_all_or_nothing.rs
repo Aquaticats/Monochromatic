@@ -4,8 +4,7 @@
 //!       unless the caller already chose.
 //! Why:
 //!  An atomic push updates every ref on the remote or none,
-//!  which prevents partially
-//!      applied pushes.
+//!  which prevents partially applied pushes.
 //!
 //! `atomic-push.unit.test.ts` was deleted on 2026-10-13 in `642b6d72cb` with the TypeScript wrapper,
 //!  and `git show 642b6d72cb^:package/git-policy/cli/src/rule/atomic-push.unit.test.ts` reads it there.
@@ -17,8 +16,7 @@
 
 /// What:
 ///  Bring the push facts,
-///  the global-option boundary and the rewrite helpers into
-///       this file.
+///  the global-option boundary and the rewrite helpers into this file.
 /// Why:
 ///   The decision combines them;
 ///  it owns no parsing of its own.
@@ -55,8 +53,7 @@ use std::ffi::OsString;
 ///  so global options before it survive.
 /// Gotcha:
 ///  `Err` means Git 2.56.0 itself refuses the push options;
-///  the caller forwards such
-///         a command unchanged so Git prints its own error.
+///  the caller forwards such a command unchanged so Git prints its own error.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

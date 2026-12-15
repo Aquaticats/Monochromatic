@@ -2,8 +2,7 @@
 //!  Controls for raw `-z` changed-path record parsing.
 //! Why:
 //!  The record list decides which paths are checked at all,
-//!  so a misread or
-//!      partially read listing must fail instead of silently shrinking.
+//!  so a misread or partially read listing must fail instead of silently shrinking.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts

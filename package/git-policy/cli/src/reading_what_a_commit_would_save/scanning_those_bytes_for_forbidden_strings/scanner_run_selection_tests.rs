@@ -2,8 +2,7 @@
 //!  Controls for which candidates a scan pass skips and how a pass ends on failure.
 //! Why:
 //!  Skipping the wrong candidate leaves a file unchecked,
-//!  and a pass that continued
-//!      past a failure would return a partial result that reads as clean.
+//!  and a pass that continued past a failure would return a partial result that reads as clean.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts

@@ -6,14 +6,12 @@
 //!  the thread links that place a process in a mount namespace,
 //!  and the three answers a link can give.
 //! Why:
-//!  Every one of these reads decides whether a process is a holder this command may
-//!  end,
+//!  Every one of these reads decides whether a process is a holder this command may end,
 //!  and each answer it can give is a different thing to a person:
 //!  a path,
 //!  a process that ended,
 //!  or a read this account may not make.
-//!  Every control here writes its own fixture tree and reads nothing of this
-//!  machine's processes.
+//!  Every control here writes its own fixture tree and reads nothing of this machine's processes.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -322,8 +320,7 @@ fn a_process_is_one_of_a_namespaces_tasks_through_any_of_its_threads() {
 ///  A working directory the kernel no longer has is a process that ended,
 ///  and the kernel's suffix for a removed file is not part of the path it names.
 /// Why:
-///  A process that ended is churn and a path with the suffix would never compare equal to a
-///  mount point,
+///  A process that ended is churn and a path with the suffix would never compare equal to a mount point,
 ///  and the two answers are different things to a removal.
 #[test]
 fn a_working_directory_that_is_gone_is_an_ending_and_a_removed_file_keeps_its_path() {
@@ -368,8 +365,7 @@ fn a_kernel_thread_has_no_program_and_is_no_ending() {
 ///  A link the kernel refuses for a reason of its own is a read this account could not make,
 ///  and never a process that ended or one that holds nothing.
 /// Why:
-///  A program that hides itself from every reader answers `EACCES` where a fixture answers
-///  `EINVAL`,
+///  A program that hides itself from every reader answers `EACCES` where a fixture answers `EINVAL`,
 ///  and both are blind spots a removal must not read as "nothing here".
 #[test]
 fn a_link_the_kernel_refuses_is_a_read_that_could_not_be_made() {
@@ -397,8 +393,7 @@ fn a_link_the_kernel_refuses_is_a_read_that_could_not_be_made() {
 ///  A folder of descriptors that is not there is a process that ended,
 ///  and a folder of them this account cannot read is a blind spot.
 /// Why:
-///  Both are one `read_dir` and the two answers are told apart by the two errnos a task's
-///  ending gives.
+///  Both are one `read_dir` and the two answers are told apart by the two errnos a task's ending gives.
 #[test]
 fn a_folder_of_descriptors_that_is_gone_is_an_ending() {
     let process: PathBuf =

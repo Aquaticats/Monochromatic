@@ -2,8 +2,7 @@
 //! append only,
 //! created when missing,
 //! once per commit,
-//! and whole under
-//! concurrent appenders.
+//! and whole under concurrent appenders.
 
 use super::*;
 use crate::reviewing_landed_commits_against_standards::review_log_entries::SHORT_SHA_LENGTH;
@@ -253,8 +252,7 @@ fn concurrent_entry(
 
 /// Several threads deliver at once to one log that does not exist yet,
 /// each through its own open file,
-/// and every entry
-/// lands whole,
+/// and every entry lands whole,
 /// once,
 /// with no lock:
 /// no entry has another entry's lines inside it,

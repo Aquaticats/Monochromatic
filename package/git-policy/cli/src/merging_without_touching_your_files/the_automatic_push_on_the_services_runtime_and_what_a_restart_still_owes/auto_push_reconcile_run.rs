@@ -2,8 +2,7 @@
 //!  One reconcile run of a rejected push:
 //!  the loop that fetches the remote tip,
 //!  merges it into the local tip,
-//!  publishes the merge and
-//!  moves the branch,
+//!  publishes the merge and moves the branch,
 //!  written once and answered step by step.
 //! Why:
 //!  Every read and every merge of the run is awaited work,

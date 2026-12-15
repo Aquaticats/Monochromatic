@@ -1,7 +1,6 @@
 //! What:
 //!  The repository's staging claims,
-//!  each judged against the staged folder and the staged-folder record its name
-//!  derives,
+//!  each judged against the staged folder and the staged-folder record its name derives,
 //!  and the staged forms under the account's cache that no claim describes,
 //!  reported without settling or removing any of them.
 //! Why:
@@ -12,15 +11,12 @@
 //!  "The staging claim";
 //!  `doc/decision/cli-git-zfs-staging-under-cache.md`,
 //!  "Decision").
-//!  Only a removal's own sweep holds the receipt and the recorded identity a
-//!  settlement needs,
+//!  Only a removal's own sweep holds the receipt and the recorded identity a settlement needs,
 //!  and a name under the account's cache is untrusted,
 //!  so no sentence here calls one a folder a person may delete.
 //!  A claim the reader refuses,
-//!  a record from another boot and a name no claim derives are reported as they
-//!  stand,
-//!  so old evidence keeps the handling it had and a person reads what the
-//!  route could not prove.
+//!  a record from another boot and a name no claim derives are reported as they stand,
+//!  so old evidence keeps the handling it had and a person reads what the route could not prove.
 //!  Every fact is handed in,
 //!  so a control reads no repository and no cache,
 //!  and the gather reads the claims once into the value this check answers from.
@@ -55,8 +51,7 @@ use crate::making_and_mounting_a_worktree_clone::unmounting_a_zfs_clone_folder::
 ///  the entries no claim name derives,
 ///  and the record names under the cache that no claim names.
 /// Why:
-///  The check answers from this one value and the staging folders the report
-///  already holds,
+///  The check answers from this one value and the staging folders the report already holds,
 ///  so it settles no claim and reads no path itself,
 ///  and a control states every piece of evidence a report could print.
 ///
@@ -77,13 +72,11 @@ pub struct StagingClaimFacts {
 }
 
 /// What:
-///  Whether every staging claim this repository keeps names a staged folder and
-///  a record this route reads,
+///  Whether every staging claim this repository keeps names a staged folder and a record this route reads,
 ///  and which staged forms under the cache no claim describes.
 /// Why:
 ///  A claim whose folder or record is missing,
-///  a claim a reader refuses and an entry whose name no claim derives are
-///  findings,
+///  a claim a reader refuses and an entry whose name no claim derives are findings,
 ///  a record from another boot is reported in the pass because the design says
 ///  it proves no bind of this boot and is kept,
 ///  and a cache or a claim nobody could read leaves the answer unknown.

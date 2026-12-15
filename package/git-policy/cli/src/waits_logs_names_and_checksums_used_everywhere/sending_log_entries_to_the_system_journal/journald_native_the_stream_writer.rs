@@ -1,6 +1,5 @@
 //! What:
-//!  A writer to the journal's stream (standard error as the service manager connected it)
-//!  that never waits for room:
+//!  A writer to the journal's stream (standard error as the service manager connected it) that never waits for room:
 //!  one non-blocking write,
 //!  and how much it took.
 //! Why:
@@ -22,17 +21,14 @@ use std::io::Write;
 ///  A writer to the journal's stream (standard error as the service manager connected it) that never waits for room.
 /// Why:
 ///   `O_NONBLOCK` on the datagram socket does not make standard error non-blocking,
-/// and a journal that stops reading would
-///  fill the stream and block the service,
+/// and a journal that stops reading would fill the stream and block the service,
 /// and so the commits that wait for it.
 /// Each write is `MSG_DONTWAIT` on a socket,
 /// or,
 ///  on a pipe or file a test or a redirection put there,
-/// a write made only after a poll shows room and of no more than a
-///  pipe takes whole;
+/// a write made only after a poll shows room and of no more than a pipe takes whole;
 /// a write that finds no room is refused with `WouldBlock`,
-/// and one that takes part of the bytes says how
-///  many,
+/// and one that takes part of the bytes says how many,
 /// so the caller keeps the rest (`Sink::deliver` does) instead of the writer waiting for room.
 ///
 /// In TS you'd write (pseudocode):
@@ -62,11 +58,9 @@ pub const PIPE_CHUNK: usize = 4096;
 ///  `poll` and `write` are,
 /// and this uses nothing else,
 /// allocates nothing and takes no lock.
-/// A socket is written with
-///  `MSG_DONTWAIT`.
+/// A socket is written with `MSG_DONTWAIT`.
 /// A pipe or file a test or a redirection put there is written only after a poll shows room,
-/// and in a piece
-///  of at most a page,
+/// and in a piece of at most a page,
 /// which a pipe holding a free slot takes whole;
 /// so the write cannot block.
 /// No room is `EAGAIN`.

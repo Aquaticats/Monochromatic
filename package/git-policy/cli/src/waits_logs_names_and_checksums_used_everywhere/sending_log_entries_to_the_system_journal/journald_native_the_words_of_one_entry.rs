@@ -47,8 +47,7 @@ impl Priority {
 /// control characters and newlines are kept.
 /// Why:
 ///   The native protocol carries any bytes (a value with a newline in the length-prefixed form),
-/// so a value is cut and not
-///  changed;
+/// so a value is cut and not changed;
 /// only the line on standard error needs `one_line`.
 ///
 /// In TS you'd write (pseudocode):
@@ -70,8 +69,7 @@ pub fn cut(
 /// and cut to `limit` characters.
 /// Why:
 ///   A line on standard error is one line whatever a client or an error message held:
-/// a newline in a message could
-///  otherwise start a second line in the stream.
+/// a newline in a message could otherwise start a second line in the stream.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

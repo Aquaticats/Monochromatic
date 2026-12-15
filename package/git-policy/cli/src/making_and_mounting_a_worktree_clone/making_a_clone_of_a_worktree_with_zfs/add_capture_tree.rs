@@ -1,11 +1,8 @@
 //! What:
 //!  One walk of many tracked paths below a held root:
-//!  each path read one plain
-//!  name at a time,
-//!  its parent folder reopened only when the walk moves to
-//!  another folder,
-//!  and the facts the capture records and the frozen proof
-//!  compares.
+//!  each path read one plain name at a time,
+//!  its parent folder reopened only when the walk moves to another folder,
+//!  and the facts the capture records and the frozen proof compares.
 //! Why:
 //!  The capture and the proof must agree about every field they compare,
 //!  and a second reader would drift.
@@ -14,8 +11,7 @@
 //!  detour (`doc/planning/cli-git-zfs-dirty-main-restore-on-rung-1-design.md`,
 //!  "The frozen proof").
 //!  Git's index is sorted by path,
-//!  so the folder changes rarely and one cached
-//!  descriptor serves every entry in it.
+//!  so the folder changes rarely and one cached descriptor serves every entry in it.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts

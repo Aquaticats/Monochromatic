@@ -4,8 +4,7 @@
 //! Why:
 //!  A control that reaches Git fails the command;
 //!  a message,
-//!  option value or path that
-//!      spells a control and is removed changes what the command does.
+//!  option value or path that spells a control and is removed changes what the command does.
 //!  Both are checked
 //!      for commands with a ported Git table,
 //!  without one,
@@ -747,8 +746,7 @@ fn takes_every_answer_that_touches_no_lock() {
 ///  the state a kill leaves is the reason the pass exists.
 ///  The words below are the ones Git's own commands write with (measured on a stat-dirty index under
 ///  `strace --follow-forks`,
-///  `git status --short` opened `.git/index.lock` and `git commit` also
-///  `.git/HEAD.lock`,
+///  `git status --short` opened `.git/index.lock` and `git commit` also `.git/HEAD.lock`,
 ///  `.git/refs/heads/main.lock`,
 ///  `.git/packed-refs.lock` and `.git/MERGE_RR.lock`).
 ///

@@ -8,8 +8,7 @@
 //! the templates,
 //! the message cleanup and the signing;
 //!  this module only points Git at the shadow and the private index.
-//!  Every hook is off in the shadow (its config switches the commit events off and the hooks-off option comes
-//!  first),
+//!  Every hook is off in the shadow (its config switches the commit events off and the hooks-off option comes first),
 //! so Git starts no external program for a hook and never starts the wrapper.
 //!  A failing preparation removes the shadow so no shadow outlives the failure.
 //!
@@ -152,8 +151,7 @@ pub struct PreparedCommit {
 /// then the shadow,
 /// then the file the native-commit configuration travels in,
 /// then a hooks directory that cannot exist,
-/// which also beats a
-///  `-c core.hooksPath` of the caller.
+/// which also beats a `-c core.hooksPath` of the caller.
 ///  The shadow's own config switches every commit event off,
 /// so no external program runs for a hook.
 ///  No `--work-tree` is passed:

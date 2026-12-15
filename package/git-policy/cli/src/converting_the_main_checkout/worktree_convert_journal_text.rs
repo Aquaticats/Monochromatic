@@ -13,8 +13,7 @@
 //!  This file is one part of the module whose name it carries,
 //!  split because that module was over the line limit:
 //!  `worktree_convert_journal_writes.rs` writes the text into a file and reads it back,
-//!  and `worktree_convert_journal.rs` holds the claim a conversion takes and the kernel lock an older
-//!  release left.
+//!  and `worktree_convert_journal.rs` holds the claim a conversion takes and the kernel lock an older release left.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -45,8 +44,7 @@ const JOURNAL_HEADER: &str = "cli-git-convert v1";
 pub enum Phase {
     /// The journal exists;
     /// nothing else (Git's `index.lock` is taken only for the proving pass,
-    /// and a release up to 0.5.20 took it
-    ///  here,
+    /// and a release up to 0.5.20 took it here,
     /// which a rerun accepts).
     Started,
     /// The converting subvolume is being created,
@@ -120,21 +118,18 @@ pub struct Journal {
     /// inode and,
     /// where the filesystem gives one,
     /// the birth time,
-    /// which tells the recorded
-    ///  directory from another that later got the same inode number.
+    /// which tells the recorded directory from another that later got the same inode number.
     pub old_identity: ObjectId,
     /// The exact bytes of the `.git` file.
     pub git_file: Vec<u8>,
     /// The identity of the subvolume this command created,
     /// recorded right after the creation;
     /// absent until then,
-    /// so a
-    ///  directory at the converting name that the journal has no identity for is foreign.
+    /// so a directory at the converting name that the journal has no identity for is foreign.
     pub new_identity: Option<ObjectId>,
     /// When the proving pass that made the copy equal to the original finished,
     /// in milliseconds after the epoch;
-    /// absent in
-    ///  a journal written by an earlier release.
+    /// absent in a journal written by an earlier release.
     /// The removal compares the contents of a file whose change time is at or
     ///  after this instant,
     /// because no other compared field can see such a change.
@@ -293,8 +288,7 @@ impl Journal {
 
 /// Whether `found` is the object the journal recorded as `recorded`:
 /// the same device and inode and,
-/// when a birth time was
-///  recorded,
+/// when a birth time was recorded,
 /// the same birth time.
 pub fn is_recorded_object(
     recorded: &ObjectId,

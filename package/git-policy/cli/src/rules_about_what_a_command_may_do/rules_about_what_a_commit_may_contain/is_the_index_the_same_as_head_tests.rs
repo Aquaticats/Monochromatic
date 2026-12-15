@@ -3,8 +3,7 @@
 //!  checked against real Git 2.56.0.
 //! Why:
 //!  The commit-only transform rejects only on `Differs`;
-//!  a wrong mapping either blocks
-//!      valid amends or lets a staged change be ignored silently.
+//!  a wrong mapping either blocks valid amends or lets a staged change be ignored silently.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -64,8 +63,7 @@ fn builds_the_query_after_the_global_prefix() {
 
 /// Real Git answers 0 for a clean index,
 ///  1 for a staged change,
-///  and another code when it
-/// cannot compare (unborn `HEAD`,
+///  and another code when it cannot compare (unborn `HEAD`,
 ///  no repository).
 #[test]
 fn real_git_exit_statuses_map_to_the_three_states() {
@@ -115,8 +113,7 @@ fn real_git_exit_statuses_map_to_the_three_states() {
 
 /// The index check the wrapper makes before a merge,
 /// a commit and a restore starts no Git `diff-index`,
-/// and still says 0 for an
-/// index equal to `HEAD` and 1 for a staged change.
+/// and still says 0 for an index equal to `HEAD` and 1 for a staged change.
 #[test]
 fn the_index_check_starts_no_git() {
     use crate::reading_what_git_saved_on_disk::finding_the_git_folders::the_switch_that_turns_the_answers_off::SWITCH_VARIABLE;

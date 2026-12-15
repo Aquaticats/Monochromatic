@@ -244,8 +244,7 @@ impl DestructionPlan {
     ///  The file holds one line per attempt in ascending byte order of the snapshot names and,
     ///  within one name,
     ///  in ascending attempt number,
-    ///  so a plan whose lines were appended in the order attempts happened would be a record its own
-    ///  reader refuses.
+    ///  so a plan whose lines were appended in the order attempts happened would be a record its own reader refuses.
     ///  A number already used for one name,
     ///  and a line for a name whose history a `destroyed` line closed,
     ///  are refused here rather than at the writer.

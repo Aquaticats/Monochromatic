@@ -1,7 +1,6 @@
 //! What:
 //!  Controls for installing corrections:
-//!  all files swapped with their modes and owners and the
-//!       index untouched,
+//!  all files swapped with their modes and owners and the index untouched,
 //!  or no file this command still owns changed,
 //!  whichever step fails,
 //!  and a journal
@@ -11,8 +10,7 @@
 //!  a lost write,
 //!  a changed index or a journal that vanished
 //!      with the only copy of a person's edit would damage the worktree it was asked to tidy.
-//!  Every
-//!      failure and every kill is provoked for real on a disposable directory.
+//!  Every failure and every kill is provoked for real on a disposable directory.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -279,8 +277,7 @@ fn untouched() -> (Vec<u8>, Vec<u8>) {
 }
 
 /// Every name below `directory` whose name starts with the journal prefix,
-///  and every name that starts with
-///       the prefix a fix once wrote beside a file.
+///  and every name that starts with the prefix a fix once wrote beside a file.
 fn leftovers(directory: &Path) -> Vec<String> {
     let mut found: Vec<String> = Vec::new();
     for entry in std::fs::read_dir(directory).expect("directory") {
@@ -323,8 +320,7 @@ fn journals(git_dir: &Path) -> Vec<PathBuf> {
 /// What:
 ///  Every file is swapped with its mode,
 ///  the index is the same,
-///  and nothing is left beside
-///       the files or in the Git directory.
+///  and nothing is left beside the files or in the Git directory.
 /// Why:
 ///  A clean fix must leave the worktree exactly as Git sees it and no journal behind.
 ///
@@ -402,8 +398,7 @@ fn corrections_are_installed_with_their_modes() {
 /// What:
 ///  A file kept private stays private,
 ///  the set-user-id and set-group-id bits survive,
-///  and a
-///       symbolic link is refused instead of replaced.
+///  and a symbolic link is refused instead of replaced.
 /// Why:
 ///  A replacement created as the running user with the umask's mode would publish a `0600` file,
 ///  drop the privilege a script was given,
@@ -717,8 +712,7 @@ fn a_file_that_is_not_as_read_stops_before_any_change() {
 ///  like a change of its bytes.
 /// Why:
 ///  The fix installs the mode and owner it snapshotted;
-///  a person narrowing a file to `0600` while the fix
-///  runs would get the broader mode back,
+///  a person narrowing a file to `0600` while the fix runs would get the broader mode back,
 ///  and the displaced comparison of bytes alone cannot see it.
 ///
 /// In TS you'd write (pseudocode):
@@ -773,8 +767,7 @@ fn a_permission_change_made_while_the_fix_ran_is_refused_and_kept() {
 ///  like a change of its bytes or its mode.
 /// Why:
 ///  The fix installs the attributes it read;
-///  a person who saves a value into the file's own attribute while the fix
-///  runs would get the older value back,
+///  a person who saves a value into the file's own attribute while the fix runs would get the older value back,
 ///  and the displaced comparison of bytes,
 ///  mode and owner cannot see it.
 ///
@@ -838,12 +831,10 @@ fn an_attribute_change_made_while_the_fix_ran_is_refused_and_kept() {
 
 /// What:
 ///  A write that lands at a corrected path before a rollback is kept,
-///  and the rollback says where the
-///       bytes it could not restore are.
+///  and the rollback says where the bytes it could not restore are.
 /// Why:
 ///  A blind swap back would move the newer save into the journal and then remove it,
-///  which is the
-///  exact loss the owner forbids.
+///  which is the exact loss the owner forbids.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -920,13 +911,11 @@ fn a_save_to_a_corrected_path_before_a_rollback_is_kept() {
 
 /// What:
 ///  A write through a descriptor opened before the swap is kept and named,
-///  not removed with
-///       the journal.
+///  not removed with the journal.
 /// Why:
 ///  The writer holds the old inode;
 ///  its bytes land in the displaced file,
-///  and removing that file would
-///  lose them when the descriptor closes.
+///  and removing that file would lose them when the descriptor closes.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -989,15 +978,12 @@ fn a_write_through_an_open_descriptor_is_kept_and_named() {
 
 /// What:
 ///  The state a kill between the swap and the judgement leaves is reported by the next fix,
-///  and nothing
-///       of the person's is moved or removed.
+///  and nothing of the person's is moved or removed.
 /// Why:
 ///  The file holds a correction nothing verified,
-///  and the only copy of the edit it displaced sits in the
-///       journal;
+///  and the only copy of the edit it displaced sits in the journal;
 ///  the person must be told exactly that,
-///  and no exchange may decide for them which of the two
-///       belongs at the path.
+///  and no exchange may decide for them which of the two belongs at the path.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -1048,8 +1034,7 @@ fn a_kill_between_the_swap_and_the_judgement_is_reported_and_kept() {
 /// Why:
 ///  The first holds only a correction,
 /// which is recomputable;
-///  the second may hold the person's only copy
-///  of a state,
+///  the second may hold the person's only copy of a state,
 ///  and nothing this command can prove allows removing it.
 ///
 /// In TS you'd write (pseudocode):
@@ -1121,13 +1106,11 @@ fn mark_writer_dead(journal: &Path) {
 
 /// What:
 ///  A destination that cannot take its correction stops the install,
-///  restores every file
-///  this command still owns,
+///  restores every file this command still owns,
 ///  and leaves nothing behind.
 /// Why:
 ///  A file deleted,
-///  renamed or turned into a directory while the fix ran is not the file the fix
-///  read.
+///  renamed or turned into a directory while the fix ran is not the file the fix read.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -1232,8 +1215,7 @@ fn an_index_that_is_not_as_read_restores_every_file() {
 ///  A Git directory that cannot hold a journal stops the fix before any file changes.
 /// Why:
 ///  The record is what a later command reads to put a file back;
-///  a fix that cannot write it must not
-///  replace anything.
+///  a fix that cannot write it must not replace anything.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -1272,12 +1254,10 @@ fn a_git_directory_that_cannot_hold_a_journal_stops_before_any_change() {
 
 /// What:
 ///  A fix leaves no file of its own in the worktree,
-///  so no `.gitignore` can expose one and no `git add`
-///       can stage one.
+///  so no `.gitignore` can expose one and no `git add` can stage one.
 /// Why:
 ///  A rule in `.gitignore` outranks `info/exclude` (measured here:
-///  `!.cli-git-direct-fix-*` makes
-///       `git add --all` stage the leftover),
+///  `!.cli-git-direct-fix-*` makes `git add --all` stage the leftover),
 ///  so the only safe place for a fix's bytes is the Git directory.
 ///
 /// In TS you'd write (pseudocode):
@@ -1358,11 +1338,9 @@ fn a_fix_leaves_nothing_in_the_worktree_that_git_could_stage() {
 ///  never beside an alternate index a caller named.
 /// Why:
 ///  `GIT_INDEX_FILE` can point inside the worktree,
-///  and the parent of that index is then an ordinary
-///       directory a later `git add --all` stages:
+///  and the parent of that index is then an ordinary directory a later `git add --all` stages:
 ///  the journal's `content` is displaced user content,
-/// so
-///       it would enter the index.
+/// so it would enter the index.
 ///  The Git directory is the only place Git never stages.
 ///
 /// In TS you'd write (pseudocode):
@@ -1435,13 +1413,11 @@ fn a_journal_never_lands_beside_an_alternate_index() {
 
 /// What:
 ///  A replacement never changes who owns the file it stands in for:
-///  the owner is kept where this
-///       process may set it,
+///  the owner is kept where this process may set it,
 ///  and the write is refused where it may not.
 /// Why:
 ///  The replacement is created as the user running the fix;
-///  a failed ownership restore was
-///       discarded before,
+///  a failed ownership restore was discarded before,
 ///  so the file quietly changed owner and the original inode was removed.
 ///
 /// In TS you'd write (pseudocode):
@@ -1482,15 +1458,12 @@ fn a_replacement_never_changes_the_owner() {
 
 /// What:
 ///  A journal whose content is not the correction is never exchanged into its file,
-///  and the person's
-///       saved bytes stay where they are.
+///  and the person's saved bytes stay where they are.
 /// Why:
 ///  A kill between creating `content` and writing its bytes leaves an empty file,
-///  and a recovery that
-///  exchanges on the strength of the destination's digest would put that empty file over a save.
+///  and a recovery that exchanges on the strength of the destination's digest would put that empty file over a save.
 ///  Repeating the recovery must change nothing either,
-/// which is also what keeps two recoveries
-///  from undoing each other's exchange of one journal.
+/// which is also what keeps two recoveries from undoing each other's exchange of one journal.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -1534,13 +1507,11 @@ fn a_recovery_never_exchanges_and_changes_nothing_twice() {
 
 /// What:
 ///  A save that lands after a rollback's ownership check is never deleted:
-///  the rollback judges what it
-///       took out of the exchange,
+///  the rollback judges what it took out of the exchange,
 /// which is the bytes that were really there.
 /// Why:
 ///  A read of the destination followed by an exchange has a window,
-///  and a save that lands in it was
-///  moved into the journal and then removed with it.
+///  and a save that lands in it was moved into the journal and then removed with it.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -1597,12 +1568,10 @@ fn a_save_that_lands_after_a_rollbacks_check_is_kept() {
 
 /// What:
 ///  A rollback never takes a permission change the fix did not make,
-///  and never follows a symbolic link
-///       to decide a file is its own.
+///  and never follows a symbolic link to decide a file is its own.
 /// Why:
 ///  Bytes alone do not say whose bytes they are:
-///  a file narrowed to `0600` after the install was the
-///       person's act,
+///  a file narrowed to `0600` after the install was the person's act,
 ///  and a link whose target happens to hold the correction is not the correction.
 ///
 /// In TS you'd write (pseudocode):
@@ -1661,8 +1630,7 @@ fn a_rollback_never_takes_a_mode_change_and_never_follows_a_link() {
 ///  A symbolic link a person put at a corrected path is never removed by a rollback.
 /// Why:
 ///  Reading through the link finds the correction's bytes in its target,
-///  so an ownership test that
-///       follows links takes the person's link for the fix's own file and unlinks it.
+///  so an ownership test that follows links takes the person's link for the fix's own file and unlinks it.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -1718,8 +1686,7 @@ fn a_rollback_never_removes_a_symbolic_link_it_did_not_make() {
 
 /// What:
 ///  A journal a fix cannot remove is named,
-///  so a later command never acts on a successful fix behind the
-///       person's back.
+///  so a later command never acts on a successful fix behind the person's back.
 /// Why:
 ///  A removal that fails leaves the journal behind;
 ///  a fix that says nothing about it reports success
@@ -1771,14 +1738,11 @@ fn a_journal_a_fix_cannot_remove_is_named() {
 
 /// What:
 ///  A replacement keeps the group of the file it stands in for,
-///  even where the file system gives the new file
-///       another one.
+///  even where the file system gives the new file another one.
 /// Why:
 ///  A directory with its set-group-ID bit gives every new file that directory's group,
-///  so the
-///       replacement's group is not the process's:
-///  comparing the two lets a `0640` file change which group
-///  may read it.
+///  so the replacement's group is not the process's:
+///  comparing the two lets a `0640` file change which group may read it.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -1863,17 +1827,13 @@ fn carried_by_a_new_file_in(directory: &Path) -> Vec<Attribute> {
 
 /// What:
 ///  A journal is reaped only when it is exactly the correction the record names,
-///  bits and owner
-///       included,
+///  bits and owner included,
 ///  and a permission change of the person's keeps it.
 /// Why:
 ///  A digest match does not say the journal holds the fix's own replacement:
-///  the person can save the
-///       correction's bytes themselves,
-///  and a file they narrowed to `0600` moved into the journal by the swap
-///       both matches on content and is theirs.
-///  Reaping it would discard the mode they chose and leave the
-///       broader `0644` replacement in the worktree.
+///  the person can save the correction's bytes themselves,
+///  and a file they narrowed to `0600` moved into the journal by the swap both matches on content and is theirs.
+///  Reaping it would discard the mode they chose and leave the broader `0644` replacement in the worktree.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -1920,15 +1880,12 @@ fn a_reap_never_removes_a_permission_change_the_person_made() {
 
 /// What:
 ///  A journal whose `content` is not a regular file is neither read nor reaped,
-///  and the sweep returns
-///       at once.
+///  and the sweep returns at once.
 /// Why:
 ///  The swap moves whatever stands at the destination into the journal,
-///  and opening a FIFO with no
-///       writer blocks for ever:
+///  and opening a FIFO with no writer blocks for ever:
 ///  a recovery that read its bytes would hold every later fix,
-/// against the owner's
-///       "nothing should wait forever".
+/// against the owner's "nothing should wait forever".
 ///  The check is the file's own type,
 ///  read without following a link.
 ///

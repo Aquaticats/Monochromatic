@@ -150,13 +150,10 @@ const INDEX_LIMIT_BYTES: u64 = 1 << 30;
 ///  where a name wrongly believed tracked would let the refusal return as an engine failure.
 ///  A command line that selects another repository than the one its directory belongs to (`--git-dir`,
 /// `--work-tree`,
-/// `--bare`)
-/// and a shell that names one as `GIT_DIR` and `GIT_WORK_TREE`
-/// are ones this reading cannot answer for:
+/// `--bare`) and a shell that names one as `GIT_DIR` and `GIT_WORK_TREE` are ones this reading cannot answer for:
 /// the layout reader answers for the directory it is given,
 ///  so the prefix it gives belongs to another worktree than the index does,
-/// and a name completed with it can match an entry the
-///  selected index does not hold.
+/// and a name completed with it can match an entry the selected index does not hold.
 ///  The worktree top Git answered for the invocation is compared with the one this reading found,
 /// and any other answer leaves the names to Git
 /// (`capture_invocation.rs`,

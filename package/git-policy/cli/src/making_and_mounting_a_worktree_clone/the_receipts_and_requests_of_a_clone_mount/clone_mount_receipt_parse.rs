@@ -14,8 +14,7 @@
 //!  (`doc/planning/cli-git-zfs-worktree-design-proposal.md`,
 //!  "Requests,
 //! results and ordering").
-//!  The bound comes first so a huge file is refused without being split into
-//!  lines.
+//!  The bound comes first so a huge file is refused without being split into lines.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -173,8 +172,7 @@ fn value_of<'a>(
 ///  One optional step or errno word.
 /// Why:
 ///   The two fields name a failure and nothing else,
-///  so `none` is the only word without content and any other is checked
-///  to a bounded set of printable characters.
+///  so `none` is the only word without content and any other is checked to a bounded set of printable characters.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -203,8 +201,7 @@ fn read_word(
 }
 
 /// What:
-///  The mount identity a done mount carries and the absence every other result
-///  carries.
+///  The mount identity a done mount carries and the absence every other result carries.
 /// Why:
 ///   A mount identity on a refused or failed result would invite a caller to
 ///  confirm a mount the handler never reported,
@@ -212,8 +209,7 @@ fn read_word(
 ///  An unmount that verified absence has no mount to identify,
 ///  so a done unmount carries `none` there,
 ///  and its receipt names the clone's GUID alone:
-///  the design asks for the identity "where applicable"
-///  (`doc/planning/cli-git-zfs-worktree-design-proposal.md`,
+///  the design asks for the identity "where applicable" (`doc/planning/cli-git-zfs-worktree-design-proposal.md`,
 ///  "Requests,
 /// results and ordering").
 ///

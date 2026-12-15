@@ -7,8 +7,7 @@
 //!  a listing that could not be completed,
 //!  and the origin's mark.
 //! Why:
-//!  Item 11 showed that an explicit snapshot delete erases protected history before the kernel
-//!  refuses the origin,
+//!  Item 11 showed that an explicit snapshot delete erases protected history before the kernel refuses the origin,
 //!  so every one of these must refuse before the removal writes or deletes anything
 //!  (`doc/planning/cli-git-zfs-worktree-design-proposal.md`,
 //! "Removal and recovery",

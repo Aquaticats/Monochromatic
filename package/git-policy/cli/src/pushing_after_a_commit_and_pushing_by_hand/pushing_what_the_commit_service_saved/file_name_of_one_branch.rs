@@ -8,8 +8,7 @@
 //!  and the incumbent's per-branch push files (`src/auto-push-branch-key.ts`) used the same names,
 //!  so a name is the same in both wrappers.
 //!  Uppercase letters are escaped too,
-//! so refs that differ only in case never share a file
-//!  on a case-insensitive filesystem.
+//! so refs that differ only in case never share a file on a case-insensitive filesystem.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts

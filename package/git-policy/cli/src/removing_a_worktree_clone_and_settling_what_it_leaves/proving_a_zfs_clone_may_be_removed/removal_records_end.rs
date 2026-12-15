@@ -96,8 +96,7 @@ pub enum WhichCloneThisRunDestroyed {
 ///  and its five origin fields equal the plan's.
 /// Why:
 ///  The plan is the last witness,
-///  and a binding that names another clone is a new slot's work rather than this removal's
-///  leftover.
+///  and a binding that names another clone is a new slot's work rather than this removal's leftover.
 ///
 /// # Throws
 /// A binding that cannot be read,

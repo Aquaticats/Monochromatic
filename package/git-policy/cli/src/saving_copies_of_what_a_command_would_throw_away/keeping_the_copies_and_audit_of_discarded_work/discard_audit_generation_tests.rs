@@ -1,14 +1,12 @@
 //! What:
 //!  The audit file's generations:
 //! a generation that names a saved copy still on disk is never removed,
-//! and the rest are kept up
-//!  to the bound every log shares.
+//! and the rest are kept up to the bound every log shares.
 //! Why:
 //!  The audit file attributes a loss of uncommitted work,
 //! and each `saved-conflict` line names the saved copies it made.
 //! A generation holding such a line is the only pointer to a place that still exists,
-//! so it outlives the bound (the owner's answer of
-//!  2026-11-10 in the question tool:
+//! so it outlives the bound (the owner's answer of 2026-11-10 in the question tool:
 //! "an audit line naming a saved copy that still exists is never dropped").
 //! The rotation's races and the numbering of generations are controlled beside the appender
 //!  (`log_generations_kept_to_a_bound_tests.rs`).
@@ -59,8 +57,7 @@ fn kept_generations() -> u64 {
 
 /// A file of exactly `ROTATE_AT_BYTES` bytes whose lines are `lines` and then filler,
 /// every line ended,
-/// so that the next
-/// append sees a full file.
+/// so that the next append sees a full file.
 fn full_file(lines: &[String]) -> Vec<u8> {
     let mut bytes: Vec<u8> = Vec::new();
     for line in lines {
@@ -281,8 +278,7 @@ fn a_generation_that_names_a_deleted_copy_goes_like_any_other() {
 
 /// When every older generation names a copy on disk,
 /// the bound removes none of them,
-/// and the newest history that names
-/// nothing is not squeezed out by them.
+/// and the newest history that names nothing is not squeezed out by them.
 #[test]
 fn when_only_pinned_generations_exceed_the_bound_none_is_removed() {
     let root: PathBuf = fixture("generations-all-pinned");
@@ -311,8 +307,7 @@ fn when_only_pinned_generations_exceed_the_bound_none_is_removed() {
 
 /// Only a `saved-conflict` line that names a place on disk pins a generation:
 /// a copy list with nothing to copy,
-/// and a pruned
-/// directory's line (which records a removal),
+/// and a pruned directory's line (which records a removal),
 /// explain nothing that still exists.
 #[test]
 fn lines_that_name_nothing_on_disk_do_not_pin_a_generation() {
@@ -386,8 +381,7 @@ fn a_line_that_may_name_a_copy_keeps_its_generation() {
 ///  and not once that place is gone.
 /// Why:
 ///   The line is the only pointer to a repository the clean took out of the worktree,
-///  so dropping it while the repository is still there would leave a person a directory
-///  nothing names.
+///  so dropping it while the repository is still there would leave a person a directory nothing names.
 #[test]
 fn a_saved_nested_repository_line_pins_its_generation() {
     let root: PathBuf = fixture("generations-nested-repository-pin");

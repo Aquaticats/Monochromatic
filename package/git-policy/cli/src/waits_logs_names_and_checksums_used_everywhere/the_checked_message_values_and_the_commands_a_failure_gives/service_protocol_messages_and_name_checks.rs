@@ -55,8 +55,7 @@ pub const PROTOCOL_VERSION: u32 = 12;
 /// which the wrapper and the service program share because they are built
 ///  and installed together.
 /// A service from another release is retired even when it speaks the same protocol,
-/// since the
-///  program its unit names,
+/// since the program its unit names,
 /// and the behavior behind the same messages,
 /// may differ.
 pub const RELEASE: &str = env!("CARGO_PKG_VERSION");
@@ -64,13 +63,11 @@ pub const RELEASE: &str = env!("CARGO_PKG_VERSION");
 /// How often the service tells each waiting client that it is alive,
 /// while the client's request is queued or landing.
 ///  One second is the pace of the other waiting notices (`service_client::START_NOTICE_GRACE`),
-/// so a client that waits sees
-///  proof of life as often as it sees any other line.
+/// so a client that waits sees proof of life as often as it sees any other line.
 /// Measured on 2026-11-03 on this host:
 /// 300 timers of one second fired a
 ///  median of 1.0 ms and at most 2.2 ms late (`doc/planning/cli-git-shipped-limits-audit.md`,
-/// "Waits on the commit service
-///  itself"),
+/// "Waits on the commit service itself"),
 /// so a beat is never missed by the clock alone.
 pub const HEARTBEAT_EVERY: std::time::Duration = std::time::Duration::from_secs(1);
 
@@ -78,8 +75,7 @@ pub const HEARTBEAT_EVERY: std::time::Duration = std::time::Duration::from_secs(
 ///  (176,042 changed paths read with `git log --no-merges --format=@%H --name-only --all`):
 /// 118 characters.
 /// The median was 58,
-/// the
-///  90th percentile 86,
+/// the 90th percentile 86,
 /// the 99.9th percentile 159 and the longest 189.
 pub const P99_CHANGED_PATH_CHARACTERS: usize = 118;
 
@@ -99,15 +95,13 @@ pub const MAX_LINE_BYTES: usize = 1 << 20;
 
 /// The most paths one request may change:
 /// 4,096.
-/// Of the 21,696 non-merge commits of this repository since 2026-09-01 (median 2
-///  changed paths,
+/// Of the 21,696 non-merge commits of this repository since 2026-09-01 (median 2 changed paths,
 /// 99th percentile 38,
 /// 99.9th percentile 377) 10 changed more than 4,096 paths (0.05 percent;
 /// the largest 8,178),
 ///  and those commits take the native path instead of the service.
 /// The coordinator's pick under the owner's delegation,
-/// open to
-///  the owner's veto.
+/// open to the owner's veto.
 pub const MAX_CHANGES: usize = 4096;
 
 /// The longest request identity either side accepts,
@@ -135,8 +129,7 @@ pub const ALLOWED_MODES: &[u32] = &[0o100_644, 0o100_755, 0o120_000];
 /// or a file to delete.
 /// Why:
 ///   The client has already written the file's content into the repository's object store,
-/// so the service names the
-///  object and never reads the user's worktree.
+/// so the service names the object and never reads the user's worktree.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -158,14 +151,11 @@ pub struct Change {
 
 /// What:
 ///  What the landing of a merge,
-/// cherry-pick or revert conclusion removes from the worktree's Git directory once the
-///  commit is on the branch.
+/// cherry-pick or revert conclusion removes from the worktree's Git directory once the commit is on the branch.
 /// Why:
 ///   Native `git commit` removes `MERGE_HEAD` and its siblings when it concludes;
-/// the client built the commit with real
-///  Git in a scratch repository that holds the state it was given,
-/// so the entries real Git removed there are the ones the
-///  landing removes here,
+/// the client built the commit with real Git in a scratch repository that holds the state it was given,
+/// so the entries real Git removed there are the ones the landing removes here,
 /// each only while it still holds the bytes copied at preparation.
 ///
 /// In TS you'd write (pseudocode):
@@ -204,8 +194,7 @@ pub struct CommitRequest {
     pub common_dir: PathBuf,
     /// The worktree's own Git directory (`.git` of the main worktree,
     /// `.git/worktrees/<id>` of a linked one):
-    /// the key of the
-    ///  service instance that lands the commit,
+    /// the key of the service instance that lands the commit,
     /// which refuses a request that names another worktree's.
     pub git_dir: PathBuf,
     /// Full name of the branch the commit goes on,
@@ -225,8 +214,7 @@ pub struct CommitRequest {
     pub committer: String,
     /// Whether the commit replaces the branch tip:
     /// its parents are the base commit's parents,
-    /// and it lands only while
-    ///  the branch tip is still the base.
+    /// and it lands only while the branch tip is still the base.
     pub amend: bool,
     /// The tree of an amend,
     /// which the client wrote into the repository's object store;
@@ -236,8 +224,7 @@ pub struct CommitRequest {
     /// A commit Git built in a scratch repository (an editor,
     /// a signature),
     /// already in the repository's object store.
-    /// The
-    ///  service lands it as it is,
+    /// The service lands it as it is,
     /// only while the branch tip is still the base,
     /// and ignores the message,
     /// the identities
@@ -282,20 +269,17 @@ pub struct CommitRequest {
     pub staging: Option<PathBuf>,
     /// When the client finished capturing the worktree's bytes:
     /// nanoseconds of `CLOCK_MONOTONIC`,
-    /// which one clock gives every
-    ///  process of the host,
+    /// which one clock gives every process of the host,
     /// so two captures of one worktree compare whichever process made them;
     /// zero when unknown.
-    /// The
-    ///  service keeps it with the commit it lands,
+    /// The service keeps it with the commit it lands,
     /// and a retry uses it to tell which of two overlapping captures is the later.
     pub captured: u64,
     /// The command that will decide this commit's post-commit checks,
     /// spelled as `transaction_owner::this_command` does,
     /// or empty when it could not be read.
     /// The service holds the commit's push before it answers,
-    /// and only the command that asked can say who will promote or
-    ///  forget that record,
+    /// and only the command that asked can say who will promote or forget that record,
     /// so a record whose command is gone can be told from one that is still deciding.
     pub holder: String,
     /// What:
@@ -426,8 +410,7 @@ pub enum ClientMessage {
     /// so the manager starts the current binary.
     Retire,
     /// The sender stopped waiting for the commit of this identity (its ceiling passed):
-    /// the service answers `Landed` when the
-    ///  commit is on the branch,
+    /// the service answers `Landed` when the commit is on the branch,
     /// and otherwise withdraws it so it can never land,
     /// and answers `Withdrawn`.
     Withdraw {
@@ -442,8 +425,7 @@ pub enum ClientMessage {
         /// which holds the work directory.
         git_dir: PathBuf,
         /// The gateway credential for the standards review of the commits this message announces.
-        /// It lives only in this
-        /// message and in the service's memory,
+        /// It lives only in this message and in the service's memory,
         /// never in a work item or on disk.
         review_key: Option<ReviewKey>,
         /// What:
@@ -589,8 +571,7 @@ pub struct LandingFigures {
 pub enum ServiceMessage {
     /// First line of every connection:
     /// the service's protocol version and the release it was built from.
-    /// Services of
-    ///  releases before the field existed send none,
+    /// Services of releases before the field existed send none,
     /// which reads as a release that is not this one.
     Welcome {
         version: u32,
@@ -655,14 +636,12 @@ pub enum ServiceMessage {
     /// a line for the person's terminal.
     Waiting { text: String },
     /// A `waiting` line that also says this client's own request is inside the service's stuck branch write,
-    /// so the commit may
-    ///  already be on the branch.
+    /// so the commit may already be on the branch.
     /// On the wire it is the `waiting` message with the extra field `inside_write` set to true,
     /// so a client
     ///  that does not know the field reads it as the `waiting` line it is (a notice,
     /// and the blocker its error names),
-    /// and a service that
-    ///  does not send it leaves a client that does on its older path:
+    /// and a service that does not send it leaves a client that does on its older path:
     /// nothing in the protocol changes for either,
     /// and the version stays.
     InsideWrite { text: String },
@@ -759,8 +738,7 @@ pub const SCRATCH_PREFIX: &str = SERVICE_SCRATCH_PREFIX;
 ///  Whether `path` is the scratch directory of a commit in the worktree whose own Git directory is `git_dir`.
 /// Why:
 ///   The service removes whatever a client names when the client's connection closes,
-/// so the name must be one only the
-///  wrapper makes (the prefix and an identity of letters,
+/// so the name must be one only the wrapper makes (the prefix and an identity of letters,
 /// digits and dashes) and the place must be directly inside the
 ///  repository scratch directory of the worktree's Git directory,
 /// or directly inside that Git directory as releases before this one made it,

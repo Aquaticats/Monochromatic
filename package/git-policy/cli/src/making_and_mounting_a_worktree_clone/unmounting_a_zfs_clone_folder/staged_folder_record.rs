@@ -11,8 +11,7 @@
 //!  (`doc/planning/cli-git-zfs-staging-under-cache-design.md`,
 //!  "The staged-folder record").
 //!  A name swapped for a pipe or a link cannot redirect the read,
-//!  because the bytes come from an open handle that followed no link and the
-//!  file has a size bound.
+//!  because the bytes come from an open handle that followed no link and the file has a size bound.
 //!  The file's calls sit apart from the record's fields and its text,
 //!  so a reader of the write sees the order of the calls and nothing else.
 //!
@@ -173,8 +172,7 @@ pub fn write_record(
 ///  Read the record beside one GUID's folder,
 ///  or nothing when the name is absent or is not a plain file.
 /// Why:
-///  The reader takes the bytes from an open handle that followed no link and
-///  refuses a file past the record's bound,
+///  The reader takes the bytes from an open handle that followed no link and refuses a file past the record's bound,
 ///  so a name swapped for a pipe or a link cannot redirect the read.
 ///
 /// In TS you'd write (pseudocode):

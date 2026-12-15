@@ -1,35 +1,27 @@
 //! What:
 //!  The removal of a clean linked worktree that is a btrfs subvolume,
-//! by one subvolume destroy call and the
-//!  deletion of its administrative directory,
+//! by one subvolume destroy call and the deletion of its administrative directory,
 //! in place of Git's file-by-file removal.
 //! Why:
 //!  Git unlinks every file of the worktree (0.7 s without ignored state,
-//! 3.6 s with a large ignored tree in the
-//!  measurements of `doc/planning/cli-git-btrfs-worktree.md`),
+//! 3.6 s with a large ignored tree in the measurements of `doc/planning/cli-git-btrfs-worktree.md`),
 //! and the subvolume call takes milliseconds.
-//! The call
-//!  cannot be undone,
-//! so the wrapper takes it only when the same conditions hold that make Git remove without
-//!  `--force`:
+//! The call cannot be undone,
+//! so the wrapper takes it only when the same conditions hold that make Git remove without `--force`:
 //! the worktree is registered in the repository the command runs in,
 //! under the name Git would pick,
-//! is not
-//!  locked,
+//! is not locked,
 //! is clean (`worktree_clean.rs`),
 //! and holds no submodule.
-//! The mount must also allow the call to an
-//!  unprivileged user (`user_subvol_rm_allowed`).
+//! The mount must also allow the call to an unprivileged user (`user_subvol_rm_allowed`).
 //! Every other case,
 //! and every call that the kernel refuses,
-//! is left to
-//!  Git,
+//! is left to Git,
 //! which then words the refusal itself.
 //!
 //!  The check and the destroy are not one step,
 //!  as Git's check and its deletion are not.
-//!  Three things keep the
-//!  window small and its worst case no worse than Git's:
+//!  Three things keep the window small and its worst case no worse than Git's:
 //!  the directories are held open from before the proof of
 //!  cleanliness to the destroy and the destroy names the subvolume by id (or by name below the held parent),
 //!  the lock,
@@ -45,8 +37,7 @@
 //!  The trait its checks are answered through,
 //!  and the kernel and Git behind it,
 //!  are in `worktree_remove_operations.rs`;
-//!  the ordered steps of one removal are in
-//!  `worktree_remove_when_every_condition_holds.rs`,
+//!  the ordered steps of one removal are in `worktree_remove_when_every_condition_holds.rs`,
 //!  and this file re-exports what both of them give.
 //!
 //! In TS you'd write (pseudocode):

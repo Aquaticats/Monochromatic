@@ -2,8 +2,7 @@
 //!  Find and read `monochromatic-git-policy-cli.config.jsonc` at a repository root.
 //! Why:
 //!  Configuration is one data file at one fixed place;
-//!  legacy executable
-//!      configuration is reported for migration and never read,
+//!  legacy executable configuration is reported for migration and never read,
 //!  run or silently ignored.
 //!
 //! In TS you'd write (pseudocode):
@@ -44,8 +43,7 @@ use std::io::Read;
 ///  but holding raw OS bytes.
 /// Why:
 ///   Repository paths need not be UTF-8,
-///  so they are never converted to text
-///       except inside a diagnostic.
+///  so they are never converted to text except inside a diagnostic.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -98,8 +96,7 @@ pub const MAX_CONFIG_BYTES: u64 = 1_048_576;
 /// Why:
 ///   Callers need the settings,
 ///  the file they came from for diagnostics,
-///  and any
-///       legacy file that was left beside an authoritative JSONC file so they can
+///  and any legacy file that was left beside an authoritative JSONC file so they can
 ///       report it instead of ignoring it silently.
 ///
 /// In TS you'd write (pseudocode):
@@ -130,8 +127,7 @@ pub struct LoadedConfig {
 ///       `Result<bool, ConfigError>` is "true/false or an error".
 /// Why:
 ///   Only "not found" means absent;
-///  any other failure (for example a permission
-///       error) must stop the command instead of pretending no file exists.
+///  any other failure (for example a permission error) must stop the command instead of pretending no file exists.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -260,8 +256,7 @@ pub fn ignored_legacy_notice(
 ///  non-symlink file as UTF-8 text.
 /// Why:
 ///   A symbolic link could point outside the repository,
-///  a directory or device is
-///       not configuration,
+///  a directory or device is not configuration,
 ///  and an oversized or non-UTF-8 file is rejected by name.
 ///
 /// In TS you'd write (pseudocode):
@@ -360,11 +355,9 @@ fn read_config_text(path: &Path) -> Result<String, ConfigError> {
 ///  Load the configuration of the repository whose top level is `repository_root`.
 /// Why:
 ///   This is the single entry point for policy settings.
-///  Nothing in a repository
-///       is executed:
+///  Nothing in a repository is executed:
 ///  the JSONC file is parsed as data,
-///  and legacy `.mjs`/`.ts`
-///       configuration is only detected by name.
+///  and legacy `.mjs`/`.ts` configuration is only detected by name.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

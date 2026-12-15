@@ -3,8 +3,7 @@
 //!  what stands at a path,
 //!  and which tasks the caller's own session keeps.
 //! Why:
-//!  A registration's look and a removal's spared session are facts a report
-//!  every person reads depends on,
+//!  A registration's look and a removal's spared session are facts a report every person reads depends on,
 //!  and neither needs `/dev/zfs`,
 //!  so they are read here where a host control can prove them
 //!  (plan step 18,
@@ -12,10 +11,8 @@
 //!  `doc/decision/cli-git-zfs-forced-removal-authority-and-reach.md`,
 //!  "Which processes a forced removal never ends").
 //!  A look this account is refused is its own answer and never absence,
-//!  and a task whose number names no process any more belongs to no live
-//!  session,
-//!  so a holder in the caller's own session is the kernel's answer and never a
-//!  guess from a list of tasks.
+//!  and a task whose number names no process any more belongs to no live session,
+//!  so a holder in the caller's own session is the kernel's answer and never a guess from a list of tasks.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts

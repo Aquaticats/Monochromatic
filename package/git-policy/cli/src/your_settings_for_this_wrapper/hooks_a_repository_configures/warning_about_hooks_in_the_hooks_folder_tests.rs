@@ -261,8 +261,7 @@ fn a_hostile_value_stays_inside_one_line() {
 ///   The wrapper's switches travel into a child Git as command-scope configuration,
 /// which Git places last,
 ///  so the last entry of the key is the wrapper's and the person's path must be found before it;
-///  otherwise the
-///  warning says nothing about a repository whose hooks are configured.
+///  otherwise the warning says nothing about a repository whose hooks are configured.
 #[test]
 fn a_nested_run_warns_about_the_persons_hooks_path_and_not_the_wrappers() {
     let own: String = format!("core.hookspath\n{NO_HOOKS_DIRECTORY}");
@@ -378,11 +377,9 @@ fn a_user_owned_shadow_shaped_path_still_warns() {
 /// and the shared handle is untouched by it.
 /// Why:
 ///  The write runs on a thread of its own and is abandoned at its ceiling;
-/// a worker still waiting inside a write
-///  through the shared handle would keep that lock,
+/// a worker still waiting inside a write through the shared handle would keep that lock,
 /// and the commit's next synchronous write would wait for it with no end.
-/// This
-///  control holds the lock the commit's own write takes and requires the warning to arrive anyway.
+/// This control holds the lock the commit's own write takes and requires the warning to arrive anyway.
 #[cfg(unix)]
 #[test]
 fn a_warning_reaches_standard_error_while_its_shared_lock_is_held() {

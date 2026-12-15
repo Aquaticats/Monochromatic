@@ -10,8 +10,7 @@
 //!  (`doc/decision/cli-git-zfs-the-zed-hook-name-selects-a-root-mode-and-oomd-reads-cgroups.md`;
 //!  `doc/planning/cli-git-zfs-root-modes-in-the-one-wrapper-executable-design.md`,
 //!  choice 1).
-//!  A guest control that spelled the name into its own command line would copy
-//!  the rule into every arm,
+//!  A guest control that spelled the name into its own command line would copy the rule into every arm,
 //!  so the link is made here once and each arm names it.
 //!  The name and the words are read from the library's constants,
 //!  which the source guards pin,
@@ -35,13 +34,11 @@ use std::path::PathBuf;
 ///  made fresh for this start.
 /// Why:
 ///  The name is the whole last path component and nothing else,
-///  so a link under the fixture root answers exactly as the installed file
-///  does,
+///  so a link under the fixture root answers exactly as the installed file does,
 ///  on this host and inside a guest,
 ///  and a control never needs root's own install folder to exist.
 ///  Each caller names its own folder,
-///  so two arms of one test never share a
-///  link and a target,
+///  so two arms of one test never share a link and a target,
 ///  and the link is removed and made again so a re-run starts from nothing.
 ///
 /// In TS you'd write (pseudocode):

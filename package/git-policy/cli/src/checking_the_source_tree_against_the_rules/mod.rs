@@ -48,23 +48,19 @@ mod hook_self_invocation_tests;
 mod root_mode_name_tests;
 
 /// The pin of every lint-level attribute in release code,
-/// because one such attribute can excuse a typed ban in a file no text pin
-/// covers.
+/// because one such attribute can excuse a typed ban in a file no text pin covers.
 #[cfg(test)]
 #[path = "lint_attribute_tests.rs"]
 mod lint_attribute_tests;
 
 /// The pin of the typed ban's own configuration,
-/// because a level set to `allow` silences every call the ban names without
-/// changing a line of source.
+/// because a level set to `allow` silences every call the ban names without changing a line of source.
 #[cfg(test)]
 #[path = "typed_ban_configuration_tests.rs"]
 mod typed_ban_configuration_tests;
 
-/// The passage each piece built ahead of its command has in both release
-/// documents,
-/// because a reader of either one must learn that the piece exists and that no
-/// command reaches it.
+/// The passage each piece built ahead of its command has in both release documents,
+/// because a reader of either one must learn that the piece exists and that no command reaches it.
 #[cfg(test)]
 #[path = "spec_and_readme_reach_tests.rs"]
 mod spec_and_readme_reach_tests;
@@ -302,8 +298,7 @@ mod raw_file_reads_tests;
 #[path = "blocking_code_off_the_runtime_tests.rs"]
 mod blocking_code_off_the_runtime_tests;
 
-/// The slot glue a forwarded command reaches reads the command's words before it reads the working
-/// directory,
+/// The slot glue a forwarded command reaches reads the command's words before it reads the working directory,
 /// a record or the registry,
 /// and returns between them;
 /// the command's printed answer cannot show that order.
@@ -318,8 +313,7 @@ mod standards_review_boundary_tests;
 
 /// The shared base of the checks that read the crate's own source text:
 /// a strict walk and the module tree,
-/// so a check
-/// is right for nested module directories;
+/// so a check is right for nested module directories;
 /// never in the release build.
 #[cfg(test)]
 pub(crate) mod source_scan_tests;
@@ -433,10 +427,8 @@ mod no_library_file_names_a_program_step_record_tests;
 
 /// The add route names no entry that destroys a clone,
 /// an origin snapshot or a snapshot set,
-/// which is why its grant table refuses six and warns on the three a removal
-/// uses:
-/// the step that gives the add a destroying failure path moves those two
-/// `destroy` grants into the add's own table,
+/// which is why its grant table refuses six and warns on the three a removal uses:
+/// the step that gives the add a destroying failure path moves those two `destroy` grants into the add's own table,
 /// and it removes this check with them.
 #[cfg(test)]
 #[path = "add_route_issues_no_destroy_tests.rs"]
@@ -521,11 +513,9 @@ pub(super) fn assert_whole_line_comments_only(
 ///  that no `cfg(test)` gates.
 /// Why:
 ///  A pin over a whole tree cannot be maintained file by file,
-///  so the tree's scans classify it once and every one of them reads the same
-///  list:
+///  so the tree's scans classify it once and every one of them reads the same list:
 ///  test sidecars,
-/// binary-level controls and support that only tests compile
-///  are told apart by the declarations that reach them,
+/// binary-level controls and support that only tests compile are told apart by the declarations that reach them,
 /// never by file name,
 ///  and a tree that cannot be fully classified is an error.
 pub(super) fn release_sources_in(
@@ -541,8 +531,7 @@ pub(super) fn release_sources_in(
     return Ok(found);
 }
 
-/// The pin that the removal's command path reads its one moment through the
-/// reader a control can call,
+/// The pin that the removal's command path reads its one moment through the reader a control can call,
 /// and never through the millisecond spelling that reader replaced;
 /// never in the release build.
 #[cfg(test)]

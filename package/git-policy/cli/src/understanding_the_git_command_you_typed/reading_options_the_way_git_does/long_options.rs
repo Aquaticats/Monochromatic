@@ -2,11 +2,9 @@
 //!  Match one `--name[=value]` token against a Git option table as Git 2.56.0 does.
 //! Why:
 //!  Git accepts any unambiguous prefix (`--am` for `--amend`),
-//!  `--no-` negation and
-//!      `--no-no-` forms (`parse_long_opt`,
+//!  `--no-` negation and `--no-no-` forms (`parse_long_opt`,
 //!  parse-options.c:519-594).
-//!  A list of exact
-//!      spellings misses forms Git accepts.
+//!  A list of exact spellings misses forms Git accepts.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -49,10 +47,8 @@ use std::ffi::OsString;
 ///  `bool` is true or false.
 /// Why:
 ///   Exact and abbreviated matches end the same way (`get_value`).
-///  The caller visits
-///       every token once and only needs to know whether to pass over the next one,
-///  so
-///       no count is returned that a mistake could turn into "stay on this token".
+///  The caller visits every token once and only needs to know whether to pass over the next one,
+///  so no count is returned that a mistake could turn into "stay on this token".
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -90,8 +86,7 @@ fn accept(
 ///  which `resolve_long_option` answers for the tokenizer as well as for the transforms.
 /// Gotcha:
 ///  `OPT_ALIAS` pairs are not modeled.
-///  No table in this crate holds an alias and its
-///         source that share a prefix,
+///  No table in this crate holds an alias and its source that share a prefix,
 ///  so the alias exception to ambiguity never applies.
 ///
 /// In TS you'd write (pseudocode):

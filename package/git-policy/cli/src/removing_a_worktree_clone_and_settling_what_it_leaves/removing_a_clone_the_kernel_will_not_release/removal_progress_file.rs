@@ -10,8 +10,7 @@
 //!  and both reach the file through this one shape:
 //!  the handler builds the live one beside the receipt,
 //!  a control builds one at a folder it owns,
-//!  and every write and read proves the folder is the designed root-owned
-//!  `0755` one before it touches anything
+//!  and every write and read proves the folder is the designed root-owned `0755` one before it touches anything
 //!  (`doc/planning/cli-git-zfs-forced-removal-holders-ended-and-caller-spared-design.md`,
 //!  "The act's liveness",
 //!  L21).
@@ -74,8 +73,7 @@ pub(super) const FIRST_STAGE: Stage = Stage::Preflight;
 /// Why:
 ///  A folder that is not the designed one,
 ///  a staging write,
-///  a mode a person changed and a file that answers another request are five
-///  different things,
+///  a mode a person changed and a file that answers another request are five different things,
 ///  and the act's refusal names which one stopped it.
 ///
 /// In TS you'd write (pseudocode):
@@ -118,12 +116,9 @@ impl std::fmt::Display for ProgressRefusal {
 ///  where it lives,
 ///  whose request it answers and how often its counter moves.
 /// Why:
-///  A control hands in a fixture folder it owns and the live handler the
-///  design's own,
-///  and the heartbeat is a value the act passes from its window rather than a
-///  constant this module reads,
-///  so a control can show a moving counter in milliseconds while the release
-///  ships no period at all.
+///  A control hands in a fixture folder it owns and the live handler the design's own,
+///  and the heartbeat is a value the act passes from its window rather than a constant this module reads,
+///  so a control can show a moving counter in milliseconds while the release ships no period at all.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

@@ -2,8 +2,7 @@
 //!  Disposable-repository controls for what a staged version is compared with and which index it reads.
 //! Why:
 //!  A repository without commits,
-//!  a SHA-256 repository and a private index file each
-//!      change the listing command's inputs,
+//!  a SHA-256 repository and a private index file each change the listing command's inputs,
 //!  and each must still list exactly what is staged.
 //!
 //! In TS you'd write (pseudocode):

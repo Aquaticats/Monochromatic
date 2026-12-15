@@ -382,13 +382,10 @@ fn names_in(directory: &Path) -> Vec<PathBuf> {
 ///  and nothing is left staged beside it.
 /// Why:
 ///   `RENAME_EXCHANGE` across two filesystems answers `EXDEV`,
-///  which is the shape of a linked worktree whose Git directory the main
-///  checkout's dataset holds:
+///  which is the shape of a linked worktree whose Git directory the main checkout's dataset holds:
 /// there is no exchange to make,
-///  so the checked-out bytes go back by the plain write this repair has always
-///  used,
-///  and the copy staged for the exchange is taken away instead of staying in the
-///  Git directory.
+///  so the checked-out bytes go back by the plain write this repair has always used,
+///  and the copy staged for the exchange is taken away instead of staying in the Git directory.
 ///  A host fixture root is one filesystem,
 ///  so the refusal is planted at the seam the window controls beside this one use,
 ///  and the guest arm proves the kernel answers `EXDEV` across the two datasets.

@@ -4,14 +4,12 @@
 //! Why:
 //!  The fold of an earlier log (`earlier_log_lines_added_to_current_log.rs`) removes the log it moved aside only when no program
 //!  that opened the log before the move can still write a line to it,
-//! and the owner's rules are "never discard user data" and
-//!  "Use as few locks as possible".
+//! and the owner's rules are "never discard user data" and "Use as few locks as possible".
 //! A read lease (`fcntl` `F_SETLEASE` with `F_RDLCK`) is granted only while no process holds
 //!  the file's inode open for writing,
 //! in any pid namespace and for any user,
 //! so the grant is a probe:
-//! it takes nothing from
-//!  anyone and nothing stays held.
+//! it takes nothing from anyone and nothing stays held.
 //! Scanning `/proc/<pid>/fd` cannot see other users' processes or other namespaces.
 //!  A lease break sends a signal whose default action ends the process,
 //! so the descriptor's signal is set to `SIGURG` first,
@@ -19,11 +17,9 @@
 //! a writer that opens the file in the instant of the probe waits for the lease to be given back,
 //!  and it is given back before this function returns.
 //! The standard library and `rustix` expose no lease call,
-//! so this file
-//!  calls `libc::fcntl` as `rename_that_never_replaces.rs` calls `libc::renameat2`.
+//! so this file calls `libc::fcntl` as `rename_that_never_replaces.rs` calls `libc::renameat2`.
 //!  Measured on 2026-11-07 on this host's btrfs and in the test container's overlay file system:
-//! the grant is refused while a
-//!  writer is open and granted once it closed,
+//! the grant is refused while a writer is open and granted once it closed,
 //! and a writer opening during the lease keeps the prober alive.
 //!
 //! In TS you'd write (pseudocode):
@@ -56,8 +52,7 @@ const F_SETSIG: libc::c_int = 10;
 /// Any other refusal:
 /// the file belongs to another user (`EACCES`),
 /// leases are off (`/proc/sys/fs/leases-enable`),
-/// or the file
-/// system has no leases (`EINVAL`).
+/// or the file system has no leases (`EINVAL`).
 #[cfg(target_os = "linux")]
 fn read_lease_granted(file: &std::fs::File) -> std::io::Result<bool> {
     use std::os::fd::AsRawFd;
@@ -103,8 +98,7 @@ fn lease_given_back(file: &std::fs::File) -> std::io::Result<()> {
 /// Why:
 ///   See the module's account.
 /// `NoWriter` also means none can appear while the file has only a private name,
-/// because every
-///  open for writing goes through the name or an inherited descriptor,
+/// because every open for writing goes through the name or an inherited descriptor,
 /// and an open that follows the probe finds the name gone.
 ///
 /// In TS you'd write (pseudocode):

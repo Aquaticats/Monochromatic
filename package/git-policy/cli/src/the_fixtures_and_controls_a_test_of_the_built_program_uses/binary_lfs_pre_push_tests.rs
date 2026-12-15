@@ -1,10 +1,8 @@
 //! Binary-level controls for the Git LFS upload before a push.
 //! The built executable runs `git-lfs push <remote> <refs>` as a child of its own before every push it starts,
-//! in a
-//!  repository whose configuration holds LFS keys:
+//! in a repository whose configuration holds LFS keys:
 //! before any ref moves,
-//! with a failure stopping the push before it
-//!  starts.
+//! with a failure stopping the push before it starts.
 //! The push itself carries no hook.
 //! A stand-in `git-lfs` on the fixture's PATH records what it was given and what the origin's `main` was at that
 //!  moment;
@@ -74,8 +72,7 @@ pub(super) struct Run {
 /// The stand-in `git-lfs`:
 /// record the arguments,
 /// the input and the origin's `main`,
-/// then exit with `status` from the
-///  run numbered `from_run` (counting from zero) on,
+/// then exit with `status` from the run numbered `from_run` (counting from zero) on,
 /// and with `0` before it.
 fn stand_in_source(
     world_origin: &Path,
@@ -406,8 +403,7 @@ fn the_caller_can_switch_the_upload_off_for_one_push() {
 /// exactly as the `-c` spelling does.
 /// Why:
 ///   Both spellings set the same Git configuration,
-/// and a wrapper that read only `-c` ran the upload the caller had
-///  disabled:
+/// and a wrapper that read only `-c` ran the upload the caller had disabled:
 /// a failing upload then stopped a push real Git would have published.
 #[test]
 fn the_caller_can_switch_the_upload_off_through_a_configuration_the_environment_names() {
@@ -441,8 +437,7 @@ fn the_caller_can_switch_the_upload_off_through_a_configuration_the_environment_
 /// Why:
 ///   The upload child inherits the parameters and is given the caller's pairs beside them;
 /// Git reads the parameters last,
-/// so an
-///  inherited entry decided which server the object went to while the ref went to the one the caller selected.
+/// so an inherited entry decided which server the object went to while the ref went to the one the caller selected.
 #[test]
 fn an_inherited_command_scope_does_not_override_the_callers_newer_setting() {
     const NEW_URL: &str = "https://new.invalid/lfs";
@@ -502,8 +497,7 @@ fn url_recording_source(record: &Path) -> String {
 }
 
 /// `git lfs install` in an account writes the filter to the global file;
-/// that alone must not turn every repository
-///  into an LFS repository,
+/// that alone must not turn every repository into an LFS repository,
 /// or a push would need `git-lfs` everywhere.
 #[test]
 fn a_global_lfs_filter_alone_runs_no_upload() {

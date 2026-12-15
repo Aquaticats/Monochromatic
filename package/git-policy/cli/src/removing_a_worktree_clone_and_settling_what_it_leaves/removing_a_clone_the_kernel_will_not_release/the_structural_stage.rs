@@ -2,8 +2,7 @@
 //!  The act's structural stage,
 //!  in both halves:
 //!  the half the caller runs,
-//!  which enters the holder's namespace through one
-//!  single-threaded child and reads the child's bounded report,
+//!  which enters the holder's namespace through one single-threaded child and reads the child's bounded report,
 //!  and the half the child runs there,
 //!  which proves the copy and the checkout's own mount and,
 //!  for way 7,
@@ -57,8 +56,7 @@ use std::os::fd::AsRawFd;
 ///  prove the copy and the checkout's own mount,
 ///  and for way 7 stop the parent propagating and make the directory.
 /// Why:
-///  A kernel change must not be made before the act knows which mount it is
-///  about,
+///  A kernel change must not be made before the act knows which mount it is about,
 ///  and way 7's directory and slave change must both happen before any signal
 ///  so a refusal here ends nothing.
 ///
@@ -124,8 +122,7 @@ pub fn make_the_way_ready(
 ///  The structural stage as the child runs it,
 ///  inside the holder's namespace.
 /// Why:
-///  Every descriptor and path here must be the ones the holder's namespace
-///  has,
+///  Every descriptor and path here must be the ones the holder's namespace has,
 ///  and the report's first field is the copy's mount id.
 ///
 /// In TS you'd write (pseudocode):

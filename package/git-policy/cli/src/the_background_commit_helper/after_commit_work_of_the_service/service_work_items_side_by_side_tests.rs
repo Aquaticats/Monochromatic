@@ -265,8 +265,7 @@ fn settled(
 /// so a queue of records of one repository drains in as many steps as its widest worktree's queue
 ///  and not in as many as its records.
 /// Why:
-///   The queue of 22 records of one work directory that held the push of `main` back on `2026-11-11`
-/// named prewarms,
+///   The queue of 22 records of one work directory that held the push of `main` back on `2026-11-11` named prewarms,
 /// relinks and trashes of many worktrees of one repository
 /// (`doc/planning/git-policy-cli-push-jams-2026-11-10.md`).
 /// Two of them share nothing:
@@ -1285,13 +1284,11 @@ fn stand_in_record(
 /// so no person's backup waits for work that has nothing to do with it.
 /// Why:
 ///   This is the state the coordinator measured on the installed `0.6.1-alpha.10` at `2026-11-11T10:38:00-05:00`:
-/// six slow records were claimed and running while
-/// `push-a52a4adaa8…` sat pending from `10:29` with a maintenance,
+/// six slow records were claimed and running while `push-a52a4adaa8…` sat pending from `10:29` with a maintenance,
 /// a review and eight prewarms beside it,
 /// and `main` had to be pushed by hand.
 /// The two claim lists are what answers it:
-/// the round that answers the push's wake claims `PUSH_KINDS`
-/// alone,
+/// the round that answers the push's wake claims `PUSH_KINDS` alone,
 /// so what the lane holds is not in its way.
 ///
 /// In TS you'd write (pseudocode):

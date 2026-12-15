@@ -51,8 +51,7 @@ fn an_absent_pins_refusal_says_no_release_ships_the_setup_and_what_a_person_writ
 
 /// The pin record this control's own sentence describes is one the reader accepts.
 /// Why:
-///  A sentence that names fields the reader refuses would send a person to a
-///  record that cannot work,
+///  A sentence that names fields the reader refuses would send a person to a record that cannot work,
 ///  so the object it describes is read back here.
 #[test]
 fn the_record_the_sentence_describes_is_one_this_route_reads() {

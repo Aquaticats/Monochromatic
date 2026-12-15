@@ -19,13 +19,11 @@
 //!  Step 17's build wrote the three as options that answered nothing,
 //!  because a number then was a number no measurement supported;
 //!  they are set now,
-//!  and one function turns them into a window so no caller assembles its own
-//!  from half of them.
+//!  and one function turns them into a window so no caller assembles its own from half of them.
 //!  A build that unsets one still refuses rather than defaulting,
 //!  and the refusal names the constant,
 //!  because each is sized by a different step.
-//!  The probe rounds ran their stand-in with provisional values of the
-//!  harness's own ten seconds,
+//!  The probe rounds ran their stand-in with provisional values of the harness's own ten seconds,
 //!  one second for the period and four seconds for the window,
 //!  and those are not these:
 //!  a harness value that a test reads is never a shipped one.
@@ -43,9 +41,7 @@ use std::time::Duration;
 /// two seconds.
 /// What it rests on:
 /// step 22's record measured a cooperating holder leaving in "0 to 2
-/// milliseconds" and offers 2,000 milliseconds as "about a thousand times the
-/// measured exit"
-/// (same record,
+/// milliseconds" and offers 2,000 milliseconds as "about a thousand times the measured exit" (same record,
 /// same section);
 /// the value is that proposal,
 /// a pick with the owner's veto open
@@ -69,12 +65,10 @@ pub const TERMINATION_WAIT: Option<Duration> = Some(Duration::from_millis(2_000)
 /// once a second.
 /// What it rests on:
 /// step 22's record measured the work one period carries rather than a period,
-/// "the sweep at 120 to 853 milliseconds depending on the clones a parent
-/// holds",
+/// "the sweep at 120 to 853 milliseconds depending on the clones a parent holds",
 /// and sizes its proposal from that figure:
 /// "A 64-clone sweep is 853 milliseconds,
-/// so the four-period window is 4.7 times the largest sweep the first round
-/// measured"
+/// so the four-period window is 4.7 times the largest sweep the first round measured"
 /// ("The values this measurement would support").
 /// Why:
 ///  The wrapper reads that counter to tell a dead handler from a slow one,
@@ -88,8 +82,7 @@ pub const TERMINATION_WAIT: Option<Duration> = Some(Duration::from_millis(2_000)
 ///  which is not the wait above.
 pub const HEARTBEAT_PERIOD: Option<Duration> = Some(Duration::from_millis(1_000));
 
-/// How many whole heartbeat periods the wrapper waits before it reads the
-/// handler as gone:
+/// How many whole heartbeat periods the wrapper waits before it reads the handler as gone:
 /// four,
 /// so the window is four periods of the value above.
 /// What it rests on:
@@ -105,49 +98,39 @@ pub const HEARTBEAT_PERIOD: Option<Duration> = Some(Duration::from_millis(1_000)
 /// so the window "is shorter than one sweep at 256 clones in two rounds of
 /// three and two to three times shorter than one at 512",
 /// and the record reads its own cost of one clone as
-/// "This measurement contradicts the proposal at any parent above about 205
-/// clones".
+/// "This measurement contradicts the proposal at any parent above about 205 clones".
 /// What happens there,
 /// from this build:
 ///  a live handler in one sweep of such a parent moves its counter no sooner
 ///  than a whole window,
-///  `ProgressFile::gives_up` answers "gone" at exactly
-///  `TimeoutWindow::give_up`,
+///  `ProgressFile::gives_up` answers "gone" at exactly `TimeoutWindow::give_up`,
 ///  and the wrapper that asks stops waiting for an act that is still working.
 ///  No production code calls that reader yet,
 ///  so no person meets it in this build;
-///  the wrapper's own design says the line it then prints names the handler as
-///  gone,
+///  the wrapper's own design says the line it then prints names the handler as gone,
 ///  says nothing further will be ended,
 ///  and leaves the request as non-force work for a later trigger
 ///  (same design,
 ///  same section),
-///  and the two-forces design words the same cost as
-///  "cancels the act and leaves the plan".
+///  and the two-forces design words the same cost as "cancels the act and leaves the plan".
 ///  None of the receipt's eight refusal words names it
 ///  (`forced_removal_words.rs`),
 ///  because the act is the side that never learns the wrapper gave up.
 pub const GIVE_UP_HEARTBEATS: u32 = 4;
 
-/// How long a locked unit is given to leave its cgroup after its manager is
-/// asked to stop it:
+/// How long a locked unit is given to leave its cgroup after its manager is asked to stop it:
 /// two seconds.
 /// What it rests on:
-/// step 22's record measured a transient unit leaving its cgroup in
-/// "15,
+/// step 22's record measured a transient unit leaving its cgroup in "15,
 /// 7,
 /// 7,
 /// 6 and 6 milliseconds after its manager was asked to stop it,
-/// median 7"
-/// ("The unmount's wait and the holder scan"),
-/// restated as "It was 6 to 15 milliseconds"
-/// ("The forced arm's three waits"),
+/// median 7" ("The unmount's wait and the holder scan"),
+/// restated as "It was 6 to 15 milliseconds" ("The forced arm's three waits"),
 /// and sized by it:
 /// "The measured stop was 6 to 15 milliseconds,
-/// so 2,000 is over a hundred times the largest measured wait"
-/// ("The values this measurement would support").
-/// The two-forces design says step 22 "had no measurement at all" for this
-/// value;
+/// so 2,000 is over a hundred times the largest measured wait" ("The values this measurement would support").
+/// The two-forces design says step 22 "had no measurement at all" for this value;
 /// the record holds the one above,
 /// of a transient unit that holds nothing.
 /// Why:
@@ -216,12 +199,10 @@ pub const RELEASE_ASK_PAUSE: Duration = Duration::from_millis(1);
 /// What:
 ///  A constant a forced removal needs and a build has left unset.
 /// Why:
-///  A refusal that named only "no value" would leave a person guessing which
-///  number is missing,
+///  A refusal that named only "no value" would leave a person guessing which number is missing,
 ///  and each constant is sized by a different step.
 ///  No constant of this module is unset,
-///  so this is what a build that unsets one answers with rather than
-///  defaulting to a number no measurement supports.
+///  so this is what a build that unsets one answers with rather than defaulting to a number no measurement supports.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -272,8 +253,7 @@ impl std::fmt::Display for RefusedClock {
 /// Why:
 ///  The wrapper's give-up window is counted in the handler's heartbeat periods,
 ///  so a window whose period is unset compares nothing,
-///  and a structure that could hold one of the two without the other would let
-///  a caller arm half a liveness check.
+///  and a structure that could hold one of the two without the other would let a caller arm half a liveness check.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

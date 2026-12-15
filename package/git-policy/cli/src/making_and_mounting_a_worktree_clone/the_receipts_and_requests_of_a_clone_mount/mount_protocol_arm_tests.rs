@@ -1,12 +1,10 @@
 //! What:
 //!  Step 7's guest arms,
-//! run as root in the throwaway `mvm` guest the ZFS
-//!  binding's recipe prepares:
+//! run as root in the throwaway `mvm` guest the ZFS binding's recipe prepares:
 //!  malformed,
 //!  oversized and inherited intent and a stale receipt with no mount,
 //!  the nudge delivered under the proposed grants and refused on the parent,
-//!  and the measurement from one property event to a test zedlet and to the
-//!  product's receipt.
+//!  and the measurement from one property event to a test zedlet and to the product's receipt.
 //! Why:
 //!  These arms need a real pool,
 //!  a real ZED and a real delegated account,
@@ -21,8 +19,7 @@
 //!  A run on any other machine prints `SKIP <test>` and returns,
 //!  and a run inside the guest panics when its fixture is missing,
 //!  because a returning arm would be a passing arm whose assertions never ran.
-//!  The measurement is kept in
-//!  `package/git-policy/cli/doc/zfs-mount-receipt-deadline-measurement-2026-11-21.md`.
+//!  The measurement is kept in `package/git-policy/cli/doc/zfs-mount-receipt-deadline-measurement-2026-11-21.md`.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts

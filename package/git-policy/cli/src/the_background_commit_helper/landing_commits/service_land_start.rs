@@ -1,12 +1,10 @@
 //! What:
 //!  The witness of the live index file as the landing found it under the index lock,
 //! recorded in the journal,
-//! and the comparison
-//!  a replay makes with it.
+//! and the comparison a replay makes with it.
 //! Why:
 //!  An index update that never installed is replayed by a restart after the lock was given up,
-//! and another session may have
-//!  staged into the index since.
+//! and another session may have staged into the index since.
 //! What the index holds at a path cannot tell a path nobody staged from a path staged back to the
 //!  same entry (stage another version,
 //! then the old one again):
@@ -19,8 +17,7 @@
 //! size,
 //! change time,
 //! modification time and checksum) has been written by nobody since,
-//! and a replay over it
-//!  discards nothing.
+//! and a replay over it discards nothing.
 //! Any other file might hold staging,
 //! so the replay is not made over it
 //!  (`doc/planning/cli-git-main-commit-within-native-plus-five.md`,
@@ -78,8 +75,7 @@ fn hex(bytes: &[u8]) -> String {
 ///  The witness of the index file at `index`.
 /// Why:
 ///   The landing records it while it holds the index lock and a replay reads it again under the lock it takes,
-/// so the two are
-///  compared by one function.
+/// so the two are compared by one function.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

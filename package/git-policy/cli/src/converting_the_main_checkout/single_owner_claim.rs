@@ -5,14 +5,12 @@
 //!  as a numbered claim file that exactly one command creates and that names its owner by process birth.
 //! Why:
 //!  Two commands that both pass the preflight would both write the journal,
-//! share a token on a resume and exchange the
-//!  directories back,
+//! share a token on a resume and exchange the directories back,
 //! so one command must own the item for as long as it works.
 //! The claim is lock-free:
 //! a claim file is
 //!  made whole in a private temporary file and published with one exclusive `link` under the next generation number,
-//! so
-//!  the kernel lets exactly one command create generation `n + 1`;
+//! so the kernel lets exactly one command create generation `n + 1`;
 //! no lock is held,
 //! no command ever waits,
 //! and a command
@@ -22,18 +20,14 @@
 //!  replaces an older one only when the older one records a released claim or an owner whose process no longer exists
 //!  with that birth (the PID alone is not trusted,
 //! because it is reused),
-//! so a killed command leaves nothing to clean up
-//!  by hand:
+//! so a killed command leaves nothing to clean up by hand:
 //! the next command takes the next generation.
 //! The newest generation file is never removed,
-//! because removing
-//!  it would let a command that read an older generation create the same number again;
-//! a released claim is rewritten in
-//!  place by renaming a one-line record over it.
+//! because removing it would let a command that read an older generation create the same number again;
+//! a released claim is rewritten in place by renaming a one-line record over it.
 //! Older generations are removed by the command that took the newer one.
 //!  An owner in another PID namespace cannot be probed;
-//! it counts as alive until its claim file is older than
-//!  `FOREIGN_OWNER_PATIENCE`,
+//! it counts as alive until its claim file is older than `FOREIGN_OWNER_PATIENCE`,
 //! as every owner record of the wrapper does.
 //!
 //! Files beside this one,
@@ -95,8 +89,7 @@ use std::path::{
 };
 
 /// The most rounds one `take_claim` call makes.
-/// Each round after the first follows the progress of another command (it
-///  created the generation this one wanted,
+/// Each round after the first follows the progress of another command (it created the generation this one wanted,
 /// or a newer one),
 /// so more rounds than this mean claimants keep arriving faster
 ///  than this command can look;
@@ -203,8 +196,7 @@ pub fn take_claim(
 fn do_nothing() {}
 
 /// `take_claim` with a call between the listing of the generations and the creation of the next one,
-/// where a control may let
-///  another command act.
+/// where a control may let another command act.
 pub fn take_claim_seamed(
     directory: &Path,
     prefix: &OsStr,
@@ -269,8 +261,7 @@ pub fn take_claim_seamed(
 /// nothing is created.
 /// Why:
 ///   A command that works on a different item inside the same checkout (a migration of the checkout,
-/// a conversion of a worktree
-///  in it) must not start while the other runs,
+/// a conversion of a worktree in it) must not start while the other runs,
 /// and reading the claim is enough to know.
 ///
 /// In TS you'd write (pseudocode):
@@ -324,8 +315,7 @@ impl OwnerClaim {
     ///  Give the item back as if it had been released,
     ///  without rewriting the claim file.
     /// Why:
-    ///  A forced removal's detached child takes this claim over by rewriting that file to name
-    ///  itself,
+    ///  A forced removal's detached child takes this claim over by rewriting that file to name itself,
     ///  so this process must not write a released record over the child's own:
     ///  the claim now belongs to a process that goes on working.
     ///  The file already says what is true,
@@ -343,8 +333,7 @@ impl OwnerClaim {
     /// the claim file is rewritten,
     /// atomically,
     /// as a released claim,
-    /// so the next command takes the next
-    ///  generation without judging a process.
+    /// so the next command takes the next generation without judging a process.
     pub fn release(&mut self) -> Result<(), MigrateError> {
         if self.released {
             return Ok(());
@@ -377,10 +366,8 @@ impl Drop for OwnerClaim {
 /// Why:
 ///  The command that forked the child ends before the act does,
 ///  so a claim that named it would say the slot is free while the child still destroys;
-///  and the child may take the claim only where the file the command held is still the newest
-///  generation,
-///  because a newer one means another command took the slot after the fork and two writers must
-///  never both go on.
+///  and the child may take the claim only where the file the command held is still the newest generation,
+///  because a newer one means another command took the slot after the fork and two writers must never both go on.
 ///  The moment the child writes is the one a second command's refusal names.
 ///
 /// # Errors

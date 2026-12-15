@@ -11,8 +11,7 @@
 //!  a fact that is wrong,
 //!  and a fact nobody read.
 //!  A finding names the field so a person learns what to look at,
-//!  and setup findings go to standard error without changing `doctor`'s exit
-//!  status
+//!  and setup findings go to standard error without changing `doctor`'s exit status
 //!  (`doc/planning/cli-git-zfs-worktree-design-proposal.md`,
 //!  "What doctor checks and prints").
 //!  The names are stable words rather than numbers,
@@ -196,8 +195,7 @@ impl Check {
 ///  One check's answer.
 /// Why:
 ///  A pass still carries what it read,
-///  because "the checkout is mounted" is useful beside the command a person
-///  may want next,
+///  because "the checkout is mounted" is useful beside the command a person may want next,
 ///  and an unknown always carries why,
 ///  because an unread fact without a reason sends a person nowhere.
 ///
@@ -255,10 +253,8 @@ pub fn unknown(reason: impl Into<String>) -> CheckOutcome {
 ///  One check and its answer,
 ///  in the order a report prints them.
 /// Why:
-///  The wiring run collects every answer once and prints them in a stable
-///  order,
-///  so two runs of one machine are comparable and a control asserts one line
-///  without naming the others.
+///  The wiring run collects every answer once and prints them in a stable order,
+///  so two runs of one machine are comparable and a control asserts one line without naming the others.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -307,8 +303,7 @@ impl CheckReport {
     ///  and the detail,
     ///  field or reason.
     /// Why:
-    ///  One shape for every line lets a person and a control read a report
-    ///  without parsing three grammars,
+    ///  One shape for every line lets a person and a control read a report without parsing three grammars,
     ///  and the field sits where a finding's reader needs it first.
     ///
     /// In TS you'd write (pseudocode):

@@ -9,10 +9,8 @@
 //!  "the latest readiness and unresolved requests").
 //!  The kernel's answer is the only source,
 //!  so it is read here once and both checks compare against the one string.
-//!  A boot identifier that could not be read leaves nothing to compare
-//!  against,
-//!  and a comparison against an empty string would report every record of this
-//!  boot as another boot's,
+//!  A boot identifier that could not be read leaves nothing to compare against,
+//!  and a comparison against an empty string would report every record of this boot as another boot's,
 //!  so the two checks answer unknown and the report says why.
 //!
 //! In TS you'd write (pseudocode):
@@ -54,8 +52,7 @@ const BOOT_IDENTIFIER_LIMIT: u64 = 128;
 ///  or nothing when the answer is not an identifier or could not be read.
 /// Why:
 ///  Every record the report judges is compared with this one string,
-///  so a whitespace or a terminator left in it would report this boot's own
-///  records as another boot's.
+///  so a whitespace or a terminator left in it would report this boot's own records as another boot's.
 ///  The read is bounded because it is a kernel file a boot cannot outgrow,
 ///  and a read that gave more is not an answer this route knows.
 ///
@@ -90,8 +87,7 @@ pub(crate) fn the_live_boot(
 ///  with the terminator removed.
 /// Why:
 ///  A boot identifier is one line,
-///  and a file that grew past a UUID or holds no line is not one this route
-///  knows,
+///  and a file that grew past a UUID or holds no line is not one this route knows,
 ///  so the answer is a refusal naming the file rather than a truncated
 ///  identifier two records would be compared against.
 ///

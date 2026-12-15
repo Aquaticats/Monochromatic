@@ -1,10 +1,8 @@
 //! Controls for the preflight's delegation read:
 //!  the decided shape passes,
-//!  a missing permission the add itself uses refuses with the `zfs allow`
-//!  command that adds it,
+//!  a missing permission the add itself uses refuses with the `zfs allow` command that adds it,
 //!  a missing permission only a removal uses warns and the add goes on,
-//!  a lineage-changing grant refuses with the `zfs unallow` command that removes
-//!  it,
+//!  a lineage-changing grant refuses with the `zfs unallow` command that removes it,
 //!  and a delegation reached through a named set is refused as unproved.
 
 use super::{
@@ -46,8 +44,7 @@ const THE_ADDS_GROUP: &[(GrantPlace, &str)] = &[
 ];
 
 /// The three permissions choice 3C says only a removal uses,
-/// which the add warns about and never refuses for while no step of its own
-/// issues a `destroy`.
+/// which the add warns about and never refuses for while no step of its own issues a `destroy`.
 const A_REMOVALS_GROUP: &[(GrantPlace, &str)] = &[
     (GrantPlace::ContainerDescendants, "destroy"),
     (GrantPlace::CheckoutDescendants, "mount"),
@@ -135,8 +132,7 @@ fn every_permission_the_add_uses_refuses_when_it_is_missing() {
     }
 }
 
-/// A permission only a removal uses warns with its `zfs allow` command and the
-/// add goes on,
+/// A permission only a removal uses warns with its `zfs allow` command and the add goes on,
 /// both `destroy` grants and the checkout-origin `mount` among them.
 #[test]
 fn every_permission_only_a_removal_uses_warns_and_the_add_goes_on() {
@@ -175,8 +171,7 @@ fn every_permission_only_a_removal_uses_warns_and_the_add_goes_on() {
     }
 }
 
-/// Every missing permission of the removal's group prints its own `zfs allow`
-/// in the one line,
+/// Every missing permission of the removal's group prints its own `zfs allow` in the one line,
 /// so a machine missing all three reads three commands and runs them once.
 #[test]
 fn the_whole_removal_group_missing_prints_one_line_with_every_command() {
@@ -211,8 +206,7 @@ fn the_whole_removal_group_missing_prints_one_line_with_every_command() {
     );
 }
 
-/// A removal's permission missing beside a wider grant still refuses with the
-/// check's own two commands,
+/// A removal's permission missing beside a wider grant still refuses with the check's own two commands,
 /// because the breadth is a finding whatever group the missing permission is in.
 #[test]
 fn a_wide_grant_refuses_even_beside_a_missing_removal_permission() {
@@ -247,8 +241,7 @@ fn a_wide_grant_refuses_even_beside_a_missing_removal_permission() {
 }
 
 /// The two tables name every decided permission once,
-/// so a permission neither table names is a table that drifted rather than a
-/// permission that moved.
+/// so a permission neither table names is a table that drifted rather than a permission that moved.
 #[test]
 fn the_two_tables_hold_each_decided_permission_once() {
     for required in REQUIRED_GRANTS {
@@ -290,8 +283,7 @@ fn a_missing_permission_refuses_with_the_allow_command() {
     assert!(refusal.contains("then run the add again"), "{refusal}");
 }
 
-/// A grant that would let the account change the lineage the removal proof
-/// rests on is refused,
+/// A grant that would let the account change the lineage the removal proof rests on is refused,
 /// naming the `zfs unallow` command that removes it.
 #[test]
 fn a_lineage_changing_grant_refuses_with_the_unallow_command() {
@@ -314,8 +306,7 @@ fn a_lineage_changing_grant_refuses_with_the_unallow_command() {
     );
 }
 
-/// A delegation that reaches the account through a named set refuses as
-/// unproved,
+/// A delegation that reaches the account through a named set refuses as unproved,
 /// because the kernel's reply does not expand the set's members.
 #[test]
 fn a_delegation_through_a_named_set_refuses_as_unproved() {
@@ -333,8 +324,7 @@ fn a_delegation_through_a_named_set_refuses_as_unproved() {
     assert!(refusal.contains("unproved"), "{refusal}");
 }
 
-/// A permission granted wider than the design scopes it refuses the add with
-/// the two commands that narrow it,
+/// A permission granted wider than the design scopes it refuses the add with the two commands that narrow it,
 /// because the refusal carries the `scope` finding's own line.
 #[test]
 fn a_wide_permission_refuses_with_the_two_narrowing_commands() {

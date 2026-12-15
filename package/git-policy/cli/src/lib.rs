@@ -162,8 +162,7 @@ pub mod making_and_mounting_a_worktree_clone;
 pub mod the_link_between_a_worktree_and_its_git_registration;
 
 /// btrfs is a kind of disk that can copy a whole folder instantly;
-/// this converts the main project folder so it can be
-/// copied that way.
+/// this converts the main project folder so it can be copied that way.
 pub mod converting_the_main_checkout;
 /// The extra working folders (worktrees) of one project:
 /// making,
@@ -186,8 +185,7 @@ pub mod extra_working_folders_for_one_project;
 /// and the names a trash and its manifest share.
 pub mod linux_file_and_disk_calls;
 /// Git keeps commits and settings as files in the hidden `.git` folder;
-/// this reads them directly and writes the index
-/// file back as Git writes it,
+/// this reads them directly and writes the index file back as Git writes it,
 /// which is faster than starting Git,
 /// and asks real Git which system settings and attribute files it compiles in.
 pub mod reading_what_git_saved_on_disk;

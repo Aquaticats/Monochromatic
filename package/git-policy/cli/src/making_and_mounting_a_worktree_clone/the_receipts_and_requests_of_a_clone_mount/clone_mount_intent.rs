@@ -47,8 +47,7 @@ use monochromatic_zfs_request_to_openzfs_kernel_device::NvList;
 /// Why:
 ///   The two words are a closed set,
 ///  so a value naming anything else is refused rather than guessed,
-///  and the operation is the only thing besides the nonce the grammar
-///  carries.
+///  and the operation is the only thing besides the nonce the grammar carries.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -87,8 +86,7 @@ impl MountOperation {
 ///  the operation and the nonce that matches its receipt.
 /// Why:
 ///   The two fields are what a receipt is matched on,
-///  and keeping them in one value means a caller cannot pass the operation of
-///  one request with the nonce of another.
+///  and keeping them in one value means a caller cannot pass the operation of one request with the nonce of another.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -106,8 +104,7 @@ pub struct MountIntent {
 ///  Why an intent value could not be read as a request.
 /// Why:
 ///   The bound is checked before any field is split,
-///  so an oversized value has its own cause instead of being reported as a
-///  long nonce;
+///  so an oversized value has its own cause instead of being reported as a long nonce;
 ///  every other cause names the word or field a person needs to change.
 ///
 /// In TS you'd write (pseudocode):
@@ -189,8 +186,7 @@ impl IntentRefusal {
 ///  inherited and a request is the design's own:
 ///  an inherited value is ignored rather than obeyed,
 ///  and a malformed value is refused rather than treated as absent,
-///  because a silent absence would leave an operator believing a request was
-///  read.
+///  because a silent absence would leave an operator believing a request was read.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

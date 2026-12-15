@@ -5,19 +5,16 @@
 //!       or evidence-free.
 //! Why:
 //!  A live owner is proven by a process holding the lock open (device and inode),
-//!  or by Git's
-//!      `core.lockfilePid` file naming a running process that is Git.
+//!  or by Git's `core.lockfilePid` file naming a running process that is Git.
 //!  A number no process of this table has proves nothing:
 //!  Git writes its own number into that file and no PID namespace,
 //!  and a number means a process only inside the namespace that wrote it,
 //!  so a live Git of another PID namespace writes a number this table has never had
 //!  (cross-vendor review of 2026-11-09,
 //!  finding 2).
-//!  Everything else is
-//!      evidence-free;
+//!  Everything else is evidence-free;
 //!  an absent open holder never proves abandonment,
-//!  because native
-//!      `git commit` keeps `index.lock` without a descriptor through its hooks and editor.
+//!  because native `git commit` keeps `index.lock` without a descriptor through its hooks and editor.
 //!  No verdict rests on the wall clock (audit of 2026-11-09,
 //! finding 3):
 //!  a process's start is derived from the wall clock while the lock's change time is stored,
@@ -54,11 +51,9 @@ use std::path::{
 ///  Exempt from a citation under `LQM` (class:
 /// display cap):
 /// it limits how much text a message,
-/// log field or record
-///  names,
+/// log field or record names,
 /// and no command result or duration depends on it.
-/// Classed once in `doc/planning/cli-git-shipped-limits-
-///  audit.md`,
+/// Classed once in `doc/planning/cli-git-shipped-limits- audit.md`,
 /// "Exempt limits";
 /// the coordinator's pick under the owner's delegation,
 /// open to the owner's veto.
@@ -311,8 +306,7 @@ fn is_missing(error: &std::io::Error) -> bool {
 /// What:
 ///  The PID in Git's `pid <n>` text,
 ///  as `read_lock_pid` reads it:
-///  trailing whitespace
-///       trimmed,
+///  trailing whitespace trimmed,
 ///  then `pid ` and decimal digits of a positive safe integer.
 /// Why:
 ///   `parsePidFileText`.

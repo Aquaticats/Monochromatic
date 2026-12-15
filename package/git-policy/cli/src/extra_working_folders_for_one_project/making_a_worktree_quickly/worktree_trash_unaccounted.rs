@@ -4,14 +4,11 @@
 //!  and which trash it can record again so the commit service does.
 //! Why:
 //!   The emptying (`worktree_trash_dispose.rs`) removes what a record names and proves,
-//! and a trash it never
-//!  reaches is disk a person cannot find without being told;
+//! and a trash it never reaches is disk a person cannot find without being told;
 //! the scan here is the other half,
-//! names every trash the
-//!  records do not account for,
+//! names every trash the records do not account for,
 //! and deletes nothing.
-//! It runs on every command in a worktree whose
-//!  trash parent is there,
+//! It runs on every command in a worktree whose trash parent is there,
 //! so every read it makes is a plain file read with an open that cannot wait.
 //!
 //! In TS you'd write (pseudocode):
@@ -60,18 +57,15 @@ use std::path::{
 /// so a failed record accounts for nothing here.
 /// A record that is still pending after one claim lease accounts for nothing either:
 /// a service woken for the repository claims a record within the wake that asked it to,
-/// so a pending record older than
-///  `CLAIM_LEASE` is one no service ever looked at,
+/// so a pending record older than `CLAIM_LEASE` is one no service ever looked at,
 /// and naming it is the only way the person learns of it.
 /// This scan deletes nothing:
 /// a directory nothing recorded cannot be proven to be one the leave-out moved.
 ///
 /// The record it writes is one no service looks at by itself,
-/// so the repository's service is woken for it exactly as a
-///  hand-over wakes one:
+/// so the repository's service is woken for it exactly as a hand-over wakes one:
 /// the service waits for wakes and due retries and never for a record to appear,
-/// so a record nobody is
-///  told about waits until some unrelated wake,
+/// so a record nobody is told about waits until some unrelated wake,
 /// which need never come.
 ///
 /// In TS you'd write (pseudocode):
@@ -189,13 +183,10 @@ fn waited_longer_than_a_claim(record: &Path) -> bool {
 ///  and answer whether a record now waits for the service to be told.
 /// Why:
 ///   A command killed between publishing the snapshot and writing its record leaves a trash nothing names,
-/// and the
-///  manifest inside the trash is the proof the wrapper made it:
-/// the next command in this worktree turns that proof into
-///  the record the service drains,
+/// and the manifest inside the trash is the proof the wrapper made it:
+/// the next command in this worktree turns that proof into the record the service drains,
 /// so the trash is emptied without a person having to find it.
-/// What cannot show a manifest is the
-///  person's own directory or a trash of a release before that manifest,
+/// What cannot show a manifest is the person's own directory or a trash of a release before that manifest,
 /// and removing it would be a guess,
 /// so it is only named,
 ///  with the advice to look at it.
@@ -204,10 +195,8 @@ fn waited_longer_than_a_claim(record: &Path) -> bool {
 /// and the line says
 ///  which of the three the queue answered:
 /// a record this command wrote is reported as recorded now,
-/// one that waits without a
-///  service having read it as already in the queue,
-/// and a record the service settled as failed as a trash nothing will
-///  empty,
+/// one that waits without a service having read it as already in the queue,
+/// and a record the service settled as failed as a trash nothing will empty,
 /// so no command promises an emptying no service will claim.
 /// Only a directory named the way the wrapper names a trash is looked at at all.
 ///
@@ -290,11 +279,9 @@ fn settle_unrecorded_trash(
 ///   Three reasons leave a trash alone:
 /// it cannot say the wrapper made it,
 /// the record of it cannot be written,
-/// and
-///  the service gave up on its record;
+/// and the service gave up on its record;
 /// the person reads the same instruction for all three,
-/// so the sentence has one shape and
-///  only the reason changes.
+/// so the sentence has one shape and only the reason changes.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

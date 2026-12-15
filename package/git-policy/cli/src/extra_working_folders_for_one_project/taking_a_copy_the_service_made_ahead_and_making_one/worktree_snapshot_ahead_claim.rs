@@ -1,30 +1,25 @@
 //! What:
 //!  What one add does with the snapshots the commit service made ahead of it:
-//! prove the newest candidate equal to the
-//!  source's index,
+//! prove the newest candidate equal to the source's index,
 //! claim it by one rename into the stage name,
 //! wait for one when there is none,
-//! and hand the service what it
-//!  proved stale or keeps no longer.
+//! and hand the service what it proved stale or keeps no longer.
 //! Why:
 //!  One `BTRFS_IOC_SNAP_CREATE_V2` forces a btrfs transaction commit of the whole filesystem on the thread that calls
 //!  it,
 //! which took 5,413.0 ms at the median on this volume
 //! (`doc/planning/git-policy-cli-btrfs-transaction-waits.md`,
 //! "A worktree add"),
-//! so the copy an add uses is usually one the commit
-//!  service made before the add arrived,
+//! so the copy an add uses is usually one the commit service made before the add arrived,
 //! and the add's own cost is a walk of it against the source's index and one rename.
 //! A copy may not be trusted
 //!  because it is there:
 //! the files the new worktree receives must equal the source's index,
 //! and a copy that fell behind
 //!  it would give a worktree whose tracked files carry an older state beside freshly recorded stat data,
-//! which Git
-//!  would then report as clean.
+//! which Git would then report as clean.
 //! The walk is the same one the index step makes over a copy the add took itself,
-//! so a copy
-//!  proven before it was claimed is never walked twice.
+//! so a copy proven before it was claimed is never walked twice.
 //! The names,
 //! the work items and the service seam this file uses are in `worktree_snapshot_ahead.rs`,
 //! and the answers that need no pool entry and no service,
@@ -103,15 +98,11 @@ const TAG: &str = "worktreeSnapshotAheadClaim";
 /// Why:
 ///   The proof runs first,
 /// because an unproven snapshot must never reach the stage:
-/// the add would install the
-///  source's index over that snapshot's files and Git would report the difference as clean.
-/// The rename is what makes one
-///  claim out of racing adds:
+/// the add would install the source's index over that snapshot's files and Git would report the difference as clean.
+/// The rename is what makes one claim out of racing adds:
 /// the loser finds the name gone and tries the next candidate,
-/// and the winner's stage
-///  name holds the object this process proved.
-/// Every candidate the proof refused is answered so the caller hands it to
-///  the service.
+/// and the winner's stage name holds the object this process proved.
+/// Every candidate the proof refused is answered so the caller hands it to the service.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -191,8 +182,7 @@ fn claim_the_newest_proven(
 ///   This is the whole saving when the service is ahead:
 /// one listing,
 /// one proof and one rename,
-/// and no btrfs
-///  commit on the person's thread.
+/// and no btrfs commit on the person's thread.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -229,8 +219,7 @@ fn claim_now(
 /// Why:
 ///   The wait looks again and again,
 /// so one name is settled once per pass,
-/// and every hand-over is a wake and a
-///  record;
+/// and every hand-over is a wake and a record;
 /// `handed` is what this add already said.
 ///
 /// In TS you'd write (pseudocode):
@@ -264,12 +253,9 @@ fn hand_over(
 /// Why:
 ///   The service takes the btrfs commit on its own thread,
 /// so the add waits for an answer instead of for the kernel,
-/// and
-///  the ceiling is what keeps that wait finite when the service is busy or stopped.
-/// A wait longer than
-///  `waiting_notice_after` says on standard error what it waits for and until when,
-/// so a person who sees a
-///  slow add learns which step it is on.
+/// and the ceiling is what keeps that wait finite when the service is busy or stopped.
+/// A wait longer than `waiting_notice_after` says on standard error what it waits for and until when,
+/// so a person who sees a slow add learns which step it is on.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -319,13 +305,10 @@ fn wait_for_one(
 /// and forget the names it handed it.
 /// Why:
 ///   The sweep is what keeps a repository whose adds stopped from pinning the source's blocks,
-/// and an
-///  add that claims a copy returns before the waiting path,
-/// so a sweep that ran only after a wait would never run in a
-///  repository whose pool answers every add.
+/// and an add that claims a copy returns before the waiting path,
+/// so a sweep that ran only after a wait would never run in a repository whose pool answers every add.
 /// It travels with the names the proof refused,
-/// so one wake says everything this
-///  add wants gone.
+/// so one wake says everything this add wants gone.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -359,10 +342,8 @@ fn hand_over_what_leaves(
 /// Why:
 ///   The add's own snapshot forces a commit on the person's thread,
 /// so it is taken only when nothing came;
-/// a
-///  ceiling that passed ends the snapshot rung with the reason,
-/// and the caller makes the worktree the way Git does and tells
-///  the person why.
+/// a ceiling that passed ends the snapshot rung with the reason,
+/// and the caller makes the worktree the way Git does and tells the person why.
 /// The request goes out after the names this add wants deleted,
 /// and the wait is for work this add asked
 ///  for and never for whatever a busy service happened to be doing.

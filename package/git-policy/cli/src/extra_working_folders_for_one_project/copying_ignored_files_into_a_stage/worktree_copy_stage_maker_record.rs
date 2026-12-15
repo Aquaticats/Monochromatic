@@ -147,8 +147,7 @@ pub(crate) enum MakerRecord {
 /// which keeps the claim's own name and changes only its suffix.
 /// Why:
 ///   The claim and this record are one stage's two names,
-/// so a reader that starts from either finds the other
-/// without a second rule about which stage names are reserved.
+/// so a reader that starts from either finds the other without a second rule about which stage names are reserved.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -224,8 +223,7 @@ fn maker_text(
 /// or nothing when it is not a record this release writes.
 /// Why:
 ///   A record that does not read proves nothing,
-/// so anything unexpected is answered as "nothing proved"
-/// instead of failing a command that was only looking,
+/// so anything unexpected is answered as "nothing proved" instead of failing a command that was only looking,
 /// and no line may repeat or go unread.
 ///
 /// In TS you'd write (pseudocode):

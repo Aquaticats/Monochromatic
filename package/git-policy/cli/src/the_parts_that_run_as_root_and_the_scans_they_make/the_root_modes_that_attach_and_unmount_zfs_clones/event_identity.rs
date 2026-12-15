@@ -1,12 +1,10 @@
 //! What:
-//!  The two names one ZED delivery carries that decide whether the clone-mount
-//!  route looks at it:
+//!  The two names one ZED delivery carries that decide whether the clone-mount route looks at it:
 //!  the pool and the dataset,
 //!  read from the environment ZED builds for a zedlet.
 //! Why:
 //!  ZED starts the installed zedlet for every history event of every pool,
-//!  and the route wants only the events about its own clone parent and the
-//!  datasets below it,
+//!  and the route wants only the events about its own clone parent and the datasets below it,
 //!  so the filter needs those two names before it opens anything
 //!  (`doc/planning/cli-git-zfs-lost-last-event-triggers-design.md`,
 //!  the section "The event filter,
@@ -16,15 +14,12 @@
 //!  `ZEVENT_` and the pair's name in capitals,
 //!  which is what the distribution's own zedlets read:
 //!  `/etc/zfs/zed.d/history_event-zfs-list-cacher.sh` takes the pool from
-//!  `ZEVENT_POOL` on its line 7 and the dataset from
-//!  `ZEVENT_HISTORY_DSNAME` on its line 20,
-//!  and `/etc/zfs/zed.d/all-syslog.sh` prints the pool from `ZEVENT_POOL` on
-//!  its line 24
+//!  `ZEVENT_POOL` on its line 7 and the dataset from `ZEVENT_HISTORY_DSNAME` on its line 20,
+//!  and `/etc/zfs/zed.d/all-syslog.sh` prints the pool from `ZEVENT_POOL` on its line 24
 //!  (both installed by `zfs-utils` 2.4.4-3 on this machine).
 //!  Nothing here opens a file,
 //!  a device or a socket:
-//!  a delivery that names nothing under the parent is dropped before the
-//!  compatibility gate runs,
+//!  a delivery that names nothing under the parent is dropped before the compatibility gate runs,
 //!  which is the whole saving of the filter.
 //!
 //! In TS you'd write (pseudocode):
@@ -44,21 +39,16 @@ pub const POOL_VARIABLE: &str = "ZEVENT_POOL";
 /// The variable ZED sets from the event's `history_dsname` pair.
 /// Value:
 ///  `ZEVENT_HISTORY_DSNAME`,
-/// the name
-///  `/etc/zfs/zed.d/history_event-zfs-list-cacher.sh` reads and strips a
-///  snapshot's `@` suffix from.
+/// the name `/etc/zfs/zed.d/history_event-zfs-list-cacher.sh` reads and strips a snapshot's `@` suffix from.
 pub const DATASET_VARIABLE: &str = "ZEVENT_HISTORY_DSNAME";
 
 /// What:
 ///  The names one ZED delivery carries,
-///  either of them absent when the event did not carry that pair or carried
-///  an empty value.
+///  either of them absent when the event did not carry that pair or carried an empty value.
 /// Why:
 ///   The filter decides on these two strings alone,
-///  so a delivery read once is one value a control can hand in without setting
-///  any variable of this process,
-///  and an absent name stays absent rather than becoming an empty name that no
-///  dataset has.
+///  so a delivery read once is one value a control can hand in without setting any variable of this process,
+///  and an absent name stays absent rather than becoming an empty name that no dataset has.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -80,8 +70,7 @@ impl EventIdentity {
     ///  The names one delivery carries,
     ///  each absent when it is missing or empty.
     /// Why:
-    ///   A body that reads ZED's environment and a control that hands in
-    ///  fixture names make the same value,
+    ///   A body that reads ZED's environment and a control that hands in fixture names make the same value,
     ///  so the rule is tested on the strings a real delivery gives it.
     ///
     /// In TS you'd write (pseudocode):
@@ -101,8 +90,7 @@ impl EventIdentity {
     /// What:
     ///  The names ZED handed this process.
     /// Why:
-    ///   A ZED-started handler reads the delivery it was started for and
-    ///  nothing else,
+    ///   A ZED-started handler reads the delivery it was started for and nothing else,
     ///  so the environment is its only source.
     ///
     /// In TS you'd write (pseudocode):
@@ -115,12 +103,10 @@ impl EventIdentity {
 
     /// What:
     ///  The names a lookup answers,
-    ///  which is what a control hands in instead of setting this process's
-    ///  environment.
+    ///  which is what a control hands in instead of setting this process's environment.
     /// Why:
     ///   The environment belongs to the whole test process,
-    ///  so a control that changed it would change every other control of the
-    ///  run;
+    ///  so a control that changed it would change every other control of the run;
     ///  a lookup keeps the reading testable and the process untouched.
     ///
     /// In TS you'd write (pseudocode):

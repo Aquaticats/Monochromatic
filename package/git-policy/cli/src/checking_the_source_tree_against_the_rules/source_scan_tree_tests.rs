@@ -1,12 +1,9 @@
 //! The module tree of a crate:
 //! which source files the compiler reads from the crate roots,
-//! and which of them are
-//! compiled for tests only.
+//! and which of them are compiled for tests only.
 //! A file is test-only when every declaration that reaches it sits under a `cfg` that compiles only when testing,
-//! so
-//! a nested helper inherits the gate of the module that declares it.
-//! Identity is the path relative to the source
-//! root,
+//! so a nested helper inherits the gate of the module that declares it.
+//! Identity is the path relative to the source root,
 //! never the file name,
 //! because two modules in different directories may share a file name.
 
@@ -129,16 +126,13 @@ fn stem_of(file: &str) -> &str {
 
 /// What:
 ///  `pub(crate) fn locate(root: &Path, file: &str, owns_directory: bool, declaration: &Declaration)` finds the file a
-///  `mod`
-///  declaration names,
+///  `mod` declaration names,
 /// and whether that file keeps its own children beside it (`true`,
-/// like `mod.rs` or a file
-///  loaded through `#[path]`) or in a directory named after it (`false`).
+/// like `mod.rs` or a file loaded through `#[path]`) or in a directory named after it (`false`).
 /// Why:
 ///  This is the compiler's own lookup rule,
 /// so a nested layout is resolved the way the build resolves it;
-/// a
-///  declaration with no file,
+/// a declaration with no file,
 /// or with two candidate files,
 /// is an error because the tree would not be what compiles.
 ///
@@ -202,8 +196,7 @@ pub(crate) fn locate(
 /// with its test-only classification.
 /// Why:
 ///  A file reached by a release path and by a test-only path is release (the build compiles it either way,
-/// and the
-///  scans must read it).
+/// and the scans must read it).
 /// A file reached only through gates is test-only.
 ///
 /// In TS you'd write (pseudocode):
@@ -252,12 +245,10 @@ pub(crate) fn module_tree(
 
 /// What:
 ///  `pub(crate) fn classified_sources(root, roots)` is the whole classified listing of a source root:
-/// the module
-///  tree,
+/// the module tree,
 /// proven to cover every `.rs` file the strict walk finds.
 /// Why:
-///  A source file that no `mod` declaration reaches is either dead text or a registration that moved without its
-///  file;
+///  A source file that no `mod` declaration reaches is either dead text or a registration that moved without its file;
 /// either way a scan could not say whether it is release code,
 /// so the listing fails instead.
 ///
@@ -288,12 +279,10 @@ pub(crate) fn classified_sources(
 
 /// What:
 ///  `pub(crate) fn manifest_roots(manifest: &str)` reads the crate roots out of `Cargo.toml` text:
-/// the `[lib]` and
-///  `[[bin]]` paths are release roots,
+/// the `[lib]` and `[[bin]]` paths are release roots,
 /// the `[[test]]`,
 /// `[[bench]]` and `[[example]]` paths are test-only roots.
-/// Only
-///  paths under `src_prefix` count,
+/// Only paths under `src_prefix` count,
 /// and the prefix is cut off.
 /// Why:
 ///  The scans start from the targets the build has,

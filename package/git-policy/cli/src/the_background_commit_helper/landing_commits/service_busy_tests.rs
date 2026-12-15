@@ -185,8 +185,7 @@ fn a_withdrawal_is_queued_while_nothing_is_stuck() {
 
 /// A request of the group in flight is never withdrawn here,
 /// because the landing may be making its commit;
-/// one that has not begun
-/// is withdrawn,
+/// one that has not begun is withdrawn,
 /// and when its group begins it is dropped and the others are marked.
 #[test]
 fn only_a_request_that_has_not_begun_is_withdrawn_while_the_landing_is_stuck() {
@@ -230,8 +229,7 @@ fn only_a_request_that_has_not_begun_is_withdrawn_while_the_landing_is_stuck() {
 }
 
 /// A request already in flight when the landing thread's step ends is not withdrawn afterwards either:
-/// the record of the step is
-/// what makes a withdrawal early,
+/// the record of the step is what makes a withdrawal early,
 /// and without it every withdrawal is the landing thread's.
 #[test]
 fn a_withdrawal_after_the_stuck_write_returned_goes_to_the_landing_thread() {
@@ -302,8 +300,7 @@ fn a_new_board_removes_what_an_earlier_service_left() {
 /// Fails closed (sol-1,
 /// P1):
 /// when the record cannot be written,
-/// a withdrawal is never answered "withdrawn" and a request is never
-/// taken as admitted on a marker that was not made.
+/// a withdrawal is never answered "withdrawn" and a request is never taken as admitted on a marker that was not made.
 /// The record's directory is made a plain file,
 /// so every marker operation fails.
 #[test]
@@ -526,8 +523,7 @@ fn a_record_folder_that_was_taken_away_is_made_again_and_one_that_cannot_be_made
 
 /// A withdrawal is a tombstone with the identity of a normal one (sol-1,
 /// P1):
-/// every copy of the request that reaches a group after
-/// it,
+/// every copy of the request that reaches a group after it,
 /// replays and duplicates included,
 /// is dropped,
 /// and not only the first.
@@ -560,8 +556,7 @@ fn every_copy_of_a_withdrawn_request_is_dropped_not_only_the_first() {
 
 /// The landing and a withdrawal race for the same requests:
 /// whichever way each interleaving falls,
-/// a request answered "withdrawn" is
-/// never admitted,
+/// a request answered "withdrawn" is never admitted,
 /// and one admitted is never answered "withdrawn" (sol-1,
 /// P1).
 /// The two sides start together behind a barrier,
@@ -645,13 +640,11 @@ fn record_landed(
 
 /// Withdrawer W1 wins the decision and is stopped before it asks the journal again;
 /// withdrawer W2 meets the decision.
-/// W2 must not
-/// answer "withdrawn":
+/// W2 must not answer "withdrawn":
 /// W1 has not confirmed it,
 /// and the request lands in the meantime (sol-1 round 2,
 /// P1).
-/// W1 then finds the request in
-/// the journal and answers "landed",
+/// W1 then finds the request in the journal and answers "landed",
 /// and W2's withdrawal is left to the landing thread.
 #[test]
 fn a_decision_another_withdrawer_has_not_confirmed_is_not_acknowledged() {
@@ -718,8 +711,7 @@ fn a_decision_another_withdrawer_has_not_confirmed_is_not_acknowledged() {
 /// W1 wins and its second journal read fails;
 /// W2 met the decision meanwhile.
 /// W1 removes the decision and queues its withdrawal,
-/// and
-/// W2 was not told "withdrawn",
+/// and W2 was not told "withdrawn",
 /// so the request can still be admitted and landed without any client having been told it never will
 /// (sol-1 round 2,
 /// P1:
@@ -793,14 +785,11 @@ fn a_journal_that_fails_after_the_win_leaves_no_acknowledged_cancellation() {
 
 /// A staging file of a decision is removed whichever way the decision ends (sol-1 round 2,
 /// P2:
-/// a failed write returned before the
-/// removal and left it).
+/// a failed write returned before the removal and left it).
 /// The failure is injected inside the shared publish,
 /// after the staging file was made and written,
-/// so a
-/// publish that stopped removing its staging file leaves one behind and fails this control (round 3:
-/// the earlier control failed a
-/// closure of its own).
+/// so a publish that stopped removing its staging file leaves one behind and fails this control (round 3:
+/// the earlier control failed a closure of its own).
 #[test]
 fn a_decision_whose_write_fails_leaves_no_temporary_file() {
     let directory: std::path::PathBuf =
@@ -851,8 +840,7 @@ fn a_decision_whose_write_fails_leaves_no_temporary_file() {
 /// and the retention removed its decision and paused before its confirmation (sol-1 round 3,
 /// P1 A).
 /// Withdrawer W1 wins a new decision and is stopped before its journal read;
-/// W2 meets that decision beside the old
-/// confirmation.
+/// W2 meets that decision beside the old confirmation.
 /// W2 must not answer "withdrawn":
 /// the old confirmation belongs to the old decision.
 /// W1 then finds the request landed.
@@ -910,8 +898,7 @@ fn a_confirmation_that_outlived_its_decision_confirms_nothing_of_the_next_decisi
 }
 
 /// The retention works from a listing and removes by what it still finds:
-/// a decision that replaced the one it listed (another token)
-/// stays,
+/// a decision that replaced the one it listed (another token) stays,
 /// with its confirmation,
 /// while the pair it listed is forgotten (sol-1 round 3,
 /// P1 A:
@@ -1006,8 +993,7 @@ fn only_the_retained_number_of_confirmed_withdrawals_is_kept() {
 /// The memory of confirmed withdrawals is bounded while the landing thread is stuck in a write and prunes nothing (sol-1 round 4,
 /// P2):
 /// past `WITHDRAWALS_CEILING` confirmed withdrawals the connection threads leave further withdrawals to the landing thread,
-/// as
-/// they do when nothing is stuck,
+/// as they do when nothing is stuck,
 /// instead of adding a decision and a confirmation for each.
 #[test]
 fn the_memory_of_withdrawals_stays_bounded_while_the_landing_is_stuck() {
@@ -1119,28 +1105,23 @@ fn a_step_record_that_is_a_named_pipe_is_not_read() {
 
 /// How long the landing thread,
 /// paused between the check and the rename of a publish,
-/// gives the connection thread to finish its own
-///  publish of the same name:
+/// gives the connection thread to finish its own publish of the same name:
 /// far above the microseconds a publish takes,
-/// so a connection thread that nothing holds back has
-///  finished,
+/// so a connection thread that nothing holds back has finished,
 /// and a held one is still waiting.
 #[cfg(unix)]
 const TIME_FOR_THE_OTHER_PUBLISHER: Duration = Duration::from_millis(500);
 
 /// How long a control waits for a decision that is certain to come once the landing thread has let go:
 /// far above a publish,
-/// so
-///  only a decision that never comes ends the wait.
+/// so only a decision that never comes ends the wait.
 #[cfg(unix)]
 const TIME_FOR_A_DECISION_TO_COME: Duration = Duration::from_secs(30);
 
 /// On a filesystem that answers neither an exclusive rename nor a hard link,
-/// the landing thread and a connection thread of one
-///  service race for one decision with the checked rename (a check,
+/// the landing thread and a connection thread of one service race for one decision with the checked rename (a check,
 /// then a rename).
-/// The landing thread is paused between its
-///  check and its rename;
+/// The landing thread is paused between its check and its rename;
 /// a connection thread decides the same request meanwhile.
 /// Exactly one of them may see itself the winner,
 ///  and the other reads what the winner wrote (the plan,

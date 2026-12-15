@@ -12,14 +12,11 @@
 //!  mount point and parent each refuse on their own.
 //! Why:
 //!  Unmounting acts on whatever stands at a path when the call runs,
-//!  so each comparison is one way that mount can be another than the one the
-//!  pass read,
-//!  and a control that only proved the agreeing arm would prove nothing about
-//!  the refusals
+//!  so each comparison is one way that mount can be another than the one the pass read,
+//!  and a control that only proved the agreeing arm would prove nothing about the refusals
 //!  (`doc/planning/cli-git-zfs-worktree-design-proposal.md`,
 //!  "Descriptor mount and unmount").
-//!  The slot is a real folder of the test's fixture and every call is a stated
-//!  answer,
+//!  The slot is a real folder of the test's fixture and every call is a stated answer,
 //!  so no control mounts or unmounts anything.
 //!
 //! In TS you'd write (pseudocode):

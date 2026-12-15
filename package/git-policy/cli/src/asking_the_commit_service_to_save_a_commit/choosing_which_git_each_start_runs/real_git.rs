@@ -7,8 +7,7 @@
 //!  and the inputs one start gathers from its own process.
 //! Why:
 //!  The wrapper is installed as `git` ahead of real Git,
-//!  and forwarding needs the first usable candidate that is not a
-//!      monochromatic-git-policy-cli wrapper;
+//!  and forwarding needs the first usable candidate that is not a monochromatic-git-policy-cli wrapper;
 //!  a failure that named no candidate would leave a person no way to repair the PATH.
 //!  The search itself is the file after this one.
 //!
@@ -20,8 +19,7 @@
 /// What:
 ///  `use super::...` imports sibling modules of this crate.
 /// Why:
-///   Inputs are read with getenv semantics and each candidate is classified by
-///       the self-exclusion rules.
+///   Inputs are read with getenv semantics and each candidate is classified by the self-exclusion rules.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -58,8 +56,7 @@ pub const DEFAULT_WINDOWS_PATH_EXTENSIONS: &str = ".COM;.EXE;.BAT;.CMD";
 ///  debug printing and `==`.
 /// Why:
 ///   Executable names,
-///  conventional install locations and path identity differ by
-///       family;
+///  conventional install locations and path identity differ by family;
 ///  passing the family as a value keeps every branch testable on one host.
 ///
 /// In TS you'd write (pseudocode):
@@ -88,8 +85,7 @@ pub enum Platform {
 /// Why:
 ///   Tests inject a disposable PATH,
 ///  executable identity,
-/// current directory and terminal
-///       instead of mutating the real process environment;
+/// current directory and terminal instead of mutating the real process environment;
 ///  the planned action stays a function of these values alone,
 ///  so a control states which case it pins instead of inheriting the runner's.
 ///
@@ -187,8 +183,7 @@ pub struct RecordedGit {
 /// a borrowed view).
 /// Why:
 ///   The counts tell the user whether Git is missing or only wrappers were found,
-/// and the list and the `PATH` value
-///  name what was searched.
+/// and the list and the `PATH` value name what was searched.
 ///  The record owns text,
 /// so it is not `Copy`.
 ///
@@ -243,8 +238,7 @@ fn verdict_words(kind: CandidateKind) -> &'static str {
 ///   The executable prints what was searched,
 /// why nothing qualified,
 /// and every way to fix it,
-/// naming the `PATH` value as
-///  the input.
+/// naming the `PATH` value as the input.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -309,10 +303,8 @@ impl std::error::Error for RealGitNotFound {}
 /// Why:
 ///   Unix runs `git`;
 ///  Windows tries `git` plus each `PATHEXT` extension,
-///  adding a
-///       missing leading dot.
-///  An extension that is not UTF-8 cannot name a file
-///       portably and is skipped.
+///  adding a missing leading dot.
+///  An extension that is not UTF-8 cannot name a file portably and is skipped.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -363,10 +355,8 @@ fn is_semicolon(byte: &u8) -> bool {
 ///       `&[(OsString, OsString)]` borrows the environment as name/value pairs.
 /// Why:
 ///   A conventional location wins over an earlier PATH entry,
-///  so a stray `git`
-///       script early on PATH cannot displace the system Git.
-///  Windows roots come from
-///       the environment;
+///  so a stray `git` script early on PATH cannot displace the system Git.
+///  Windows roots come from the environment;
 ///  a trailing separator on a root is dropped before joining.
 ///
 /// In TS you'd write (pseudocode):
@@ -455,8 +445,7 @@ fn trimmed_root(root: &OsStr) -> OsString {
 /// Why:
 ///   Windows paths are case-insensitive;
 ///  ASCII case is folded there.
-///  Other
-///       platforms compare the exact bytes.
+///  Other platforms compare the exact bytes.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -476,11 +465,9 @@ pub(super) fn candidate_identity(
 ///  Rebuild a path from its components.
 /// Why:
 ///   This removes `.` segments and repeated separators,
-///  so `/usr/./bin//git` and
-///       `/usr/bin/git` compare equal.
+///  so `/usr/./bin//git` and `/usr/bin/git` compare equal.
 ///  `..` is kept:
-///  resolving it without the
-///       filesystem would be wrong across symbolic links.
+///  resolving it without the filesystem would be wrong across symbolic links.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -522,8 +509,7 @@ pub fn host_platform() -> Platform {
 ///       `std::io::Result<T>` is `Result<T, std::io::Error>`.
 /// Why:
 ///   The wrapper must know its own executable to exclude it;
-///  if the operating
-///       system cannot report it (or the current directory it was handed),
+///  if the operating system cannot report it (or the current directory it was handed),
 ///  resolution fails rather
 ///       than risk selecting itself.
 ///

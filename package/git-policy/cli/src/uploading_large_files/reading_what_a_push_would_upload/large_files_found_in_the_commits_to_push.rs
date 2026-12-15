@@ -7,22 +7,19 @@
 //! `git cat-file`,
 //! `git ls-remote`) and,
 //! when it finds anything,
-//! asks
-//!  the LFS server about it;
+//! asks the LFS server about it;
 //! most pushes add no pointer at all,
 //! so the wrapper reads the commits itself with the
 //!  in-process readers and starts `git-lfs` only when a pointer is found.
 //! The commits are those reachable from the pushed
 //!  tips and not reached before a known-good tip (the remote's tracking refs,
 //! when they describe the destination).
-//! Every
-//!  commit is compared with each of its parents,
+//! Every commit is compared with each of its parents,
 //! so a pointer added in one commit and removed in the next is still found.
 //!  Anything the readers do not fully understand,
 //! and any walk that grows past its limits,
 //! returns `None`,
-//! so the caller
-//!  asks `git-lfs`.
+//! so the caller asks `git-lfs`.
 //! What one scan reads and remembers,
 //! and the committer time it keeps,
 //! are in `lfs_pointer_scan_object_reads.rs`,
@@ -80,8 +77,7 @@ struct Walk {
 impl Walk {
     /// Note that `name` is known (or unknown) to the destination,
     /// queueing it the first time and,
-    /// when a commit already
-    ///  followed turns out to be known,
+    /// when a commit already followed turns out to be known,
     /// marking everything behind it as known too.
     fn mark(
         &mut self,
@@ -119,19 +115,15 @@ impl Walk {
 
 /// What:
 ///  The commits reachable from `include` and not from `stop`,
-/// found by a walk ordered by committer time as `git rev-list`
-///  orders it.
+/// found by a walk ordered by committer time as `git rev-list` orders it.
 /// Why:
 ///   A commit behind a known tip is known,
 /// even when it is reached first through another branch,
-/// so a merge of an old side
-///  branch does not drag the already-pushed history behind it into the scan.
-/// The walk ends once only known commits are
-///  queued,
+/// so a merge of an old side branch does not drag the already-pushed history behind it into the scan.
+/// The walk ends once only known commits are queued,
 /// after a few more pops for clock skew;
 /// a wrong order can only keep a known commit in the answer,
-/// never drop
-///  a new one,
+/// never drop a new one,
 /// because only a real parent chain from a known tip marks a commit known.
 ///
 /// In TS you'd write (pseudocode):
@@ -196,22 +188,17 @@ fn new_commits(
 /// What:
 ///  The names of the LFS objects that the commits reachable from `include` and not from `stop` introduce,
 /// sorted,
-/// or
-///  `None` when the readers cannot answer.
+/// or `None` when the readers cannot answer.
 /// Why:
 ///   The walk follows parents from the tips and does not cross a commit named in `stop`.
-/// A pointer counts when its blob is
-///  not what a parent holds at the same path,
+/// A pointer counts when its blob is not what a parent holds at the same path,
 /// for every parent of a merge,
-/// so an object that exists anywhere in the
-///  pushed history is found once.
+/// so an object that exists anywhere in the pushed history is found once.
 /// A root commit is compared with an empty tree.
-/// Every blob read is decoded like
-///  `git-lfs` decodes it (`lfs_pointer`);
+/// Every blob read is decoded like `git-lfs` decodes it (`lfs_pointer`);
 /// a read that fails,
 /// a malformed tree,
-/// a missing parent (a shallow clone) or a
-///  walk past [`MAX_COMMITS`] or [`SCAN_BUDGET`] declines.
+/// a missing parent (a shallow clone) or a walk past [`MAX_COMMITS`] or [`SCAN_BUDGET`] declines.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

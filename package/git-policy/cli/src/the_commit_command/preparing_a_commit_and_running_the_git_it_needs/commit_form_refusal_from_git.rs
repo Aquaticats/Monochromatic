@@ -5,10 +5,8 @@
 //!  The owner's answer of 2026-11-12 is "Refuse as Git does",
 //!  with Git's own message
 //!  (`doc/handover/cli-git-rust-implementation.md`).
-//!  A message copied into this program would be one release behind the Git
-//!  installed beside it:
-//!  a reworded release would leave the wrapper printing words Git no longer
-//!  prints,
+//!  A message copied into this program would be one release behind the Git installed beside it:
+//!  a reworded release would leave the wrapper printing words Git no longer prints,
 //!  and a language the person asked for would never reach them.
 //!  So the words are never written here.
 //!  Git is asked the same command line the person wrote,
@@ -18,10 +16,8 @@
 //!  and the first token after `commit` always is,
 //!  so no option of the person's can take `--dry-run` as its value:
 //!  `git commit -m -- -i` is asked as `git commit --dry-run -m -- -i`,
-//!  where the `--` after `-m` is the person's message and not the question's
-//!  separator
-//!  (`commit_args::separator_index` reads the same rule for the commit's own
-//!  arguments).
+//!  where the `--` after `-m` is the person's message and not the question's separator
+//!  (`commit_args::separator_index` reads the same rule for the commit's own arguments).
 //!  `--dry-run` makes Git run its own validation,
 //!  roll its index lock back and return before it looks for a commit,
 //!  so the question leaves the repository as it was.
@@ -29,8 +25,7 @@
 //! and neither is the option itself:
 //!  the question is given an index of its own,
 //!  a copy of the person's in the repository scratch directory,
-//!  so a lost `--dry-run` could not write the person's index or hold the lock
-//!  beside it;
+//!  so a lost `--dry-run` could not write the person's index or hold the lock beside it;
 //!  and the controls over every generated command line record `HEAD`,
 //!  every reference,
 //!  the index bytes and the worktree before and after the question.

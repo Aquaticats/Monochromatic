@@ -1,8 +1,7 @@
 //! What:
 //!  The project's decided bookmark rule,
 //!  `A: Live or planned`:
-//!  a bookmark passes when a live passing clone snapshot or a recorded plan tuple explains its
-//!  tuple,
+//!  a bookmark passes when a live passing clone snapshot or a recorded plan tuple explains its tuple,
 //!  and every other bookmark is refused and named before the first delete.
 //! Why:
 //!  A bookmark carries the GUID and birth transaction group of the snapshot it was made from,
@@ -48,8 +47,7 @@ use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_
 ///  the live snapshots that passed the lineage check and the plan's own lines.
 /// Why:
 ///  The design's rule reads one of the two for every bookmark,
-///  and the plan is how a resumed removal still explains a bookmark whose snapshot an earlier run
-///  destroyed.
+///  and the plan is how a resumed removal still explains a bookmark whose snapshot an earlier run destroyed.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

@@ -1,8 +1,7 @@
 //! Controls of the shared source-scan helpers,
 //! on filesystem fixtures:
 //! a nested layout is walked and resolved,
-//! test-only
-//! support is told from release code by the module tree,
+//! test-only support is told from release code by the module tree,
 //! and a tree that cannot be trusted is an error.
 
 use super::declaration::{
@@ -48,8 +47,7 @@ fn declared(text: &str) -> Vec<Declaration> {
 }
 
 /// A declaration reads with its `path` attribute and with every spelling of a test gate,
-/// and only a gate that holds
-/// solely when testing marks it test-only;
+/// and only a gate that holds solely when testing marks it test-only;
 /// an attribute written on the declaration's own line reads the same as one above it.
 #[test]
 fn declarations_read_path_attributes_and_test_gates() {
@@ -130,8 +128,7 @@ fn declarations_refuse_what_they_cannot_place() {
 
 /// A nested layout resolves the way the compiler resolves it:
 /// a `mod.rs` directory,
-/// a sibling directory named after
-/// a file,
+/// a sibling directory named after a file,
 /// and a `path` attribute,
 /// with test gates inherited by every child.
 #[test]
@@ -415,8 +412,7 @@ fn a_uses_link_to_anything_but_a_folder_below_the_root_is_refused() {
 
 /// The manifest's library and binaries are release roots,
 /// its test targets are test-only roots,
-/// and a target
-/// outside the source prefix is an error rather than a silent gap.
+/// and a target outside the source prefix is an error rather than a silent gap.
 #[test]
 fn the_manifest_gives_the_roots() {
     let manifest: &str = "[package]\nname = \"x\"\n\n[lib]\npath = \"src/lib.rs\"\n\n[[bin]]\nname = \"b\"\n\
@@ -443,8 +439,7 @@ fn the_manifest_gives_the_roots() {
 /// The real crate:
 /// every file is reached from the manifest's targets,
 /// support is test-only,
-/// and the shipped
-/// entry points are release code.
+/// and the shipped entry points are release code.
 #[test]
 fn the_real_crate_is_fully_classified() {
     let listing: Vec<SourceFile> =

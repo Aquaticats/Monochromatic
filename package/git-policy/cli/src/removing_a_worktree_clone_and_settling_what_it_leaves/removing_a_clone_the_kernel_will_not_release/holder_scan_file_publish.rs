@@ -7,8 +7,7 @@
 //! Why:
 //!  The design fixes the write as a staging name and then a rename (A5),
 //!  so a reader meets the whole earlier answer or the whole new one,
-//!  and the text is proved back through the route's own parser before a byte
-//!  is written,
+//!  and the text is proved back through the route's own parser before a byte is written,
 //!  so the file the wrapper reads is one its reader accepts.
 //!  The write is apart from the reader it serves,
 //!  because a record is published only when the route's own reader reads it back,
@@ -45,13 +44,10 @@ use std::sync::atomic::{
 /// The sibling one publish of a scan is staged under before its rename.
 /// Why:
 ///  The design fixes the write as a staging name and then a rename (A5),
-///  so a reader meets the whole earlier answer or the whole new one and never a
-///  file the write stopped in.
-///  The name carries this process's id and a counter of this process's own
-///  attempts,
+///  so a reader meets the whole earlier answer or the whole new one and never a file the write stopped in.
+///  The name carries this process's id and a counter of this process's own attempts,
 ///  so two publishes in one process never share a staging name,
-///  and a writer killed before its rename leaves a name no later attempt
-///  reuses.
+///  and a writer killed before its rename leaves a name no later attempt reuses.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -73,10 +69,8 @@ impl ScanFile {
     ///  by a staging sibling and a rename.
     /// Why:
     ///  Root publishes the scan before the receipt,
-    ///  so a receipt that says a scan happened is never read beside an older
-    ///  scan,
-    ///  and the text is proved back through this route's own parser before a
-    ///  byte is written,
+    ///  so a receipt that says a scan happened is never read beside an older scan,
+    ///  and the text is proved back through this route's own parser before a byte is written,
     ///  so the file the wrapper reads is one its reader accepts.
     ///  The folder is made and proved root-owned `0755`,
     ///  the file is root-owned `0644`,

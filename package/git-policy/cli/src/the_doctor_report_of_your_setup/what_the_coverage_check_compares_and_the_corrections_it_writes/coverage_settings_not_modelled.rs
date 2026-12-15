@@ -3,10 +3,8 @@
 //!  which leave the coverage unproved rather than passed.
 //! Why:
 //!  sanoid reads keys this build never judges,
-//!  and a section that writes `skip_children` or a key in another spelling may
-//!  change what is snapshotted,
-//!  so the comparison says so instead of reporting a pass it cannot stand
-//!  behind.
+//!  and a section that writes `skip_children` or a key in another spelling may change what is snapshotted,
+//!  so the comparison says so instead of reporting a pass it cannot stand behind.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts

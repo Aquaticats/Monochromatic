@@ -141,8 +141,7 @@ fn converge_index(
 /// Why:
 ///  The hint beside the finding says "the commit applies the linter's corrections itself",
 ///  the repository's own configuration says the rewrite happens inside the commit transaction,
-///  and the owner decided on 2026-09-06 that the pre-forward policy autofixes staged Markdown
-///  inside the commit;
+///  and the owner decided on 2026-09-06 that the pre-forward policy autofixes staged Markdown inside the commit;
 ///  a commit that only warns hands the person the original link instead.
 ///  The person's working file deliberately holds other prose,
 ///  so a correction taken from it would show here.

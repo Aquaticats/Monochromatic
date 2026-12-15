@@ -2,8 +2,7 @@
 //!  Every word and number one attach speaks in:
 //!  the filesystem type a clone is attached as,
 //!  the option that names its dataset,
-//!  the two attributes the mount carries and the close-on-exec word each call
-//!  takes,
+//!  the two attributes the mount carries and the close-on-exec word each call takes,
 //!  the four call names,
 //!  what became of the mount,
 //!  the refusal a failed call answers,
@@ -12,8 +11,7 @@
 //!  Each call is made once and its own errno is kept,
 //!  so a refusal names the step a person must look at rather than a summary,
 //!  and the sentence,
-//!  the errno and every way forward are one message a handler
-//!  prints as it stands
+//!  the errno and every way forward are one message a handler prints as it stands
 //!  (`doc/planning/cli-git-zfs-worktree-design-proposal.md`,
 //!  "Descriptor mount and unmount";
 //!  `package/git-policy/cli/SPEC.md`,
@@ -161,8 +159,7 @@ pub struct AttachRefusal {
 /// Why:
 ///  A refusal after the move is not "nothing was mounted":
 ///  a mount stands at the slot until the route takes it down,
-///  and a report that said nothing was mounted would leave it unrecorded and
-///  unlooked for.
+///  and a report that said nothing was mounted would leave it unrecorded and unlooked for.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

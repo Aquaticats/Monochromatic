@@ -2,31 +2,23 @@
 //!  The emptying of the trash a snapshot's leave-out made:
 //! what a trash is,
 //! how the commit service's handler deletes it,
-//! and how every later command
-//!  names a trash nothing will empty.
-//! The deletion takes only the directory the leave-out recorded and only the
-//!  entries it recorded,
+//! and how every later command names a trash nothing will empty.
+//! The deletion takes only the directory the leave-out recorded and only the entries it recorded,
 //! found by walking down from the worktree's handle without following a link,
-//! and at the lowest I/O
-//!  priority Linux offers.
+//! and at the lowest I/O priority Linux offers.
 //! Why:
 //!  A name of forty hexadecimal digits proves nothing about who made a directory,
-//! and a path string is resolved again by every
-//!  call that takes it.
+//! and a path string is resolved again by every call that takes it.
 //! The manifest says which objects the leave-out made and moved;
-//! the deletion opens each directory on the
-//!  way by one plain name below the handle of the one above,
+//! the deletion opens each directory on the way by one plain name below the handle of the one above,
 //! compares identities,
-//! and leaves anything else alone with a
-//!  reason.
+//! and leaves anything else alone with a reason.
 //! A record stays until the trash is gone or the service has taken it,
 //! so a failure is never a silent success.
 //! The add never waits for any of this (`worktree_trash_hand_over.rs` hands the trash over):
-//! the
-//!  service empties one worktree's trashes one at a time and different worktrees' side by side,
+//! the service empties one worktree's trashes one at a time and different worktrees' side by side,
 //! at the idle I/O class,
-//! so concurrent adds do not delete at
-//!  once.
+//! so concurrent adds do not delete at once.
 //! The parts of it are the files beside this one:
 //!  the reason a trash stays (`worktree_trash_dispose_the_reason_a_trash_stays.rs`),
 //!  the checks that prove the worktree is the recorded one
@@ -120,27 +112,20 @@ fn entry_removal_of(
 
 /// What:
 ///  Empty the trash directory the manifest describes,
-/// in the worktree `repository` whose administrative directory is
-///  `git_dir`;
+/// in the worktree `repository` whose administrative directory is `git_dir`;
 /// a trash that is already gone is done.
 /// Why:
 ///   Every directory from the worktree down is opened by one plain name below the handle of the one above,
-/// so a link at any
-///  level is an error and never followed.
+/// so a link at any level is an error and never followed.
 /// The trash is the directory with the recorded identity,
-/// each entry in it is removed
-///  only when it is the object that was moved there,
+/// each entry in it is removed only when it is the object that was moved there,
 /// and anything else in the trash stays with a reason.
 /// The callers of this face run on a thread with no runtime of its own,
-/// and the synchronous handler face is one of
-///  them;
+/// and the synchronous handler face is one of them;
 /// it does the lookups here and the entries through the one removal face that enters the runtime.
-/// A caller that is
-///  itself a task of the runtime awaits `delete_trash_awaiting` instead:
-/// the drain of a round asks
-///  `empty_trash_awaiting` (`worktree_trash_dispose_awaiting.rs`),
-/// because the synchronous face is refused from inside the
-///  runtime.
+/// A caller that is itself a task of the runtime awaits `delete_trash_awaiting` instead:
+/// the drain of a round asks `empty_trash_awaiting` (`worktree_trash_dispose_awaiting.rs`),
+/// because the synchronous face is refused from inside the runtime.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -244,19 +229,16 @@ pub async fn delete_trash_awaiting(
 /// Why:
 ///   The record is a file in the Git directory;
 /// the handler trusts nothing in it beyond what it can verify:
-/// the worktree's
-///  `.git` file points into the record's Git directory,
+/// the worktree's `.git` file points into the record's Git directory,
 /// every directory down to the trash is a real one,
-/// the trash has the
-///  recorded identity,
+/// the trash has the recorded identity,
 /// and each entry removed is the recorded object.
 ///
 /// A caller that is itself a task of the runtime,
 /// which the drain of a round is,
 /// asks `empty_trash_awaiting`
 /// (`worktree_trash_dispose_awaiting.rs`) instead:
-/// this face enters the runtime for the entry removals and is refused from
-/// inside it.
+/// this face enters the runtime for the entry removals and is refused from inside it.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

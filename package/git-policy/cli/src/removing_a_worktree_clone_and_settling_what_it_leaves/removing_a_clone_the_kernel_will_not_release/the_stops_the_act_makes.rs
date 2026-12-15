@@ -20,8 +20,7 @@
 //!  and that refusal names it
 //!  (`doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`,
 //!  "A two-force removal stops and names its own shell").
-//!  An act whose holders include no locked unit of this account's own manager
-//!  touches no bus and spends no wait,
+//!  An act whose holders include no locked unit of this account's own manager touches no bus and spends no wait,
 //!  which is what keeps an ordinary two-force removal the act it was.
 //!
 //! In TS you'd write (pseudocode):
@@ -57,8 +56,7 @@ use std::time::Duration;
 /// ```
 pub(super) trait StopsTheLockedUnits {
     /// What:
-    ///  The lines of the units this act stopped and of the tasks it ended where a
-    ///  stop did not end them,
+    ///  The lines of the units this act stopped and of the tasks it ended where a stop did not end them,
     ///  in the act's own order,
     ///  or the sentence that stops the removal.
     /// Why:
@@ -83,8 +81,7 @@ pub(super) trait StopsTheLockedUnits {
 ///  this account's own session bus and the release's own waits.
 /// Why:
 ///  The bus and the two waits are the three values a control may not reach,
-///  so they are read in this one place and no other file of this folder names
-///  any of them.
+///  so they are read in this one place and no other file of this folder names any of them.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -135,8 +132,7 @@ impl StopsTheLockedUnits for TheStopsThroughTheAccountsManager {
 }
 
 /// What:
-///  Whether an act's weighed holders include a locked holder of this account's
-///  own service unit.
+///  Whether an act's weighed holders include a locked holder of this account's own service unit.
 /// Why:
 ///  That kind is the only one this folder's stop acts on,
 ///  and the question is asked before any bus or wait is read.

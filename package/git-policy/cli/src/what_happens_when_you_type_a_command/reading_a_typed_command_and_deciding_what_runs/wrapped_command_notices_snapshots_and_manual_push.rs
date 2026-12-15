@@ -89,8 +89,7 @@ use crate::what_happens_when_you_type_a_command::reading_a_typed_command_and_dec
 use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_trash_unaccounted::name_unaccounted_trash;
 /// What:
 ///  `OsString` is owned operating-system text of raw bytes.
-///  Sibling the reader might
-///       expect:
+///  Sibling the reader might expect:
 ///  `String`,
 ///  which must be valid UTF-8.
 /// Why:
@@ -112,8 +111,7 @@ use std::path::{
 ///  policy.
 /// Why:
 ///   The policy never runs under its escape,
-/// so nothing else would say that a discarding form was deliberately let
-///  through;
+/// so nothing else would say that a discarding form was deliberately let through;
 /// a later loss must be attributable to the escape.
 ///
 /// In TS you'd write (pseudocode):
@@ -167,27 +165,21 @@ pub(crate) fn record_escape_use<F: RepositoryFacts>(
 /// What:
 ///  Shows,
 /// on standard error,
-/// each backup push failure the service recorded since one was last shown and that belongs to this
-///  worktree,
+/// each backup push failure the service recorded since one was last shown and that belongs to this worktree,
 /// before the command runs.
 /// Why:
 ///   The service pushes after a commit returned,
 /// so the command that made the commit cannot print the failure;
-/// the next
-///  command in the worktree whose commit it was does,
+/// the next command in the worktree whose commit it was does,
 /// because the records live under that worktree's own Git directory.
-///  A command whose output a program reads shows nothing and takes
-///  nothing,
+///  A command whose output a program reads shows nothing and takes nothing,
 /// and neither does a command whose standard error goes nowhere,
 /// and neither does a command run where the repository is not found without starting Git.
 ///  Its worktree's held records are still settled:
-/// a record whose command died after it recorded a pass is
-///  the only statement that the push may run,
+/// a record whose command died after it recorded a pass is the only statement that the push may run,
 /// and a workflow of scripts types no other kind of command,
-/// so leaving
-///  the settlement to one leaves an approved push waiting for ever.
-/// When nothing
-///  failed the check is one directory read.
+/// so leaving the settlement to one leaves an approved push waiting for ever.
+/// When nothing failed the check is one directory read.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -414,8 +406,7 @@ pub(crate) fn show_push_failures<F: RepositoryFacts>(
 ///  The failures the service recorded since one was last shown.
 /// Why:
 ///   Each comes with what removes it once its words are out,
-/// and when nothing failed the check is two
-///  directory reads.
+/// and when nothing failed the check is two directory reads.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -442,8 +433,7 @@ pub(crate) fn push_notices_for(
 /// Why:
 ///   The notices abbreviate each commit the way Git does at the moment they are shown;
 /// the Git context,
-/// the directory and the
-///  object directory are the state each question needs.
+/// the directory and the object directory are the state each question needs.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

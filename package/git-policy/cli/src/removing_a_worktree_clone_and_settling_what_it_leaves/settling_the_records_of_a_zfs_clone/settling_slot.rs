@@ -13,11 +13,9 @@
 //!  whether the abandoned registration is this add's,
 //!  whether a checkout has begun,
 //!  and whether anything is mounted at the slot.
-//!  A `.git` that names another registration and a registration of another
-//!  identity are stops,
+//!  A `.git` that names another registration and a registration of another identity are stops,
 //!  because the recipe would remove a folder this record never made.
-//!  A registration the command's own recipe already removed counts as that step
-//!  done,
+//!  A registration the command's own recipe already removed counts as that step done,
 //!  so a rerun after a kill goes on to the plan and the inventories.
 //!  The checkout test is the slot's own entry count beside `.git`,
 //!  read while nothing is mounted there,
@@ -143,8 +141,7 @@ impl TheSlot {
     ///  an entry besides `.git` in an unmounted slot.
     /// Why:
     ///  With a checkout begun the person's files stand in the slot,
-    ///  so only the wrapper's records go and the registration and the worktree
-    ///  stay for `git worktree remove`.
+    ///  so only the wrapper's records go and the registration and the worktree stay for `git worktree remove`.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -227,10 +224,8 @@ fn the_pointer_names(
 /// What:
 ///  The slot's `.git` read against the registration the record names.
 /// Why:
-///  The recipe's first step removes only a pointer whose bytes name this
-///  registration,
-///  so a pointer naming another folder is refused here rather than at the
-///  removal.
+///  The recipe's first step removes only a pointer whose bytes name this registration,
+///  so a pointer naming another folder is refused here rather than at the removal.
 ///
 /// # Throws
 /// A pointer that cannot be read,

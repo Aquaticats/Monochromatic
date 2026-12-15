@@ -5,8 +5,7 @@
 //!  and the publication that puts it under a fixture's Git common directory.
 //! Why:
 //!  The pointer and repair controls read the record a real add writes,
-//!  and a record naming `/repo/.git` would prove nothing about a fixture's
-//!  registration
+//!  and a record naming `/repo/.git` would prove nothing about a fixture's registration
 //!  (`doc/planning/cli-git-zfs-add-binding-record-design.md`,
 //!  "The binding").
 //!  Nothing here is part of the release executable.
@@ -132,8 +131,7 @@ pub(crate) fn record_naming(
 /// What:
 ///  Publish one fixture record under a fixture's Git common directory.
 /// Why:
-///  The readers under control take a common directory and find the home
-///  themselves,
+///  The readers under control take a common directory and find the home themselves,
 ///  so a control writes through the release writer rather than by hand.
 ///
 /// In TS you'd write (pseudocode):
@@ -171,8 +169,7 @@ pub(crate) fn common_directory_in(root: &Path) -> PathBuf {
 ///  the registration under the common directory,
 ///  and the pointer Git wrote into the slot.
 /// Why:
-///  A control that meets a slot from a command line needs Git's own
-///  registration and pointer,
+///  A control that meets a slot from a command line needs Git's own registration and pointer,
 ///  and three folders' controls would otherwise each build the same four.
 ///  The slot's last name is the name the record is filed under.
 ///

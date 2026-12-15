@@ -8,8 +8,7 @@
 //! corrupt,
 //! too large,
 //! replaced by a `refs/replace` ref,
-//! in a shallow or grafted
-//!  history,
+//! in a shallow or grafted history,
 //! kept in a ref store this reader does not scan) returns `None`,
 //! and the caller asks Git,
 //! which words the failure or fetches a promised object itself.
@@ -50,11 +49,9 @@ use std::path::{
 ///  Exempt from a citation under `LQM` (class:
 /// reader fallback):
 /// a file,
-/// chain or count past this bound makes the reader
-///  decline and real Git answer,
+/// chain or count past this bound makes the reader decline and real Git answer,
 /// so a Git start is added and no result changes.
-/// Classed once in
-///  `doc/planning/cli-git-shipped-limits-audit.md`,
+/// Classed once in `doc/planning/cli-git-shipped-limits-audit.md`,
 /// "Exempt limits";
 /// the coordinator's pick under the owner's delegation,
 ///  open to the owner's veto.
@@ -64,11 +61,9 @@ const ALTERNATE_DEPTH_LIMIT: usize = 5;
 ///  Exempt from a citation under `LQM` (class:
 /// reader fallback):
 /// a file,
-/// chain or count past this bound makes the reader
-///  decline and real Git answer,
+/// chain or count past this bound makes the reader decline and real Git answer,
 /// so a Git start is added and no result changes.
-/// Classed once in
-///  `doc/planning/cli-git-shipped-limits-audit.md`,
+/// Classed once in `doc/planning/cli-git-shipped-limits-audit.md`,
 /// "Exempt limits";
 /// the coordinator's pick under the owner's delegation,
 ///  open to the owner's veto.
@@ -78,11 +73,9 @@ const ALTERNATES_LIMIT: u64 = 1 << 20;
 ///  Exempt from a citation under `LQM` (class:
 /// reader fallback):
 /// a file,
-/// chain or count past this bound makes the reader
-///  decline and real Git answer,
+/// chain or count past this bound makes the reader decline and real Git answer,
 /// so a Git start is added and no result changes.
-/// Classed once in
-///  `doc/planning/cli-git-shipped-limits-audit.md`,
+/// Classed once in `doc/planning/cli-git-shipped-limits-audit.md`,
 /// "Exempt limits";
 /// the coordinator's pick under the owner's delegation,
 ///  open to the owner's veto.
@@ -93,8 +86,7 @@ thread_local! {
     /// How many loose paths the readers of this thread have looked at,
     /// counted by the controls only.
     /// It is per thread,
-    /// so that a control which shows a packed
-    ///  object costs none cannot be disturbed by another test's reads.
+    /// so that a control which shows a packed object costs none cannot be disturbed by another test's reads.
     static LOOSE_LOOKS: std::cell::Cell<u64> = const { std::cell::Cell::new(0) };
 }
 
@@ -247,8 +239,7 @@ fn ref_store_is_reftable(common_dir: &Path) -> bool {
 ///  `ObjectDatabase::open_of_the_repository_alone` asks this,
 ///  and `ObjectDatabase::open` asks the environment first and then this,
 ///  as does a removal's cleanliness proof,
-///  whose question is about the repository's own
-///  files and never about what a command's environment names.
+///  whose question is about the repository's own files and never about what a command's environment names.
 pub(crate) fn ref_store_is_reftable_in_the_repository(common_dir: &Path) -> bool {
     if common_dir.join("reftable").exists() {
         return true;
@@ -266,8 +257,7 @@ pub(crate) fn ref_store_is_reftable_in_the_repository(common_dir: &Path) -> bool
 ///  Whether the repository's configuration names a reference store this reader cannot scan:
 /// `extensions.refStorage` with any value but exactly `files`.
 /// Why:
-///  Git honors the extension in a version 1 repository format and refuses a repository that carries one in any
-///  other
+///  Git honors the extension in a version 1 repository format and refuses a repository that carries one in any other
 ///  (`fatal: repo version is 0, but v1-only extension found`),
 /// so a key that names another store is declined whatever version the configuration states.
 /// Reading the version the way Git reads it is then not needed,
@@ -421,8 +411,7 @@ impl ObjectDatabase {
     /// Why:
     ///  A content proof reads the repository's own store,
     /// as `main`'s reader did,
-    /// whatever store a command's
-    ///  environment names:
+    /// whatever store a command's environment names:
     ///  the files it judges are this worktree's own,
     /// and a store the environment moves is read by Git's own answers,
     ///  not by this one.

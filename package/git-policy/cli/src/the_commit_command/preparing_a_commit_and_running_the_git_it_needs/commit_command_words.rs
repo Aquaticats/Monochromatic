@@ -96,8 +96,7 @@ pub(crate) fn write_stderr_bytes(bytes: &[u8]) {
 ///   Each stop ends differently:
 /// Git's own status with nothing printed,
 /// a message with status 1,
-/// or a finding with
-///   status 2.
+/// or a finding with status 2.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

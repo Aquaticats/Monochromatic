@@ -6,8 +6,7 @@
 //!  Every exclusion is a child of this dataset,
 //!  so a section that is missing,
 //!  that takes one recursive snapshot,
-//!  or that keeps another template leaves either every child or none of them
-//!  covered,
+//!  or that keeps another template leaves either every child or none of them covered,
 //!  which is the drift a person fixes in the configuration text.
 //!
 //! In TS you'd write (pseudocode):

@@ -4,8 +4,7 @@
 //! `write_untracked_extension`).
 //! Why:
 //!  The extension is kept across an in-process index update,
-//! so it is decoded to directories and encoded again with the same
-//!  layout:
+//! so it is decoded to directories and encoded again with the same layout:
 //! directories in preorder,
 //! then three bitmaps (valid,
 //! check-only,
@@ -200,8 +199,7 @@ fn read_header(
 
 /// The extension from its bytes,
 /// or `None` for anything outside the layout Git writes (Git would drop such a cache;
-/// the
-/// caller lets Git answer instead).
+/// the caller lets Git answer instead).
 pub fn read_untracked(
     data: &[u8],
     hash_length: usize,

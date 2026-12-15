@@ -10,8 +10,7 @@
 //! and a file written after the take was checked is kept rather than removed,
 //!  so nothing of the person's is lost either way.
 //!   A removal waits for a proof that no program can still write into the file:
-//! a program that kept its descriptor across the rename writes into the file with
-//!  no name at all otherwise.
+//! a program that kept its descriptor across the rename writes into the file with no name at all otherwise.
 //!  These are a file of their own so the take itself stays inside the code-line limit.
 //!
 //! In TS you'd write (pseudocode):
@@ -63,11 +62,9 @@ use std::path::{
 /// and name the ones that cannot go back.
 /// Why:
 ///   A merge that finds one path changed after it judged it writes none of them,
-/// so the ones already taken must
-///  return before the command ends.
+/// so the ones already taken must return before the command ends.
 /// A file that cannot go back is never deleted:
-/// its name is told to the person
-///  instead.
+/// its name is told to the person instead.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -142,8 +139,7 @@ pub struct TakenOnDisk {
 /// Why:
 ///   What they hold is the merge's old content,
 /// which the object database holds too;
-/// a file that could not be
-///  removed is named rather than lost.
+/// a file that could not be removed is named rather than lost.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -220,24 +216,19 @@ pub async fn finish_asides_awaiting<W: std::io::Write + ?Sized>(
 ///  The proof that nothing can write into a file that was taken aside any more,
 ///  so removing its private name loses nothing,
 ///  held while that name goes,
-///  and whether its bytes are
-///  the branch's own form rather than bytes a clean filter hides.
+///  and whether its bytes are the branch's own form rather than bytes a clean filter hides.
 /// Why:
 ///   Every step that removes a private name asks this same question:
 ///  the install that places the merge's own entries
-///  (`merge_isolation_recovery_install.rs`)
-///  and the carry that replaces or deletes a path
+///  (`merge_isolation_recovery_install.rs`) and the carry that replaces or deletes a path
 ///  (`merge_isolation_carry_place.rs`),
 ///  so a write that arrives through an old descriptor is kept by both.
 ///   A program that already has the file open keeps that descriptor across the rename,
-/// and a write through it lands
-///  in the file that waits aside;
+/// and a write through it lands in the file that waits aside;
 /// comparing the identity a moment before the unlink cannot close that,
-/// because the
-///  write can arrive in the instant after the comparison
+/// because the write can arrive in the instant after the comparison
 /// (a cross-vendor review of the second round).
-/// Three things are
-///  asked instead,
+/// Three things are asked instead,
 /// and all must hold:
 /// the file's identity is the one the take checked,
 /// the kernel grants a read lease on the file,
@@ -245,8 +236,7 @@ pub async fn finish_asides_awaiting<W: std::io::Write + ?Sized>(
 /// and its bytes are the judged ones.
 ///  A file system without leases,
 /// a lease the kernel refuses,
-/// and a scan that saw a holder or proved nothing
-/// all keep the file and its name
+/// and a scan that saw a holder or proved nothing all keep the file and its name
 ///  (a Kimi K3.1 Pro audit of `0.6.1-alpha.12`,
 /// its first finding,
 /// where a non-dumpable program of this account wrote and fsynced into an unlinked inode).
@@ -296,10 +286,8 @@ pub(crate) async fn may_remove_the_aside_awaiting(
 ///  after the checkout failed.
 /// Why:
 ///  A checkout that stops partway leaves some paths written and others untouched,
-/// and the untouched ones must have
-///  their old content back:
-/// deleting the taken files would leave the person's file missing and the next command
-///  refusing it.
+/// and the untouched ones must have their old content back:
+/// deleting the taken files would leave the person's file missing and the next command refusing it.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

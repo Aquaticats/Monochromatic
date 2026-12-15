@@ -1,13 +1,11 @@
 //! What:
 //!  The hints a caller sees from the built executable for blocks outside the discard guard:
 //! a bulk add,
-//! an invalid
-//!  configuration,
+//! an invalid configuration,
 //! and the forbidden root context file.
 //! Why:
 //!  Every block must say what the person was probably doing and the next step;
-//! the unit guard proves each code has a
-//!  hint,
+//! the unit guard proves each code has a hint,
 //! and these prove the hint reaches the caller beside an unchanged message.
 //!
 //! In TS you'd write (pseudocode):

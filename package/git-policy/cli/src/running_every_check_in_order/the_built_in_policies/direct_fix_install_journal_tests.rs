@@ -1,14 +1,11 @@
 //! What:
 //!  Controls for the record a fix writes before it touches a file:
-//!  every field survives the text it is
-//!       written as,
+//!  every field survives the text it is written as,
 //!  a pathname of any bytes survives it,
-//!  and a malformed record is refused rather than
-//!       half-read.
+//!  and a malformed record is refused rather than half-read.
 //! Why:
 //!  A later command reads that record to decide whether to put a file back;
-//!  a field that decodes
-//!       wrongly would make it act on the wrong file.
+//!  a field that decodes wrongly would make it act on the wrong file.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts

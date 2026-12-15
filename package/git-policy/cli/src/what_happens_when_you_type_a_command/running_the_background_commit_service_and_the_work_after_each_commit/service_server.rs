@@ -10,13 +10,10 @@
 //! so there is no lock to take,
 //! hold or wait for:
 //! order is the order of the queue,
-//! the
-//!  cost of the one durable write is shared by the batch,
-//! and a client that waits blocks on its socket instead of
-//!  polling (`doc/planning/cli-git-resident-service.md`).
+//! the cost of the one durable write is shared by the batch,
+//! and a client that waits blocks on its socket instead of polling (`doc/planning/cli-git-resident-service.md`).
 //! The service never starts itself:
-//! the operating system hands it
-//!  the listening socket (socket activation),
+//! the operating system hands it the listening socket (socket activation),
 //! or a development run binds one.
 //!
 //! In TS you'd write (pseudocode):
@@ -100,13 +97,11 @@ use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::log_lines_o
 ///   The acceptor starts before the recovery of the batch an earlier service left open,
 /// so a client that connects
 ///  while that recovery runs is greeted and beaten instead of reading as a service that stopped;
-/// the loop then takes everything queued as
-///  one batch,
+/// the loop then takes everything queued as one batch,
 /// groups it by branch in order of first arrival,
 /// lands each group,
 /// and answers.
-/// Nothing is landed before
-///  the recovery is over:
+/// Nothing is landed before the recovery is over:
 /// only this thread lands,
 /// and it lands nothing until it reads the queue.
 ///

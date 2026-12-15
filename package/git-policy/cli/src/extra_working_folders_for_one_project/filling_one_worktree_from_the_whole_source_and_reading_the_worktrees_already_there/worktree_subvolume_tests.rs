@@ -1,7 +1,6 @@
 //! Controls for the subvolume destination of a `git worktree add`:
 //! creation on btrfs,
-//! the refusals that leave Git to
-//!  make its ordinary directory,
+//! the refusals that leave Git to make its ordinary directory,
 //! Git filling and removing a created subvolume,
 //! and the cleanup after a failed Git,
 //! for a subvolume and for the ordinary directory the copy route reserves.
@@ -37,8 +36,7 @@ fn plan_for(destination: PathBuf) -> AddPlan {
 }
 
 /// A destination that does not exist on btrfs becomes an empty subvolume root,
-/// and settling removes it while it is
-///  still empty.
+/// and settling removes it while it is still empty.
 #[test]
 fn btrfs_a_missing_destination_becomes_an_empty_subvolume_and_settles_away() {
     let Some(root) = btrfs_fixture("worktree-subvolume-create") else {
@@ -66,8 +64,7 @@ fn btrfs_a_missing_destination_becomes_an_empty_subvolume_and_settles_away() {
 /// A destination that exists,
 /// empty or not,
 /// is left to Git,
-/// and a destination whose parent is missing has no
-///  filesystem to ask.
+/// and a destination whose parent is missing has no filesystem to ask.
 #[test]
 fn btrfs_an_existing_or_unplaceable_destination_is_left_to_git() {
     let Some(root) = btrfs_fixture("worktree-subvolume-existing") else {
@@ -124,8 +121,7 @@ fn btrfs_a_filled_destination_is_not_removed() {
 
 /// Wherever the fixture root is,
 /// creation happens exactly when the parent is on btrfs;
-/// this is the control that runs
-///  on the gate's overlay,
+/// this is the control that runs on the gate's overlay,
 /// where the answer is nothing.
 #[test]
 fn creation_happens_exactly_when_the_parent_is_on_btrfs() {
@@ -143,8 +139,7 @@ fn creation_happens_exactly_when_the_parent_is_on_btrfs() {
 
 /// Real Git 2.56.0 fills the empty subvolume as a worktree,
 /// the subvolume stays a subvolume root,
-/// and
-///  `git worktree remove` removes it again.
+/// and `git worktree remove` removes it again.
 #[test]
 fn btrfs_real_git_fills_the_subvolume_and_removes_it() {
     let Some(root) = btrfs_fixture("worktree-subvolume-git") else {
@@ -179,8 +174,7 @@ fn btrfs_real_git_fills_the_subvolume_and_removes_it() {
 }
 
 /// A Git that fails before it starts to fill the destination (a branch that exists) leaves the empty subvolume,
-/// and
-///  settling removes it;
+/// and settling removes it;
 /// without the settle the leftover would stay,
 /// which this control shows first.
 #[test]
@@ -207,8 +201,7 @@ fn btrfs_a_failed_git_leaves_nothing_after_settling() {
 }
 
 /// A destination that was moved away and replaced by another empty subvolume is not the one this process created,
-/// and its
-///  settlement leaves the replacement alone.
+/// and its settlement leaves the replacement alone.
 #[test]
 fn btrfs_a_replacement_subvolume_is_not_settled_away() {
     let Some(root) = btrfs_fixture("worktree-subvolume-replaced") else {

@@ -492,8 +492,7 @@ pub(crate) fn destinations_of<'a>(
 ///   A push URL,
 ///  several URLs,
 ///  a `pushInsteadOf` rewrite,
-///  a URL or path destination and a mirror all break
-///  the identity between what the clone fetched and where it pushes,
+///  a URL or path destination and a mirror all break the identity between what the clone fetched and where it pushes,
 ///  so such a destination is asked nothing and its upload stops nowhere;
 ///  both faces decide that here.
 ///

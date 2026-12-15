@@ -3,8 +3,7 @@
 //!  taking a claim or asking the compatibility gate,
 //!  and the ban on the merge device opening the ZFS device or the gate.
 //! Why:
-//!  A dropped event is safe only because the filter reads two strings and nothing
-//!  else:
+//!  A dropped event is safe only because the filter reads two strings and nothing else:
 //!  the design puts it before the gate for exactly that reason,
 //!  so a drop costs the fork ZED already paid and no device open
 //!  (`doc/planning/cli-git-zfs-lost-last-event-triggers-design.md`,
@@ -13,13 +12,11 @@
 //!  and veto entry V2).
 //!  The merge device is cost and never safety:
 //!  it reads and writes three files under `/run`,
-//!  and a device open or a gate verdict written beside them would make a cost
-//!  record decide whether a request is read
+//!  and a device open or a gate verdict written beside them would make a cost record decide whether a request is read
 //!  (V4,
 //!  V7 and V12 in the same file).
 //!  No module test sees either mistake:
-//!  a filter that opened the device would still decide every case this crate
-//!  tests,
+//!  a filter that opened the device would still decide every case this crate tests,
 //!  and so would a device that asked the gate.
 //!  What this reading cannot see is named where it is written:
 //!  a call a macro written outside the folder expands to,
@@ -89,8 +86,7 @@ const WHAT_THE_DEVICE_MAY_NOT_NAME: &[&str] =
 ///  The filter folder names none of the things a decision must be made without.
 /// Why:
 ///  The scope is the folder as a prefix,
-///  so a file a later split makes inside it is covered without anyone remembering
-///  it,
+///  so a file a later split makes inside it is covered without anyone remembering it,
 ///  and the anchor proves the scope is still the filter's own rule.
 ///
 /// In TS you'd write (pseudocode):
@@ -135,8 +131,7 @@ fn the_event_filter_names_nothing_it_would_have_to_open() {
 /// Why:
 ///  Its whole job is how many passes run and who runs them,
 ///  and the pass a caller hands it is the only thing it reaches;
-///  a device open written beside the device's records would turn a cost record
-///  into a step that reads the pool.
+///  a device open written beside the device's records would turn a cost record into a step that reads the pool.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

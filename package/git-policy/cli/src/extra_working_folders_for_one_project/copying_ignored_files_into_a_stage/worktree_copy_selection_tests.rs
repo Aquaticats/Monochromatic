@@ -330,8 +330,7 @@ fn named_ignored_file_is_selected_alone() {
 }
 
 /// The named spec is the wrapper's own,
-/// so two glob modes that disagree in the caller's environment must not make
-/// the listing refuse it and the copy fail.
+/// so two glob modes that disagree in the caller's environment must not make the listing refuse it and the copy fail.
 #[test]
 fn a_named_ignored_file_is_selected_under_the_callers_conflicting_glob_modes() {
     let root: PathBuf = fixture("selection-named-glob-modes");
@@ -596,8 +595,7 @@ fn special_entries_under_an_excluded_root_are_not_selected() {
 ///  "Exclude nested registered worktree roots and cli-git's reserved private stages from recursive source traversal").
 ///  The container here lies at the repository root,
 /// as it does when the destination's own parent is not ignored,
-///  so Git's
-/// listing does not name it and only the walk can leave it out.
+///  so Git's listing does not name it and only the walk can leave it out.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -631,8 +629,7 @@ fn special_entries_inside_a_private_stage_container_are_not_selected() {
 ///  (0 for an ignored path,
 /// 1 for any other;
 /// Git 2.56.0 `builtin/check-ignore.c` gates only the printing on the option),
-/// so
-///  the start keeps its answer without it.
+/// so the start keeps its answer without it.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

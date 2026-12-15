@@ -10,8 +10,7 @@
 //! before it starts the push
 //!  (`lfs_upload.rs`),
 //! only when the Git configuration holds LFS keys;
-//! the push carries no hook and no injected
-//!  configuration,
+//! the push carries no hook and no injected configuration,
 //! the wrapper never starts itself and writes no shell text
 //!  (`doc/planning/cli-git-no-self-invocation.md`).
 //! What a transcript says about a host key this machine does not know,
@@ -57,14 +56,11 @@ const MACHINE_SCOPES: &[&str] = &["system", "global"];
 /// Why:
 ///   `git lfs install` in an account writes `filter.lfs.*` to the global file,
 /// which every repository then sees,
-/// so a
-///  global key says nothing about this repository.
+/// so a global key says nothing about this repository.
 ///  The filter's first run in a repository writes `lfs.repositoryformatversion` to its local file,
-/// and a server is
-///  named by `lfs.url`;
+/// and a server is named by `lfs.url`;
 /// one such key in the local,
-/// worktree or command scope is the sign that pushed pointers need
-///  their objects uploaded first,
+/// worktree or command scope is the sign that pushed pointers need their objects uploaded first,
 /// without making every repository of the machine an LFS repository.
 ///
 /// In TS you'd write (pseudocode):
@@ -87,13 +83,11 @@ pub fn uses_lfs(snapshot: &ConfigSnapshot) -> bool {
 
 /// What:
 ///  The number the environment gives in `GIT_CONFIG_COUNT`:
-/// how many `GIT_CONFIG_KEY_n`/`GIT_CONFIG_VALUE_n` pairs
-///  it holds,
+/// how many `GIT_CONFIG_KEY_n`/`GIT_CONFIG_VALUE_n` pairs it holds,
 /// or zero when the variable is missing or is not a plain number.
 /// Why:
 ///   Both the switch reader and the pair builder of the upload start from this count,
-/// and a function stands where a
-///  chain of closures stood.
+/// and a function stands where a chain of closures stood.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -125,8 +119,7 @@ fn numbered_config_variable(
 }
 
 /// Whether a configuration name is the switch:
-/// Git reads the section and the variable case-insensitively and the
-///  subsection exactly.
+/// Git reads the section and the variable case-insensitively and the subsection exactly.
 fn is_switch_key(name: &str) -> bool {
     const VARIABLE: &str = ".enabled";
     let Some(section) = name.get(..5) else {
@@ -164,18 +157,14 @@ fn reads_as_false(value: &str) -> bool {
 /// Why:
 ///   It is a documented way to push without the upload,
 /// so a missing `git-lfs` must not stop such a push.
-/// The last
-///  setting decides,
+/// The last setting decides,
 /// as Git reads them,
 /// and the caller's command-line options come after the environment's pairs.
-/// Both spellings of a command-line
-///  setting are read from one answer,
+/// Both spellings of a command-line setting are read from one answer,
 /// so `-c` and `--config-env` cannot push differently.
-/// A repository or account
-///  configuration file is not read:
+/// A repository or account configuration file is not read:
 /// that would cost a Git start for every push;
-/// use `--no-verify` or
-///  `GIT_LFS_SKIP_PUSH` for a standing choice in the environment.
+/// use `--no-verify` or `GIT_LFS_SKIP_PUSH` for a standing choice in the environment.
 /// Gotcha:
 ///  A `--config-env` the environment cannot answer is a command line Git itself refuses,
 ///  so the push never runs;
@@ -231,8 +220,7 @@ pub fn hook_switched_off(
 /// Why:
 ///   A stat per directory answers it without starting any process;
 /// an empty entry means the running directory,
-/// as
-///  `PATH` lookup treats it.
+/// as `PATH` lookup treats it.
 /// The upload starts exactly this file,
 /// so the pre-check and the start agree about which
 ///  `git-lfs` runs even though the child's `PATH` leads with the real Git's directory.
@@ -288,8 +276,7 @@ pub fn program_on_path(
 /// Why:
 ///   `git lfs push` does not read that variable (only the hook form did),
 /// so the parent honours it,
-/// as the explanation
-///  texts promise.
+/// as the explanation texts promise.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -404,8 +391,7 @@ pub fn failed_message(status: &str) -> String {
 /// as Git 2.56.0 and git-lfs 3.8.1 print them when the wrapper has told them never to prompt.
 /// Why:
 ///   The upload's own words name the cause,
-/// and a person reading them may not know that "terminal prompts disabled" means
-///  "a login is missing,
+/// and a person reading them may not know that "terminal prompts disabled" means "a login is missing,
 /// and nothing was allowed to ask for one";
 /// these are the spellings the refusal is recognized by.
 /// What a run printed on 2026-11-10,
@@ -504,8 +490,7 @@ pub fn reads_as_a_key_failure(text: &str) -> bool {
 /// including `ssh-add` for a key whose passphrase was never unlocked.
 /// Why:
 ///   The incident of 2026-11-10 ran for seven minutes because nothing said what was missing,
-/// and the push it belonged to could not be
-///  published (`doc/troubleshooting/lfs-credential-in-url.md`).
+/// and the push it belonged to could not be published (`doc/troubleshooting/lfs-credential-in-url.md`).
 /// The server is named without any credential,
 /// and the setting that stores one is named without its value.
 ///  The rule is the same for every command since the owner's answer of 2026-11-19T16:58:00-05:00:

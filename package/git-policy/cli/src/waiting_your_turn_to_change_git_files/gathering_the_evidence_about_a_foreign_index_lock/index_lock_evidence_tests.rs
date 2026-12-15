@@ -1,11 +1,9 @@
 //! Controls for foreign `index.lock` evidence:
 //!  PID file text and what the process table says,
-//!  lock metadata
-//! without following links,
+//!  lock metadata without following links,
 //!  classification precedence,
 //!  the gather with injected sources,
-//!  and the
-//! prose the wrapper prints.
+//!  and the prose the wrapper prints.
 //!  Two of them pin the verdict against the wall clock (audit of 2026-11-09,
 //! finding 3).
 

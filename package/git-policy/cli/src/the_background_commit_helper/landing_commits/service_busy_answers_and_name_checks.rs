@@ -2,12 +2,10 @@
 //!  The shapes the landing board answers with (an early answer,
 //! a group admission,
 //! a naming,
-//! a decision) and the checks and
-//!  readers of the names it keeps:
+//! a decision) and the checks and readers of the names it keeps:
 //! which identities may name a file,
 //! the withdrawal token of a decision,
-//! which entries are
-//!  confirmations.
+//! which entries are confirmations.
 //! Why:
 //!  `service_busy.rs` holds the board itself;
 //! these need no board,
@@ -30,8 +28,7 @@ pub(crate) const WITHDRAWN: &str = "withdrawn";
 /// named `<id>.<token>.cancelled` with the token the decision carries:
 /// the
 ///  withdrawer that won the decision made it after it asked the journal a second time and found no batch naming the request.
-/// A
-///  decision without its confirmation is provisional:
+/// A decision without its confirmation is provisional:
 /// nobody but its creator may rely on it.
 /// The token ties the confirmation to
 ///  that one decision,
@@ -42,8 +39,7 @@ pub(crate) const CANCELLED_EXTENSION: &str = "cancelled";
 /// The longest request identity the record keeps a decision for;
 /// a longer one,
 /// or one with a character outside letters,
-/// digits and
-///  hyphens,
+/// digits and hyphens,
 /// gets no early answer,
 /// because its name could not be made into a file name that is only a name.
 pub(crate) const LONGEST_ID: usize = 80;
@@ -54,8 +50,7 @@ pub enum EarlyAnswer {
     /// The landing thread is not stuck,
     /// or the request is the landing thread's,
     /// or nothing could be established:
-    /// the withdrawal goes
-    ///  to the landing thread as before.
+    /// the withdrawal goes to the landing thread as before.
     Queued,
     /// The request had landed:
     /// the commit is the answer.

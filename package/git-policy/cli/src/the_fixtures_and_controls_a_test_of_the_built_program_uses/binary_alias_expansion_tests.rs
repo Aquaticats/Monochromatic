@@ -233,16 +233,12 @@ fn an_alias_value_that_starts_with_a_space_fails_instead_of_resetting() {
 
 /// What:
 ///  A shell alias that names one plain `git` command is read by the guard,
-///  so the discard guard refuses it and the
-///       work stays.
+///  so the discard guard refuses it and the work stays.
 /// Why:
 ///  Git runs the shell with its own executable directory first on `PATH`,
-///  so the `git` inside such an
-///       alias is real Git and the wrapper never sees that command start;
-///  without the reading the prefix
-///       `reset --hard` discards the person work unguarded,
-///  and `git by the word Git will run` would have a
-///       hole a one line alias opens.
+///  so the `git` inside such an alias is real Git and the wrapper never sees that command start;
+///  without the reading the prefix `reset --hard` discards the person work unguarded,
+///  and `git by the word Git will run` would have a hole a one line alias opens.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -346,8 +342,7 @@ fn a_shell_alias_naming_only_git_runs_the_callers_arguments_under_the_guard() {
 /// Why:
 ///   `git_config_push_parameter` puts each `-c` entry in the environment Git starts
 ///  (`config.c:469` to `config.c:504`),
-///  so `git -c 'alias.outer=!git inner' -c 'alias.inner=reset --hard' outer`
-///  runs the inner reset;
+///  so `git -c 'alias.outer=!git inner' -c 'alias.inner=reset --hard' outer` runs the inner reset;
 ///  a nested reading without those options finds no `inner` and leaves the reset unguarded.
 ///
 /// In TS you'd write (pseudocode):
@@ -407,8 +402,7 @@ fn a_shell_alias_reads_the_aliases_the_caller_configured() {
 ///  (`git.c:178` to `git.c:181`),
 ///  and `git_exec_path` answers with that setting before it reads the environment
 ///  (`exec-cmd.c:313` to `exec-cmd.c:323`);
-///  a reading that read `GIT_EXEC_PATH` first finds a program Git never runs and leaves the alias
-///       unguarded.
+///  a reading that read `GIT_EXEC_PATH` first finds a program Git never runs and leaves the alias unguarded.
 ///  The control starts the wrapper by its own path so that the `git` Git would run for the alias is real Git:
 ///  the wrapper's link first on `PATH` makes that child the wrapper,
 ///  whose guard refuses the expansion either way.
@@ -486,8 +480,7 @@ fn the_exec_path_option_decides_the_search_over_the_environment() {
 ///  A `GIT_EXEC_PATH` relative to the directory Git runs in is searched there,
 ///  so an ordinary alias of a word no program names reaches the guard.
 /// Why:
-///   Git makes a relative exec path absolute against its own directory before it adds it to
-///       `PATH`
+///   Git makes a relative exec path absolute against its own directory before it adds it to `PATH`
 ///  (`exec-cmd.c:325` to `exec-cmd.c:340`),
 ///  so the search has an answer;
 ///  a reading that calls the relative path uncertain leaves the alias to Git.
@@ -553,8 +546,7 @@ fn a_relative_exec_path_is_searched_where_git_searches_it() {
 ///   `-C` changes Git's directory before it looks a command up
 ///  (`git.c:316` to `git.c:328`,
 ///  then `git.c:988`),
-///  and a `PATH` entry without
-///       a leading separator is resolved against that directory;
+///  and a `PATH` entry without a leading separator is resolved against that directory;
 ///  a reading that resolves it against the caller's directory finds a program Git never runs.
 ///
 /// In TS you'd write (pseudocode):
@@ -624,12 +616,10 @@ fn a_relative_search_entry_is_read_from_the_directory_git_changed_into() {
 
 /// What:
 ///  The same refusal from a clean linked worktree,
-///  where the guard of uncommitted work has nothing to reject and the copy of a
-///       main checkout is not involved.
+///  where the guard of uncommitted work has nothing to reject and the copy of a main checkout is not involved.
 /// Why:
 ///   Git refuses such an alias before any command runs,
-///  so no fact of the linked worktree describes the repository the
-///       alias names,
+///  so no fact of the linked worktree describes the repository the alias names,
 ///  and neither repository loses its work.
 ///
 /// In TS you'd write (pseudocode):

@@ -5,8 +5,7 @@
 //!       the later capture's bytes land,
 //! which is what sequential native commits record from the shared disk.
 //!       Every other path keeps subsumption and then the three-way merge.
-//! The service decides it from the capture stamps it
-//!       keeps (`service_captures.rs`);
+//! The service decides it from the capture stamps it keeps (`service_captures.rs`);
 //! this is the answer's shape.
 //!
 //! In TS you'd write (pseudocode):

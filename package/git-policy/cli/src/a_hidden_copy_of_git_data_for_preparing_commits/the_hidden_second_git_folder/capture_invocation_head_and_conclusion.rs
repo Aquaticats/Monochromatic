@@ -47,8 +47,7 @@ use std::path::Path;
 ///  Reports whether a pseudoref names an object in the owning worktree.
 /// Why:
 ///   `MERGE_HEAD`,
-/// `CHERRY_PICK_HEAD` and `REVERT_HEAD` decide the conclusion kind
-///  by resolution,
+/// `CHERRY_PICK_HEAD` and `REVERT_HEAD` decide the conclusion kind by resolution,
 /// not by file presence,
 /// so a reftable repository answers the same way.
 ///

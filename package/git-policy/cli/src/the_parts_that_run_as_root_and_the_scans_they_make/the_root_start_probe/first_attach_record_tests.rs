@@ -7,8 +7,7 @@
 //! Why:
 //!  The file is a root-owned record a reader parses,
 //!  and a control of its claim and its rename needs only a fixture directory,
-//!  so the shapes are proved here and the handler's call to it is proved
-//!  beside the sweep.
+//!  so the shapes are proved here and the handler's call to it is proved beside the sweep.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -148,8 +147,7 @@ fn the_refused_outcome_names_the_step_and_the_errno() {
 }
 
 /// The claim writes a started record at the design's mode,
-/// and a second process's claim answers that the name is taken and changes
-/// nothing.
+/// and a second process's claim answers that the name is taken and changes nothing.
 #[test]
 fn one_claim_writes_the_started_record_and_a_second_claim_is_refused() {
     use std::os::unix::fs::PermissionsExt;

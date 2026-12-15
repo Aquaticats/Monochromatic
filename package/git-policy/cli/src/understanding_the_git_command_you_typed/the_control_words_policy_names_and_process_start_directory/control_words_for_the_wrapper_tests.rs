@@ -3,11 +3,9 @@
 //!  their meanings,
 //!  and removal from the arguments before the subcommand.
 //! Why:
-//!  A control left before the subcommand makes Git's global-option reader report an
-//!      unknown option,
+//!  A control left before the subcommand makes Git's global-option reader report an unknown option,
 //!  after which every policy leaves the command alone;
-//!  a control
-//!      removed from a value position would change what Git is asked to do.
+//!  a control removed from a value position would change what Git is asked to do.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts

@@ -1,8 +1,7 @@
 //! What:
 //!  The fixed transforms from scripted facts:
 //!  what each inserts,
-//!  what commit-only
-//!       rejects,
+//!  what commit-only rejects,
 //!  and which repository fact it asked for.
 //! Why:
 //!  A transform that silently skips its insertion weakens every push or commit;

@@ -6,8 +6,7 @@
 //!  A private index copied from the real index and reset to the base keeps those marks,
 //! and `git add --all -- <path>`
 //!  then skips a marked file the commit named (assume-unchanged) or refuses it (skip-worktree),
-//! where Git's own partial
-//!  commit and the previous flow staged it.
+//! where Git's own partial commit and the previous flow staged it.
 //!  An intent-to-add entry stops nothing:
 //!  it holds the empty blob's name and no stat data at all,
 //!  so a copy that leaves it out loses nothing a commit needs,
@@ -15,18 +14,15 @@
 //!  so the entry has to be left out rather than copied.
 //!  Reporting the paths lets the caller leave exactly those entries out.
 //!  Finding a mark needs the whole file,
-//! and a Git start for it would add a
-//!  process to every commit,
+//! and a Git start for it would add a process to every commit,
 //! so the entries are read here;
-//! anything this reader does not fully understand answers
-//!  "unreadable",
+//! anything this reader does not fully understand answers "unreadable",
 //! and the caller then builds the index the slower,
 //! always-correct way.
 //!  The layout is the one in Git's `gitformat-index` documentation:
 //! a 12-byte header,
 //! entries (versions 2 to 4),
-//! then
-//!  extensions and a trailing checksum.
+//! then extensions and a trailing checksum.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -50,8 +46,7 @@ const SKIP_WORKTREE: u16 = 0x4000;
 
 /// Bit of the extended flags that marks intent-to-add.
 /// Such an entry keeps the empty blob's name and is left out of any tree built from the index,
-/// so a copy that carries one
-///  drops a tracked file from the commit it seeds.
+/// so a copy that carries one drops a tracked file from the commit it seeds.
 const INTENT_TO_ADD: u16 = 0x2000;
 
 /// Bytes of the index header:
@@ -86,8 +81,7 @@ pub enum IndexFlags {
     Marked,
     /// The file is not an index this reader fully understands (an unknown version,
     /// a split index,
-    /// a layout that does
-    /// not add up),
+    /// a layout that does not add up),
     /// so nothing is known about its marks.
     Unreadable,
 }

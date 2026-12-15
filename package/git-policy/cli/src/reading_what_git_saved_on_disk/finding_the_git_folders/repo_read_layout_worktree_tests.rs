@@ -1,15 +1,13 @@
 //! Differential controls for the per-worktree configuration (`extensions.worktreeConfig` and `config.worktree`):
 //!  whenever the reader answers,
 //! `git rev-parse` prints the same five lines,
-//! and every spelling the reader cannot
-//!  interpret exactly is declined.
+//! and every spelling the reader cannot interpret exactly is declined.
 //! The rules come from `Documentation/config/extensions.adoc` (the extension is respected at every repository format
 //!  version;
 //! `config.worktree` overrides the other files) and from `setup.c` `read_and_verify_repository_format` of
 //!  Git 2.56.0 (the file is read from the worktree's own Git directory;
 //! with the extension on,
-//! the common
-//!  configuration's `core.bare` and `core.worktree` apply to linked worktrees too,
+//! the common configuration's `core.bare` and `core.worktree` apply to linked worktrees too,
 //! and the per-worktree file overrides).
 
 use super::tests::{
@@ -295,8 +293,7 @@ fn values_only_the_worktree_file_sets_are_read() {
 
 /// A bad typed value in the per-worktree file fails every Git command,
 /// so the reader declines;
-/// so it does for the
-///  common file when the worktree file has a good value for the same key (Git types every entry).
+/// so it does for the common file when the worktree file has a good value for the same key (Git types every entry).
 #[test]
 fn typed_values_in_both_files_are_checked() {
     let root = fixture("repo-read-wt-typed");
@@ -344,8 +341,7 @@ fn typed_values_in_both_files_are_checked() {
 /// `core.bare` and `core.worktree`:
 /// the per-worktree file overrides the common one,
 /// the last entry wins,
-/// and any
-///  state that makes the repository bare or moves the worktree is declined.
+/// and any state that makes the repository bare or moves the worktree is declined.
 #[test]
 fn bare_and_worktree_settings_follow_the_precedence_git_applies() {
     let root = fixture("repo-read-wt-precedence");
@@ -589,11 +585,9 @@ fn adversarial_spellings_are_read_as_git_reads_them() {
 
 /// Includes in `config.worktree` are not interpreted,
 /// only scanned:
-/// a file that mentions `core.bare` or `core.worktree`
-///  makes the reader decline whatever its condition says,
+/// a file that mentions `core.bare` or `core.worktree` makes the reader decline whatever its condition says,
 /// an include without them is read,
-/// and anything the scan
-///  cannot follow is declined.
+/// and anything the scan cannot follow is declined.
 #[test]
 fn includes_in_the_worktree_file_are_scanned_and_never_interpreted() {
     let root = fixture("repo-read-wt-include");
@@ -750,8 +744,7 @@ fn an_unreadable_worktree_file_is_declined_or_equal_git() {
 /// Git clears the repository format when `core.repositoryformatversion` is absent (`read_repository_format` in
 ///  `setup.c`),
 /// so `extensions.worktreeConfig` switches nothing on and `config.worktree` is never read:
-/// a file that
-///  would make the repository bare or break a typed value is ignored,
+/// a file that would make the repository bare or break a typed value is ignored,
 /// and the reader must answer as Git does.
 #[test]
 fn an_absent_format_version_never_turns_the_worktree_file_on() {

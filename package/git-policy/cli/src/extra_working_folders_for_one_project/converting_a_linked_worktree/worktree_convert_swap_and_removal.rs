@@ -104,8 +104,7 @@ pub fn is_old_tree(
 ///  (it has).
 /// Why:
 ///   The swap is one atomic exchange and the journal is written after it,
-/// so a kill between the two leaves the journal one phase
-///  behind;
+/// so a kill between the two leaves the journal one phase behind;
 /// the identity the journal recorded for the old root says where the old tree is now,
 /// so a rerun neither exchanges back
 ///  nor loses track.
@@ -348,10 +347,8 @@ pub(crate) fn a_process_in_the_converted_tree_line(
 ///  The removal phase:
 /// keep the old tree when a process still holds it,
 /// when another command is still filling a stage container below it,
-/// or when the installed tree
-///  does not hold all of it,
-/// and
-///  otherwise delete it,
+/// or when the installed tree does not hold all of it,
+/// and otherwise delete it,
 /// but only when it is the very directory the journal recorded.
 /// Why:
 ///   The old tree sits at the converting name from the exchange on,
@@ -359,16 +356,13 @@ pub(crate) fn a_process_in_the_converted_tree_line(
 /// a process
 ///  that already held it open is found in the process table,
 /// and another command's stage container is found by its claim,
-/// because a
-///  command that writes into one holds no descriptor there between two entries.
-/// The comparison with the installed tree is read-only and copies
-///  nothing,
+/// because a command that writes into one holds no descriptor there between two entries.
+/// The comparison with the installed tree is read-only and copies nothing,
 /// so an edit made to the installed worktree is never overwritten;
 /// a difference keeps the old tree and is reported,
 ///  and a person decides which version is wanted.
 /// Anything that leaves the old tree in place is an incomplete conversion:
-/// the
-///  journal stays and the run says so.
+/// the journal stays and the run says so.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

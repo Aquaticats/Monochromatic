@@ -6,8 +6,7 @@
 //!  the request its content must answer,
 //!  and the refusal a file that never arrived is.
 //! Why:
-//!  The wrapper needs root's finding to name the holders in its report and in
-//!  `doctor`,
+//!  The wrapper needs root's finding to name the holders in its report and in `doctor`,
 //!  to show the caller's protected set among the processes the removal spares,
 //!  and to know whether a scan was clear before the destroy that follows it,
 //!  and the receipt cannot carry it:
@@ -21,8 +20,7 @@
 //!  so this reader adds the two facts the design puts beside it:
 //!  root published it before the receipt,
 //!  and a missing file is a missing answer and never a clear one.
-//!  A receipt whose nonce matches and whose scan file is missing is therefore a
-//!  refusal of the removal at that step,
+//!  A receipt whose nonce matches and whose scan file is missing is therefore a refusal of the removal at that step,
 //!  which is what V2 adopts.
 //!
 //! In TS you'd write (pseudocode):
@@ -68,8 +66,7 @@ mod holder_scan_file_publish;
 ///  a file another account owns,
 ///  a file of the wrong mode,
 ///  a file that is not a scan result,
-///  and a result for another request are five different things for a person to
-///  look at,
+///  and a result for another request are five different things for a person to look at,
 ///  and only the last is the route's own stale-answer refusal.
 ///
 /// In TS you'd write (pseudocode):
@@ -88,8 +85,7 @@ pub enum ScanFileRefusal {
     /// The dataset's scan file is not there.
     /// Why:
     ///  A missing file is a missing answer,
-    /// so the removal refuses at the step that needed it
-    ///  rather than reading the receipt as a clear scan.
+    /// so the removal refuses at the step that needed it rather than reading the receipt as a clear scan.
     Absent {
         /// The file's path.
         path: PathBuf,
@@ -223,8 +219,7 @@ impl ScanFile {
     /// Why:
     ///  The folder and the file are proved before their bytes are read,
     ///  the read is bounded by the result's own bound,
-    ///  and the parsed result must answer the GUID and the nonce the caller
-    ///  holds,
+    ///  and the parsed result must answer the GUID and the nonce the caller holds,
     ///  so a file for another clone,
     ///  or for an earlier scan of this clone,
     ///  is refused by name before anything it holds is read.

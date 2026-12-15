@@ -349,8 +349,7 @@ fn an_unreadable_plan_is_a_reading_a_removal_refuses_without_force() {
 /// Why:
 ///  It is where an unmount a killed removal asked for left the clone,
 ///  and the owner answered on 2026-11-28 that the refusal names
-///  `cancel-worktree-removal <slot>` and that one force unmounts it there and
-///  destroys it
+///  `cancel-worktree-removal <slot>` and that one force unmounts it there and destroys it
 ///  (`doc/decision/owner-answers-of-2026-11-28-guests-swap-drives-removal-and-releases.md`,
 ///  "A clone mounted at the staging folder,
 ///  with no plan").
@@ -391,8 +390,7 @@ fn a_clone_at_the_staging_folder_is_a_reading_a_removal_refuses_without_force() 
 /// What:
 ///  A clone mounted somewhere that is no staging folder stays Git's.
 /// Why:
-///  The owner's answer of 2026-11-28 names the staging folder and no other
-///  mount,
+///  The owner's answer of 2026-11-28 names the staging folder and no other mount,
 ///  and a mount a person made elsewhere is not this route's to refuse.
 #[test]
 fn a_clone_mounted_elsewhere_is_still_no_removals_state() {

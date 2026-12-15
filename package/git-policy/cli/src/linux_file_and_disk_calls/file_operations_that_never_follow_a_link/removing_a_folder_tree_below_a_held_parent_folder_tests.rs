@@ -31,8 +31,7 @@ fn put(
 /// A tree with files,
 /// a read-only directory holding a file,
 /// and a link to a directory outside it is removed whole;
-/// the
-///  link is unlinked and what it points at is untouched.
+/// the link is unlinked and what it points at is untouched.
 #[test]
 fn a_tree_with_a_read_only_directory_and_a_link_is_removed_without_touching_the_link_target() {
     let root: PathBuf = fixture("trash-remove-tree");
@@ -226,19 +225,15 @@ fn btrfs_a_nested_subvolume_is_refused_before_anything_else_in_the_tree_is_delet
 ///  and it and what it holds are untouched.
 /// Why:
 ///   A removal lists a directory once and unlinks what it listed,
-/// so a subvolume made after that listing is not
-///  among them;
+/// so a subvolume made after that listing is not among them;
 /// the kernel then refuses the directory as not empty,
-/// and the removal has to say what it met and what
-///  to do about it,
+/// and the removal has to say what it met and what to do about it,
 /// which `SPEC.md` promises (a boundary that appears after the first pass is refused again at the
 ///  directory where it is met).
 /// The entries that listing held are already removed,
-/// which is the residual race
-///  `SPEC.md` accepts by name;
+/// which is the residual race `SPEC.md` accepts by name;
 /// this control pins the refusal and its words,
-/// never that the listing's entries
-///  survived.
+/// never that the listing's entries survived.
 #[test]
 fn btrfs_a_nested_subvolume_made_after_a_directory_was_listed_is_refused_there_by_name() {
     let Some(root) = btrfs_fixture("trash-remove-subvolume-after-listing") else {
@@ -290,10 +285,8 @@ fn btrfs_a_nested_subvolume_made_after_a_directory_was_listed_is_refused_there_b
 ///  and they are left as they are.
 /// Why:
 ///   The removal deletes what it listed and nothing else,
-/// so an entry that appeared after the listing is no
-///  part of what it was asked to delete;
-/// the kernel's `Directory not empty` alone tells the person nothing about
-///  what stands there or what to do.
+/// so an entry that appeared after the listing is no part of what it was asked to delete;
+/// the kernel's `Directory not empty` alone tells the person nothing about what stands there or what to do.
 #[test]
 fn entries_that_appeared_after_a_directory_was_listed_are_named_and_left_as_they_are() {
     let root: PathBuf = fixture("trash-remove-entry-after-listing");
@@ -335,8 +328,7 @@ fn entries_that_appeared_after_a_directory_was_listed_are_named_and_left_as_they
 ///  and the directory the removal held is left where the removal put it.
 /// Why:
 ///   The removal holds the directory it emptied and removes the name in the held parent,
-/// so a name that another
-///  directory took removes nothing of the held one;
+/// so a name that another directory took removes nothing of the held one;
 /// the person has to be told what the removal met there,
 ///  not left with a bare `Directory not empty`.
 #[test]
@@ -396,10 +388,8 @@ fn a_directory_whose_name_was_taken_while_it_was_removed_is_named_as_left_as_it_
 ///  A folder holding the stand-ins a snapshot shows where its source holds nested subvolumes is removed whole.
 /// Why:
 ///   The stand-in step takes a whole worktree folder off an add's waiting path by moving it into the trash,
-/// so the
-///  service's emptying meets the stand-ins of every worktree the repository had;
-/// they hold nothing and belong to the tree
-///  being removed,
+/// so the service's emptying meets the stand-ins of every worktree the repository had;
+/// they hold nothing and belong to the tree being removed,
 /// although btrfs reports a device of their own for each.
 #[test]
 fn btrfs_a_folder_holding_the_stand_ins_of_nested_subvolumes_is_removed_whole() {

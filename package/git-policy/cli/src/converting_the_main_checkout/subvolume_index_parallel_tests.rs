@@ -1,10 +1,8 @@
 //! The rewrite of every index of a checkout side by side:
 //! the rewrites overlap,
-//! the report keeps the order of the checkout's
-//!  index first and then each linked worktree's,
+//! the report keeps the order of the checkout's index first and then each linked worktree's,
 //! one index that cannot be rewritten leaves the others rewritten,
-//! and the host
-//!  budget bounds the overlap.
+//! and the host budget bounds the overlap.
 
 use super::*;
 use monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::how_many_jobs_may_run_together::{
@@ -350,8 +348,7 @@ fn refresh_with(
 }
 
 /// The rewrites of all the indexes start before any has finished:
-/// a point that needs all of them at once is passed only by
-///  parallel work.
+/// a point that needs all of them at once is passed only by parallel work.
 #[test]
 fn the_indexes_are_rewritten_side_by_side() {
     monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
@@ -383,10 +380,8 @@ fn the_indexes_are_rewritten_side_by_side() {
 /// Why:
 ///  The checkout's job waits for the three worktrees' rewrites,
 /// which cost what this fixture and this host make them cost;
-/// a
-///  clock over that work fails a busy host while the pipeline is fine,
-/// so the wait takes no clock and this bound covers the
-///  whole run,
+/// a clock over that work fails a busy host while the pipeline is fine,
+/// so the wait takes no clock and this bound covers the whole run,
 /// and a job that never arrives is a named failure rather than a hang.
 const ORDERING_RUN_ALLOWED: Duration = Duration::from_secs(150);
 
@@ -827,8 +822,7 @@ fn the_rewrites_take_places_of_the_processs_bound_on_blocking_jobs() {
 }
 
 /// What:
-///  An index whose rewrite installed the file and then ended without a result is not reported as one nobody
-///  touched.
+///  An index whose rewrite installed the file and then ended without a result is not reported as one nobody touched.
 /// Why:
 ///  "The indexes stay as they were" is a promise about the person's data;
 ///  a step that ended without a result after it installed its index breaks it,
@@ -1025,8 +1019,7 @@ fn a_report_that_says_an_index_could_not_be_started_leaves_no_job_that_can_rewri
 /// How long the control of the preparation waits for the refresh to give up on its own.
 /// The refresh's own timeout is `REFRESH_STOP_BY`,
 /// far below this,
-/// so only a runtime blocked before the first
-/// await can make this wait run out.
+/// so only a runtime blocked before the first await can make this wait run out.
 const PREPARATION_STOP_BY: Duration = Duration::from_secs(5);
 
 /// The timeout the control puts around the refresh itself:
@@ -1038,13 +1031,11 @@ const REFRESH_STOP_BY: Duration = Duration::from_millis(200);
 ///  because that read is a job of the blocking pool and never runs on the thread that polls the runtime.
 /// Why:
 ///  The first thing `refresh_all_indexes_awaiting` reads is the repository's configuration,
-/// with a synchronous
-/// `std::fs::read` (`subvolume_index_files::repository_hash_length`).
+/// with a synchronous `std::fs::read` (`subvolume_index_files::repository_hash_length`).
 /// Opening a named pipe with no writer blocks until one comes,
 ///  so on the runtime's own thread the future never reaches an await,
 /// no timeout can expire,
-/// and every other task
-/// of that runtime stops with it ("nothing should ever wait forever").
+/// and every other task of that runtime stops with it ("nothing should ever wait forever").
 #[test]
 fn a_preparation_read_that_hangs_leaves_the_runtime_free_and_its_timeout_expires() {
     monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(

@@ -1,16 +1,13 @@
 //! What:
 //!  A backup push the resident service made after a commit returned and the remote refused,
-//! shown by the next wrapper
-//!  command in the repository.
+//! shown by the next wrapper command in the repository.
 //! Why:
 //!  The service pushes after the commit command exited,
 //! so nothing the commit printed can carry the refusal.
-//! Without a
-//!  record shown by a later command the person would never learn that their backup is missing
+//! Without a record shown by a later command the person would never learn that their backup is missing
 //!  (`push_failure_notice.rs`).
 //! The remote here is a real bare repository whose `pre-receive` hook refuses every push,
-//! the
-//!  service is a real process,
+//! the service is a real process,
 //! and the commands are the built wrapper;
 //! nothing is a stand-in.
 //!
@@ -489,8 +486,7 @@ fn wake_service(setup: &Setup) {
 
 /// Hands the service a push of `commit` as the wrapper's commit does,
 /// without running a wrapper command,
-/// and returns once
-///  the service has settled it.
+/// and returns once the service has settled it.
 fn push_through_service(
     setup: &Setup,
     commit: &str,
@@ -506,12 +502,10 @@ fn push_through_service(
 
 /// A claim a service left when it was killed mid-push,
 /// whose lease is almost over,
-/// is not run when the next service wakes for
-///  it,
+/// is not run when the next service wakes for it,
 /// because its holder might still be running;
 /// nothing else wakes the service,
-/// yet the push is made once the lease is
-///  over:
+/// yet the push is made once the lease is over:
 /// the service looks again by itself.
 #[test]
 fn a_claim_left_by_a_killed_service_is_pushed_once_its_lease_is_over() {
@@ -557,8 +551,7 @@ fn a_claim_left_by_a_killed_service_is_pushed_once_its_lease_is_over() {
 }
 
 /// A later push of the branch that goes through clears a failure nobody has seen yet,
-/// so the person is not told about a
-///  backup that has since been made.
+/// so the person is not told about a backup that has since been made.
 #[test]
 fn a_later_successful_push_clears_the_unshown_failure() {
     let setup: Setup = setup("push-failure-cleared");
@@ -699,8 +692,7 @@ fn status_whose_standard_error_goes_nowhere(setup: &Setup) -> Option<i32> {
 
 /// The commit name in the notice has the length Git gives it,
 /// `core.abbrev` honored,
-/// and the text does not call the commit
-///  the reader's own,
+/// and the text does not call the commit the reader's own,
 /// because the command that shows it may be anyone's.
 #[test]
 fn the_notice_names_the_commit_as_git_abbreviates_it() {
@@ -766,8 +758,7 @@ fn linked_git_dir(
 ///  that worktree,
 /// and not to commands of another worktree of the repository,
 /// which keep their own output;
-/// the text names
-///  the branch.
+/// the text names the branch.
 #[test]
 fn a_failed_push_is_shown_in_the_worktree_that_made_the_commit() {
     let setup: Setup = setup("push-failure-worktree");
@@ -813,8 +804,7 @@ fn a_failed_push_is_shown_in_the_worktree_that_made_the_commit() {
 }
 
 /// A push stopped at its deadline in the service names a remedy that reaches the service:
-/// the variable of a terminal never
-///  does,
+/// the variable of a terminal never does,
 /// so the text gives the user manager's command and the restart,
 /// and does not tell the person to set a variable.
 #[test]
@@ -894,8 +884,7 @@ fn leave_pending_push(
 
 /// A failure nobody has seen yet survives the removal of the worktree it belongs to:
 /// the next command anywhere shows it,
-/// so
-///  the person learns that the backup of that branch is missing.
+/// so the person learns that the backup of that branch is missing.
 #[test]
 fn a_failed_push_of_a_branch_no_worktree_holds_is_shown_anywhere() {
     let setup: Setup = setup("push-failure-orphan");
@@ -935,8 +924,7 @@ fn a_failed_push_of_a_branch_no_worktree_holds_is_shown_anywhere() {
 }
 
 /// A push the service had not run yet when its worktree was removed is not lost without a word:
-/// the next command anywhere
-///  names the branch and the commit.
+/// the next command anywhere names the branch and the commit.
 #[test]
 fn a_push_pending_when_its_worktree_is_removed_is_reported() {
     let setup: Setup = setup("push-pending-removed");
@@ -1025,8 +1013,7 @@ fn a_record_that_cannot_be_saved_before_a_removal_is_told_to_the_person() {
 }
 
 /// A record of a removed worktree that cannot be kept for the person is told on standard error by the next command,
-/// and shown
-///  by the one after it once the cause is gone.
+/// and shown by the one after it once the cause is gone.
 #[test]
 fn a_record_of_a_removed_worktree_that_cannot_be_kept_is_told_and_shown_later() {
     let setup: Setup = setup("push-pending-unkept");

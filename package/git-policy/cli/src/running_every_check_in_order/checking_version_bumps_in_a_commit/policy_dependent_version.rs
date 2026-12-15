@@ -1,34 +1,26 @@
 //! What:
 //!  The `mono/dependent-version-bump` check:
-//!  the native planner over the lifecycle's
-//!       prepared candidate state,
+//!  the native planner over the lifecycle's prepared candidate state,
 //!  and the one function that decides.
 //! Why:
 //!  The check keeps what the ported policy reported
 //!  (`package/git-policy/cli/src/optional/repository-policy/dependent-version-bump-policy.ts`,
 //!  deleted on 2026-10-13 in `642b6d72cb`):
-//!  one
-//!      finding per publishable dependent of a raised manifest,
-//!  each with a full-content
-//!      patch,
+//!  one finding per publishable dependent of a raised manifest,
+//!  each with a full-content patch,
 //!  on `direct-check`,
 //!  `direct-fix` and a wrapped `git commit`
 //!  (`doc/decision/private-npm-registry.md:158-177`,
 //!  the owner's 2026-09-15 decision:
-//!  a hand bump and its
-//!      dependents' patch bumps land in one commit,
-//!  and the worktree copies take the committed
-//!      bytes while they still match `HEAD`).
+//!  a hand bump and its dependents' patch bumps land in one commit,
+//!  and the worktree copies take the committed bytes while they still match `HEAD`).
 //!  Every other forwarded command,
-//!  `git add`
-//!      above all,
+//!  `git add` above all,
 //!  applies no correction and so is not planned.
-//!  A dependent whose copies hold
-//!      something else is named and left exactly as it is:
+//!  A dependent whose copies hold something else is named and left exactly as it is:
 //!  the commit lands without it rather
 //!      than failing or overwriting somebody's work.
-//!  A real index that could not be listed proves
-//!      none of them,
+//!  A real index that could not be listed proves none of them,
 //!  so each dependent it would have proved is named with that reason
 //!      instead of being taken for an index that holds nothing.
 //!  The shapes it answers with are `policy_dependent_version_outcomes.rs`.
@@ -111,14 +103,12 @@ use std::path::{
 use std::rc::Rc;
 /// What:
 ///  Everything one dependent-version check reads and returns.
-///  `'a` names how long the borrows of the
-///       candidate state,
+///  `'a` names how long the borrows of the candidate state,
 ///  the lifecycle and the provider last;
 ///  `'index` is the real index's own.
 /// Why:
 ///   One record keeps the six facts of a check together,
-///  so no caller can pair a
-///       trigger with the wrong lifecycle.
+///  so no caller can pair a trigger with the wrong lifecycle.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -134,41 +124,31 @@ pub struct DependentCheck<'a, 'index, F: RepositoryFacts> {
     /// The lifecycle point.
     pub trigger: Trigger,
     /// Whether the forwarded command is `git commit`,
-    ///  which adds the dependents' manifests to
-    ///       itself.
+    ///  which adds the dependents' manifests to itself.
     pub forwards_commit: bool,
     /// The real index a landing writes,
-    ///  when this lifecycle may add a path to what it
-    ///       lands.
+    ///  when this lifecycle may add a path to what it lands.
     pub real_index: Option<&'index Path>,
 }
 
 /// What:
 ///  Check the lifecycle's candidate state.
-///  `<F: RepositoryFacts>` accepts any facts
-///       provider;
+///  `<F: RepositoryFacts>` accepts any facts provider;
 ///  `&mut ContentState` lends the shared candidates and takes corrections;
-///  `forwards_commit`
-///       says the forwarded command is `git commit`,
-///  which adds the dependents' manifests to
-///       itself;
+///  `forwards_commit` says the forwarded command is `git commit`,
+///  which adds the dependents' manifests to itself;
 ///  `real_index` is the real index the landing writes,
 /// or nothing for a lifecycle
 ///       that adds no path.
 /// Why:
 ///   See the module comment.
 ///  Corrections are proposed on `direct-fix` and on the commit path,
-///  the two
-///       lifecycles that apply them;
-///  every proposal of the pass is checked before any
-///       is recorded,
+///  the two lifecycles that apply them;
+///  every proposal of the pass is checked before any is recorded,
 ///  so a refused one leaves the pass without partial corrections.
-///  A commit
-///       reports a dependent it may not add and lands without it,
-///  because a commit never fails
-///       over a copy somebody is holding;
-///  a listing that could not run leaves every dependent it would
-///       have proved out of the commit the same way,
+///  A commit reports a dependent it may not add and lands without it,
+///  because a commit never fails over a copy somebody is holding;
+///  a listing that could not run leaves every dependent it would have proved out of the commit the same way,
 ///  each named with Git's own reason.
 ///
 /// In TS you'd write (pseudocode):

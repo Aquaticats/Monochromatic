@@ -26,8 +26,7 @@ use std::path::PathBuf;
 /// Why:
 ///  A control records them,
 ///  and the release path makes them,
-///  so the identity comparisons are provable without a mount and the guest
-///  proves the calls.
+///  so the identity comparisons are provable without a mount and the guest proves the calls.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

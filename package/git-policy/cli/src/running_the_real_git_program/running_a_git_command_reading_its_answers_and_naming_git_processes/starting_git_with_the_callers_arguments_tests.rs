@@ -2,8 +2,7 @@
 //!  Process controls for starting real Git and reporting how it ended.
 //! Why:
 //!  Arguments must arrive byte for byte,
-//!  and exit codes and terminating signals
-//!      must be reported the way Git itself reports its children.
+//!  and exit codes and terminating signals must be reported the way Git itself reports its children.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -424,17 +423,13 @@ fn a_wrapper_that_could_not_start_git_ends_by_the_status_it_means() {
 ///  The ceiling the two controls that end a child use.
 /// Why:
 ///   Each control reads its children's numbers from files the children write,
-/// so a ceiling shorter than the host's
-///  scheduling delay would end the child before it wrote anything,
-/// and the control would fail on a missing file
-///  rather than on what it measures.
+/// so a ceiling shorter than the host's scheduling delay would end the child before it wrote anything,
+/// and the control would fail on a missing file rather than on what it measures.
 /// Measured:
-/// these controls failed together inside a 98-test run under a load average of
-///  57 (0.45 s,
+/// these controls failed together inside a 98-test run under a load average of 57 (0.45 s,
 /// `the child wrote its number`),
 /// and passed alone and in the same run afterwards;
-/// five
-///  seconds is more than ten times the delay a busy host added there.
+/// five seconds is more than ten times the delay a busy host added there.
 const ENDED_CHILD_CEILING: std::time::Duration = std::time::Duration::from_secs(5);
 
 /// What:
@@ -467,15 +462,12 @@ fn number_in(path: &Path) -> i32 {
 /// What:
 ///  A run with a ceiling ends Git at that ceiling,
 /// leaves a helper Git started to run,
-/// and says which of the
-///  two is known about Git.
+/// and says which of the two is known about Git.
 /// Why:
 ///   Git keeps this wrapper's process group and terminal,
-/// which is what a conversion filter reading `/dev/tty`
-///  needs,
+/// which is what a conversion filter reading `/dev/tty` needs,
 /// so only Git is signalled when the ceiling is reached,
-/// exactly as a Git the person starts themselves leaves its
-///  helpers behind when it is killed.
+/// exactly as a Git the person starts themselves leaves its helpers behind when it is killed.
 /// The line names what was seen,
 /// so it does not claim the helper ended.
 ///
@@ -582,25 +574,19 @@ fn a_run_inside_its_ceiling_reports_what_the_child_did() {
 
 /// What:
 ///  A ceiling whose Git does not exit inside the stop grace still returns,
-/// and its error says Git has not
-///  exited.
+/// and its error says Git has not exited.
 /// Why:
 ///   `SIGKILL` cannot be ignored,
-/// so a Git still running after the grace is inside a system call the kernel cannot
-///  interrupt (a hung filesystem,
+/// so a Git still running after the grace is inside a system call the kernel cannot interrupt (a hung filesystem,
 /// a dead FUSE server);
-/// a plain `wait` there would wait for exactly the thing the
-///  ceiling exists to end,
+/// a plain `wait` there would wait for exactly the thing the ceiling exists to end,
 /// and the owner forbade that ("nothing should ever wait forever or indefinitely").
 /// The outcome is stated by a seam and not by a shorter grace:
-/// a grace of zero does not force an
-///  uncollected child (one that exits before the next look is collected),
-/// so the old control could fail under a valid
-///  scheduling order and without any defect.
+/// a grace of zero does not force an uncollected child (one that exits before the next look is collected),
+/// so the old control could fail under a valid scheduling order and without any defect.
 /// The kill itself is real,
 /// and the control reaps Git itself,
-/// which proves the
-///  kill was sent.
+/// which proves the kill was sent.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -658,10 +644,8 @@ fn a_ceiling_whose_child_cannot_be_collected_returns_and_says_so() {
 /// Why:
 ///   A leader the wrapper left unreaped is a zombie,
 /// and a zombie answers `kill(pid, 0)`,
-/// so the proof that the
-///  kill reached it is a `waitpid` that reports it ended;
-/// asking without waiting keeps the control bounded when the
-///  proof would fail.
+/// so the proof that the kill reached it is a `waitpid` that reports it ended;
+/// asking without waiting keeps the control bounded when the proof would fail.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -683,17 +667,14 @@ fn collected_here(pid: i32) -> bool {
 
 /// What:
 ///  A step under a ceiling keeps this process's group,
-/// so a conversion filter that reads the terminal is a foreground
-///  reader.
+/// so a conversion filter that reads the terminal is a foreground reader.
 /// Why:
 ///   The line discipline stops a process group that is not the terminal's foreground group when it reads,
-/// with
-///  `SIGTTIN`,
+/// with `SIGTTIN`,
 /// so a group of its own turns a filter that asks for a credential or a confirmation on `/dev/tty`
 ///  into a stopped process and the add fails at its ceiling.
 /// A Git the person starts themselves keeps their shell's group,
-/// and the
-///  step keeps it too;
+/// and the step keeps it too;
 /// the child writes the group the kernel gave it,
 /// and this control compares it with its own.
 /// Nothing here waits on a terminal,
@@ -811,13 +792,10 @@ fn block(signal: i32) {
 /// while that helper lives,
 /// a caller that captures the stream and waits for end of file
 ///  (`Command::output`,
-/// the wrapper's own forwarded child)
-/// keeps waiting,
-/// the ceiling ends Git and not the caller's
-///  wait,
+/// the wrapper's own forwarded child) keeps waiting,
+/// the ceiling ends Git and not the caller's wait,
 /// and the person needs to know that from the line rather than from a hang.
-/// The line names the helper it
-///  cannot name,
+/// The line names the helper it cannot name,
 /// because nothing reports which process a filter started.
 ///
 /// In TS you'd write (pseudocode):

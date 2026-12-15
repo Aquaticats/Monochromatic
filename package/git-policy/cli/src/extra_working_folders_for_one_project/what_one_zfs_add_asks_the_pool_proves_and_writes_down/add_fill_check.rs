@@ -6,15 +6,12 @@
 //! Why:
 //!  "Mark the binding usable only after the fill is verified",
 //!  and the verification is the facts every later reader relies on,
-//!  so each is read from the file system rather than from the values the fill
-//!  itself wrote
+//!  so each is read from the file system rather than from the values the fill itself wrote
 //!  (`doc/planning/cli-git-zfs-add-binding-record-design.md`,
 //!  A12).
-//!  `add_fill.rs` runs the fill in order and would go over the file-size limit
-//!  carrying the check,
+//!  `add_fill.rs` runs the fill in order and would go over the file-size limit carrying the check,
 //!  and the check is the last thing the fill does,
-//!  so a reader meets it after
-//!  every write it judges.
+//!  so a reader meets it after every write it judges.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts

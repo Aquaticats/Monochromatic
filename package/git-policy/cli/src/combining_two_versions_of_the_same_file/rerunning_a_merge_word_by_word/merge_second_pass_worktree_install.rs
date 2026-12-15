@@ -4,8 +4,7 @@
 //! the write to the worktree,
 //! and the records that put the conflict back when that write fails.
 //! Why:
-//!  `merge_second_pass_worktree.rs` runs the pass over a stopped merge and stays under the package's
-//!  file-size limit;
+//!  `merge_second_pass_worktree.rs` runs the pass over a stopped merge and stays under the package's file-size limit;
 //! what it does with the files it merged needs nothing from it,
 //! so it lives in a file of its own that the pass imports.
 //!
@@ -76,10 +75,8 @@ fn succeeded(
 /// put the conflicts back if the second step fails.
 /// Why:
 ///   Staging first means a failed write leaves an index that says resolved over a file with markers,
-/// so the stages are
-///  restored then and the person finds the conflict exactly as Git left it.
-/// The checkout applies the repository's own
-///  filters (line endings),
+/// so the stages are restored then and the person finds the conflict exactly as Git left it.
+/// The checkout applies the repository's own filters (line endings),
 /// which a plain file write would skip.
 ///
 /// In TS you'd write (pseudocode):

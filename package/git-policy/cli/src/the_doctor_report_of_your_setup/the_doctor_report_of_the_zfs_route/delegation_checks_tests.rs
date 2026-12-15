@@ -70,8 +70,7 @@ fn without_grant(
 
 //region The kernel's reply
 
-/// The reply's `{dataset: {who: {permission: boolean}}}` shape becomes one
-/// grant per permission.
+/// The reply's `{dataset: {who: {permission: boolean}}}` shape becomes one grant per permission.
 #[test]
 fn the_reply_shape_becomes_one_grant_per_permission() {
     let mut permissions: NvList = NvList::new();
@@ -292,11 +291,9 @@ fn a_permission_given_to_everyone_is_a_finding() {
     assert!(detail.contains(CONTAINER_DATASET), "{detail}");
 }
 
-/// A route permission the account holds through a named set leaves the
-/// effective delegation unproved,
+/// A route permission the account holds through a named set leaves the effective delegation unproved,
 /// and the reason names the set,
-/// the permission and the command that takes the
-/// permission out of the set.
+/// the permission and the command that takes the permission out of the set.
 #[test]
 fn a_named_set_the_account_holds_leaves_the_delegation_unknown() {
     let mut facts: DelegationFacts = healthy_delegation();
@@ -331,8 +328,7 @@ fn a_named_set_the_account_holds_leaves_the_delegation_unknown() {
     );
 }
 
-/// A set definition that no holder in the reply grants the account still
-/// leaves the route's permissions unproved,
+/// A set definition that no holder in the reply grants the account still leaves the route's permissions unproved,
 /// and the reason says that no holder grants it.
 #[test]
 fn a_named_set_no_holder_grants_leaves_the_route_permissions_unproved() {
@@ -355,8 +351,7 @@ fn a_named_set_no_holder_grants_leaves_the_route_permissions_unproved() {
 /// A creation-time grant is one the kernel copies onto every dataset its
 /// creator makes below the dataset that carries it,
 /// and the account creates the route's clones below the container,
-/// so the grant is a finding naming the permission and the `zfs unallow -c`
-/// command that clears it.
+/// so the grant is a finding naming the permission and the `zfs unallow -c` command that clears it.
 #[test]
 fn a_creation_time_grant_of_a_forbidden_permission_is_a_finding() {
     for dataset in [CHECKOUT_DATASET, CONTAINER_DATASET] {
@@ -384,10 +379,8 @@ fn a_creation_time_grant_of_a_forbidden_permission_is_a_finding() {
 }
 
 /// A named set's members are in the reply under the set's own who key,
-/// so a forbidden permission inside a set the account can hold is a finding
-/// naming the set,
-/// the permission and the command that takes the permission
-/// out of the set,
+/// so a forbidden permission inside a set the account can hold is a finding naming the set,
+/// the permission and the command that takes the permission out of the set,
 /// whichever holder hands the set over.
 #[test]
 fn a_forbidden_permission_in_a_named_set_the_account_can_hold_is_a_finding() {
@@ -440,8 +433,7 @@ fn a_forbidden_permission_in_a_named_set_the_account_can_hold_is_a_finding() {
     }
 }
 
-/// A set inside a held set is expanded as the kernel expands it before it
-/// judges a permission,
+/// A set inside a held set is expanded as the kernel expands it before it judges a permission,
 /// so a forbidden permission two sets deep is still named with its command.
 #[test]
 fn a_forbidden_permission_reached_through_a_nested_set_is_a_finding() {
@@ -483,8 +475,7 @@ fn a_forbidden_permission_reached_through_a_nested_set_is_a_finding() {
 }
 
 /// A grant both replies carry,
-/// because it stands on an ancestor of both
-/// datasets,
+/// because it stands on an ancestor of both datasets,
 /// is reported and counted once.
 #[test]
 fn a_grant_both_replies_carry_is_a_finding_once() {
@@ -565,8 +556,7 @@ fn a_set_the_account_holds_twice_is_expanded_once() {
     );
 }
 
-/// A set the account holds which the reply defines no member of leaves the
-/// answer unknown,
+/// A set the account holds which the reply defines no member of leaves the answer unknown,
 /// naming the set and the holder whose grant cannot be judged.
 #[test]
 fn a_held_set_the_reply_does_not_define_is_unproved() {

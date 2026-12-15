@@ -364,8 +364,7 @@ pub fn converge_commit_policies<F: RepositoryFacts>(
 ///  and the pack already holds the worktree's,
 ///  so one file carries the commit's whole object store and no `git hash-object` start runs.
 ///  A pack that cannot take them answers `false`,
-///  and the caller then writes them in the two starts that
-///  answered before this route existed,
+///  and the caller then writes them in the two starts that answered before this route existed,
 ///  which costs the time and never the commit.
 ///
 /// In TS you'd write (pseudocode):

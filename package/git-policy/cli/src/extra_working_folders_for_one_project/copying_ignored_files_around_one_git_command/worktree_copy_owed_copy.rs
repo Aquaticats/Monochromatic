@@ -1,8 +1,7 @@
 //! What:
 //!  The ignored-state copy an interrupted `git worktree add` still owes,
 //! made by the first command run in the worktree it fills,
-//! under the bound one command holds for work it
-//! did not start.
+//! under the bound one command holds for work it did not start.
 //! Why:
 //!  An add records the destination,
 //! the source and the selection before real Git runs,
@@ -17,8 +16,7 @@
 //! when the destination is still the registration the add made and its checkout is whole.
 //! A command in another worktree never makes it:
 //! the copy costs what the source's ignored tree costs,
-//! and that
-//! command gains nothing from it.
+//! and that command gains nothing from it.
 //! Nothing the worktree holds is overwritten:
 //! the installation accepts an exact entry,
 //! keeps and names an entry something wrote there after the copy claimed its stage,

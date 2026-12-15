@@ -52,8 +52,7 @@ use std::time::Duration;
 ///  The mount one `done` answer observed,
 ///  in the fields this command verifies.
 /// Why:
-///  The receipt's mount keys are the source the mount table names and the slot path it was found
-///  at,
+///  The receipt's mount keys are the source the mount table names and the slot path it was found at,
 ///  and a `done` answer whose mount is no mount of this clone at this slot authorizes nothing.
 ///
 /// In TS you'd write (pseudocode):

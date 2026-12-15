@@ -22,8 +22,7 @@ use crate::extra_working_folders_for_one_project::reading_the_wrapper_words_out_
     RetiredCommand,
 };
 /// What:
-///  `OsString` is owned operating-system text of raw OS bytes (sibling `String`
-///       must be UTF-8).
+///  `OsString` is owned operating-system text of raw OS bytes (sibling `String` must be UTF-8).
 /// Why:
 ///   The arguments a command reads are the exact bytes the caller gave.
 ///
@@ -57,8 +56,7 @@ fn is_option_token(token: &OsString) -> bool {
 ///  `Ok(...)` or `Err(...)`.
 /// Why:
 ///   The accepted forms are the ones the commands had:
-///  `trust` takes `--yes` and
-///       `--help`/`-h`;
+///  `trust` takes `--yes` and `--help`/`-h`;
 ///  `untrust` and `status` take nothing.
 ///  A lone `--` ends options.
 ///
@@ -109,13 +107,11 @@ pub(super) fn parse_retired(
 ///  `&mut Vec<String>` lends the list
 ///       for writing;
 ///  `&[u8]` borrows the value's raw bytes;
-///  `Result<(), ManagementRefusal>`
-///       is "nothing,
+///  `Result<(), ManagementRefusal>` is "nothing,
 ///  or a refusal".
 /// Why:
 ///   A separated value and an attached value are recorded the same way:
-///  policy IDs are
-///       ASCII names,
+///  policy IDs are ASCII names,
 ///  so other bytes can never name a policy,
 ///  and a repeated ID counts once.
 ///
@@ -150,13 +146,11 @@ fn record_policy(
 ///  Parse `check` or `fix` arguments in one forward pass.
 ///       `&[OsString]` borrows the arguments after the command word.
 /// Why:
-///   `--policy` takes its next argument (or an attached `=value`) even when that
-///       value starts with a dash;
+///   `--policy` takes its next argument (or an attached `=value`) even when that value starts with a dash;
 ///  everything after `--` is a pathspec.
 ///  A pathspec
 ///       before `--` is refused so a mistyped option can never become a path,
-///  and the
-///       two scopes are mutually exclusive.
+///  and the two scopes are mutually exclusive.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

@@ -168,8 +168,7 @@ fn a_pathspec_limits_the_comparison() {
 
 /// An unmerged path is a difference,
 /// also when the tree has the path and also under a pathspec that names it,
-/// and it does not
-/// count under a pathspec that does not.
+/// and it does not count under a pathspec that does not.
 #[test]
 fn unmerged_paths_equal_git() {
     let root: PathBuf = fixture("quiet-unmerged");
@@ -278,8 +277,7 @@ fn an_intent_to_add_entry_equals_git() {
 /// A submodule entry:
 /// the same commit is no difference;
 /// another commit is one when no `.gitmodules` exists anywhere,
-/// and the
-/// readers leave it to Git when one does (it could say `ignore = all`).
+/// and the readers leave it to Git when one does (it could say `ignore = all`).
 #[test]
 fn submodule_entries_equal_git_and_gitmodules_is_left_to_git() {
     let root: PathBuf = fixture("quiet-gitlink");

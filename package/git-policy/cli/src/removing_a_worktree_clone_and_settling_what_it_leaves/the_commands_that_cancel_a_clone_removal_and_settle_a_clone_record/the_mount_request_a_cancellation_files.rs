@@ -6,8 +6,7 @@
 //!  (`removing_a_worktree_clone_and_settling_what_it_leaves::cancelling_a_zfs_clone_removal::the_reversing_request`),
 //!  and the command learns them from the record it proves,
 //!  which is a read the grammar cannot make before the command runs.
-//!  Reading the record here is sound because the command holds the slot's claim
-//!  from before the act to after it,
+//!  Reading the record here is sound because the command holds the slot's claim from before the act to after it,
 //!  and the add takes the same claim
 //!  (`removing_a_worktree_clone_and_settling_what_it_leaves::cancelling_a_zfs_clone_removal::the_removal_claim`),
 //!  so no add or removal of that slot can rewrite the record in between.
@@ -42,8 +41,7 @@ use std::path::Path;
 /// Why:
 ///  The writer names the clone and its GUID,
 ///  and the record is where both are proved,
-///  so the grammar hands in the slot and the writer reads what the command
-///  already proved.
+///  so the grammar hands in the slot and the writer reads what the command already proved.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

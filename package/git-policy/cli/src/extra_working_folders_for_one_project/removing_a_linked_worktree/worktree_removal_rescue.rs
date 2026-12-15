@@ -2,38 +2,31 @@
 //!  What happens to the unshown push-failure notices and the unfinished backup pushes of a linked worktree when Git removes
 //!  that worktree:
 //! before `git worktree remove` or `git worktree prune` runs,
-//! the wrapper copies those records into a snapshot
-//!  under the common Git directory,
+//! the wrapper copies those records into a snapshot under the common Git directory,
 //! and a later wrapper command settles each snapshot,
 //! turning it into notices that any
 //!  worktree shows when the worktree is gone and discarding it when the removal did not happen.
 //! Why:
 //!  A worktree keeps its records in its own Git directory,
 //! which Git deletes with the worktree.
-//! Without this a failed push
-//!  nobody had seen yet,
+//! Without this a failed push nobody had seen yet,
 //! or a push the service had not run yet,
 //! would vanish with no word,
-//! and the person would never learn that a
-//!  branch is not on the remote.
+//! and the person would never learn that a branch is not on the remote.
 //! The wrapper hands the process over to Git for the removal,
 //! so it cannot look afterwards;
-//! the
-//!  snapshot is taken for every linked worktree that has records and settled later.
-//! A Git directory that is gone proves the
-//!  removal.
+//! the snapshot is taken for every linked worktree that has records and settled later.
+//! A Git directory that is gone proves the removal.
 //! A Git directory that is still there proves a refusal only once the command that took the snapshot has ended
 //!  (the process keeps its identity when it becomes Git,
 //! so the snapshot names it) and the worktree's checkout is intact;
 //!  while that command lives,
 //! or a checkout is missing from a Git directory that is still registered,
-//! the removal may be
-//!  under way or cut short,
+//! the removal may be under way or cut short,
 //! and the snapshot is kept.
 //! A snapshot that cannot be fully promoted,
 //! or fully taken,
-//! is kept as far as
-//!  it goes and reported on standard error,
+//! is kept as far as it goes and reported on standard error,
 //! because a line in the diagnostic log is not a word to the person.
 //!
 //! In TS you'd write (pseudocode):
@@ -87,10 +80,8 @@ const GIT_DIR_FILE: &str = "gitdir";
 /// How many rounds of looks a push record gets:
 /// `pending`,
 /// then the claim.
-/// A record moves from the first to the second when the
-///  service claims it and back when a claim is given up;
-/// the second round catches a record that moved away and back during
-///  the first.
+/// A record moves from the first to the second when the service claims it and back when a claim is given up;
+/// the second round catches a record that moved away and back during the first.
 const LOOK_ROUNDS: usize = 2;
 
 use self::removal_state::{
@@ -106,8 +97,7 @@ use self::removal_state::{
 use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_removal_rescue_removal_state as removal_state;
 
 /// Writes a file into a snapshot unless a file of that name is already there,
-/// which an earlier snapshot of the same worktree
-///  left and which holds the same record.
+/// which an earlier snapshot of the same worktree left and which holds the same record.
 fn save_once(
     path: &Path,
     bytes: &[u8],
@@ -120,8 +110,7 @@ fn save_once(
 
 /// Copies one file into `directory` under `name`;
 /// `false` when the file is gone,
-/// because whoever shows or finishes it was
-///  quicker than the copy and there is nothing left to keep.
+/// because whoever shows or finishes it was quicker than the copy and there is nothing left to keep.
 fn copy_into(
     directory: &Path,
     name: &str,
@@ -143,8 +132,7 @@ fn copy_into(
 /// The ids of the push records of a worktree,
 /// in any state a push is unfinished in,
 /// once each and in order.
-/// A claim's file name
-///  carries its generation and clock reading,
+/// A claim's file name carries its generation and clock reading,
 /// so the id is the part before them.
 fn push_record_names(work_directory: &Path) -> Vec<String> {
     let prefix: String = format!("{}-", WorkKind::Push.name());
@@ -168,11 +156,9 @@ fn push_record_names(work_directory: &Path) -> Vec<String> {
 /// Why:
 ///   The service moves a record from `pending` to `claimed` at any moment,
 /// and renames a claim each time it renews it.
-/// A record
-///  listed in one state may be in the other by the time it is read,
+/// A record listed in one state may be in the other by the time it is read,
 /// so the claim is found by its id each time,
-/// and a record in
-///  neither has finished,
+/// and a record in neither has finished,
 /// so there is nothing to keep.
 /// Only a failure to read a record that is there is an error.
 ///
@@ -226,19 +212,16 @@ fn register_attempt(snapshot: &Path) -> std::io::Result<()> {
 }
 
 ///  Copies the unshown notices and the unfinished push records of each linked worktree into a snapshot of that worktree,
-/// and
-///  says what could not be copied.
+/// and says what could not be copied.
 /// Why:
 ///   Taken before a command that may remove worktrees;
 /// a worktree with no records has no snapshot.
-/// A snapshot taken before is
-///  added to and not replaced:
+/// A snapshot taken before is added to and not replaced:
 /// the command that took it may still be removing,
 /// and its records are what a copy made now,
 ///  from a half-removed worktree,
 /// could lack.
-/// A record that vanished while it was being copied was shown or finished and needs
-///  no copy;
+/// A record that vanished while it was being copied was shown or finished and needs no copy;
 /// any other failure is reported to the person,
 /// never hidden in the diagnostic log,
 /// and what was copied is kept.
@@ -269,8 +252,7 @@ pub fn snapshot_linked_worktrees(common_dir: &Path) -> Vec<String> {
 /// which a caller that knows exactly which worktree it means uses.
 /// Why:
 ///   The finish of an interrupted destroy copies the records of that one registration before it removes it,
-/// without
-///  reading every other worktree.
+/// without reading every other worktree.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -369,11 +351,9 @@ pub(crate) fn snapshot_one(
 
 /// What:
 ///  Settles every snapshot whose removal is decided:
-/// one whose worktree is still registered and whose taker has ended is
-///  discarded;
+/// one whose worktree is still registered and whose taker has ended is discarded;
 /// one whose worktree is gone turns its notices into notices any worktree shows,
-/// and each unfinished push into a
-///  record that says the push may not have finished.
+/// and each unfinished push into a record that says the push may not have finished.
 /// Gives what could not be settled,
 /// for the person.
 /// Why:

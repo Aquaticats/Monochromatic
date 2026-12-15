@@ -52,16 +52,13 @@ use std::path::{
 /// What:
 ///  Every directory of the folder at `relative` below a Git directory,
 /// oldest first,
-/// with its size and what it was when
-///  listed,
+/// with its size and what it was when listed,
 /// and what could not be read.
 /// Why:
 ///   The folder is opened without following a link and each directory is opened through it,
-/// so the sizes are those of the
-///  directories that a later removal will meet by identity.
+/// so the sizes are those of the directories that a later removal will meet by identity.
 /// A directory that cannot be read has no size to judge by,
-/// so it
-///  is left out of the entries and named in the problems;
+/// so it is left out of the entries and named in the problems;
 /// a folder that is absent is simply empty.
 ///
 /// In TS you'd write (pseudocode):
@@ -233,8 +230,7 @@ pub(crate) fn list_in(
 
 /// The identity and contents of the directory `name`,
 /// nothing when `name` is not a directory (a link or a file),
-/// or the
-/// reason it cannot be read.
+/// or the reason it cannot be read.
 /// `before` runs once the identity of the name is taken and before the directory is opened,
 /// so a control can change the directory in the moment the second look has not been taken yet.
 fn survey_entry(

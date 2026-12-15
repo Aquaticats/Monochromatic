@@ -231,10 +231,8 @@ pub(crate) fn upstream_of(settings: &PushSettings) -> Option<String> {
 /// or nothing for a ref that is not a branch.
 /// Why:
 ///   One listing of the configuration (`config --list -z --show-scope`,
-/// answered without a Git process where the
-///  in-process reader can) gives every value of the multi-valued keys,
-/// which a `config --get` (the last value only)
-///  cannot:
+/// answered without a Git process where the in-process reader can) gives every value of the multi-valued keys,
+/// which a `config --get` (the last value only) cannot:
 /// `branch.<name>.merge` and `remote.<name>.push` hold several.
 ///
 /// In TS you'd write (pseudocode):

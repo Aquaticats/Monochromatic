@@ -9,14 +9,11 @@
 //! Why:
 //!  A record whose values do not fit their types is damage or a later grammar,
 //!  and neither is read under this one,
-//!  so every field refuses in words a person acts on and the refusal names the
-//!  line or the key
+//!  so every field refuses in words a person acts on and the refusal names the line or the key
 //!  (`doc/planning/cli-git-zfs-dirty-main-restore-on-rung-1-design.md`,
 //!  "What 'the captured source' is").
-//!  `add_capture_record.rs` reads the whole record and would go over the
-//!  file-size limit carrying the fields it reads,
-//!  so the fields and their words live here and the record's order is that
-//!  file's own.
+//!  `add_capture_record.rs` reads the whole record and would go over the file-size limit carrying the fields it reads,
+//!  so the fields and their words live here and the record's order is that file's own.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -41,8 +38,7 @@ use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs
 ///  in words a person reads.
 /// Why:
 ///  The refusal names the line or field,
-///  and every refusal leaves the record as
-///  it stands,
+///  and every refusal leaves the record as it stands,
 ///  which is the route's rule for a record it cannot read.
 pub type CaptureParseRefusal = String;
 

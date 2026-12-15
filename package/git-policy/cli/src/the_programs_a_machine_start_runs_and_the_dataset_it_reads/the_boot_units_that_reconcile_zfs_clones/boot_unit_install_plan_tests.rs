@@ -9,8 +9,7 @@
 //! Why:
 //!  a person's setup run writes exactly this list,
 //!  so a file missing from it is a boot that does not happen,
-//!  and the pair's position after the gate is the one thing its safety rests
-//!  on.
+//!  and the pair's position after the gate is the one thing its safety rests on.
 //!  The whole-plan refusal is asserted because a plan that returned the files it
 //!  built before a later refusal would leave a machine half set up.
 //!

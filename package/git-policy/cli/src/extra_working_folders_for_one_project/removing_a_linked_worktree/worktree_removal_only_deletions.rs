@@ -4,29 +4,23 @@
 //!  entries missing from it,
 //!  or something else.
 //! Why:
-//!  A removal asks this to tell a tree its own earlier attempt half emptied from one that is
-//!  untouched,
+//!  A removal asks this to tell a tree its own earlier attempt half emptied from one that is untouched,
 //! and the two are not the same words:
 //! an empty report says nothing about entries that are nowhere missing,
-//!  so reading it as
-//! "only deletions" made a fresh,
+//!  so reading it as "only deletions" made a fresh,
 //!  clean worktree read as a half-emptied one.
 //! Why:
 //!  Two removals finish a tree their own earlier attempt half emptied:
 //! the commit service finishing a removal it began with Git,
-//! and the removal that went
-//!  around a volume and was cut short.
+//! and the removal that went around a volume and was cut short.
 //! Both may finish with `--force`,
 //!  and `--force` deletes every file Git would keep,
-//! so the question is asked of
-//!  Git itself:
+//! so the question is asked of Git itself:
 //! a modified file,
 //!  a staged addition or an untracked one makes the answer false,
-//! and nothing of the
-//!  person's then goes with the tree.
+//! and nothing of the person's then goes with the tree.
 //! The two routes ask it the same way,
-//!  so the answer is one function rather than two
-//!  copies that can drift apart.
+//!  so the answer is one function rather than two copies that can drift apart.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -51,8 +45,7 @@ use std::path::Path;
 /// and a removal that read the two alike told a person their fresh worktree had been half
 ///  emptied by a pass of this program.
 /// A report of entries that are all missing is the shape a killed pass leaves;
-/// anything else is a
-///  change of the person's and keeps the worktree.
+/// anything else is a change of the person's and keeps the worktree.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -78,8 +71,7 @@ pub enum Reported {
 /// Why:
 ///   A staged deletion and a working-tree deletion are both deletions;
 /// anything else Git names is not,
-/// and a tree Git
-///  names nothing in is not one a removal was cut short in either.
+/// and a tree Git names nothing in is not one a removal was cut short in either.
 ///  A Git that cannot answer proves nothing,
 ///  and the answer is false.
 ///
@@ -102,16 +94,13 @@ pub(crate) fn only_deletions(
 ///  The pass that goes around a volume deletes the worktree's own entries and leaves the volume,
 /// and the ignore rule
 ///  that hid the volume is often one of the entries it deleted:
-/// Git then reports the volume itself as
-///  untracked,
+/// Git then reports the volume itself as untracked,
 /// and a strict reading would refuse the very state the pass left.
 ///  An entry inside a volume is nothing this removal deletes
 /// (the volume stays whole),
-/// so it is left out of the
-///  question;
+/// so it is left out of the question;
 ///  anything else that is not a deletion makes the answer `Something`,
-/// because `--force` or the pass would
-///  delete it,
+/// because `--force` or the pass would delete it,
 ///  and an empty report is `Nothing`,
 /// which is no shape of a half-emptied tree at all.
 ///

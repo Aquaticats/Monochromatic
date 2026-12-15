@@ -386,19 +386,14 @@ fn a_published_file_shares_no_storage_with_the_stage() {
 
 /// What:
 ///  A destination whose directory is a named pipe is refused,
-/// and the publication answers instead of
-///  waiting for a writer that never comes.
+/// and the publication answers instead of waiting for a writer that never comes.
 /// Why:
 ///   The directory holding a staged entry's destination is opened to publish into it,
-/// and the destination
-///  sits in a worktree other commands may write,
-/// so the name can be a pipe by the time the install
-///  reaches it;
+/// and the destination sits in a worktree other commands may write,
+/// so the name can be a pipe by the time the install reaches it;
 /// an open of a pipe for reading waits until some process writes to it,
-/// which nothing
-///  promises ("nothing should ever wait forever or indefinitely").
-/// Asking for a directory refuses the name at
-///  once and the entry is reported by the path the person can act on.
+/// which nothing promises ("nothing should ever wait forever or indefinitely").
+/// Asking for a directory refuses the name at once and the entry is reported by the path the person can act on.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

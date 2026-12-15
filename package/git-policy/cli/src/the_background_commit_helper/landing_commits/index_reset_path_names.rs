@@ -5,8 +5,7 @@
 //! and a whole path whose every component is such a name.
 //! Why:
 //!   The in-process reset (`index_reset.rs`) writes entries Git would refuse otherwise,
-//! and the spellings a file
-//!  system folds to
+//! and the spellings a file system folds to
 //! `.git` or to `.gitmodules` are refused there while Git answers every other refusal.
 //!
 //! In TS you'd write (pseudocode):
@@ -69,12 +68,10 @@ fn is_ignorable_triple(triple: &[u8]) -> bool {
 
 /// What:
 ///  Git's `is_ntfs_dotgitmodules` (`path.c:1451-1522`,
-/// `is_ntfs_dot_generic` with the name `gitmodules` and the hashed short-name
-///  prefix `gi7eba`) for one path component:
+/// `is_ntfs_dot_generic` with the name `gitmodules` and the hashed short-name prefix `gi7eba`) for one path component:
 /// `.gitmodules`,
 /// its short form `gitmod~1` to `gitmod~4`,
-/// and the fall-back short name
-///  NTFS makes from the hash (`GI7EBA~1`),
+/// and the fall-back short name NTFS makes from the hash (`GI7EBA~1`),
 /// each followed only by spaces and dots or a stream.
 /// Why:
 ///   A link with any of these names is refused by Git with the NTFS protection on,
@@ -128,23 +125,19 @@ fn is_ntfs_dotgitmodules(name: &[u8]) -> bool {
 /// Why:
 ///   Git refuses `.`,
 /// `..` and `.git` in any case;
-/// with the protections on it also refuses the spellings a file system folds
-///  to `.git` (trailing spaces and dots,
+/// with the protections on it also refuses the spellings a file system folds to `.git` (trailing spaces and dots,
 /// the `::$INDEX_ALLOCATION` stream,
 /// `git~1`,
-/// the ignorable characters of a case-folding
-///  disk) and,
+/// the ignorable characters of a case-folding disk) and,
 /// for a link,
 /// the same spellings of `.gitmodules` (`is_ntfs_dotgit`,
 /// `is_ntfs_dotgitmodules`,
 /// `is_hfs_dotgit`,
 ///  `is_hfs_dotgitmodules` in `path.c` and `utf8.c`).
 /// A backslash and a colon separate or open a stream on those disks.
-/// This
-///  declines every such spelling whatever the settings say,
+/// This declines every such spelling whatever the settings say,
 /// which is a superset of what Git refuses with them on,
-/// so the
-///  update never writes a name Git would not and Git answers the rest.
+/// so the update never writes a name Git would not and Git answers the rest.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

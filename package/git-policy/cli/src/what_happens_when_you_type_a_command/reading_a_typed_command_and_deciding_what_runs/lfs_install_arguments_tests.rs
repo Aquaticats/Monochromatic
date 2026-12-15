@@ -123,8 +123,7 @@ fn an_install_inside_a_repository_runs_with_skip_repo_and_its_notice() {
 ///  linked one),
 ///  `<repo>/.git/config` when it is not and the repository holds one worktree,
 ///  and nothing at all when it is not and the repository holds several,
-/// where Git refuses the write and git-lfs ends
-///  with status 2,
+/// where Git refuses the write and git-lfs ends with status 2,
 ///  `--file=<path>` writes that file,
 ///  and the global file stays empty in all three;
 ///  the notice said "the global `filter.lfs.*` keys were written as usual" for every one of them,
@@ -133,8 +132,7 @@ fn an_install_inside_a_repository_runs_with_skip_repo_and_its_notice() {
 /// `--local=true` names the repository's file,
 ///  and a false value resets the scope that option had set;
 ///  the short form reads it as pflag does,
-/// so `-l=false` withdraws `--local` and `-lw=false` sets `--local` while
-///  withdrawing `--worktree`.
+/// so `-l=false` withdraws `--local` and `-lw=false` sets `--local` while withdrawing `--worktree`.
 ///  `--manual` asks git-lfs for the instructions that merge its hooks into this repository by hand,
 ///  and this run installs no hook,
 /// so none are printed and the notice has to say why.
@@ -326,8 +324,7 @@ fn the_notice_names_the_scope_the_caller_asked_for() {
 ///  two destination flags (`-l --worktree`,
 /// `-lw`,
 /// `--local --system`,
-/// `-lw --system`) end with status 2 and
-///  "Only one of the --local,
+/// `-lw --system`) end with status 2 and "Only one of the --local,
 /// --system,
 /// --worktree,
 /// and --file options can be specified.",
@@ -505,16 +502,13 @@ fn the_notice_names_the_refusal_instead_of_a_destination() {
 ///   Measured with git-lfs 3.8.1 through the wrapper and plain `git` 2.56.1,
 ///  every file read with `git config --file <p> --list`:
 ///  with the extension set,
-/// a linked worktree's keys landed in
-///  `<repo>/.git/worktrees/<name>/config.worktree`,
-/// not in the `.git/config.worktree` beside this repository's
-///  `.git/config` the notice printed;
+/// a linked worktree's keys landed in `<repo>/.git/worktrees/<name>/config.worktree`,
+/// not in the `.git/config.worktree` beside this repository's `.git/config` the notice printed;
 ///  with two worktrees and the extension unset,
 /// `git-lfs install --worktree --skip-repo` exited 2 and wrote nothing,
 ///  while the notice promised the keys were written to a file.
 ///  The worktree name in a linked checkout is in that Git directory and not in `.git` of the checkout,
-/// where `.git` is
-///  a file;
+/// where `.git` is a file;
 ///  `binary_lfs_install_tests.rs` pins all four layouts against Git's own `git config --worktree`.
 ///
 /// In TS you'd write (pseudocode):
@@ -664,8 +658,7 @@ fn a_help_query_is_answered_as_it_was_typed() {
 ///   pflag stops reading options at `--` (`flag.go:1141-1145` of pflag v1.0.9),
 ///  so git-lfs never saw that word as the option either:
 ///  measured through the wrapper,
-/// `git lfs install -- --skip-repo` ran into the hook write with status 2 and
-///  `mkdir /dev/null: not a directory`.
+/// `git lfs install -- --skip-repo` ran into the hook write with status 2 and `mkdir /dev/null: not a directory`.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

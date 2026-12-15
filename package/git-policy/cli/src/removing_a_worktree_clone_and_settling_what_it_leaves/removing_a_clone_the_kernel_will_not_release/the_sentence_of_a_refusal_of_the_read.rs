@@ -7,15 +7,12 @@
 //!  which names every holder the scan saw.
 //! Why:
 //!  A person reads the sentence rather than a word,
-//!  so the design fixes each text whole and this file adds no wording of its
-//!  own:
-//!  the third text is for a holder the act could not end or a namespace its
-//!  reach refused,
+//!  so the design fixes each text whole and this file adds no wording of its own:
+//!  the third text is for a holder the act could not end or a namespace its reach refused,
 //!  and the fourth is for a locked holder the removal would not stop.
 //!  The scan's own unfinished reads are the one list the design puts in the
 //!  same field and this read refuses nothing for,
-//!  and the line that keeps them out of the refusal stands here beside the
-//!  sentences,
+//!  and the line that keeps them out of the refusal stands here beside the sentences,
 //!  because the same question decides both.
 //!  The fifth is the ordinary removal's own,
 //!  because no design text covers it:
@@ -56,19 +53,15 @@ use std::path::Path;
 
 /// What:
 ///  The reads the decision refuses for:
-///  the namespaces this preflight could not
-///  read,
+///  the namespaces this preflight could not read,
 ///  and nothing of the scan's own unfinished reads.
 /// Why:
 ///  The design's field takes "every namespace the scan could not read",
-///  and the owner's answer of 2026-12-01 keeps the scan's own gaps out of the
-///  refusal:
+///  and the owner's answer of 2026-12-01 keeps the scan's own gaps out of the refusal:
 ///  the removal ends the holders the scan saw,
 ///  goes on,
-///  and the report prints
-///  how many reads were unfinished.
-///  A run that let them refuse would stop a removal the owner decided must not
-///  stop,
+///  and the report prints how many reads were unfinished.
+///  A run that let them refuse would stop a removal the owner decided must not stop,
 ///  and no scan is ever certain.
 ///
 /// In TS you'd write (pseudocode):
@@ -99,11 +92,9 @@ pub(super) fn the_blind_spots(
 ///  One sentence per unfinished read of the holder scan,
 ///  in the words the read itself answers with.
 /// Why:
-///  The design puts both the scan's own gaps and this read's blind spots in one
-///  field,
+///  The design puts both the scan's own gaps and this read's blind spots in one field,
 ///  and the report a person reads is the scan file beside the receipt,
-///  so the sentences stand beside the one line that keeps them out of the
-///  refusal.
+///  so the sentences stand beside the one line that keeps them out of the refusal.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -120,8 +111,7 @@ fn the_sentences_of_the_scans_unfinished_reads(reads: &[IncompleteRead]) -> Vec<
 /// What:
 ///  The sentence one namespace whose read was refused contributes.
 /// Why:
-///  A read the kernel refused with `EACCES` or `EPERM` is the design's blind
-///  spot,
+///  A read the kernel refused with `EACCES` or `EPERM` is the design's blind spot,
 ///  and a namespace this build may not enter is the same next act for a person:
 ///  the removal cannot prove it will not meet a holder it could not see.
 ///
@@ -144,15 +134,13 @@ pub(super) fn the_sentence_of_a_refused_namespace(
 }
 
 /// What:
-///  The row the slot states for the clone when the handler's own table does not
-///  list that mount,
+///  The row the slot states for the clone when the handler's own table does not list that mount,
 ///  which is the state a removal meets after its own unmount or before a mount.
 /// Why:
 ///  The decision needs a copy to seed its receiver closure from,
 ///  and such a removal has none:
 ///  a row with no parent and no group seeds nothing,
-///  so way 8 is not taken and
-///  no route is decided here.
+///  so way 8 is not taken and no route is decided here.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -173,8 +161,7 @@ pub(super) fn the_copy_the_slot_states(at: &TheSlotTheBindIsAbout<'_>) -> MountR
 
 /// What:
 ///  One forced refusal as the unmount turn's own answer,
-///  with the design's word as the step and the design's sentence as what it
-///  says.
+///  with the design's word as the step and the design's sentence as what it says.
 /// Why:
 ///  A refusal before the bind makes no mount call and keeps the mount,
 ///  and a person reads the word in the receipt and the sentence in the answer,
@@ -203,8 +190,7 @@ pub(crate) fn refused(
 /// Why:
 ///  A locked namespace is refused at the preflight before any signal,
 ///  and a person learns which namespace,
-///  which mount point and which mount the
-///  kernel locked.
+///  which mount point and which mount the kernel locked.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -341,8 +327,7 @@ fn describe_remaining_mounts(
 ///  built by the function that already prints it.
 /// Why:
 ///  The design fixes each text whole and a person acts on it,
-///  and the third text is the one for a holder the act could not end or a
-///  namespace its reach refused.
+///  and the third text is the one for a holder the act could not end or a namespace its reach refused.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

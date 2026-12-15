@@ -4,8 +4,7 @@
 //!  in the order the comparison found them.
 //! Why:
 //!  the wiring run prints the corrections under this check's own line,
-//!  so a shape that dropped or reordered them would hide the one line a
-//!  person edits
+//!  so a shape that dropped or reordered them would hide the one line a person edits
 //!  (`doc/planning/cli-git-zfs-worktree-design-proposal.md`,
 //!  "What doctor checks and prints";
 //!  `AGENTS.md` rules PKG and TCV).

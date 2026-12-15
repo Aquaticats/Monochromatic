@@ -127,8 +127,7 @@ fn the_first_command_makes_the_folder_private() {
 /// Why:
 ///  The unknown-global refusal protects a slot that has a record,
 ///  so it reads this answer instead of asking whether the folder exists:
-///  a folder the route made on an earlier command and left empty endangers no
-///  slot,
+///  a folder the route made on an earlier command and left empty endangers no slot,
 /// and a record mid-write is the same home's record.
 #[test]
 fn the_home_says_whether_it_holds_a_record() {

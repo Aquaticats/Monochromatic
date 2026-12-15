@@ -6,8 +6,7 @@
 //!  and the one mount's source,
 //!  which the kernel is asked for rather than read from the copy.
 //! Why:
-//!  The rename gap this round closes is a source that moves without a mount
-//!  event,
+//!  The rename gap this round closes is a source that moves without a mount event,
 //!  so the controls mount a tmpfs inside a namespace of their own and shape it
 //!  as a clone's own mount,
 //!  and the answers say what the kernel and the copy each report.
@@ -321,8 +320,7 @@ fn a_copy_that_calls_a_mount_own_is_refused_when_the_kernel_names_another_source
 ///  Where the kernel names the clone's own source,
 ///  the answer is the mount at the slot.
 /// Why:
-///  A control that only proves refusals cannot tell the check from one that
-///  refuses everything.
+///  A control that only proves refusals cannot tell the check from one that refuses everything.
 #[test]
 fn a_copy_that_calls_a_mount_own_is_accepted_when_the_kernel_names_the_clones_own_source() {
     if !monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::root_namespace_test_support::in_a_root_namespace(
@@ -386,14 +384,12 @@ fn a_kernel_that_cannot_name_a_source_is_answered_from_the_live_table() {
 ///  A call a seccomp filter refuses is answered from the live table,
 ///  and that fallback's answer is the one the table's whole predicate gives.
 /// Why:
-///  The fallback is the half a kernel before 6.13 and a container whose profile
-///  refuses the call both take,
+///  The fallback is the half a kernel before 6.13 and a container whose profile refuses the call both take,
 ///  and only a filter can make the call answer nothing on a kernel that has it:
 ///  this control reads the call's answer first,
 ///  refuses it with a filter on this thread,
 ///  and then proves the release reader answers from the table,
-///  so the same process shows both halves and the denial is known to be the
-///  filter's.
+///  so the same process shows both halves and the denial is known to be the filter's.
 #[test]
 fn a_call_the_filter_refuses_is_answered_from_the_live_table() {
     let control: &str = "the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_that_attach_and_unmount_zfs_clones::sweep_standing_mounts::tests::a_call_the_filter_refuses_is_answered_from_the_live_table";
@@ -518,8 +514,7 @@ fn a_reread_that_fails_does_not_keep_the_stale_copy() {
 
 /// What:
 ///  A descriptor that cannot be opened counts as a change,
-///  so the sweep keeps reading the table rather than trusting a copy nothing
-///  watches.
+///  so the sweep keeps reading the table rather than trusting a copy nothing watches.
 /// Why:
 ///  This is the fail-open path:
 ///  a call that could not be made proves nothing about the table,
@@ -551,8 +546,7 @@ fn a_watch_whose_poll_refuses_counts_as_a_change() {
 /// What:
 ///  A poll that answers with nothing watched counts as a change.
 /// Why:
-///  The kernel's answer `POLLNVAL` says the descriptor it was asked about is
-///  gone,
+///  The kernel's answer `POLLNVAL` says the descriptor it was asked about is gone,
 ///  so nothing proves the table stood still.
 #[test]
 fn a_watch_whose_descriptor_the_kernel_lost_counts_as_a_change() {

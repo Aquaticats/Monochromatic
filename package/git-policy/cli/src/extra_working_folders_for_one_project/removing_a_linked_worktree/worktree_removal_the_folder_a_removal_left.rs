@@ -5,16 +5,12 @@
 //!  and the words for a folder that stays.
 //! Why:
 //!  A removal reports success only when the folder the person named is gone;
-//! a program of this wrapper may still be writing into that worktree after
-//!  the add returned,
-//! and a write whose own directories are made again can put the folder back after
-//!  the destroy or after Git's walk.
+//! a program of this wrapper may still be writing into that worktree after the add returned,
+//! and a write whose own directories are made again can put the folder back after the destroy or after Git's walk.
 //!  The look is made through the descriptor of the parent the removal holds,
-//!  so the name is taken in that directory and never through a path another process could
-//!  have pointed elsewhere;
+//!  so the name is taken in that directory and never through a path another process could have pointed elsewhere;
 //!  what stands there is removed by the same walk the trash uses,
-//!  which refuses a
-//!  volume this program did not make and follows no link,
+//!  which refuses a volume this program did not make and follows no link,
 //!  so a folder this program's own writer left goes,
 //!  a folder the removal may not touch is named instead,
 //!  and a folder no record of this program shows to be its writer's leftovers is kept.
@@ -138,13 +134,11 @@ use std::path::{
 ///  How many times the removal looks at the name it removed and takes what stands there.
 /// Why:
 ///   A writer whose write has ended leaves the folder at the first look and the removal takes it;
-///   a writer whose write lands between a look and the removal's own `rmdir` leaves it at the
-///   second;
+///   a writer whose write lands between a look and the removal's own `rmdir` leaves it at the second;
 ///  a third look is what makes the two ends of that window (a look that finds nothing and
 ///   a write that arrives after it) rare enough that the words below are true when they are printed.
 ///   A look costs one `rmdir`-shaped attempt and waits for nothing,
-///  so three of them hold no command
-///   up,
+///  so three of them hold no command up,
 ///  and a look that finds a folder no record of this program accounts for ends them at once,
 ///  because the writer it would wait for is then not one of ours.
 ///  A look is one `statx` through the held parent
@@ -195,8 +189,7 @@ pub(crate) const LOOKS: u32 = 3;
 ///  The records that name a worktree.
 /// Why:
 ///  The words name the writer when this wrapper wrote,
-///  and the copy and the package repair keep their
-///  records in different places under the common directory;
+///  and the copy and the package repair keep their records in different places under the common directory;
 ///  a control answers this trait with its own record rather than writing a journal or queueing work.
 ///
 /// In TS you'd write (pseudocode):
@@ -237,8 +230,7 @@ impl TheRecordsPresent<'_> {
     /// Why:
     ///  A copy that is staging,
     ///  or that was cut short,
-    ///  has a journal under the common directory
-    ///  naming the worktree it fills,
+    ///  has a journal under the common directory naming the worktree it fills,
     ///  and no later command finishes it while that record stands;
     ///  the journal also holds the ignored roots it represents and every path it created,
     ///  which is the whole of what it writes at the top of the worktree,
@@ -294,8 +286,7 @@ impl TheRecordsPresent<'_> {
     ///  when the queue still holds work for it,
     ///  with the names that work says it fills there when its record names any.
     /// Why:
-    ///  The relink and the Cargo build directory of a new worktree are the service's work after the
-    ///  add returned,
+    ///  The relink and the Cargo build directory of a new worktree are the service's work after the add returned,
     ///  so an item naming this worktree among the queue's states is a writer that may still run;
     ///  a filling's record names the build directory of every workspace it fills,
     ///  while a relink's record names the tools it runs and no path,
@@ -487,8 +478,7 @@ fn a_record_shows_our_writer_left_this(
 ///  and saying what it met.
 /// Why:
 ///  The removal promises a folder that is gone,
-///  and this is the one place that answer is checked and
-///  made true:
+///  and this is the one place that answer is checked and made true:
 ///  a folder that came back after the destroy or after Git's walk and that a record of this program
 ///  accounts for is taken by the walk above,
 ///  a folder no record accounts for stays because this program's own reason to exist is that a command
@@ -497,8 +487,7 @@ fn a_record_shows_our_writer_left_this(
 ///  Nothing here changes the registration,
 ///  the volumes below the worktree or the trash's records:
 ///  it acts on one name in the directory the removal already holds,
-///  which is the name the person asked
-///  to be gone.
+///  which is the name the person asked to be gone.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -606,8 +595,7 @@ pub(crate) fn the_folder_a_look_finds(
 ///  from the path the person named.
 /// Why:
 ///  The removal holds the parent open and the settled run does not,
-///  so the two callers differ in the
-///  descriptor they have and not in what they ask;
+///  so the two callers differ in the descriptor they have and not in what they ask;
 ///  the walk needs a held parent,
 ///  which this call opens for itself and closes again.
 ///

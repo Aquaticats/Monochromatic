@@ -1,6 +1,5 @@
 //! What:
-//!  The controls of the sentence a root mode refuses a caller that is not root
-//!  with:
+//!  The controls of the sentence a root mode refuses a caller that is not root with:
 //!  the words every root mode is reached through,
 //!  the mode,
 //!  the effective user,
@@ -9,10 +8,8 @@
 //!  and the way forward.
 //! Why:
 //!  The sentence is the whole answer such a caller gets,
-//!  so a phrase that falls out of it leaves a person with a refusal that names
-//!  no next step,
-//!  and a sentence that opens with no words leaves root's journal with a
-//!  refusal nothing ties to the modes
+//!  so a phrase that falls out of it leaves a person with a refusal that names no next step,
+//!  and a sentence that opens with no words leaves root's journal with a refusal nothing ties to the modes
 //!  (`root_mode_caller`;
 //!  `package/git-policy/cli/SPEC.md`,
 //!  "the modes' refusals and lines open with the words").
@@ -64,8 +61,7 @@ fn the_sentence_names_the_mode_the_user_and_the_way_forward() {
 }
 
 /// A caller that is not root is told the number the kernel reported,
-/// so the caller can tell a mode that refused them from one that refused the
-/// machine.
+/// so the caller can tell a mode that refused them from one that refused the machine.
 #[test]
 fn another_effective_user_is_named_as_it_was_read() {
     let refusal: NotRootRefusal<'_> = NotRootRefusal {

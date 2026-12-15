@@ -4,15 +4,12 @@
 //! through the built executable and a stand-in Git that records the command line it receives.
 //! Why:
 //!  Git's `checkout.workers` defaults to one worker,
-//! and a twenty-thousand-file checkout measured several times faster with
-//!  parallel workers.
+//! and a twenty-thousand-file checkout measured several times faster with parallel workers.
 //! The owner decided on 2026-11-03 (question tool,
-//! against the coordinator's recommendation) "Pass only if
-//!  unset":
+//! against the coordinator's recommendation) "Pass only if unset":
 //! a value the person set in any scope Git reads,
 //! in `GIT_CONFIG_*` or in a `-c` they typed always wins,
-//! so the
-//!  wrapper adds `-c checkout.workers=0` only where nothing sets it.
+//! so the wrapper adds `-c checkout.workers=0` only where nothing sets it.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -182,8 +179,7 @@ fn recorded_repository(fixture: &Fixture) -> (PathBuf, PathBuf) {
 }
 
 /// Run `git <arguments>` through the wrapper in `repo` with the stand-in behind it and `extra` variables added;
-/// return what the
-///  caller saw and the command lines the stand-in recorded.
+/// return what the caller saw and the command lines the stand-in recorded.
 fn run_recorded(
     fixture: &Fixture,
     repo: &Path,

@@ -3,18 +3,14 @@
 //! and which number that ceiling is.
 //! Why:
 //!  The ladder starts Git itself for `git read-tree`
-//! (the tree difference of a clean snapshot and the reset of a
-//!  dirty one)
+//! (the tree difference of a clean snapshot and the reset of a dirty one)
 //! and for the fallback `git reset --hard` of a refused rung.
-//! Those steps run the checkout's conversion
-//!  filters and write into the wrapper's own stage or into the new worktree,
-//! and the person's command is not
-//!  waiting on a terminal for them,
+//! Those steps run the checkout's conversion filters and write into the wrapper's own stage or into the new worktree,
+//! and the person's command is not waiting on a terminal for them,
 //! so the owner's "nothing should ever wait forever or indefinitely" applies to them
 //! (`waits_logs_names_and_checksums_used_everywhere/how_long_the_program_waits_for_git_steps/longest_waits.rs` holds each number with its measurement).
 //! The person's own command is never one of them:
-//! native Git has no ceiling and the wrapper adds none to what
-//!  the person typed.
+//! native Git has no ceiling and the wrapper adds none to what the person typed.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -39,10 +35,8 @@ use std::time::Duration;
 /// Why:
 ///   The class decides the number:
 /// a `read-tree` writes only the wrapper's own stage and can be run again,
-/// while the
-///  fallback checkout writes a whole worktree and is given the ceiling of a whole checkout.
-/// Every other word
-///  list is one this module knows nothing about,
+/// while the fallback checkout writes a whole worktree and is given the ceiling of a whole checkout.
+/// Every other word list is one this module knows nothing about,
 /// and a step nobody classified gets no ceiling from here.
 ///
 /// In TS you'd write (pseudocode):

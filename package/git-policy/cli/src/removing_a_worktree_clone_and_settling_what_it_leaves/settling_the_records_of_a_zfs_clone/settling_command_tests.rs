@@ -454,8 +454,7 @@ fn the_pool_is_asked_about_the_clone_and_the_parent() {
 ///  and then makes unreadable,
 ///  by taking out the one header line its reader needs.
 /// Why:
-///  A control whose subject is a plan nobody can read must plant a plan somebody
-///  could,
+///  A control whose subject is a plan nobody can read must plant a plan somebody could,
 ///  or it would test the reader's first line rather than the state
 ///  (`doc/how-to-write-this-packages-code-and-tests.md`,
 ///  "A plan a control plants comes from the removal's writer").
@@ -546,8 +545,7 @@ fn a_clone_that_stands_beside_a_plan_nobody_can_read_names_the_plan() {
 ///  the plan cannot be read and the clone the record names is gone.
 /// Why:
 ///  One force and two forces refuse that plan as well,
-///  so the sentence must say plainly that this release has no route through the
-///  state and what a person does then,
+///  so the sentence must say plainly that this release has no route through the state and what a person does then,
 ///  instead of sending them to a command that refuses
 ///  (issue 6675,
 ///  arm `4d` of the forced removal's guest arms).

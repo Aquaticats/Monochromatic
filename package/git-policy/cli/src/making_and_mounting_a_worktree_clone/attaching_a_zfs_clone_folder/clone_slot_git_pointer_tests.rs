@@ -72,8 +72,7 @@ impl Fixture {
     }
 }
 
-/// The registration path is the checkout's own Git directory below
-/// `worktrees`.
+/// The registration path is the checkout's own Git directory below `worktrees`.
 #[test]
 fn the_registration_is_the_checkouts_own() {
     let fixture: Fixture = Fixture::new("registration");

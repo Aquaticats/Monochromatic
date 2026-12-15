@@ -1,14 +1,12 @@
 //! What:
 //!  The sequencer-state query,
 //!  its exact output reading and its decision,
-//!  checked
-//!       against real Git 2.56.0 in a main worktree,
+//!  checked against real Git 2.56.0 in a main worktree,
 //!  a linked worktree and a directory
 //!       whose name contains a newline.
 //! Why:
 //!  A pathless commit is let through only while a merge,
-//!  cherry-pick or revert awaits
-//!      its commit;
+//!  cherry-pick or revert awaits its commit;
 //!  a misread path would look in the wrong place.
 //!
 //! In TS you'd write (pseudocode):

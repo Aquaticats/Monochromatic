@@ -6,13 +6,11 @@
 //! `--interactive`,
 //! and `--pathspec-from-file`,
 //! and the dry run and the status formats,
-//! which need
-//!  neither the transaction nor the service.
+//! which need neither the transaction nor the service.
 //! Why:
 //!  Each of these lines used to be declined to the transaction.
 //! Real Git does the staging in the private index,
-//! the service
-//!  lands the result,
+//! the service lands the result,
 //! and the person must find the commit,
 //! the index and the worktree exactly as native Git leaves them.
 
@@ -177,8 +175,7 @@ fn include_patch_and_interactive_selections_equal_the_native_commit() {
 }
 
 /// A file named by `--pathspec-from-file` is committed like the paths it lists,
-/// with NUL or newline separators and from
-///  standard input.
+/// with NUL or newline separators and from standard input.
 #[test]
 fn a_pathspec_file_selects_the_paths_it_names() {
     let fixture: Fixture = fixture("landing-pathspec-file");
@@ -263,8 +260,7 @@ fn a_pathspec_file_selects_the_paths_it_names() {
 
 /// The dry run and every status format commit nothing,
 /// answer as native Git answers,
-/// and need neither the transaction nor
-///  the service:
+/// and need neither the transaction nor the service:
 /// no service is running,
 /// no runtime directory is given,
 /// and the repository gains no area of ours.

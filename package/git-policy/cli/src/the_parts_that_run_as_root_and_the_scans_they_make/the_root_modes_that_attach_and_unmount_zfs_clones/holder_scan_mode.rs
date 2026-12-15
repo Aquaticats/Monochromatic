@@ -33,8 +33,7 @@
 //!  unmounts,
 //!  destroys and records nothing,
 //!  so running it before a decision changes no state the decision reads.
-//!  The result is written where every other mode's answer is written and not on
-//!  the program's standard output:
+//!  The result is written where every other mode's answer is written and not on the program's standard output:
 //!  step 17 owns how a finding reaches the wrapper,
 //!  and this mode is the reading,
 //!  not the carrying.
@@ -174,11 +173,9 @@ pub fn run(invocation: &HolderScanInvocation) -> Result<String, String> {
 }
 
 /// What:
-///  Run the mode against a pool that answers from a script and a `/proc` root
-///  the caller names.
+///  Run the mode against a pool that answers from a script and a `/proc` root the caller names.
 /// Why:
-///  A control may not open the pool's device or read another account's
-///  processes,
+///  A control may not open the pool's device or read another account's processes,
 ///  so the scripted pool and the fixture tree are the mode's own seams.
 ///
 /// # Errors

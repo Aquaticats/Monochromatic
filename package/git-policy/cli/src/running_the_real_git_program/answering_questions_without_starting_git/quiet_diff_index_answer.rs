@@ -1,26 +1,21 @@
 //! What:
 //!  The exit status of `git diff-index --cached --quiet <commit-or-HEAD> [-- <paths>]` without starting Git:
-//! 0 when the index
-//!  holds exactly the commit's tree for those paths,
+//! 0 when the index holds exactly the commit's tree for those paths,
 //! 1 when it differs.
 //! Why:
 //!  The wrapper asks this before every merge,
 //! before every commit's index check and when it proves a restored worktree;
-//! each
-//!  start cost a process (and,
+//! each start cost a process (and,
 //! under load,
 //! more than forty seconds) for a question two files answer.
-//! The rules are
-//!  `diff-lib.c` (`diff_cache`,
+//! The rules are `diff-lib.c` (`diff_cache`,
 //! `oneway_diff`,
 //! `do_oneway_diff`) and `diff.c` (`diff_addremove`,
 //! `diff_change`,
 //!  `is_submodule_ignored`) of Git 2.56.0:
 //! an unmerged entry is always a difference (`diff_unmerge`),
-//! an intent-to-add entry
-//!  is an ordinary entry with the empty blob (`diff-index` never sets `ita_invisible_in_index`),
-//! and a submodule difference
-//!  can be hidden by `.gitmodules`,
+//! an intent-to-add entry is an ordinary entry with the empty blob (`diff-index` never sets `ita_invisible_in_index`),
+//! and a submodule difference can be hidden by `.gitmodules`,
 //! so that one case is left to Git when a `.gitmodules` exists anywhere.
 //!
 //! In TS you'd write (pseudocode):
@@ -146,8 +141,7 @@ fn quiet_answer(differs: bool) -> Option<Answer> {
 
 /// How the two sorted lists differ:
 /// whether a difference Git always reports exists,
-/// and whether one that only a submodule
-/// setting could hide exists.
+/// and whether one that only a submodule setting could hide exists.
 fn compare(
     tree: &[&FlatEntry],
     index: &[&IndexEntry],

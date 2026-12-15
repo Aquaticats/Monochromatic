@@ -4,10 +4,8 @@
 //!  scratch-tmpfs,
 //!  unmount and mount-table calls the probe's arms make.
 //! Why:
-//!   Every mount the probe makes lives in a private namespace of its own and
-//!  dies with it,
-//!  and the unmount by path and the read-back are the two calls that prove the
-//!  arm rather than assuming it
+//!   Every mount the probe makes lives in a private namespace of its own and dies with it,
+//!  and the unmount by path and the read-back are the two calls that prove the arm rather than assuming it
 //!  (`doc/planning/cli-git-zfs-start-probe-design.md`,
 //!  "The arms").
 //!  Each answers the errno its call gave and decides nothing:
@@ -85,11 +83,9 @@ pub const SCRATCH_TMPFS_OPTIONS: &str = "size=64k,nr_inodes=32,mode=0700";
 ///  Mount a fresh tmpfs at the scratch mount point.
 /// Why:
 ///   The probe's slot,
-///  its move target and its refusal tree live inside a filesystem the probe
-///  owns,
+///  its move target and its refusal tree live inside a filesystem the probe owns,
 ///  so nothing it writes is visible outside its namespace,
-///  and the size bound keeps that filesystem no larger than the directories
-///  it must hold.
+///  and the size bound keeps that filesystem no larger than the directories it must hold.
 ///
 /// # Errors
 /// The `mount` call refused.
@@ -224,10 +220,8 @@ pub fn mount_id_of(fd: RawFd) -> Result<u64, CallError> {
 ///  The mount table of this process's own namespace,
 ///  read bounded.
 /// Why:
-///   The read-back compares the mount the attach made with what the kernel
-///  lists,
-///  and the table belongs to the worker's private namespace rather than the
-///  host's.
+///   The read-back compares the mount the attach made with what the kernel lists,
+///  and the table belongs to the worker's private namespace rather than the host's.
 ///
 /// # Errors
 /// The table could not be read or is longer than the bound.

@@ -1,10 +1,8 @@
 //! What:
 //!  Plan step 10's grant split as guest arms:
 //!  one arm per decided permission withheld,
-//!  refusing before the claim with nothing written for the six the add's own
-//!  steps use,
-//!  and printing the `zfs allow` line and finishing the add for the three only a
-//!  removal uses,
+//!  refusing before the claim with nothing written for the six the add's own steps use,
+//!  and printing the `zfs allow` line and finishing the add for the three only a removal uses,
 //!  one arm on the whole set printing no line at all,
 //!  one arm under the delegated account showing that the pool's own answers for
 //!  the add's requests are the same with each of the three taken away,
@@ -17,19 +15,15 @@
 //!  choice 3C,
 //!  "An arm in the guest,
 //!  with the six granted and one of the three withheld,
-//!  should confirm that the add's own requests never fail for want of the
-//!  withheld one").
+//!  should confirm that the add's own requests never fail for want of the withheld one").
 //!  The add's own command runs as the fixture's account,
 //!  whose nine grants the pool hands the account that runs it,
 //!  so withholding one asks the preflight the question a person's machine asks.
 //!  The kernel's side is a second arm:
 //!  root bypasses every delegation,
-//!  so only the delegated account can say whether a withheld permission would
-//!  have stopped a request,
-//!  and that arm runs the add's four writing requests as `ubuntu` through the
-//!  `zfs` tool.
-//!  A run without `CLI_GIT_ZFS_ADD_GUEST` prints the skip line its parent
-//!  module's arms print and returns.
+//!  so only the delegated account can say whether a withheld permission would have stopped a request,
+//!  and that arm runs the add's four writing requests as `ubuntu` through the `zfs` tool.
+//!  A run without `CLI_GIT_ZFS_ADD_GUEST` prints the skip line its parent module's arms print and returns.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -43,12 +37,10 @@
 ///  and `Answer` and `LineBound` are what it takes and answers.
 /// Why:
 ///  the bound a site of this file gets is a `Duration` beside the wait,
-///  and the wait's own reading
-///  of a command's line states none,
+///  and the wait's own reading of a command's line states none,
 ///  so the bound is passed whole;
 ///  `main`'s re-export removal names each item at the module that defines it,
-///  so the two names
-///  come from the file that defines them and the wait from the file that holds it.
+///  so the two names come from the file that defines them and the wait from the file that holds it.
 use crate::support_observation_bound::wait_under_bound;
 use crate::support_observation_bound_what_the_wait_answers_with::{
     Answer,
@@ -81,8 +73,7 @@ const ACCOUNT_NAME: &str = "ubuntu";
 ///  every wait of this file has a bound of its own,
 ///  and the add it runs as the delegated account,
 ///  or a `zfs` the pool holds answering,
-///  would otherwise hold a whole
-///  guest run;
+///  would otherwise hold a whole guest run;
 ///  the value is the crate's own wall clock for one command the harness runs,
 ///  `supervisor_limits::SHARED.backstop` (`binary_supervisor_limits.rs`,
 ///  ten minutes),
@@ -659,14 +650,12 @@ struct RemovalGrant {
 
 /// What:
 ///  With each permission only a removal uses withheld,
-///  every request the add makes succeeds for the delegated account except the
-///  clone's own `mountpoint` property,
+///  every request the add makes succeeds for the delegated account except the clone's own `mountpoint` property,
 ///  which is refused with the whole delegation too,
 ///  and the request that permission belongs to is refused.
 /// Why:
 ///  Root bypasses every delegation,
-///  so the add's own completion as root says nothing about a withheld
-///  permission;
+///  so the add's own completion as root says nothing about a withheld permission;
 ///  this arm runs the add's requests as the account the design delegates to,
 ///  one permission at a time.
 ///  The clone's `mountpoint=legacy` is not one of them:
@@ -854,8 +843,7 @@ fn the_adds_writes_succeed_for_the_account_with_each_removal_permission_withheld
 /// Why:
 ///  The arm hands the fixture's checkout to the delegated account,
 ///  so it runs alone and never beside the root arms the driver's suite runs;
-///  a suite without it prints one `UNRUN` line and the driver's own step
-///  refuses to read that as a pass.
+///  a suite without it prints one `UNRUN` line and the driver's own step refuses to read that as a pass.
 const ACCOUNT_ARM_VARIABLE: &str = "CLI_GIT_ZFS_ADD_ACCOUNT_ARM";
 
 /// The account's home,
@@ -871,8 +859,7 @@ const ACCOUNT_BIN: &str = "/opt/zfs-add-bin";
 const ANOTHER_MOUNTPOINT: &str = "/srv/not-legacy";
 
 /// The companion's own test-only switch,
-/// which this arm uses to take its
-/// separate check out of the way,
+/// which this arm uses to take its separate check out of the way,
 /// so the mountpoint control is independent of the guest's user namespace policy.
 const COMPANION_SWITCH_VARIABLE: &str = "CLI_GIT_TEST_ONLY_ACCOUNT_COMPANION";
 
@@ -936,8 +923,7 @@ fn hand_the_fixture_to_the_account(fixture: &Fixture) {
 ///  The command one whole add runs as the delegated account.
 /// Why:
 ///  `runuser` and then `env` are two programs,
-///  so every value the add reads is set on the `env` the account's process
-///  becomes,
+///  so every value the add reads is set on the `env` the account's process becomes,
 ///  never on this test's own process.
 fn add_command_as_the_account(
     fixture: &Fixture,
@@ -1061,8 +1047,7 @@ fn doctor_as_the_account(fixture: &Fixture) -> Output {
         .expect("the account's doctor runs and answers within the arm's ceiling");
 }
 
-/// Run one whole add as the delegated account with the companion's own check
-/// out of the way,
+/// Run one whole add as the delegated account with the companion's own check out of the way,
 /// mounting the clone when it appears.
 fn run_add_as_the_account_without_the_companion(
     fixture: &Fixture,
@@ -1221,17 +1206,14 @@ fn check_the_account_reports(
 /// Why:
 ///  The add's clone request is the one request the design's delegation decides:
 ///  as the account,
-///  the kernel refuses a `mountpoint` property and accepts a
-///  propertyless clone
+///  the kernel refuses a `mountpoint` property and accepts a propertyless clone
 ///  (`doc/decision/cli-git-zfs-clone-inherits-legacy-from-the-container.md`),
 ///  so only an add that runs as the account can prove the clone it makes.
-///  The refusal's half proves the preflight reads the container the clone
-///  inherits from,
+///  The refusal's half proves the preflight reads the container the clone inherits from,
 ///  before a claim,
 ///  a slot,
 ///  a registration,
-///  a snapshot or a clone
-///  is written.
+///  a snapshot or a clone is written.
 #[test]
 fn the_add_as_the_delegated_account_makes_a_clone_that_inherits_legacy() {
     if !guest() {

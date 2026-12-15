@@ -68,10 +68,8 @@ use std::path::PathBuf;
 ///  Prove the records and the clone's own request,
 ///  without reading the clone's snapshot inventory.
 /// Why:
-///  A mistyped slot or a slot that is not being removed must be refused before a claim is
-///  created,
-///  because the claim is what makes the reads one moment and a caller's mistake must leave it
-///  untouched.
+///  A mistyped slot or a slot that is not being removed must be refused before a claim is created,
+///  because the claim is what makes the reads one moment and a caller's mistake must leave it untouched.
 ///
 /// # Errors
 /// A damaged pointer,
@@ -104,8 +102,7 @@ pub fn prove_the_slot_is_a_removals(
 ///  the records say which clone,
 ///  the pool says the clone is the recorded one and names its own origin,
 ///  and the inventory settles every tuple,
-///  so a clone of another identity and an outcome nobody can prove are both refused before
-///  anything moves.
+///  so a clone of another identity and an outcome nobody can prove are both refused before anything moves.
 ///
 /// # Errors
 /// Every refusal the records' proof makes,

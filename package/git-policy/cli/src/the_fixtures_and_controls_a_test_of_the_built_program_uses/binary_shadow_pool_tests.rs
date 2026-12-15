@@ -7,8 +7,7 @@
 //! Why:
 //!  A worktree removed by a route the wrapper cannot see
 //! (`git worktree prune`,
-//! a registration deleted by hand)
-//!  leaves the members of the pool for a worktree that is gone.
+//! a registration deleted by hand) leaves the members of the pool for a worktree that is gone.
 //! They are private repositories with their links into this one,
 //! and no commit can ever claim one,
 //!  so a command in the repository is the named event that collects them

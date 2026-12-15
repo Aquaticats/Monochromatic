@@ -1,13 +1,11 @@
 //! What:
 //!  One commit service per worktree:
-//! a landing that waits for a foreign holder of one worktree's index lock does not delay
-//!  another worktree's commits,
+//! a landing that waits for a foreign holder of one worktree's index lock does not delay another worktree's commits,
 //! and a service refuses a request that names another worktree.
 //! Why:
 //!  Every worktree has its own service instance,
 //! the way Bazel runs one server per workspace,
-//! so a wait in one worktree (a
-//!  foreign `index.lock`,
+//! so a wait in one worktree (a foreign `index.lock`,
 //! a slow push) is a wait for that worktree only.
 //! An instance serves the worktree it was started for,
 //!  and a request that reaches the wrong socket is refused where it can be seen,
@@ -69,8 +67,7 @@ const COMMITTER: &str = "T <t@example.invalid> 1793535889 +0000";
 const PATIENCE: Duration = Duration::from_secs(60);
 
 /// How long a landing in a free worktree may take while another worktree's landing waits:
-/// far below the time the other worktree's
-///  landing is made to wait,
+/// far below the time the other worktree's landing is made to wait,
 /// so a landing that waited behind the other would miss it.
 const FREE_WORKTREE_BOUND: Duration = Duration::from_secs(60);
 

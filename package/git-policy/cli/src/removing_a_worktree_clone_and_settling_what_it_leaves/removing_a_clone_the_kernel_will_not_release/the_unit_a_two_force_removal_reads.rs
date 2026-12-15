@@ -158,16 +158,12 @@ fn the_parent_sits_in_a_unit_s_own_group(
 /// Why:
 ///  The unit's tasks are the set the removal never ends,
 ///  and a command whose line names no unit has no set to take them from:
-///  the answers record keeps that state a refusal only for a command the service manager
-///  started,
-///  because a container's own `0::/` line names no unit and yet is a command
-///  the manager did not start.
+///  the answers record keeps that state a refusal only for a command the service manager started,
+///  because a container's own `0::/` line names no unit and yet is a command the manager did not start.
 ///  A read that fails for another reason is the same state:
 ///  the set cannot be named,
-///  and the manager's own child is refused by the sentence
-///  round 3 wrote,
-///  which names what the read found and the command that gives a
-///  removal a unit of its own.
+///  and the manager's own child is refused by the sentence round 3 wrote,
+///  which names what the read found and the command that gives a removal a unit of its own.
 ///  The sentence says what the removal had changed when it refused,
 ///  which its caller states:
 ///  nothing at all before the unmount,

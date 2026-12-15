@@ -1,16 +1,13 @@
 //! Controls for the migration:
 //! the happy path with a linked worktree,
 //! the preview,
-//! every refusal that reaches the
-//!  command,
+//! every refusal that reaches the command,
 //! the resume after a simulated kill at every journal step,
-//! the tolerance of unreadable files and the
-//!  refusal of unreadable directories,
+//! the tolerance of unreadable files and the refusal of unreadable directories,
 //! the catch-up,
 //! and the index stat rewrite.
 //! They run on the stand-in platform,
-//! so
-//!  they run on any filesystem,
+//! so they run on any filesystem,
 //! including the container gate's tmpfs fixture root.
 
 use super::*;
@@ -297,8 +294,7 @@ fn an_already_migrated_checkout_is_reported_and_left_alone() {
 
 /// A kill at any step is survived:
 /// the rerun resumes and ends in the same migrated state.
-/// Each point is a place a
-///  real kill can land;
+/// Each point is a place a real kill can land;
 /// the hook stops the run exactly there,
 /// and nothing but the disk and the journal survives.
 #[test]
@@ -519,8 +515,7 @@ fn a_write_to_the_old_tree_after_the_exchange_is_carried_over() {
 
 /// Without the index rewrite the copied index keeps the old inodes;
 /// with it they match.
-/// The first proves that the
-///  second control can fail.
+/// The first proves that the second control can fail.
 #[test]
 fn the_index_rewrite_can_be_switched_off_and_then_the_inodes_differ() {
     let (parent, root) = checkout_with_worktree("migrate-no-refresh");
@@ -886,12 +881,10 @@ fn the_deleting_modes_say_the_risk_once() {
 /// What:
 ///  A named pipe where the unreadable-file list belongs ends the run at once,
 ///  naming the file,
-/// instead of
-///  waiting for a writer that never comes.
+/// instead of waiting for a writer that never comes.
 /// Why:
 ///   The list is what keeps files this user may not read from being deleted with the old tree,
-/// so it may
-///  never be counted as empty by a read that waits;
+/// so it may never be counted as empty by a read that waits;
 /// and the command that waits owns the checkout.
 #[test]
 fn a_named_pipe_where_the_unreadable_list_belongs_ends_the_run_at_once() {
@@ -923,10 +916,8 @@ fn a_named_pipe_where_the_unreadable_list_belongs_ends_the_run_at_once() {
 ///  and copies nothing into it.
 /// Why:
 ///   The creation step is skipped when the journal records it as done,
-/// and nothing compared the subvolume at that
-///  name with the identity the journal recorded;
-/// the initial copy ran into the other subvolume and the deleting
-///  delta then removed the files it held,
+/// and nothing compared the subvolume at that name with the identity the journal recorded;
+/// the initial copy ran into the other subvolume and the deleting delta then removed the files it held,
 /// which exist nowhere else.
 #[test]
 fn a_resume_refuses_a_stage_that_is_not_the_subvolume_the_journal_recorded() {
@@ -1015,12 +1006,10 @@ fn record_the_creation_without_the_stage(journal: &Path) {
 ///  A resume adopts an empty subvolume at the stage's name when the journal records no identity for it.
 /// Why:
 ///   The identity of the stage is a write of its own before the step is marked done,
-/// so a kill before it leaves a journal that records
-///  the creation and no identity;
+/// so a kill before it leaves a journal that records the creation and no identity;
 /// a copy into an empty subvolume loses nothing,
 /// so that state is finished rather than refused,
-/// and every
-///  other state at that name is left alone.
+/// and every other state at that name is left alone.
 #[test]
 fn a_resume_adopts_an_empty_stage_the_journal_records_no_identity_for() {
     let platform: PlainPlatform = PlainPlatform::new();

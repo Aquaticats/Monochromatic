@@ -6,8 +6,7 @@
 //!  so `git show 642b6d72cb^` holds it.
 //! Why:
 //!  The TypeScript test injected checker stubs;
-//!  here a decision that needs no repository
-//!      fact simply is not a `Needs...` variant,
+//!  here a decision that needs no repository fact simply is not a `Needs...` variant,
 //!  and one that does is resolved explicitly.
 //!
 //! In TS you'd write (pseudocode):
@@ -78,8 +77,7 @@ fn rejection(decision: CommitOnlyDecision) -> (CommitOnlyViolationCode, String) 
 
 /// Ported:
 ///  "passes non-commit commands through unchanged",
-///  "injects -o immediately after
-/// commit when pathspec is present" and "preserves global options before commit".
+///  "injects -o immediately after commit when pathspec is present" and "preserves global options before commit".
 #[test]
 fn injects_only_after_commit_and_nowhere_else() {
     assert_eq!(
@@ -116,8 +114,7 @@ fn strips_the_escape_hatch_and_skips_validation() {
 
 /// Ported:
 ///  "skips injection when explicit -o is present",
-///  "... clustered -o ..." and
-/// "allows --no-only as explicit opt-out without pathspec".
+///  "... clustered -o ..." and "allows --no-only as explicit opt-out without pathspec".
 #[test]
 fn skips_injection_for_an_explicit_only_choice() {
     for values in [
@@ -135,8 +132,7 @@ fn skips_injection_for_an_explicit_only_choice() {
 
 /// Ported:
 ///  "does not mistake message text for -a flag",
-///  "treats dash-leading tokens after --
-/// as pathspecs" and "treats lone dash before -- as pathspec".
+///  "treats dash-leading tokens after -- as pathspecs" and "treats lone dash before -- as pathspec".
 #[test]
 fn reads_values_and_pathspecs_by_position() {
     for (values, expected) in [
@@ -214,8 +210,7 @@ fn injects_for_a_pathless_amend_over_a_clean_or_unknown_index() {
 }
 
 /// Ported:
-///  the four "skips index check ..." cases and the two pathspec-file rows of
-/// "allows pathless ...".
+///  the four "skips index check ..." cases and the two pathspec-file rows of "allows pathless ...".
 #[test]
 fn skips_the_index_check_when_paths_or_an_only_choice_are_given() {
     for line in [
@@ -267,8 +262,7 @@ fn skips_injection_in_include_mode() {
 /// Ported:
 ///  "passes pathless commit through unchanged during sequencer conclusion",
 /// "still rejects -a during sequencer conclusion",
-///  "pathless rejection names --no-only as
-/// an explicit choice",
+///  "pathless rejection names --no-only as an explicit choice",
 ///  and the two pathless rows of "rejects ...".
 #[test]
 fn asks_for_the_sequencer_state_only_for_a_pathless_commit() {
@@ -307,8 +301,7 @@ fn asks_for_the_sequencer_state_only_for_a_pathless_commit() {
 }
 
 /// Ported:
-///  the three `-a` rows of "rejects ..." and "still rejects -a during sequencer
-/// conclusion":
+///  the three `-a` rows of "rejects ..." and "still rejects -a during sequencer conclusion":
 ///  the rejection needs no repository fact.
 #[test]
 fn rejects_the_all_flag_from_arguments_alone() {

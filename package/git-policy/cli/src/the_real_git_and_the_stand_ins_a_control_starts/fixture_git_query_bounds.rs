@@ -77,8 +77,7 @@ pub(crate) const REPORTING_THE_END: std::time::Duration = std::time::Duration::f
 /// and a query that ends in a millisecond costs about a millisecond.
 ///  The typed-value sweep,
 /// which makes thousands of these calls,
-/// measured 143 s with a ten-millisecond look and 25 s
-/// with a wait in another thread that this replaces.
+/// measured 143 s with a ten-millisecond look and 25 s with a wait in another thread that this replaces.
 pub(crate) const LOOK_EVERY: std::time::Duration = std::time::Duration::from_millis(1);
 
 /// How long a query this helper has killed may take to be reaped.

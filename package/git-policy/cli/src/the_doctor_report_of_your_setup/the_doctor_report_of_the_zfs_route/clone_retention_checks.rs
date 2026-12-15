@@ -7,11 +7,9 @@
 //!  and its `written` where the reply carries one,
 //!  with the history the clone inherited kept apart.
 //! Why:
-//!  The design asks the report to "report snapshot retention using named ZFS
-//!  accounting fields where measurable;
+//!  The design asks the report to "report snapshot retention using named ZFS accounting fields where measurable;
 //!  do not sum shared blocks as if each clone owned them.
-//!  Explain retained underlays in checkout snapshots"
-//!  (`doc/planning/cli-git-zfs-worktree-design-proposal.md`,
+//!  Explain retained underlays in checkout snapshots" (`doc/planning/cli-git-zfs-worktree-design-proposal.md`,
 //!  "What doctor checks and prints";
 //!  plan step 18,
 //!  "What it builds").
@@ -26,12 +24,10 @@
 //!  `usedbydataset`,
 //!  `usedbysnapshots` and `logicalused` are not in that reply:
 //!  `zfs get` computes them in userland,
-//!  so a line that printed them as read facts would be printing arithmetic this
-//!  route never made.
+//!  so a line that printed them as read facts would be printing arithmetic this route never made.
 //!  ZFS counts one shared block in every dataset that holds it,
 //!  so the line prints one object's own fields per clause and computes no sum.
-//!  A field that is absent or not a number makes the line unknown and never
-//!  zero,
+//!  A field that is absent or not a number makes the line unknown and never zero,
 //!  because zero bytes and "nobody read it" must never be swapped;
 //!  `written` is the one exception the kernel states itself,
 //!  and the line says so where the reply leaves it out.
@@ -55,12 +51,10 @@ pub const USED_PROPERTY: &str = "used";
 /// The property naming the space one object's own data holds.
 pub const REFERENCED_PROPERTY: &str = "referenced";
 
-/// The property naming the space one object's own data holds before
-/// compression.
+/// The property naming the space one object's own data holds before compression.
 pub const LOGICAL_REFERENCED_PROPERTY: &str = "logicalreferenced";
 
-/// The property naming the space written since the object's previous
-/// snapshot,
+/// The property naming the space written since the object's previous snapshot,
 /// which the kernel reports only for an object that has one.
 pub const WRITTEN_PROPERTY: &str = "written";
 
@@ -69,8 +63,7 @@ pub const WRITTEN_PROPERTY: &str = "written";
 ///  as its own object-stats reply carries them.
 /// Why:
 ///  Each field is a separate property of one object's reply,
-///  so the four names travel together and a control writes the numbers it
-///  judges.
+///  so the four names travel together and a control writes the numbers it judges.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -98,10 +91,8 @@ pub struct AccountingFacts {
 ///  the names it inherited,
 ///  and the origin snapshot it was cloned from.
 /// Why:
-///  The clone's own history and the history it inherited are counted under the
-///  same dataset name,
-///  and only the origin's names tell a person which rows a removal of this
-///  clone would destroy.
+///  The clone's own history and the history it inherited are counted under the same dataset name,
+///  and only the origin's names tell a person which rows a removal of this clone would destroy.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -155,8 +146,7 @@ fn number(
 ///  The clause one object's fields print,
 ///  with `written` named as the kernel's own omission when it is absent.
 /// Why:
-///  An absent `written` is a state the kernel defines rather than a read that
-///  failed,
+///  An absent `written` is a state the kernel defines rather than a read that failed,
 ///  so saying which it is keeps the rest of the numbers usable.
 ///
 /// In TS you'd write (pseudocode):
@@ -201,11 +191,9 @@ fn clause(
 /// Why:
 ///  Retention is a report and not a judgement:
 ///  a number that is there is a fact,
-///  and a field nobody could read is the only reason this line says nothing
-///  rather than a number.
+///  and a field nobody could read is the only reason this line says nothing rather than a number.
 ///  The line names the underlay a clone leaves in the checkout's snapshots,
-///  so a person who counts the checkout's own space knows which of it a clone
-///  caused.
+///  so a person who counts the checkout's own space knows which of it a clone caused.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

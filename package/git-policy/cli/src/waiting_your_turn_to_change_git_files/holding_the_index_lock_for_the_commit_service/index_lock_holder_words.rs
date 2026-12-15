@@ -58,8 +58,7 @@ fn program_of(pid: i64) -> Option<String> {
 ///  "cannot be proven alive".
 /// A person who reads PID,
 /// program,
-/// start time and the command that ends the process can decide in
-///  seconds;
+/// start time and the command that ends the process can decide in seconds;
 /// the wrapper itself never ends a process or removes a lock whose holder runs.
 ///  The program's name is another program's text,
 ///  so it is shown escaped for the parentheses around it,
@@ -120,8 +119,7 @@ fn names_a_process(reason: &&String) -> bool {
 /// as one short text:
 /// every reason when there are few,
 /// otherwise their number,
-/// the
-///  first of them and the one that says the scan ran out of time.
+/// the first of them and the one that says the scan ran out of time.
 /// Why:
 ///   On 2026-11-07 the line named every process the account could not look at (hundreds of rootless-container processes the
 ///  account's descriptors do not reach),

@@ -1,7 +1,6 @@
 //! Controls for the temporary file,
 //! the file mode and the rename of the landing's private index,
-//! with the file system steps made
-//! to fail or run short.
+//! with the file system steps made to fail or run short.
 
 use super::*;
 use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture;
@@ -78,8 +77,7 @@ fn the_private_copy_has_a_directory_of_its_own_beside_the_live_index() {
 /// positive values add bits,
 /// negative values replace them,
 /// a read-only file gets no write bit,
-/// and an
-/// executable one gets execute where it gets read.
+/// and an executable one gets execute where it gets read.
 #[test]
 fn shared_modes_follow_calc_shared_perm() {
     assert_eq!(shared_mode(0o660, 0o600), 0o660);
@@ -176,8 +174,7 @@ fn short_writes_publish_the_whole_file() {
 /// A write that fails midway,
 /// a write that takes nothing,
 /// a mode that cannot be set,
-/// a flush that fails and a rename that fails
-/// each end with an error,
+/// a flush that fails and a rename that fails each end with an error,
 /// no file of this run left,
 /// and the target as it was.
 #[test]
@@ -340,8 +337,7 @@ fn is_whole(bytes: &[u8]) -> bool {
 
 /// Writers publishing different payloads to one target at once,
 /// with a reader reading it all the while:
-/// every read is one whole
-/// payload of one writer,
+/// every read is one whole payload of one writer,
 /// the last one is whole,
 /// and nothing but the target and the live index is left.
 #[test]
@@ -436,10 +432,8 @@ fn concurrent_publications_of_different_payloads_are_always_whole() {
 
 /// A reader that reads the target while a publication is in flight (during its writes,
 /// at its flush,
-/// on both sides of its rename)
-/// sees the old payload whole until the rename and the new one whole after it.
-/// The reads are made from inside the publication's own
-/// steps,
+/// on both sides of its rename) sees the old payload whole until the rename and the new one whole after it.
+/// The reads are made from inside the publication's own steps,
 /// on another thread each time,
 /// so each provably overlaps it:
 /// the stress test above can finish without one doing so.
@@ -520,8 +514,7 @@ fn a_read_inside_each_step_of_a_publication_sees_one_whole_payload() {
 /// Under a real mask of 077,
 /// which the test sets in a child process,
 /// the system calls give Git's modes:
-/// the mask's for no shared
-/// repository,
+/// the mask's for no shared repository,
 /// the widened one for `group` and the replaced one for a file mode value.
 #[test]
 fn the_published_mode_under_a_real_umask_is_gits() {

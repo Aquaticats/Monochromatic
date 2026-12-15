@@ -46,18 +46,15 @@ use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::log_lines_o
 /// until the landing has answered.
 /// Why:
 ///   The beats begin before the check that says whether this request is this instance's has answered,
-/// and that check's answer goes through the same
-/// writer,
+/// and that check's answer goes through the same writer,
 ///  so a check whose own read waits on storage never leaves the client silent.
 /// A client ends a service it has heard nothing from for five seconds (`HEARTBEAT_SILENCE`,
 ///  `service_client.rs`),
 /// sends the commit again and may report it failed although it landed;
-/// the check resolves a Git directory's real path
-///  through the filesystem,
+/// the check resolves a Git directory's real path through the filesystem,
 /// which under a busy disk took thirty-two seconds in the record of 2026-11-10T17:50:19Z.
 /// The request reaches the landing only when the check says it is this instance's,
-/// so a request for another
-///  worktree still never lands here.
+/// so a request for another worktree still never lands here.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

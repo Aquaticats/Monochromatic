@@ -7,8 +7,7 @@
 //!  `CONFIG_TYPE_OPTIONS`,
 //!  `CONFIG_DISPLAY_OPTIONS`,
 //!      builtin/config.c:67-117) plus a few rows of its own.
-//!  Keeping the same groups keeps
-//!      one copy of every row.
+//!  Keeping the same groups keeps one copy of every row.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -18,8 +17,7 @@
 /// What:
 ///  Bring the row type,
 ///  its builder,
-///  the arity names and the two tokenizer modes into
-///       this file.
+///  the arity names and the two tokenizer modes into this file.
 ///  `UNREAD` is the identifier of rows no config fact reads.
 /// Why:
 ///   The groups are data for the shared tokenizer.
@@ -92,14 +90,12 @@ pub const GET: u16 = 15;
 
 /// What:
 ///  `CONFIG_LOCATION_OPTIONS` (builtin/config.c:67-74).
-///  `&[OptionSpec]` is a borrowed
-///       table baked into the program;
+///  `&[OptionSpec]` is a borrowed table baked into the program;
 ///  `Some(b'f')` is "the byte `f`",
 ///  `None` "no letter".
 /// Why:
 ///   Every `git config` form starts with these rows;
-///  `--file` and `--blob` take a
-///       value,
+///  `--file` and `--blob` take a value,
 ///  so a token after them is never an option.
 ///
 /// In TS you'd write (pseudocode):
@@ -241,8 +237,7 @@ pub const LEGACY_OTHER_ROWS: &[OptionSpec] = &[
 ];
 
 /// `PARSE_OPT_STOP_AT_NON_OPTION`:
-///  every form except `list` and `edit` stops reading
-/// options at the first name (config.c:1100-1101,
+///  every form except `list` and `edit` stops reading options at the first name (config.c:1100-1101,
 ///  1155-1156,
 ///  1209-1210,
 ///  1241-1242,

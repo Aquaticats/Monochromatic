@@ -49,10 +49,8 @@ use std::path::{
 /// with the same mode words
 ///  and the same instance option as the earlier units that name the earlier command word,
 /// and it is no earlier helper:
-/// it
-///  writes its own journal,
-/// and it is the service a person usually has running when they ask for the earlier batches to be
-///  settled.
+/// it writes its own journal,
+/// and it is the service a person usually has running when they ask for the earlier batches to be settled.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -114,8 +112,7 @@ fn hold_of_journal_at(index: usize) -> Hold {
 ///  or ended while it was looked at) settles nothing about the folder the word names,
 ///  so it comes back with what the kernel answered rather than as a word whose folder is gone:
 ///  an open question must not start a second service on the journal (issue 6428's finding 19,
-///  whose first mend answered "gone" for a working folder nobody could read and left four settle
-///  controls failing).
+///  whose first mend answered "gone" for a working folder nobody could read and left four settle controls failing).
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -138,38 +135,29 @@ fn folder_a_word_names(
 /// What:
 ///  Which earlier journal a journal word of a command line names:
 /// the instance's own (the first of the look's journals),
-/// the
-///  shared one (the second),
+/// the shared one (the second),
 /// no earlier journal's,
 /// or one that cannot be resolved.
 /// Why:
 ///   The word is compared as it is spelled,
 /// then by the folder it resolves to (device and inode):
-/// the service derives
-///  `/var/home/user/...`,
+/// the service derives `/var/home/user/...`,
 /// and an earlier helper started with `/home/user/...` names the same folder through the link `/home`;
-/// a
-///  relative word means the folder in the working directory of the process that was started with it,
-/// which `/proc/<pid>/cwd`
-///  gives (the kernel follows it).
+/// a relative word means the folder in the working directory of the process that was started with it,
+/// which `/proc/<pid>/cwd` gives (the kernel follows it).
 /// A stat that fails for a reason other than the folder being absent says nothing about which folder the word names,
 ///  and neither does a relative word whose working directory cannot be read:
-/// an open question must
-///  not start a second service on the journal.
+/// an open question must not start a second service on the journal.
 /// A word whose folder is not there,
 /// absolute or relative,
 /// is the one case that is settled without the folder:
-/// it is
-///  compared by the path it names,
+/// it is compared by the path it names,
 ///  read in the working folder of the program that carries it when the word is relative,
 /// and a folder that is not there holds no batch of this worktree,
-/// so the
-///  word alone holds nothing back.
+/// so the word alone holds nothing back.
 /// Which of these it is decides what the person is told to stop,
-/// and
-///  [`is_service_of`] decides what the rest of a command line makes of a word that names no earlier journal:
-/// a
-///  folder that is there is another program's,
+/// and [`is_service_of`] decides what the rest of a command line makes of a word that names no earlier journal:
+/// a folder that is there is another program's,
 /// while a folder that is not there may be a spelling whose link another
 ///  command removed after an earlier helper of this worktree was started with it.
 ///
@@ -284,13 +272,10 @@ fn has_current_mode(words: &[&[u8]]) -> bool {
 ///   Two shapes of start arguments exist.
 /// The units written before the service became a mode of the program started it as
 ///  `<program> --journal <state>/cli-git/service/<instance> --git <git> --instance <instance>`,
-/// and the first releases' single
-///  service as `<program> --journal <state>/cli-git/service --git <git>`;
+/// and the first releases' single service as `<program> --journal <state>/cli-git/service --git <git>`;
 /// neither has the mode words.
-/// The later units start
-///  `<program> cli-git service run --journal <folder> --instance <instance>`.
-/// A process keeps the arguments it was started
-///  with,
+/// The later units start `<program> cli-git service run --journal <folder> --instance <instance>`.
+/// A process keeps the arguments it was started with,
 /// so helpers of every shape can be alive.
 /// A process with the journal option followed by a word that may name one of the
 ///  earlier folders is a service of the worktree;
@@ -298,20 +283,16 @@ fn has_current_mode(words: &[&[u8]]) -> bool {
 /// A word that names no earlier journal is read with the rest of the command line:
 /// a folder that is there is another program's,
 /// so the program writes its batches there;
-/// a folder that is
-///  not there is read as this worktree's helper when the same command line names this worktree's
+/// a folder that is not there is read as this worktree's helper when the same command line names this worktree's
 ///  instance,
 /// because that is how the earlier release's unit started a helper of one worktree
 ///  (`service_units/cli-git@.service`,
 /// tag `monochromatic-git-policy-cli-v0.5.34`),
-/// and a link in the journal spelling it
-///  was given may have been removed after that start.
+/// and a link in the journal spelling it was given may have been removed after that start.
 /// This release's own service is no earlier helper:
-/// its
-///  mode words follow this release's command word,
+/// its mode words follow this release's command word,
 /// and its journal is the new folder,
-/// so it holds nothing back
-///  whatever word it carries.
+/// so it holds nothing back whatever word it carries.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

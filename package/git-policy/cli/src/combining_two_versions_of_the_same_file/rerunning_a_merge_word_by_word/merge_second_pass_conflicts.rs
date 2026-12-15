@@ -87,8 +87,7 @@ pub struct Conflict {
 /// in the order Git printed them.
 /// Why:
 ///   `git merge-tree --write-tree -z` prints the tree,
-/// then one `<mode> <object> <stage>\t<path>` field per stage of every
-///  conflicted path,
+/// then one `<mode> <object> <stage>\t<path>` field per stage of every conflicted path,
 /// then an empty field,
 /// then the messages.
 /// The name-only form does not carry the object names.

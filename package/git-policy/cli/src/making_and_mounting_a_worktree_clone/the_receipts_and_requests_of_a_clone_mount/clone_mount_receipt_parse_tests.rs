@@ -7,8 +7,7 @@
 //!  A caller acts on this file,
 //!  so the round trip and each refusal are held here:
 //!  a wrong key order,
-//!  a stale-looking field and a malformed number must never be read as a
-//!  result
+//!  a stale-looking field and a malformed number must never be read as a result
 //!  (`doc/planning/cli-git-zfs-worktree-design-proposal.md`,
 //!  "Requests,
 //! results and ordering").
@@ -99,8 +98,7 @@ fn each_outcome_round_trips() {
     }
 }
 
-/// The file names the dataset by its canonical GUID and carries the nonce as
-/// data,
+/// The file names the dataset by its canonical GUID and carries the nonce as data,
 /// never as part of a name or a key.
 #[test]
 fn the_file_carries_the_guid_and_the_nonce_as_data() {
@@ -256,8 +254,7 @@ fn the_mount_identity_belongs_only_to_a_done_result() {
 ///  and a done unmount that carries one is refused.
 /// Why:
 ///   An unmount that verified absence has no mount to identify,
-///  and the design asks for the identity "where applicable"
-///  (`doc/planning/cli-git-zfs-worktree-design-proposal.md`,
+///  and the design asks for the identity "where applicable" (`doc/planning/cli-git-zfs-worktree-design-proposal.md`,
 ///  "Requests,
 /// results and ordering").
 ///
@@ -349,8 +346,7 @@ fn each_identity_field_has_its_rule() {
     ));
 }
 
-/// A boot that is not the kernel's identifier and a time without an offset
-/// are refused.
+/// A boot that is not the kernel's identifier and a time without an offset are refused.
 #[test]
 fn a_foreign_boot_or_time_is_refused() {
     let boot: String = done().text().replace(BOOT, "not-a-boot-id");

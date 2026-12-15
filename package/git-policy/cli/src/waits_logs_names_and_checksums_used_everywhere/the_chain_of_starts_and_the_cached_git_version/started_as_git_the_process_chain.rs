@@ -40,20 +40,15 @@ use std::ffi::{
 
 /// What:
 ///  How many processes above this one the chain marker is looked for in,
-/// when this process's own environment has
-///  none.
+/// when this process's own environment has none.
 /// Why:
-///   A launcher that clears the environment of the program it starts removes the marker from that
-/// program's
+///   A launcher that clears the environment of the program it starts removes the marker from that program's
 ///  environment only;
 /// the environment the launcher itself was started with still holds it,
-/// and neither
-///  `env --ignore-environment` nor a shell between the two changes the launcher's own environment.
-/// `env` replaces itself with
-///  the program it runs,
+/// and neither `env --ignore-environment` nor a shell between the two changes the launcher's own environment.
+/// `env` replaces itself with the program it runs,
 /// so a launcher that runs `env --ignore-environment` and one that runs
-/// `env --ignore-environment sh -c 'exec ...'` put one and two processes between the marker and the arriving
-///  wrapper;
+/// `env --ignore-environment sh -c 'exec ...'` put one and two processes between the marker and the arriving wrapper;
 /// two levels cover both,
 /// and they cost 0.18 ms of a forwarded command measured by alternating two builds that differ only in this walk
 ///  (`native:build`,
@@ -62,8 +57,7 @@ use std::ffi::{
 /// `doc/planning/cli-git-entry-and-service-lifecycle-route-findings-on-main.md`,
 ///  finding 2 of the round-1 review).
 /// The reads are made only when this process's own environment carries no marker,
-/// so a
-///  start that is already marked costs nothing.
+/// so a start that is already marked costs nothing.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -73,27 +67,21 @@ pub const ANCESTORS_ASKED_FOR_THE_CHAIN: usize = 2;
 
 /// What:
 ///  The most processes above this one the chain record's start is looked for in:
-/// every one up to the first
-///  process of the host.
+/// every one up to the first process of the host.
 /// Why:
 ///   A record names the start above this one,
 /// and a launcher can put any number of relays between the two;
-/// a
-///  record whose start is not found starts the count again,
+/// a record whose start is not found starts the count again,
 /// so a chain of five relays had no end
 ///  (`doc/planning/cli-git-entry-and-service-lifecycle-route-findings-on-main.md`,
-/// finding 1 of the round-4
-///  review).
-/// The walk costs one read of the kernel's process record per level and is made only when a record
-/// exists,
+/// finding 1 of the round-4 review).
+/// The walk costs one read of the kernel's process record per level and is made only when a record exists,
 /// so a first command pays nothing and a start that follows one pays 1.05 ms on this host
 ///  (measured against the same start without the walk:
-/// paired median +33.7 ms over the 32 starts of one
-/// chain,
+/// paired median +33.7 ms over the 32 starts of one chain,
 ///  inside the 126 to 143 ms run-to-run spread of either arm).
 /// The number is a guard against a tree that cannot be walked,
-/// not a
-///  limit any chain of finishable depth reaches.
+/// not a limit any chain of finishable depth reaches.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -107,8 +95,7 @@ const MOST_ANCESTORS_ASKED_FOR_THE_RECORD: usize = 4096;
 /// nearest first.
 /// Why:
 ///   A record of this process is the launcher that replaced itself with the wrapper;
-/// a record of a process above
-///  is the launcher that started this one and waits,
+/// a record of a process above is the launcher that started this one and waits,
 /// however many relays it started between the two.
 ///
 /// In TS you'd write (pseudocode):
@@ -137,8 +124,7 @@ pub(super) fn chain_ancestors() -> Vec<u32> {
 /// Why:
 ///   The rule is the seam its controls need:
 /// a descriptor record names the start that wrote it,
-/// and only a
-///  process of this chain continues it,
+/// and only a process of this chain continues it,
 /// so a record of a command that has ended starts the count again.
 ///
 /// In TS you'd write (pseudocode):
@@ -212,8 +198,7 @@ pub(super) fn ancestor_marker() -> Option<StartMarker> {
 /// and the environment it holds it in.
 /// Why:
 ///   The walk stops at the first marker,
-/// so a chain that is in progress costs its levels one read each and not
-///  the whole bound;
+/// so a chain that is in progress costs its levels one read each and not the whole bound;
 /// the reader is a parameter so a control can name the processes the walk sees.
 ///
 /// In TS you'd write (pseudocode):
@@ -244,11 +229,9 @@ fn first_marker_above(
 ///  each as name/value pairs.
 /// Why:
 ///   `env --ignore-environment` clears the environment it passes on and nothing else,
-/// so the environment of the
-///  process that ran it is still there to read,
+/// so the environment of the process that ran it is still there to read,
 /// and so is the one of a shell above that.
-/// A process whose
-///  environment or parent cannot be read ends the walk:
+/// A process whose environment or parent cannot be read ends the walk:
 /// nothing further up can belong to a chain this process is in.
 ///
 /// In TS you'd write (pseudocode):
@@ -296,8 +279,7 @@ fn is_equals_sign(byte: &u8) -> bool {
 /// Why:
 ///   `/proc/<pid>/environ` holds the bytes the program was started with,
 /// separated by NUL bytes,
-/// and a
-///  name may be separated from its value by the first `=` only.
+/// and a name may be separated from its value by the first `=` only.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -328,8 +310,7 @@ pub(super) fn environment_of(pid: u32) -> Option<Vec<(OsString, OsString)>> {
 /// Why:
 ///   `/proc/<pid>/stat` holds the command name in parentheses,
 /// which may contain spaces and parentheses of its own,
-/// so
-///  the fields after it are read from after its last `)`.
+/// so the fields after it are read from after its last `)`.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

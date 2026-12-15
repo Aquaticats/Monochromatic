@@ -24,8 +24,7 @@ use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_
 ///  the commit they name and their object store.
 /// Why:
 ///  A control must tell a name Git answered from the seven characters the last resort gives,
-/// so the
-///  abbreviation it asks for is longer than seven.
+/// so the abbreviation it asks for is longer than seven.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -68,15 +67,12 @@ fn snapshot_with(abbreviation: &str) -> ConfigSnapshot {
 /// What:
 ///  The awaited face gives the name the synchronous face gives,
 /// with the files answering and with Git answering,
-/// and it
-///  gives it inside the runtime,
+/// and it gives it inside the runtime,
 /// where the synchronous face cannot start its Git at all.
 /// Why:
 ///  The two faces print one person's landed commit,
-/// so a difference in the name they print is one commit described two
-///  ways;
-/// the name Git answers is what pins that the awaited face's child ran and was awaited rather than
-///  abandoned.
+/// so a difference in the name they print is one commit described two ways;
+/// the name Git answers is what pins that the awaited face's child ran and was awaited rather than abandoned.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -146,14 +142,11 @@ fn the_awaited_name_answers_what_the_synchronous_one_answers_inside_the_runtime(
 /// Why:
 ///  A task of the runtime may not read the object store,
 /// so the reading is a job of the pool with a ceiling;
-/// a job that outlasted its
-///  ceiling answered nothing,
+/// a job that outlasted its ceiling answered nothing,
 /// and nothing is what the files answer when they cannot describe the name,
-/// so the caller asks
-///  Git.
+/// so the caller asks Git.
 /// A reading nobody answered must not fall through to the seven characters:
-/// that is a name Git never
-///  printed,
+/// that is a name Git never printed,
 /// and the person copies it.
 ///
 /// In TS you'd write (pseudocode):

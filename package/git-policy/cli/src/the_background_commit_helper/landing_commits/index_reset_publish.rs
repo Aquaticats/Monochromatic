@@ -1,24 +1,19 @@
 //! What:
 //!  How the in-process index update gets its result onto the landing's private index:
 //! the name of that index,
-//! a temporary file
-//!  no other run can share,
+//! a temporary file no other run can share,
 //! Git's file mode for an index,
 //! and the rename.
 //! Why:
 //!  The update replaces `index.cli-git-<batch>`,
 //! the copy of the live index the landing made under its `index.lock`;
-//! the
-//!  lock's release then renames that copy over the live index (`service_index_hold.rs`,
+//! the lock's release then renames that copy over the live index (`service_index_hold.rs`,
 //! `IndexLock::release_with`).
-//! The update
-//!  takes a borrow of the held `IndexLock`,
+//! The update takes a borrow of the held `IndexLock`,
 //! so only the holder can call it,
-//! and it works on the one name `private_index_path`
-//!  gives for that lock's index and batch.
+//! and it works on the one name `private_index_path` gives for that lock's index and batch.
 //! Two runs on one target must not share a temporary name:
-//! each creates its
-//!  own file exclusively and removes only that one.
+//! each creates its own file exclusively and removes only that one.
 //! Git creates an index through a lock file whose mode `adjust_shared_perm`
 //!  widens by `core.sharedRepository` (`tempfile.c`,
 //! `path.c`),
@@ -167,10 +162,8 @@ const UNSYNCED: Steps<'static> = Steps {
 /// Create the temporary file as Git creates its index lock file and give it Git's mode before a byte is written to it:
 /// Git
 /// creates the file with the mode 0666 and lets the file system narrow it by the mask and any default ACL of the directory,
-/// and
-/// `adjust_shared_perm` (`tempfile.c:152`) then widens or replaces the bits it finds,
-/// so the calculation starts from the mode the
-/// new file really has.
+/// and `adjust_shared_perm` (`tempfile.c:152`) then widens or replaces the bits it finds,
+/// so the calculation starts from the mode the new file really has.
 /// Nothing is written before that,
 /// so a `core.sharedRepository` value narrower than the mask or the ACL gives
 /// never lets the bytes be read more widely.
@@ -243,8 +236,7 @@ fn write_all_with(
 /// Why:
 ///   The file is created exclusively,
 /// so it is this run's and only this run removes it;
-/// its mode is set before any byte is
-///  written;
+/// its mode is set before any byte is written;
 /// a failure at any step removes it and leaves `target` as it was.
 ///  The times are set before the one flush,
 /// so they are on the disk with the bytes:

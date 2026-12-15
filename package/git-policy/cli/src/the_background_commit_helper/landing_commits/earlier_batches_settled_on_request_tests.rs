@@ -1,11 +1,9 @@
 //! Controls for settling,
 //! when the person asks,
 //! the batches an earlier release's service left open:
-//! which batches count as
-//!  the worktree's,
+//! which batches count as the worktree's,
 //! that nothing is changed while an earlier helper may run or start,
-//! and that what is settled is the
-//!  finish-only recovery of the adoption.
+//! and that what is settled is the finish-only recovery of the adoption.
 
 use super::adoption_tests::{
     LISTENING_FLAGS,
@@ -115,8 +113,7 @@ fn the_folder_the_fold_names_is_the_shared_earlier_journal_the_landing_file_name
 }
 
 /// The count is the open batches of this worktree in the per-instance journal and in the shared one;
-/// a batch of another
-///  worktree in the shared journal,
+/// a batch of another worktree in the shared journal,
 /// a finished batch and an unreadable file are not counted,
 /// and counting changes no file.
 #[test]
@@ -184,8 +181,7 @@ fn nothing_open_means_nothing_to_look_at() {
 
 /// With an open batch and nothing that runs or listens,
 /// the batch is finished as the adoption finishes it,
-/// each batch is
-///  logged with its number,
+/// each batch is logged with its number,
 /// and a second request finds nothing.
 #[test]
 fn an_open_batch_is_finished_when_asked_and_each_batch_is_logged() {
@@ -345,8 +341,7 @@ fn the_batch_of_another_worktree_in_the_shared_journal_is_not_settled() {
 
 /// The recovery is finish-only:
 /// a batch that looks as if it never landed keeps its intent on disk,
-/// because a landing in
-///  progress writes its intent first,
+/// because a landing in progress writes its intent first,
 /// and the request says so.
 #[test]
 fn a_batch_that_looks_unlanded_is_left_on_disk() {
@@ -396,8 +391,7 @@ fn a_batch_that_looks_unlanded_is_left_on_disk() {
 /// the service of this release runs the same words
 ///  (`service run --instance <instance>`) behind the current command word,
 /// and it is no earlier helper,
-/// so it does not hold the
-///  command back;
+/// so it does not hold the command back;
 /// the same words behind the earlier command word do.
 #[test]
 fn the_service_of_this_release_is_no_earlier_helper() {
@@ -440,8 +434,7 @@ fn the_service_of_this_release_is_no_earlier_helper() {
 
 /// The listener of the single service of the first releases,
 /// and a process started with the shared journal,
-/// serve every
-///  worktree,
+/// serve every worktree,
 /// so the hold names them as such and not as this worktree's;
 /// a process whose journal folder cannot be resolved
 ///  (here a relative word,
@@ -569,8 +562,7 @@ fn the_hold_keeps_which_socket_or_helper_caused_it() {
 }
 
 /// The service log says which program held a settling back (its process ID,
-/// the program and the folder that did not resolve)
-///  and shows no other word of its command line,
+/// the program and the folder that did not resolve) and shows no other word of its command line,
 /// because any of them can be a secret that no masker knows.
 #[test]
 fn the_log_line_of_a_held_settling_names_the_program_and_folder_and_no_other_argument() {
@@ -625,11 +617,9 @@ fn the_log_line_of_a_held_settling_names_the_program_and_folder_and_no_other_arg
 /// An unrelated program that carries a `--journal` option naming a folder that is not there holds nothing back:
 /// a folder that is not there holds no batch of this worktree,
 /// so the program cannot be settling one.
-/// The
-///  release gate of 2026-11-10 failed only on this host,
+/// The release gate of 2026-11-10 failed only on this host,
 /// where another session ran such a program,
-/// and every settle control
-///  waited for it until its patience ran out.
+/// and every settle control waited for it until its patience ran out.
 #[test]
 fn an_unrelated_program_whose_journal_folder_is_not_there_holds_nothing_back() {
     let (world, state) = world_with_earlier_journal("settle-absent-journal", "state");
@@ -663,20 +653,15 @@ fn an_unrelated_program_whose_journal_folder_is_not_there_holds_nothing_back() {
 ///  started still holds the settling back.
 /// Why:
 ///   The link resolved when the program started and is gone now,
-/// so the word the program carries no longer shows the folder it
-///  names,
+/// so the word the program carries no longer shows the folder it names,
 /// while the folder itself is there with the batch the program may be finishing.
-/// The word cannot be compared by
-///  the folder it named,
+/// The word cannot be compared by the folder it named,
 /// and the same command line names this worktree's instance,
-/// which is what an earlier helper of
-///  one worktree was started with,
+/// which is what an earlier helper of one worktree was started with,
 /// so it may be that helper and every batch is left.
-/// Kimi K3.1 Pro found
-///  this by reading the settle that finished a live helper's batch
+/// Kimi K3.1 Pro found this by reading the settle that finished a live helper's batch
 /// (`package/git-policy/cli/src/names_kept_from_the_earlier_release/reading_one_process_command_line_to_find_the_earlier_service/earlier_service_process_look.rs`,
-/// the branch that compares a folder that is
-///  not there by the path the word spells).
+/// the branch that compares a folder that is not there by the path the word spells).
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -758,10 +743,8 @@ fn a_live_helpers_journal_word_a_removed_link_no_longer_resolves_still_holds_the
 ///   The service of this release serves the worktree's new journal and settles its own batches,
 /// never an earlier release's,
 /// so its command line is no reason to leave any batch of the earlier journals alone.
-/// The look tells it apart by
-///  the mode words behind this release's command word,
-/// and a word it cannot resolve must not turn it into an earlier
-///  helper:
+/// The look tells it apart by the mode words behind this release's command word,
+/// and a word it cannot resolve must not turn it into an earlier helper:
 /// the hold would name the wrong release and stop the settling for a reason that never clears.
 ///
 /// In TS you'd write (pseudocode):
@@ -811,13 +794,11 @@ fn the_service_of_this_release_holds_nothing_back_when_its_folder_is_not_there()
 
 /// What the look still keeps:
 /// an earlier helper shows its `--journal` word before it makes that folder,
-/// so a word that names one of
-///  this worktree's earlier journals,
+/// so a word that names one of this worktree's earlier journals,
 /// under another spelling of the same folder,
 /// holds the settling back even
 ///  while the folder is not made yet.
-/// The helper settles the shared journal's batches of this worktree at its own
-///  start,
+/// The helper settles the shared journal's batches of this worktree at its own start,
 /// and two services must never settle one batch.
 #[cfg(unix)]
 #[test]
@@ -881,8 +862,7 @@ fn a_journal_not_made_yet_is_recognised_through_another_spelling_of_the_same_fol
 
 /// A batch Git cannot answer for is named,
 /// not left out:
-/// here one ordinary landed batch and another valid intent of the same
-///  worktree whose repository is unavailable.
+/// here one ordinary landed batch and another valid intent of the same worktree whose repository is unavailable.
 /// The first is finished,
 /// the second is reported as unanswered with its journal,
 ///  and its intent stays on disk (nothing is discarded).

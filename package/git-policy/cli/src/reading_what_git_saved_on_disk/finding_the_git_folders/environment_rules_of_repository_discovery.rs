@@ -1,14 +1,12 @@
 //! What:
 //!  The rules about the environment of a Git command:
 //! which `GIT_` variables can move repository discovery,
-//! which
-//!  configuration entries the environment injects,
+//! which configuration entries the environment injects,
 //! and the environment a child would see with an overlay applied.
 //! Why:
 //!  `repo_read_layout.rs` finds and checks the repository layout;
 //! these rules read only variable names and values,
-//! so they sit
-//!  in a file of their own that does not use it,
+//! so they sit in a file of their own that does not use it,
 //! and `repo_read_layout.rs` re-exports the public ones.
 //!
 //! In TS you'd write (pseudocode):
@@ -44,8 +42,7 @@ use std::ffi::OsString;
 ///  Tracing and output:
 /// `GIT_TRACE` and every `GIT_TRACE2`,
 /// `GIT_TRACE_*` name (`trace.c` line 33,
-/// `trace2/tr2_sysenv.c`
-///   lines 32 and 34),
+/// `trace2/tr2_sysenv.c` lines 32 and 34),
 /// `GIT_FLUSH` (`write-or-die.c` line 25),
 /// `GIT_PROGRESS_DELAY` (`progress.c` line 286),
 ///   `GIT_PRINT_SHA1_ELLIPSIS` (`environment.c` line 242),
@@ -173,11 +170,9 @@ pub const WRAPPER_ENVIRONMENT_PREFIX: &str = "GIT_POLICY_";
 ///  Exempt from a citation under `LQM` (class:
 /// reader fallback):
 /// a file,
-/// chain or count past this bound makes the reader
-///  decline and real Git answer,
+/// chain or count past this bound makes the reader decline and real Git answer,
 /// so a Git start is added and no result changes.
-/// Classed once in
-///  `doc/planning/cli-git-shipped-limits-audit.md`,
+/// Classed once in `doc/planning/cli-git-shipped-limits-audit.md`,
 /// "Exempt limits";
 /// the coordinator's pick under the owner's delegation,
 ///  open to the owner's veto.

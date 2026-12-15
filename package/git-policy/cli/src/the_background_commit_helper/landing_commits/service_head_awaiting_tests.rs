@@ -62,8 +62,7 @@ fn stall_a_file(path: &Path) {
 ///  A repository with a linked worktree whose own Git directory holds a `commondir`.
 /// Why:
 ///  The head question reads that file to prove the directory is the asking worktree's,
-/// so a pipe standing where it
-///  belongs is a read of a file on a mount that stopped answering.
+/// so a pipe standing where it belongs is a read of a file on a mount that stopped answering.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -94,14 +93,11 @@ fn a_linked_worktree(name: &str) -> (PathBuf, PathBuf, PathBuf, PathBuf) {
 /// and a task beside it runs.
 /// Why:
 ///  The read is `canonicalize` and two file reads of the worktree's state,
-/// which wait in the kernel on a mount that stopped
-///  answering;
+/// which wait in the kernel on a mount that stopped answering;
 /// a task that did them itself would hold a worker the runtime needs,
-/// and no timer on that worker can end
-///  it.
+/// and no timer on that worker can end it.
 /// The `commondir` a control stands a pipe at is opened without blocking (`crate::waits_logs_names_and_checksums_used_everywhere::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::plain_file`),
-/// so the pipe cannot hold
-///  a reader at all,
+/// so the pipe cannot hold a reader at all,
 /// and the writer that used to end the abandoned read is gone with it.
 /// The answer of a file that gives no answer is the one an unreadable file gives,
 /// so the caller asks Git
@@ -168,8 +164,7 @@ fn a_head_file_that_gives_no_answer_does_not_hold_a_worker() {
 /// so a control compares them without asking which is which.
 /// Why:
 ///  The awaited face must answer what the synchronous one answers;
-/// a difference here is a landing that reads another
-///  worktree's head once it is a task.
+/// a difference here is a landing that reads another worktree's head once it is a task.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -194,12 +189,10 @@ fn both_answers(
 /// What:
 ///  Both faces answer the same thing about a branch,
 /// about another branch,
-/// about a detached head and about a
-///  linked worktree's own Git directory.
+/// about a detached head and about a linked worktree's own Git directory.
 /// Why:
 ///   The synchronous face is what the landing calls today and the awaited one is what it will call as a task,
-/// so the two
-///  must agree everywhere the answer is read from a file and nowhere near Git.
+/// so the two must agree everywhere the answer is read from a file and nowhere near Git.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -274,16 +267,13 @@ fn the_awaited_head_questions_answer_what_the_synchronous_ones_answer() {
 
 /// What:
 ///  A head question whose Git must be asked is answered inside a task,
-/// and the synchronous face cannot answer there at
-///  all.
+/// and the synchronous face cannot answer there at all.
 /// Why:
 ///   The synchronous face runs its child by entering the runtime,
 /// which a task may not do,
-/// so a landing that becomes a task
-///  needs the awaited face;
+/// so a landing that becomes a task needs the awaited face;
 /// the answer it gives is the one Git gives,
-/// which is what pins that the child ran and was awaited rather than
-///  abandoned.
+/// which is what pins that the child ran and was awaited rather than abandoned.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

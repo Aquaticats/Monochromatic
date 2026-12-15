@@ -3,8 +3,7 @@
 //! the platform,
 //! the paths,
 //! the journal,
-//! the progress
-//!  sink,
+//! the progress sink,
 //! the list of files this user may not read,
 //! and the helper that runs one tree pass and reports it.
 //! Why:
@@ -86,16 +85,13 @@ fn own_record_folder() -> PathBuf {
 /// read line by line from a handle opened without waiting.
 /// Why:
 ///   Both cleanup modes call `Run::open` before they do anything,
-/// and the writer has no bound on how many paths a list
-///  holds,
+/// and the writer has no bound on how many paths a list holds,
 /// so a whole-file cap here was a bound the writer did not share:
 /// the migration could write a safeguard it
 ///  then refused to reopen,
 /// which blocked the rollback and the removal until a person edited the file.
-/// Reading
-///  line by line holds the same paths the run needs and not the record's bytes twice,
-/// and a named pipe or
-///  device at the name is refused by the plain-file open.
+/// Reading line by line holds the same paths the run needs and not the record's bytes twice,
+/// and a named pipe or device at the name is refused by the plain-file open.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -266,8 +262,7 @@ impl Run<'_> {
     /// Why:
     ///   The rollback's carry-back pass reads the new root,
     /// whose unreadable files are not the old tree's:
-    /// they must
-    ///  not enter the list that guards the deletion of the old tree,
+    /// they must not enter the list that guards the deletion of the old tree,
     /// and the rollback decides about them itself.
     ///
     /// In TS you'd write (pseudocode):
@@ -298,15 +293,12 @@ impl Run<'_> {
 
     /// What:
     ///  Run the update-only pass that carries what was written to the old tree after the catch-up:
-    /// files newer than
-    ///  their copy,
+    /// files newer than their copy,
     /// and files the new root lacks that are no older than `since` (seconds after the epoch).
     /// Why:
     ///   Programs that kept a descriptor in the old tree can write there until the person stops them,
-    /// and the deletion
-    ///  of the old tree must not be the end of those writes.
-    /// A file the new root lacks that is older than the catch-up
-    ///  was deleted there on purpose and stays deleted.
+    /// and the deletion of the old tree must not be the end of those writes.
+    /// A file the new root lacks that is older than the catch-up was deleted there on purpose and stays deleted.
     /// Unreadable files found are recorded like any other pass.
     ///  The folder of this program's own lock-holder records is left alone whole,
     ///  because a record the checkout no longer holds is litter a later start of this program swept,
@@ -391,8 +383,7 @@ impl Run<'_> {
     /// What:
     ///  Record the entries the pass did not carry:
     /// those it left out because they are older than the catch-up,
-    /// and those whose path
-    ///  in the destination holds another kind of entry,
+    /// and those whose path in the destination holds another kind of entry,
     /// and write the list beside the checkout.
     /// Why:
     ///   A left-out entry is either a file deleted from the checkout on purpose or a file restored into the old tree
@@ -405,8 +396,7 @@ impl Run<'_> {
     /// which names it and has its own flag:
     /// one entry never asks for two flags.
     /// A path whose entry in the destination is of another kind is not carried either,
-    /// so it is recorded the
-    ///  same way:
+    /// so it is recorded the same way:
     /// otherwise the old tree's directory there,
     /// and the only copy of what it holds,
     /// goes with the tree.

@@ -7,17 +7,13 @@
 //! and Git's `apply_autostash` runs inside it
 //!  (`builtin/commit.c` line 1982).
 //! A stash that applies cleanly leaves nothing behind;
-//! one that conflicts is stored by `git stash
-//!  store` in the scratch repository's own `refs/stash`,
+//! one that conflicts is stored by `git stash store` in the scratch repository's own `refs/stash`,
 //! and its conflict stages stay in the commit's private index.
-//! Both were
-//!  thrown away with the scratch directory,
-//! so Git's promise ("Your changes are safe in the stash") was false in the real
-//!  repository.
+//! Both were thrown away with the scratch directory,
+//! so Git's promise ("Your changes are safe in the stash") was false in the real repository.
 //! The objects need no copying:
 //! the scratch repository writes into the real object store.
-//! The stash entry is stored
-//!  in the real repository with Git's own words,
+//! The stash entry is stored in the real repository with Git's own words,
 //! and the stages are put into the index the landing installs,
 //! under the lock it holds.
 //!
@@ -73,8 +69,7 @@ const STASH_MESSAGE: &str = "autostash";
 /// when the commit consumed a merge's autostash.
 /// Why:
 ///   The copy of `MERGE_AUTOSTASH` made when the commit was prepared names the stash;
-/// the scratch repository's `refs/stash` names
-///  it only when Git's apply failed and stored it.
+/// the scratch repository's `refs/stash` names it only when Git's apply failed and stored it.
 /// Both naming the same object is the one case worth carrying.
 ///
 /// In TS you'd write (pseudocode):
@@ -201,12 +196,10 @@ pub fn carry_stash(
 /// the index the landing is about to install.
 /// Why:
 ///   The files the stash conflicted in must be unmerged in the real index as they are after Git's own apply.
-/// A path is removed
-///  first,
+/// A path is removed first,
 /// because a stage entry does not replace a merged one;
 /// the stages come as `git ls-files --unmerged` prints them,
-/// which
-///  is what `update-index --index-info` reads.
+/// which is what `update-index --index-info` reads.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

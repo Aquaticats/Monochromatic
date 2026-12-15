@@ -8,8 +8,7 @@
 //!  and the excluded datasets are a decision rather than a reading:
 //!  seven from the owner's answer of 2026-11-18
 //!  (`doc/planning/cli-git-zfs-worktree-design-proposal.md`,
-//!  "Snapshots and setup reporting")
-//!  and the start probe's own dataset as the eighth
+//!  "Snapshots and setup reporting") and the start probe's own dataset as the eighth
 //!  (`doc/decision/cli-git-zfs-start-probe.md`,
 //!  "Amendments made with this record",
 //!  which amends the exclusion count).
@@ -22,8 +21,7 @@
 //!  so no section names that dataset,
 //!  and a machine that holds none is not drift.
 //!  Each exclusion stands after the recursive section because sanoid copies a
-//!  recursive section's settings onto every child without checking for a child
-//!  section of its own,
+//!  recursive section's settings onto every child without checking for a child section of its own,
 //!  and the probe dataset is named although it is outside the home subtree,
 //!  so a later recursive ancestor cannot silently include it.
 //!  Nothing applies this text to a machine:
@@ -82,8 +80,7 @@ pub enum ExclusionMount {
 /// Why:
 ///  The dataset is what a section names,
 ///  and the mount kind is what tells a folder exclusion from a container,
-///  so both travel together rather than in parallel lists nothing keeps in
-///  step.
+///  so both travel together rather than in parallel lists nothing keeps in step.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -180,8 +177,7 @@ pub const GENERATED_HEADER: &str = "# /etc/sanoid/sanoid.conf (the sections this
 ///  The recursive ancestor's section,
 ///  which is also the correction a person adds for it.
 /// Why:
-///  The ancestor section is the one section the exclusions' order is measured
-///  against,
+///  The ancestor section is the one section the exclusions' order is measured against,
 ///  so the check names exactly the text it wanted to read.
 ///
 /// In TS you'd write (pseudocode):

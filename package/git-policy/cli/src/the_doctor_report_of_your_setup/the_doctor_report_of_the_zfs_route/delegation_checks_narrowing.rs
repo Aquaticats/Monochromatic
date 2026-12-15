@@ -1,6 +1,5 @@
 //! What:
-//!  Every decided permission the pool reports more widely than the design
-//!  scopes it,
+//!  Every decided permission the pool reports more widely than the design scopes it,
 //!  with the grant that makes it effective and the commands that narrow it.
 //! Why:
 //!  Narrowing one permission is two commands about one pair of datasets,
@@ -36,8 +35,7 @@ use super::delegation_reply::{
     Grant,
 };
 /// What:
-///  One decided permission the pool reports more widely than the design
-///  scopes it,
+///  One decided permission the pool reports more widely than the design scopes it,
 ///  with the grant that makes it effective.
 /// Why:
 ///  Narrowing one permission is two commands about one pair of datasets,
@@ -55,8 +53,7 @@ pub(super) struct Narrowing<'a> {
     wide: &'a Grant,
 }
 
-/// Every decided permission that is effective only through an ancestor's
-/// descendant grant.
+/// Every decided permission that is effective only through an ancestor's descendant grant.
 pub(super) fn narrowings<'a>(facts: &'a DelegationFacts) -> Vec<Narrowing<'a>> {
     let mut found: Vec<Narrowing<'a>> = Vec::new();
     for required in REQUIRED_GRANTS {

@@ -1,7 +1,6 @@
 //! Controls for the runner entry points:
 //!  a command line the readers know starts no Git process and prints what Git prints,
-//! the switch brings the process
-//!  back,
+//! the switch brings the process back,
 //! a command line the readers do not know still starts Git,
 //! and a request's private index is the one read.
 

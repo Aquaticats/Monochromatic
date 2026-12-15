@@ -2,33 +2,25 @@
 //!  Copying the attributes of one directory entry onto its copy:
 //! owner,
 //! permission bits,
-//! access and modification
-//!  times to the nanosecond,
+//! access and modification times to the nanosecond,
 //! and extended attributes (user attributes and POSIX ACLs included);
-//! and recreating a
-//!  named pipe.
+//! and recreating a named pipe.
 //! Why:
 //!  `cp --archive` and `rsync --archive --xattrs` did this in the migration script.
 //! The index stat rewrite trusts
 //!  that sizes and modification times survive the copy,
 //! and Git compares the mode and owner of each entry,
-//! so the
-//!  copy must carry them.
+//! so the copy must carry them.
 //! Failures that an unprivileged user must expect are tolerated and counted,
 //! never silent:
-//! an
-//!  owner other than the caller's cannot be set (`EPERM`),
-//! and a security label (`security.selinux`) is set by the
-//!  policy for a new file,
+//! an owner other than the caller's cannot be set (`EPERM`),
+//! and a security label (`security.selinux`) is set by the policy for a new file,
 //! not by the caller.
-//! A failure that no unprivileged user should meet (a permission change or
-//!  a time change refused for lack of space,
+//! A failure that no unprivileged user should meet (a permission change or a time change refused for lack of space,
 //! say) is an error,
-//! because the copy would be recorded as faithful when it
-//!  is not.
+//! because the copy would be recorded as faithful when it is not.
 //! The attributes are applied through the descriptor of the copy,
-//! so a path swapped for a link while the
-//!  pass runs cannot redirect them;
+//! so a path swapped for a link while the pass runs cannot redirect them;
 //! only a symbolic link,
 //! which cannot be opened,
 //! is addressed by its path.

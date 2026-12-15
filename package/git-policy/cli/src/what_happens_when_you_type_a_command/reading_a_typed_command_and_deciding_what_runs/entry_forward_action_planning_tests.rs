@@ -12,8 +12,7 @@
 //!  Each control reads the text of a real finding of the real stage,
 //!  so no sentence here is a stand-in for one the program prints.
 //!  Neither state is reachable through `plan_invocation`:
-//!  a command whose words need the configuration is stopped by
-//!  `prepare_guarded_command` before the stage runs,
+//!  a command whose words need the configuration is stopped by `prepare_guarded_command` before the stage runs,
 //!  and one whose words skip the configuration selects no policy that prints.
 //!  So each control hands `forward_action` the text the stage rendered and a
 //!  facts provider that answers as the failing command's does,
@@ -101,8 +100,7 @@ struct Scene {
 }
 
 /// What:
-///  `a_scene(name)` makes one repository with `base.txt` committed and `THE_FILE` written
-///  without its final line feed.
+///  `a_scene(name)` makes one repository with `base.txt` committed and `THE_FILE` written without its final line feed.
 /// Why:
 ///  A finding of `final-newline` needs a text file with a line feed missing at its end,
 ///  and a repository whose `HEAD` exists is the shape every wrapped command runs in.

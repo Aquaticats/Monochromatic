@@ -1,8 +1,7 @@
 //! What:
 //!  The word every status line begins with.
 //! Why:
-//!  A reader tells one of these lines from another program's line by its
-//!  first word,
+//!  A reader tells one of these lines from another program's line by its first word,
 //!  and the writer and the refusal that names a foreign line must not spell
 //!  that word twice.
 //!

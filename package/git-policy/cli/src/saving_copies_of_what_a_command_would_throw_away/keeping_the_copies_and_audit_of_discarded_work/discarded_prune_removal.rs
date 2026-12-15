@@ -158,12 +158,10 @@ fn write_audit(
 /// What:
 ///  Removes one chosen directory through the open folder:
 /// opens it by name without following a link,
-/// checks that it is the
-///  directory the listing saw,
+/// checks that it is the directory the listing saw,
 /// removes its files and subdirectories through its descriptor,
 /// then the empty directory,
-/// and
-///  audits what went.
+/// and audits what went.
 /// Why:
 ///   The directory that was judged is the only thing removed:
 /// a name that now stands for another directory is kept and said,

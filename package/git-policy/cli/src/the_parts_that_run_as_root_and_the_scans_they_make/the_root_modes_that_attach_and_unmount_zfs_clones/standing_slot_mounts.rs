@@ -1,22 +1,17 @@
 //! What:
 //!  One tmpfs mounted at a fixture slot,
-//!  and a standing-mount reader whose table shapes that mount into a clone's own
-//!  ZFS mount.
+//!  and a standing-mount reader whose table shapes that mount into a clone's own ZFS mount.
 //! Why:
 //!  A control on a person's machine cannot mount a ZFS dataset,
-//!  and the proof that a slot holds this clone's own mount reads a mount's
-//!  filesystem type,
-//!  its root and the two attributes the attach enforces before it asks the
-//!  kernel for that mount's source;
+//!  and the proof that a slot holds this clone's own mount reads a mount's filesystem type,
+//!  its root and the two attributes the attach enforces before it asks the kernel for that mount's source;
 //!  a tmpfs carries the two attributes as any mount does,
 //!  so a table that names it `zfs`,
 //!  with root `/` and the clone's dataset as its source,
 //!  is the one mount shape a fixture can give the proof.
 //!  The reader takes the kernel's own table and its own poll,
-//!  so a control proves the release predicate against a real mount rather than
-//!  against a table written by hand.
-//!  A control mounts only inside the user and mount namespace
-//!  `root_namespace_test_support` re-executes it in,
+//!  so a control proves the release predicate against a real mount rather than against a table written by hand.
+//!  A control mounts only inside the user and mount namespace `root_namespace_test_support` re-executes it in,
 //!  where a mount stays inside that namespace.
 //!
 //! In TS you'd write (pseudocode):
@@ -50,8 +45,7 @@ pub(crate) const SHAPED_SOURCE: &str = "monochromatic-standing-slot";
 ///  One tmpfs a control mounted at a fixture slot,
 ///  unmounted when it goes however the control ends.
 /// Why:
-///  A control that fails mid-way must not leave a mount in the fixture tree it
-///  removes next,
+///  A control that fails mid-way must not leave a mount in the fixture tree it removes next,
 ///  and a mount the kernel refuses to take down plainly is detached,
 ///  so the fixture folder can go.
 ///
@@ -73,14 +67,12 @@ impl MountedSlot {
     ///  Mount one tmpfs at `path` with the two attributes the attach enforces.
     /// Why:
     ///  The proof reads those two attributes from the mount's own options,
-    ///  so a mount without them is refused before the dataset is asked about at
-    ///  all,
+    ///  so a mount without them is refused before the dataset is asked about at all,
     ///  and a fixture that wants the accept must carry them.
     ///  The kernel call is used rather than `/usr/bin/mount`:
     ///  util-linux keeps a mounted-filesystem table in `/run`,
     ///  which this namespace may not write,
-    ///  and a mount made without that entry is one its `umount` refuses to take
-    ///  down here.
+    ///  and a mount made without that entry is one its `umount` refuses to take down here.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -130,8 +122,7 @@ impl MountedSlot {
     ///  Change one mount's flags in place.
     /// Why:
     ///  A remount keeps the mount's number,
-    ///  so a control can prove that a change no mount event announces is still
-    ///  seen after the namespace's poll.
+    ///  so a control can prove that a change no mount event announces is still seen after the namespace's poll.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -193,8 +184,7 @@ impl Drop for MountedSlot {
 ///  with the control's tmpfs row shaped as that clone's dataset mount.
 /// Why:
 ///  The source,
-///  the filesystem type and the root are the three fields a fixture cannot make
-///  a real ZFS mount carry,
+///  the filesystem type and the root are the three fields a fixture cannot make a real ZFS mount carry,
 ///  so the table names them and every other field,
 ///  including the two attributes,
 ///  stays the kernel's own answer;
@@ -240,8 +230,7 @@ impl MountTableSource for CloneShapedTable {
 ///  The kernel's answer about the source of one mount,
 ///  as the clone's dataset for every mount this control asks about.
 /// Why:
-///  The source question is asked by the mount's unique number on a kernel that
-///  answers it,
+///  The source question is asked by the mount's unique number on a kernel that answers it,
 ///  and a control's tmpfs has no dataset name of its own to answer with;
 ///  what the answer is about is decided by the table the other half reads.
 ///
@@ -264,8 +253,7 @@ impl MountSourceByNumber for SourceSaysTheClone {
 }
 
 /// What:
-///  A standing-mount reader whose table names the mounted slot's mount as
-///  `clone`'s own mount at `root`.
+///  A standing-mount reader whose table names the mounted slot's mount as `clone`'s own mount at `root`.
 /// Why:
 ///  A control proves the release proof,
 ///  not a table written by hand:

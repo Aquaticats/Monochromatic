@@ -3,8 +3,7 @@
 //!  the walk that must not follow a symbolic link,
 //!  the one that must not leave the tree through `..`,
 //!  the one that must not cross into another mount,
-//!  and the one that must not open a folder replaced under its recorded
-//!  identity.
+//!  and the one that must not open a folder replaced under its recorded identity.
 //! Why:
 //!  Each refusal is what the product's walk promises a caller,
 //!  and each one must refuse with the answer the measured refusal gave,
@@ -14,8 +13,7 @@
 //!  (`doc/planning/cli-git-zfs-start-probe-design.md`,
 //!  "The arms" and M5).
 //!  The success control sits beside these in `probe_walk_arm.rs`:
-//!  the walk it takes reached the slot and recorded its identity before these
-//!  ran,
+//!  the walk it takes reached the slot and recorded its identity before these ran,
 //!  so a walk that refuses everything fails its own arm.
 //!
 //! In TS you'd write (pseudocode):
@@ -214,8 +212,7 @@ fn bound_slot_of(scratch: &Path) -> PathBuf {
     return scratch.join(REFUSAL_TREE).join(BOUND_NAME).join("slot");
 }
 
-/// Walk one component at a time beneath the held root and answer the errno of
-///  the first refusal.
+/// Walk one component at a time beneath the held root and answer the errno of the first refusal.
 fn open_beneath_components(
     root: &std::fs::File,
     components: &[&str],

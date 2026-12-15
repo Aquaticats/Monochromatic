@@ -7,8 +7,7 @@
 //!  the failing step and errno where one applies,
 //!  and the boot and time the result belongs to.
 //! Why:
-//!  The project kept atomic `/run` receipts rather than root-written
-//!  acknowledgement properties,
+//!  The project kept atomic `/run` receipts rather than root-written acknowledgement properties,
 //!  so a result creates no second ZED event
 //!  (`doc/planning/cli-git-zfs-worktree-design-proposal.md`,
 //!  "Requests,
@@ -17,8 +16,7 @@
 //!  The nonce is matched as data,
 //!  never as part of a name,
 //!  and a waiter that finds another operation,
-//!  another nonce or another boot is holding a stale result rather than its
-//!  answer.
+//!  another nonce or another boot is holding a stale result rather than its answer.
 //!  The keys are fixed and every value is checked,
 //!  so a half-written or foreign file cannot be read as a result.
 //!
@@ -118,8 +116,7 @@ const fn line_bytes(
 
 /// What:
 ///  The largest receipt a reader accepts,
-///  from the bound of every field the writer fills and the line each field is
-///  written on.
+///  from the bound of every field the writer fills and the line each field is written on.
 /// Why:
 ///   A file bound typed in beside field bounds can fall below them,
 ///  and then a receipt the writer can write is one the reader refuses,
@@ -152,8 +149,7 @@ pub const MAXIMUM_RECEIPT_BYTES: usize = RECEIPT_KEYS[0].len()
 /// What:
 ///  What the handler did about one request.
 /// Why:
-///   A waiter must tell an observed effect from a refusal and from a failed
-///  step,
+///   A waiter must tell an observed effect from a refusal and from a failed step,
 ///  and each report names a different next action.
 ///
 /// In TS you'd write (pseudocode):
@@ -204,8 +200,7 @@ impl ReceiptOutcome {
 /// Why:
 ///   A receipt that named only "done" would not let the caller confirm the
 ///  mount it sees is the one the handler attached,
-///  and the design requires the matching receipt to be confirmed by the
-///  caller's mount view
+///  and the design requires the matching receipt to be confirmed by the caller's mount view
 ///  (`doc/planning/cli-git-zfs-worktree-design-proposal.md`,
 ///  "Waiting and refusal").
 ///

@@ -7,8 +7,7 @@
 //!  the repository a scene is,
 //!  and the two commits its index and its branch are at.
 //! Why:
-//!  A control names the change it compares over rather than building a
-//!  repository by hand,
+//!  A control names the change it compares over rather than building a repository by hand,
 //!  and the commit the index holds and the commit the branch is at are what
 //!  the reset's two readings are compared against.
 //!

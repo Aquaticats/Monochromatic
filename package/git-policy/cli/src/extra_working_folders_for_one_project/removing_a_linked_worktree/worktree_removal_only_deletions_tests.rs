@@ -2,8 +2,7 @@
 //!  Controls for the question a removal asks about a tree its own earlier attempt half emptied.
 //! Why:
 //!   The answer decides whether a removal may finish a tree with `--force`,
-//! and `--force` deletes every file Git
-//!  would keep:
+//! and `--force` deletes every file Git would keep:
 //! a file a person changed or added must make the answer false,
 //! or their work goes with the tree.
 //!
@@ -67,8 +66,7 @@ fn admin_of(worktree: &Path) -> PathBuf {
 ///  which is the state a removal that was killed in its pass leaves.
 /// Why:
 ///   The pass deletes the worktree's own entries and then finishes the removal,
-/// so a command killed between the two
-///  leaves exactly this,
+/// so a command killed between the two leaves exactly this,
 /// and the same unforced command has to read it as its own work.
 #[test]
 fn a_tree_with_only_a_missing_tracked_entry_answers_yes() {
@@ -136,8 +134,7 @@ fn a_changed_file_answers_no_and_a_staged_deletion_answers_yes() {
 ///   An untracked file is the one thing a removal spares,
 /// so a tree holding one is not a tree to finish with `--force`;
 /// and a tree Git reports nothing about was never half emptied by anything,
-/// so reading its empty report as
-///  "only deletions" told a person their fresh worktree was half gone.
+/// so reading its empty report as "only deletions" told a person their fresh worktree was half gone.
 #[test]
 fn an_untracked_file_answers_no_and_a_clean_tree_names_nothing() {
     let (root, _repo, worktree) = a_repository_with_a_worktree("only-deletions-untracked");
@@ -173,8 +170,7 @@ fn an_untracked_file_answers_no_and_a_clean_tree_names_nothing() {
 ///  and one outside it does.
 /// Why:
 ///   The pass deletes the ignore rule that hid the volume,
-/// so Git reports the volume itself as untracked in the state
-///  the pass leaves;
+/// so Git reports the volume itself as untracked in the state the pass leaves;
 /// an entry of the person's elsewhere still keeps the worktree,
 /// because nothing of theirs may go.
 #[test]
@@ -221,10 +217,8 @@ fn an_untracked_entry_inside_a_volume_is_left_out_of_the_question() {
 ///  and from one holding a change.
 /// Why:
 ///   An empty `git status` read as "only deletions" made a fresh,
-///  clean worktree look like one a pass of
-///   this program had half emptied,
-/// and the words built on that answer told a person their entries were
-///  missing when none was;
+///  clean worktree look like one a pass of this program had half emptied,
+/// and the words built on that answer told a person their entries were missing when none was;
 /// the state is the one every person meets a moment after a worktree is added.
 #[test]
 fn an_empty_report_is_told_apart_from_a_report_of_deletions() {

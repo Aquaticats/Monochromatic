@@ -8,8 +8,7 @@
 //!  A version is listed once and
 //!      then only read,
 //!  so path metadata is shared instead of re-queried,
-//!  and a later
-//!      fix or replay produces a new version instead of altering this one.
+//!  and a later fix or replay produces a new version instead of altering this one.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -29,8 +28,7 @@ use crate::reading_what_a_commit_would_save::reading_the_bytes_a_commit_would_sa
 /// What:
 ///  `HashMap<K, V>` is a key-to-value table (siblings:
 ///  `BTreeMap`,
-///  which keeps keys
-///       sorted,
+///  which keeps keys sorted,
 ///  and `Vec` of pairs).
 /// Why:
 ///   Candidates are found by pathname without scanning the whole list.
@@ -48,8 +46,7 @@ use std::collections::HashMap;
 ///  debug printing and `==`.
 /// Why:
 ///   A commit being prepared is judged by what is staged;
-///  a landed commit by what
-///       it changed.
+///  a landed commit by what it changed.
 ///  Naming the comparison makes the version reproducible.
 ///
 /// In TS you'd write (pseudocode):
@@ -73,16 +70,13 @@ pub enum CandidateSource {
 ///  The identity of one candidate within one invocation.
 ///       `u64` is an unsigned 64-bit counter (siblings `u32`,
 ///  `usize`);
-///  `usize` is the
-///       unsigned integer every index uses.
+///  `usize` is the unsigned integer every index uses.
 /// Why:
 ///   Identity must not be derived from the pathname,
 ///  which the scanner may mask.
-///       The generation tells a candidate of an invalidated version from a current
-///       one;
+///       The generation tells a candidate of an invalidated version from a current one;
 ///  `u64` cannot run out within a process.
-///  The index is the candidate's
-///       position in its version,
+///  The index is the candidate's position in its version,
 ///  and `usize` is what indexing and the scanner take.
 ///
 /// In TS you'd write (pseudocode):
@@ -104,8 +98,7 @@ pub struct CandidateIdentity {
 ///       `Option<ObjectId>` is "an object name or nothing".
 /// Why:
 ///   Git pathnames are arbitrary bytes on Unix and are kept exactly.
-///  A deleted
-///       path has no object,
+///  A deleted path has no object,
 ///  which the type states.
 ///
 /// In TS you'd write (pseudocode):
@@ -133,8 +126,7 @@ pub struct Candidate {
 /// What:
 ///  The candidates of one listed state.
 ///  Fields are private:
-///  a version is built
-///       once by `build_version` and never changed.
+///  a version is built once by `build_version` and never changed.
 /// Why:
 ///   Immutability is what lets several policies share one listing safely.
 ///
@@ -154,8 +146,7 @@ pub struct CandidateVersion {
 ///  Build a version from listing records,
 ///  keeping the first record of each pathname.
 ///       `Vec<CandidateRecord>` is taken by value:
-///  the records' bytes move into the
-///       version without being copied.
+///  the records' bytes move into the version without being copied.
 /// Why:
 ///   A merge commit lists one comparison per parent,
 ///  so a pathname can appear more
@@ -231,8 +222,7 @@ impl CandidateVersion {
     ///       `Option<&Candidate>` is "a borrowed candidate or nothing".
     /// Why:
     ///   A policy that cares about specific files (a manifest,
-    ///  a rules file) asks by
-    ///       name instead of scanning the list or asking Git again.
+    ///  a rules file) asks by name instead of scanning the list or asking Git again.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts

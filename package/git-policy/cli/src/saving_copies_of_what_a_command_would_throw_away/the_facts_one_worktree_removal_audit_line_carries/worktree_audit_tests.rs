@@ -2,15 +2,13 @@
 //!  The facts one record of a removed worktree carries,
 //!  against real Git:
 //!  the `HEAD` the worktree was on,
-//!  the number of
-//!       tracked paths that differed,
+//!  the number of tracked paths that differed,
 //!  and the sentence that says what was not counted.
 //! Why:
 //!  The owner asked for one line naming the worktree,
 //!  whether `--force` was given,
 //!  and what the removal took,
-//!  and the line must never claim the worktree was clean when a removal takes
-//!       more than it counted.
+//!  and the line must never claim the worktree was clean when a removal takes more than it counted.
 
 use super::{
     CHANGED_PATHS_CEILING,
@@ -190,8 +188,7 @@ fn a_pointer_that_is_not_a_regular_file_is_never_opened() {
 }
 
 /// A relative `gitdir:` pointer is resolved against the worktree it sits in,
-/// not against the directory the
-///  wrapper happens to run in.
+/// not against the directory the wrapper happens to run in.
 #[test]
 fn a_relative_pointer_is_resolved_against_its_worktree() {
     let root: PathBuf = fixture("worktree-audit-relative");
@@ -222,8 +219,7 @@ fn a_relative_pointer_is_resolved_against_its_worktree() {
 
 /// Real Git:
 ///  a removal names the worktree by its path or by a unique path suffix,
-///  and the resolution names the
-///       same worktree Git removes in each spelling,
+///  and the resolution names the same worktree Git removes in each spelling,
 ///  or the named path where no worktree matches.
 #[test]
 fn real_git_resolves_the_worktree_a_removal_names() {
@@ -280,8 +276,7 @@ fn real_git_resolves_the_worktree_a_removal_names() {
 
 /// Real Git:
 ///  a worktree whose path holds a line break is listed whole,
-///  so a removal by its unique suffix
-///       resolves to that worktree and not to a directory beside the command.
+///  so a removal by its unique suffix resolves to that worktree and not to a directory beside the command.
 #[test]
 fn real_git_resolves_a_worktree_whose_path_holds_a_line_break() {
     let root: PathBuf = fixture("worktree-audit-line-break");
@@ -370,11 +365,9 @@ fn a_git_whose_status_is_late(
 ///  while the cheap facts of the line are all still there.
 /// Why:
 ///  A whole `git status` of the target parses its index and stats every tracked path,
-///  so a disk other
-///       sessions are hammering makes it take seconds;
+///  so a disk other sessions are hammering makes it take seconds;
 ///  the owner asked for the line "without making the removal slow",
-///  and
-///       a wait on a best-effort fact is the one thing this line must never cost.
+///  and a wait on a best-effort fact is the one thing this line must never cost.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -482,8 +475,7 @@ fn a_read_whose_git_ignores_the_request_to_end_holds_the_removal_only_to_its_bou
 ///  with a context that reads through it.
 /// Why:
 ///   The count is read under a bound that is the whole hold the removal pays for it,
-///  so the control of that bound has to make the ending of
-///       a read cost its grace:
+///  so the control of that bound has to make the ending of a read cost its grace:
 ///  a read that goes of its own accord cannot show one.
 ///
 /// In TS you'd write (pseudocode):

@@ -2,12 +2,10 @@
 //!  What a clean check says about one tracked file:
 //! the refusal types,
 //! one index entry's recorded stat data,
-//! and the verdict of
-//!  comparing that data with the file's metadata.
+//! and the verdict of comparing that data with the file's metadata.
 //! Why:
 //!  The proof that a worktree is clean compares every file with what the index recorded;
-//! the content judge and the tree walks
-//!  both need the same entry and verdict types,
+//! the content judge and the tree walks both need the same entry and verdict types,
 //! so they live apart from either.
 //!
 //! In TS you'd write (pseudocode):
@@ -38,8 +36,7 @@ pub const ASSUME_VALID: u16 = 0x8000;
 /// Why:
 ///   Callers decide by kind,
 /// never by the words of the reason:
-/// the snapshot rung restores a worktree whose only trouble is an
-///  ordinary change,
+/// the snapshot rung restores a worktree whose only trouble is an ordinary change,
 /// and refuses every state a restore cannot be proven to undo;
 /// the sentence for the person is chosen by kind,
 ///  so each state a person ends in a different way is a kind of its own.
@@ -114,8 +111,7 @@ pub enum CleanRefusalKind {
 impl CleanRefusalKind {
     /// Whether a reset to a commit can undo the state:
     /// only ordinary changes,
-    /// not an operation in progress or a state Git
-    ///  keeps outside the tree and the files.
+    /// not an operation in progress or a state Git keeps outside the tree and the files.
     pub fn restorable(self) -> bool {
         return matches!(
             self,
@@ -250,8 +246,7 @@ pub enum StatVerdict {
     /// times,
     /// inode,
     /// type and mode all equal the entry,
-    /// each nanosecond count the entry recorded equal to the
-    ///  file's own,
+    /// each nanosecond count the entry recorded equal to the file's own,
     /// so no field was matched as a wildcard and the entry names the bytes the file holds.
     Agrees,
     /// The stat data proves nothing either way;
@@ -259,8 +254,7 @@ pub enum StatVerdict {
     /// A count the entry recorded as zero,
     ///  which a file whose own count is not zero cannot equal,
     /// is one way here:
-    /// a Git built without
-    ///  nanosecond support wrote it for a time it could not express.
+    /// a Git built without nanosecond support wrote it for a time it could not express.
     Unproven(String),
     /// The file certainly differs:
     /// missing type,
@@ -273,21 +267,17 @@ pub enum StatVerdict {
 
 /// What:
 ///  What the stat data of the entry says about a file whose metadata is `metadata`,
-/// for a caller deciding whether the
-///  content has to be read.
+/// for a caller deciding whether the content has to be read.
 /// Why:
 ///   The comparison takes the metadata of an inode already in hand,
-/// so a caller that holds a descriptor judges the file it
-///  holds,
+/// so a caller that holds a descriptor judges the file it holds,
 /// not whatever the path names a moment later.
 /// Type and executable bit come before the time checks:
-/// they differ
-///  whatever the content is.
+/// they differ whatever the content is.
 /// An entry whose recorded nanosecond count the file does not equal is unproven,
 /// not agreed,
 ///  even when every other field agrees:
-/// zero is what a Git built without nanosecond support wrote for a time it could
-///  not express,
+/// zero is what a Git built without nanosecond support wrote for a time it could not express,
 /// and zero matches any present count,
 /// so only the content tells what the file holds.
 ///
@@ -322,11 +312,9 @@ pub fn metadata_verdict(
 /// Why:
 ///   One comparison serves the stat-only checks,
 /// whose kind the snapshot rung decides by,
-/// and it reads the recorded
-///  fields the way Git does:
+/// and it reads the recorded fields the way Git does:
 /// a count it recorded as zero matches any present count.
-/// A caller deciding whether
-///  the content must be read uses `metadata_verdict`,
+/// A caller deciding whether the content must be read uses `metadata_verdict`,
 /// which does not take such an entry as proof.
 /// Type and executable bit come before the time checks:
 /// they differ whatever the content is.

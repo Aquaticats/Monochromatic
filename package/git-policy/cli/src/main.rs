@@ -24,8 +24,7 @@ use git_policy_cli::the_parts_that_run_as_root_and_the_scans_they_make::the_root
     RootModeStart,
 };
 /// What:
-///  `OsString` is owned operating-system text of raw OS bytes (sibling `String`
-///       must be UTF-8).
+///  `OsString` is owned operating-system text of raw OS bytes (sibling `String` must be UTF-8).
 /// Why:
 ///   Arguments and environment values reach Git exactly as the caller gave them.
 ///
@@ -42,8 +41,7 @@ use std::ffi::OsString;
 ///  exit.
 /// Why:
 ///   `args_os`/`vars_os` never decode,
-///  so non-UTF-8 arguments neither panic nor
-///       change.
+///  so non-UTF-8 arguments neither panic nor change.
 ///  A forwarded command replaces this process and never reaches the exit.
 ///
 /// In TS you'd write (pseudocode):

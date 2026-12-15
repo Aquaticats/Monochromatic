@@ -5,8 +5,7 @@
 //!  and the answer to a plan that names another clone.
 //! Why:
 //!  The entry's order is long and its own doc says what the order is,
-//!  so the derivations it makes from a plan live beside it rather than inside
-//!  it.
+//!  so the derivations it makes from a plan live beside it rather than inside it.
 //!  Each one is a fact about records and the pool and no step of the order,
 //!  so moving them changes no decision:
 //!  the entry still decides when each is asked,
@@ -172,8 +171,7 @@ pub(crate) fn facts_of(
 ///  The refusal names the slot and the record's GUID,
 ///  and two forces replace the proof with the pool's own answer,
 ///  which is still judged against the origin-side inventory,
-///  so those are the values the question needs and nothing of the entry's own
-///  order.
+///  so those are the values the question needs and nothing of the entry's own order.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -201,8 +199,7 @@ pub(crate) struct TheProofsForce<'a> {
 /// Why:
 ///  Two forces pass a clone the wrapper cannot prove,
 ///  and the owner answered on 2026-11-28 that such a removal
-///  "destroys the dataset the slot's record names even when the pool's answer
-///  does not match the record"
+///  "destroys the dataset the slot's record names even when the pool's answer does not match the record"
 ///  (`doc/decision/owner-answers-of-2026-11-28-guests-swap-drives-removal-and-releases.md`).
 ///  One force or none refuses,
 ///  and the sentence names two forces as the way through.
@@ -254,8 +251,7 @@ pub(crate) fn the_proof_with_force(
 /// What:
 ///  Whether a force passes the refusal a proof made.
 /// Why:
-///  Only a proof that found another object than the record names is what two
-///  forces go past,
+///  Only a proof that found another object than the record names is what two forces go past,
 ///  and the record's risk is exactly that case:
 ///  a GUID that differs or a name that was reused.
 ///  A pool that cannot answer is no such state,

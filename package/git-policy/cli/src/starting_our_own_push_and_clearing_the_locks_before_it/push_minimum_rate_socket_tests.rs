@@ -6,8 +6,7 @@
 //! every byte reset both silence windows
 //!  (the audit's F14,
 //! and its F3 for the keepalive a server sends while its hook runs).
-//! These controls pin the four cases the rule
-//!  must tell apart,
+//! These controls pin the four cases the rule must tell apart,
 //! each with a real connection:
 //!       a trickle below the floor is silence,
 //! and the connected window ends it;
@@ -15,8 +14,7 @@
 //! however slow it is,
 //! and is not ended;
 //!       and a window that carries no byte at all is left to the connected window exactly as before,
-//!       so a
-//!  server's silent check is not cut sooner.
+//!       so a server's silent check is not cut sooner.
 //!  What processor time and a task in disk wait are to a push is not this rule's business:
 //! they were work before it
 //!  and are work still,
@@ -30,8 +28,7 @@
 //!  and the two whose subject is a stop read the host's clock,
 //!  because a window judged by the host's clock measured how busy the host was rather than what the
 //!  connection carried:
-//! in the gate of 2026-11-27 the sender's own two tenths of a second between two chunks took two
-//!  thirds of a second,
+//! in the gate of 2026-11-27 the sender's own two tenths of a second between two chunks took two thirds of a second,
 //! the window counted the 3072 bytes the sender had really offered of the 10240 it meant to send,
 //!  and a transfer that was work was stopped
 //! (`doc/troubleshooting/git-policy-cli-minimum-rate-control-measured-the-hosts-scheduling.md`,
@@ -161,8 +158,7 @@ const WINDOWS_A_TRANSFER_STATES: u32 = 2;
 const SLICES_A_TRANSFER_STATES: u32 = WINDOWS_A_TRANSFER_STATES * SLICES_PER_WINDOW;
 
 /// What:
-///  The bytes the connection must carry before a control's own clock is told one slice of the window
-///  has passed.
+///  The bytes the connection must carry before a control's own clock is told one slice of the window has passed.
 /// Why:
 ///  The floor's own share of one slice,
 ///  doubled,
@@ -345,8 +341,7 @@ fn drain(stream: &mut TcpStream) {
 /// Why:
 ///   A failing control must say whether the clock stopped the run at all,
 /// and by what,
-/// without the release code
-///  growing a derive it has no other use for.
+/// without the release code growing a derive it has no other use for.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -462,8 +457,7 @@ fn carry_a_slice(
 ///  if any.
 /// Why:
 ///   The window a control states is its transfer's own:
-///  the control states one slice of the window each time the connection has carried the bytes that
-///  slice means,
+///  the control states one slice of the window each time the connection has carried the bytes that slice means,
 ///  so a host that starved the sender or the control's own thread can never make a window look empty
 ///  (issue 6591).
 ///  The bytes are the socket's,
@@ -541,8 +535,7 @@ fn a_trickle_below_the_floor_is_ended_at_the_connected_window() {
 }
 
 /// The same trickle where the transport's bytes count by themselves (no floor,
-/// which is what every run but a push has) is
-/// progress:
+/// which is what every run but a push has) is progress:
 /// the run is not ended,
 /// which is the behaviour the minimum rate answers for the push.
 /// Its clock is the transfer's own,
@@ -576,8 +569,7 @@ fn the_same_trickle_without_a_floor_is_progress() {
 ///  however slowly it moves,
 ///  which is the case a person on a slow line meets.
 /// Why the clock is the transfer's own:
-///   A window judged by this host's clock measured how busy the host was and not what the connection
-///   carried:
+///   A window judged by this host's clock measured how busy the host was and not what the connection carried:
 /// under the gate of 2026-11-27 the sender's own two tenths of a second between two chunks took two
 ///   thirds of a second,
 /// the window counted the 3072 bytes the sender had really offered of the 10240 it meant to send,
@@ -594,8 +586,7 @@ fn the_same_trickle_without_a_floor_is_progress() {
 /// so a control that wants the transfer itself counted lets the clock see the connection first.
 ///  The pause is also the point:
 /// a connection that showed nothing for a while and then moves above the floor is working,
-/// and a
-///  rule that judged it by the silence before would end it.
+/// and a rule that judged it by the silence before would end it.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

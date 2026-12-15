@@ -5,13 +5,10 @@
 //! Why:
 //!  GitHub checks a push (its pre-receive hooks) after the pack arrived,
 //! and a push that waits for that is not stuck.
-//! The
-//!  remote here sets `receive.keepAlive` to 0 ("set to 0 to disable keepalives entirely",
-//! `git help config`) so the server is
-//!  exactly silent,
+//! The remote here sets `receive.keepAlive` to 0 ("set to 0 to disable keepalives entirely",
+//! `git help config`) so the server is exactly silent,
 //! and its `pre-receive` hook sleeps past the window:
-//! the push must land on its first try over a connection that
-//!  is open,
+//! the push must land on its first try over a connection that is open,
 //! however long the server takes,
 //! and be stopped as before where there is no connection.
 //!
@@ -136,8 +133,7 @@ fn run(
 }
 
 /// A push over HTTP to a server that checks the push in silence for longer than the stall window lands on its first try,
-/// and
-///  its output names the wait.
+/// and its output names the wait.
 #[test]
 fn a_push_over_http_waits_for_a_silent_server_check_and_lands() {
     let root: PathBuf = fixture("slow-server-http");
@@ -182,8 +178,7 @@ fn a_push_over_http_waits_for_a_silent_server_check_and_lands() {
 }
 
 /// The same silent check behind a local path has no connection to wait on (the hook is a child of the push),
-/// so the push is
-///  stopped on a stall,
+/// so the push is stopped on a stall,
 /// as before.
 #[test]
 fn the_same_silence_behind_a_local_path_is_still_a_stall() {
@@ -217,8 +212,7 @@ fn the_same_silence_behind_a_local_path_is_still_a_stall() {
 }
 
 /// A server that took the connection and says nothing for longer than the stall window is a connected remote,
-/// not a stalled
-///  push:
+/// not a stalled push:
 /// the wrapper does not stop the push for time,
 /// and the push ends when the server lets the connection go.
 ///
@@ -575,8 +569,7 @@ fn a_push_over_http_is_not_stopped_for_time_while_the_server_checks() {
 }
 
 /// The low-speed time in seconds that the wrapper used to give a push (`GIT_HTTP_LOW_SPEED_TIME`),
-/// kept here only to put the
-///  silence past it.
+/// kept here only to put the silence past it.
 const FORMER_LOW_SPEED_SECONDS: u64 = 60;
 
 /// The low-speed limit in bytes per second that the wrapper used to give a push (`GIT_HTTP_LOW_SPEED_LIMIT`).
@@ -594,8 +587,7 @@ const PERSON_SILENCE_FACTOR: u32 = 6;
 
 /// The coordinator of the wrapper's own push for the repository,
 /// as the service builds it:
-/// the stall window of the controls in
-///  its environment,
+/// the stall window of the controls in its environment,
 /// and whatever the person set besides.
 fn push_git(
     repo: &std::path::Path,
@@ -691,8 +683,7 @@ fn a_push_over_http_waits_past_the_old_low_speed_cutoff_and_lands() {
 
 /// A low-speed limit and time the person set reach Git unchanged,
 /// so they still end a silent HTTP wait:
-/// a person who wants a
-///  shorter cutoff has it,
+/// a person who wants a shorter cutoff has it,
 /// and the wrapper's push neither adds nor lengthens one.
 #[test]
 fn a_low_speed_setting_the_person_made_still_ends_a_silent_http_wait() {

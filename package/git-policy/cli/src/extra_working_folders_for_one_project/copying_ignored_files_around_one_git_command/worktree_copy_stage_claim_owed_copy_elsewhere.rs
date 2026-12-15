@@ -26,22 +26,17 @@ use std::path::{
 };
 
 /// What:
-///  Whether an interrupted add's record still owes a copy into a worktree other than the one the command runs
-/// in,
+///  Whether an interrupted add's record still owes a copy into a worktree other than the one the command runs in,
 /// with a checkout whole enough for the installation.
 /// Why:
 ///  Such a copy is that worktree's own work and has a future there,
-/// so this command must neither settle the obligation nor drop
-///  the claim that names it;
-/// the pending check writes one line naming the worktree
-///  instead,
+/// so this command must neither settle the obligation nor drop the claim that names it;
+/// the pending check writes one line naming the worktree instead,
 /// and the first command run there makes the copy or names why it cannot.
 /// A destination that is not a worktree of this repository,
-/// or one whose
-///  checkout is not whole,
+/// or one whose checkout is not whole,
 /// has no such future and settles as it always did,
-/// which is what names a half-made
-///  worktree to the person.
+/// which is what names a half-made worktree to the person.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

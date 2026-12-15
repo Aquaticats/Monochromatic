@@ -1,22 +1,17 @@
 //! What:
 //!  A commit of named paths made while another session's merge is unfinished (`MERGE_HEAD` exists),
-//! through the built
-//!  wrapper and the resident service.
+//! through the built wrapper and the resident service.
 //! Why:
 //!  The owner's rule (`SPEC.md`,
 //! "Merges and commits never fail"):
 //! "Commits should never fail."
-//! Real Git refuses a partial
-//!  commit during a merge (`fatal: cannot do a partial commit during a merge.`),
+//! Real Git refuses a partial commit during a merge (`fatal: cannot do a partial commit during a merge.`),
 //! and in a checkout many sessions share,
-//! one
-//!  person's unfinished merge must not make another session's unrelated commit fail.
-//! The commit lands on `HEAD` as an
-//!  ordinary commit of its paths,
+//! one person's unfinished merge must not make another session's unrelated commit fail.
+//! The commit lands on `HEAD` as an ordinary commit of its paths,
 //! and the merge is carried forward:
 //! `MERGE_HEAD`,
-//! the staged merge result and the merge message
-//!  stay,
+//! the staged merge result and the merge message stay,
 //! and the commit that concludes the merge sits on the new head.
 //!
 //! In TS you'd write (pseudocode):
@@ -277,16 +272,13 @@ fn during_a_conflicted_merge_an_unrelated_path_lands_and_the_conflict_is_carried
 /// The owner (2026-11-03):
 /// "Committing a conflicted path is fine.
 /// Warn and commit anyway,
-/// even if conflict markers will be
-///  committed."
+/// even if conflict markers will be committed."
 /// A commit that names the path a merge left in conflict lands,
 /// the committed blob holds the markers,
-/// the merge is
-///  carried on,
+/// the merge is carried on,
 /// and standard error says in plain words that the path still has conflict markers,
 /// that they were committed,
-/// and
-///  how to fix them in a follow-up commit.
+/// and how to fix them in a follow-up commit.
 #[test]
 fn a_commit_naming_a_conflicted_path_lands_with_its_markers_and_warns() {
     let fixture: Fixture = fixture("commit-conflicted-path");
@@ -431,8 +423,7 @@ fn conflicted_merge_with_attributes(
 /// "Warn and finish the merge (Recommended)".
 /// A plain `git commit` with no paths while
 ///  files are still unmerged lands as the merge commit with the markers in those files,
-/// instead of Git's "Committing is not
-///  possible because you have unmerged files",
+/// instead of Git's "Committing is not possible because you have unmerged files",
 /// and the warning is worded as the named-path warning is.
 #[test]
 fn a_plain_commit_with_unmerged_files_finishes_the_merge_with_their_markers_and_warns() {
@@ -551,12 +542,10 @@ fn a_plain_commit_with_unmerged_files_finishes_the_merge_under_literal_pathspec_
 /// The owner (2026-11-03):
 /// "Committing a conflicted path is fine.
 /// Warn and commit anyway".
-/// `git commit -a` stages the working
-///  copy of every tracked file,
+/// `git commit -a` stages the working copy of every tracked file,
 /// an unmerged one included,
 /// so it commits the markers too,
-/// and it warns for each such file in the
-///  same words as a plain commit.
+/// and it warns for each such file in the same words as a plain commit.
 #[test]
 fn a_commit_with_all_over_unmerged_files_commits_their_markers_and_warns() {
     let fixture: Fixture = fixture("all-commit-conflicted");
@@ -607,8 +596,7 @@ fn a_commit_with_all_over_unmerged_files_commits_their_markers_and_warns() {
 }
 
 /// The line a named-path commit prints when it leaves the merge open:
-/// that the merge is still in progress and the commands that
-///  finish it.
+/// that the merge is still in progress and the commands that finish it.
 fn says_the_merge_is_open(stderr: &str) -> bool {
     return stderr.contains("merge is still in progress")
         && stderr.contains("git merge --continue")
@@ -618,12 +606,10 @@ fn says_the_merge_is_open(stderr: &str) -> bool {
 /// A path the person resolved by editing,
 /// with no marker line left and not staged,
 /// committed by name during the merge:
-/// the commit
-///  lands and the merge is carried on (the SPEC design),
+/// the commit lands and the merge is carried on (the SPEC design),
 /// but no marker is claimed,
 /// since the committed blob has none,
-/// and the
-///  one line says the merge is still open and how to finish it.
+/// and the one line says the merge is still open and how to finish it.
 #[test]
 fn a_resolved_but_unstaged_path_committed_by_name_makes_no_marker_claim_and_says_how_to_finish() {
     let fixture: Fixture = fixture("commit-resolved-unstaged");
@@ -715,8 +701,7 @@ fn a_path_committed_by_name_with_marker_lines_keeps_the_claim_and_says_the_merge
 }
 
 /// The marker size comes from the `conflict-marker-size` attribute as Git reads it:
-/// a path with size 9 that holds nine-character
-///  markers is claimed,
+/// a path with size 9 that holds nine-character markers is claimed,
 /// and a path with size 9 that holds only seven-character lines is not.
 #[test]
 fn the_claim_follows_the_conflict_marker_size_attribute() {

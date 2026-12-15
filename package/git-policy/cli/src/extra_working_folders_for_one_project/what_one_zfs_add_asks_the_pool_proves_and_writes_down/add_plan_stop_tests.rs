@@ -3,16 +3,13 @@
 //!  one for every state the plan's head word and the pool's answer make.
 //! Why:
 //!  A person who meets a standing plan must read the one command that ends it,
-//!  so each state's sentence is asserted by the command words that state's
-//!  facts give,
-//!  and the cancel command is asserted beside it only where the plan records
-//!  nothing destroyed
+//!  so each state's sentence is asserted by the command words that state's facts give,
+//!  and the cancel command is asserted beside it only where the plan records nothing destroyed
 //!  (`doc/decision/cli-git-zfs-step-10-reach-plan-text-grants-and-migration-timing.md`,
 //!  choice 2C;
 //!  `doc/planning/cli-git-zfs-add-binding-record-design.md`,
 //!  `V24`).
-//!  The pool is scripted because no control on a person's machine may open
-//!  `/dev/zfs`,
+//!  The pool is scripted because no control on a person's machine may open `/dev/zfs`,
 //!  and the plan is a fixture file under the clone's own GUID,
 //!  which is the name the plan's grammar gives it.
 //!
@@ -62,8 +59,7 @@ const CLONE_GUID: u64 = 4_821_193_048_571_903_102;
 /// and the only line a plan that witnesses nothing destroyed holds.
 const A_PLANS_FIRST_WRITE: &[(u64, SnapshotOutcome)] = &[(0, SnapshotOutcome::Planned)];
 
-/// One snapshot's history where the removal planned it and then proved it
-/// gone,
+/// One snapshot's history where the removal planned it and then proved it gone,
 /// which is what a plan that witnesses a destroy holds.
 const PLANNED_AND_THEN_DESTROYED: &[(u64, SnapshotOutcome)] = &[
     (0, SnapshotOutcome::Planned),
@@ -208,8 +204,7 @@ fn a_clone_that_stands_names_the_removal_for_every_head_word() {
     }
 }
 
-/// A proved absence names the settling command where the plan's head still
-/// stands,
+/// A proved absence names the settling command where the plan's head still stands,
 /// and the removal where the head was already gone.
 #[test]
 fn a_proved_absence_names_the_command_the_head_word_gives() {
@@ -235,8 +230,7 @@ fn a_proved_absence_names_the_command_the_head_word_gives() {
     }
 }
 
-/// An absence the pool could not prove names the settling command for every head
-/// word but `gone`,
+/// An absence the pool could not prove names the settling command for every head word but `gone`,
 /// whose route is the finish pass and which names no command to run.
 #[test]
 fn an_unproved_absence_names_the_settling_command_unless_the_head_is_gone() {
@@ -336,8 +330,7 @@ fn a_plan_witnessing_no_destroy_names_the_cancel_command() {
 
 /// A plan holding one attempt that left `planned` witnesses a destroy,
 /// so the cancel command is not named,
-/// and neither is it beside a head word that gave up the clone or could not be
-/// attributed.
+/// and neither is it beside a head word that gave up the clone or could not be attributed.
 #[test]
 fn a_plan_witnessing_a_destroy_names_no_cancel_command() {
     let destroyed: RouteFacts = a_route_with_a_plan(

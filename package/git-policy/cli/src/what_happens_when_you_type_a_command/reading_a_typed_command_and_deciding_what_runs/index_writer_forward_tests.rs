@@ -89,8 +89,7 @@ fn a_coordinated_add_runs_git_and_reports_its_status() {
 /// A foreign `index.lock` is Git's own refusal:
 /// the writer runs Git at once,
 /// Git fails as it fails without the wrapper,
-/// and
-///  nothing waits for the lock or removes it.
+/// and nothing waits for the lock or removes it.
 #[test]
 fn a_foreign_index_lock_is_gits_refusal_and_is_not_waited_for() {
     let root: PathBuf = fixture("forward-foreign-lock");
@@ -131,17 +130,14 @@ fn a_foreign_index_lock_is_gits_refusal_and_is_not_waited_for() {
 
 /// What:
 ///  A Git child that a signal ended keeps its signal through the coordinated forward,
-/// which reports it as a value because it
-///  keeps the wrapper alive around Git.
+/// which reports it as a value because it keeps the wrapper alive around Git.
 /// Why:
 ///  A run that flattens the death into the status a shell reports (128 + the signal) makes the caller see a normal
 ///  exit,
 /// where native Git's caller sees `WIFSIGNALED` with that signal;
-/// a script that tells "the reader went away"
-///  from "Git failed" then takes the wrong branch
+/// a script that tells "the reader went away" from "Git failed" then takes the wrong branch
 /// (`doc/planning/cli-git-entry-and-service-lifecycle-route-findings-on-main.md`,
-/// finding 4 of the round-1
-///  review).
+/// finding 4 of the round-1 review).
 /// The caller ends the wrapper by the same signal once the run has returned,
 /// as the copy route does.
 /// Every stream of the run is kept for the command's refusal,
@@ -188,12 +184,10 @@ fn a_git_child_that_a_signal_ended_keeps_its_signal_when_no_scratch_place_is_giv
 /// What:
 ///  Runs a coordinated `git add` whose Git ends itself by `SIGTERM`,
 /// with a home for the kept output when `home` is true,
-/// and
-///  answers how the run ended.
+/// and answers how the run ended.
 /// Why:
 ///   The two tests of the deaths above differ only in whether the run has a scratch place,
-/// so one helper keeps them
-///  the same in everything else,
+/// so one helper keeps them the same in everything else,
 /// and one fixture name for both is safe because every call of `fixture` makes a folder of its own.
 ///
 /// In TS you'd write (pseudocode):
@@ -229,15 +223,13 @@ fn coordinated_death_of_a_git_killed_by_sigterm(home: bool) -> BeforeTheSecondPa
 
 /// What:
 ///  A Git child that a signal ended keeps its signal on the plain child route,
-/// where the command is not one the wrapper may
-///  run again and no copy is settled.
+/// where the command is not one the wrapper may run again and no copy is settled.
 /// Why:
 ///   `git add --patch` is not run again after the service took the index,
 /// so its Git runs once through the plain route,
 ///  and that route reported the death as the status a shell prints for it (128 + the signal)
 /// (`doc/planning/cli-git-entry-and-service-lifecycle-route-findings-on-main.md`,
-/// finding 3 of the round-2
-///  review).
+/// finding 3 of the round-2 review).
 /// Neither of the two routes the signal fix covered was reached for it.
 ///
 /// In TS you'd write (pseudocode):
@@ -512,15 +504,12 @@ fn merge_forward(
 /// What:
 ///  A merge over another session's staged work is completed by the wrapper itself:
 /// the merge is made,
-/// native Git is
-///  never started for it,
+/// native Git is never started for it,
 /// and the staged work is carried,
 /// so no status of a refusal is reported at all.
 /// Why:
 ///   Native Git refuses this merge (`Your local changes ... would be overwritten`),
-/// and the owner's answer is "Carry
-///  edits forward (Recommended)"
-/// (`SPEC.md`,
+/// and the owner's answer is "Carry edits forward (Recommended)" (`SPEC.md`,
 /// "Merges and commits never fail").
 #[test]
 fn a_merge_over_staged_work_is_completed_and_carries_it() {

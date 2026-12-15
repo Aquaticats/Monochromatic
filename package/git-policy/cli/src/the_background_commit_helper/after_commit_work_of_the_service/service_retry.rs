@@ -1,15 +1,12 @@
 //! What:
 //!  The repositories the service must look at again,
 //! and when:
-//! those with a claim that another instance holds and that may run
-//!  out its lease while this service sits idle.
+//! those with a claim that another instance holds and that may run out its lease while this service sits idle.
 //! Why:
 //!  A restarted service that finds the claims of the instance it replaces cannot take them before their lease is over,
-//! and
-//!  nothing wakes it when the lease is:
+//! and nothing wakes it when the lease is:
 //! the next commit might be hours away,
-//! and the work would sit claimed by a holder that
-//!  died.
+//! and the work would sit claimed by a holder that died.
 //! The work loop asks this schedule how long to wait for a wake before it looks again.
 //!
 //! In TS you'd write (pseudocode):

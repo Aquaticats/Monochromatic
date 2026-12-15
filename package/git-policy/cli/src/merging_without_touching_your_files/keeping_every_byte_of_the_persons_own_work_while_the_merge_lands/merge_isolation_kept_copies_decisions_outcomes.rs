@@ -12,8 +12,7 @@
 //! a copy removed is a file whose bytes the person can reach,
 //!  so the line says where they are and how to get them back.
 //!  A removal that fails says so and names the copy instead of losing it.
-//!  The three are a file of their own so the decision that chooses between them
-//! stays inside the code-line limit.
+//!  The three are a file of their own so the decision that chooses between them stays inside the code-line limit.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -53,8 +52,7 @@ use std::path::{
 ///  and say so.
 /// Why:
 ///   The copy is the file the merge judged at that path,
-/// so the path holds it again and the merge goes on
-///  from the checkout it expected.
+/// so the path holds it again and the merge goes on from the checkout it expected.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -141,8 +139,7 @@ pub(crate) async fn remove_the_copy_because_the_file_holds_it_awaiting<W: Write 
 /// Why:
 ///   The bytes are in the repository,
 /// so the copy beside the path is the second one,
-/// and the line names the
-///  commit and the command that puts those bytes back in the checkout.
+/// and the line names the commit and the command that puts those bytes back in the checkout.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

@@ -12,8 +12,7 @@
 //!  a service manager on this machine,
 //!  the control groups of the account's own manager,
 //!  or a wait the release sizes from its own measurements.
-//!  A control that states all six shows every answer of the stop without a
-//!  manager,
+//!  A control that states all six shows every answer of the stop without a manager,
 //!  without a unit and without a signal,
 //!  and the release answers them from one place,
 //!  so no other file of the folder names the bus or a wait.
@@ -90,8 +89,7 @@ impl TheSeamsOfAStop<'_> {
     ///  and one read of the unit after the last signal.
     /// Why:
     ///  The release has exactly one of each,
-    ///  and a control stating a different one is the whole reason these are
-    ///  values.
+    ///  and a control stating a different one is the whole reason these are values.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts

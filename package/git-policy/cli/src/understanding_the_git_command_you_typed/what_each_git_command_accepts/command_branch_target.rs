@@ -2,12 +2,10 @@
 //!  Explicit creation and the remote-guess candidate of tokenized `git checkout` and
 //!       `git switch` regions in Git 2.56.0.
 //! Why:
-//!  `git checkout topic` creates a local `topic` when exactly one remote has that
-//!      branch.
+//!  `git checkout topic` creates a local `topic` when exactly one remote has that branch.
 //!  Which argument is the candidate,
 //!  and whether Git guesses at all,
-//!  follows
-//!      `checkout_main` and `parse_branchname_arg` (builtin/checkout.c:1414-1532,
+//!  follows `checkout_main` and `parse_branchname_arg` (builtin/checkout.c:1414-1532,
 //!      1986-2021).
 //!
 //! In TS you'd write (pseudocode):
@@ -17,8 +15,7 @@
 
 /// What:
 ///  Bring the shared checkout and switch option identifiers,
-///  the tokenizer result
-///       types and the tokenizer questions into this file.
+///  the tokenizer result types and the tokenizer questions into this file.
 /// Why:
 ///   Both commands use the same identifiers for the same meanings.
 ///
@@ -57,10 +54,8 @@ use std::ffi::OsString;
 ///  `-B`,
 ///  `-c`,
 ///  `-C` and `--orphan` name the new branch.
-///  `--track` and
-///       `--no-track` both leave the tracking mode specified,
-///  and Git then derives a new
-///       branch name from the argument (checkout.c:1986-1997).
+///  `--track` and `--no-track` both leave the tracking mode specified,
+///  and Git then derives a new branch name from the argument (checkout.c:1986-1997).
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -77,18 +72,15 @@ pub(crate) fn creates_explicitly(parsed: &ParsedOptions) -> bool {
 ///  Whether Git may still create a branch by guessing a remote branch.
 /// Why:
 ///   `--no-guess` and `--patch` switch guessing off (checkout.c:2014-2018).
-///  With
-///       `--detach`,
+///  With `--detach`,
 ///  a stage option or an overlay option Git dies before creating anything
 ///       (1686-1714,
 ///  550-552).
 ///  A pathspec file does not stop guessing:
-///  when the file is
-///       empty Git still switches branches (2058-2101).
+///  when the file is empty Git still switches branches (2058-2101).
 /// Gotcha:
 ///  Divergence from the incumbent,
-///  which treated `--pathspec-from-file` as ending
-///         the guess.
+///  which treated `--pathspec-from-file` as ending the guess.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -110,8 +102,7 @@ pub(crate) fn guess_allowed(parsed: &ParsedOptions) -> bool {
 
 /// What:
 ///  Whether a name contains a glob character Git treats as a pattern.
-///  `&[u8]` borrows
-///       the name bytes;
+///  `&[u8]` borrows the name bytes;
 ///  `u8` is one byte.
 /// Why:
 ///   Without `--`,
@@ -137,13 +128,11 @@ fn has_wildcard(name: &[u8]) -> bool {
 }
 
 /// What:
-///  The token `git checkout` would turn into a new local branch if exactly one remote
-///       has a branch of that name.
+///  The token `git checkout` would turn into a new local branch if exactly one remote has a branch of that name.
 ///  `Option<usize>` is "a region token index or nothing".
 /// Why:
 ///   Git guesses only for `git checkout <name>` and `git checkout <name> --`;
-///  a
-///       leading `--` means paths,
+///  a leading `--` means paths,
 ///  and `-` means the previous branch.
 ///
 /// In TS you'd write (pseudocode):

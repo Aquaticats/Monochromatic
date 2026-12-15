@@ -1,12 +1,10 @@
 //! What:
 //!  The server a push waits for,
 //! named from the command's own destination,
-//! so the wait and the stop that a person and the service's log read say which server held the
-//!  connection.
+//! so the wait and the stop that a person and the service's log read say which server held the connection.
 //! Why:
 //!  `git push origin` names a remote and not a server,
-//! and a stop that says only "the remote" leaves its reader
-//!  to find out which one.
+//! and a stop that says only "the remote" leaves its reader to find out which one.
 //! The destination word is read from the command before the run starts,
 //! a destination written as a URL answers with its own host,
 //! and a remote name is read with one bounded `git remote get-url --push` query,

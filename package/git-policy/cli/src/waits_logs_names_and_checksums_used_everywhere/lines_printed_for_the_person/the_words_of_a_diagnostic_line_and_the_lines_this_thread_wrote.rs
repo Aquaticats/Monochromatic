@@ -8,8 +8,7 @@
 //! Why:
 //!  A line is said by something that holds a lock or a claim
 //!  (`diagnostic_lines_off_the_calling_thread.rs`),
-//!  and the notice that the queue's reader stopped
-//!  is said by that queue itself,
+//!  and the notice that the queue's reader stopped is said by that queue itself,
 //!  so the words of both are written here,
 //!  below the queue that says them,
 //!  and the door over them (`diagnostic_log.rs`) says nothing of its own.
@@ -35,8 +34,7 @@ use crate::waits_logs_names_and_checksums_used_everywhere::lines_about_worktrees
 ///   The switch is shared with the TypeScript tools (decision recorded in
 ///       `doc/handover/cli-git-rust-implementation.md`,
 ///  "Adopted without a question";
-///  that section moved on 2026-11-03 to
-///  `doc/planning/cli-git-rust-open-decisions.md`).
+///  that section moved on 2026-11-03 to `doc/planning/cli-git-rust-open-decisions.md`).
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -95,13 +93,11 @@ fn is_false(value: std::ffi::OsString) -> bool {
 ///   The incumbent's tagged loggers print `[warn] [2026-10-06T21:40:39.524Z] [monochromatic-git-policy-cli] ...`;
 ///       one line per record keeps standard error parseable beside JSONL events.
 ///  Debug and warning lines carry Git's words (a failed fetch names its remote),
-/// and a remote written as
-///       `https://user:token@host` would put its token on the terminal;
+/// and a remote written as `https://user:token@host` would put its token on the terminal;
 /// every caller passes through here,
 ///  so the userinfo is hidden once,
 /// before the control characters go,
-/// so that no character inside the userinfo
-///       decides where the hiding ends.
+/// so that no character inside the userinfo decides where the hiding ends.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -141,15 +137,13 @@ pub fn diagnostic_line(
 }
 
 /// What:
-///  The sentence the diagnostics' queue says when its reader took no line within the bound
-///  the queue's caller gave it.
+///  The sentence the diagnostics' queue says when its reader took no line within the bound the queue's caller gave it.
 /// Why:
 ///   A person whose diagnostics stopped reaching them reads how long the reader was given and
 ///       that nothing waits for it any more,
 ///  so a gap in what a command says is a gap the command states.
 ///  The bound is the queue's own,
-///  which is why the sentence is built from it here rather than
-///       written beside the wait:
+///  which is why the sentence is built from it here rather than written beside the wait:
 ///  the words are the queue's,
 ///  and the wait is where they are said
 ///       (`diagnostic_lines_off_the_calling_thread.rs`).

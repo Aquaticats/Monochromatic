@@ -10,8 +10,7 @@
 //! the subvolume deletions,
 //! the trashes.
 //!  The reviews come before the steps that free space,
-//!  because each is bounded by its own ceiling and none of them decides a
-//! push,
+//!  because each is bounded by its own ceiling and none of them decides a push,
 //!  while a trash of a removed worktree can run for many minutes
 //! (`doc/planning/git-policy-cli-push-jams-2026-11-10.md`).
 //! The pushes are the round that answers a wake,
@@ -24,16 +23,13 @@
 //!  person's push of `refs/heads/main`
 //! (`doc/troubleshooting/git-policy-cli-service-answers-a-commit-late-while-a-round-is-busy.md`).
 //! A bound makes a round say "not this round" and leave the rest for a later one,
-//! where it is named
-//!  in the journal,
+//! where it is named in the journal,
 //! so nothing is lost and nothing waits for an hour.
 //! The bound decides what a round *starts*:
 //! an item that has started runs to its end,
-//! because a removal that stopped
-//!  halfway would need a resume the trash does not keep,
+//! because a removal that stopped halfway would need a resume the trash does not keep,
 //! and the one place of the blocking pool this round leaves free
-//! (`places_a_round_may_take`) keeps the steps that answer a
-//!  client running while that item lasts.
+//! (`places_a_round_may_take`) keeps the steps that answer a client running while that item lasts.
 //! The first housekeeping item a round finds starts whatever its slice has already spent,
 //! so a round that spent its slice on the claim and the settling that come before the housekeeping cannot leave every item
 //!  to a later round that would spend its slice the same way.
@@ -56,8 +52,7 @@ use std::time::{
 ///  (`service_server_work_loop_awaiting.rs`);
 /// thirty seconds is six of the client's five-second windows
 /// (`HEARTBEAT_SILENCE`) and about ten of the slowest landing,
-/// so a round that is ending its housekeeping is
-///  shorter than the wait a client already tolerates.
+/// so a round that is ending its housekeeping is shorter than the wait a client already tolerates.
 /// It is not a bound on one item:
 /// a removal already begun is never interrupted (see the module description),
 /// so the figure buys the order of the work and not the length of one step.
@@ -69,8 +64,7 @@ pub const HOUSEKEEPING_OF_ONE_ROUND: Duration = Duration::from_secs(30);
 /// five seconds.
 /// It is the client's own silence window (`HEARTBEAT_SILENCE`),
 /// which is as long as this service lets anything wait without a word,
-/// and it keeps the trash of a removed worktree moving while no
-///  commit arrives to wake the service.
+/// and it keeps the trash of a removed worktree moving while no commit arrives to wake the service.
 pub const LOOK_AGAIN_AFTER_DEFERRING: Duration = Duration::from_secs(5);
 
 /// What:

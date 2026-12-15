@@ -1,7 +1,6 @@
 //! Controls for the second pass over a merge from objects:
 //! the attribute source follows the caller's own,
-//! and a tree comes
-//!  back only when every conflicted file resolved,
+//! and a tree comes back only when every conflicted file resolved,
 //! with the other files of the tree untouched and no scratch index left.
 
 use super::*;
@@ -65,8 +64,7 @@ fn probe_of<'a>(
 /// Every conflicted file resolves:
 /// the tree holds the merged bytes,
 /// every other path is as merge-tree wrote it,
-/// and the
-/// scratch index is gone.
+/// and the scratch index is gone.
 #[test]
 fn a_tree_comes_back_with_the_merged_files_and_nothing_else_changed() {
     let world: World = world(
@@ -230,8 +228,7 @@ fn probed_repository(name: &str) -> (PathBuf, PathBuf) {
 }
 
 /// The variables Git's own precedence leaves to the tip for a repository,
-/// with `variables` as the environment and `prefix` as the
-///  global options.
+/// with `variables` as the environment and `prefix` as the global options.
 fn tip_variables(
     repo: &Path,
     prefix: &[OsString],
@@ -257,8 +254,7 @@ fn tip_variables(
 
 /// The tip is named where Git would read no attribute tree;
 /// `--attr-source`,
-/// `GIT_ATTR_SOURCE` and a configured `attr.tree` that
-///  resolves each keep the person's choice,
+/// `GIT_ATTR_SOURCE` and a configured `attr.tree` that resolves each keep the person's choice,
 /// and an `attr.tree` that is no tree,
 /// which Git ignores,
 /// does not.
@@ -536,8 +532,7 @@ impl GitRunner for Refusing {
 
 /// The variables of a person who sets an editor,
 /// tracing and a merge verbosity do not make the in-process readers decline,
-/// so the
-///  attribute tree is chosen without a Git start;
+/// so the attribute tree is chosen without a Git start;
 /// a variable that can move an answer does,
 /// and Git is then asked once.
 #[test]
@@ -610,8 +605,7 @@ fn common_variables_cost_no_git_start_and_a_variable_that_moves_an_answer_costs_
 /// finding 3):
 /// the choice came out `Free`,
 /// the tree the merge produced was named,
-/// and `check-attr --source=`
-///  overrode what the person asked for.
+/// and `check-attr --source=` overrode what the person asked for.
 #[test]
 fn a_configuration_option_on_the_command_line_names_the_tree() {
     let (root, repo) = probed_repository("second-pass-attr-command-line");
@@ -679,14 +673,12 @@ fn a_configuration_option_on_the_command_line_names_the_tree() {
 /// `git_config_from_parameters`),
 /// and the pass read only separate `-c` arguments:
 /// the choice came out `Free`,
-/// the tree the
-///  merge produced was named,
+/// the tree the merge produced was named,
 /// and `check-attr --source=` overrode what the person asked for
 /// (cross-vendor review round 3,
 /// finding 3).
 /// A variable the environment does not hold makes Git stop before it reads anything,
-/// so no tree may be named
-///  over it either.
+/// so no tree may be named over it either.
 #[test]
 fn a_configuration_environment_option_names_the_tree() {
     let (root, repo) = probed_repository("second-pass-attr-config-env");
@@ -779,8 +771,7 @@ fn a_configuration_environment_option_names_the_tree() {
 /// because a Git configuration key's letters are not significant.
 /// Why:
 ///   Git reads `Attr.Tree` as `attr.tree` (`git config --get` and `check-attr` agree),
-/// so matching the exact lower-case spelling let the pass name its own source over the one the person
-///  asked for
+/// so matching the exact lower-case spelling let the pass name its own source over the one the person asked for
 /// (cross-vendor review round 2,
 /// finding 2).
 #[test]

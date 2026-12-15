@@ -30,8 +30,7 @@ fn stat_line(
     return format!("{} ({command}) {}\n", 4242, fields.join(" "));
 }
 
-/// A record whose command name holds a space and a closing parenthesis reads its fields from the last
-/// parenthesis,
+/// A record whose command name holds a space and a closing parenthesis reads its fields from the last parenthesis,
 /// which is what the kernel's own format needs.
 #[test]
 fn a_command_name_holding_parentheses_does_not_move_the_fields() {

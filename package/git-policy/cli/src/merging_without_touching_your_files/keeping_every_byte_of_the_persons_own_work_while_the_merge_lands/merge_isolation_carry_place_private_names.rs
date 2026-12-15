@@ -9,8 +9,7 @@
 //!  the name carries the key of the merge that wrote it,
 //!  so the next command can tell whose name it is before it removes one
 //!  (`merge_isolation_take_aside_names.rs`).
-//!  Writing the new bytes under that name and placing them is
-//!  `merge_isolation_carry_place.rs`.
+//!  Writing the new bytes under that name and placing them is `merge_isolation_carry_place.rs`.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -40,11 +39,9 @@ use std::path::{
 ///  which carries the key of the merge that wrote it.
 /// Why:
 ///  A kill between writing those bytes and renaming them into place leaves the name behind,
-/// and nothing outside this
-///  command knows it,
+/// and nothing outside this command knows it,
 /// so the next command must be able to tell whose name it is before it removes it:
-/// a name with no
-///  merge key could be one a merge that still runs is about to rename into place
+/// a name with no merge key could be one a merge that still runs is about to rename into place
 /// (`merge_isolation_take_aside_names.rs`).
 ///
 /// In TS you'd write (pseudocode):
@@ -76,8 +73,7 @@ fn private_name(
 ///  so placing it is one rename.
 /// Why:
 ///  A rename in the same directory is one step on whatever file system the worktree is on,
-/// so a kill leaves
-///  either what was there or the whole new entry.
+/// so a kill leaves either what was there or the whole new entry.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -103,8 +99,7 @@ fn write_private(
 ///  made as a job of the blocking pool.
 /// Why:
 ///   Making the directory and writing the entry are calls that can wait on a disk,
-/// so they never hold the worker of the runtime that
-///  polls this step,
+/// so they never hold the worker of the runtime that polls this step,
 ///  and the name and the error are the ones `write_private` gives.
 ///
 /// In TS you'd write (pseudocode):

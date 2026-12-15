@@ -20,8 +20,7 @@ use crate::waits_logs_names_and_checksums_used_everywhere::stopping_the_program_
 ///  The test-only markers one write step reaches.
 /// Why:
 ///   A step writes its index records in one call and its worktree files one at a time after it,
-/// so a control needs the instant
-///  between those parts and between two files;
+/// so a control needs the instant between those parts and between two files;
 ///  `transaction_phase` kills or pauses the process there.
 pub(crate) struct StepMarks {
     /// Reached once every index record of this step is written.
@@ -48,8 +47,7 @@ pub(crate) const CARRY_MARKS: StepMarks = StepMarks {
 ///  and what that step does when a path moved after it was judged.
 /// Why:
 ///   The clear hands the paths to Git's own two-way update,
-/// so a path that moved after the judgement must stop it with
-///  nothing written and the round made again;
+/// so a path that moved after the judgement must stop it with nothing written and the round made again;
 /// the carry back and a putting back write each path on its own,
 ///  so one that moved keeps its bytes and the others still go.
 ///  The test-only markers follow the same three steps.

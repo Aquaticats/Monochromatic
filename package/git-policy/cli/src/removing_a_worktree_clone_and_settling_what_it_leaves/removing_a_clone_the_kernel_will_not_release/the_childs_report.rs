@@ -1,6 +1,5 @@
 //! What:
-//!  What one child hands back when it has run one piece of the act in a
-//!  namespace:
+//!  What one child hands back when it has run one piece of the act in a namespace:
 //!  how the piece ended,
 //!  the errno that stopped it,
 //!  one line naming the call,
@@ -9,10 +8,8 @@
 //! Why:
 //!  The handler judges an act by what the child saw inside the namespace,
 //!  and a pipe carries bytes,
-//!  so the answer is one bounded text with three known header lines and a
-//!  length before the table.
-//!  A truncated or rewritten report must be refused by name rather than read as
-//!  an act that finished
+//!  so the answer is one bounded text with three known header lines and a length before the table.
+//!  A truncated or rewritten report must be refused by name rather than read as an act that finished
 //!  (`doc/planning/cli-git-zfs-forced-removal-holders-ended-and-caller-spared-design.md`,
 //!  "The preflight").
 //!  The child that fills it is `mount_namespace_child.rs`.
@@ -43,8 +40,7 @@ pub(super) const MAXIMUM_TABLE_BYTES: usize = 4 << 20;
 /// Why:
 ///  A refusal the design names,
 ///  a call the kernel failed,
-///  and an act that finished are three answers the handler reports
-///  differently.
+///  and an act that finished are three answers the handler reports differently.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -90,8 +86,7 @@ impl ActOutcome {
 ///  and the table it read after the act.
 /// Why:
 ///  The handler judges an act by what the child saw inside the namespace,
-///  and a line that named only "failed" would leave the report unable to say
-///  what refused.
+///  and a line that named only "failed" would leave the report unable to say what refused.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -155,8 +150,7 @@ impl ActReport {
     /// What:
     ///  The report as one bounded text.
     /// Why:
-    ///  A pipe carries bytes and the parent must find the fields without
-    ///  guessing,
+    ///  A pipe carries bytes and the parent must find the fields without guessing,
     ///  so the header is three known lines and the table follows one length.
     ///
     /// In TS you'd write (pseudocode):
@@ -193,8 +187,7 @@ impl ActReport {
     ///  Read one report,
     ///  or say which field is not one this build writes.
     /// Why:
-    ///  A truncated or rewritten report must be refused by name rather than
-    ///  read as an act that finished.
+    ///  A truncated or rewritten report must be refused by name rather than read as an act that finished.
     ///
     /// # Errors
     /// A line is absent,
@@ -296,8 +289,7 @@ impl ActReport {
 /// Why:
 ///  A fork the system refused,
 ///  a pipe,
-///  a wait and a report that is not one this build writes are four different
-///  failures,
+///  a wait and a report that is not one this build writes are four different failures,
 ///  and the act must never read a missing report as a finished one.
 ///
 /// In TS you'd write (pseudocode):

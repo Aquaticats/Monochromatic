@@ -6,8 +6,7 @@ use super::*;
 /// never the remote it pushed to,
 /// which Git writes above every reference's line of a push's report.
 ///  `2026-11-10`:
-/// 20 of the day's retry lines named only
-///  `To https://github.com/Aquaticats/Monochromatic`,
+/// 20 of the day's retry lines named only `To https://github.com/Aquaticats/Monochromatic`,
 /// and the reason was on the line after it
 ///  (`doc/planning/git-policy-cli-push-jams-2026-11-10.md`).
 #[test]

@@ -6,11 +6,9 @@
 //!  the byte bound before parsing,
 //!  and that every refusal names what was read and authorizes nothing.
 //! Why:
-//!  The design accepts exactly `v1:<32 hex digits>:mount` or
-//!  `:unmount`,
+//!  The design accepts exactly `v1:<32 hex digits>:mount` or `:unmount`,
 //!  ignores inherited intent,
-//!  and rejects a malformed intent before any filesystem operation on its
-//!  behalf
+//!  and rejects a malformed intent before any filesystem operation on its behalf
 //!  (`doc/planning/cli-git-zfs-worktree-design-proposal.md`,
 //!  "Requests,
 //! results and ordering").
@@ -52,8 +50,7 @@ const PARENT: &str = "zpcachyos/nosnap/home-user-Monochromatic/git-worktrees";
 ///  the property name mapped to a nested list with `value` and `source`.
 /// Why:
 ///   The intent reader must judge exactly this shape,
-///  and a control that handed it a bare string would test a reply the kernel
-///  never sends.
+///  and a control that handed it a bare string would test a reply the kernel never sends.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -147,8 +144,7 @@ fn a_wrong_version_operation_or_field_count_is_refused() {
     ));
 }
 
-/// A value longer than the bound is refused as too long before any field is
-/// split,
+/// A value longer than the bound is refused as too long before any field is split,
 /// even when its first bytes would parse.
 #[test]
 fn an_oversized_value_is_refused_before_parsing() {

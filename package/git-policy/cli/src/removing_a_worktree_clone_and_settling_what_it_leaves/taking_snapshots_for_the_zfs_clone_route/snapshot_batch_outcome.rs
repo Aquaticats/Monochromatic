@@ -1,16 +1,13 @@
 //! What:
 //!  What one snapshot-destroy request did,
 //!  kept whole:
-//!  every submitted name's
-//!  outcome in request order,
+//!  every submitted name's outcome in request order,
 //! the kernel's per-name list exactly as it answered,
 //!  whether that list is complete,
 //! and the request's whole error number.
 //! Why:
-//!  The per-name list is the kernel's own evidence and a resume reads the
-//!  per-name outcomes,
-//! so both travel together and a caller never reconstructs one
-//!  from the other
+//!  The per-name list is the kernel's own evidence and a resume reads the per-name outcomes,
+//! so both travel together and a caller never reconstructs one from the other
 //! (`doc/planning/cli-git-zfs-worktree-design-proposal.md`,
 //!  "Removal and recovery",
 //!  step 3;
@@ -62,8 +59,7 @@ impl BatchOutcome {
     ///  Build one outcome from its parts.
     /// Why:
     ///  The reader in `snapshot_batch_answer.rs` is the only caller,
-    ///  and the invariant that `names` holds one outcome per submitted name is
-    ///  established there;
+    ///  and the invariant that `names` holds one outcome per submitted name is established there;
     /// this stays a data value a caller reads.
     pub(crate) fn new(
         pool: String,
@@ -110,8 +106,7 @@ impl BatchOutcome {
     }
 
     /// What the request did to [`name`](SubmittedName::name),
-    /// which must be one it
-    ///  submitted.
+    /// which must be one it submitted.
     pub fn outcome_of(
         &self,
         name: &str,

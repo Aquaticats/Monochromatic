@@ -5,10 +5,8 @@
 //!  the staging file and how its bytes reach the disk,
 //!  and the two ways that file is taken away again.
 //! Why:
-//!  A record must never be visible under its own name holding a prefix of its
-//!  bytes,
-//!  so every publication of `slot_identity_store_publication.rs` first fills a
-//!  staging file no reader asks for,
+//!  A record must never be visible under its own name holding a prefix of its bytes,
+//!  so every publication of `slot_identity_store_publication.rs` first fills a staging file no reader asks for,
 //!  and the staging name of one publish can never be another's,
 //!  so a failure removes only the file this call made.
 //!  A record wider than one read accepts is refused here,

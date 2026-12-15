@@ -98,8 +98,7 @@ pub fn note_for_the_next_service(
 }
 
 /// Writes the file of `git_dir` under the first name that is free or already holds this directory.
-/// A file that holds no whole path is
-/// replaced;
+/// A file that holds no whole path is replaced;
 /// one that holds another directory's path is left,
 /// and the next name is tried.
 /// What holds a taken name is read the way every record of this wrapper is read,

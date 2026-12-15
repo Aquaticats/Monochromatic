@@ -6,13 +6,11 @@
 //! a server
 //!  that holds the connection and never answers,
 //! and a `git-lfs` that never exits,
-//! met by the push after a landed commit and by an explicit
-//!  `git push`.
+//! met by the push after a landed commit and by an explicit `git push`.
 //! Why:
 //!  The README promises that DNS or mirror trouble does not wedge the wrapper:
 //! the commit stays saved,
-//! the failure
-//!  is reported in words,
+//! the failure is reported in words,
 //! no lock stays held and no process the push started stays running.
 //!  The server side is a local socket (refused:
 //! nothing listens;
@@ -23,12 +21,10 @@
 //!  reads,
 //! and hangs up after a while),
 //! and the unresolvable name is under `.invalid`,
-//! which resolvers answer with
-//!  "no such name" without asking anyone;
+//! which resolvers answer with "no such name" without asking anyone;
 //! no outside address is ever contacted.
 //!  A pipe whose write end the child hands on to everything it starts proves that no descendant survives:
-//! its read
-//!  end reports the hang-up only when the last holder has exited,
+//! its read end reports the hang-up only when the last holder has exited,
 //! which needs no sleep and no process listing.
 //!
 //! In TS you'd write (pseudocode):
@@ -90,8 +86,7 @@ const TRIPWIRE_DESCRIPTOR: RawFd = 9;
 /// not a pause:
 /// a healthy run returns as soon as the event happens.
 ///  It is below the 60 seconds after which Git ends a transfer that has stalled (`GIT_HTTP_LOW_SPEED_TIME`),
-/// so a
-///  process that survives its push's stop is not mistaken for one that ended by itself.
+/// so a process that survives its push's stop is not mistaken for one that ended by itself.
 const DEADLINE_MILLISECONDS: libc::c_int = 20_000;
 
 /// A pipe that every process started under the command inherits,
@@ -165,17 +160,14 @@ enum Behavior {
     HangUp,
     /// Accept and read without ever answering,
     /// and hang up after `HOLD`:
-    /// the push is not stopped by the wrapper while the
-    ///  connection is open (pick 5 of the shipped-limits audit,
+    /// the push is not stopped by the wrapper while the connection is open (pick 5 of the shipped-limits audit,
     /// the coordinator's under the owner's delegation),
-    /// so it is the
-    ///  server that ends it.
+    /// so it is the server that ends it.
     SilentThenHangUp,
 }
 
 /// How long the silent server holds the connection before it hangs up:
-/// several stall windows of the one second the controls
-///  set,
+/// several stall windows of the one second the controls set,
 /// so a push that the wrapper stopped for a stall would be gone before then.
 const HOLD: Duration = Duration::from_secs(4);
 
@@ -448,12 +440,10 @@ fn an_auto_push_to_a_server_that_hangs_up_keeps_the_commit_and_holds_nothing() {
 }
 
 /// A server that holds the connection and never answers is waited for,
-/// not stopped by the wrapper at the one second stall
-///  window:
+/// not stopped by the wrapper at the one second stall window:
 /// the push ends when the server hangs up,
 /// the commit stays,
-/// and no descendant survives (pick 5 of the shipped-limits
-///  audit,
+/// and no descendant survives (pick 5 of the shipped-limits audit,
 /// the coordinator's under the owner's delegation,
 /// open to the owner's veto).
 #[test]

@@ -40,8 +40,7 @@ pub const TRASH_REFERENCE: &str = "refs/cli-git/trash";
 /// Why:
 ///   The trash directory is the wrapper's own,
 /// named with forty hexadecimal digits,
-/// so one plain name inside it
-///  cannot be mistaken for a directory the leave-out set aside,
+/// so one plain name inside it cannot be mistaken for a directory the leave-out set aside,
 /// which are all named `d<index>`.
 ///
 /// In TS you'd write (pseudocode):
@@ -73,8 +72,7 @@ pub struct OwnManifest {
 /// What:
 ///  A snapshot's trash waiting for the commit service:
 /// the worktree that holds it,
-/// the repository's common
-///  directory that its record is written under,
+/// the repository's common directory that its record is written under,
 /// what the leave-out moved,
 /// and whether the person asked for silence.
 /// Why:
@@ -82,8 +80,7 @@ pub struct OwnManifest {
 /// the record is the common directory's,
 /// because one repository's
 ///  service drains one work directory after another and empties one worktree's trashes one at a time,
-/// whichever
-///  worktree holds it.
+/// whichever worktree holds it.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -99,11 +96,9 @@ pub struct PendingTrash {
     /// What the leave-out made and moved.
     pub manifest: TrashManifest,
     /// How many of the trash's directories came from an earlier add's trash,
-    /// which nothing of this add would ever
-    ///  have emptied;
+    /// which nothing of this add would ever have emptied;
     /// the hand-over says so when it is more than none,
-    /// because every add hands over at least the stand-ins and the
-    ///  `.git` copy it made itself.
+    /// because every add hands over at least the stand-ins and the `.git` copy it made itself.
     pub taken_over: usize,
     /// Whether the person's `--quiet` silences the notices of the hand-over.
     pub quiet: bool,

@@ -261,8 +261,7 @@ fn landed(
 /// which this test target does not see.
 const HOLDER_FOLDER: &str = "cli-git-lock-holders";
 
-/// The fields of `git count-objects -v` whose value is how many disk blocks the loose objects and the packs
-/// occupy,
+/// The fields of `git count-objects -v` whose value is how many disk blocks the loose objects and the packs occupy,
 /// in kibibytes.
 /// Why they are left out of what this file compares:
 ///  the file system this host's fixture roots sit on reports one 512-byte block for a file until the pool's
@@ -271,11 +270,9 @@ const HOLDER_FOLDER: &str = "cli-git-lock-holders";
 /// so these values move with time alone.
 ///  Measured on 2026-11-25:
 /// seven 40-to-50-byte files reported `1` block each,
-/// and `9` blocks each a moment
-///  later,
+/// and `9` blocks each a moment later,
 /// with no process touching them;
-/// the `size` of seven loose objects therefore read `3` before such a
-///  commit and `31` after it,
+/// the `size` of seven loose objects therefore read `3` before such a commit and `31` after it,
 /// for the same seven objects.
 const BLOCK_COUNTED_FIELDS: &[&str] = &["size:", "size-pack:", "size-garbage:"];
 
@@ -763,15 +760,13 @@ fn a_commit_that_names_another_repository_lands_there_and_leaves_this_one_alone(
 }
 
 /// What:
-///  A hand bump of one manifest in a named repository carries every clean dependent's patch bump
-///  in the same commit,
+///  A hand bump of one manifest in a named repository carries every clean dependent's patch bump in the same commit,
 ///  and brings their worktree copies to the committed bytes.
 /// Why:
 ///  The owner's decision is that a hand bump commits its dependents in the same commit
 /// (`doc/decision/private-npm-registry.md:158-160`),
 /// and the wrapper reads the real index to prove each unselected copy still matches `HEAD`.
-///  A listing that names neither `--git-dir` nor `--work-tree` starts in a work tree with no `.git`
-/// of its own,
+///  A listing that names neither `--git-dir` nor `--work-tree` starts in a work tree with no `.git` of its own,
 /// Git answers "not a git repository",
 /// and the commit lands the hand bump while every clean dependent keeps its old version.
 ///  The fixture's own root sits inside this checkout,
@@ -903,8 +898,7 @@ fn a_named_commit_carries_the_dependents_of_a_hand_bump() {
 ///  carries every clean dependent's patch bump in the same commit.
 /// Why:
 ///  Git resolves a relative `--git-dir` after the caller's last `-C`,
-///  so a real-index listing that reads those options again from the worktree top
-///  asks for `<work tree>/wt/../cfg.git`,
+///  so a real-index listing that reads those options again from the worktree top asks for `<work tree>/wt/../cfg.git`,
 ///  which is no repository:
 ///  the listing fails,
 ///  and the commit lands the hand bump while every clean dependent keeps its old version.

@@ -4,8 +4,7 @@
 //!  read with the batch query that names what a push would update.
 //! Why:
 //!  The manual-push policies scan only what becomes public.
-//! A pushed commit is already published when a
-//!  remote-tracking ref of the destination,
+//! A pushed commit is already published when a remote-tracking ref of the destination,
 //! or an authoritative prior value of an update to that remote,
 //!  reaches it.
 //! The rest of the history is the scan's range.

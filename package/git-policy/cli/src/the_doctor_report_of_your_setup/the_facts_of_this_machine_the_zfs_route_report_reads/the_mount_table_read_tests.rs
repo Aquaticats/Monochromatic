@@ -3,8 +3,7 @@
 //!  a table with the checkout's own row and the cache's,
 //!  and a table nobody could read.
 //! Why:
-//!  Three checks read the checkout's row and one reads the rows under the
-//!  cache,
+//!  Three checks read the checkout's row and one reads the rows under the cache,
 //!  so a table that could not be read must answer those four an unknown rather
 //!  than reporting the checkout unmounted and the binds private.
 //!
@@ -52,8 +51,7 @@ fn the_layout(checkout: &Path) -> SweepConfiguration {
 ///  The table's rows answer the checkout's path and dataset the checks read,
 ///  and the checkout's row is the one the design mounts there.
 /// Why:
-///  The three mount checks find the checkout's row by the path and the dataset
-///  together,
+///  The three mount checks find the checkout's row by the path and the dataset together,
 ///  so a table read under another path would report a mount no person has.
 ///
 /// In TS you'd write (pseudocode):
@@ -80,8 +78,7 @@ fn a_table_answers_the_rows_and_the_two_names_the_checks_read() {
 }
 
 /// What:
-///  A table nobody could read answers the four checks that read a row an
-///  unknown naming the file,
+///  A table nobody could read answers the four checks that read a row an unknown naming the file,
 ///  and leaves the rows empty.
 /// Why:
 ///  An empty table would report the checkout as unmounted and the staging binds

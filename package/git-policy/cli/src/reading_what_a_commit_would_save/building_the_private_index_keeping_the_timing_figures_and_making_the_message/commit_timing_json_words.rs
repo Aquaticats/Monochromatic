@@ -6,8 +6,7 @@
 //! Why:
 //!  A reader of the file parses every record the same way,
 //!  so one absent figure is one word and one figure is one number,
-//!  and the record of a slow commit explains its landing without a second file
-//!  read by request identity.
+//!  and the record of a slow commit explains its landing without a second file read by request identity.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts

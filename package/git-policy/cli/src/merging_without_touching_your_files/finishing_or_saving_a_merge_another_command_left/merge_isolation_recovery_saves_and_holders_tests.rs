@@ -78,11 +78,9 @@ use crate::merging_without_touching_your_files::finishing_or_saving_a_merge_anot
 ///  The recovery of a killed merge had no reading of its own,
 /// so a person's save whose bytes accept every line the
 ///  merge brought was read as the merge's own file and replaced with their older layer,
-/// and the bytes of their newer
-///  decision existed nowhere (`merge-carry-review-round-2-findings-1`,
+/// and the bytes of their newer decision existed nowhere (`merge-carry-review-round-2-findings-1`,
 /// its third finding).
-/// The reading the command that moved the checkout made is
-///  what tells the two apart,
+/// The reading the command that moved the checkout made is what tells the two apart,
 /// so a recovery reads it too.
 ///
 /// In TS you'd write (pseudocode):
@@ -233,8 +231,7 @@ fn a_save_of_the_merges_own_bytes_stands_when_the_reading_was_cut_short() {
 /// and the next command then read the checkout
 ///  by bytes alone and wrote the older layer over a save made after the crash;
 /// the removal now takes the record first,
-/// so a kill
-///  leaves a reading no command reads instead,
+/// so a kill leaves a reading no command reads instead,
 /// and the recovery keeps both whatever the state it was handed.
 ///
 /// In TS you'd write (pseudocode):
@@ -288,8 +285,7 @@ fn a_save_of_the_merges_own_bytes_stands_when_the_reading_is_gone() {
 ///  so the person's file is not left absent while its bytes wait beside the path.
 /// Why:
 ///  The take registers a kept copy only after the placement returns,
-/// so a kill between the rename and the placement leaves a
-///  private name no record names;
+/// so a kill between the rename and the placement leaves a private name no record names;
 /// the recovery of a merge the branch already names carried the capture without putting
 ///  that name back,
 /// read the empty path as somebody else's write,
@@ -358,10 +354,8 @@ fn a_take_that_recorded_nothing_is_put_back_before_a_landed_merge_finishes() {
 ///  A copy a merge that still runs names is left alone by a command beside it.
 /// Why:
 ///  A live merge keeps a copy because a path it is still writing was in the way,
-/// and a command that put the copy
-///  back under that merge made Git refuse the checkout it was about to make,
-/// so a command with nothing to do with the
-///  merge turned a safe merge into a failed one
+/// and a command that put the copy back under that merge made Git refuse the checkout it was about to make,
+/// so a command with nothing to do with the merge turned a safe merge into a failed one
 /// (a Kimi K3.1 Pro review of `bc3d54f9cd`,
 /// its second finding;
 /// `SPEC.md`,
@@ -423,8 +417,7 @@ fn a_copy_a_merge_that_still_runs_names_is_left_alone() {
 ///  A write through a descriptor opened before the take lands in the inode the copy names,
 /// and an unlink of that name
 ///  while the writer lives leaves the write with no path at all,
-/// so the copy goes only on the proof the aside's own end
-///  asks for:
+/// so the copy goes only on the proof the aside's own end asks for:
 /// no process this command can read holds it open
 /// (a Kimi K3.1 Pro review of `bc3d54f9cd`,
 /// its third finding).
@@ -559,8 +552,7 @@ fn set_executable(
 ///  and is named with that reason.
 /// Why:
 ///  One run of bytes is not one file:
-/// a copy that is executable where its path is not is the only executable copy of
-///  those bytes,
+/// a copy that is executable where its path is not is the only executable copy of those bytes,
 /// and removing it loses the person's mode while the line says nothing of theirs was lost
 /// (a Kimi K3.1 Pro review of `bc3d54f9cd`,
 /// its sixth finding).
@@ -615,12 +607,10 @@ fn a_copy_with_a_mode_the_path_does_not_have_stays() {
 /// Why:
 ///  The decision about a copy compares the bytes of the file at its path,
 /// and a pipe has none:
-/// `git hash-object` on one
-///  waits for a writer that may never come,
+/// `git hash-object` on one waits for a writer that may never come,
 /// so a command that met a pipe never finished
 /// (`AGENTS.md`,
-/// "nothing
-///  should ever wait forever or indefinitely").
+/// "nothing should ever wait forever or indefinitely").
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

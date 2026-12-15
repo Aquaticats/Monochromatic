@@ -6,10 +6,8 @@
 //! Why:
 //!  A runbook that runs twice must be harmless,
 //!  and a differing field is a refusal rather than a write,
-//!  so the only admitted change is the GUID a restore moved and the caller
-//!  typed from the kernel's own answer,
-//!  and every other difference is named with the record's value beside the
-//!  kernel's.
+//!  so the only admitted change is the GUID a restore moved and the caller typed from the kernel's own answer,
+//!  and every other difference is named with the record's value beside the kernel's.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -39,8 +37,7 @@ use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_th
 /// Why:
 ///  A runbook that runs twice must be harmless,
 ///  and a differing field is a refusal rather than a write,
-///  so the only admitted change is the GUID a restore moved and the caller
-///  typed from the kernel's own answer.
+///  so the only admitted change is the GUID a restore moved and the caller typed from the kernel's own answer.
 ///  The record the command writes is the dataset this command named:
 ///  a container that also differs is refused,
 ///  because no token names it and the line says the container was kept.

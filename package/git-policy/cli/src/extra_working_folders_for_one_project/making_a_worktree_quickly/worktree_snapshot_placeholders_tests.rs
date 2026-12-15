@@ -1,8 +1,7 @@
 //! Controls for the stand-in removal of the snapshot rung:
 //! which folders are listed,
 //! what is a stand-in,
-//! and what is left
-//!  alone,
+//! and what is left alone,
 //! for a folder the snapshot does not carry,
 //! a folder outside the source and a folder reached through a link;
 //! and the snapshot rung of a source whose worktree folder holds nested subvolumes,
@@ -57,8 +56,7 @@ use std::os::unix::fs::PermissionsExt;
 /// and the repository's own exclude line that makes the trash place ignored.
 /// Why:
 ///   A snapshot carries a stand-in where the source holds a nested subvolume,
-/// so this is what the folders this step reads
-///  hold in the state that matters.
+/// so this is what the folders this step reads hold in the state that matters.
 fn main_with_nested_subvolumes(
     root: &Path,
     count: usize,
@@ -177,8 +175,7 @@ fn folder_of_ordinary_entries(root: &Path) -> (File, File) {
 }
 
 /// The parent of each registered worktree and of the destination is named once,
-/// and a worktree outside the source names no
-///  folder of the snapshot.
+/// and a worktree outside the source names no folder of the snapshot.
 #[test]
 fn the_folders_that_hold_worktrees_are_each_named_once_and_only_below_the_source() {
     let source_root: &Path = Path::new("/repo");
@@ -209,8 +206,7 @@ fn the_folders_that_hold_worktrees_are_each_named_once_and_only_below_the_source
 /// Why:
 ///   The folder step reads the source root,
 /// the registered worktrees and whether Git ignores the trash place,
-/// so a
-///  fixture that names only those three exercises the step without a repository.
+/// so a fixture that names only those three exercises the step without a repository.
 fn source_of(
     root: &Path,
     trash_ignored: bool,
@@ -239,8 +235,7 @@ fn source_of(
 /// No ordinary entry is a stand-in:
 /// an empty directory,
 /// a file,
-/// a directory that holds a file and a link all stay where they
-///  are,
+/// a directory that holds a file and a link all stay where they are,
 /// and the folder is not taken.
 #[test]
 fn no_ordinary_entry_is_a_stand_in() {
@@ -344,12 +339,10 @@ fn a_folder_reached_through_a_link_is_refused() {
 /// A worktree folder that holds nothing but the stand-ins of nested subvolumes leaves the snapshot whole:
 /// one entry of the trash holds the folder the snapshot carried,
 /// a fresh empty folder takes its place,
-/// and no
-///  stand-in is removed inside the add.
+/// and no stand-in is removed inside the add.
 /// Why:
 ///   Every removal of a stand-in inside the add is one btrfs metadata change,
-/// and the adds wait on each other for
-///  them;
+/// and the adds wait on each other for them;
 /// the fold a snapshot shows of a repository with many worktrees is one such stand-in per worktree.
 #[test]
 fn btrfs_a_worktree_folder_that_holds_only_stand_ins_goes_into_the_trash_whole() {
@@ -407,15 +400,13 @@ fn btrfs_a_worktree_folder_that_holds_only_stand_ins_goes_into_the_trash_whole()
 }
 
 /// A worktree folder that holds one entry of someone else's stays in the snapshot and is never moved whole:
-/// an empty
-///  directory,
+/// an empty directory,
 /// a directory holding data,
 /// a file and a link all keep their place and their bytes,
 /// and only the stand-ins go.
 /// Why:
 ///   The inode number and the directory type are the whole test for a stand-in,
-/// and every other entry may be
-///  someone's data.
+/// and every other entry may be someone's data.
 #[test]
 fn btrfs_a_worktree_folder_that_holds_someone_elses_entries_stays_and_only_the_stand_ins_go() {
     let Some(root) = btrfs_fixture("placeholders-mixed-folder") else {
@@ -495,8 +486,7 @@ fn btrfs_a_source_with_no_ignored_trash_place_removes_the_stand_ins_in_place() {
 }
 
 /// The stand-ins join the trash the leave-out already made:
-/// one manifest names the directories it set aside and the
-///  folder the stand-ins went in,
+/// one manifest names the directories it set aside and the folder the stand-ins went in,
 /// in the one trash the service is told about.
 #[test]
 fn btrfs_the_stand_ins_join_the_trash_the_leave_out_made() {
@@ -588,13 +578,11 @@ fn snapshot_before_the_sweep(
 
 /// A directory a person made in place of a stand-in after the check stays where it is:
 /// the folder is looked at again in the trash,
-/// and a folder that no longer holds only empty stand-ins goes back
-///  to its place,
+/// and a folder that no longer holds only empty stand-ins goes back to its place,
 /// where its stand-ins are removed one by one.
 /// Why:
 ///   The check of a folder and its rename are two steps,
-/// and a directory a person made in that window is never
-///  removed with the stand-ins it replaced,
+/// and a directory a person made in that window is never removed with the stand-ins it replaced,
 /// whatever the folder held when it was checked (`never discard user data`).
 #[test]
 fn btrfs_a_directory_made_between_the_check_and_the_take_is_not_deleted() {
@@ -646,8 +634,7 @@ fn btrfs_a_directory_made_between_the_check_and_the_take_is_not_deleted() {
 ///   The name a taken folder goes back to can be taken by a directory somebody made meanwhile,
 /// and a put back
 ///  that fails leaves the folder at a trash entry no manifest names;
-/// the next directory this add sets aside takes the
-///  same entry name,
+/// the next directory this add sets aside takes the same entry name,
 /// so the snapshot rung fails and the stage,
 /// with that entry,
 /// is destroyed

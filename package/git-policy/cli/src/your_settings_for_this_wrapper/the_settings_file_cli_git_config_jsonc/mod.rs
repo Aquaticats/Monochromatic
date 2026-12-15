@@ -53,8 +53,7 @@ pub mod handler_configuration_keys;
 ///
 /// Linux only,
 /// like the handler whose configuration it reads:
-/// the flags and the owner check are the
-/// Linux kernel's own.
+/// the flags and the owner check are the Linux kernel's own.
 #[cfg(target_os = "linux")]
 pub mod file_only_root_may_write;
 

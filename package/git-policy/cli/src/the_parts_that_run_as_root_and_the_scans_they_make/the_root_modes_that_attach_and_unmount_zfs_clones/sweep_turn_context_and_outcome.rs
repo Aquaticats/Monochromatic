@@ -10,13 +10,11 @@
 //! Why:
 //!  The turn itself is `sweep_one_clone.rs`'s,
 //!  and the state it carries and the answer it gives are their own file so
-//!  every file of this folder that needs one of them reads it here rather than
-//!  through the turn
+//!  every file of this folder that needs one of them reads it here rather than through the turn
 //!  (rule `MXL`).
 //!  That is what makes the answers,
 //!  the unmount's own file and the turn independent of one another:
-//!  a file that only writes a receipt names these words without reaching the
-//!  turn that files it.
+//!  a file that only writes a receipt names these words without reaching the turn that files it.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -42,8 +40,7 @@ pub const IDENTITY_RECORD_STEP: &str = "identity-record";
 /// The step a receipt names when the receipt itself could not be filed.
 pub const RECEIPT_STEP: &str = "receipt";
 
-/// The step the sweep names when the durable intent changed while it waited for
-/// the claim.
+/// The step the sweep names when the durable intent changed while it waited for the claim.
 pub const INTENT_STEP: &str = "intent";
 
 /// What:

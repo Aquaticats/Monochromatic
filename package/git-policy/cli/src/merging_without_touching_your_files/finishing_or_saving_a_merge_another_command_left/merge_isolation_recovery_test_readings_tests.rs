@@ -57,8 +57,7 @@ pub(crate) fn snapshot(world: &World) -> (String, String) {
 /// Why:
 ///  A worktree can hold more than one record,
 /// and recovery reads them in the directory's order,
-/// so a control
-///  names the record it asks about.
+/// so a control names the record it asks about.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -81,11 +80,9 @@ pub(super) fn the_action_for(
 ///  and return the changes with their judgements.
 /// Why:
 ///  A control about a file that changes after it was judged needs the judgement and the write separated,
-/// and that
-///  separation is the very instant the finding is about;
+/// and that separation is the very instant the finding is about;
 /// no sleep and no second process is needed,
-/// because the judgement is
-///  the value the control hands on.
+/// because the judgement is the value the control hands on.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

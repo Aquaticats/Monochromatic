@@ -3,10 +3,8 @@
 //!  the crate's Clippy level table,
 //!  and every disallowed call's path in `clippy.toml`.
 //! Why:
-//!  `disallowed_methods = "deny"` is what makes the two `std::env::args` rows a
-//!  ban,
-//!  and at `allow` the same source compiles with no call refused and no pinned
-//!  line changed,
+//!  `disallowed_methods = "deny"` is what makes the two `std::env::args` rows a ban,
+//!  and at `allow` the same source compiles with no call refused and no pinned line changed,
 //!  so the configuration is held to the reviewed set rather than trusted
 //!  (`doc/planning/cli-git-zfs-root-modes-in-the-one-wrapper-executable-design.md`,
 //!  "The typed half,

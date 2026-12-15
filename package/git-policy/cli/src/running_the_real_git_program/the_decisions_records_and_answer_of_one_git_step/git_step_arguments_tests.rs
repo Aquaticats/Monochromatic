@@ -17,8 +17,7 @@ fn named(words: &[&str]) -> String {
 ///
 /// The four commits of 2026-11-12 that took 6 to 99 seconds each showed a child named
 /// `git for-each-ref` and nothing more,
-/// so a reader could not tell the whole listing
-///  of every ref from a question about one.
+/// so a reader could not tell the whole listing of every ref from a question about one.
 #[test]
 fn the_ref_snapshot_of_a_commit_is_named_whole() {
     let format: String = format!("--format=%(refname)%00%(objectname)%00%(symref)");

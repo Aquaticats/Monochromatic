@@ -94,8 +94,7 @@ pub struct ReviewOptions {
 /// Why:
 ///   The service's environment carries no secret:
 /// the key comes in the wake message,
-/// so the lookup holds the key it was given and
-///  answers every other name from the environment.
+/// so the lookup holds the key it was given and answers every other name from the environment.
 /// A struct that holds the key implements this.
 ///
 /// In TS you'd write (pseudocode):
@@ -118,8 +117,7 @@ pub trait EnvironmentVariables {
 /// the directory,
 /// the commit and the subject,
 /// and tests fix the answer;
-/// a struct that holds
-///  them implements this.
+/// a struct that holds them implements this.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -135,8 +133,7 @@ pub trait LandedCommitReader {
 
 /// What:
 ///  The options the script's environment variables give for a repository:
-/// the live log under `common_dir` unless
-///  `SHADOW_REVIEW_LOG` names another,
+/// the live log under `common_dir` unless `SHADOW_REVIEW_LOG` names another,
 /// and the first credential variable that is set,
 /// even to an empty text.
 /// Why:

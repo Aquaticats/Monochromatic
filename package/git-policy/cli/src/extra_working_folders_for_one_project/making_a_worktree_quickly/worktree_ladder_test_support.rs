@@ -1,14 +1,12 @@
 //! What:
 //!  Fixtures shared by the controls of the cheap-worktree ladder:
-//! a main checkout that is a btrfs subvolume with two
-//!  commits,
+//! a main checkout that is a btrfs subvolume with two commits,
 //! aged files and an ignored directory,
 //! its identity,
 //! and a plan for a destination beside it.
 //! Why:
 //!  Every rung starts from a clean subvolume source whose index is provably unchanged,
-//! which needs files older than the
-//!  index;
+//! which needs files older than the index;
 //! building it once keeps the controls about the rung and not about the fixture.
 //!
 //! In TS you'd write (pseudocode):
@@ -218,8 +216,7 @@ pub(crate) fn plan_naming_a_commit(
 
 /// The modification time every fixture that hides an edit gives its file:
 /// a whole second in the past,
-/// so the
-///  entry is not racy against the index file.
+/// so the entry is not racy against the index file.
 pub(crate) const HIDDEN_EDIT_SECONDS: u64 = 1_577_934_245;
 
 /// What:
@@ -227,15 +224,12 @@ pub(crate) const HIDDEN_EDIT_SECONDS: u64 = 1_577_934_245;
 /// and the one the edit gives the file.
 /// Why:
 ///   The difference between the recorded state and the edited one is the fixture's own,
-/// stated instead of left to
-///  the clock:
+/// stated instead of left to the clock:
 /// this file system stamps a write from the kernel's coarse clock,
-/// which advances in steps of
-///  about a millisecond,
+/// which advances in steps of about a millisecond,
 /// so two writes of a control's own land on one stamp whenever they fall in one step
 ///  (`doc/troubleshooting/openzfs-file-times-advance-in-one-millisecond-steps.md`).
-/// Git's stat check compares
-///  the second of the modification time and not its nanoseconds,
+/// Git's stat check compares the second of the modification time and not its nanoseconds,
 /// so an edit that keeps the second is still one
 ///  that check cannot see.
 pub(crate) const HIDDEN_EDIT_RECORDED_NANOS: u32 = 250_000_000;
@@ -245,10 +239,8 @@ pub(crate) const HIDDEN_EDIT_EDITED_NANOS: u32 = 750_000_000;
 ///  Give `path` the modification time `seconds` and `nanos`.
 /// Why:
 ///   A fixture that hides an edit puts the file's times back after writing it,
-/// so nothing about the file's
-///  length or modification time says it changed;
-/// the nanosecond part is the one fact such a fixture states
-///  itself,
+/// so nothing about the file's length or modification time says it changed;
+/// the nanosecond part is the one fact such a fixture states itself,
 /// so a control can tell the recorded state from the edited one without the clock.
 ///
 /// In TS you'd write (pseudocode):
@@ -286,29 +278,23 @@ pub(crate) fn wait_for_a_new_second() {
 /// What:
 ///  Replace the tracked file `relative` with `edited`,
 /// which is as long as `original`,
-/// in a way Git's
-///  stat check cannot see,
+/// in a way Git's stat check cannot see,
 /// and answer whether it cannot.
 /// Why:
 ///   Git decides whether a tracked file changed by its length,
-/// its modification time and the second of its
-///  change time.
+/// its modification time and the second of its change time.
 /// A file written at the start of a whole second,
 /// recorded in the index and then replaced with bytes
 ///  of the same length and the same second of modification time keeps all three,
 /// so `git status`,
 /// `git diff-files`,
 ///  `read-tree --reset -u` and `reset --hard` all take it for the entry's content.
-/// The two states also differ in the
-///  nanosecond part of the modification time,
+/// The two states also differ in the nanosecond part of the modification time,
 /// which the fixture states:
-/// `HIDDEN_EDIT_RECORDED_NANOS` in the
-///  entry it records,
+/// `HIDDEN_EDIT_RECORDED_NANOS` in the entry it records,
 /// `HIDDEN_EDIT_EDITED_NANOS` in the file it leaves,
-/// so a control that asserts the two states
-///  differ never waits for a clock to move.
-/// The write and the index record are retried when the second rolled over
-///  between them.
+/// so a control that asserts the two states differ never waits for a clock to move.
+/// The write and the index record are retried when the second rolled over between them.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -419,16 +405,14 @@ pub(crate) fn paths_below(
 
 /// What:
 ///  The index `index` as a Git built without nanosecond support writes it:
-/// every entry's change and modification
-///  nanoseconds zero,
+/// every entry's change and modification nanoseconds zero,
 /// and the checksum recomputed over the new bytes.
 /// Why:
 ///   Zero is how such a Git records a time it cannot express,
 /// and the comparison of recorded stat data reads zero
 ///  as "any value",
 /// so a whole entry set loses the only field that could prove which bytes a file holds.
-/// A control that
-///  needs that proof has to write this view of an index.
+/// A control that needs that proof has to write this view of an index.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

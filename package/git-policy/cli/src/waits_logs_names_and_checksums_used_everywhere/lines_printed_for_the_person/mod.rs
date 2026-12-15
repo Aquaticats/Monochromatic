@@ -109,8 +109,7 @@ pub mod standard_error_descriptor;
 /// so a reader that stopped draining never holds the command.
 pub mod notice_stream_that_does_not_hold_its_writer;
 
-/// This process's standard error as a stream whose every whole line is handed to the thread that
-/// writes it,
+/// This process's standard error as a stream whose every whole line is handed to the thread that writes it,
 /// so the thread that says a line never waits for the reader.
 pub mod standard_error_off_the_calling_thread;
 

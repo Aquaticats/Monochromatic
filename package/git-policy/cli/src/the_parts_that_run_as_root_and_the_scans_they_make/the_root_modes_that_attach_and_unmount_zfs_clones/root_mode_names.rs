@@ -8,8 +8,7 @@
 //!  so only a name can reach the ZED hook's mode,
 //!  while a unit's `ExecStart`,
 //!  an adoption and a person spell the words.
-//!  Both exceptions to the ban on reading a start name live here and nowhere
-//!  else:
+//!  Both exceptions to the ban on reading a start name live here and nowhere else:
 //!  the name is compared as the whole last path component,
 //!  against one constant,
 //!  and the argument vector is read by `main` alone and handed on
@@ -18,8 +17,7 @@
 //!  "Choice 1:
 //!  what selects a root mode").
 //!  The words are read before the name,
-//!  so a unit's line works at the installed
-//!  path,
+//!  so a unit's line works at the installed path,
 //!  and both are read before the service's words,
 //!  so `service run` under the zedlet's name is refused rather than served.
 //!
@@ -37,8 +35,7 @@ use std::path::Path;
 use crate::waits_logs_names_and_checksums_used_everywhere::every_name_this_program_answers_to_and_keeps_on_disk::wrapper_names_old_and_new::COMMAND_WORD;
 
 /// The ZED history event's own file name:
-/// the one start name that
-/// selects a root mode,
+/// the one start name that selects a root mode,
 /// compared as the whole last path component.
 pub const ZEDLET_START_NAME: &str = "history_event-mount_git_worktree_clone_datasets";
 
@@ -71,11 +68,9 @@ pub enum RootModeStart<'arguments> {
 ///  Decide what one start is,
 ///  from its whole argument vector.
 /// Why:
-///   Nothing here reads an element of a mode's own words beyond the two the
-///  group word owns,
+///   Nothing here reads an element of a mode's own words beyond the two the group word owns,
 ///  and every answer is one of three,
-///  so a start that is not a root mode
-///  reaches the wrapper exactly as it did before.
+///  so a start that is not a root mode reaches the wrapper exactly as it did before.
 ///  `Path::file_name` answers the last component of both a bare name,
 ///  which is what ZED's `execle` passes,
 ///  and a path,
@@ -113,10 +108,8 @@ pub fn root_mode_start(arguments: &[OsString]) -> RootModeStart<'_> {
 /// Why:
 ///   The words are what selects a mode on any file,
 ///  so a unit's line works at the installed name,
-///  at a stray copy and at the
-///  wrapper's own path,
-///  and the program's word is read from the constant the crate keeps it in
-///  rather than written out here.
+///  at a stray copy and at the wrapper's own path,
+///  and the program's word is read from the constant the crate keeps it in rather than written out here.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -146,13 +139,11 @@ fn names_the_zedlet(start_name: Option<&OsStr>) -> bool {
 ///  The last component of a start name,
 ///  as text.
 /// Why:
-///   ZED passes the bare file name and a unit writes the path as its
-///  `ExecStart` spells it,
+///   ZED passes the bare file name and a unit writes the path as its `ExecStart` spells it,
 ///  so one comparison has to read both:
 ///  a trailing slash,
 ///  doubled slashes,
-///  `./` and `sub/../` all answer the same
-///  last component.
+///  `./` and `sub/../` all answer the same last component.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -186,14 +177,11 @@ fn split_the_name(arguments: &[OsString]) -> (Option<&OsStr>, &[OsString]) {
 ///  The first word this start cannot honour.
 /// Why:
 ///   `--help x` and `--version x` name `x`,
-///  because the first word alone is
-///  accepted and the second is what the name does not allow,
-///  so a person who typed the second word reads about that word and not about
-///  the one the file does answer.
+///  because the first word alone is accepted and the second is what the name does not allow,
+///  so a person who typed the second word reads about that word and not about the one the file does answer.
 ///  The program's own word is the same case:
 ///  the two group words are accepted only together,
-///  so a misspelt group word or the wrapper's `service` after it is the word
-///  the person got wrong,
+///  so a misspelt group word or the wrapper's `service` after it is the word the person got wrong,
 ///  while the word standing alone is the one named.
 ///
 /// In TS you'd write (pseudocode):

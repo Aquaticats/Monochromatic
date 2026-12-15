@@ -101,8 +101,7 @@ pub(super) fn sync_when_durable(
 ///   `EINVAL`,
 /// `ENOTSUP` and `ENOSYS` are what a filesystem without the operation returns;
 /// `EIO`,
-/// `ENOSPC` and
-///  `EDQUOT` mean the flush itself failed and stay errors.
+/// `ENOSPC` and `EDQUOT` mean the flush itself failed and stay errors.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -119,19 +118,15 @@ fn directory_sync_is_unsupported(error: &std::io::Error) -> bool {
 /// What:
 ///  The outcome of syncing the directory at `path`:
 /// a filesystem without the operation counts as synced,
-/// any other
-///  failure stays an error.
+/// any other failure stays an error.
 /// Why:
 ///   A filesystem with no directory flush (procfs,
-/// some network and userspace filesystems) answers with one of the
-///  unsupported codes;
+/// some network and userspace filesystems) answers with one of the unsupported codes;
 /// the entry cannot be made durable there by any means,
 /// and failing would stop every commit.
-/// A
-///  function of the sync result lets a test feed the flush failures (`EIO`,
+/// A function of the sync result lets a test feed the flush failures (`EIO`,
 /// `ENOSPC`,
-/// `EDQUOT`) that no
-///  unprivileged filesystem produces.
+/// `EDQUOT`) that no unprivileged filesystem produces.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -164,8 +159,7 @@ pub(crate) fn settle_directory_sync(
 ///  where the platform supports directory handles.
 /// Why:
 ///   A new or renamed entry survives a crash only after its directory is synced;
-///  Windows
-///       has no directory handle for this,
+///  Windows has no directory handle for this,
 ///  as the incumbent's `syncDirectory` notes.
 ///
 /// In TS you'd write (pseudocode):

@@ -2,8 +2,7 @@
 //!  Controls of one dataset's facts,
 //!  read from a reply this control builds the way OpenZFS writes one.
 //! Why:
-//!  The checks must tell a missing property from a pair they cannot read and
-//!  from the value they expect,
+//!  The checks must tell a missing property from a pair they cannot read and from the value they expect,
 //!  and the listener's own reply shape is the only shape that decides it.
 //!
 //! In TS you'd write (pseudocode):

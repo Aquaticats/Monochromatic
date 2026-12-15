@@ -1,7 +1,6 @@
 //! Controls for the table of kinds:
 //!  every kind has a row,
-//!  a locked holder that is this account's own unit is stopped through its
-//!  manager,
+//!  a locked holder that is this account's own unit is stopped through its manager,
 //!  and every other locked holder's tasks are ended,
 //!  the taskless namespace's ending is built and names the round that showed it,
 //!  the two kinds a request ends name the control that showed their ending,
@@ -40,8 +39,7 @@ fn every_kind_has_one_row() {
     assert_eq!(seen.len(), THE_KINDS.len());
 }
 
-/// A locked holder that is this account's own unit is stopped through that
-/// manager,
+/// A locked holder that is this account's own unit is stopped through that manager,
 /// and the taskless namespace's ending is the one the walk measured.
 #[test]
 fn the_taskless_row_keeps_the_ending_its_guest_arm_measured_and_a_unit_of_ours_is_stopped() {

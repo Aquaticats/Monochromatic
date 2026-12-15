@@ -9,8 +9,7 @@
 //!  failed or did not run,
 //!  and a timed-out record names the step that was in flight.
 //!  The order is data rather than the order of some lines in a function,
-//!  because the mode works out the step in flight from the last status line it
-//!  read and the sequence here
+//!  because the mode works out the step in flight from the last status line it read and the sequence here
 //!  (`doc/decision/cli-git-zfs-start-probe.md`,
 //!  "Q-b" and "Who runs it,
 //! and where").
@@ -294,8 +293,7 @@ impl ProbeStep {
         };
     }
 
-    /// Whether this step's failure or a deadline that caught it refuses removal
-    ///  of a mounted clone.
+    /// Whether this step's failure or a deadline that caught it refuses removal of a mounted clone.
     ///
     /// The design refuses that removal only when the failed arm is the move,
     /// the unmount or the scan,

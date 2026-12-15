@@ -5,11 +5,9 @@
 //! without waiting for anything to be emptied.
 //! Why:
 //!  The leave-out renames the other checkouts,
-//! the caches and the run records out of the new worktree in
-//!  about a second,
+//! the caches and the run records out of the new worktree in about a second,
 //! but what it set aside is hundreds of thousands of entries,
-//! and every `unlink` of them starts a btrfs
-//!  transaction.
+//! and every `unlink` of them starts a btrfs transaction.
 //! A trash emptied inside the add made ten concurrent adds spend more than ten minutes each on
 //  2026-11-10,
 //! with 2,182 of 2,796 blocked samples inside `unlink` or `rmdir` and the drive 99% busy
@@ -17,21 +15,15 @@
 //! So the add writes the record,
 //! asks for package repair before waking the service for cleanup,
 //! and returns.
-//! The record lives in the
-//!  repository's common work directory rather than in the new worktree's,
-//! because that is what makes one repository empty its trashes
-//!  one at a time:
+//! The record lives in the repository's common work directory rather than in the new worktree's,
+//! because that is what makes one repository empty its trashes one at a time:
 //! a round drains one lane per repository,
-//! and the drain of one work directory empties its trashes in
-//!  sequence (`service_work_drain_pending_claims.rs`),
-//! so concurrent adds enqueue beside each other and never delete beside
-//!  each other.
+//! and the drain of one work directory empties its trashes in sequence (`service_work_drain_pending_claims.rs`),
+//! so concurrent adds enqueue beside each other and never delete beside each other.
 //! The claim the drain takes is the lease every other kind of work already uses,
-//! so no new lock
-//!  appears for this.
+//! so no new lock appears for this.
 //! A record that outlives the command is the whole point:
-//! a killed add or a stopped service leaves
-//!  the trash named,
+//! a killed add or a stopped service leaves the trash named,
 //! the next run of the repository's service empties it,
 //! and a trash that cannot be emptied is reported
 //!  and named by every later command in the worktree.
@@ -102,8 +94,7 @@ pub type Router<'a> = &'a dyn Fn(&Path, &Path) -> Option<Route>;
 
 /// Starts the worktree's service so the hand-over has something to wake,
 /// as a commit does before its first message;
-/// injected so a control
-///  never starts a program.
+/// injected so a control never starts a program.
 pub type Starter<'a> = &'a dyn Fn(&ServiceHost) -> Result<(), ClientFailure>;
 
 /// What:
@@ -197,15 +188,12 @@ pub(crate) fn repair_and_hand_over(
 ///  The record of one trash:
 /// the worktree that holds it,
 /// the repository's common directory whose service empties it,
-/// and what the
-///  leave-out made and moved.
+/// and what the leave-out made and moved.
 /// Why:
 ///   The record and the wake name the same directory,
 /// so the two must not be built in two places;
-/// the path goes in as
-///  its bytes as well as its text (`path_bytes_in_records.rs`),
-/// so a worktree whose path is not text is named like any
-///  other.
+/// the path goes in as its bytes as well as its text (`path_bytes_in_records.rs`),
+/// so a worktree whose path is not text is named like any other.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -230,13 +218,11 @@ fn trash_item(trash: &PendingTrash) -> WorkItem {
 /// Why:
 ///   The id of the record is the trash's name,
 /// so a queue that already holds that id holds the record of this trash,
-/// and
-///  the answer decides what the person is told:
+/// and the answer decides what the person is told:
 /// a record the service gave up on never empties the trash,
 /// while one
 ///  that waits is the promise the trash was recorded for.
-/// A command that said "recorded now" for a record it did not
-///  write promised an emptying nothing would ever claim.
+/// A command that said "recorded now" for a record it did not write promised an emptying nothing would ever claim.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -263,14 +249,11 @@ pub enum Recorded {
 /// so it is written the moment its trash stands in the published worktree,
 ///  before the add does anything else:
 /// a command killed after that leaves a record a service empties,
-/// where a manifest that
-///  lived only in the add's memory left a trash nothing would ever empty.
+/// where a manifest that lived only in the add's memory left a trash nothing would ever empty.
 /// Writing it twice is one record:
-/// the queue's id
-///  is the trash's name,
+/// the queue's id is the trash's name,
 /// so a second write finds the first,
-/// and the answer says whether that first record is one the service
-///  still works on or one it gave up on.
+/// and the answer says whether that first record is one the service still works on or one it gave up on.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -476,10 +459,8 @@ fn wake_for_trash(
 ///  The line that tells the person about directories the hand-over took over from trash an earlier add left.
 /// Why:
 ///   Every add hands the snapshot's stand-ins and its own `.git` copy over,
-/// so a line about the add's own trash
-///  would print on every add and tell nobody anything.
-/// What the person cannot learn anywhere else is a trash an earlier add
-///  left:
+/// so a line about the add's own trash would print on every add and tell nobody anything.
+/// What the person cannot learn anywhere else is a trash an earlier add left:
 /// nothing of this add would ever have emptied it,
 /// and the line names it,
 /// says where its directories went,
@@ -514,11 +495,9 @@ fn handed_words(trash: &PendingTrash) -> String {
 /// Why:
 ///   The last part of the report says what happens to the trash next,
 /// and three states have three answers:
-/// no record
-///  names it,
+/// no record names it,
 /// a written record means the service empties it when it next runs,
-/// and a record the service gave
-///  up on means only the person will.
+/// and a record the service gave up on means only the person will.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -540,8 +519,7 @@ enum Next<'a> {
 ///  the trash and the record that holds it.
 /// Why:
 ///   The trash outlives the command in that case,
-/// so the person is told which directory to look at and why nothing empties
-///  it now,
+/// so the person is told which directory to look at and why nothing empties it now,
 /// and who empties it if anything will.
 ///
 /// In TS you'd write (pseudocode):

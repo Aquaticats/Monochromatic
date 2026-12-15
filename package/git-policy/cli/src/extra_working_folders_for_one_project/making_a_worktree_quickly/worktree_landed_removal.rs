@@ -26,8 +26,7 @@
 //!  every ignored file of it is also in the worktree the merge ran in,
 //!  and Git removes it without `--force`.
 //!  The ignored files are the one hole Git leaves:
-//! `git worktree remove` deletes what Git ignores
-//!  without a word,
+//! `git worktree remove` deletes what Git ignores without a word,
 //! and the btrfs destroy takes the whole directory,
 //!  so a file the person wrote there after the add would go with it.
 //!  The source is the proof available (`worktree_landed_ignored_files.rs`):

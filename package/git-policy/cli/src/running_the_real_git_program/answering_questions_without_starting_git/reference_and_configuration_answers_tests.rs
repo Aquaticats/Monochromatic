@@ -216,8 +216,7 @@ fn configuration_listings_equal_git() {
 /// after the local ones,
 ///  equal to Git's for the main and the linked worktree;
 /// with the extension off the file is not listed,
-/// and what the
-///  reader cannot follow (a conditional include,
+/// and what the reader cannot follow (a conditional include,
 /// a value that is not a boolean) is left to Git.
 #[test]
 fn worktree_configuration_listings_equal_git() {
@@ -886,8 +885,7 @@ fn refs_git_refuses_stay_declined() {
 /// loose and packed,
 /// and one at the limit is answered:
 /// every ref it prints costs a pack-index lookup,
-/// and past the limit the answer takes longer than the Git
-/// start it saves (`REF_LISTING_LIMIT`).
+/// and past the limit the answer takes longer than the Git start it saves (`REF_LISTING_LIMIT`).
 #[test]
 fn a_listing_past_the_ref_limit_is_left_to_git() {
     let root = fixture("repo-read-refs-limit");

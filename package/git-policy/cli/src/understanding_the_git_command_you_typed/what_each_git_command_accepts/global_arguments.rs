@@ -175,12 +175,10 @@ pub fn directory_changes(global_prefix: &[OsString]) -> Vec<OsString> {
 ///  relative and empty included.
 /// Why:
 ///   Git's own option loop sets its exec path from that option,
-///  and `git_exec_path` answers with the setting before it reads the
-///       environment
+///  and `git_exec_path` answers with the setting before it reads the environment
 ///  (`git.c:178` to `git.c:181`,
 ///  `exec-cmd.c:313` to `exec-cmd.c:323`),
-///  so a reading that looked at `GIT_EXEC_PATH` first
-///  would search a directory Git never searches.
+///  so a reading that looked at `GIT_EXEC_PATH` first would search a directory Git never searches.
 ///  An empty value is a real answer:
 ///  Git adds no executables directory for it
 ///  (`exec-cmd.c:325`).
@@ -229,8 +227,7 @@ pub fn exec_path_option(global_prefix: &[OsString]) -> Option<OsString> {
 ///  and whether a global before it changed a variable of the environment.
 /// Why:
 ///   `global_layout` answers the boundary for every caller;
-///  `prefix_changes_environment` answers the other
-///       question from the same scan,
+///  `prefix_changes_environment` answers the other question from the same scan,
 ///  so neither can read an option differently from the other.
 ///
 /// In TS you'd write (pseudocode):
@@ -251,8 +248,7 @@ struct GlobalScan {
 ///  answering both the boundary and the environment question.
 /// Why:
 ///   Git stops its option loop at the first word that is not an option,
-///  so a `-C` after the
-///       command word is that command's argument and not a global.
+///  so a `-C` after the command word is that command's argument and not a global.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -387,17 +383,14 @@ pub fn global_layout(arguments: &[OsString]) -> GlobalLayout {
 
 /// What:
 ///  Whether Git refuses these words as an alias expansion,
-///  because one of the globals moves
-///       the directory or sets a variable of the environment
+///  because one of the globals moves the directory or sets a variable of the environment
 ///  (`git.c:316`,
 /// `git.c:418`).
 /// Why:
 ///   The wrapper expands an alias itself before handing Git the arguments,
-///  so it must not build an
-///       expansion Git would refuse;
+///  so it must not build an expansion Git would refuse;
 ///  the caller's own globals are never refused this way,
-///  only the words an alias
-///       value contributes,
+///  only the words an alias value contributes,
 ///  which is why this reads a word list of its own.
 ///
 /// In TS you'd write (pseudocode):
@@ -417,10 +410,8 @@ pub fn prefix_changes_environment(arguments: &[OsString]) -> bool {
 ///  and the list of everything after it.
 /// Why:
 ///   Every rule that reads a command's own options needs exactly this split.
-///  Taking it
-///       from one function means no rule computes an offset of its own,
-///  so no rule can
-///       read the command word as one of its options by an arithmetic slip.
+///  Taking it from one function means no rule computes an offset of its own,
+///  so no rule can read the command word as one of its options by an arithmetic slip.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -444,8 +435,7 @@ pub fn command_tokens(arguments: &[OsString]) -> Option<(&OsString, &[OsString])
 ///  `&[u8]` is the token as Git receives it.
 /// Why:
 ///   Two readings need this answer:
-///  a slot command behind a global option the wrapper does not read names a repository
-///  the wrapper never read,
+///  a slot command behind a global option the wrapper does not read names a repository the wrapper never read,
 ///  and a `!` alias whose own words carry one of these acts on a repository or a worktree the
 ///  caller's own options do not reach.
 ///  The list is Git's own table (`git.c::handle_options`),

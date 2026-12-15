@@ -81,8 +81,7 @@ const MOVED_OTHER: &str = "6666666666666666666666666666666666666666\trefs/heads/
 ///  The evidence one listing and one answer support.
 /// Why:
 ///   The expectation is written as the refs that may be stopped at and whether every ref was confirmed,
-/// so a case
-///  says what it expects instead of repeating the struct.
+/// so a case says what it expects instead of repeating the struct.
 fn evidence(
     confirmed: &[&str],
     every: bool,
@@ -103,8 +102,7 @@ fn evidence(
 /// and how many questions each asked.
 /// Why:
 ///   The synchronous push and the service's landing round must trust the same refs,
-/// so every case is asked of
-///  both here.
+/// so every case is asked of both here.
 fn both_faces(
     answers: &[(&str, &str)],
     failing: &[&str],
@@ -142,8 +140,7 @@ fn both_faces(
 /// and how many questions they ask for it.
 /// Why:
 ///   One helper keeps the cases of the decision beside each other,
-/// so a new answer cannot be left
-///  unchecked on one face.
+/// so a new answer cannot be left unchecked on one face.
 fn check(
     answers: &[(&str, &str)],
     failing: &[&str],
@@ -156,8 +153,7 @@ fn check(
 }
 
 /// A listing keeps the refs that hold a belief of their own,
-/// and stops at the symbolic ref and at another
-///  remote's ref.
+/// and stops at the symbolic ref and at another remote's ref.
 #[test]
 fn a_listing_keeps_the_tracking_refs_that_hold_a_belief_of_their_own() {
     let listing: String = [
@@ -184,8 +180,7 @@ fn a_listing_keeps_the_tracking_refs_that_hold_a_belief_of_their_own() {
 /// never read as a clone with no tracking refs.
 /// Why:
 ///   Reading it as empty would trust every ref the clone holds,
-/// which is the one decision this file exists to
-///  withhold.
+/// which is the one decision this file exists to withhold.
 #[test]
 fn a_listing_in_another_shape_is_no_listing() {
     for listing in [
@@ -248,8 +243,7 @@ fn a_tracking_ref_is_confirmed_only_at_the_commit_it_holds() {
 ///  One tracking ref the destination moved on drops itself and nothing else.
 /// Why:
 ///   A clone routinely holds a tracking ref a teammate moved on or a merged branch left behind;
-/// an
-///  all-or-nothing rule made every push read the whole history because of one such ref
+/// an all-or-nothing rule made every push read the whole history because of one such ref
 /// (`keep/stale-tracking-ref-cost.txt` of the integration pass measured 21 batch requests and 2052
 ///  objects named against main's one and one).
 #[test]
@@ -277,8 +271,7 @@ fn a_stale_tracking_ref_drops_only_itself() {
 /// Why:
 ///   The decision is the whole guard of the upload:
 /// a confirmed ref is a skip,
-/// and every other answer sends
-///  the objects.
+/// and every other answer sends the objects.
 #[test]
 fn both_faces_read_every_answer_alike() {
     let main_confirmed: ConfirmedTrackingRefs = evidence(&["refs/remotes/origin/main"], true);

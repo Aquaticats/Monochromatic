@@ -46,8 +46,7 @@ use std::path::Path;
 
 /// How many times the shadow's `git init` is started,
 /// each in a fresh directory,
-/// when a start is cut at its ceiling or refused by the
-///  system.
+/// when a start is cut at its ceiling or refused by the system.
 /// Two:
 /// the start and one more,
 /// the same "redone once" the quiet-window rule reads (`doc/planning/cli-git-shipped-limits-audit.md`,
@@ -133,8 +132,7 @@ pub(crate) fn init_with_git(
 /// Why:
 ///   Only these leave a partial directory that a fresh start replaces.
 /// An I/O error of another kind (no such program,
-/// no permission)
-///  is not retried:
+/// no permission) is not retried:
 /// a fresh start would fail the same way.
 ///
 /// In TS you'd write (pseudocode):
@@ -156,8 +154,7 @@ pub(crate) fn start_was_cut_or_refused(outcome: &std::io::Result<GitOutput>) -> 
 ///  Removes what a cut `git init` left at the shadow's path.
 /// Why:
 ///   A shadow is private to its transaction and holds nothing but what `init` made,
-/// so a partial one is discarded whole and never
-///  completed in place.
+/// so a partial one is discarded whole and never completed in place.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

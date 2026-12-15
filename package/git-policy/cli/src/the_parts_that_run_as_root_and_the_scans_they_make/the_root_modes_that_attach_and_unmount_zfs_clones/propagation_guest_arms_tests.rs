@@ -12,8 +12,7 @@
 //! Why:
 //!  The step changes a mount and reads the kernel's own answer about it,
 //!  which no control on a person's machine may do,
-//!  so the states are proved here on a file-backed pool inside a throwaway
-//!  guest
+//!  so the states are proved here on a file-backed pool inside a throwaway guest
 //!  (`doc/planning/cli-git-zfs-private-propagation-after-replacement-mount-design.md`,
 //!  "Measurements owed",
 //!  M4 and M10,
@@ -21,14 +20,12 @@
 //!  "Which triggers the route adds").
 //!  No root mode calls the step in this release,
 //!  so the arm calls the step itself,
-//!  and the reconcile the trigger asks for is a stand-in gate whose
-//!  `ExecReload=` appends a line:
+//!  and the reconcile the trigger asks for is a stand-in gate whose `ExecReload=` appends a line:
 //!  what the trigger half reads is whether the mount unit's activation starts
 //!  the propagation service once and the gate once,
 //!  and whether either loops.
 //!  The step is then run on the same instance the replacement left,
-//!  so the two halves are read on one checkout and the sentence "the
-//!  reconcile made it private" is never claimed.
+//!  so the two halves are read on one checkout and the sentence "the reconcile made it private" is never claimed.
 //!  A run on this machine prints one `SKIPPED` line.
 //!
 //! In TS you'd write (pseudocode):
@@ -154,8 +151,7 @@ fn the_propagation_guest_arm_tests() {
 /// Why:
 ///  A ZFS mount is what the step's type and source checks are about,
 ///  and a file-backed vdev keeps everything inside the guest,
-///  so the arm makes one pool of its own and never touches the guest's root
-///  filesystem.
+///  so the arm makes one pool of its own and never touches the guest's root filesystem.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -304,8 +300,7 @@ fn one_state(
 ///  and says what it found.
 /// Why:
 ///  A mount made under a slave parent is private in this kernel:
-/// the copy that carries a master is the one
-///  propagation makes in the slave's namespace
+/// the copy that carries a master is the one propagation makes in the slave's namespace
 ///  (`fs/namespace.c`,
 ///  `attach_recursive_mnt`,
 ///  which copies only for a shared destination,
@@ -468,8 +463,7 @@ fn one_delivered_copy(fixture: &Fixture) -> String {
 ///  A checkout path carrying another dataset,
 ///  which the step must refuse without changing anything.
 /// Why:
-///  The source check is the one that tells the checkout's own dataset from a
-///  bind or another dataset at the same path,
+///  The source check is the one that tells the checkout's own dataset from a bind or another dataset at the same path,
 ///  and a refusal files no receipt,
 ///  so the arm reads the receipts folder as well as the record.
 ///
@@ -517,18 +511,14 @@ fn a_mount_that_is_not_the_checkout(fixture: &Fixture) -> String {
 ///  nothing runs again over the quiet interval,
 ///  and the number of starts a burst of replacements is held to.
 /// Why:
-///  The trigger is provisional until a guest shows it sees a replacement
-///  typed by hand and does not loop,
-///  and the three limits say what a burst costs without being a pass or a
-///  fail
+///  The trigger is provisional until a guest shows it sees a replacement typed by hand and does not loop,
+///  and the three limits say what a burst costs without being a pass or a fail
 ///  (`doc/planning/cli-git-zfs-private-propagation-after-replacement-mount-design.md`,
 ///  "The trigger the route adds,
 ///  and what it must show").
-///  The gate is a stand-in because no root mode calls the step in this
-///  release;
+///  The gate is a stand-in because no root mode calls the step in this release;
 ///  the step is run on the same instance the replacement left,
-/// so the
-///  repair is read on the checkout the trigger fired for.
+/// so the repair is read on the checkout the trigger fired for.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -628,8 +618,7 @@ fn replace_and_wait(
 /// What:
 ///  Wait,
 /// bounded by the reading window,
-/// until the propagation service started
-///  once and the gate reloaded once since the counts the caller took.
+/// until the propagation service started once and the gate reloaded once since the counts the caller took.
 /// Why:
 ///  Both are what "seen" means,
 ///  and a wait that returned at the first of them would read a replacement as
@@ -662,8 +651,7 @@ fn wait_for_counts(
 ///  no start of the propagation service and no reload of the gate.
 /// Why:
 ///  A loop is one of the three things the design names,
-///  and every one of them shows as a count that keeps rising while nothing
-///  changes,
+///  and every one of them shows as a count that keeps rising while nothing changes,
 ///  so the interval is read rather than assumed.
 ///
 /// In TS you'd write (pseudocode):
@@ -686,11 +674,9 @@ fn watch_the_quiet_interval(fixture: &Fixture) -> String {
 ///  and how many starts the propagation service was held to.
 /// Why:
 ///  The three limits sit where they sit,
-///  and the reading describes the cost of a flap without being a pass or a
-///  fail,
+///  and the reading describes the cost of a flap without being a pass or a fail,
 ///  so the arm prints the number of replaces,
-///  the starts and the reloads and lets the report compare them with the
-///  source's own limits.
+///  the starts and the reloads and lets the report compare them with the source's own limits.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -718,13 +704,10 @@ fn a_burst_of_replacements(
 ///  The stand-in gate and the propagation pair the release code builds.
 /// Why:
 ///  The pair is the trigger the project accepted,
-///  so its text comes from the release's own builder rather than from this
-///  arm,
-///  and the gate's `ExecStart` is a stand-in because this release's gate does
-///  not call the step:
+///  so its text comes from the release's own builder rather than from this arm,
+///  and the gate's `ExecStart` is a stand-in because this release's gate does not call the step:
 ///  its `ExecReload` appends one line,
-/// which is how the arm counts the reloads
-///  the request answers with.
+/// which is how the arm counts the reloads the request answers with.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -830,8 +813,7 @@ fn count_receipts() -> usize {
 ///  which is the kernel's own answer through the tool a person reads.
 /// Why:
 ///  The record's set is the step's own reading,
-///  and the arm must compare it with a second reader's answer about the same
-///  mount.
+///  and the arm must compare it with a second reader's answer about the same mount.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

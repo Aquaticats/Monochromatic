@@ -10,8 +10,7 @@
 //! Why:
 //!   The loop reads one value of this shape for every decision it makes about its own life,
 //!   so an ordinary run is one call (`ServeSettings::new`) and a control changes one field.
-//!  The idle exit and the worktree check it starts with are the numbers in
-//!  `service_server_batch_and_idle_limits.rs`,
+//!  The idle exit and the worktree check it starts with are the numbers in `service_server_batch_and_idle_limits.rs`,
 //!  and the loop that obeys them is `service_server.rs`.
 //!
 //! In TS you'd write (pseudocode):
@@ -39,24 +38,20 @@ pub struct ServeSettings {
     /// How long the service waits with nothing to do before it exits.
     pub idle: Duration,
     /// The release the service announces to every client.
-    /// It is this build's release (`RELEASE`) except in a test that
-    ///  needs a service of another release.
+    /// It is this build's release (`RELEASE`) except in a test that needs a service of another release.
     pub release: String,
     /// The worktree this instance serves,
     /// as `the_name_a_worktrees_service_instance_answers_to::instance_of` names it;
-    /// every message about another worktree
-    ///  is refused.
+    /// every message about another worktree is refused.
     /// Nothing in a development run that serves any worktree.
     pub instance: Option<String>,
     /// How long a write the service never ends runs before the clients behind it are told,
-    /// and may be withdrawn while the
-    ///  service is inside it (`wait_ceilings.rs`,
+    /// and may be withdrawn while the service is inside it (`wait_ceilings.rs`,
     /// `NEVER_ENDED_STEP_SLOW_AFTER`);
     /// a control shortens it.
     pub stuck_after: Duration,
     /// How long a batch's first request must have waited before it is told it is next,
-    /// which is how a person sees the service
-    ///  take the commit after a wait (`wait_ceilings.rs`,
+    /// which is how a person sees the service take the commit after a wait (`wait_ceilings.rs`,
     /// `WAITING_NOTICE_AFTER`);
     /// a control shortens it.
     pub place_after: Duration,

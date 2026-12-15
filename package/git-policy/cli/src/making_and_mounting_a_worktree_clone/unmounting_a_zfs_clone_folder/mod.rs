@@ -8,8 +8,7 @@
 //!  the checked reattach,
 //!  and the wrapper's `rmdir`-only cleanup.
 //! Why:
-//!  Plan step 9 builds the route the accepted design and its staging design
-//!  settled:
+//!  Plan step 9 builds the route the accepted design and its staging design settled:
 //!  the handler reopens the recorded parent,
 //!  verifies the slot and the mount,
 //!  binds the staging folder and makes the bind private,
@@ -178,8 +177,7 @@ pub mod unmount_turn_answers;
 /// The facts and seams one unmount turn reads and acts on.
 pub mod unmount_turn_request;
 
-/// The read a forced removal makes over every holder namespace before the
-/// turn's first mount call,
+/// The read a forced removal makes over every holder namespace before the turn's first mount call,
 /// and the seam it asks the forced arm through.
 pub mod unmount_turn_preflight;
 

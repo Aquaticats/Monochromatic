@@ -8,11 +8,9 @@
 //!  Git writes no holder into a lock,
 //! so only a few facts prove a holder gone;
 //! everything else is left alone.
-//! The order of
-//!  the checks and the reason for each are in `SPEC.md`,
+//! The order of the checks and the reason for each are in `SPEC.md`,
 //! "Reference locks left by a Git that was killed".
-//! A time stamp is not
-//!  among the proofs:
+//! A time stamp is not among the proofs:
 //! a correction of the wall clock moves every time that a lock and the boot are compared by (finding S-2 of
 //!  the cross-vendor review of 2026-11-03T11:33:50-05:00).
 //! Neither is a pid file:
@@ -92,8 +90,7 @@ pub struct Judge {
     /// where a caller judges one fixture and nothing else.
     /// Every process of the machine is evidence about a lock,
     /// so a control that plants its own would depend on every other program's,
-    /// a Git the account cannot look into vetoing the clearance
-    /// whatever repository it works in.
+    /// a Git the account cannot look into vetoing the clearance whatever repository it works in.
     /// `None` is every process of the table,
     /// which is what the wrapper itself reads.
     pub scan_scope: Option<Vec<i64>>,
@@ -124,8 +121,7 @@ pub struct Examined {
 ///  or record no birth time at all,
 ///  and then the order is not proven:
 ///  an equal time is never read as "later",
-/// and a missing one is never read as "earlier"
-///  (`AGENTS.md`,
+/// and a missing one is never read as "earlier" (`AGENTS.md`,
 /// rule `NHP`;
 ///  a review of `d189162e3e` found the equal case removing a live Git's editor-phase lock,
 ///  which this file measured at one tick of this volume's clock).
@@ -297,8 +293,7 @@ impl Judge {
     /// a program that is not Git,
     /// such as the user's service manager,
     /// cannot hold a Git lock.
-    /// The reason text of the
-    ///  scan starts `PID <number>`.
+    /// The reason text of the scan starts `PID <number>`.
     fn unreadable_git(
         &self,
         scan: &UseScan,

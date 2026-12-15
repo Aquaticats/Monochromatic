@@ -3,10 +3,8 @@
 //! Why:
 //!  Forwarding,
 //!  self-exclusion,
-//!  policy decisions and refusals are promises about the
-//!      program a caller runs as `git`,
-//!  so they are checked through that program
-//!      against real Git 2.56.0,
+//!  policy decisions and refusals are promises about the program a caller runs as `git`,
+//!  so they are checked through that program against real Git 2.56.0,
 //!  never only through library functions.
 //!
 //! In TS you'd write (pseudocode):
@@ -167,8 +165,7 @@ mod support_observation_waiting_for_the_after_commit_work;
 mod support_observation;
 
 /// The installed ZED history event's name in this control's own folder,
-/// and the words the other
-/// root modes are reached through.
+/// and the words the other root modes are reached through.
 #[path = "binary_support_installed_name.rs"]
 mod support_installed_name;
 
@@ -490,8 +487,7 @@ mod external_hooks;
 mod merge_mode;
 
 /// A true merge in a checkout whose index holds another session's staged work:
-/// equal to native Git's merge on a
-/// clean copy,
+/// equal to native Git's merge on a clean copy,
 /// nothing of the other work disturbed,
 /// refusals that change nothing,
 /// and recovery after a kill.
@@ -710,8 +706,7 @@ mod worktree_copy_forms;
 mod worktree_ladder;
 
 /// An add whose own environment names an object store,
-/// alternate directories or a replacement base proves its source as it
-/// did before:
+/// alternate directories or a replacement base proves its source as it did before:
 /// the snapshot rung is decided by the filesystem,
 /// never by the reader.
 #[path = "binary_worktree_add_source_proof_tests.rs"]
@@ -750,8 +745,7 @@ mod worktree_clone_zfs;
 
 /// Rung 2 under Git's checkout conversions:
 /// one control per conversion class,
-/// each comparing the worktree the clone rung served
-/// with real Git's own checkout of the same commit.
+/// each comparing the worktree the clone rung served with real Git's own checkout of the same commit.
 #[path = "binary_worktree_clone_conversion_tests.rs"]
 mod worktree_clone_conversion;
 
@@ -1150,8 +1144,7 @@ mod service_landing_selection;
 /// a detached head,
 /// a branch not yet born,
 /// an unmerged index,
-/// nothing to
-///  commit,
+/// nothing to commit,
 /// a rewrite,
 /// awkward change lists),
 /// compared with native Git.
@@ -1459,8 +1452,7 @@ mod root_mode_name;
 mod zfs_unmount_guest;
 
 /// Plan step 19's shutdown pass as root against a real pool:
-///  the idle clone
-/// unmounted,
+///  the idle clone unmounted,
 ///  the busy one kept and named,
 ///  and this boot's readiness withdrawn
 /// before either.
@@ -1525,8 +1517,7 @@ mod zfs_origin_inventory_guest_fixture;
 
 /// Plan step 12's arms:
 /// one real clone's mounted and unmounted class,
-/// a pending add and
-/// removal,
+/// a pending add and removal,
 /// and the refusal beside Git's own answer.
 #[path = "binary_zfs_slot_state_guest_tests.rs"]
 mod zfs_slot_state_guest;
@@ -1577,8 +1568,7 @@ mod zfs_removal_force_guest_records;
 #[path = "binary_zfs_removal_force_guest_arms_tests.rs"]
 mod zfs_removal_force_guest_arms;
 
-/// The forced removal's arms whose subject is a destruction plan that cannot be
-/// read:
+/// The forced removal's arms whose subject is a destruction plan that cannot be read:
 /// the settling command beside the removal with no force,
 /// one force and two.
 #[path = "binary_zfs_removal_force_guest_plan_tests.rs"]
@@ -1593,7 +1583,6 @@ mod zfs_removal_force_guest_lock_and_changes;
 /// The typed command against a clone a child of the run holds:
 /// a working directory in the clone,
 /// a file of the clone open,
-/// and a mount namespace of its own whose copy of the slot's mount is the only
-/// one left.
+/// and a mount namespace of its own whose copy of the slot's mount is the only one left.
 #[path = "binary_zfs_removal_force_guest_holders_tests.rs"]
 mod zfs_removal_force_guest_holders;

@@ -1,28 +1,20 @@
 //! What:
 //!  One planned chunk sent as its own `ZFS_IOC_DESTROY_SNAPS` request,
-//! through the
-//!  wrapper's existing `/dev/zfs` layer,
-//! with the empty-set skip and the `defer`
-//!  guard standing between a caller and the kernel.
+//! through the wrapper's existing `/dev/zfs` layer,
+//! with the empty-set skip and the `defer` guard standing between a caller and the kernel.
 //! Why:
 //!  The design skips the request for an empty set,
-//! and a deferred destroy would
-//!  mark what it cannot destroy instead of naming it,
-//! so both are refused here
-//!  rather than at the caller's discretion
+//! and a deferred destroy would mark what it cannot destroy instead of naming it,
+//! so both are refused here rather than at the caller's discretion
 //! (`doc/planning/cli-git-zfs-worktree-design-proposal.md`,
 //!  "Removal and recovery",
 //!  step 3).
 //!  The device seam is the binding's own `destroy_snaps`,
-//! so the request that is sent
-//!  is built by the constructor whose bytes the guard and the plan read,
-//! and no
-//!  second send path exists.
+//! so the request that is sent is built by the constructor whose bytes the guard and the plan read,
+//! and no second send path exists.
 //!  A request is never replayed:
-//! a refusal is a value the caller
-//!  keeps,
-//! and a failure that cannot be attributed to names is `unknown` and stops
-//!  the caller.
+//! a refusal is a value the caller keeps,
+//! and a failure that cannot be attributed to names is `unknown` and stops the caller.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -58,10 +50,8 @@ use super::snapshot_destroy_request::{
 /// as the binding offers it.
 /// Why:
 ///  A test needs to answer without a pool,
-/// and the production answer is the binding's
-///  own method,
-/// so the seam is this trait and its one implementation and no
-///  cmdlet-shaped indirection.
+/// and the production answer is the binding's own method,
+/// so the seam is this trait and its one implementation and no cmdlet-shaped indirection.
 pub trait SnapshotDestroyDevice {
     /// `ZFS_IOC_DESTROY_SNAPS` of `names` in `pool`,
     /// with no `defer` key.
@@ -105,19 +95,15 @@ pub enum RequestResult {
 /// and read its answer per name.
 /// Why:
 ///  The empty set is skipped here as well as in the plan,
-/// because the skip is
-///  the route's rule and not a caller's choice,
-/// and a request that would carry
-///  `defer` is refused before the device sees it.
-///  The bytes the guard reads are the
-///  constructor's own,
+/// because the skip is the route's rule and not a caller's choice,
+/// and a request that would carry `defer` is refused before the device sees it.
+///  The bytes the guard reads are the constructor's own,
 /// which is the constructor the device's method calls.
 ///
 /// # Throws
 ///
 /// [`BatchRefusal::Unbuildable`] when the binding refuses a name,
-/// and
-/// [`BatchRefusal::WouldDefer`] when the built request carries a `defer` key.
+/// and [`BatchRefusal::WouldDefer`] when the built request carries a `defer` key.
 pub fn send_request(
     device: &dyn SnapshotDestroyDevice,
     pool: &str,

@@ -27,8 +27,7 @@ use std::path::Path;
 ///   The switch that skips the flushes is the calling thread's,
 /// so a control has to show that a call on a platform that
 ///  flushes puts the flushes back inside a call on a stand-in that skips them;
-/// the question is where a control reads which policy
-///  is in force inside that call.
+/// the question is where a control reads which policy is in force inside that call.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

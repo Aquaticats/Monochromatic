@@ -1,30 +1,24 @@
 //! What:
 //!  What the commit service's one landing thread is doing,
 //! shared with the threads that talk to waiting clients:
-//! the write it is
-//!  inside when that write is one the wrapper never ends,
+//! the write it is inside when that write is one the wrapper never ends,
 //! the requests of the group it lands,
-//! and the withdrawals of requests
-//!  queued behind it that can be answered while it is stuck.
+//! and the withdrawals of requests queued behind it that can be answered while it is stuck.
 //! Why:
 //!  The owner,
 //! 2026-11-04:
 //! "Never cut a branch write (Recommended)" (the option read:
 //! "Con:
-//! a truly hung write keeps the service
-//!  busy,
+//! a truly hung write keeps the service busy,
 //! and later commits fail at their own 20-minute ceiling with an error naming it").
 //! With no ceiling on the branch write,
-//! a
-//!  write that never returns holds the one landing thread,
+//! a write that never returns holds the one landing thread,
 //! which also answers every withdrawal between two landings
 //!  (`service_server.rs`);
 //! a client queued behind it would reach its answer ceiling,
 //! ask to be withdrawn,
-//! hear nothing for the
-//!  withdrawal ceiling and end with an error that names nothing.
-//! This record lets the thread that reads each connection (a) tell
-//!  the client what the service is stuck in,
+//! hear nothing for the withdrawal ceiling and end with an error that names nothing.
+//! This record lets the thread that reads each connection (a) tell the client what the service is stuck in,
 //! and (b) answer the withdrawal of a request that has not begun to land.
 //!  The record holds no lock (the owner:
 //! "Use as few locks as possible.";
@@ -37,19 +31,15 @@
 //!  `renameat2` with `RENAME_NOREPLACE`,
 //! or a hard link,
 //! either of which fails when the name exists and shows the file whole;
-//! on a
-//!  filesystem with neither,
+//! on a filesystem with neither,
 //! a checked rename,
 //! which is atomic but not exclusive):
-//! the landing thread tries to create it with the content `landing` before it
-//!  lands the request,
+//! the landing thread tries to create it with the content `landing` before it lands the request,
 //! a connection thread tries to create it with `withdrawn` before it answers a withdrawal,
-//! and exactly one
-//!  creation succeeds.
+//! and exactly one creation succeeds.
 //! The loser reads what the winner wrote.
 //! A request that is `landing` is the landing thread's to answer;
-//! a
-//!  request that is `withdrawn` is dropped whenever a copy of it reaches a group,
+//! a request that is `withdrawn` is dropped whenever a copy of it reaches a group,
 //! as often as it comes,
 //! until the retention forgets it
 //!  (the same bounded memory a normal withdrawal has;
@@ -58,19 +48,15 @@
 //! A `withdrawn` decision
 //!  carries the token of its maker and counts as a cancellation for anyone else only when the file `<id>.<token>.cancelled` exists.
 //! A `landing` file is removed when its group is done,
-//! after the batch is in the
-//!  journal,
+//! after the batch is in the journal,
 //! so a withdrawal that wins afterwards asks the journal again before it answers,
-//! and answers `landed` for a request the
-//!  journal names.
+//! and answers `landed` for a request the journal names.
 //! Anything that cannot be established,
 //! a file that cannot be made or read,
 //! a journal that cannot be read,
-//! is never
-//!  evidence of a cancellation:
+//! is never evidence of a cancellation:
 //! the withdrawal is left to the landing thread,
-//! and a request that cannot be admitted is answered
-//!  with a failure,
+//! and a request that cannot be admitted is answered with a failure,
 //! never dropped silently and never landed on a decision that was not made.
 //!
 //! What the refusal says,
@@ -147,11 +133,9 @@ const LANDING: &str = "landing";
 
 /// How many withdrawals the record remembers:
 /// the same as the journal's count of finished records (`DONE_RETAINED`),
-/// and as the service's own
-///  memory of normal withdrawals (`service_server.rs`,
+/// and as the service's own memory of normal withdrawals (`service_server.rs`,
 /// `WITHDRAWN_RETAINED`),
-/// since a client that withdrew sends nothing more for
-///  its request.
+/// since a client that withdrew sends nothing more for its request.
 /// The journal's own records are now removed by an age as well (`prune_done`),
 /// so this count is not the journal's retention;
 /// it is what a person's own two counts of requests are held to.
@@ -349,15 +333,12 @@ impl LandingBoard {
     /// Why:
     ///   The file is written whole beside its name and then published without replacing it,
     /// so it never shows partly written,
-    /// and
-    ///  the publish fails when the name exists,
-    /// so exactly one side makes the decision (on a filesystem that has neither an exclusive
-    ///  rename nor hard links,
+    /// and the publish fails when the name exists,
+    /// so exactly one side makes the decision (on a filesystem that has neither an exclusive rename nor hard links,
     /// the checked rename is made one step to the threads of this service by an in-memory claim,
     ///  `name_held_while_one_thread_publishes_it.rs`,
     /// so the landing thread and a connection thread never both win;
-    /// only another
-    ///  program could still overwrite the file there,
+    /// only another program could still overwrite the file there,
     /// as the owner was told when he kept that fallback,
     /// 2026-11-07).
     /// Any other failure is an error:
@@ -466,14 +447,12 @@ impl LandingBoard {
     ///  Take the requests of a group for landing:
     /// decide each as `landing`,
     /// learn which a withdrawal took,
-    /// and which could not be
-    ///  decided,
+    /// and which could not be decided,
     ///  with what its record met.
     /// Why:
     ///   A request a withdrawal took is dropped,
     /// however many copies of it come;
-    /// one that cannot be decided is not landed on a
-    ///  decision that was not made,
+    /// one that cannot be decided is not landed on a decision that was not made,
     /// and the refusal carries the write's own answer,
     /// so the line a person reads says which of the repairs the record's folder needs:
     ///  a full file system,
@@ -593,10 +572,8 @@ impl LandingBoard {
     /// Why:
     ///   Only the landing thread calls this (from `end_group`),
     /// so there is one pruner and no two work from the same listing.
-    /// A
-    ///  decision is removed only while it still carries the token of the confirmation being removed,
-    /// and before that
-    ///  confirmation:
+    /// A decision is removed only while it still carries the token of the confirmation being removed,
+    /// and before that confirmation:
     /// a decision that replaced it has another token and stays,
     /// and a confirmation left standing without its decision
     ///  (a pause between the two removals) confirms nothing of any later decision,

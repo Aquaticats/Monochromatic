@@ -6,16 +6,13 @@
 //!  A result for another clone,
 //!  or one written for the previous scan of this clone,
 //!  must never be read as this request's answer,
-//!  so the reader compares both fields with its own request before acting on
-//!  anything the result holds
+//!  so the reader compares both fields with its own request before acting on anything the result holds
 //!  (`doc/planning/cli-git-zfs-worktree-design-proposal.md`,
 //!  "Mounts held by other namespaces",
 //!  which asks for a fresh,
 //!  nonce- and GUID-bound result).
-//!  The GUID says which dataset the answer is about and the nonce says which
-//!  request of it,
-//!  and both are the writer's own values rather than anything a caller
-//!  composed.
+//!  The GUID says which dataset the answer is about and the nonce says which request of it,
+//!  and both are the writer's own values rather than anything a caller composed.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -30,8 +27,7 @@ use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_
 ///  The dataset and the request a caller is holding.
 /// Why:
 ///   The two fields are what a result must match,
-///  and keeping them together means a caller cannot compare one request's
-///  nonce with another clone's result.
+///  and keeping them together means a caller cannot compare one request's nonce with another clone's result.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

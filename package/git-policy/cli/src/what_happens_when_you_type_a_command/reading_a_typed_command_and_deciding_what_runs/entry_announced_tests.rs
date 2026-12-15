@@ -7,8 +7,7 @@
 //!  `--exec-path`,
 //! `--html-path`,
 //! `--man-path`,
-//! `--info-path` and `--list-cmds=...` must still
-//!      become Git,
+//! `--info-path` and `--list-cmds=...` must still become Git,
 //! so a script that parses their output sees only Git's bytes.
 //!
 //! In TS you'd write (pseudocode):

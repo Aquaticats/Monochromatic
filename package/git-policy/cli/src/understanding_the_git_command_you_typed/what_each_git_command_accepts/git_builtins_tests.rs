@@ -2,8 +2,7 @@
 //!  The built-in table against real Git's own list.
 //! Why:
 //!  A missing name would refuse a plain Git command in a linked worktree;
-//!  an extra
-//!      name would forward an alias that might create a worktree.
+//!  an extra name would forward an alias that might create a worktree.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts

@@ -25,8 +25,7 @@
 //!  It prints `SKIPPED` where its own variable names no guest,
 //!  so a host run reaches no pool and no mount.
 //!  Every claim is a marker line the driver requires,
-//!  so a section that silently stopped running fails the run instead of
-//!  printing less.
+//!  so a section that silently stopped running fails the run instead of printing less.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -191,8 +190,7 @@ fn variables() -> PoolVariables {
 ///  The fixture one arm runs against,
 ///  built and given the add's records.
 /// Why:
-///  A record that names a clone the pool does not hold would make every line
-///  unknown,
+///  A record that names a clone the pool does not hold would make every line unknown,
 ///  so the fixture's own identities are read from the live objects.
 fn fixture() -> Option<(LivePoolFixture, PathBuf)> {
     let built: LivePoolFixture =
@@ -224,8 +222,7 @@ fn staging_folder(
 ///  that clone's GUID,
 ///  and the read is the add route's own through the device;
 ///  this arm's slot is unmounted,
-///  so the proof compares the slot folder's
-///  identity and never asks.
+///  so the proof compares the slot folder's identity and never asks.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -889,8 +886,7 @@ fn writes_the_lock_again(
 }
 
 /// The line passes the installed lock and writes nothing at its name:
-/// the file's bytes are the whole bound before the answer and after two of
-/// them.
+/// the file's bytes are the whole bound before the answer and after two of them.
 fn assert_the_written_lock(
     facts: &super::route_checks::CloneFacts,
     built: &LivePoolFixture,
@@ -946,8 +942,7 @@ fn assert_the_foreign_lock(facts: &super::route_checks::CloneFacts) {
     assert!(detail.contains("git worktree unlock"), "{detail}");
 }
 
-/// A published plan and a written `unmount` intent leave the slot a removal in
-/// flight,
+/// A published plan and a written `unmount` intent leave the slot a removal in flight,
 /// which the state line names.
 fn publishes_a_plan(
     built: &LivePoolFixture,

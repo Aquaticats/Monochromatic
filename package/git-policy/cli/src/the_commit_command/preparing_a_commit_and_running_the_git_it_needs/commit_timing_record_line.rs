@@ -110,8 +110,7 @@ impl CommitTiming {
     ///  The record as one line of JSON ending in a newline.
     /// Why:
     ///   One `write` call per line keeps lines of concurrent commits from interleaving;
-    /// a branch name with a quote or a
-    ///  newline is escaped by `quote`,
+    /// a branch name with a quote or a newline is escaped by `quote`,
     /// so the line stays one line.
     ///
     /// In TS you'd write (pseudocode):

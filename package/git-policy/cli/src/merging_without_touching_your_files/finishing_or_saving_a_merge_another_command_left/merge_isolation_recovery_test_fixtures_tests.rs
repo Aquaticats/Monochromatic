@@ -156,8 +156,7 @@ pub(crate) fn record_of(
 ///  with the merge commit ready and nothing of it in the checkout.
 /// Why:
 ///  That shape makes the worktree state of the added path a directory,
-/// which is neither side of the change and used to
-///  refuse the merge for good.
+/// which is neither side of the change and used to refuse the merge for good.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -226,12 +225,10 @@ pub(super) fn directory_to_file_world(name: &str) -> World {
 
 /// What:
 ///  A repository where the branch holds `dir/sub/child.txt` and the merge deletes it and adds a file named `dir`,
-///  with the merge commit ready and nothing of it
-///  in the checkout.
+///  with the merge commit ready and nothing of it in the checkout.
 /// Why:
 ///  The tree diff of that merge names the deleted file and no entry for `dir/sub`,
-/// so a check of the directory's
-///  immediate children needs the whole subtree to judge it.
+/// so a check of the directory's immediate children needs the whole subtree to judge it.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -308,8 +305,7 @@ pub(super) fn nested_directory_to_file_world(name: &str) -> World {
 /// Why:
 ///  With one changed path,
 /// every entry matching is what an independent commit of that content leaves,
-/// so the
-///  control needs a merge that touches one path only.
+/// so the control needs a merge that touches one path only.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -373,12 +369,10 @@ pub(super) fn one_path_merge_world(name: &str) -> World {
 
 /// What:
 ///  A repository whose branch holds a symbolic link and whose merge replaces it with a regular file,
-///  with the merge commit
-///  ready and nothing of it in the checkout.
+///  with the merge commit ready and nothing of it in the checkout.
 /// Why:
 ///  A link's identity is the text of its target and never the bytes of the file it points at,
-/// so a control needs a
-///  path that is a link on the old side and a file on the merged side.
+/// so a control needs a path that is a link on the old side and a file on the merged side.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -583,8 +577,7 @@ pub(super) fn stranded_name(
 ///  the key of the path's name,
 ///  the process,
 ///  the count and the moment,
-/// with no key of a merge between
-///  them.
+/// with no key of a merge between them.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -606,8 +599,7 @@ pub(super) fn an_earlier_releases_name(location: &Path) -> PathBuf {
 ///  with the object it should end as.
 /// Why:
 ///  The seam a take that fails needs is a path whose directory refuses the rename,
-/// and the merge's own paths are all in
-///  the worktree root.
+/// and the merge's own paths are all in the worktree root.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -658,8 +650,7 @@ pub(super) fn record_with_a_capture(
 ///  with the person's own edit in `f.txt` captured and the merge already in the branch.
 /// Why:
 ///  The state a kill between Git's update and the carry leaves is the one thing these controls need,
-/// and every
-///  step of it is a step the merge makes itself.
+/// and every step of it is a step the merge makes itself.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

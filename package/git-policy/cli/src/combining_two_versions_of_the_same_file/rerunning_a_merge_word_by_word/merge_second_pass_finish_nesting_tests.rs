@@ -56,8 +56,7 @@ fn nesting_stops_at_the_budget() {
 
 /// The number of finishes one outermost finish may nest comes from the input:
 /// a rebase's remaining todo length plus one,
-/// a pick's
-///  sequencer todo length (one for a single pick),
+/// a pick's sequencer todo length (one for a single pick),
 /// one for a merge;
 /// comments and blank lines are not commands.
 #[test]

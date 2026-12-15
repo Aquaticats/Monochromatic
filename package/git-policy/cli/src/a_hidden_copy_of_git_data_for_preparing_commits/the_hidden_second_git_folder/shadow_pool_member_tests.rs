@@ -108,16 +108,14 @@ const UNREAD_ENTRY_NAMES: &[&str] = &[
 ///  the automatic maintenance Git starts after every commit it makes
 ///  (`maintenance run --auto`,
 /// detached by default,
-///  `prepare_auto_maintenance` in Git's `run-command.c`)
-///  runs its `worktree-prune` task,
+///  `prepare_auto_maintenance` in Git's `run-command.c`) runs its `worktree-prune` task,
 ///  which removes a `worktrees/<id>` that holds no `gitdir` file
 ///  and then the folder it leaves empty
 ///  (`should_prune_worktree` in Git's `worktree.c`,
 ///  `delete_worktrees_dir_if_empty` in `builtin/worktree.c`).
 ///  A folder written here by hand was gone before the test removed it in a whole gate
 ///  (issue 6325),
-///  and `an_upkeep_of_the_repository_takes_a_folder_that_holds_no_gitdir`
-///  forces that upkeep in the foreground,
+///  and `an_upkeep_of_the_repository_takes_a_folder_that_holds_no_gitdir` forces that upkeep in the foreground,
 ///  which is the order that took it.
 fn write_unread_state(
     root: &Path,
@@ -220,8 +218,7 @@ fn a_link_at_a_name_the_creation_makes_is_refused() {
 /// the hook or the command the person has since changed.
 /// Why:
 ///   The copy a creation makes is the bytes of the file,
-/// so the comparison over them is the one that answers whether
-///  the member is what a creation would have made.
+/// so the comparison over them is the one that answers whether the member is what a creation would have made.
 #[test]
 fn a_worktree_configuration_is_compared_by_its_bytes() {
     let root: PathBuf = fixture("shadow-pool-member-worktree-configuration");
@@ -519,8 +516,7 @@ fn a_worktree_that_keeps_its_own_info_is_refused() {
 /// a common directory that collects and drops state all day
 ///  (`FETCH_HEAD`,
 /// its own log generations,
-/// a removed worktree)
-///  must not refuse a member over it.
+/// a removed worktree) must not refuse a member over it.
 #[test]
 fn an_entry_no_commit_reads_that_the_repository_lost_is_no_refusal() {
     let root: PathBuf = fixture("shadow-pool-member-unread-state-gone");
@@ -624,8 +620,7 @@ fn the_state_the_member_control_writes_is_state_the_upkeep_keeps() {
 ///  An entry a commit reads that appeared after the member was made is a refusal,
 ///  named as the entry it would miss.
 /// Why:
-///   A member made before `info` or `rr-cache` existed would give the commit a view of the
-///  repository as it was then,
+///   A member made before `info` or `rr-cache` existed would give the commit a view of the repository as it was then,
 ///   so the member that would miss one is removed rather than trusted.
 #[test]
 fn an_entry_a_commit_reads_that_appeared_after_the_member_is_a_refusal() {
@@ -654,8 +649,7 @@ fn an_entry_a_commit_reads_that_appeared_after_the_member_is_a_refusal() {
 /// Why:
 ///   The listing of the member answers the type of every entry it holds,
 /// so the one question a shared name is asked of the file system is where its link points:
-/// a directory or a file where a creation linked the repository's own entry
-///  is a leftover of a use,
+/// a directory or a file where a creation linked the repository's own entry is a leftover of a use,
 /// and the next commit would trust what it holds.
 #[test]
 fn a_real_entry_at_a_shared_name_the_repository_holds_is_a_refusal() {

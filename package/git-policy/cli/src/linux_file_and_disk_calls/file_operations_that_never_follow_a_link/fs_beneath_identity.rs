@@ -39,8 +39,7 @@ use std::os::fd::AsRawFd;
 /// Why:
 /// a path or a name proves nothing about which object it names later;
 /// this does,
-/// up to the reuse of an inode number
-/// within one birth-time tick.
+/// up to the reuse of an inode number within one birth-time tick.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub struct ObjectId {
     /// The device number.

@@ -99,8 +99,7 @@ pub struct CleanSource {
     /// The `.gitattributes` files of the tree of `HEAD` as path and object name.
     pub attribute_blobs: Vec<(Vec<u8>, Vec<u8>)>,
     /// The bytes of the index file that were proven equal to the tree of `HEAD` and to the files.
-    /// Every later step uses
-    ///  these bytes,
+    /// Every later step uses these bytes,
     /// never a second read of the file,
     /// so what was proven is what is installed.
     pub index_bytes: Vec<u8>,
@@ -204,8 +203,7 @@ pub(crate) fn operation_in_progress(
 /// Why:
 ///   A bisect writes its two marks and a stopped rebase keeps its own directory,
 /// and neither changes an index entry or a file of the worktree,
-/// so a removal whose proof reads every other mark refuses exactly the states Git's
-/// own removal refuses and no others
+/// so a removal whose proof reads every other mark refuses exactly the states Git's own removal refuses and no others
 ///  (`builtin/worktree.c`'s `check_clean_worktree` at Git `v2.56.1`,
 /// which asks `git status --porcelain` and nothing about these marks).
 ///  A merge,
@@ -230,8 +228,7 @@ const THE_INDEX_LOCK: &[&str] = &["index.lock"];
 ///  `git bisect start` writes `BISECT_START` and then `BISECT_LOG`,
 /// and a process killed between them leaves a bisect whose mark is the first.
 /// Why a rebase has two:
-///  `rebase-merge` is the interactive and merge backend's directory and
-///  `rebase-apply` is the patch backend's,
+///  `rebase-merge` is the interactive and merge backend's directory and `rebase-apply` is the patch backend's,
 ///  and a rebase stopped at an `edit` or an `exec` step with a clean tree holds one of them.
 ///  What neither mark does is touch the index or a file of the worktree,
 /// so the proof that follows still judges every one of those.
@@ -477,8 +474,7 @@ pub(crate) fn the_index_is_absent(git_dir: &Path) -> Result<bool, CleanRefusal> 
 ///  from the repository's own store.
 /// Why:
 ///   The judgement of cleanliness and the snapshot of a worktree that is not clean start from the same reading;
-/// every shape
-///  the readers do not know is a refusal of kind `Unreadable`.
+/// every shape the readers do not know is a refusal of kind `Unreadable`.
 ///  The question this answers is about this worktree's own files and its own index,
 /// so it reads the repository's own store,
 /// as `main`'s reader did,

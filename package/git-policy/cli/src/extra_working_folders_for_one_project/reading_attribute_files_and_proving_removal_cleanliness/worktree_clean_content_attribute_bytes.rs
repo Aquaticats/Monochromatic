@@ -30,8 +30,7 @@ const ATTRIBUTES_CHUNK: usize = 64 * 1024;
 /// Why:
 ///  An interruption is not a fact about the file,
 /// so one is retried;
-/// a file system that interrupts every attempt for ever would otherwise hold the landing
-///  without a bound,
+/// a file system that interrupts every attempt for ever would otherwise hold the landing without a bound,
 /// which the owner's rule forbids ("nothing should ever wait forever or indefinitely").
 /// Three tries is the coordinator's pick:
 /// a single signal is the interruption the retry exists for,
@@ -67,8 +66,7 @@ impl<'a> ContentJudge<'a> {
     /// Why:
     ///   The bound is on the reading,
     /// not on the size an earlier look reported:
-    /// a file that grows after that look may not hand over a byte the caller
-    ///  never counted,
+    /// a file that grows after that look may not hand over a byte the caller never counted,
     /// so the read is capped at the room.
     /// The proof that the bytes are one version of the file is the state `before` compared with the state after:
     /// on this host's file systems (ext4 and btrfs) a write to the same inode advances the change and modification
@@ -77,11 +75,9 @@ impl<'a> ContentJudge<'a> {
     /// and a user cannot set the change time back,
     /// so an unchanged state is an unchanged file;
     /// a size alone is not enough,
-    /// because a rewrite whose pieces add up to the new length
-    ///  passes it (the fourth review found exactly that).
+    /// because a rewrite whose pieces add up to the new length passes it (the fourth review found exactly that).
     /// Where the nanoseconds are absent,
-    /// the file system keeps whole seconds and a rewrite within one
-    ///  of them would leave the same recorded times,
+    /// the file system keeps whole seconds and a rewrite within one of them would leave the same recorded times,
     /// so such a file is refused rather than trusted.
     /// A read the system interrupts is tried again,
     /// as the recorded-content reader already does:

@@ -51,8 +51,7 @@ use crate::merging_without_touching_your_files::finishing_or_saving_a_merge_anot
 /// Why:
 ///  The sweep of kept copies skips the copies of a merge that still runs,
 /// and the keys it skipped were read before this copy was recorded:
-/// a
-///  merge that started in between would have its copy put back under the path it cleared,
+/// a merge that started in between would have its copy put back under the path it cleared,
 /// which makes its own checkout fail.
 /// The record is read again beside the copy it names,
 /// so a merge that appeared after the scan still owns it.
@@ -199,8 +198,7 @@ fn a_saved_merge_writes_the_mode_git_writes_over_a_permission_set_after_the_capt
 ///  A copy that is the only entry carrying a special permission bit stays.
 /// Why:
 ///  The two entries hold one run of bytes and differ in a bit the person can set:
-/// the copy is the only one with
-///  setuid,
+/// the copy is the only one with setuid,
 /// so removing it loses that permission while the line says nothing of theirs was lost.
 ///
 /// In TS you'd write (pseudocode):
@@ -241,13 +239,10 @@ fn a_copy_with_a_special_permission_the_path_does_not_have_stays() {
 ///  A capture that another record still names keeps its ref when the first of two records is discarded.
 /// Why:
 ///  A merge that saves its result for a later finish writes a second record beside the first,
-/// and both keep one
-///  capture (`save_for_a_later_finish`).
-/// The first record is discarded by the next command while the second waits for
-///  its own finish,
+/// and both keep one capture (`save_for_a_later_finish`).
+/// The first record is discarded by the next command while the second waits for its own finish,
 /// and dropping the shared ref there left the person's bytes reachable by nothing:
-/// `git gc` collects a
-///  commit nothing points at,
+/// `git gc` collects a commit nothing points at,
 /// and the wait may last until the next command after the lock frees
 /// (a qwen4-max-preview audit of the saved merge,
 /// its second finding).
@@ -487,10 +482,8 @@ fn git_that_locks_the_first_capture_deletion(parent: &Path) -> PathBuf {
 ///  stayed.
 /// Why:
 ///  Removing the record before the ref left a name nothing retried and a capture nothing needed,
-/// and a
-///  person had to clean it up by hand (a cross-vendor audit of alpha.12,
-/// "Capture-ref cleanup is never retried after a
-///  transient failure").
+/// and a person had to clean it up by hand (a cross-vendor audit of alpha.12,
+/// "Capture-ref cleanup is never retried after a transient failure").
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

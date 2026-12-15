@@ -49,8 +49,7 @@ fn fixture_environment() -> Vec<(OsString, OsString)> {
 }
 
 /// A Git that holds every query of the subcommand `held` for `HOLD` and appends the start and the end of the hold,
-/// in
-///  nanoseconds since the epoch,
+/// in nanoseconds since the epoch,
 /// to `log`;
 /// every other query goes straight to the real Git.
 fn timing_git(
@@ -212,8 +211,7 @@ fn repository_with(
 }
 
 /// Two push URLs of one remote are confirmed with their `ls-remote` queries held at the same moment,
-/// and the updates come back in
-///  the order of the destinations.
+/// and the updates come back in the order of the destinations.
 #[test]
 fn the_destinations_of_a_push_are_confirmed_side_by_side() {
     let (root, repo) = repository_with("mp-parallel-destinations", 2, 1);

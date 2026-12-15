@@ -83,11 +83,9 @@ pub(crate) fn holder_name(
 /// and what becomes of the command when that time is up.
 /// Why:
 ///   The owner's rule is that nothing waits for ever (2026-11-03:
-/// "nothing should ever wait forever or
-///  indefinitely"),
+/// "nothing should ever wait forever or indefinitely"),
 /// so a line that describes a wait says when the wait ends and what happens then;
-/// the ceiling comes from the constant
-///  the wait itself runs on,
+/// the ceiling comes from the constant the wait itself runs on,
 /// so the line and the wait cannot drift apart.
 ///
 /// In TS you'd write (pseudocode):
@@ -142,8 +140,7 @@ pub fn proven_holder_line(
 /// Why:
 ///   Each repeat names the holder,
 /// the proof and how long the wait has lasted,
-/// so a reader of the last line alone knows what
-///  is going on,
+/// so a reader of the last line alone knows what is going on,
 /// and the repeat names the end of the wait too,
 /// so the last line alone also says how long the wait can last and what happens then.
 ///
@@ -231,10 +228,8 @@ fn evidence_words(evidence: &Evidence) -> String {
 ///   An owner nothing proves alive is waited for like one proven alive,
 /// until the wait's ceiling (`MERGE_LOCK_CEILING` in `index_holder_wait.rs`,
 /// `LANDING_LOCK_CEILING` in `service_index_attempts.rs`),
-/// because the person's own `git commit`
-///  with its editor open holds the lock exactly so;
-/// the line says what was looked at and names the file to remove if no program
-///  is using the repository,
+/// because the person's own `git commit` with its editor open holds the lock exactly so;
+/// the line says what was looked at and names the file to remove if no program is using the repository,
 /// which is the only case the wait cannot end by itself.
 ///
 /// In TS you'd write (pseudocode):
@@ -266,8 +261,7 @@ pub fn unproven_wait_line(
 /// Why:
 ///   The owner's rule is that nothing waits for ever:
 /// at the bound the command stops and says what blocked it,
-/// with the evidence
-///  there is,
+/// with the evidence there is,
 /// and what to run again.
 ///
 /// In TS you'd write (pseudocode):
@@ -293,12 +287,10 @@ pub fn ceiling_line(
 ///  The sentence that names the lock file and the fix when a wait ended at its ceiling on an owner nothing proves alive.
 /// Why:
 ///   A lock without its marker is what plain Git leaves when it is killed holding it,
-/// and what a kill of the service leaves on a
-///  filesystem that places no file whole;
+/// and what a kill of the service leaves on a filesystem that places no file whole;
 /// nothing here removes it,
 /// because it may be a program that is still at work,
-/// so the
-///  person who knows no program is using the repository needs the file's name and the command to clear it.
+/// so the person who knows no program is using the repository needs the file's name and the command to clear it.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -316,8 +308,7 @@ pub fn unproven_removal_advice(lock_path: &Path) -> String {
 ///  The words for the owner of a lock that is held,
 /// from the evidence:
 /// a process proven alive,
-/// or an owner nothing proves alive
-///  with what was looked at.
+/// or an owner nothing proves alive with what was looked at.
 /// Why:
 ///   The line at the ceiling names the blocker,
 /// whatever the proof.
@@ -371,8 +362,7 @@ pub const THE_ENDING_SAYS_IT: &str = "";
 /// Why:
 ///   That owner can never let go,
 /// so there is nothing to wait for;
-/// a commit service and a merge each say what they do
-///  instead,
+/// a commit service and a merge each say what they do instead,
 /// and a removal that only some commands attempt must not be promised by the others.
 ///  The number is said for what it is:
 ///  a Git of another PID namespace writes one this table has never had,

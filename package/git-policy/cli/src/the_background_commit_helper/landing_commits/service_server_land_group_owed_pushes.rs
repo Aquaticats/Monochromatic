@@ -261,8 +261,7 @@ fn hold_one(
 /// finding 3 of the first review).
 /// The service knows the commit landed,
 /// and a held record runs nothing:
-/// only the wrapper's promotion lets the queue see
-///  it,
+/// only the wrapper's promotion lets the queue see it,
 /// so a blocking gate still keeps the commit local.
 ///
 /// In TS you'd write (pseudocode):

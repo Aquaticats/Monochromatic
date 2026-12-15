@@ -43,8 +43,7 @@ use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::log_lines_o
 /// Why:
 ///   The note is a file in the instance's journal,
 /// so writing it on a worker would hold a thread the runtime needs while storage waits.
-/// The watch has one
-///  owner at a time,
+/// The watch has one owner at a time,
 /// so the job takes it and hands it back,
 /// and nothing locks it.
 /// A task of the runtime never writes the note itself:
@@ -134,8 +133,7 @@ pub(crate) fn remember_in_a_job((mut watch, git_dir): (ClaimWatch, PathBuf)) -> 
 ///   The steps are a write and a reading of the journal's files,
 /// so they are storage like the write above,
 /// and the watch is the job's and comes back.
-/// A watch kept in memory only has nothing to
-///  try again.
+/// A watch kept in memory only has nothing to try again.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -257,20 +255,16 @@ pub(crate) fn restore_in_a_job(mut retries: PushRetries) -> (PushRetries, Vec<Pa
 /// What:
 ///  Ask the store which repositories a record waits in,
 /// as a job of the process's blocking pool,
-/// and give the watch back
-///  with them.
+/// and give the watch back with them.
 /// Why:
 ///   The look lists the notes and one work directory for each,
 /// so it is storage like the notes themselves,
-/// and a
-///  filesystem that stopped answering would hold a worker the runtime needs if a task did it.
-/// The watch has one owner at a
-///  time,
+/// and a filesystem that stopped answering would hold a worker the runtime needs if a task did it.
+/// The watch has one owner at a time,
 /// so the job takes it and hands it back,
 /// and nothing locks it.
 /// A look that could not run says nothing:
-/// it is
-///  asked again at the next bound,
+/// it is asked again at the next bound,
 /// and a journal that stopped answering is said by the notes' own retry
 ///  (`retry_awaiting`),
 /// which grows its pause instead of printing a line every few seconds.

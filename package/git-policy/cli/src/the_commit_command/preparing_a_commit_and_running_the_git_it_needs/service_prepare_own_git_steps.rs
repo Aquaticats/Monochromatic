@@ -8,8 +8,7 @@
 //! owner,
 //!  2026-11-03),
 //! so each unmerged file is staged into the private index exactly as `git add` stages it,
-//! and a private tree equal to the base's is the
-//!  nothing-to-commit answer that gives Git's own words.
+//! and a private tree equal to the base's is the nothing-to-commit answer that gives Git's own words.
 //! Each step is named here rather than inside the preparation's body
 //!  (`service_prepare.rs`) so that the awaited face has one place to live and the body keeps its refusals in their
 //!  order,
@@ -44,13 +43,10 @@ use std::path::Path;
 /// Why:
 ///   Git refuses a commit of an index with unmerged paths (`builtin/commit.c:348`,
 /// `refresh_cache_or_die`),
-/// and the owner's rule
-///  is "Warn and finish the merge" (2026-11-03),
-/// so each unmerged file is staged into the private index exactly as `git add`
-///  stages it,
+/// and the owner's rule is "Warn and finish the merge" (2026-11-03),
+/// so each unmerged file is staged into the private index exactly as `git add` stages it,
 /// and the commit that follows is the one Git would have built for a resolved merge.
-/// The step is named
-///  here so that a task of the runtime asks an awaited face of it.
+/// The step is named here so that a task of the runtime asks an awaited face of it.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -85,10 +81,8 @@ pub(crate) fn stage_the_unmerged_files(
 /// which enters the runtime to wait for its child
 ///  (`transaction_git_awaiting.rs`),
 /// and the staging is a step of the preparation once that preparation is a task.
-/// The question and
-///  the failure are the synchronous face's (`checked_from`),
-/// so a refused staging says the same words and ends the command the
-///  same way whichever face ran it.
+/// The question and the failure are the synchronous face's (`checked_from`),
+/// so a refused staging says the same words and ends the command the same way whichever face ran it.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -129,8 +123,7 @@ pub(crate) async fn stage_the_unmerged_files_awaiting(
 /// as the command line's base names it.
 /// Why:
 ///   A commit whose private tree is the base tree has nothing to record,
-/// and the comparison needs the base's own tree
-///  whatever object format the repository uses,
+/// and the comparison needs the base's own tree whatever object format the repository uses,
 /// so Git is asked instead of recomputing it here.
 ///
 /// In TS you'd write (pseudocode):
@@ -181,10 +174,8 @@ fn base_tree_request(
 /// which enters the runtime to wait for its child
 ///  (`transaction_git_awaiting.rs`),
 /// and the comparison is a step of the preparation once that preparation is a task.
-/// The
-///  question and the failure are the synchronous face's (`checked_from`),
-/// so the two cannot compare against another tree or
-///  word a refusal differently.
+/// The question and the failure are the synchronous face's (`checked_from`),
+/// so the two cannot compare against another tree or word a refusal differently.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

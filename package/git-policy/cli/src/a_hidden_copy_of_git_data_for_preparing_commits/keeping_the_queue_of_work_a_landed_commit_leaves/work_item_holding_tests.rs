@@ -162,8 +162,7 @@ fn a_settled_push_is_not_held_again() {
 ///   A promotion needs one rename inside `held` and `pending`,
 /// which both exist;
 ///  what it must not need is a directory made under the work tree,
-/// and a work tree this user may not make a name in is that
-///  requirement made visible.
+/// and a work tree this user may not make a name in is that requirement made visible.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -182,8 +181,7 @@ fn a_work_directory_that_takes_no_new_name(work: &Path) -> PathBuf {
 /// Why:
 ///  The service made the record,
 /// so its directories are there;
-/// making seven of them on every commit cost a dozen metadata calls
-/// on a machine where one of those can take a second
+/// making seven of them on every commit cost a dozen metadata calls on a machine where one of those can take a second
 /// (`doc/planning/cli-git-commit-latency-alpha-11-against-alpha-10.md`).
 /// The work tree here refuses every new name,
 /// so a promotion that creates anything answers that it moved nothing.

@@ -15,14 +15,12 @@
 //! (cross-vendor review of round 133,
 //! finding 2).
 //! The split marker carries no label,
-//! so a line of the file that is exactly seven equals signs is told from Git's split by what the three stages
-//! hold,
+//! so a line of the file that is exactly seven equals signs is told from Git's split by what the three stages hold,
 //! and a region no single split explains is left to the person
 //! (`Cut::place`;
 //! cross-vendor review of round 198,
 //! finding 1).
-//! Measured on 723 files that both sides of a two-parent merge changed and that plain line merging
-//! conflicts on,
+//! Measured on 723 files that both sides of a two-parent merge changed and that plain line merging conflicts on,
 //! from 3,194 merges of this repository,
 //! this resolved 130 of them where the pass's own line merge resolved 108 under the same refusals,
 //! with no line no side holds in a region that spans lines

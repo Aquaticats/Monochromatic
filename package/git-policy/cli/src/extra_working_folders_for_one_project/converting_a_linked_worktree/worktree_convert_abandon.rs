@@ -109,14 +109,11 @@ fn processes_inside(directory: &Path) -> Vec<String> {
 ///   A conversion interrupted past its swap keeps the original tree at `<path>.cli-git-converting` on purpose,
 /// and the journal
 ///  that alone records it lives in the registration,
-/// so removing the worktree afterwards leaves a full copy beside where it
-///  was that no other mode can name:
+/// so removing the worktree afterwards leaves a full copy beside where it was that no other mode can name:
 /// `inspect` refuses a path without a `.git` before any mode looks further.
-/// The name is
-///  one only this command makes,
+/// The name is one only this command makes,
 /// so the person names it by naming the worktree,
-/// and `--abandon` is their word for
-///  discarding what is there:
+/// and `--abandon` is their word for discarding what is there:
 /// a subvolume root is destroyed,
 /// which is what a stop before the swap leaves,
 /// and  any other directory is removed as a tree,
@@ -141,17 +138,14 @@ pub(crate) fn abandon_leftover_stage(
 /// What:
 ///  `abandon_leftover_stage`,
 /// with a call after the process scan and before the last look at the identity,
-/// where a control
-///  renames the recorded stage aside and puts another directory at its name.
+/// where a control renames the recorded stage aside and puts another directory at its name.
 /// Why:
 ///   The identity check and the destroy are not one step,
 /// and binding them needs a destroy that takes a descriptor,
-/// which
-///  the platform does not offer;
+/// which the platform does not offer;
 /// the last look is placed immediately before the destroy,
 /// so the window is one check wide,
-/// and
-///  a test can only enter it through a seam.
+/// and a test can only enter it through a seam.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -242,8 +236,7 @@ pub(crate) fn abandon_leftover_stage_seamed(
 }
 
 /// Undo an unfinished conversion that has not reached its swap:
-/// destroy the subvolume this command created (the one whose
-///  identity the journal recorded;
+/// destroy the subvolume this command created (the one whose identity the journal recorded;
 /// anything else at the name is left where it is),
 /// release the lock and drop the journal.
 ///  Past the swap there is nothing to undo,
@@ -267,12 +260,10 @@ fn nothing_at_all() {}
 /// where a control lets a process enter the stage.
 /// Why:
 ///   The scan and the destroy are not one step,
-/// and a process that enters the stage in that window loses its working
-///  directory.
+/// and a process that enters the stage in that window loses its working directory.
 /// The second scan is placed immediately before the destroy,
 /// so the window is one check wide,
-/// and a test can
-///  only enter it through a seam.
+/// and a test can only enter it through a seam.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

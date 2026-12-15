@@ -2,16 +2,14 @@
 //!  The user-facing diagnostics of the commit-only transform.
 //! Why:
 //!  Each message names the rejected form and every valid way forward;
-//!  keeping the text
-//!      apart from the decision keeps both files readable.
+//!  keeping the text apart from the decision keeps both files readable.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
 //! // const NO_PATHSPEC_MESSAGE = 'monochromatic-git-policy-cli: git commit requires an explicit pathspec ...';
 //! ```
 
-/// Diagnostic for a commit with no pathspec source and no mode that permits a pathless
-/// only-commit.
+/// Diagnostic for a commit with no pathspec source and no mode that permits a pathless only-commit.
 pub const NO_PATHSPEC_MESSAGE: &str = "monochromatic-git-policy-cli: git commit requires an explicit pathspec when commit-only enforcement is active. \
 Name the paths in the commit command (for example, git commit -m <msg> <path>), \
 pass --pathspec-from-file, pass --no-only to commit the entire index, \
@@ -24,8 +22,7 @@ Stage paths explicitly and commit with git commit -m <msg> <path>, \
 or pass --no-enforce-only to bypass for this invocation.";
 
 /// What:
-///  Build the diagnostic for a pathless `--amend`/`--allow-empty` commit over a dirty
-///       index.
+///  Build the diagnostic for a pathless `--amend`/`--allow-empty` commit over a dirty index.
 ///  `&str` borrows the flag text;
 ///  `String` is the owned result.
 /// Why:

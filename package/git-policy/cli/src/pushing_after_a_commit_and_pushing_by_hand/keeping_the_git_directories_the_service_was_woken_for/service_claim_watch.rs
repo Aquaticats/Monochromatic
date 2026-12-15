@@ -1,7 +1,6 @@
 //! What:
 //!  The Git directories whose after-commit work this service instance has been woken for,
-//! kept on disk in the instance's own
-//!  journal,
+//! kept on disk in the instance's own journal,
 //! so that a service that starts again looks at them by itself,
 //! and a running service finds a record nothing announced.
 //! Why:
@@ -13,40 +12,31 @@
 //! was started again by the next connection and
 //!  then had nothing to drain until the next commit,
 //! which might never come:
-//! the backup push of the last commit of the day waited
-//!  without a bound.
+//! the backup push of the last commit of the day waited without a bound.
 //! The journal survives a restart and has one writer,
-//! so it can name the directories to look at when the service
-//!  starts.
+//! so it can name the directories to look at when the service starts.
 //! The name is written by the worker thread before it drains a directory for the first time in a process,
-//! never by the
-//!  thread that lands commits.
+//! never by the thread that lands commits.
 //!   A wake can also be lost while a service runs,
 //! and the record it would have run stays in `pending`:
-//! a wrapper killed
-//!  between promoting a landed commit's push and the wake,
+//! a wrapper killed between promoting a landed commit's push and the wake,
 //! a message the service never read,
-//! and a service that was
-//!  starting at that instant all leave one.
+//! and a service that was starting at that instant all leave one.
 //! The same notes answer that:
 //! on every look (`look_again`,
-//! one every
-//!  `LOOK_AGAIN_AFTER`) the running service reads them again and lists the records waiting in each,
+//! one every `LOOK_AGAIN_AFTER`) the running service reads them again and lists the records waiting in each,
 //! so a record that exists
 //!  and is due is found whether or not anything woke it.
 //! A landing writes its repository's note before it answers the commit,
-//! so
-//!  even a service that started before that landing finds the promotion that follows it.
+//! so even a service that started before that landing finds the promotion that follows it.
 //!
 //! Identity:
 //! an instance is named by a hash of the canonical path of its worktree's Git directory (`the_name_a_worktrees_service_instance_answers_to::instance_of`),
 //!  so the instance is the repository.
 //! A file is kept only when the path it holds names this instance,
-//! which a path that now
-//!  resolves through a link elsewhere,
+//! which a path that now resolves through a link elsewhere,
 //! a copied journal or a damaged file does not;
-//! the work directory it names must be a real
-//!  directory,
+//! the work directory it names must be a real directory,
 //! not a link.
 //! A repository that moved is another instance and is found by its own wake.
 //! A note is written only for this instance's repository:
@@ -57,39 +47,33 @@
 //! Errors:
 //! only a file that is certainly of no use is removed (it holds no path,
 //! names another instance,
-//! or its work directory is
-//!  absent or not a directory).
+//! or its work directory is absent or not a directory).
 //! A read or write that fails for any other reason leaves the file where it is and is tried again
 //!  after a growing pause (`needs_retry`,
 //! `retry`),
 //! so a refused read or a full disk delays the look and never ends it.
 //! Reading:
 //! a note is read the way every record of this wrapper is read (`private_storage::read_regular_file`),
-//! so a name that holds
-//!  no regular file is answered at once,
+//! so a name that holds no regular file is answered at once,
 //! said once and left where it is,
 //! and so is a file longer than a note can hold:
-//! a
-//!  pipe is never waited on,
+//! a pipe is never waited on,
 //! a link is never read through,
 //! and neither is removed,
-//! because no note this store wrote
-//!  is any of those.
+//! because no note this store wrote is any of those.
 //! A write that finds its own name taken reads what holds it the same way,
 //! and uses the next name
 //!  when no note of this store is there.
 //! Durability:
 //! a file is written whole under a staging name and published by one rename (`write_private_file_unsynced`),
-//! so a kill
-//!  leaves a complete file or none.
+//! so a kill leaves a complete file or none.
 //! It is not synced:
 //! it survives the end of the process,
 //! like the work records it points at,
 //!  and not a power cut.
 //! Size:
 //! a journal belongs to one instance,
-//! so it holds one file per spelling of that instance's Git directory that clients have
-//!  used,
+//! so it holds one file per spelling of that instance's Git directory that clients have used,
 //! and a file is removed at the start once its work directory is gone.
 //!
 //! In TS you'd write (pseudocode):
@@ -135,8 +119,7 @@ pub const WATCH_DIRECTORY: &str = "claim-watch";
 /// What:
 ///  The Git directories to look at when the service starts,
 /// the ones whose file could not be written yet,
-/// and whether a read of
-///  the store failed and must be made again.
+/// and whether a read of the store failed and must be made again.
 /// Why:
 ///   A directory that was written down is not written again,
 /// so the file system is touched once per directory per process;
@@ -145,11 +128,9 @@ pub const WATCH_DIRECTORY: &str = "claim-watch";
 /// or a store that could not be read,
 /// is tried again until it works.
 /// The watch is cloned into a job of the blocking pool when the loop that owns it is a task,
-/// because a job
-///  may not borrow it;
+/// because a job may not borrow it;
 /// the job hands the changed watch back and the clone is dropped,
-/// so only one watch is ever the
-///  owner's.
+/// so only one watch is ever the owner's.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -279,8 +260,7 @@ impl ClaimWatch {
 
     /// Writes `git_dir` down unless this process has done so.
     /// A write that fails is said and kept for `retry`;
-    /// the caller goes on
-    /// with the work either way,
+    /// the caller goes on with the work either way,
     /// because a failed note must not stop a backup.
     pub fn remember(
         &mut self,
@@ -381,27 +361,20 @@ impl ClaimWatch {
 
     /// What:
     ///  Look at the notes again and name every repository a record waits in,
-    /// whether or not anything woke the service for
-    ///  it.
+    /// whether or not anything woke the service for it.
     /// Why:
     ///   The notes are the only place a repository is named durably,
-    /// so a service that runs while a record is written and never
-    ///  announced finds it here:
+    /// so a service that runs while a record is written and never announced finds it here:
     /// the landing writes its repository down before it answers
     /// (`note_for_the_next_service`),
-    /// and
-    ///  the work loop writes down every repository it is woken for (`remember`).
+    /// and the work loop writes down every repository it is woken for (`remember`).
     /// The record itself is what is looked for,
-    /// which is
-    ///  why `pending` alone is listed and no finished record is ever read:
+    /// which is why `pending` alone is listed and no finished record is ever read:
     /// what is done,
-    /// failed or held is not work this
-    ///  look can start,
+    /// failed or held is not work this look can start,
     /// and a repository whose records were all settled costs one listing of an empty directory.
-    /// A record the queue cannot claim is
-    ///  left where it is and is looked at again at the next look,
-    /// so a record that waits for another's answer does not wait
-    ///  without a bound for a wake.
+    /// A record the queue cannot claim is left where it is and is looked at again at the next look,
+    /// so a record that waits for another's answer does not wait without a bound for a wake.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -437,8 +410,7 @@ impl ClaimWatch {
     /// Tries again what failed:
     /// the files that could not be written,
     /// and the reading of the store.
-    /// Gives the directories this made
-    /// known,
+    /// Gives the directories this made known,
     /// which the caller looks at.
     pub fn retry(&mut self) -> Vec<PathBuf> {
         return self.retry_reading(&read_file);
@@ -514,11 +486,9 @@ impl ClaimWatch {
 /// Why:
 /// `look_again` asks this of every repository the notes name,
 /// and the answer is the whole of what a look finds:
-/// a listing
-///  of one directory and nothing read,
+/// a listing of one directory and nothing read,
 /// so a repository whose records are all settled costs one call.
-/// A directory that cannot be
-///  listed holds no record this look can start.
+/// A directory that cannot be listed holds no record this look can start.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

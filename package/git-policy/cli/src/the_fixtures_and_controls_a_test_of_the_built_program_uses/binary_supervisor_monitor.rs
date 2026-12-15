@@ -81,8 +81,7 @@ pub fn ensure_monitor() {
 ///  The child is pinned now,
 /// while the test still holds it unreaped,
 /// and entered into the registry directly,
-/// so no look of the
-///  monitor that came before can have written it off.
+/// so no look of the monitor that came before can have written it off.
 ///
 /// # Panics
 ///  When the child is already gone,
@@ -108,8 +107,7 @@ pub fn watch(
 ///  its caller reads the exit status,
 ///  and failing a control for that would report the host's speed as the code's defect
 ///  (issue 6547,
-///  a self-exclusion start ended as a loop when a loaded host made the same reads cost ten
-///  processor-seconds).
+///  a self-exclusion start ended as a loop when a loaded host made the same reads cost ten processor-seconds).
 pub fn watch_while_running(
     pid: u32,
     limits: Limits,
@@ -162,11 +160,9 @@ fn monitor() {
 
 /// Start watching the children that are shared-bound commands.
 /// Nothing is remembered about a child that is not one:
-/// a child
-///  between `fork` and `exec` still has the test's own command line,
+/// a child between `fork` and `exec` still has the test's own command line,
 /// and `exec` keeps its process ID and start time,
-/// so a
-///  verdict about it is read again at every look.
+/// so a verdict about it is read again at every look.
 fn discover(
     own: i32,
     tick: Duration,

@@ -3,8 +3,7 @@
 //! Why:
 //!  A UTF-8 name must stay exactly as today,
 //!  with no extra field;
-//!  every other name
-//!      must keep bytes a reader can decode back to the file.
+//!  every other name must keep bytes a reader can decode back to the file.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -21,8 +20,7 @@ use super::{
 ///  Decode standard padded base64,
 ///  for the round-trip controls only.
 /// Why:
-///   An encoder checked only against itself could be wrong in a way its own output
-///       hides;
+///   An encoder checked only against itself could be wrong in a way its own output hides;
 ///  this decoder is written from the alphabet,
 ///  not from the encoder.
 ///
@@ -148,8 +146,7 @@ fn a_name_that_is_not_utf8_keeps_its_bytes() {
 }
 
 /// Every byte Git allows in a name (all but NUL) survives,
-///  and two names that read alike
-/// stay apart by their bytes.
+///  and two names that read alike stay apart by their bytes.
 #[test]
 fn names_that_read_alike_stay_apart() {
     let every: Vec<u8> = (1..=255).collect();

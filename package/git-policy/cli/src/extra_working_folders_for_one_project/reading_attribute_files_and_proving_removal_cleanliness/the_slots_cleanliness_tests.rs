@@ -3,8 +3,7 @@
 //! one holding a modified tracked file,
 //! and one holding an untracked file.
 //! Why the three:
-//!  Git's removal refuses both kinds of change with the same sentence and
-//!  deletes a clean worktree without a force
+//!  Git's removal refuses both kinds of change with the same sentence and deletes a clean worktree without a force
 //!  (`builtin/worktree.c:1464` at Git `v2.56.1`),
 //!  so each arm is a state a person meets.
 
@@ -25,8 +24,7 @@ use std::path::PathBuf;
 ///  whose registration is the one Git made.
 /// Why:
 ///  The proof reads the registration's index and `HEAD`,
-///  so a fixture that writes a registration by hand would prove something no
-///  worktree meets.
+///  so a fixture that writes a registration by hand would prove something no worktree meets.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -80,11 +78,9 @@ pub(super) fn the_places<'a>(
 /// Why:
 ///  The reading has to be Git's own rule,
 ///  and issue 6674 recorded the opposite
-///  for the staged cases on a reading of Git's source that no release from
-///  `v2.35.0` to `v2.56.1` holds:
+///  for the staged cases on a reading of Git's source that no release from `v2.35.0` to `v2.56.1` holds:
 ///  `check_clean_worktree` runs `git status --porcelain
-///  --ignore-submodules=none` at the worktree (`builtin/worktree.c:1390` at Git
-///  `v2.56.1`),
+///  --ignore-submodules=none` at the worktree (`builtin/worktree.c:1390` at Git `v2.56.1`),
 ///  and that listing holds a staged change.
 ///  So the premise is taken from a real invocation here,
 ///  beside the reading it decides,
@@ -186,8 +182,7 @@ fn each_change_gits_own_removal_refuses_is_not_clean() {
 ///  A worktree Git would delete without a force is proved clean,
 ///  and one holding a modified tracked file or an untracked file is not.
 /// Why:
-///  The refusal is what stops a removal without force from destroying files a
-///  person never committed,
+///  The refusal is what stops a removal without force from destroying files a person never committed,
 ///  and a reading that answered clean for either change would take them.
 #[test]
 fn a_worktree_with_changes_is_not_clean() {

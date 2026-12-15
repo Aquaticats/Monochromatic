@@ -9,22 +9,19 @@
 //! (`doc/planning/git-policy-cli-btrfs-transaction-waits.md`,
 //! "A worktree add").
 //! A client cannot bound that call,
-//! because a thread asleep in the ioctl
-//!  keeps the process from exiting,
+//! because a thread asleep in the ioctl keeps the process from exiting,
 //! so the call lives here,
 //! in the service.
 //! An add no longer waits for such a copy:
 //! the owner answered "Fresh snapshot every add" on 2026-11-11,
 //! so every add takes its own snapshot and this job runs only for a record an earlier release queued.
-//! The service makes one entry at a time and stops when the folder already
-//!  holds what an add keeps (`AHEAD_KEPT`),
+//! The service makes one entry at a time and stops when the folder already holds what an add keeps (`AHEAD_KEPT`),
 //! so a burst of requests cannot fill the volume with copies of one tree.
 //! Nothing here proves the copy:
 //! the add that claims one walks it against its own source's index before it installs
 //!  that index over it (`worktree_snapshot_index_step.rs`,
 //! `prove_the_copy`),
-//! so a stale copy is refused there and
-//!  handed back here for deletion.
+//! so a stale copy is refused there and handed back here for deletion.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -65,24 +62,19 @@ const TAG: &str = "snapshotAheadJob";
 /// What:
 ///  The Git directory the worktree at `root` uses:
 /// `<root>/.git` itself when that is a directory,
-/// or the directory
-///  its pointer file names.
+/// or the directory its pointer file names.
 /// Why:
 ///   The record names the worktree and the Git directory it copies,
-/// and the two must be one worktree before either is
-///  used,
+/// and the two must be one worktree before either is used,
 /// so the question is asked from the source the record names.
-/// A main checkout's Git directory is its
-///  own `.git`;
+/// A main checkout's Git directory is its own `.git`;
 /// a linked worktree's,
 /// and a main checkout made with `git init --separate-git-dir`,
-/// have a `.git`
-///  pointer file that names it,
+/// have a `.git` pointer file that names it,
 /// and a pointer may be relative to the folder it stands in.
 /// The pointer is read by Git's own rule for that file (`git_directory_of_a_pointer_file`),
 /// so a Git directory whose name ends in a space is the one the record names.
-/// Nothing here searches the
-///  filesystem for a root:
+/// Nothing here searches the filesystem for a root:
 /// a record can name a tree that is no worktree only because it says so.
 ///
 /// In TS you'd write (pseudocode):
@@ -113,11 +105,9 @@ fn git_directory_of_worktree(root: &Path) -> Option<PathBuf> {
 /// or why it names none this service may use.
 /// Why:
 ///   Every field of a record is written by whoever can write the work directory,
-/// so the two paths are checked against the
-///  repository before either is used:
+/// so the two paths are checked against the repository before either is used:
 /// the source is the worktree whose Git directory the record carries,
-/// and the
-///  folder is one on this filesystem that already exists.
+/// and the folder is one on this filesystem that already exists.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -170,13 +160,10 @@ fn planned(item: &WorkItem) -> Result<(PathBuf, PathBuf), String> {
 ///   A copy an add proved stale,
 /// or one that aged out,
 /// has a delete record of its own,
-/// and that delete runs
-///  in the same round of the service as this request,
+/// and that delete runs in the same round of the service as this request,
 /// after the copies are made;
-/// counting it as kept would answer the
-///  request with a full pool that is about to be emptied,
-/// and no record would ask again for the add that is
-///  waiting.
+/// counting it as kept would answer the request with a full pool that is about to be emptied,
+/// and no record would ask again for the add that is waiting.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -208,20 +195,17 @@ fn copies_that_stay(
 
 /// What:
 ///  Make one snapshot of this repository's source root in the folder the wrapper keeps the snapshots ahead in,
-/// unless that
-///  folder already holds what an add keeps.
+/// unless that folder already holds what an add keeps.
 /// Why:
 ///  The add after this one claims it with one rename instead of forcing a commit of the whole filesystem on the
 ///  person's thread.
 /// A folder that already holds `AHEAD_KEPT` copies no record is taking away is the answer to the requests of the
 ///  adds that came before this one,
 /// so nothing more is made and the record is done;
-/// a copy whose delete is queued is
-///  room the round is about to free,
+/// a copy whose delete is queued is room the round is about to free,
 /// so the request is answered now.
 /// The ioctl runs where the person is not waiting:
-/// this is
-///  the service's own thread,
+/// this is the service's own thread,
 /// taken from its blocking pool.
 ///
 /// In TS you'd write (pseudocode):

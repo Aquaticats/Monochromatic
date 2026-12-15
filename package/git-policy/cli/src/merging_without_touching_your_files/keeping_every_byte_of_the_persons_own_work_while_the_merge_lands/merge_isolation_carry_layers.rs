@@ -1,6 +1,5 @@
 //! What:
-//!  What one layer of one path the merge changes ends as once the person's own work is carried
-//!  onto the merge:
+//!  What one layer of one path the merge changes ends as once the person's own work is carried onto the merge:
 //!  the merge's side,
 //!  the person's bytes,
 //!  a word-level merge of the two,
@@ -17,13 +16,10 @@
 //! (`merge_second_pass.rs`),
 //!  reused rather than written again:
 //! its answer decides whether a region merges,
-//! and `word_merge::keep_both` gives the file the same
-//!  merge with both sides kept where it does not.
+//! and `word_merge::keep_both` gives the file the same merge with both sides kept where it does not.
 //! A file the pass cannot take as text keeps the person's bytes whole:
-//! a
-//!  binary file has no markers to hold two sides in,
-//! and half a picture is worse than the person's own copy beside the
-//!  merge's version in the commit.
+//! a binary file has no markers to hold two sides in,
+//! and half a picture is worse than the person's own copy beside the merge's version in the commit.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -75,8 +71,7 @@ pub const MODIFY_DELETE: &str = "the merge deletes it";
 /// The reason a path is named when nothing stood at it for the person and the merge changed it.
 ///  The capture is what says that,
 /// so the words claim nothing about how the path came to be empty:
-/// a file a
-///  command set aside before the capture leaves the same state,
+/// a file a command set aside before the capture leaves the same state,
 /// and the line about that copy names it
 ///  (`merge_isolation_kept_copies.rs`).
 pub const DELETE_MODIFY: &str =
@@ -135,18 +130,14 @@ pub struct Decision {
 /// Why:
 ///   The pass reads a file's bytes as text;
 /// a link's bytes are its target's text,
-/// and a submodule's
-///  object is a commit,
+/// and a submodule's object is a commit,
 /// so a pass over either writes its answer where the entry cannot hold it:
 /// measured,
-///  two added
-/// links were merged into conflict markers and the link's target became that marker text
-/// (a cross-vendor
-///  review,
+///  two added links were merged into conflict markers and the link's target became that marker text
+/// (a cross-vendor review,
 /// round 133,
 /// its fourth finding).
-///  A side that is not a plain file keeps the person's entry whole and is
-/// named instead.
+///  A side that is not a plain file keeps the person's entry whole and is named instead.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -165,8 +156,7 @@ fn the_pass_reads_both_sides(
 /// which a kept conflict needs to hold both of its sides.
 /// Why:
 ///   The second pass reads the stages itself but keeps no bytes;
-/// a region it cannot merge needs the three texts to write the
-///  markers.
+/// a region it cannot merge needs the three texts to write the markers.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -218,18 +208,14 @@ fn stage(side: &Option<Side>) -> Option<Stage> {
 ///  What one layer of one path ends as.
 /// Why:
 ///   The three sides decide most layers with no object read at all:
-/// a side that holds the base's own
-///  entry is the merge's to take,
+/// a side that holds the base's own entry is the merge's to take,
 /// and a side the merge leaves alone is the person's.
-/// Only two sides that are both
-///  plain files reach the word pass,
+/// Only two sides that are both plain files reach the word pass,
 /// whose gating (one mode,
 /// text,
 /// small,
-/// no merge driver) decides whether a
-///  region can be merged or both sides must stay between markers;
-/// a link or a submodule on either side keeps
-///  the person's entry whole and is named.
+/// no merge driver) decides whether a region can be merged or both sides must stay between markers;
+/// a link or a submodule on either side keeps the person's entry whole and is named.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -390,8 +376,7 @@ pub async fn decide(
 /// for controls that need the verdict of the equality rules alone.
 /// Why:
 ///   The first four rules decide every layer whose sides agree or hold a missing side,
-/// and they cost no
-///  object read.
+/// and they cost no object read.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

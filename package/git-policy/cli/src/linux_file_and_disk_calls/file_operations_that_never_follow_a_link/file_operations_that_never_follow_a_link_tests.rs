@@ -1,8 +1,7 @@
 //! Controls for the directory-relative primitives:
 //! a link is never followed,
 //! a mount-crossing directory is refused,
-//! an
-//!  existing name is never overwritten,
+//! an existing name is never overwritten,
 //! and entries are created,
 //! timed and removed below a held handle.
 
@@ -185,8 +184,7 @@ fn a_directory_is_made_once_and_a_link_with_its_name_is_an_error() {
 
 /// A link is created and read below the handle,
 /// its own times are set without touching the target,
-/// and removal takes the
-///  link,
+/// and removal takes the link,
 /// not the target.
 #[test]
 fn links_are_created_timed_and_removed_below_the_handle() {
@@ -369,8 +367,7 @@ fn an_identity_round_trips_and_tells_two_objects_apart() {
 
 /// A lock file is removed only while the name still holds the file that was made;
 /// a replacement stays,
-/// a directory is never
-///  removed,
+/// a directory is never removed,
 /// and a name that is gone is nothing.
 #[test]
 fn only_the_recorded_file_is_removed() {

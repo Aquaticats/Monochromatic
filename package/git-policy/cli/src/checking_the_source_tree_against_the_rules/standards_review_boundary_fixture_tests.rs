@@ -1,8 +1,6 @@
 //! Filesystem-backed controls of the scan in `standards_review_boundary_tests.rs`:
-//! each builds a small crate layout with
-//! subdirectories on disk and runs the scan over it,
-//! so a forbidden import in a nested production file is shown to be
-//! discovered and rejected instead of assumed,
+//! each builds a small crate layout with subdirectories on disk and runs the scan over it,
+//! so a forbidden import in a nested production file is shown to be discovered and rejected instead of assumed,
 //! and the identity of an exempt file is its relative path.
 
 use super::{
@@ -26,8 +24,7 @@ use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_
 /// and returns the scan's violations.
 /// Why:
 ///  Every control states its layout as data and reads the scan's answer,
-/// with the error kept as a value so a control
-///  can assert that a layout is refused.
+/// with the error kept as a value so a control can assert that a layout is refused.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -44,8 +41,7 @@ fn scan(
 }
 
 /// A forbidden import and a forbidden library name in files below the top directory are discovered and rejected,
-/// each
-/// under its relative path.
+/// each under its relative path.
 #[test]
 fn a_forbidden_import_in_a_nested_production_file_is_discovered_and_rejected() {
     let found: Vec<String> = scan(
@@ -75,8 +71,7 @@ fn a_forbidden_import_in_a_nested_production_file_is_discovered_and_rejected() {
 }
 
 /// A nested file with the name of an exempt file is checked like any other:
-/// only the relative path of the exempt file
-/// is exempt.
+/// only the relative path of the exempt file is exempt.
 #[test]
 fn a_nested_file_with_the_name_of_an_exempt_file_is_still_checked() {
     let found: Vec<String> = scan(
@@ -124,8 +119,7 @@ fn a_nested_file_with_the_name_of_an_exempt_file_is_still_checked() {
 
 /// A bare `mod` declaration of a service-only module in a module file is registration,
 /// not a use of the module,
-/// so a
-/// directory of modules may declare its own members.
+/// so a directory of modules may declare its own members.
 #[test]
 fn a_module_declaration_in_a_nested_module_file_is_not_a_use() {
     let found: Vec<String> = scan(
@@ -216,8 +210,7 @@ fn a_link_in_the_tree_is_an_error() {
 }
 
 /// On the crate's real tree the scan reads exactly the files the module tree reaches,
-/// so a source moved into a
-/// subdirectory is read at its new path.
+/// so a source moved into a subdirectory is read at its new path.
 #[test]
 fn the_real_scan_reads_exactly_the_files_the_module_tree_reaches() {
     let read: Vec<String> = native_sources()

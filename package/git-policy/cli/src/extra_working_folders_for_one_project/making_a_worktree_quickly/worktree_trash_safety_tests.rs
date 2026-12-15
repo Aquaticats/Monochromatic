@@ -1,7 +1,6 @@
 //! Controls for the findings of the cross-vendor review of the leave-out and its emptying:
 //! what pruning may move,
-//! what the
-//!  emptying may delete,
+//! what the emptying may delete,
 //! and what a failed emptying must report.
 
 use super::*;
@@ -21,8 +20,7 @@ use std::os::unix::ffi::OsStrExt;
 
 /// A snapshot of the main checkout at a stage name beside the repository,
 /// taken without the leave-out,
-/// for the controls that
-///  run the leave-out themselves.
+/// for the controls that run the leave-out themselves.
 fn unpruned_snapshot(
     root: &Path,
     repo: &Path,
@@ -99,8 +97,7 @@ fn main_with_tracked_file_in_nested_worktree(root: &Path) -> PathBuf {
 
 /// Finding 9:
 /// a registered nested worktree that holds a file the main index tracks cannot be left out of the snapshot,
-/// so the
-///  leave-out refuses before it unlinks a pointer or moves a directory,
+/// so the leave-out refuses before it unlinks a pointer or moves a directory,
 /// and says which path holds the tracked file.
 #[test]
 fn btrfs_a_registered_nested_worktree_that_holds_a_tracked_file_is_refused() {
@@ -149,8 +146,7 @@ fn btrfs_a_registered_nested_worktree_that_holds_a_tracked_file_is_refused() {
 
 /// Finding 9,
 /// at the level of the whole snapshot:
-/// the reason the rung gives names the nested worktree and the tracked file
-///  inside it.
+/// the reason the rung gives names the nested worktree and the tracked file inside it.
 #[test]
 fn btrfs_a_snapshot_over_a_nested_worktree_with_a_tracked_file_says_why() {
     let Some(root) = btrfs_fixture("trash-nested-tracked-snapshot") else {
@@ -199,8 +195,7 @@ fn btrfs_a_snapshot_over_a_nested_worktree_with_a_tracked_file_says_why() {
 
 /// Finding 10:
 /// a directory the index holds as a gitlink is protected at its own path,
-/// so it is not set aside as a copied
-///  checkout.
+/// so it is not set aside as a copied checkout.
 /// (A source whose index holds a gitlink is refused before a snapshot is taken;
 /// the leave-out still must not rely on that.)
 #[test]
@@ -242,18 +237,15 @@ fn btrfs_a_directory_the_index_holds_as_a_gitlink_is_not_set_aside() {
 
 /// What:
 ///  A directory under the trash parent that the current leave-out did not make is an earlier add's trash,
-/// so it
-///  is emptied with this add's,
+/// so it is emptied with this add's,
 /// while a directory of the same name outside the trash parent is never touched.
 /// Why:
 ///   The trash parent is this wrapper's own namespace,
 /// and a kill before the emptying leaves its content there;
 ///  a snapshot that carried it forward would keep another command's stage container with its credentials,
-/// and
-///  nothing would ever dispose of it,
+/// and nothing would ever dispose of it,
 /// because the record names only the add that runs.
-/// The identity the manifest
-///  recorded is what the emptying checks,
+/// The identity the manifest recorded is what the emptying checks,
 /// so a name alone still never removes a directory the leave-out did not move here.
 ///
 /// In TS you'd write (pseudocode):
@@ -372,8 +364,7 @@ fn a_trash_directory_that_was_replaced_is_not_emptied() {
 /// Finding 11:
 /// an entry of the trash that was replaced by a link is left alone,
 /// what it points at is untouched,
-/// and the other
-///  entries are still emptied.
+/// and the other entries are still emptied.
 #[test]
 fn a_trash_entry_that_was_replaced_by_a_link_is_not_followed() {
     let name: String = "2".repeat(40);
@@ -547,11 +538,9 @@ fn a_trash_a_record_accounts_for_is_not_named() {
 ///   The add writes the record and wakes the service,
 /// but a wake that failed,
 /// or an add killed between the two,
-/// leaves a
-///  record no service ever read;
+/// leaves a record no service ever read;
 /// a service claims a record within the wake that asked it to,
-/// so a pending record older than
-///  the lease the drain keeps is one nobody will look at,
+/// so a pending record older than the lease the drain keeps is one nobody will look at,
 /// and naming it is the only way the person learns of it.
 /// The file's age is what says so,
 /// so the control moves the record's modification time back instead of waiting it out.
@@ -708,11 +697,9 @@ fn nothing_woken() -> crate::asking_the_commit_service_to_save_a_commit::sending
 /// and it is woken by a hand-over,
 /// by a commit,
 /// or by an add;
-/// a scan that only wrote the record
-///  left the trash pending until some unrelated wake,
+/// a scan that only wrote the record left the trash pending until some unrelated wake,
 /// which need never come,
-/// while the line it printed said the
-///  commit service empties it.
+/// while the line it printed said the commit service empties it.
 #[test]
 fn a_recovered_trash_tells_the_service() {
     let name: String = "6".repeat(40);
@@ -856,13 +843,10 @@ fn a_trash_the_service_gave_up_on_is_named_and_left_alone() {
 /// Why:
 ///   The scan re-records a trash whose manifest proves the wrapper made it,
 /// but the queue's id is the trash's name,
-/// so a
-///  terminal failed record answers that the trash is known and writes nothing;
-/// a line that then said it was
-///  recorded now told the person the commit service would empty it,
+/// so a terminal failed record answers that the trash is known and writes nothing;
+/// a line that then said it was recorded now told the person the commit service would empty it,
 /// which never happens again,
-/// and the
-///  command would repeat that promise for ever.
+/// and the command would repeat that promise for ever.
 #[test]
 fn a_trash_the_service_gave_up_on_is_not_promised_a_new_record() {
     let name: String = "e".repeat(40);
@@ -917,11 +901,9 @@ fn a_trash_the_service_gave_up_on_is_not_promised_a_new_record() {
 /// and the record is left where it is for the service.
 /// Why:
 ///   The id of a trash's record is the trash's name,
-/// so a record that waited without a service looking at it is this
-///  trash's record;
+/// so a record that waited without a service looking at it is this trash's record;
 /// claiming a new one would be a second write of what is there already,
-/// and only
-///  the write a command makes says the service was told of this trash now.
+/// and only the write a command makes says the service was told of this trash now.
 #[test]
 fn a_trash_whose_record_already_waits_is_not_reported_as_recorded_now() {
     let name: String = "c".repeat(40);
@@ -971,8 +953,7 @@ fn a_trash_whose_record_already_waits_is_not_reported_as_recorded_now() {
 ///  and the trash they account for is left alone.
 /// Why:
 ///   This scan runs on every command in a worktree that has a trash,
-/// so an entry that is not a plain file would make every
-///  command wait for a writer that never comes.
+/// so an entry that is not a plain file would make every command wait for a writer that never comes.
 #[test]
 fn a_named_pipe_among_the_trash_records_does_not_hold_the_command() {
     let (root, worktree, git_dir, _manifest) =
@@ -1051,8 +1032,7 @@ fn a_trash_no_record_names_is_named_and_left_alone() {
 
 /// Finding 12:
 /// the service's handler does not follow a link at `.claude`,
-/// so a trash that is only reached through a link is
-///  refused and what the link points at is untouched.
+/// so a trash that is only reached through a link is refused and what the link points at is untouched.
 #[test]
 fn the_handler_does_not_follow_a_link_at_the_claude_directory() {
     let name: String = "d".repeat(40);
@@ -1126,8 +1106,7 @@ fn the_handler_refuses_a_worktree_that_points_at_another_administrative_director
 
 /// Finding 12:
 /// the leave-out does not make its trash through a link at `.claude` in the snapshot,
-/// which would put the
-///  left-out directories somewhere outside the new worktree;
+/// which would put the left-out directories somewhere outside the new worktree;
 /// it removes them in place instead.
 #[test]
 fn btrfs_the_leave_out_does_not_make_its_trash_through_a_link_at_the_claude_directory() {
@@ -1166,8 +1145,7 @@ fn btrfs_the_leave_out_does_not_make_its_trash_through_a_link_at_the_claude_dire
 
 /// Finding 13:
 /// a directory whose name is not UTF-8 and a link named with the replacement character are two entries,
-/// and the
-///  walk never acts on the link's target for the directory.
+/// and the walk never acts on the link's target for the directory.
 #[test]
 fn btrfs_a_directory_with_a_non_utf8_name_is_not_taken_for_a_link_named_with_the_replacement_character()
  {
@@ -1206,8 +1184,7 @@ fn btrfs_a_directory_with_a_non_utf8_name_is_not_taken_for_a_link_named_with_the
 
 /// Finding 13:
 /// a cache below a directory whose name is not UTF-8 is still found,
-/// and a name that only looks like a cache once
-///  its bytes are replaced is not one.
+/// and a name that only looks like a cache once its bytes are replaced is not one.
 #[test]
 fn btrfs_non_utf8_names_are_judged_by_their_bytes() {
     let Some(root) = btrfs_fixture("trash-non-utf8-rules") else {
@@ -1242,15 +1219,11 @@ fn btrfs_non_utf8_names_are_judged_by_their_bytes() {
 /// finding 1:
 /// an ordinary nested checkout is set aside whole,
 /// and the sweep still looks inside it,
-/// so its
-///  own `.git`
-/// directory does not hide another command's stage container.
+/// so its own `.git` directory does not hide another command's stage container.
 /// Why:
 ///   A nested checkout that is a repository of its own has a real `.git` directory,
-/// while a linked worktree
-///  has a pointer file the leave-out unlinks before the sweep runs;
-/// the sweep skipped every directory that
-///  held `.git`,
+/// while a linked worktree has a pointer file the leave-out unlinks before the sweep runs;
+/// the sweep skipped every directory that held `.git`,
 /// which is the directory it was handed,
 /// so the container beside that marker travelled into
 ///  the trash with its credentials and a target commit that stops ignoring the path makes it stageable.
@@ -1294,24 +1267,18 @@ fn btrfs_a_container_inside_an_ordinary_nested_checkout_is_removed_with_it() {
 /// Review round 5,
 /// finding 2:
 /// a subtree the sweep cannot examine is not evidence that it holds nothing to sweep,
-/// so the leave-out
-///  refuses and names it.
+/// so the leave-out refuses and names it.
 /// Why:
 ///   The sweep asked whether an entry is a directory and turned any failure into `false`,
-/// which skipped
-///  the subtree and reported success;
+/// which skipped the subtree and reported success;
 /// an inherited trash directory the person can list and that can be renamed but not
-///  looked inside then travelled into this add's trash with another command's stage container and
-///  credentials.
+///  looked inside then travelled into this add's trash with another command's stage container and credentials.
 /// Mode `0600` is that directory:
-/// read and write let the sweep list it and the leave-out rename
-///  it,
+/// read and write let the sweep list it and the leave-out rename it,
 /// while the missing search bit makes every lookup inside it fail (measured on this host:
-/// a
-///  directory at `0400` cannot be renamed at all,
+/// a directory at `0400` cannot be renamed at all,
 /// `rename` answers `EACCES`,
-/// so the leave-out already fails before it
-///  moves anything).
+/// so the leave-out already fails before it moves anything).
 /// A subtree nobody examined is not a subtree with nothing in it.
 ///
 /// In TS you'd write (pseudocode):
@@ -1367,15 +1334,12 @@ fn btrfs_a_subtree_the_sweep_cannot_examine_is_left_where_it_is_and_named() {
 
 /// Finding 5 of the trash hand-over review:
 /// a worktree whose path is not UTF-8 is named by a record like any other,
-/// and the emptying then works by the bytes
-///  of the path.
+/// and the emptying then works by the bytes of the path.
 /// Why:
 ///   The record and the wake hold a path as its bytes beside its text (`path_bytes_in_records.rs`),
-/// so a byte that is
-///  not text is no reason to leave a trash no record names:
+/// so a byte that is not text is no reason to leave a trash no record names:
 /// such a trash is one the service never empties,
-/// and every later
-///  command only warns about it.
+/// and every later command only warns about it.
 #[cfg(target_os = "linux")]
 #[test]
 fn a_non_utf8_worktree_is_named_by_a_record_and_emptied_by_its_path_bytes() {
@@ -1464,14 +1428,12 @@ impl Drop for RestoreMode {
 
 /// What:
 ///  A trash that cannot be emptied is reported with its path and the reason it stays,
-/// so the service's line and
-///  every later command name the same directory.
+/// so the service's line and every later command name the same directory.
 /// Why:
 ///   The add no longer empties anything,
 /// so the only report of a trash that stays is the one the emptying gives
 ///  when the service runs it;
-/// the reason must name what is there and never promise the person a command that
-///  removes more than the snapshot made.
+/// the reason must name what is there and never promise the person a command that removes more than the snapshot made.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -1507,8 +1469,7 @@ fn a_trash_that_cannot_be_emptied_is_reported_with_its_path_and_reason() {
 /// with the reason it gives.
 /// Why:
 ///   The emptying refuses to delete it precisely because it is not the object the snapshot made;
-/// what stands
-///  there now is somebody else's,
+/// what stands there now is somebody else's,
 /// and the reason names the path and says so.
 ///
 /// In TS you'd write (pseudocode):
@@ -1547,12 +1508,10 @@ fn a_trash_that_is_not_the_snapshots_is_left_alone_with_its_reason() {
 /// Review round 5,
 /// finding 3:
 /// a trash that holds a file the snapshot did not put there keeps the whole trash directory,
-/// and the reason names
-///  the file.
+/// and the reason names the file.
 /// Why:
 ///   The emptying empties the recorded entry and then leaves the trash directory because of that file;
-/// the file is
-///  kept deliberately,
+/// the file is kept deliberately,
 /// so the reason says what stayed.
 ///
 /// In TS you'd write (pseudocode):
@@ -1585,12 +1544,10 @@ fn a_trash_holding_what_was_not_moved_there_keeps_its_directory() {
 /// Review round 5,
 /// finding 3:
 /// a trash entry that is no longer the object the snapshot moved there is deliberately left,
-/// and the reason names
-///  it.
+/// and the reason names it.
 /// Why:
 ///   The emptying compares each entry's identity and skips the ones that changed;
-/// what stands under that name
-///  now is somebody else's,
+/// what stands under that name now is somebody else's,
 /// and the reason says which entry it could not empty.
 ///
 /// In TS you'd write (pseudocode):
@@ -1653,21 +1610,17 @@ fn the_handler_reports_a_trash_it_cannot_remove() {
 
 /// What:
 ///  A directory below the trash parent whose name is not one the wrapper gives a trash is the person's own state,
-/// so the
-///  snapshot carries it into the new worktree and never moves it into this add's trash.
+/// so the snapshot carries it into the new worktree and never moves it into this add's trash.
 /// Why:
 ///  `info/exclude` keeps the trash parent out of every commit,
-/// and a person may keep files the repository ignores
-///  there.
+/// and a person may keep files the repository ignores there.
 /// A snapshot that took every directory below the parent for an earlier add's trash moved those files into
 ///  the trash of this add,
 /// the hand-over queued them,
 /// and the service deleted them,
-/// though no wrapper command had ever
-///  recorded them.
+/// though no wrapper command had ever recorded them.
 /// An earlier add's trash is named with forty lowercase hexadecimal digits,
-/// which is the one thing this
-///  selection may go by,
+/// which is the one thing this selection may go by,
 /// and a name of another shape is state of the source.
 ///
 /// In TS you'd write (pseudocode):
@@ -1723,11 +1676,9 @@ fn btrfs_a_personal_directory_below_the_trash_parent_is_carried_into_the_new_wor
 /// and nothing in it is deleted.
 /// Why:
 ///   Every later command in the worktree names what it cannot account for,
-/// and the line tells the person to
-///  remove it themselves.
+/// and the line tells the person to remove it themselves.
 /// A line about a directory the wrapper never made sends a person to delete their own files,
-/// so the
-///  scan names only names the wrapper gives a trash,
+/// so the scan names only names the wrapper gives a trash,
 /// which is the same shape the leave-out goes by.
 ///
 /// In TS you'd write (pseudocode):
@@ -1780,15 +1731,13 @@ fn a_personal_directory_below_the_trash_parent_is_not_named_as_a_trash() {
 
 /// What:
 ///  A trash whose record a kill prevented is still recorded and emptied by the next pass,
-/// because the trash carries its
-///  own manifest.
+/// because the trash carries its own manifest.
 /// Why:
 ///   The work item is written after the snapshot is published,
 /// so a `SIGKILL` in between leaves a trash no record names,
 ///  and nothing would ever empty it.
 /// The manifest inside the trash travels with it through the swap,
-/// so the next command in that worktree
-///  records the trash and the service empties it,
+/// so the next command in that worktree records the trash and the service empties it,
 /// and the trash is never deleted on a guess:
 /// only a manifest
 ///  whose identities are the directory's own proves the wrapper made it.

@@ -1,8 +1,7 @@
 //! What:
 //!  The guest arm of the whole removal:
 //!  a mounted clone's refusal,
-//!  the healthy removal that destroys the head and the origin snapshot and settles the Git
-//!  registration,
+//!  the healthy removal that destroys the head and the origin snapshot and settles the Git registration,
 //!  a settled registration whose origin cleanup is blocked,
 //!  and a resume that finishes a settle the first run refused.
 //! Why:

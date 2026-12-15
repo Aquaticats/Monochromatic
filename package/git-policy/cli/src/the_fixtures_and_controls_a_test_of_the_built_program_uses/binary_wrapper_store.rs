@@ -15,33 +15,27 @@
 //!  and a hard link cannot cross volumes.
 //!  Every fixture then copied the 22 MB debug executable:
 //!  a wave of 169 tests wrote about 3.7 GB (169 times 21.9 MB) within seconds,
-//! on the volume that every other command of
-//!  those tests syncs to;
+//! on the volume that every other command of those tests syncs to;
 //! the failing runs that carried the "no hard link" message hit the shared 5-second bound.
 //!  The copy is published without a lock:
 //!  each caller that finds no stored copy writes its own exclusively created partial file and links it to the final name,
 //!  which fails if another caller published first,
-//! so the final name is only ever a complete file and the first
-//!  publisher wins.
+//! so the final name is only ever a complete file and the first publisher wins.
 //!  Callers that start together may each write a partial copy once per build;
 //! every later caller finds the final file.
 //!  The final name is the content of the build,
 //! not its size or time,
-//! and a copy is checked against that name before
-//!  it is published.
+//! and a copy is checked against that name before it is published.
 //!  A caller that finds a partial copy still being written waits for the stored copy instead of writing a copy of its
 //!  own (`wait_for_publisher`):
-//! a wave of tests that start together on a fresh store otherwise writes one 190 MB copy
-//!  each,
+//! a wave of tests that start together on a fresh store otherwise writes one 190 MB copy each,
 //! and the write-back of that wave stalled the bounded commands of the tests around it (measured in
 //!  `doc/troubleshooting/native-binary-tests-hit-the-shared-bound-under-host-load.md`,
-//! "The first wave on a fresh
-//!  store").
+//! "The first wave on a fresh store").
 //! The wait is a poll for a file,
 //! not a lock:
 //! it ends when the stored name exists,
-//! when no partial copy has
-//!  been written to for `PROGRESS_WINDOW`,
+//! when no partial copy has been written to for `PROGRESS_WINDOW`,
 //! or at `WAIT_CAP`,
 //! and then the caller copies as before.
 //!
@@ -73,15 +67,12 @@ use std::time::Duration;
 pub const STORE_DIRECTORY: &str = "wrapper-store";
 
 /// How long a copy of another build must go unlinked before a publisher removes it.
-/// Each fixture's link changes the
-///  copy's status-change time,
+/// Each fixture's link changes the copy's status-change time,
 /// so the age is the time since a fixture last linked it;
-/// a run that links a copy does so
-///  within seconds of finding it,
+/// a run that links a copy does so within seconds of finding it,
 /// far inside this.
 /// A copy that a fixture still links is never removed,
-/// and a link that
-///  arrives during the removal keeps the copy (`remove_idle_builds_at`).
+/// and a link that arrives during the removal keeps the copy (`remove_idle_builds_at`).
 pub const IDLE_BUILD_AGE: Duration = Duration::from_secs(24 * 3600);
 
 /// How many times a caller asks for the stored copy when the link finds it gone.
@@ -116,12 +107,10 @@ const CHUNK_BYTES: usize = 1 << 20;
 ///  Length and modification time do not identify a build:
 /// two different builds of one length can share a timestamp.
 ///  The hash is `DefaultHasher` (SipHash),
-/// which runs at the speed of the optimized standard library even in a debug
-///  test build,
+/// which runs at the speed of the optimized standard library even in a debug test build,
 /// and it guards against accidental equality,
 /// not against someone who crafts a file;
-/// its value is stable
-///  only within one toolchain,
+/// its value is stable only within one toolchain,
 /// which is enough,
 /// since a different toolchain just stores another copy.
 ///
@@ -152,16 +141,13 @@ pub fn content_name(path: &Path) -> std::io::Result<String> {
 ///  The outcome of `compute` for `cell`,
 /// which runs `compute` once however many callers arrive together.
 /// Why:
-///  Every caller that found the cell empty used to hash the whole 22 MB executable before the first result was
-///  stored,
+///  Every caller that found the cell empty used to hash the whole 22 MB executable before the first result was stored,
 /// so a wave of fixtures that start together read it once each.
-/// `OnceLock::get_or_init` holds the other
-///  callers until the first one's `compute` returns,
+/// `OnceLock::get_or_init` holds the other callers until the first one's `compute` returns,
 /// so exactly one read happens.
 /// A read that failed is the outcome
 ///  for the rest of the process (an unreadable build rarely becomes readable within a test run),
-/// and the callers of
-///  a failed read fall back to a private copy of their own,
+/// and the callers of a failed read fall back to a private copy of their own,
 /// which is slower but never stuck.
 ///
 /// # Errors
@@ -199,12 +185,10 @@ fn build_name(built: &Path) -> std::io::Result<String> {
 /// The partial copy is read back and must have the build's name
 ///  before it is linked to the stored name,
 /// never renamed over it,
-/// so a caller that loses the race leaves the
-///  winner's file alone and uses it,
+/// so a caller that loses the race leaves the winner's file alone and uses it,
 /// and a copy made from a build that changed under the caller is never published.
 ///  Copies of other builds that no fixture has linked for `IDLE_BUILD_AGE` are removed once a new copy stands,
-/// unless a
-///  fixture links one while it is being removed (`remove_idle_builds_at`).
+/// unless a fixture links one while it is being removed (`remove_idle_builds_at`).
 ///
 /// # Errors
 ///  When the store cannot be created or written,
@@ -225,8 +209,7 @@ pub fn shared_copy(
 /// which says how it ended.
 /// Why:
 ///  A control passes a wait that decides without a clock,
-/// and sees from `before_publish` (which only a caller that
-///  copied runs) whether the caller wrote a copy of its own.
+/// and sees from `before_publish` (which only a caller that copied runs) whether the caller wrote a copy of its own.
 ///
 /// # Errors
 ///  The errors of `shared_copy`.
@@ -249,8 +232,7 @@ pub fn shared_copy_waiting(
 ///  and before it is linked to the stored name.
 /// Why:
 ///  A control that needs several callers to hold finished partial copies at the same moment,
-/// so that all of them
-///  publish against each other,
+/// so that all of them publish against each other,
 /// blocks them in `before_publish` until all have arrived;
 /// a small file can then stand
 ///  for the build,
@@ -295,18 +277,14 @@ pub fn shared_copy_named(
 /// and return its path.
 /// Why:
 ///  A name made of the process identifier and a counter is unique in one process but not across processes:
-/// a
-///  process identifier is reused after a crash and repeats in another PID namespace that shares the store,
-/// and a
-///  partial file left by a caller that died after linking it to the final name but before removing it is the
+/// a process identifier is reused after a crash and repeats in another PID namespace that shares the store,
+/// and a partial file left by a caller that died after linking it to the final name but before removing it is the
 ///  published file under a second name.
 /// Opening such a name for writing,
 /// as the copy does,
-/// would truncate the
-///  published executable under the fixtures that run it.
+/// would truncate the published executable under the fixtures that run it.
 /// Creating the name exclusively (`create_new`,
-/// `O_EXCL`)
-///  fails on every existing name,
+/// `O_EXCL`) fails on every existing name,
 /// so the caller takes the next counter value;
 /// no lock is involved.
 ///  The copy then writes into the empty file this created.
@@ -345,11 +323,9 @@ pub fn reserve_partial(
 /// and remove `partial` either way.
 /// Why:
 ///  A hard link fails with `AlreadyExists` when another caller published first,
-/// and then that caller's file stays the
-///  stored copy:
+/// and then that caller's file stays the stored copy:
 /// a rename would replace it under the links the other caller's fixtures already hold.
-/// Taking the
-///  winner's file is correct because both have the build's name.
+/// Taking the winner's file is correct because both have the build's name.
 ///
 /// # Errors
 ///  When the link fails for a reason other than the stored copy existing.
@@ -378,15 +354,12 @@ pub fn publish(
 ///  must have gone unlinked for `IDLE_BUILD_AGE`,
 /// so this is rare,
 /// but not impossible);
-/// the caller then makes or finds
-///  the copy again instead of falling back to a copy of its own.
-/// `after_found` runs between the two steps so a control
-///  can remove the copy at exactly that moment.
+/// the caller then makes or finds the copy again instead of falling back to a copy of its own.
+/// `after_found` runs between the two steps so a control can remove the copy at exactly that moment.
 ///
 /// # Errors
 ///  When the stored copy cannot be made,
-///  the link fails for another reason than the copy being gone (a link across
-///  filesystems included),
+///  the link fails for another reason than the copy being gone (a link across filesystems included),
 ///  or the copy is gone on every attempt.
 pub fn link_stored(
     built: &Path,
@@ -440,8 +413,7 @@ pub fn remove_idle_builds(
 
 /// What:
 ///  `remove_idle_builds` judging ages at `now` (seconds since the Unix epoch),
-/// with `after_decision` run with the path
-///  of each finished copy between the decision to remove it and the removal.
+/// with `after_decision` run with the path of each finished copy between the decision to remove it and the removal.
 /// Why:
 ///  A copy is removed only if its status-change time is `idle` or more before `now` and its only name is the store's
 ///  (no fixture holds a link,
@@ -449,18 +421,15 @@ pub fn remove_idle_builds(
 /// The decision is made from a status read
 ///  that a fixture's link can follow,
 /// and a lock-free removal cannot make the read and the unlink one step,
-/// so the
-///  name is first renamed to a name nobody asks for and the link count is read again:
-/// a count that grew means a
-///  fixture linked in between,
+/// so the name is first renamed to a name nobody asks for and the link count is read again:
+/// a count that grew means a fixture linked in between,
 /// and the name is linked back.
 /// A caller that asks for the copy while its name is away
 ///  finds nothing and publishes another copy (`link_stored` asks again),
 /// so the worst outcome of the narrow window
 ///  that remains is one extra copy,
 /// never a fixture without its wrapper.
-/// `after_decision` lets a control link a
-///  fixture at exactly that moment.
+/// `after_decision` lets a control link a fixture at exactly that moment.
 pub fn remove_idle_builds_at(
     store: &Path,
     keep: &Path,
@@ -508,8 +477,7 @@ fn remove_name(path: &Path) {
 }
 
 /// Remove the finished copy `path` unless a fixture linked it since its link count was read as one;
-/// then its name
-///  stays.
+/// then its name stays.
 /// See `remove_idle_builds_at`.
 fn remove_copy_nobody_linked(
     store: &Path,

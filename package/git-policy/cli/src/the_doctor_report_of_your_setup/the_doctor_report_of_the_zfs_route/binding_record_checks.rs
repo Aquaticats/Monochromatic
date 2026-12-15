@@ -8,8 +8,7 @@
 //!  the Git registration,
 //!  and the settle reason of an add that stopped.
 //! Why:
-//!  The removal's own refusals send a person to the binding record when the
-//!  clone,
+//!  The removal's own refusals send a person to the binding record when the clone,
 //!  the origin or the registration a removal is about cannot be proved
 //!  (`RemovalStop::NoBinding`,
 //!  `RemovalStop::BindingIncomplete`),
@@ -17,11 +16,9 @@
 //!  (`doc/planning/cli-git-zfs-worktree-implementation-plan.md`,
 //!  step 18,
 //!  "What it builds").
-//!  The record is a file a person may read at any time and a reader that
-//!  refuses it proves nothing,
+//!  The record is a file a person may read at any time and a reader that refuses it proves nothing,
 //!  so a record that cannot be read is unknown rather than a finding:
-//!  a record filed under the wrong name is the store's own listing check and
-//!  not this one.
+//!  a record filed under the wrong name is the store's own listing check and not this one.
 //!  Every field printed here is one the record's grammar proved at its phase,
 //!  and a field the phase does not prove is printed as absent,
 //!  because an empty line would read as one nobody filled in.
@@ -46,8 +43,7 @@ pub const NOT_RECORDED: &str = "not recorded at this phase";
 ///  or the words for a phase that has not proved it.
 /// Why:
 ///  A record's fields appear phase by phase,
-///  so the same line prints a value for a filled clone and the absent words for
-///  one whose add stopped earlier,
+///  so the same line prints a value for a filled clone and the absent words for one whose add stopped earlier,
 ///  and a person can tell "no value" from "the value is empty".
 ///
 /// In TS you'd write (pseudocode):

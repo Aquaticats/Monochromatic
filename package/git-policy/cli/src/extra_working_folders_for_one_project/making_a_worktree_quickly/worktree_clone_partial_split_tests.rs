@@ -43,12 +43,10 @@ struct Filed {
 /// What:
 ///  The world of one control:
 /// the fixture directory with its files,
-/// the index entries the fixture's own files
-///  justify and the tree they name.
+/// the index entries the fixture's own files justify and the tree they name.
 /// Why:
 ///   The split judges three things,
-/// so a control states all three and takes the stat data from the file
-///  itself,
+/// so a control states all three and takes the stat data from the file itself,
 /// which is the one instant an entry proves.
 ///
 /// In TS you'd write (pseudocode):
@@ -281,8 +279,7 @@ fn a_missing_file_is_written() {
 /// so one file is as new as the index and the others are older.
 /// Why:
 ///   Git calls an entry racy when its file is as new as the index file,
-/// and a fixture that leaves every
-///  file at one instant cannot tell the two apart.
+/// and a fixture that leaves every file at one instant cannot tell the two apart.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

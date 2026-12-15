@@ -1,7 +1,6 @@
 //! What:
 //!  The lookups that find the checkout,
-//! the container and the probe dataset
-//!  by the names the design fixes,
+//! the container and the probe dataset by the names the design fixes,
 //!  when the configuration leaves an entry out.
 //! Why:
 //!  Those names sit in `the_dataset_names_the_design_fixes.rs`,
@@ -11,25 +10,20 @@
 //!  (`AGENTS.md` rule LYF).
 //!  With no configuration file the checkout is the one mounted ZFS dataset whose
 //!  last name component is `monochromatic-git-checkout`,
-//!  the container is the sibling
-//!  `monochromatic-git-worktree-clone-datasets` the design places beside it,
-//!  and the probe dataset is `nosnap/git-worktree-probe` in the pool that holds
-//!  the checkout
+//!  the container is the sibling `monochromatic-git-worktree-clone-datasets` the design places beside it,
+//!  and the probe dataset is `nosnap/git-worktree-probe` in the pool that holds the checkout
 //!  (`doc/planning/cli-git-zfs-worktree-design-proposal.md`,
 //!  "Dataset and path layout";
 //!  `doc/planning/cli-git-zfs-start-probe-design.md`,
 //!  "The source:
 //! the probe dataset";
-//!  and the project's answers of 2026-11-22 in
-//!  `doc/decision/cli-git-zfs-step-8-sweep-choices.md`,
+//!  and the project's answers of 2026-11-22 in `doc/decision/cli-git-zfs-step-8-sweep-choices.md`,
 //!  "With no configuration file").
 //!  A name that matches none,
 //!  or several,
-//!  is a refusal that lists what the table held and names the file entry that
-//!  settles it:
+//!  is a refusal that lists what the table held and names the file entry that settles it:
 //!  this route never picks one of several,
-//!  because a name the account can make is exactly how a root program would be
-//!  steered to the wrong dataset.
+//!  because a name the account can make is exactly how a root program would be steered to the wrong dataset.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -67,28 +61,23 @@ fn leaf_of(dataset: &str) -> &str {
 ///  and gives the account `create` on the container alone
 ///  (`doc/planning/cli-git-zfs-worktree-design-proposal.md`,
 ///  "Scoped delegation"),
-///  so an account can create a dataset there whose last name component is the
-///  checkout's leaf name;
+///  so an account can create a dataset there whose last name component is the checkout's leaf name;
 ///  a guest run of 2026-11-22 made exactly that clone.
 ///  The project's first answer of 2026-11-22 widened the rule from the design's
 ///  container name to the container this run uses:
-///  "Ignore a dataset mounted directly inside whichever clone container this run
-///  uses:
+///  "Ignore a dataset mounted directly inside whichever clone container this run uses:
 ///  the designed one,
 ///  or the one root's file names."
-///  So `container_in_use` is the named `cloneMounts.parent` when a file holds
-///  one,
+///  So `container_in_use` is the named `cloneMounts.parent` when a file holds one,
 ///  and nothing then means the designed sibling.
 ///  The design's dataset is a sibling of the container and never a child of it,
-///  so a row inside the named container is a clone the route itself attaches at
-///  a slot,
+///  so a row inside the named container is a clone the route itself attaches at a slot,
 ///  and it is no candidate for the checkout;
 ///  a row inside a container of another name,
 ///  which this run does not use,
 ///  still counts,
 ///  which is the cost the project accepted with that answer.
-///  Without this rule an account's clone would add a second instance and make
-///  the sweep refuse,
+///  Without this rule an account's clone would add a second instance and make the sweep refuse,
 ///  and with it the sweep finds the checkout it should.
 ///
 /// In TS you'd write (pseudocode):
@@ -109,13 +98,10 @@ pub fn is_a_managed_clone(
 }
 
 /// What:
-///  Why one row the table held under the leaf name is no candidate for the
-///  checkout.
+///  Why one row the table held under the leaf name is no candidate for the checkout.
 /// Why:
-///  A person reading the refusal has to see which row was found and why nothing
-///  was done with it,
-///  because "no dataset" sends them to the setup while a row that is there and
-///  ignored sends them to the mount.
+///  A person reading the refusal has to see which row was found and why nothing was done with it,
+///  because "no dataset" sends them to the setup while a row that is there and ignored sends them to the mount.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -161,8 +147,7 @@ pub fn instances_of(
 /// What:
 ///  The one mounted instance of the design's checkout dataset.
 /// Why:
-///  With no configuration entry this row is both the checkout dataset and the
-///  checkout path,
+///  With no configuration entry this row is both the checkout dataset and the checkout path,
 ///  and a name that matches none or several is refused rather than guessed at.
 ///
 /// In TS you'd write (pseudocode):
@@ -224,8 +209,7 @@ pub fn the_one_mounted_checkout(
 /// What:
 ///  The one mount point of a dataset the configuration named.
 /// Why:
-///  A file that names the dataset and no path needs the path from the dataset's
-///  own mount,
+///  A file that names the dataset and no path needs the path from the dataset's own mount,
 ///  and a dataset mounted twice says nothing about which path the walk starts at.
 ///
 /// In TS you'd write (pseudocode):
@@ -268,8 +252,7 @@ pub fn the_one_mount_of(
 ///  so a path on a mount that is no dataset,
 ///  or on a dataset of another leaf name,
 ///  is another checkout and is refused rather than walked;
-///  the probe needs the same answer because its dataset's pool is part of that
-///  name.
+///  the probe needs the same answer because its dataset's pool is part of that name.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -338,10 +321,8 @@ pub fn the_designs_container_beside(
 /// What:
 ///  The probe dataset the design names in the pool that holds the checkout.
 /// Why:
-///  The probe's design fixes its name under the pool and not under the checkout
-///  dataset's own parent,
-///  so the pool is the first component of the checkout dataset's name and
-///  everything after it is the design's.
+///  The probe's design fixes its name under the pool and not under the checkout dataset's own parent,
+///  so the pool is the first component of the checkout dataset's name and everything after it is the design's.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

@@ -5,8 +5,7 @@
 //! what a reader makes of that text,
 //! and the ignored-state copy the add still owes.
 //! Why:
-//!   A command killed between Git's registration and the copy leaves a worktree the next command must
-//!  fill,
+//!   A command killed between Git's registration and the copy leaves a worktree the next command must fill,
 //! and the record is the only place the source and the selection survive the command that died,
 //! so one writer spells every field and one reader takes them.
 //!
@@ -157,8 +156,7 @@ pub enum Recorded {
 ///  Read the text of an add's record.
 /// Why:
 ///   A record that does not parse in full is treated as planned only when its destination field parses;
-/// anything else is
-///  unreadable and authorizes nothing.
+/// anything else is unreadable and authorizes nothing.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -284,8 +282,7 @@ pub fn planned_record_with(
 /// or nothing when it names none.
 /// Why:
 ///   A record written before this field existed promises no copy a later command could make,
-/// so it settles exactly as it
-///  did;
+/// so it settles exactly as it did;
 /// only a record that names a source is finished from one.
 ///
 /// In TS you'd write (pseudocode):
@@ -305,8 +302,7 @@ pub fn owed_copy_of(text: &str) -> Option<OwedCopy> {
 /// Why:
 ///   A record is written before Git starts,
 /// and the command that starts Git writes the name once it has one;
-/// a command killed between
-///  the two names no process,
+/// a command killed between the two names no process,
 /// so the record's age is the only bound a reader has then.
 ///
 /// In TS you'd write (pseudocode):

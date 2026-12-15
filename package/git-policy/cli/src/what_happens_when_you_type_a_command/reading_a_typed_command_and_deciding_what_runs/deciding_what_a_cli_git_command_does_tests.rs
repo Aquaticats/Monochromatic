@@ -2,12 +2,9 @@
 //!  Decision controls for `git monochromatic-git-policy-cli` against real Git.
 //! Why:
 //!  Help and retired commands must answer without Git or a repository;
-//!  direct
-//!      commands must reject unknown policies and invalid configuration on standard
-//!      output with exit status 2,
+//!  direct commands must reject unknown policies and invalid configuration on standard output with exit status 2,
 //!  run the policies that are ported,
-//!  and refuse instead
-//!      of reporting a clean result for a policy that cannot read its files yet.
+//!  and refuse instead of reporting a clean result for a policy that cannot read its files yet.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -127,8 +124,7 @@ fn plan(
 ///  These controls run the doctor in the test process's own environment,
 /// so the host's global configuration decides
 ///  whether the line says off or on;
-/// the line's wording is controlled in `doctor_fsmonitor_tests.rs` with an injected
-///  global file.
+/// the line's wording is controlled in `doctor_fsmonitor_tests.rs` with an injected global file.
 fn without_fsmonitor_line(stderr: &str) -> String {
     let prefix: &str = "git monochromatic-git-policy-cli doctor: Git's fsmonitor is ";
     assert!(stderr.starts_with(prefix), "{stderr}");
@@ -163,10 +159,8 @@ fn final_newline_warning(sequence: u64) -> String {
 }
 
 /// The standard output of a direct command whose scope could not be projected,
-///  which the
-/// control requires to be one `transaction-failed` event for `trigger`,
-///  its message
-/// starting with `message`.
+///  which the control requires to be one `transaction-failed` event for `trigger`,
+///  its message starting with `message`.
 fn projection_failed(
     action: Action,
     trigger: &str,
@@ -357,8 +351,7 @@ fn unknown_selected_policy_is_reported_on_stdout() {
 }
 
 /// A direct command projects its scope before any policy runs,
-///  then runs the policies
-/// over the selected worktree files;
+///  then runs the policies over the selected worktree files;
 ///  a scope Git refuses is a lifecycle failure.
 #[test]
 fn direct_commands_project_their_scope_and_run_the_policies() {
@@ -614,8 +607,7 @@ fn direct_commands_use_the_repository_configuration() {
 }
 
 /// A direct command goes on beside the records of an earlier release,
-/// and a commit journal of the previous executable's format
-///  stops it.
+/// and a commit journal of the previous executable's format stops it.
 #[test]
 fn direct_commands_go_on_beside_records_an_earlier_release_left() {
     let root: PathBuf = fixture("management-pending");
@@ -791,8 +783,7 @@ fn exit_parts(action: Action) -> (i32, String, String) {
 
 /// `doctor` lists the traditional hooks with status 1,
 /// prints nothing with status 0 when there are none,
-/// and does
-/// not load the configuration,
+/// and does not load the configuration,
 /// so a broken `monochromatic-git-policy-cli.config.jsonc` does not stop it.
 #[test]
 fn doctor_lists_traditional_hooks_without_loading_the_configuration() {
@@ -839,8 +830,7 @@ fn doctor_outside_a_repository_fails_with_status_two() {
 }
 
 /// The doctor appends the supplied filesystem section to standard error and keeps its status and standard output;
-/// the
-///  supplier is called with the repository's common Git directory,
+/// the supplier is called with the repository's common Git directory,
 /// and no other command calls it.
 #[test]
 fn doctor_appends_the_supplied_filesystem_section_and_no_other_command_asks_for_it() {
@@ -900,8 +890,7 @@ fn doctor_appends_the_supplied_filesystem_section_and_no_other_command_asks_for_
 /// The doctor reports,
 /// read-only,
 /// how many batches the earlier release's commit service left open for this worktree,
-/// and names
-///  the command that settles them;
+/// and names the command that settles them;
 /// the exit status and standard output do not change,
 /// and a worktree with none gets no note.
 #[test]
@@ -988,8 +977,7 @@ fn doctor_tells_how_many_batches_the_earlier_release_left_open_and_names_the_com
 
 /// The environment of a user whose own file holds `settings`,
 /// with the system configuration file left in play:
-/// the reader then
-/// learns that file's path from the real Git it is told about.
+/// the reader then learns that file's path from the real Git it is told about.
 fn user_environment(
     file: &Path,
     settings: &str,
@@ -1133,8 +1121,7 @@ fn a_status_asked_of_git_keeps_a_trailing_space_or_line_feed() {
 }
 
 /// The reader learns the system configuration file from the real Git,
-/// so a status that names none cannot tell a plain layout
-/// from one it must leave to Git:
+/// so a status that names none cannot tell a plain layout from one it must leave to Git:
 /// this is why the command resolves the real Git first.
 #[test]
 fn the_status_needs_the_real_git_to_name_the_worktree() {
@@ -1526,16 +1513,12 @@ fn the_doctors_link_line_reads_the_home_the_invocation_names() {
 }
 
 /// What:
-///  The doctor's host section ends with the account companion's group-drop
-///  report,
+///  The doctor's host section ends with the account companion's group-drop report,
 ///  after the link line a person reads first,
-///  and where a host that wrote the `deny` makes no report the section holds
-///  the link line alone.
+///  and where a host that wrote the `deny` makes no report the section holds the link line alone.
 /// Why:
-///  The owner asked that `doctor` say a skipped group drop and what to do about
-///  it,
-///  and the report is worth nothing if the section drops it or puts it before
-///  the lines a person reads first.
+///  The owner asked that `doctor` say a skipped group drop and what to do about it,
+///  and the report is worth nothing if the section drops it or puts it before the lines a person reads first.
 #[cfg(target_os = "linux")]
 #[test]
 fn the_doctors_host_section_ends_with_the_group_drop_report() {
@@ -1592,12 +1575,9 @@ fn the_doctors_host_section_ends_with_the_group_drop_report() {
 /// Why:
 ///  The report says every managed ZFS add goes ahead with the skip,
 ///  so it is a sentence about a host whose checkout the ZFS clone route serves,
-///  and the section printed it on every Linux host (the alpha.47 release pass's
-///  Low 9):
-///  a person on an ext4 checkout read four lines about managed ZFS adds they
-///  cannot have.
-///  The verdict is a parameter here so this control does not depend on the file
-///  system the fixtures are made on.
+///  and the section printed it on every Linux host (the alpha.47 release pass's Low 9):
+///  a person on an ext4 checkout read four lines about managed ZFS adds they cannot have.
+///  The verdict is a parameter here so this control does not depend on the file system the fixtures are made on.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

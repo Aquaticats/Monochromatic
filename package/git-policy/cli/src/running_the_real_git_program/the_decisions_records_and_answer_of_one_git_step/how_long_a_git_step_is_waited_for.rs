@@ -1,8 +1,7 @@
 //! What:
 //!  How long a Git step is waited for and what happens at the bound:
 //! ended at the class ceiling,
-//! never ended but left
-//!  running after the ceiling plus a short wait,
+//! never ended but left running after the ceiling plus a short wait,
 //! or unbounded on the landing thread.
 //! Why:
 //!  The runner (`transaction_git.rs`) asks for the bound of each step it watches;
@@ -48,13 +47,10 @@ use std::time::Duration;
 /// 2026-11-04:
 /// "Never cut a branch write (Recommended)"):
 /// on the commit service's landing thread it is waited for,
-/// and the
-///  clients that wait behind it are told what it is stuck in (`service_busy.rs`);
-/// anywhere else the command that started it stops
-///  waiting at the bound of the step's class plus the short extra wait,
+/// and the clients that wait behind it are told what it is stuck in (`service_busy.rs`);
+/// anywhere else the command that started it stops waiting at the bound of the step's class plus the short extra wait,
 /// with an error saying the result is not known,
-/// and the step is
-///  left running.
+/// and the step is left running.
 /// In a unit test the bound of the class can be shortened for the thread that runs the control.
 ///
 /// In TS you'd write (pseudocode):
@@ -106,8 +102,7 @@ fn leave_running_bound(class_ceiling: Duration) -> StepBound {
 /// What:
 ///  The bound of a step that is never ended:
 /// unbounded on the landing thread,
-/// else left running after the class ceiling plus the
-///  short extra wait.
+/// else left running after the class ceiling plus the short extra wait.
 /// Why:
 ///   Both `step_bound` and `step_bound_checked` give a step this bound.
 ///

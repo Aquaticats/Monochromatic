@@ -4,8 +4,7 @@
 //!  A forwarded Git command never calls this.
 //! Why:
 //!  The removing command can die before it sees the handler's reply.
-//!  Later removals can find that answer without a timer or a walk of the
-//!  account's cache.
+//!  Later removals can find that answer without a timer or a walk of the account's cache.
 //!  A single unreadable claim cannot hide the others.
 //!  See `doc/planning/cli-git-zfs-staging-under-cache-design.md`,
 //!  "What the wrapper removes and when".

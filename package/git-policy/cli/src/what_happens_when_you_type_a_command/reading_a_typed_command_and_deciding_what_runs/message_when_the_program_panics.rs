@@ -1,21 +1,16 @@
 //! What:
 //!  The panic hook of the executable:
-//!  one line naming where an internal error
-//!       happened,
+//!  one line naming where an internal error happened,
 //!  never its message.
 //! Why:
 //!  The linked scanner catches a matcher panic and reports it as a failed scan,
-//!  but
-//!      Rust runs the process's panic hook before the panic can be caught,
-//!  and the default
-//!      hook prints the panic's message,
+//!  but Rust runs the process's panic hook before the panic can be caught,
+//!  and the default hook prints the panic's message,
 //!  which can hold bytes of the file being scanned.
 //!      The scanner's own executable installs a hook that prints nothing;
-//!  this one keeps
-//!      the source location,
+//!  this one keeps the source location,
 //!  which holds no repository content,
-//!  so a wrapper defect is
-//!      still visible.
+//!  so a wrapper defect is still visible.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -37,8 +32,7 @@ use std::io::Write;
 /// What:
 ///  `Location` is a source file,
 ///  line and column;
-///  `PanicHookInfo` is what a panic
-///       hook is given,
+///  `PanicHookInfo` is what a panic hook is given,
 ///  its message and its location.
 /// Why:
 ///   Only the location is read.
@@ -56,8 +50,7 @@ use std::panic::{
 ///  The line the hook writes,
 ///  with the location when the panic has one.
 ///       `Option<&Location<'_>>` is "a borrowed location or nothing";
-///  `'_` lets the
-///       compiler choose how long the borrow lasts.
+///  `'_` lets the compiler choose how long the borrow lasts.
 /// Why:
 ///   A pure function of the location can be checked exactly.
 ///
@@ -121,8 +114,7 @@ pub fn payload_free_panic_hook(information: &PanicHookInfo<'_>) {
 ///       `Box::new(..)` puts the named function where the standard library keeps its hook.
 /// Why:
 ///   The executable calls this before anything can scan,
-///  as the scanner's embedding
-///       contract requires.
+///  as the scanner's embedding contract requires.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

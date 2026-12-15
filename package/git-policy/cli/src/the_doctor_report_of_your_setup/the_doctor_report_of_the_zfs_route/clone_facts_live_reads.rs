@@ -10,10 +10,8 @@
 //!  all-namespace scan and the caller's own session.
 //! Why:
 //!  `doctor`'s report is the one reader of these facts a person meets,
-//!  so the requests it makes are the route's own typed ones and never a
-//!  `zfs` or a `zpool` program:
-//!  every raw request passes the compatibility gate the moment the device is
-//!  opened,
+//!  so the requests it makes are the route's own typed ones and never a `zfs` or a `zpool` program:
+//!  every raw request passes the compatibility gate the moment the device is opened,
 //!  and one open serves the whole clone's group
 //!  (`doc/decision/cli-git-zfs-runtime-layout-checker.md`,
 //!  "A missing device ... disables raw requests,
@@ -32,21 +30,15 @@
 //!  answered from the kernel's own session numbers,
 //!  and whether this build offers a forced removal whose waits are measured,
 //!  which no build does yet,
-//!  so the answer stays `false` until the round that measures them changes
-//!  it beside its constants.
-//!  The holder scan is made once per clone and names the namespaces and tasks
-//!  a person can look at,
+//!  so the answer stays `false` until the round that measures them changes it beside its constants.
+//!  The holder scan is made once per clone and names the namespaces and tasks a person can look at,
 //!  as the decision record requires.
-//!  The pool's own reader answers one dataset's identity with a sentence and no
-//!  error number,
-//!  so a clone or a snapshot the pool no longer holds reads here as unreadable
-//!  rather than as absent,
-//!  and a report says "nobody proved it" where a closer reader could say "it is
-//!  gone".
+//!  The pool's own reader answers one dataset's identity with a sentence and no error number,
+//!  so a clone or a snapshot the pool no longer holds reads here as unreadable rather than as absent,
+//!  and a report says "nobody proved it" where a closer reader could say "it is gone".
 //!  The staging binds are read from a second sample of the mount table
 //!  (`fs_mount_options`),
-//!  so a mount made between that sample and the slot's own
-//!  reading shows in one and not the other.
+//!  so a mount made between that sample and the slot's own reading shows in one and not the other.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -159,8 +151,7 @@ use std::path::{
 ///  the gate refused it,
 ///  or the device could not be opened.
 /// Why:
-///  A database of the machine's own devices answers through several
-///  structures,
+///  A database of the machine's own devices answers through several structures,
 ///  so the pool is opened once for one clone's group and the reason it failed
 ///  travels with the reader rather than being asked again for each fact.
 ///

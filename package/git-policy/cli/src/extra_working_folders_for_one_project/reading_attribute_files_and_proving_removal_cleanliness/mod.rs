@@ -12,8 +12,7 @@
 //!   `HEAD` names no commit by what that state leaves readable.
 //!
 //! - `the_slots_cleanliness.rs`:
-//!   Git's own reading of the files at a slot a removal without force refuses to
-//!   take,
+//!   Git's own reading of the files at a slot a removal without force refuses to take,
 //!   as the seam a host control answers.
 //!
 //! - `worktree_clean_content_attribute_bytes.rs`:

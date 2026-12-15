@@ -87,14 +87,12 @@ fn hand_over_if_ahead(
 ///  Whether a resolved command adds commits to the branch that the owner wants pushed like a commit:
 /// a merge,
 /// a pull,
-/// a
-///  cherry-pick,
+/// a cherry-pick,
 /// a revert or an applied patch.
 /// Why:
 ///   A rebase is left out,
 /// because a rebased branch would need a forced push;
-/// the tip check then also leaves out the
-///  rebase a pull runs.
+/// the tip check then also leaves out the rebase a pull runs.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

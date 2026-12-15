@@ -1,8 +1,7 @@
 //! What:
 //!  The walks and dataset reads the unmount turn needs:
 //!  reopening the recorded parent,
-//!  opening the final slot with the attach flags or with the crossing the
-//!  unmount's hop needs,
+//!  opening the final slot with the attach flags or with the crossing the unmount's hop needs,
 //!  a fresh canonical lookup,
 //!  and one dataset's live GUID.
 //! Why:
@@ -129,8 +128,7 @@ fn parent_of(checkout: &Path) -> Result<std::fs::File, StagingCallRefusal> {
 ///  the no-crossing walk to `.claude/worktrees`,
 ///  and the one final hop.
 /// Why:
-///  The final hop's flags are the only difference between the attach's walk and
-///  the unmount's,
+///  The final hop's flags are the only difference between the attach's walk and the unmount's,
 ///  so both take the same hops above it.
 ///
 /// In TS you'd write (pseudocode):

@@ -2,8 +2,7 @@
 //!  The record a removal writes before its first bind,
 //!  and the shape checks the staging folder must pass first.
 //! Why:
-//!  The design writes the record before the bind and records a folder owned by
-//!  the pinned account,
+//!  The design writes the record before the bind and records a folder owned by the pinned account,
 //! at the recorded mode,
 //! and empty
 //!  (`doc/planning/cli-git-zfs-staging-under-cache-design.md`,

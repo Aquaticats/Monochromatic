@@ -4,8 +4,7 @@
 //!  and the walk repeated at the canonical slot,
 //!  which crosses a mount at the slot itself and nowhere above it.
 //! Why:
-//!  The held target's own descriptor cannot say which mount stands at the
-//!  slot,
+//!  The held target's own descriptor cannot say which mount stands at the slot,
 //!  because a descriptor keeps naming the mount it was opened on,
 //!  so the number is read through the parent's name,
 //!  and the post-attach check compares that with the mount the attach recorded

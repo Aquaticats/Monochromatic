@@ -4,21 +4,17 @@
 //!  the record of what it holds,
 //!  and the trash a resumed add finds.
 //! Why:
-//!  The clone carries files the caller's checkout holds and the new worktree must
-//!  not,
+//!  The clone carries files the caller's checkout holds and the new worktree must not,
 //!  and each one goes into the trash rather than being removed,
 //!  so a kill
 //!  after the leave-out leaves a record of what was set aside
 //!  (`doc/planning/cli-git-zfs-dirty-main-restore-on-rung-1-design.md`,
 //!  "The restore",
 //!  step 5).
-//!  A resumed add finds the trash its own earlier run made and reuses it instead
-//!  of leaving a second one.
-//!  `add_fill.rs` runs the fill in order and would go over the file-size limit
-//!  carrying these,
+//!  A resumed add finds the trash its own earlier run made and reuses it instead of leaving a second one.
+//!  `add_fill.rs` runs the fill in order and would go over the file-size limit carrying these,
 //!  and the trash's own words are the wrapper's trash module's,
-//!  so this file is
-//!  the leave-out and its record.
+//!  so this file is the leave-out and its record.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -46,8 +42,7 @@ use std::path::{
 };
 
 /// The trash the leave-out makes for the clone,
-/// written so a kill after it
-/// leaves a record of what it set aside.
+/// written so a kill after it leaves a record of what it set aside.
 pub(super) fn leave_out_the_clone(input: &FillInput<'_>) -> Result<Option<TrashManifest>, String> {
     let pruned: Pruned = prune_snapshot(input.clone_root, input.source)?;
     let mut hand_over: HandOver = HandOver::starting(pruned.trash);

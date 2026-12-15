@@ -1,6 +1,5 @@
 //! What:
-//!  Every read one managed clone's `doctor` lines take from the running
-//!  machine,
+//!  Every read one managed clone's `doctor` lines take from the running machine,
 //!  as one seam with one method per read,
 //!  and the request those reads answer for.
 //! Why:
@@ -19,8 +18,7 @@
 //!  and the report's three answers
 //!  (pass,
 //!  finding,
-//!  unknown with its reason)
-//!  can only name a reason the read itself gave.
+//!  unknown with its reason) can only name a reason the read itself gave.
 //!  A read is asked only where its fact needs it:
 //!  a clone whose record names no registration,
 //!  origin or plan GUID has no such read made for it,
@@ -71,8 +69,7 @@ use std::path::{
 ///  the slot it stands at and the cache its staging folder lives under.
 /// Why:
 ///  The record's home,
-///  the plan's folder and the staging folder are all under the repository's
-///  common directory or the account's cache,
+///  the plan's folder and the staging folder are all under the repository's common directory or the account's cache,
 ///  so the two folders and the slot's name travel with every read,
 ///  and a control writes them rather than this machine's own.
 ///
@@ -95,8 +92,7 @@ pub struct CloneFactsRequest {
     /// under which a removal stages a clone.
     pub cache: PathBuf,
     /// The task that asked for the report,
-    /// which is the representative task of the caller's own namespace's
-    /// mounts.
+    /// which is the representative task of the caller's own namespace's mounts.
     pub caller_task: u32,
 }
 
@@ -105,8 +101,7 @@ pub struct CloneFactsRequest {
 ///  its GUID and the transaction group that created it.
 /// Why:
 ///  The GUID is what a record's stale name is compared against,
-///  and the creation group is the one fact that splits a clone's own
-///  snapshots from the history it inherited,
+///  and the creation group is the one fact that splits a clone's own snapshots from the history it inherited,
 ///  so both come from one read of one object.
 ///
 /// In TS you'd write (pseudocode):
@@ -124,11 +119,9 @@ pub struct CloneFactsIdentity {
 /// What:
 ///  Every read one clone's facts are gathered from.
 /// Why:
-///  A control scripts any one of them and the release answers them from the
-///  machine,
+///  A control scripts any one of them and the release answers them from the machine,
 ///  so the composition below is the same code in both,
-///  and a read that fails says why in the fact's own unknown-carrying shape
-///  rather than in a panic.
+///  and a read that fails says why in the fact's own unknown-carrying shape rather than in a panic.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

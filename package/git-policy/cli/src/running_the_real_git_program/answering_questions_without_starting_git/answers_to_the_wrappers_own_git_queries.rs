@@ -76,8 +76,7 @@ use std::path::PathBuf;
 /// Why:
 ///   This is the one entry point;
 /// every reason to decline (an unknown command line,
-/// a repository or configuration
-///  the readers do not fully understand,
+/// a repository or configuration the readers do not fully understand,
 /// a missing object) is the same `None`.
 ///
 /// In TS you'd write (pseudocode):

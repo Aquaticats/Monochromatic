@@ -11,8 +11,7 @@
 //! and `https://host/lfs?token=<token>` one in its query.
 //! The wrapper relays that text to the caller's terminal and,
 //! for the auto-push,
-//! records
-//!  it in files,
+//! records it in files,
 //! so every one of those places is replaced at the one place where the text leaves the wrapper
 //! (owner,
 //! "Never print or commit secrets").
@@ -23,8 +22,7 @@
 //! quote,
 //! angle bracket,
 //! backtick or white space,
-//! and its
-//!  userinfo ends at the last `@` before that,
+//! and its userinfo ends at the last `@` before that,
 //! so an `@` in a path,
 //! a query or a bracketed IPv6 host is left alone.
 //! The rest of the URL ends at the first `\`,
@@ -96,8 +94,7 @@ use crate::waits_logs_names_and_checksums_used_everywhere::lines_about_worktrees
 ///  a repository's own name).
 ///  The owner's answer of 2026-11-24
 ///  (`doc/decision/memory-settings-persist-and-lfs-url-mask-shows-short-segments.md`,
-///  "Short path segments stay shown in a relayed git-lfs line")
-///  made the length of a segment the rule,
+///  "Short path segments stay shown in a relayed git-lfs line") made the length of a segment the rule,
 ///  in the words "Show any segment under 20 chars":
 ///  a segment shorter than this one prints whatever its case or digits,
 ///  and one this long or longer is hidden.
@@ -382,8 +379,7 @@ fn push_masked_url(
 /// Why:
 ///   One pass over the bytes:
 /// each search starts where the previous URL ended,
-/// so the work is linear however many
-///  URLs a line holds.
+/// so the work is linear however many URLs a line holds.
 /// Bytes outside the URLs are copied unchanged,
 /// whatever their encoding.
 ///

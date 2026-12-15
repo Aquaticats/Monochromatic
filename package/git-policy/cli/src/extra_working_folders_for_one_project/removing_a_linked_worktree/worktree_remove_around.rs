@@ -7,8 +7,7 @@
 //! Why:
 //!  The removal's other steps decide whether it may run at all;
 //! this half decides what it does with what it did not make,
-//! and it is the half a
-//!  command can be killed inside,
+//! and it is the half a command can be killed inside,
 //!  so both the record that a kill leaves and the reading that finishes it belong here.
 //!  It lives apart from `worktree_remove.rs` because the file of the whole removal outgrew the length a
 //!  reader keeps in mind,
@@ -85,13 +84,10 @@ use std::path::Path;
 ///  and whether the worktree Git describes holds nothing but what that pass removed.
 /// Why:
 ///  A pass that was cut short leaves the worktree's own entries deleted and the volumes standing,
-/// and the ignore
-///  rule that hid a volume is often one of the entries it deleted,
-/// so Git reports the volume itself as
-///  untracked.
+/// and the ignore rule that hid a volume is often one of the entries it deleted,
+/// so Git reports the volume itself as untracked.
 ///  The question is therefore asked of everything outside the volumes,
-/// and it is asked at all only when a record
-///  of this very worktree's own pass exists:
+/// and it is asked at all only when a record of this very worktree's own pass exists:
 /// an ordinary removal pays one failed read of that record and no Git start.
 ///
 /// In TS you'd write (pseudocode):
@@ -115,8 +111,7 @@ pub(crate) struct Continuation {
 ///  when a record of this worktree's own pass says there is one.
 /// Why:
 ///   Both answers come from the one Git start,
-///  so the refusal cannot be worded from a different reading than the
-///  decision that preceded it.
+///  so the refusal cannot be worded from a different reading than the decision that preceded it.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -159,11 +154,9 @@ pub(crate) fn continuation_of(
 ///  worded by what the tree in front of it is.
 /// Why:
 ///   Git's own refusal cannot be the answer here,
-/// because handing the tree to Git would let it delete what is mounted
-///  at one of these,
+/// because handing the tree to Git would let it delete what is mounted at one of these,
 /// so the report names each volume and gives the way on;
-/// a tree a pass of this program left is finished
-///  by the same command when the record proves it,
+/// a tree a pass of this program left is finished by the same command when the record proves it,
 /// and one whose entries are only missing names `--force` and says
 ///  that moving a volume out cannot finish it.
 ///
@@ -206,8 +199,7 @@ pub(crate) fn refusal_beside_a_volume(
 ///   The volumes a removal leaves are left out of the question,
 /// because the pass deletes the ignore rule that often hid one
 ///  and Git then reports the volume itself as untracked;
-/// a tree whose volumes were not looked at in this command is looked at
-///  here,
+/// a tree whose volumes were not looked at in this command is looked at here,
 ///  which happens only in a state a record of this program's own pass names.
 ///
 /// In TS you'd write (pseudocode):
@@ -238,20 +230,17 @@ pub(crate) fn reported_beside(
 ///  then forget the worktree in Git.
 /// Why:
 ///   The kernel cannot destroy a subvolume that contains another one,
-/// and Git's own removal would delete what is mounted at
-///  a mount point,
+/// and Git's own removal would delete what is mounted at a mount point,
 /// so a tree holding one is emptied here and given up to the kernel nowhere:
 /// every other entry goes,
 ///  what was not the removal's stays with the directories that lead to it,
 /// and the registration goes as it does
 ///  after a destroy.
 /// A tree that is empty when the pass ends is removed as any other tree is:
-/// the volume went away while the
-///  pass ran,
+/// the volume went away while the pass ran,
 ///  and nothing is left to keep.
 /// A pass that stops halfway leaves files gone and the registration standing,
-/// which is neither of the two
-///  answers a person can act on and is said in its own words.
+/// which is neither of the two answers a person can act on and is said in its own words.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -357,11 +346,9 @@ pub(crate) fn go_around(
 ///  The report for a registration that could not be removed after a destroy says the subvolume was destroyed and the
 ///  directory is already gone,
 /// and a tree that was emptied around what was left has neither:
-/// its path still stands with the
-///  volumes in it.
+/// its path still stands with the volumes in it.
 /// A person reading the wrong one of those would look for a path that is not there,
-///  or give up on a
-///  removal that one more command finishes.
+///  or give up on a removal that one more command finishes.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

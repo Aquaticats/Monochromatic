@@ -44,8 +44,7 @@ fn edited(name: &str) -> (PathBuf, PathBuf) {
 /// and each is kept with its own object.
 /// Why:
 ///   A staged edit is what a commit would record and the worktree may hold more on top of it,
-/// so one object for both
-///  would lose one of them.
+/// so one object for both would lose one of them.
 #[test]
 fn both_layers_of_one_path_are_captured_separately() {
     let (root, repo) = edited("carry-both-layers");

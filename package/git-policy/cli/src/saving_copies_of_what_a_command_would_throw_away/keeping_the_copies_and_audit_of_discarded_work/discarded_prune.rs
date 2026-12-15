@@ -1,8 +1,7 @@
 //! What:
 //!  The bound on `<common git dir>/monochromatic-git-policy-cli/discarded/`:
 //! copies older than a number of days are removed,
-//! and the folder is
-//!  kept under a size by removing the oldest copies first,
+//! and the folder is kept under a size by removing the oldest copies first,
 //! never one younger than a day and never the copy just written.
 //!  Each removed copy leaves one line in the audit file,
 //! and `git monochromatic-git-policy-cli doctor` reports the folder.
@@ -10,17 +9,14 @@
 //!  A saved copy is the only remaining content of what the command that follows replaced or deleted,
 //! so the folder would grow for as long as the repository lives,
 //! and the bound errs toward keeping:
-//! both limits are settings of
-//!  `monochromatic-git-policy-cli.config.jsonc` (`discardedCopies.maxAgeDays`,
+//! both limits are settings of `monochromatic-git-policy-cli.config.jsonc` (`discardedCopies.maxAgeDays`,
 //! `discardedCopies.maxSize`,
 //! read by `config_discarded.rs`),
-//! a copy
-//!  younger than a day is out of reach of both,
+//! a copy younger than a day is out of reach of both,
 //! and the pass runs only after a new copy is complete and durable (so a kill while copying costs the older copies
 //!  nothing),
 //! and touches only directories named like the wrapper's own (`2026-11-02T14-01-07`,
-//! with an optional
-//!  `-<number>`).
+//! with an optional `-<number>`).
 //! The folder is opened once without following a link and everything is read and removed through that
 //!  descriptor (`discarded_store.rs`).
 //! The listing is `discarded_prune_listing.rs`
@@ -30,12 +26,10 @@
 //! passes may overlap,
 //! and a file is counted and audited by the one pass
 //!  whose removal of it succeeded,
-//! so overlapping passes split a directory's files between their audit lines and every copy
-//!  is audited once.
+//! so overlapping passes split a directory's files between their audit lines and every copy is audited once.
 //! A directory another pass removed first is not a problem.
 //! No commit waits on a pass.
-//! What a pass cannot do
-//!  is kept and said,
+//! What a pass cannot do is kept and said,
 //! never skipped silently.
 //!
 //! In TS you'd write (pseudocode):
@@ -82,8 +76,7 @@ use std::path::{
 /// What:
 ///  Every directory of the folder that is named like the wrapper's own,
 /// oldest first,
-/// with its size and what it was when
-///  listed,
+/// with its size and what it was when listed,
 /// and what could not be read.
 /// Why:
 ///  The pruning pass works on the folder the current name holds,
@@ -155,8 +148,7 @@ impl BeforeRemoval for NothingBeforeRemoval {
 ///  went and a whole directory for each that did not;
 /// a directory that cannot be removed is left,
 /// said as a debug line,
-/// and
-///  has no line.
+/// and has no line.
 /// No lock is taken and no commit waits on this;
 /// a directory that another pass removes first is that pass's.
 ///
@@ -180,8 +172,7 @@ pub fn prune(
 }
 
 /// `prune` with a step run for each chosen directory after the listing and before its removal:
-/// the controls use it to
-/// change the folder at the moment a pass is most exposed;
+/// the controls use it to change the folder at the moment a pass is most exposed;
 /// `prune` passes a step that does nothing.
 pub fn prune_with(
     common_dir: &Path,

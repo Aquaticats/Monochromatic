@@ -2,8 +2,7 @@
 //!  Exact-forwarding controls through the built executable.
 //! Why:
 //!  For commands the wrapper adds nothing to,
-//!  a caller must not be able to tell
-//!      the wrapper from Git:
+//!  a caller must not be able to tell the wrapper from Git:
 //!  same argument bytes,
 //!  streams,
 //!  exit status and signals.
@@ -366,12 +365,10 @@ fn exit_codes_and_stderr_match_native_git() {
 /// Why:
 ///   A signal ends the wrapper at once,
 /// so anything near this is a defect rather than a slow host,
-/// and it is far under
-///  the harness's own backstop for a command that never ends
+/// and it is far under the harness's own backstop for a command that never ends
 /// (`binary_supervisor::SHARED_BACKSTOP_SECONDS`,
 /// 600 seconds).
-/// The control waits with this bound instead of
-///  `Child::wait`,
+/// The control waits with this bound instead of `Child::wait`,
 /// which a test may not call without one.
 ///
 /// In TS you'd write (pseudocode):
@@ -386,8 +383,7 @@ const SIGNAL_WAIT: std::time::Duration = std::time::Duration::from_secs(30);
 /// Why:
 ///   A test may not wait without a bound:
 /// the covered run holds its own standard input open,
-/// so a signal that never arrives
-///  leaves the wrapper waiting for ever
+/// so a signal that never arrives leaves the wrapper waiting for ever
 /// (`doc/planning/cli-git-entry-and-service-lifecycle-route-findings-on-main.md`,
 /// finding 4 of the round-2 review).
 /// A child the bound ends is named with what it printed,
@@ -435,17 +431,14 @@ fn wait_within(
 /// What:
 ///  Run a command whose reader takes one line and then goes away,
 /// and report how the command ended:
-/// its exit
-///  code and the signal that ended it,
+/// its exit code and the signal that ended it,
 /// one of which is absent.
 /// Why:
 ///  This is the shape of `git log -p | head -1`:
 /// the pipeline's reader exits after its one line,
-/// the pipe
-///  closes,
+/// the pipe closes,
 /// and the command writing to it is ended by `SIGPIPE`.
-/// A caller tells the two apart by `WIFSIGNALED` and by the
-///  status a shell reports (128 + the signal).
+/// A caller tells the two apart by `WIFSIGNALED` and by the status a shell reports (128 + the signal).
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -482,8 +475,7 @@ fn ended_after_one_line(mut command: Command) -> (Option<i32>, Option<i32>) {
 /// What:
 ///  A read-only command whose reader goes away after one line,
 /// run in a linked worktree,
-/// where the wrapper
-///  keeps a process around Git to settle the ignored-state copy.
+/// where the wrapper keeps a process around Git to settle the ignored-state copy.
 /// Why:
 ///  Native Git dies of `SIGPIPE`,
 /// and so does a wrapper that replaced itself with Git;
@@ -551,21 +543,17 @@ fn a_reader_that_goes_away_ends_the_run_by_the_signal_native_git_dies_of() {
 
 /// What:
 ///  Write a stand-in `git` that answers the wrapper's own reads with the real Git,
-/// and where the wrapper runs the person's
-///  command (`add`),
+/// and where the wrapper runs the person's command (`add`),
 /// records its own process number in `pid_file` and then waits on standard input.
 /// Why:
 ///   The coordinated route keeps a process around Git,
-/// so the control needs a Git child it can name and
-///  signal while the wrapper waits for it.
+/// so the control needs a Git child it can name and signal while the wrapper waits for it.
 /// The wrapper also runs the command line itself to expand an alias,
-/// with the output
-///  captured and the input closed,
+/// with the output captured and the input closed,
 /// and that read is marked in the environment every start carries
 /// (`started_as_git.rs`):
 /// answering it with the blocking branch would leave that read waiting on the person's terminal.
-/// A command whose standard input is an open
-///  pipe of the caller's is what Git is given here.
+/// A command whose standard input is an open pipe of the caller's is what Git is given here.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -598,8 +586,7 @@ fn stand_in_that_waits_before_writing_the_index(
 /// once the file names a process that is still there.
 /// Why:
 ///   The control must signal the wrapper's Git and not a process that ended,
-/// and the stand-in writes the number only where
-///  the wrapper runs the person's command,
+/// and the stand-in writes the number only where the wrapper runs the person's command,
 /// so a number this returns is one the wrapper is waiting for.
 ///
 /// In TS you'd write (pseudocode):
@@ -627,16 +614,13 @@ fn stand_in_number(pid_file: &Path) -> i32 {
 /// What:
 ///  One run of `git add` through the wrapper with the stand-in as Git,
 /// whose caller holds its standard input open,
-/// so the wrapper
-///  waits for a Git that waits.
+/// so the wrapper waits for a Git that waits.
 /// Why:
 ///   A signal control needs the child alive at the moment the signal is sent,
-/// and every other input of the invocation has to be
-///  the one an ordinary command gets.
+/// and every other input of the invocation has to be the one an ordinary command gets.
 /// No directory of real Git is on this `PATH`:
 /// a conventional location that `PATH` exposes is promoted to the front of the search,
-/// so `/usr/bin` here
-///  would put the system Git ahead of the stand-in.
+/// so `/usr/bin` here would put the system Git ahead of the stand-in.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -666,16 +650,13 @@ fn wrapper_waiting_on_a_git_that_waits(
 ///  through a handle taken while that child was proven to be the wrapper's child.
 /// Why:
 ///  A process number written by a stand-in names that process only while it lives:
-/// once it is reaped the number
-///  names the next process the account starts,
+/// once it is reaped the number names the next process the account starts,
 /// and a signal sent to it ends an unrelated program
 ///  (`doc/planning/cli-git-entry-and-service-lifecycle-route-findings-on-main.md`,
-/// finding 3 of the round-4
-///  review).
+/// finding 3 of the round-4 review).
 /// The number the stand-in wrote is a candidate;
 /// the pin proves it is the wrapper's child,
-/// and the pidfd it
-///  holds makes the signal reach that child or nothing,
+/// and the pidfd it holds makes the signal reach that child or nothing,
 /// never a successor.
 ///
 /// In TS you'd write (pseudocode):
@@ -698,8 +679,7 @@ fn signal_the_wrappers_git(
 ///  The pin of a child of this test that it has not reaped yet.
 /// Why:
 ///   A number is safe while the process is our own unreaped child,
-/// so the start time is read from the table without a
-///  race,
+/// so the start time is read from the table without a race,
 /// and the pin is taken from that reading.
 ///
 /// In TS you'd write (pseudocode):
@@ -716,28 +696,21 @@ fn pin_our_own_child(child: &Child) -> Pin {
 
 /// What:
 ///  A `SIGTERM` sent to the Git the wrapper runs for an index writer ends the wrapper by that signal,
-/// exactly as it
-///  ends native Git.
+/// exactly as it ends native Git.
 /// Why:
 ///  The coordinated route keeps a process around Git,
 /// so Git's death comes back as a value,
-/// and that value
-///  is now the signal itself
+/// and that value is now the signal itself
 /// (`doc/planning/cli-git-entry-and-service-lifecycle-route-findings-on-main.md`,
-/// finding 4 of the round-1
-///  review).
+/// finding 4 of the round-1 review).
 /// The control beside it sends the same signal to the wrapper's own process,
-/// which proves this run can show a death
-///  by a signal at all.
+/// which proves this run can show a death by a signal at all.
 /// Each run has a stand-in and a process-number file of its own,
-/// and the control's standard input
-///  is closed before the covered run starts:
+/// and the control's standard input is closed before the covered run starts:
 /// a stand-in the control left behind reads its standard input,
-/// and with the pipe closed it
-///  ends instead of waiting,
+/// and with the pipe closed it ends instead of waiting,
 /// so the covered run can never take its process number for its own
-/// (finding 4 of the
-///  round-2 review).
+/// (finding 4 of the round-2 review).
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -810,8 +783,7 @@ fn a_signal_to_the_git_of_an_index_writer_ends_the_wrapper_by_that_signal() {
 /// Why:
 ///  A test may not wait without a bound:
 /// the covered run of the signal control holds its own standard input open,
-/// so a
-///  signal that never arrives leaves the wrapper waiting until the test runner ends the whole binary
+/// so a signal that never arrives leaves the wrapper waiting until the test runner ends the whole binary
 ///  (`doc/planning/cli-git-entry-and-service-lifecycle-route-findings-on-main.md`,
 /// finding 4 of the round-2 review).
 /// This is the bound itself,
@@ -853,16 +825,12 @@ fn a_wait_without_an_end_is_ended_at_its_bound() {
 ///  is never signalled by the control.
 /// Why:
 ///  The stand-in writes its number into a file,
-/// and once it is reaped that number names the next process the
-///  account starts;
-/// a control that signals the number ends an unrelated program and its own assertion cannot
-///  tell,
+/// and once it is reaped that number names the next process the account starts;
+/// a control that signals the number ends an unrelated program and its own assertion cannot tell,
 /// because `kill` succeeds
 /// (`doc/planning/cli-git-entry-and-service-lifecycle-route-findings-on-main.md`,
-/// finding 3 of the round-4
-///  review).
-/// The rule of this repository is that a number is safe only while the process is our own unreaped
-/// child,
+/// finding 3 of the round-4 review).
+/// The rule of this repository is that a number is safe only while the process is our own unreaped child,
 /// and  anything else goes through a pidfd taken while the number was proven to name the wrapper's child.
 ///
 /// In TS you'd write (pseudocode):

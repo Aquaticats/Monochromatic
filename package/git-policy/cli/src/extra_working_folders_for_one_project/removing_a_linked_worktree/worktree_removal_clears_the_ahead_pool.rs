@@ -5,74 +5,54 @@
 //! before anything irreversible happens to
 //!  that worktree.
 //! Why:
-//!  A worktree that was the source of one `git worktree add` holds
-//! `<admin>/monochromatic-git-policy-cli/ahead`,
+//!  A worktree that was the source of one `git worktree add` holds `<admin>/monochromatic-git-policy-cli/ahead`,
 //!  a pool whose members are subvolumes of that worktree (`worktree_snapshot_ahead.rs`).
-//! A removal destroys the
-//!  worktree's own subvolume in one step and empties the administrative directory after it,
-//! and that emptying refuses
-//!  a nested subvolume,
+//! A removal destroys the worktree's own subvolume in one step and empties the administrative directory after it,
+//! and that emptying refuses a nested subvolume,
 //! because a tree that holds one holds data that is not part of the tree being removed
 //!  (`subvolume_remove_walk.rs`).
-//! So the pool was the one thing that made a finished removal end as "the files are
-//!  gone and the registration is not",
+//! So the pool was the one thing that made a finished removal end as "the files are gone and the registration is not",
 //! with the whole pool left to `git worktree prune` (a Sonnet finding,
 //! F1),
-//! and the sweep after
-//!  a merge reported that state as a worktree left in place.
+//! and the sweep after a merge reported that state as a worktree left in place.
 //! Nothing else takes a pool:
-//! the sweep of the repository scratch directory cannot reach a folder inside a worktree's
-//!  administrative directory,
+//! the sweep of the repository scratch directory cannot reach a folder inside a worktree's administrative directory,
 //! and a fill names only a worktree that still exists.
-//! The pool is the wrapper's own cache of the worktree being
-//!  removed,
+//! The pool is the wrapper's own cache of the worktree being removed,
 //! exactly as the shadow pool of a removed worktree is (`worktree_removal_clears_the_pool.rs`),
-//! and an add that
-//!  finds no pool makes its own copy,
+//! and an add that finds no pool makes its own copy,
 //! so nothing an add needs is lost with it.
 //! What is taken is what this program wrote,
 //! never a guess about the volumes:
 //! the pool a fill reads,
-//! and a
-//!  pool a clear renamed to `removing-<identity>` and a kill left before it emptied it.
-//! That second name is a
-//!  record this program keeps of a pool it was taking,
+//! and a pool a clear renamed to `removing-<identity>` and a kill left before it emptied it.
+//! That second name is a record this program keeps of a pool it was taking,
 //! and it is what makes an interrupted take resumable:
-//! the next
-//!  removal takes that pool rather than refusing a volume it made itself.
+//! the next removal takes that pool rather than refusing a volume it made itself.
 //! The data folder around them stays,
 //!  because it also holds what a person reads:
 //! the notices of a push that failed,
-//! the files a pull kept out of
-//!  the way,
+//! the files a pull kept out of the way,
 //! and the service's own work queue,
 //! none of which a removal may delete.
-//! A pool is taken out of its own name
-//!  with one rename before anything of it is taken:
+//! A pool is taken out of its own name with one rename before anything of it is taken:
 //! a fill makes a member in the pool's own name,
-//! so after the
-//!  rename it finds no pool and makes its own,
-//! while the members this clear was given stand under a name nothing
-//!  else reads.
-//! Every member is then taken out of the pool with one more rename and a durable record of the
-//!  commit service's delete
+//! so after the rename it finds no pool and makes its own,
+//! while the members this clear was given stand under a name nothing else reads.
+//! Every member is then taken out of the pool with one more rename and a durable record of the commit service's delete
 //! (`worktree_remove_hand_over.rs`,
 //! `leave_a_subvolume_for_the_service`),
-//! never destroyed by the
-//!  command a person waits on:
+//! never destroyed by the command a person waits on:
 //! the btrfs destroy takes the filesystem's write lock against every snapshot in flight,
 //!  so a person removing a worktree would wait for another add's snapshot to commit
 //!  (`doc/planning/git-policy-cli-btrfs-transaction-waits.md`,
 //! a review finding,
 //! F5).
-//! The
-//!  members leave for the folder this program keeps in the repository's common Git directory,
-//!  which is on the pool's own
-//! filesystem,
+//! The members leave for the folder this program keeps in the repository's common Git directory,
+//!  which is on the pool's own filesystem,
 //! and a member that is no subvolume is a plain tree this program wrote and goes as one.
 //! An older release spelled the data folder another way,
-//! so both spellings are cleared and neither folder is
-//!  moved.
+//! so both spellings are cleared and neither folder is moved.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -101,8 +81,7 @@ use std::path::{
 /// Why:
 ///   A member is a subvolume,
 /// which no plain directory of a control is,
-/// and a control has to see what a member that cannot go
-///  comes to without a btrfs filesystem underneath it.
+/// and a control has to see what a member that cannot go comes to without a btrfs filesystem underneath it.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -117,27 +96,22 @@ pub(crate) type TakeAMember<'a> = dyn Fn(&Path) -> std::io::Result<()> + 'a;
 /// Why:
 ///   The removal is a refusal when this fails,
 /// so it must run while the worktree is still there,
-/// and the
-///  answer is the words for that refusal.
+/// and the answer is the words for that refusal.
 ///  What is taken is named by what this program wrote there,
 /// never by a guess about the volumes:
 /// the pool a fill reads,
 ///  and a pool a clear renamed to `removing-<identity>` and was killed before emptying.
-/// Both are a
-///  directory of the data folder the fill and the clear own,
+/// Both are a directory of the data folder the fill and the clear own,
 /// and every other entry of that folder is left where it is,
 ///  because the same folder holds what a person reads:
 /// the notices of a push that failed,
-/// the files a
-///  pull kept out of the way,
+/// the files a pull kept out of the way,
 /// and the service's own work queue.
 /// The data folder itself therefore stays,
-/// and the
-///  finish copies the notices it still holds before the registration goes.
+/// and the finish copies the notices it still holds before the registration goes.
 ///  An older release spelled the data folder another way,
 /// so both spellings are cleared,
-/// and neither folder is
-///  moved by a command that does not own it.
+/// and neither folder is moved by a command that does not own it.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -147,8 +121,7 @@ pub(crate) type TakeAMember<'a> = dyn Fn(&Path) -> std::io::Result<()> + 'a;
 /// # Errors
 ///
 /// The words for a pool or a member that cannot be taken,
-/// which is the reason the removal refuses while nothing of the
-///  worktree has changed.
+/// which is the reason the removal refuses while nothing of the worktree has changed.
 pub(crate) fn clear_the_pools_ahead_of_a_worktree(
     common_dir: &Path,
     admin: &Path,
@@ -161,17 +134,13 @@ pub(crate) fn clear_the_pools_ahead_of_a_worktree(
 
 /// What:
 ///  The folder in the repository's common Git directory that this program keeps its own state in,
-/// which is where a
-///  subvolume a removal leaves for the service is moved to.
+/// which is where a subvolume a removal leaves for the service is moved to.
 /// Why:
-///   A pool member is a snapshot of the worktree and sits in the pool the worktree's administrative directory
-///  holds,
+///   A pool member is a snapshot of the worktree and sits in the pool the worktree's administrative directory holds,
 /// so it is on the common Git directory's filesystem,
-/// and the folder beside the work queue is
-///  the one place on that filesystem this program owns:
+/// and the folder beside the work queue is the one place on that filesystem this program owns:
 /// a move there crosses no device,
-/// and no registration
-///  holds it.
+/// and no registration holds it.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -183,12 +152,10 @@ pub(crate) fn common_data_folder(common_dir: &Path) -> PathBuf {
 
 /// What:
 ///  The folders inside the administrative directory `admin` that hold this program's state,
-/// both spellings
-///  of the data folder's name.
+/// both spellings of the data folder's name.
 /// Why:
 ///   A release before the program was renamed wrote the earlier name,
-/// and a removal of that worktree takes its
-///  leftovers as much as this release's,
+/// and a removal of that worktree takes its leftovers as much as this release's,
 /// while nothing that reads them ever moves a folder it does not own.
 ///
 /// In TS you'd write (pseudocode):
@@ -246,18 +213,14 @@ fn clear_the_pools_ahead_in(
 /// in the data folder `folder`.
 /// Why:
 ///   The rename comes before every deletion,
-/// so the name a killed clear leaves is this program's own record of a pool it
-///  was taking,
+/// so the name a killed clear leaves is this program's own record of a pool it was taking,
 /// and the body after its prefix is the identity that name was made of.
-/// A directory called
-///  `removing-<identity>` is the one shape taken by name,
-/// and it is a record this program wrote rather than a guess about
-///  what a volume is:
+/// A directory called `removing-<identity>` is the one shape taken by name,
+/// and it is a record this program wrote rather than a guess about what a volume is:
 /// nothing else in the data folder is ever renamed to that shape.
 /// A link at such a name is not that record:
 /// a pool is a directory this program made,
-///  and taking the link would move it and then read every entry below it through
-///  its target.
+///  and taking the link would move it and then read every entry below it through its target.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -322,8 +285,7 @@ fn is_a_hexadecimal_digit(byte: u8) -> bool {
 /// Why:
 ///   A leftover pool is named `removing-<identity>`,
 /// and an identity is a shape this program alone writes,
-/// so a
-///  directory a person named anything else is never taken for one of its own.
+/// so a directory a person named anything else is never taken for one of its own.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -348,19 +310,14 @@ fn is_an_identity(text: &str) -> bool {
 ///  and remove one that is no subvolume at all.
 /// Why:
 ///   Every member the service makes is a subvolume,
-/// and a btrfs destroy takes the filesystem's
-///  write lock against every snapshot in flight,
+/// and a btrfs destroy takes the filesystem's write lock against every snapshot in flight,
 /// so it is the service's work and never the person's:
-/// the removal
-///  is the one command a person waits on,
-/// and the member leaves the registration with one rename and
-///  a durable record
+/// the removal is the one command a person waits on,
+/// and the member leaves the registration with one rename and a durable record
 /// (`leave_a_subvolume_for_the_service`).
-/// An entry that is no subvolume is a name this
-///  program wrote and goes as a plain tree,
+/// An entry that is no subvolume is a name this program wrote and goes as a plain tree,
 /// which waits on nothing;
-/// a member another process claimed first
-///  is gone,
+/// a member another process claimed first is gone,
 /// which is the same end state.
 ///
 /// In TS you'd write (pseudocode):
@@ -394,8 +351,7 @@ fn leave_a_member_to_the_service(
 /// Why:
 ///   The deletion is given a name no fill reads,
 /// so a member that appears afterwards is made in a pool of its own,
-/// and
-///  one that cannot go is the reason the whole removal refuses.
+/// and one that cannot go is the reason the whole removal refuses.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

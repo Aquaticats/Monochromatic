@@ -21,8 +21,7 @@
 //!  The entry therefore reads the lock under the slot's claim,
 //!  before the unmount,
 //!  the plan and every destroy,
-//!  and words this add did not write refuse the removal as the add's own resume
-//!  refuses them.
+//!  and words this add did not write refuse the removal as the add's own resume refuses them.
 //!  The order's first write is the slot's claim file,
 //!  which stopping gives back:
 //!  the claim is the one record a refusal leaves behind,
@@ -34,8 +33,7 @@
 //!  so the removal and the add's resume cannot disagree about whose a lock is.
 //!
 //!  The owner answered on 2026-11-28 that two forces pass a person's lock,
-//!  and the act stated with that answer is that "the wrapper deletes the person's
-//!  lock file and then runs the removal"
+//!  and the act stated with that answer is that "the wrapper deletes the person's lock file and then runs the removal"
 //!  (`doc/decision/owner-answers-of-2026-11-28-guests-swap-drives-removal-and-releases.md`,
 //!  "Two forces at a person's lock"),
 //!  so this file answers three things rather than two:
@@ -86,8 +84,7 @@ struct AForeignLock {
 }
 
 /// What:
-///  Whether a standing lock whose words are not this add's keeps this removal
-///  from starting,
+///  Whether a standing lock whose words are not this add's keeps this removal from starting,
 ///  the stop that says so,
 ///  or the line a two-force removal prints about the lock it deleted.
 /// Why:
@@ -138,8 +135,7 @@ pub(super) fn the_locks_answer(
 ///  or the add's own.
 /// Why:
 ///  One read serves the refusal and the deletion,
-///  so the words a person meets in the stop are the words the unlink was decided
-///  on.
+///  so the words a person meets in the stop are the words the unlink was decided on.
 ///
 /// # Throws
 /// The binding that could not be read,

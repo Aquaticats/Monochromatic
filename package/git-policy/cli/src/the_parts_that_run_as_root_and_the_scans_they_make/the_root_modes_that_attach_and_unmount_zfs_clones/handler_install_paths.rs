@@ -8,8 +8,7 @@
 //!  ZED runs a history event as an executable in `/etc/zfs/zed.d`,
 //!  and after the owner's answer the release holds one program only
 //!  (`doc/decision/cli-git-zfs-one-program-only-the-root-modes-join-the-wrapper.md`),
-//!  so the ZED entry is a link to the one root-owned file and no file here is
-//!  named for the wrapper or for the modes
+//!  so the ZED entry is a link to the one root-owned file and no file here is named for the wrapper or for the modes
 //!  (`doc/decision/cli-git-zfs-root-modes-the-eleven-choices-of-the-one-program-design.md`,
 //!  choice 3).
 //!  Code,
@@ -17,8 +16,7 @@
 //!  and this module is the one place a path is written,
 //!  so a moved path is one edit and the install step of the plan
 //!  (`doc/planning/cli-git-zfs-worktree-implementation-plan.md`,
-//! step 19)
-//!  reads them rather than repeating them.
+//! step 19) reads them rather than repeating them.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -34,8 +32,7 @@ use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_th
 ///  and the file ZED's entry links to.
 /// Why:
 ///   One file under the ZED event's own name means a stray,
-///  mistyped or stale
-///  start at this path is a refusal or a mode and never Git as root,
+///  mistyped or stale start at this path is a refusal or a mode and never Git as root,
 ///  which is what the layout is for.
 ///
 /// In TS you'd write (pseudocode):
@@ -59,10 +56,8 @@ pub const CONFIGURATION_PATH: &str =
 ///  The one record that says which dataset is the served checkout,
 ///  beside the slot identities.
 /// Why:
-///   Every reader of the checkout refuses a record that disagrees with the
-///  kernel,
-///  and `mount-path-descendant` places a mount only under a checkout this
-///  record names,
+///   Every reader of the checkout refuses a record that disagrees with the kernel,
+///  and `mount-path-descendant` places a mount only under a checkout this record names,
 ///  so the path is written once and cited by name everywhere else.
 ///
 /// In TS you'd write (pseudocode):
@@ -79,8 +74,7 @@ pub const CHECKOUT_RECORD_PATH: &str =
 ///   The guards already pin both constants,
 ///  so a refusal cannot name words the dispatch does not accept,
 ///  and a rename moves the version line,
-///  the usage and every refusal
-///  together.
+///  the usage and every refusal together.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -95,10 +89,8 @@ pub fn root_modes_name() -> String {
 ///  the words and the release this build came from.
 /// Why:
 ///   An install,
-///  the release smoke and a person check the installed bytes with
-///  one command that carries no word a mode would read,
-///  and the line names the release so a lockfile's row can be compared with
-///  it.
+///  the release smoke and a person check the installed bytes with one command that carries no word a mode would read,
+///  and the line names the release so a lockfile's row can be compared with it.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

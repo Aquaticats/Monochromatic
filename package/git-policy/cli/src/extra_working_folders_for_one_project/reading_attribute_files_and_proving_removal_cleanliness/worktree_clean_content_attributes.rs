@@ -4,8 +4,7 @@
 //! and what the decision does with the answer.
 //! Why:
 //!  `worktree_clean_content.rs` decides whether a file equals its committed bytes,
-//! and that decision may only trust the
-//!  bytes when no attribute Git applies converts them;
+//! and that decision may only trust the bytes when no attribute Git applies converts them;
 //! the decision itself lives here so it reads as the question it answers,
 //! and the reading of the files lives in the siblings this file re-exports.
 //!

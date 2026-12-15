@@ -106,8 +106,7 @@ fn an_entry_the_account_wrote_reads_back() {
 }
 
 /// An entry a link names is refused,
-/// because a reader that followed one could be led to another file or wait on
-/// a pipe.
+/// because a reader that followed one could be led to another file or wait on a pipe.
 #[test]
 fn an_entry_a_link_names_is_refused() {
     let (folder, attempt): (UnansweredRequests, EntryName) =

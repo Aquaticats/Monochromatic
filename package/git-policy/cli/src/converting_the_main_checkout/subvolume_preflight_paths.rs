@@ -37,8 +37,7 @@ use std::path::{
 ///  Rounded up to one kibibyte.
 /// Recorded in `doc/planning/cli-git-shipped-limits-audit.md`,
 /// "The free-space preflight".
-/// This is
-///  the coordinator's pick under the owner's delegation ("Pick options as if I had picked them"),
+/// This is the coordinator's pick under the owner's delegation ("Pick options as if I had picked them"),
 /// open to the owner's veto.
 pub const METADATA_BYTES_PER_ENTRY: u64 = 1024;
 
@@ -46,8 +45,7 @@ pub const METADATA_BYTES_PER_ENTRY: u64 = 1024;
 /// the `DUP` profile of this host writes each metadata byte twice
 ///  (`Metadata ratio: 2.00` in `btrfs filesystem usage`),
 /// and the free space the check reads is physical.
-/// A filesystem with a
-///  single copy is over-estimated by this factor,
+/// A filesystem with a single copy is over-estimated by this factor,
 /// which only refuses earlier.
 pub const METADATA_COPIES: u64 = 2;
 
@@ -56,8 +54,7 @@ pub const METADATA_COPIES: u64 = 2;
 /// Why:
 ///   The copy shares data blocks and writes one metadata record per entry,
 /// so the need grows with the entries,
-/// not with a fixed
-///  floor;
+/// not with a fixed floor;
 /// the measured cost of an entry and the copies of the metadata are the two named constants above.
 /// A count so large
 ///  that the product overflows saturates at the largest `u64`,
@@ -90,8 +87,7 @@ pub(crate) const KEPT_FROM_THE_DELETION_SUFFIX: &str = ".kept-from-the-deletion"
 /// Why:
 ///   The new tree and the old tree sit beside the checkout (one parent,
 /// so the exchange stays on one filesystem),
-/// and
-///  the journal and the unreadable-file list sit beside them,
+/// and the journal and the unreadable-file list sit beside them,
 /// outside the tree that is exchanged.
 ///
 /// In TS you'd write (pseudocode):
@@ -129,8 +125,7 @@ pub struct Layout {
     /// `.cli-git-migrate-<name>.owner`:
     /// the name,
     /// in the parent directory,
-    /// of the numbered claim files that give one command
-    ///  at a time the migration of this checkout.
+    /// of the numbered claim files that give one command at a time the migration of this checkout.
     pub claim_prefix: std::ffi::OsString,
 }
 

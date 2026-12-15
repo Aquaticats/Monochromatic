@@ -67,8 +67,7 @@ use std::path::PathBuf;
 ///  (`commit_form_refusal_from_git.rs`),
 ///  so a release that rewords a message changes nothing in this program.
 ///  Nothing is created first:
-///  the question is a `--dry-run` of the same command line in the directory the
-///  commit runs in,
+///  the question is a `--dry-run` of the same command line in the directory the commit runs in,
 ///  which rolls its index lock back and never looks for a commit,
 ///  so a refused command leaves no staged path,
 /// no reference and no record.

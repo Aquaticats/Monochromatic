@@ -1,8 +1,7 @@
 //! The entries of a trash removed side by side:
 //! the removals overlap,
 //! the reasons come in entry order,
-//! an entry that stays does
-//!  not stop the others,
+//! an entry that stays does not stop the others,
 //! and the host budget bounds the overlap.
 
 use super::*;
@@ -127,8 +126,7 @@ fn remove_with(
 }
 
 /// The removals of all the entries start before any has finished:
-/// a point that needs all of them at once is passed only by
-///  parallel work.
+/// a point that needs all of them at once is passed only by parallel work.
 #[test]
 fn the_entries_are_removed_side_by_side() {
     monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
@@ -456,8 +454,7 @@ impl Gate {
 /// 27 to 32 s of silence and the same commit
 ///  sent six times (`doc/troubleshooting/git-policy-cli-service-answers-a-commit-late-while-a-round-is-busy.md`).
 /// The control therefore holds the removals at a gate and asks for a place with a plain blocking job,
-/// which is the shape of those
-///  steps (`run_blocking_job`,
+/// which is the shape of those steps (`run_blocking_job`,
 /// not a place of the round's own bound).
 ///
 /// In TS you'd write (pseudocode):

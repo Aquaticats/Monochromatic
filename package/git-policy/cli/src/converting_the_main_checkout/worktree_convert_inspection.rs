@@ -1,12 +1,10 @@
 //! What:
 //!  The first look at a worktree a conversion might change:
 //! the sibling name the copy is built at,
-//! and every reason the conversion must
-//!  not start.
+//! and every reason the conversion must not start.
 //! Why:
 //!  A conversion swaps a whole directory,
-//! so it starts only when the worktree is registered as the administrative directory
-//!  says,
+//! so it starts only when the worktree is registered as the administrative directory says,
 //! is quiet,
 //! is unmodified,
 //! and is on btrfs;
@@ -101,8 +99,7 @@ pub struct Refusal {
 /// not `inside` itself.
 /// Why:
 ///   A listing or a registration that cannot be read is an error and not the absence of a nested worktree;
-/// only a registration
-///  with no `gitdir` file,
+/// only a registration with no `gitdir` file,
 /// or one whose directory is gone,
 /// is skipped,
 /// because Git would prune it.
@@ -161,8 +158,7 @@ fn registered_inside(
 }
 
 /// The sentence that refuses a conversion while a migration of the main checkout that holds the worktree is running,
-/// or
-///  nothing when none is (or the common directory is not a main checkout's `.git`).
+/// or nothing when none is (or the common directory is not a main checkout's `.git`).
 fn migration_of_main_checkout(common: &Path) -> Option<String> {
     if common.file_name() != Some(std::ffi::OsStr::new(".git")) {
         return None;
@@ -240,8 +236,7 @@ pub(crate) fn a_process_inside_the_tree_refusal(
 /// Why:
 ///   The dry run prints them all,
 /// and a real run refuses on the first call with the whole list.
-/// The registrations are read
-///  from the common directory itself,
+/// The registrations are read from the common directory itself,
 /// so a bare layout is checked like any other.
 ///
 /// In TS you'd write (pseudocode):

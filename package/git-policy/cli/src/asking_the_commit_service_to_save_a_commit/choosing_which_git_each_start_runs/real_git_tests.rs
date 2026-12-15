@@ -3,8 +3,7 @@
 //! Why:
 //!  Candidate order,
 //!  platform names,
-//!  conventional-location priority and wrapper
-//!      skipping decide which program every forwarded command runs.
+//!  conventional-location priority and wrapper skipping decide which program every forwarded command runs.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts

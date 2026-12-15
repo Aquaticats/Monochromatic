@@ -4,8 +4,7 @@
 //! Why:
 //!   The commit landed,
 //! so the words of the wake's own failure are false when they reach the person:
-//! `NoCommonVersion` says
-//!  "this commit was not made ... Nothing in the repository changed",
+//! `NoCommonVersion` says "this commit was not made ... Nothing in the repository changed",
 //! and the caller renders whatever the hand-off returned
 //!  (`commit_command.rs`).
 //! The audit of service restarts and version skew (2026-11-09) printed exactly that after a commit that

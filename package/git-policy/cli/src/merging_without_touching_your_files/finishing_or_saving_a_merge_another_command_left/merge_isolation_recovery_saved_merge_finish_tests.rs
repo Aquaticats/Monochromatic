@@ -88,8 +88,7 @@ const THE_CEILING_OF_A_CONTROLS_WAIT: std::time::Duration = std::time::Duration:
 /// and the command that reported it saved had already exited 0
 ///  (`SPEC.md:2187`).
 /// Settling it as an ordinary moved-branch record dropped the record and the side ref,
-/// so the
-///  acknowledged merge vanished and its commit became collectable
+/// so the acknowledged merge vanished and its commit became collectable
 /// (a cross-vendor review's finding on the second round).
 ///
 /// In TS you'd write (pseudocode):
@@ -148,8 +147,7 @@ fn a_saved_merge_whose_branch_moved_is_kept_and_named() {
 /// Why:
 ///  The judgement reads the worktree,
 /// where the branch's content stands,
-/// so a version staged only in the index was
-///  overwritten with the merge's without a warning or a copy
+/// so a version staged only in the index was overwritten with the merge's without a warning or a copy
 /// (a cross-vendor review's finding on the second round).
 /// The staged version has no other name,
 /// so the finish must stop and name the path.
@@ -228,11 +226,9 @@ fn a_staged_edit_of_a_merge_path_stops_the_finish_and_is_kept() {
 ///  because the directory holds the branch's own files that the merge deletes.
 /// Why:
 ///  `worktree_state` reads a directory as neither the old nor the new content,
-/// so the saved merge refused at every
-///  later command,
+/// so the saved merge refused at every later command,
 /// and restoring the path from the branch recreated the same directory
-/// (a cross-vendor review's finding on the
-///  second round).
+/// (a cross-vendor review's finding on the second round).
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -276,11 +272,9 @@ fn a_saved_merge_that_replaces_a_directory_with_a_file_finishes() {
 /// Why:
 ///  The private name embedded the whole file name and then added a prefix,
 /// a PID,
-/// a count and a clock
-///  reading,
+/// a count and a clock reading,
 /// so a valid file name made a name the file system refuses (`ENAMETOOLONG`),
-/// and the retained record then
-///  stopped every command (a cross-vendor review's finding on the second round).
+/// and the retained record then stopped every command (a cross-vendor review's finding on the second round).
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -342,11 +336,9 @@ fn a_file_whose_name_is_at_the_file_systems_limit_is_taken_and_finished() {
 ///  A saved merge whose finish is refused says so and lets the command go on.
 /// Why:
 ///  A record that cannot be finished must not stop unrelated commands
-/// (the shape behind two cross-vendor review
-///  findings):
+/// (the shape behind two cross-vendor review findings):
 /// nothing of a saved merge is in the checkout,
-/// so a command that only reads it has nothing to
-///  be stopped for,
+/// so a command that only reads it has nothing to be stopped for,
 /// and the line says where the merge is and what blocked it.
 ///
 /// In TS you'd write (pseudocode):
@@ -394,8 +386,7 @@ fn a_saved_merge_that_cannot_be_finished_does_not_stop_the_command() {
 /// Why:
 ///  The checkout may hold the merge's files,
 /// so a command must not read it as another session's staged work;
-/// only a
-///  saved merge,
+/// only a saved merge,
 /// with nothing of it in the checkout,
 /// goes on.
 ///
@@ -434,16 +425,12 @@ fn a_begun_merge_whose_finish_is_refused_still_stops_the_command() {
 ///  and a file nothing has open is.
 /// Why:
 ///  A writer that opened the file before the take writes into the inode the take renamed,
-/// so removing the
-///  private name deletes the only name that edit has;
+/// so removing the private name deletes the only name that edit has;
 /// a check just before the unlink cannot close that,
-/// but a
-///  scan for a process that has the file open can prove the file has no writer left,
-/// which is the proof the commit
-///  service's lock removal acts on (a cross-vendor review's finding on the second round).
+/// but a scan for a process that has the file open can prove the file has no writer left,
+/// which is the proof the commit service's lock removal acts on (a cross-vendor review's finding on the second round).
 /// The limit is the same as that removal's:
-/// a process in another
-///  user namespace,
+/// a process in another user namespace,
 /// or one that cannot be read,
 /// is not seen.
 ///
@@ -516,8 +503,7 @@ fn a_file_a_process_holds_open_is_kept_and_a_file_nothing_holds_is_removed() {
 /// Why:
 ///  The straight completion path refuses a foreign staged entry,
 /// and the moved-branch settling had no such check,
-/// so
-///  the person's staged version of a path the merge changes was overwritten with the moved head's and the record
+/// so the person's staged version of a path the merge changes was overwritten with the moved head's and the record
 ///  removed
 /// (a cross-vendor review of the third round).
 ///
@@ -590,8 +576,7 @@ fn a_staged_edit_of_a_merge_path_stops_the_moved_branch_settling() {
 /// Why:
 ///  The moved-branch settling judged paths with its own loop,
 /// so the directory-to-file shape refused it for good,
-/// as the
-///  straight path did before its own rule
+/// as the straight path did before its own rule
 /// (a cross-vendor review of the third round,
 /// and the brief's item 1).
 ///
@@ -646,8 +631,7 @@ fn a_directory_that_explains_itself_does_not_stop_the_moved_branch_settling() {
 ///  and the command stops.
 /// Why:
 ///  The catch for a saved merge accepted every error and said nothing of the merge was in the checkout,
-/// although the
-///  index had been written and a file had been moved aside
+/// although the index had been written and a file had been moved aside
 /// (a cross-vendor review of the third round,
 /// finding 5).
 /// A partly installed merge read by a command as another session's work is exactly what the stop exists for.
@@ -697,8 +681,7 @@ fn a_saved_merge_that_is_partly_installed_stops_the_command() {
 /// Why:
 ///  The deletion named only the ref,
 /// so a ref that had come to hold another merge's commit was deleted with it,
-/// and that
-///  merge's only name went with it
+/// and that merge's only name went with it
 /// (a cross-vendor review of the third round,
 /// finding 6).
 ///
@@ -750,8 +733,7 @@ fn a_side_ref_another_command_repointed_is_not_deleted() {
 /// Why:
 ///  The settlement resolved the recorded ref,
 /// which still held the same commit,
-/// and installed the merge into whatever the
-///  worktree had checked out,
+/// and installed the merge into whatever the worktree had checked out,
 /// moving the recorded branch from a checkout that was not its own
 ///  (a cross-vendor review of the third round,
 /// finding 7).

@@ -1,49 +1,36 @@
 //! What:
 //!  The reference locks a stopped Git child may have left behind,
-//! judged and reported once the child and what it started
-//!  are gone.
+//! judged and reported once the child and what it started are gone.
 //! Why:
 //!  Git removes its `.lock` files when it ends normally or on a catchable signal,
 //! but a child that is killed,
-//! or that is
-//!  in an uninterruptible call when the stop arrives,
+//! or that is in an uninterruptible call when the stop arrives,
 //! cannot.
 //! On 2026-11-03 two pushes were stopped at their deadline;
 //!  about 37 seconds later,
 //! in the same instant,
-//! empty `refs/remotes/origin/*.lock` files appeared for exactly their two
-//!  tracking refs,
+//! empty `refs/remotes/origin/*.lock` files appeared for exactly their two tracking refs,
 //! with no pid file beside them,
-//! and every later `git fetch` of those refs failed with "Unable to create
-//!  ... File exists".
+//! and every later `git fetch` of those refs failed with "Unable to create ... File exists".
 //! The service had started those pushes without `core.lockfilePid`,
 //! so no pid file was written.
-//! That
-//!  the creators were the stopped pushes,
+//! That the creators were the stopped pushes,
 //! released by the kernel late,
 //! is the inference that fits these facts;
-//! nothing
-//!  observed the processes themselves.
+//! nothing observed the processes themselves.
 //!  Releases 0.5.23 to 0.5.26 removed two kinds of file after the stop:
-//! a lock whose pid file named an ended member of the
-//!  stopped tree,
-//! and an empty lock without a pid file that was born after the child started and stayed empty for a settle
-//!  time.
+//! a lock whose pid file named an ended member of the stopped tree,
+//! and an empty lock without a pid file that was born after the child started and stayed empty for a settle time.
 //! A cross-vendor review of 2026-11-03T11:33:50-05:00 (finding S-1) showed that neither is an ownership proof:
-//! a
-//!  live writer of another Git that does not write pid files holds its lock empty with no descriptor open,
-//! for as long as
-//!  its transaction lasts,
+//! a live writer of another Git that does not write pid files holds its lock empty with no descriptor open,
+//! for as long as its transaction lasts,
 //! and a pid file older than a lock names an earlier holder,
-//! so both rules could delete the lock
-//!  of a Git that is running,
+//! so both rules could delete the lock of a Git that is running,
 //! and two writers could then update one reference.
 //! The sweep removes nothing on those rules.
 //!  It hands the repository to the same judgement that runs before every fetch and push (`stale_ref_locks.rs`),
-//! which
-//!  removes a reference lock only on a proof and through a conditional removal,
-//! and it says what it found and which
-//!  command clears a lock it will not remove.
+//! which removes a reference lock only on a proof and through a conditional removal,
+//! and it says what it found and which command clears a lock it will not remove.
 //! The sweep adds no proof of its own.
 //! A number in a pid file is not one:
 //! a Git of a sibling PID namespace that shares this repository may have written that number,
@@ -115,8 +102,7 @@ impl LockLedger {
 
     /// The ledger of a command that has not started yet:
     /// its repository comes from `GIT_DIR` in its environment,
-    /// or from
-    ///  its working directory (the process's own when the command sets none).
+    /// or from its working directory (the process's own when the command sets none).
     pub fn before_start(command: &Command) -> Self {
         return Self {
             roots: roots_of_command(command),
@@ -143,10 +129,8 @@ impl LockLedger {
     /// Why:
     ///   Nothing ties a lock to the stopped child except a proof about its holder:
     /// the stopped child's tree,
-    /// a time of
-    ///  birth and an empty file all fit a live writer of another Git as well.
-    /// The judgement is the one that runs before
-    ///  every fetch and push,
+    /// a time of birth and an empty file all fit a live writer of another Git as well.
+    /// The judgement is the one that runs before every fetch and push,
     /// so the proof,
     /// the notice and the conditional removal are the same everywhere.
     ///

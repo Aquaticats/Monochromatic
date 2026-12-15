@@ -1,18 +1,13 @@
 //! What:
 //!  A private copy of the real index,
 //!  in its own directory beside it,
-//!  removed when
-//!       the copy is dropped.
+//!  removed when the copy is dropped.
 //! Why:
-//!  Predicting what `git add` would stage means running it against an index nobody
-//!      else reads,
+//!  Predicting what `git add` would stage means running it against an index nobody else reads,
 //!  so the real index never changes before the policies have answered.
 //!      The copy keeps the real index's access and modification times:
-//!  Git re-reads an
-//!      entry whose stat data is not older than the index file,
-//!  and a copy with a fresh
-//!      time would make it trust stat data from the same second as a later edit of the
-//!      same size,
+//!  Git re-reads an entry whose stat data is not older than the index file,
+//!  and a copy with a fresh time would make it trust stat data from the same second as a later edit of the same size,
 //!  so the prediction could miss that edit (issue #544).
 //!
 //! What a kill leaves,
@@ -23,8 +18,7 @@
 //!  every copy made later removes the copies
 //!  whose owner is proven gone (see `reap_copies_of_gone_owners`),
 //!  and keeps every other one,
-//!  because a copy nothing proves abandoned may belong to a command that is still
-//!  reading it.
+//!  because a copy nothing proves abandoned may belong to a command that is still reading it.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -51,8 +45,7 @@ use std::path::{
 ///  `AtomicU64` is a counter that several threads may increase without a lock;
 ///       `Ordering::Relaxed` asks only that each increase is counted once.
 /// Why:
-///   Two private indexes made by one process in the same nanosecond still get
-///       different directory names.
+///   Two private indexes made by one process in the same nanosecond still get different directory names.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -72,8 +65,7 @@ pub const PRIVATE_INDEX_PREFIX: &str = "cli-git-add-policy-";
 ///  the platform's identity of its birth,
 ///  and its PID namespace.
 /// Why:
-///  A copy made later must be able to tell an abandoned directory from one a running
-///       command is reading,
+///  A copy made later must be able to tell an abandoned directory from one a running command is reading,
 ///  and a process id alone is reused.
 ///
 /// In TS you'd write (pseudocode):
@@ -102,8 +94,7 @@ static CREATED: AtomicU64 = AtomicU64::new(0);
 ///       the time in nanoseconds and this process's count,
 ///  joined by `-`.
 /// Why:
-///   Private index directories and the direct fix's sibling files are created beside
-///       files other processes use,
+///   Private index directories and the direct fix's sibling files are created beside files other processes use,
 ///  so their names must not collide.
 ///
 /// In TS you'd write (pseudocode):
@@ -132,8 +123,7 @@ pub fn unique_suffix() -> String {
 /// What:
 ///  A private index file in a directory this value owns.
 ///  Fields are private,
-///  so the
-///       directory can be removed only by dropping the value.
+///  so the directory can be removed only by dropping the value.
 /// Why:
 ///   Every path out of a prediction,
 ///  failures included,
@@ -153,12 +143,10 @@ pub struct PrivateIndex {
 
 /// What:
 ///  Whether a directory's name is one this release gives a private index copy,
-///  including the name a copy
-///       is built under before it is published.
+///  including the name a copy is built under before it is published.
 /// Why:
 ///   The sweep visits only these,
-/// so it never looks at another kind of directory in the
-///       Git directory.
+/// so it never looks at another kind of directory in the Git directory.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -223,13 +211,11 @@ fn record_text(record: &Path) -> Option<String> {
 ///  Whether the owner of the copy at `directory` is proven gone.
 /// Why:
 ///   Nothing else may remove a copy:
-///  a running command's copy that disappeared under it would
-///       make that command's prediction fail.
+///  a running command's copy that disappeared under it would make that command's prediction fail.
 ///  An owner record is judged by the proof the whole crate uses
 ///  (`token_owner_is_dead`:
 ///  the process's birth identity in this PID namespace,
-///  and for an owner of
-///       another namespace its record's age),
+///  and for an owner of another namespace its record's age),
 ///  and a copy whose record is absent,
 ///  empty,
 ///  unreadable,
@@ -263,15 +249,12 @@ fn owner_is_proven_gone(directory: &Path) -> bool {
 ///  Remove the private index copies in `parent` whose owner is proven gone.
 /// Why:
 ///  A killed check,
-///  a closed terminal or the OOM killer leaves one copy per invocation for
-///       ever otherwise,
+///  a closed terminal or the OOM killer leaves one copy per invocation for ever otherwise,
 ///  and they fill the worktree's Git directory until a commit fails.
-///  Every copy made later
-///       sweeps them,
+///  Every copy made later sweeps them,
 ///  so no separate command or service is needed,
 ///  and no lock protects the sweep:
-///  each
-///       directory has one owner and only a proven-dead owner's directory is removed.
+///  each directory has one owner and only a proven-dead owner's directory is removed.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -305,8 +288,7 @@ fn reap_copies_of_gone_owners(parent: &Path) {
 ///       `&std::io::Error` borrows the operating system's reason.
 /// Why:
 ///   The message names the step and the reason;
-///  the directory is under the Git
-///       directory,
+///  the directory is under the Git directory,
 ///  never a candidate pathname.
 ///
 /// In TS you'd write (pseudocode):
@@ -328,8 +310,7 @@ fn private_index_failure(
 ///  failing when it already exists.
 /// Why:
 ///   The copy holds the repository's staged entries;
-///  a fresh directory also proves
-///       no other process chose the same name.
+///  a fresh directory also proves no other process chose the same name.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -359,8 +340,7 @@ fn create_private_directory(directory: &Path) -> std::io::Result<()> {
 /// Why:
 ///   A missing index needs no copy:
 ///  Git treats a missing index file as empty,
-///  so the
-///       private index path can simply name a file that does not exist yet.
+///  so the private index path can simply name a file that does not exist yet.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -410,8 +390,7 @@ impl PrivateIndex {
     /// What:
     ///  Create the directory beside `real_index` and copy the index into it.
     /// Why:
-    ///   Beside the real index keeps the copy on the same filesystem and inside the
-    ///       Git directory,
+    ///   Beside the real index keeps the copy on the same filesystem and inside the Git directory,
     ///  where the installed wrapper also put it.
     ///
     /// In TS you'd write (pseudocode):
@@ -485,11 +464,9 @@ impl PrivateIndex {
 
 /// What:
 ///  `impl Drop for PrivateIndex` runs `drop` when the value goes out of scope,
-///  like
-///       a `[Symbol.dispose]` that the language calls on every exit path.
+///  like a `[Symbol.dispose]` that the language calls on every exit path.
 /// Why:
-///   The directory and everything Git wrote into it are removed whether the
-///       prediction succeeded or failed.
+///   The directory and everything Git wrote into it are removed whether the prediction succeeded or failed.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -498,8 +475,7 @@ impl PrivateIndex {
 impl Drop for PrivateIndex {
     /// What:
     ///  Remove the directory and everything in it.
-    ///  `&mut self` lends the value for
-    ///       its last use.
+    ///  `&mut self` lends the value for its last use.
     /// Why:
     ///   Called by the language on every exit path,
     ///  failures included.

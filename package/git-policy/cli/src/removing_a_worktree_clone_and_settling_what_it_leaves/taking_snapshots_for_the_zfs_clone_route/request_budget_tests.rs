@@ -2,8 +2,7 @@
 //!  Controls for the caller's request budget.
 //! Why:
 //!  The budget is the one number the split is made against,
-//! and it must stay the
-//!  caller's:
+//! and it must stay the caller's:
 //! this piece ships no limit of its own.
 //!
 //! In TS you'd write (pseudocode):

@@ -3,11 +3,9 @@
 //! Why:
 //!  The reader must return exact stored bytes,
 //!  read each blob once,
-//!  stay usable after
-//!      an ordinary "missing" answer,
+//!  stay usable after an ordinary "missing" answer,
 //!  refuse everything after a broken reply,
-//!  and never
-//!      leave a process behind.
+//!  and never leave a process behind.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -315,10 +313,8 @@ fn overlay_selects_the_object_directory() {
 /// Why:
 ///  The ceiling bounds the bytes a *check* reads;
 ///  a commit whose message is large is a commit,
-///  and reporting
-///  "no `HEAD`" would make a baseline choose the empty tree instead of the real `HEAD`,
-///  so a staged listing would
-///  call every file an addition.
+///  and reporting "no `HEAD`" would make a baseline choose the empty tree instead of the real `HEAD`,
+///  so a staged listing would call every file an addition.
 ///  The ceiling is the seam:
 /// the fixture's commit is ordinary,
 /// the ceiling is tiny.

@@ -9,8 +9,7 @@
 //!  The pass can only propose anything about a path that is a candidate,
 //!  and a candidate is an entry of the private index against the recorded base
 //!  (`commit_facts.rs`),
-//!  so the pass could not know which of its named paths it corrects until `git add` had staged
-//!  every one of them.
+//!  so the pass could not know which of its named paths it corrects until `git add` had staged every one of them.
 //!  An entry written here holds the bytes the worktree holds,
 //!  the object name those bytes hash to,
 //!  and the file's own stat data,
@@ -213,8 +212,7 @@ impl StagedNamedFiles {
     /// Why:
     ///   A link,
     ///  an executable file,
-    ///  a path the worktree no longer holds and a path no entry holds are staged by
-    ///  `git add` exactly as before,
+    ///  a path the worktree no longer holds and a path no entry holds are staged by `git add` exactly as before,
     ///  and before the policies run,
     ///  so each is a candidate too.
     ///
@@ -241,16 +239,13 @@ impl StagedNamedFiles {
 ///   The policies read a candidate only when the private index holds an entry for it against the recorded base,
 ///  so this is what lets the pass know a correction before `git add` stages anything.
 /// Then `git add` stages the named paths the pass left alone,
-///  and the corrected entries are written over the ones
-///  here by the pass's own two starts.
+///  and the corrected entries are written over the ones here by the pass's own two starts.
 ///  Every decline answers `StagedNamedFiles::none()`,
 ///  and the caller then stages the whole selection as before:
 ///  a selection of anything but single files,
 ///  a layout this reader cannot answer for,
-///  a captured index whose times
-///  cannot be read (which the publication would otherwise date by its own write,
-///  and Git would then hash every file
-///  it wrote),
+///  a captured index whose times cannot be read (which the publication would otherwise date by its own write,
+///  and Git would then hash every file it wrote),
 ///  an index this reader cannot take,
 ///  and a file this process cannot read.
 ///

@@ -21,8 +21,7 @@
 //!  `units-tasks-ended` line of a unit whose tasks it ended where the stop did not,
 //!  go out through the same call to the base folder,
 //!  with the fields those lines carry:
-//!  `journal/the_stopped_units_line_and_its_entry` and
-//!  `journal/the_units_tasks_line_and_its_entry`.
+//!  `journal/the_stopped_units_line_and_its_entry` and `journal/the_units_tasks_line_and_its_entry`.
 //!  Nothing waits for the journal and nothing fails on it:
 //!  an absent journal,
 //!  or one restarting or full,
@@ -174,8 +173,7 @@ fn the_fields_of_one_ending(
 ///  and the one journal entry that records it,
 ///  which is sent before this answers.
 /// Why:
-///  A unit this removal stopped is one of the endings the project's record has to
-///  carry,
+///  A unit this removal stopped is one of the endings the project's record has to carry,
 ///  and a caller that printed the line and filed nothing would leave the record of
 ///  who this removal stopped with a hole in it,
 ///  so a caller cannot reach the line without the entry.
@@ -204,8 +202,7 @@ pub(super) fn the_stopped_units_line_and_its_entry(
 ///  in the order the `unit-stopped` line prints them.
 /// Why:
 ///  The names carry the line's own keys,
-///  so a person who read the line and a person who asks the journal reach the
-///  same fact,
+///  so a person who read the line and a person who asks the journal reach the same fact,
 ///  and the values are the ones the line was built from.
 ///
 /// In TS you'd write (pseudocode):
@@ -226,13 +223,11 @@ fn the_fields_of_a_stopped_unit(
 }
 
 /// What:
-///  The `units-tasks-ended` line of one unit whose tasks this removal ended where
-///  the manager's stop did not,
+///  The `units-tasks-ended` line of one unit whose tasks this removal ended where the manager's stop did not,
 ///  and the one journal entry that records it,
 ///  which is sent before this answers.
 /// Why:
-///  Each task ended after a stop that failed is an ending the project's record has
-///  to carry,
+///  Each task ended after a stop that failed is an ending the project's record has to carry,
 ///  and the entry is what outlives the terminal the line is printed on.
 ///
 /// In TS you'd write (pseudocode):

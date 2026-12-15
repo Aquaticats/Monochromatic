@@ -2,13 +2,11 @@
 //!  Three small checks on bytes and names that the object-name abbreviation uses:
 //! a NUL separator,
 //! a hexadecimal digit,
-//! and
-//!  how long two names agree at their start.
+//! and how long two names agree at their start.
 //! Why:
 //!  They read only bytes,
 //! so they sit in a file of their own that does not use `object_abbreviation.rs`,
-//! which keeps that file
-//!  under the line limit.
+//! which keeps that file under the line limit.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts

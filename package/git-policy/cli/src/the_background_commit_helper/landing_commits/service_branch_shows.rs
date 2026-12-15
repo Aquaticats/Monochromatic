@@ -138,10 +138,8 @@ pub fn what_the_branch_shows(
 /// Why:
 ///   A task of the runtime cannot enter it to wait for a child
 /// (`transaction_git_awaiting.rs`),
-/// and the branch is read for the
-///  silence message that a command which became a task prints.
-/// The question and the reading of Git's answer are the
-///  synchronous face's,
+/// and the branch is read for the silence message that a command which became a task prints.
+/// The question and the reading of Git's answer are the synchronous face's,
 /// so the two cannot differ in what they claim about the branch.
 ///
 /// In TS you'd write (pseudocode):
@@ -245,11 +243,9 @@ pub fn the_silent_service_after_a_prepare(
 ///  `the_silent_service_after_a_prepare` with its read of the branch awaited on the runtime.
 /// Why:
 ///   A task of the runtime may not wait on a child it starts itself,
-/// so the failure a silent service is reported with is built
-///  through this face.
+/// so the failure a silent service is reported with is built through this face.
 /// The branch is read only when the request left a prepared commit,
-/// and what a silence means once it was
-///  read is the synchronous face's,
+/// and what a silence means once it was read is the synchronous face's,
 /// so the two cannot report different words for one silence.
 ///
 /// In TS you'd write (pseudocode):

@@ -29,8 +29,7 @@ use std::time::Duration;
 /// Why:
 ///   The caller words a panic and a ceiling differently:
 /// one is a defect,
-/// the other is a review that ran as long as the service lets
-///  one run;
+/// the other is a review that ran as long as the service lets one run;
 /// and a thread the system refused is neither,
 /// so it carries its own sentence.
 ///
@@ -50,8 +49,7 @@ pub enum Contained<T> {
     /// so this is no defect of the job.
     NoThread(String),
     /// The job was still running when the ceiling passed;
-    /// the caller stopped waiting and the job's thread is left to end with the
-    ///  process,
+    /// the caller stopped waiting and the job's thread is left to end with the process,
     /// or when the step it is stuck in returns.
     /// Until then the runner counts it as outstanding.
     /// The figure it carries is the ceiling the caller gave,
@@ -74,13 +72,11 @@ pub enum Contained<T> {
 /// Why:
 ///   Admission,
 /// the caller's give-up and the worker's end are each one atomic change of this state,
-/// so two callers cannot both be
-///  admitted (sol-2 round 2,
+/// so two callers cannot both be admitted (sol-2 round 2,
 /// P2),
 /// and a worker that panics releases it by a guard that runs on unwinding (sol-2 round 2,
 /// P1).
-/// The
-///  production runner is `RUNNER`;
+/// The production runner is `RUNNER`;
 /// a control makes its own,
 /// so the controls do not see one another's jobs.
 ///
@@ -91,17 +87,14 @@ pub enum Contained<T> {
 pub struct Containment {
     /// The generation of the job in the high bits and `IDLE`,
     /// `RUNNING` or `ABANDONED` in the low two.
-    /// A change names the generation
-    ///  it expects,
+    /// A change names the generation it expects,
     /// so a caller that gave up on job 7 can never change the state of job 8.
     state: std::sync::atomic::AtomicU64,
     /// How long the caller waits for the value of a job that ended as the caller gave up,
     /// when the value does not come:
-    /// the short
-    ///  extra wait of the owner's "7 s (Recommended)" (`wait_ceilings.rs`,
+    /// the short extra wait of the owner's "7 s (Recommended)" (`wait_ceilings.rs`,
     /// `SHORT_EXTRA_WAIT`).
-    /// A job that released the runner has
-    ///  not necessarily sent its value,
+    /// A job that released the runner has not necessarily sent its value,
     /// so the wait is bounded (sol-1 round 3,
     /// P1 D).
     pub(crate) handoff_wait: Duration,

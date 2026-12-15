@@ -1,10 +1,8 @@
 //! Controls for the snapshot mechanics on btrfs:
 //! the stage becomes a private snapshot with the new worktree's pointer,
-//! no
-//!  stubs and the source's index;
+//! no stubs and the source's index;
 //! a main checkout that changed under the copy keeps the snapshot for a restore,
-//! a linked source that
-//!  changed is refused,
+//! a linked source that changed is refused,
 //! and the swap leaves the stage name holding what Git made.
 
 use super::*;
@@ -73,8 +71,7 @@ fn id_of_directory(path: &Path) -> ObjectId {
 
 /// Git's own `--no-checkout` worktree beside the repository:
 /// the empty directory with a `.git` file,
-/// and its
-///  administrative directory.
+/// and its administrative directory.
 fn no_checkout_worktree(
     repo: &Path,
     name: &str,
@@ -150,11 +147,9 @@ fn btrfs_the_stage_becomes_a_worktree_with_the_new_pointer_and_the_sources_index
 }
 
 /// A main checkout that changed in content after the clean check keeps the snapshot:
-/// the copy carries the main checkout's
-///  own index,
+/// the copy carries the main checkout's own index,
 /// which is one instant with its files,
-/// and the ladder restores it to the new `HEAD` instead of leaving the
-///  worktree to Git's own checkout.
+/// and the ladder restores it to the new `HEAD` instead of leaving the worktree to Git's own checkout.
 #[test]
 fn btrfs_a_main_source_that_changed_after_the_check_keeps_the_snapshot() {
     let Some(root) = btrfs_fixture("snapshot-changed") else {
@@ -190,8 +185,7 @@ fn btrfs_a_main_source_that_changed_after_the_check_keeps_the_snapshot() {
 }
 
 /// A linked worktree's own index lies outside it and is not in a snapshot of it,
-/// so a copy of a linked source that
-///  changed under the copy is refused:
+/// so a copy of a linked source that changed under the copy is refused:
 /// there is no index a restore could start from.
 #[test]
 fn btrfs_a_linked_source_that_changed_after_the_check_is_refused() {
@@ -320,8 +314,7 @@ fn stage_for_stubs(name: &str) -> (PathBuf, File) {
 /// A path that reaches the snapshot through a link left where a directory was moved removes nothing in the tree the link
 ///  points at,
 /// for a nested stub and for the destination's own directory,
-/// and a real path through real directories is
-///  removed as before.
+/// and a real path through real directories is removed as before.
 #[test]
 fn a_stub_reached_through_a_link_removes_nothing_the_link_points_at() {
     let (root, stage) = stage_for_stubs("snapshot-stub-link");
@@ -378,8 +371,7 @@ fn a_stub_reached_through_a_link_removes_nothing_the_link_points_at() {
 
 /// A nested stub that holds anything is not an empty stub:
 /// it stays and the rung ends,
-/// so no nested worktree's files are
-///  deleted one by one.
+/// so no nested worktree's files are deleted one by one.
 #[test]
 fn a_nested_stub_is_removed_only_as_an_empty_directory() {
     let (root, stage) = stage_for_stubs("snapshot-stub-full");
@@ -478,8 +470,7 @@ fn btrfs_a_destination_replaced_by_a_link_is_refused() {
 }
 
 /// A held `index.lock` in the new worktree's administrative directory ends the rung before anything is written:
-/// the index
-///  is neither created nor changed.
+/// the index is neither created nor changed.
 #[test]
 fn btrfs_a_held_index_lock_leaves_the_index_alone() {
     let Some(root) = btrfs_fixture("snapshot-index-lock") else {
@@ -531,8 +522,7 @@ fn btrfs_a_held_index_lock_leaves_the_index_alone() {
 
 /// The snapshot is checked against the index that was proven clean,
 /// not a second read of the file:
-/// a source that moved to
-///  another commit after the check is caught,
+/// a source that moved to another commit after the check is caught,
 /// and its copy keeps the frozen index for the restore.
 #[test]
 fn btrfs_the_snapshot_is_checked_against_the_frozen_index() {
@@ -607,13 +597,11 @@ fn ready_to_swap(
 /// A file another process adds to the destination after it was looked at,
 /// and before the exchange,
 /// is not deleted:
-/// it stays in
-///  the displaced directory,
+/// it stays in the displaced directory,
 /// which stays,
 /// and the notes name each file.
 /// (A snapshot is a subvolume of its own,
-/// and a rename
-///  into another subvolume is refused,
+/// and a rename into another subvolume is refused,
 /// so nothing is moved on btrfs;
 /// where the rename is allowed the file is moved.)
 #[test]
@@ -691,8 +679,7 @@ fn btrfs_files_added_to_the_destination_before_the_exchange_are_kept() {
 /// With nothing added,
 /// the displaced directory is Git's pointer alone:
 /// the pointer and the directory are removed,
-/// and nothing
-///  else is looked for.
+/// and nothing else is looked for.
 #[test]
 fn btrfs_a_displaced_directory_with_only_gits_pointer_is_removed() {
     let Some(root) = btrfs_fixture("snapshot-displaced-clean") else {
@@ -760,8 +747,7 @@ fn btrfs_a_displaced_directory_that_is_not_gits_is_left_alone() {
 
 /// A destination replaced between the check and the exchange is swapped back:
 /// the replacement is where it was,
-/// the snapshot is
-///  at the stage name,
+/// the snapshot is at the stage name,
 /// and the error says the stage is the wrapper's own.
 #[test]
 fn btrfs_a_destination_replaced_at_the_exchange_is_swapped_back() {
@@ -835,8 +821,7 @@ fn btrfs_a_failed_swap_back_does_not_claim_the_stage() {
 }
 
 /// A snapshot that is taken reports the identity of the stage it made;
-/// a snapshot that fails after the stage exists reports it
-///  too,
+/// a snapshot that fails after the stage exists reports it too,
 /// so that the stage the failed run made is the one it may remove.
 #[test]
 fn btrfs_the_stage_a_snapshot_made_is_identified_even_when_the_snapshot_fails() {
@@ -1014,8 +999,7 @@ fn btrfs_the_snapshots_own_git_copy_goes_into_the_trash() {
 }
 
 /// A snapshot of a source whose worktrees folder holds stages of adds in flight carries no stand-in for them,
-/// and keeps
-///  the stand-in of a subvolume no worktree names,
+/// and keeps the stand-in of a subvolume no worktree names,
 /// with that subvolume's files where they were.
 #[test]
 fn btrfs_a_snapshot_removes_the_stand_ins_of_stages_and_keeps_the_one_no_worktree_names() {
@@ -1068,8 +1052,7 @@ fn btrfs_a_snapshot_removes_the_stand_ins_of_stages_and_keeps_the_one_no_worktre
 }
 
 /// The parent of a registered worktree is listed even when the destination lies outside the source:
-/// the stand-ins of
-///  stages in flight below that parent go,
+/// the stand-ins of stages in flight below that parent go,
 /// and the destination is no folder of the snapshot.
 #[test]
 fn btrfs_a_stage_below_a_registered_worktrees_parent_goes_with_the_destination_outside_the_source()

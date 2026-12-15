@@ -1,7 +1,6 @@
 //! Controls for the readers of the options that stop or shape a clean run,
 //! the cutting of the conflict hint,
-//! and the default
-//!  of the editor.
+//! and the default of the editor.
 //! The finish as a whole runs through the built executable in `binary_word_merge_finish_tests.rs`.
 
 use super::*;

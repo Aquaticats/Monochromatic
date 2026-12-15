@@ -2,10 +2,8 @@
 //!  UTC timestamps in the exact form of JavaScript's `Date.prototype.toISOString`:
 //!       `YYYY-MM-DDTHH:MM:SS.mmmZ`.
 //! Why:
-//!  Transaction owner records carry `createdAt` and capture records `invokedAt` in this
-//!      form;
-//!  recovery orders dead transactions and the reservation grants turns by comparing
-//!      these strings,
+//!  Transaction owner records carry `createdAt` and capture records `invokedAt` in this form;
+//!  recovery orders dead transactions and the reservation grants turns by comparing these strings,
 //!  so both wrappers must write the same shape.
 //!
 //! In TS you'd write (pseudocode):
@@ -24,8 +22,7 @@ const STAMP_FORMAT: &str = "%Y-%m-%dT%H:%M:%S.%3fZ";
 /// Why:
 ///   The wrapper only formats the current time;
 /// the four-digit year form covers it.
-/// The calendar is the published `jiff`
-///  crate's (the owner's ruling of 2026-11-07,
+/// The calendar is the published `jiff` crate's (the owner's ruling of 2026-11-07,
 /// "Time stamps:
 /// jiff");
 /// an instant outside its range (before year -9999 or after

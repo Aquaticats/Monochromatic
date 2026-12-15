@@ -43,8 +43,7 @@ fn an_identity() -> FileIdentity {
 ///  including a path that is not text and an entry nothing stood at.
 /// Why:
 ///   The recovery of a killed merge judges its paths against exactly these entries,
-/// so a part lost or rounded in the
-///  record is a path compared with something Git never wrote.
+/// so a part lost or rounded in the record is a path compared with something Git never wrote.
 ///  An inode beyond a double's exact range is kept as text for that reason.
 ///
 /// In TS you'd write (pseudocode):
@@ -76,10 +75,8 @@ fn a_record_comes_back_with_every_entry_whole() {
 ///  and neither does a field that is not a number.
 /// Why:
 ///   A reading that cannot be read leaves the recovery reading by bytes,
-/// which is what a command with no
-///  reading has always done;
-/// a reading half understood would judge paths against numbers Git never
-///  wrote.
+/// which is what a command with no reading has always done;
+/// a reading half understood would judge paths against numbers Git never wrote.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -114,8 +111,7 @@ fn a_record_that_is_not_one_proves_nothing() {
 ///  and names nothing.
 /// Why:
 ///   A merge whose paths Git wrote none of still moved the checkout,
-/// and a reading of nothing must not be mistaken for
-///  a reading that could not be read.
+/// and a reading of nothing must not be mistaken for a reading that could not be read.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

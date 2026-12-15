@@ -1,9 +1,7 @@
 //! Controls for the cleanliness proof of the conversion on real Git repositories:
-//! a worktree whose entries stat data cannot
-//!  vouch for (a detached or packed `HEAD`,
+//! a worktree whose entries stat data cannot vouch for (a detached or packed `HEAD`,
 //! a racily clean entry,
-//! a stale stat) converts when its content equals the committed
-//!  blob,
+//! a stale stat) converts when its content equals the committed blob,
 //! and refuses,
 //! naming the path and the reason,
 //! when the content differs or a conversion could make it differ.
@@ -256,8 +254,7 @@ fn attributed_worktree(
 }
 
 /// A path to which a filter attribute applies is refused when stat data cannot vouch for it,
-/// naming the path and the
-///  attribute;
+/// naming the path and the attribute;
 /// a path the pattern does not match is still judged by content.
 #[test]
 fn a_filtered_path_refuses_and_an_unfiltered_one_converts() {
@@ -327,8 +324,7 @@ fn line_ending_attributes_do_not_refuse_a_file_without_a_carriage_return() {
 /// Attributes set outside the tracked root file refuse as well:
 /// `info/attributes`,
 /// the file `core.attributesFile` names,
-/// and a
-///  `.gitattributes` in the directory of the file;
+/// and a `.gitattributes` in the directory of the file;
 /// a relative `core.attributesFile` cannot be ruled out and refuses.
 #[test]
 fn attributes_from_every_other_source_refuse() {

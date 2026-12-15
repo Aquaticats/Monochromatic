@@ -99,8 +99,7 @@ fn a_written_record_carries_the_reading_of_the_clock_it_was_written_by() {
 }
 
 /// The index rule and the conclusion state of a commit Git built survive a restart,
-/// and an intent written before they
-///  existed reads as one that names neither.
+/// and an intent written before they existed reads as one that names neither.
 #[test]
 fn a_derived_index_rule_and_a_cleanup_round_trip_and_older_intents_name_neither() {
     let mut sent: Intent = intent(8);
@@ -294,8 +293,7 @@ fn older_text(
 }
 
 /// An intent written before it recorded its Git directory names the Git directory of its repository,
-/// not the directory its
-///  index sits in:
+/// not the directory its index sits in:
 /// an alternate index (`GIT_INDEX_FILE`) can sit anywhere.
 #[test]
 fn an_older_intent_names_the_git_directory_of_its_repository_and_not_of_its_index() {
@@ -315,8 +313,7 @@ fn an_older_intent_names_the_git_directory_of_its_repository_and_not_of_its_inde
 }
 
 /// A linked worktree's `.git` file names its Git directory,
-/// and a repository that cannot be read falls back to `.git`
-///  beneath it.
+/// and a repository that cannot be read falls back to `.git` beneath it.
 #[test]
 fn an_older_intent_of_a_linked_worktree_reads_the_pointer_in_its_dot_git_file() {
     let root: PathBuf = fixture("service-journal-older-linked");
@@ -445,8 +442,7 @@ fn recovery_follows_the_branch() {
 
 /// A written intent is listed as open,
 /// a finished one is listed as done with its identities remembered,
-/// and the
-///  listing is in batch order.
+/// and the listing is in batch order.
 #[test]
 fn written_intents_are_listed_and_finished_ones_are_remembered() {
     let root: PathBuf = fixture("service-journal-list");
@@ -520,8 +516,7 @@ fn finished_record(
 /// Pruning keeps the newest finished batches whatever their age,
 /// and nothing else is touched:
 /// open batches,
-/// files that are not named as a batch
-///  number,
+/// files that are not named as a batch number,
 /// and directories stay.
 #[test]
 fn pruning_keeps_the_newest_finished_batches_whatever_their_age() {
@@ -665,8 +660,7 @@ fn a_record_older_than_the_age_and_beyond_the_count_goes() {
 }
 
 /// A temporary file left by a kill during the write is removed and never read,
-/// and a damaged intent is listed as
-///  unreadable so recovery can drop it.
+/// and a damaged intent is listed as unreadable so recovery can drop it.
 #[test]
 fn a_torn_write_leaves_nothing_readable() {
     let root: PathBuf = fixture("service-journal-torn");
@@ -696,8 +690,7 @@ fn a_torn_write_leaves_nothing_readable() {
 /// A temporary file that another instance is writing right now is not a torn write:
 /// a journal that two instances share
 ///  (the fixtures of the binary controls share one) must not lose a batch's intent between its create and its rename,
-/// which
-///  made that landing fail with a missing file and left the commit unmade.
+/// which made that landing fail with a missing file and left the commit unmade.
 #[test]
 fn a_temporary_file_that_is_being_written_is_left_alone() {
     let root: PathBuf = fixture("service-journal-live-temporary");
@@ -741,8 +734,7 @@ fn a_temporary_file_of_a_writer_stalled_for_minutes_is_left_alone() {
 
 /// A batch number is taken from the first one that has no claim,
 /// no open intent and no finished batch,
-/// and a claim that goes out
-///  of scope frees its number again.
+/// and a claim that goes out of scope frees its number again.
 #[test]
 fn a_batch_number_skips_every_number_the_journal_holds() {
     let root: PathBuf = fixture("service-journal-claims");
@@ -791,8 +783,7 @@ fn a_batch_number_whose_scratch_record_stays_is_not_taken_again() {
 }
 
 /// A claim left by a service that was killed is removed once it is old enough that no landing can still hold it,
-/// and a younger
-///  one is left to its landing.
+/// and a younger one is left to its landing.
 #[test]
 fn a_claim_of_a_killed_landing_is_removed_when_old_and_left_when_young() {
     let root: PathBuf = fixture("service-journal-stale-claims");

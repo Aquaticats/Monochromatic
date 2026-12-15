@@ -10,8 +10,7 @@
 //!  a slot the route holds nothing in,
 //!  or a state no reading proves.
 //! Why:
-//!  The design asks the wrapper to keep a known unmounted clone apart from a
-//!  pending add or removal,
+//!  The design asks the wrapper to keep a known unmounted clone apart from a pending add or removal,
 //!  and to name a state it cannot prove rather than treat absent files as
 //!  deleted tracked files or offer an ordinary add over them
 //!  (`doc/planning/cli-git-zfs-worktree-design-proposal.md`,
@@ -22,8 +21,7 @@
 //!  a record no reader may act on proves nothing,
 //!  a plan that names the clone is a removal in flight,
 //!  the record's phase says how far the add got,
-//!  and only the mount table says whether a clone the record calls mounted is
-//!  mounted now.
+//!  and only the mount table says whether a clone the record calls mounted is mounted now.
 //!  Nothing here reads the pool,
 //!  writes a record or changes a mount:
 //!  every arm is a statement about the readings handed in.
@@ -55,16 +53,12 @@ use std::path::{
 /// Why:
 ///  The owner's answer of 2026-11-26 refuses the removal in three cases a slot
 ///  proves nothing about and leaves every other unproved state to Git,
-///  and the owner's answers of 2026-11-28 added two more readings a removal
-///  refuses:
-///  a destruction plan that cannot be read and a clone mounted at the staging
-///  folder
+///  and the owner's answers of 2026-11-28 added two more readings a removal refuses:
+///  a destruction plan that cannot be read and a clone mounted at the staging folder
 ///  (`doc/decision/owner-answers-of-2026-11-28-guests-swap-drives-removal-and-releases.md`,
-///  "A destruction plan that cannot be read" and
-///  "A clone mounted at the staging folder,
+///  "A destruction plan that cannot be read" and "A clone mounted at the staging folder,
 /// with no plan").
-///  Each keeps which reading stopped the proof rather than leaving a caller to
-///  read a sentence's words.
+///  Each keeps which reading stopped the proof rather than leaving a caller to read a sentence's words.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -81,8 +75,7 @@ pub enum ProofStoppedBy {
     /// could not be read.
     AMountThatCannotBeRead,
     /// A destruction plan is filed for this clone and cannot be read,
-    /// so nothing proves no removal is in flight and nothing proves what one
-    /// already destroyed.
+    /// so nothing proves no removal is in flight and nothing proves what one already destroyed.
     ADestructionPlanThatCannotBeRead,
     /// The clone is mounted on a staging folder a removal derived,
     /// with no plan beside it,
@@ -97,15 +90,13 @@ impl ProofStoppedBy {
     ///  Whether a removal of this slot must be refused for this reading,
     ///  for a command that carried no force or one force.
     /// Why:
-    ///  The owner's answer of 2026-11-26 refuses the removal where nothing proves
-    ///  what a slot holds,
+    ///  The owner's answer of 2026-11-26 refuses the removal where nothing proves what a slot holds,
     ///  because Git's own removal would delete the registration and the underlay
     ///  folder while a clone's files may stand behind the mount.
     ///  The owner's answers of 2026-11-28 added a destruction plan that cannot be
     ///  read and a clone mounted at the staging folder,
     ///  and both are refused without force and passed by one:
-    ///  "one `--force` goes through a destruction plan it cannot read and through
-    ///  a clone at the staging folder"
+    ///  "one `--force` goes through a destruction plan it cannot read and through a clone at the staging folder"
     ///  (`doc/decision/owner-answers-of-2026-11-28-guests-swap-drives-removal-and-releases.md`).
     ///  A phase that disagrees with its mount stays Git's,
     ///  and no sentence of a release forces a mount no record names.
@@ -133,8 +124,7 @@ impl ProofStoppedBy {
 ///  Which of the route's states one slot is in.
 /// Why:
 ///  Each answer has one next safe action,
-///  and the answer a reader cannot prove is its own value rather than a guess
-///  between two others.
+///  and the answer a reader cannot prove is its own value rather than a guess between two others.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -232,8 +222,7 @@ fn disagree(
 ///  an unreadable record or plan proves nothing,
 ///  a plan that names the clone is a removal in flight,
 ///  the phase says how far the add got,
-///  and the mount table decides whether a clone the record calls mounted is
-///  mounted here,
+///  and the mount table decides whether a clone the record calls mounted is mounted here,
 ///  somewhere else,
 ///  or nowhere.
 ///
@@ -443,8 +432,7 @@ pub fn classify_slot(readings: &SlotReadings) -> SlotRouteState {
 /// Why:
 ///  A record is keyed by a plain slot name,
 ///  so a path whose last component is no plain name cannot hold one,
-///  and the refusal is the record name's own rule rather than a second copy of
-///  it.
+///  and the refusal is the record name's own rule rather than a second copy of it.
 ///
 /// # Errors
 /// The path has no last component or it is no plain slot name,

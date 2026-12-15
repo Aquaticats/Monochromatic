@@ -2,17 +2,14 @@
 //!  Whether a watch opened before a clone's mount still sees the tree,
 //!  and the sentence that names the watches a person must reopen.
 //! Why:
-//!  An inotify watch belongs to the directory object it was set on and not to
-//!  the path,
-//!  so a mount over the slot leaves every watch opened before it on
-//!  the covered directory,
+//!  An inotify watch belongs to the directory object it was set on and not to the path,
+//!  so a mount over the slot leaves every watch opened before it on the covered directory,
 //!  where no write of the clone's own tree arrives
 //!  (`doc/planning/cli-git-zfs-worktree-design-proposal.md`,
 //!  "Dependency repair and watchers").
 //!  The comparison is by object and not by name:
 //!  the device,
-//!  the inode and the birth time together say which directory a
-//!  path names,
+//!  the inode and the birth time together say which directory a path names,
 //!  and an inode number alone is reused once its object goes.
 //!  The sentence is the wrapper's whole part of the repair:
 //!  an editor's watcher and Git's fsmonitor daemon are theirs to restart,
@@ -52,8 +49,7 @@ pub enum Watches {
     /// so a watch set before the mount still sees this tree.
     StillTheSameTree,
     /// The slot names another directory object,
-    /// so a watch set before the mount sees the covered directory and no write
-    /// in the clone's tree.
+    /// so a watch set before the mount sees the covered directory and no write in the clone's tree.
     Blind,
 }
 
@@ -84,8 +80,7 @@ pub struct AfterTheMount {
 ///  a mount is proved by what the path names,
 ///  not by what the mount table or the handler says about it.
 ///  The path must be absolute,
-///  because the open refuses to guess a directory
-///  from this process's own.
+///  because the open refuses to guess a directory from this process's own.
 ///
 /// # Errors
 /// The path cannot be opened without following its last link,
@@ -101,12 +96,10 @@ pub fn the_object_the_path_shows(slot: &Path) -> std::io::Result<ObjectId> {
 }
 
 /// What:
-///  What a watch set on the recorded object still sees once the path names
-///  another.
+///  What a watch set on the recorded object still sees once the path names another.
 /// Why:
 ///  The two readings are of one directory object when device,
-///  inode and birth
-///  time all agree,
+///  inode and birth time all agree,
 ///  and only then may a watch from before the mount still see the tree.
 ///  Every other pair is blind,
 ///  including two objects that share an inode number,
@@ -134,8 +127,7 @@ pub fn what_a_watch_set_before_still_sees(
 ///  says what each one is,
 ///  and gives the check and the command that restarts the monitor,
 ///  so a reader needs no other page to act.
-///  It also says that nothing of the wrapper's is left watching the covered
-///  directory,
+///  It also says that nothing of the wrapper's is left watching the covered directory,
 ///  because a person who reads of one stale watch will wonder about the rest.
 ///
 /// In TS you'd write (pseudocode):

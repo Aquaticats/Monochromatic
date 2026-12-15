@@ -5,8 +5,7 @@
 //!  and the fresh lookup.
 //! Why:
 //!  No mount stands in a host fixture,
-//!  so both final hops reach the same folder and the fresh lookup reads its
-//!  mount;
+//!  so both final hops reach the same folder and the fresh lookup reads its mount;
 //!  the difference between the hops is proved in the guest.
 //!
 //! In TS you'd write (pseudocode):

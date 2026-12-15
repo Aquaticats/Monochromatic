@@ -7,11 +7,9 @@
 //!  commit's entries with their real stat data.
 //! Why:
 //!  The landing's update is compared against `git reset` on copies of one
-//!  repository whose branch has moved on by one commit made through a second
-//!  index file,
+//!  repository whose branch has moved on by one commit made through a second index file,
 //!  which is what a landed commit leaves behind,
-//!  and the two commits it answers with are the pair every comparison is read
-//!  against.
+//!  and the two commits it answers with are the pair every comparison is read against.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts

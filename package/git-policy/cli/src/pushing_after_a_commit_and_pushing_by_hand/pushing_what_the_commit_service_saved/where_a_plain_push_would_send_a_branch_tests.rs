@@ -204,8 +204,7 @@ fn a_differently_named_upstream_is_no_destination_under_the_default_setting() {
 /// for each shape of the configuration.
 /// Why:
 ///   The landing round's push names both sides of itself as a task,
-/// and a difference between the faces would be a push of one branch to a place
-///  a plain `git push` never goes.
+/// and a difference between the faces would be a push of one branch to a place a plain `git push` never goes.
 #[test]
 fn the_awaited_reads_answer_what_the_synchronous_reads_answer() {
     let root = fixture("destination-awaiting-same-answer");

@@ -4,18 +4,15 @@
 //! of a push that did not finish,
 //! of a push the server refused while the retry plan keeps trying it,
 //! of a push the service did not make,
-//! and of
-//!  a push lost with its worktree,
+//! and of a push lost with its worktree,
 //! with Git's own words indented under them.
 //!  What the push came to is a fact of the push's own outcome and never of the text Git or a remote hook printed,
 //! so the framing of the notice follows it.
 //! Why:
 //!   The reading and the claiming of a record and the words it is shown as are different concerns,
-//! and apart
-//!  neither file outgrows the line limit;
+//! and apart neither file outgrows the line limit;
 //! the wording keeps what a person is told in one place,
-//! where the
-//!  rules about naming the commit make sense together.
+//! where the rules about naming the commit make sense together.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -34,8 +31,7 @@ use crate::pushing_after_a_commit_and_pushing_by_hand::pushing_what_the_commit_s
 /// Why:
 ///   A refusal proves nothing was delivered;
 /// a stop or a failure that can pass proves nothing about the remote,
-/// and the retry plan
-///  decides what the person is told next;
+/// and the retry plan decides what the person is told next;
 /// the wording follows this,
 /// never the text of Git's or a remote hook's output.
 ///
@@ -65,8 +61,7 @@ pub enum PushOutcome {
 /// The words every notice of a push that did not finish carries,
 /// and no notice of a push Git or the server refused:
 /// a stop or a failure that can pass proves nothing about the remote,
-/// so the person is told that and what happens
-///  next instead of being told the push failed for good.
+/// so the person is told that and what happens next instead of being told the push failed for good.
 pub const PUSH_UNFINISHED_NOTE: &str = "did not finish, so the remote may or may not have taken that commit. The commit is saved in this repository and nothing was lost";
 
 /// What:
@@ -76,11 +71,9 @@ pub const PUSH_UNFINISHED_NOTE: &str = "did not finish, so the remote may or may
 ///   It names the branch and the commit,
 /// gives Git's own reason,
 /// says the commit is safe on this computer,
-/// and says what to
-///  do;
+/// and says what to do;
 /// the service runs with its own settings,
-/// which is the first thing to check when a push that works in a terminal
-///  fails here.
+/// which is the first thing to check when a push that works in a terminal fails here.
 /// The command that shows it may be anyone's,
 /// so it never calls the commit the reader's own.
 ///
@@ -232,8 +225,7 @@ pub(crate) fn worded_no_remote_address(
 /// Why:
 ///   A stop or a failure that can pass proves nothing here,
 /// so the text says what is known and no more,
-/// and it
-///  says what happens next from the retry plan that still exists:
+/// and it says what happens next from the retry plan that still exists:
 /// a plan kept is a retry the person can wait
 ///  for,
 /// and no plan at all sends them to push by hand.
@@ -286,8 +278,7 @@ pub(crate) fn worded_unfinished(
 ///  and the lines the reconcile added,
 /// which begin with the tool's name.
 /// The command that ran the push has returned,
-/// so this is the only way
-///  those words reach the person.
+/// so this is the only way those words reach the person.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -316,13 +307,11 @@ pub(crate) fn worded_report(
 /// Why:
 ///   Nothing failed and nothing was sent,
 /// so the text says that and not that the push was refused;
-/// it names the branch and the
-///  commit,
+/// it names the branch and the commit,
 /// gives the service's reason,
 /// says the commit is saved here,
 /// and names both ways out:
-/// a destination the service can
-///  name,
+/// a destination the service can name,
 /// or a push by hand.
 /// The command that shows it may be anyone's,
 /// so it never calls the commit the reader's own.

@@ -8,8 +8,7 @@
 //!  `the_programs_a_machine_start_runs_and_the_dataset_it_reads::the_boot_units_that_reconcile_zfs_clones::install_plan` builds every boot and shutdown unit of
 //!  the route,
 //!  and until this mode existed no command reached it:
-//!  a person following the runbook had six file names and no text to write
-//!  into them
+//!  a person following the runbook had six file names and no text to write into them
 //!  (`doc/runbook/zfs-checkout-migration-and-boot-setup.md`,
 //!  "Write the units";
 //!  `package/git-policy/cli/SPEC.md`,
@@ -17,8 +16,7 @@
 //!  written by one root mode").
 //!  The texts stay the release's:
 //!  this mode retypes no line,
-//!  reads the checkout from the record another root run proved against the
-//!  kernel,
+//!  reads the checkout from the record another root run proved against the kernel,
 //!  and refuses before it writes anything when the plan refuses a value
 //!  (`the_programs_a_machine_start_runs_and_the_dataset_it_reads::the_boot_units_that_reconcile_zfs_clones::boot_unit_install_plan`,
 //!  `# Errors`).
@@ -59,8 +57,7 @@ use std::path::{
 ///  Where one `write-boot-units` run reads and writes,
 ///  with the installed places by default.
 /// Why:
-///  the release path reads the record under `/var/lib` and writes the folder
-///  systemd reads,
+///  the release path reads the record under `/var/lib` and writes the folder systemd reads,
 ///  and a control hands in a fixture record and a fixture folder,
 ///  so no control reads this machine's record and none writes under `/etc`.
 ///
@@ -121,8 +118,7 @@ pub fn run(request: &WriteBootUnitsRequest) -> Result<String, WriteBootUnitsFail
 ///  the record and the folder are arguments,
 ///  so a control proves every refusal and both arms of the write without root
 ///  and without this machine's own record,
-///  and the effective user is an argument for the same reason it is one in the
-///  record mode:
+///  and the effective user is an argument for the same reason it is one in the record mode:
 ///  a control cannot set it.
 ///
 /// In TS you'd write (pseudocode):
@@ -162,10 +158,8 @@ pub fn run_with(
 ///  proved to be the one the caller named.
 /// Why:
 ///  the units' lines name that path,
-///  so a text built from a checkout nobody recorded would serve a folder this
-///  machine's route does not own;
-///  the record's read is the same one every reader of the route's checkout
-///  asks,
+///  so a text built from a checkout nobody recorded would serve a folder this machine's route does not own;
+///  the record's read is the same one every reader of the route's checkout asks,
 ///  which refuses a record another account could write.
 ///
 /// In TS you'd write (pseudocode):

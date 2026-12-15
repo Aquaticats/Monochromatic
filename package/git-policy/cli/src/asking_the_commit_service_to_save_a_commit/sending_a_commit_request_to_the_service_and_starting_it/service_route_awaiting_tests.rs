@@ -1,8 +1,7 @@
 //! Controls for the awaited Git directory of a worktree:
 //! it reads the directory the synchronous read reads,
 //! from the files and from Git,
-//! and it reads
-//!  it inside the runtime,
+//! and it reads it inside the runtime,
 //! where the synchronous read cannot start Git at all.
 
 use super::*;
@@ -27,8 +26,7 @@ const GIT: &str = "/usr/bin/git";
 ///  which is which.
 /// Why:
 ///  The awaited face must name what the synchronous one names;
-/// a difference here is a commit that reaches
-///  another service,
+/// a difference here is a commit that reaches another service,
 /// or none at all,
 /// once the commit path is a task.
 ///
@@ -50,13 +48,11 @@ fn both_answers(
 
 /// What:
 ///  A repository and the context that asks about it through Git,
-///  because a global option names the repository and the in-process
-///  reader leaves the answer to Git.
+///  because a global option names the repository and the in-process reader leaves the answer to Git.
 /// Why:
 ///  Both answers of the reader have to be exercised:
 /// the files for a plain layout,
-/// and Git for a selection the
-///  reader cannot honour.
+/// and Git for a selection the reader cannot honour.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -85,14 +81,12 @@ fn a_repository_named_by_a_global_option(name: &str) -> (PathBuf, PathBuf, GitCo
 
 /// What:
 ///  Both faces name the same Git directory,
-///  from the files of a plain worktree and from Git where the reader
-///  leaves the answer to Git,
+///  from the files of a plain worktree and from Git where the reader leaves the answer to Git,
 ///  and the awaited face names it inside the runtime,
 /// where the synchronous face cannot start Git.
 /// Why:
 ///  The directory names the service instance,
-/// so a face that named another directory would hand the batch to another
-///  worktree's service,
+/// so a face that named another directory would hand the batch to another worktree's service,
 /// and one that named none would refuse a commit the wrapper could serve.
 ///
 /// In TS you'd write (pseudocode):
@@ -133,14 +127,11 @@ fn the_awaited_git_directory_is_the_one_the_synchronous_face_reads() {
 /// Why:
 ///  A task of the runtime may not walk the file system,
 /// so the reading is a job of the pool with a ceiling;
-/// a job that
-///  outlasted its ceiling answered nothing,
-/// and nothing is what the files answer when the layout is not one the reader
-///  models,
+/// a job that outlasted its ceiling answered nothing,
+/// and nothing is what the files answer when the layout is not one the reader models,
 /// so the caller asks Git.
 /// A reading nobody answered must not be read as "outside a repository":
-/// that
-///  refuses a commit the wrapper could serve,
+/// that refuses a commit the wrapper could serve,
 /// with the words of a repository that is not there.
 ///
 /// In TS you'd write (pseudocode):

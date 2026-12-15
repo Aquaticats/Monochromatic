@@ -2,8 +2,7 @@
 //!  Controls for the typed configuration values themselves.
 //! Why:
 //!  Rule names are printed in diagnostics and passed to the linter,
-//!  and the setting
-//!      lookup is what every policy asks,
+//!  and the setting lookup is what every policy asks,
 //!  so both are pinned apart from the parser.
 //!
 //! In TS you'd write (pseudocode):

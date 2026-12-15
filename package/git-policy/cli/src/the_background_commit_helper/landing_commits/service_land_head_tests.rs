@@ -1,7 +1,6 @@
 //! Controls for the worktree's head around a landing:
 //! a head that cannot be read is no answer,
-//! a head attached since the last
-//!  look is not replaced,
+//! a head attached since the last look is not replaced,
 //! the late switch settles every obligation of the batch,
 //! and a restart reads the head under its lock.
 
@@ -74,8 +73,7 @@ fn a_git_that_cannot_read_the_repository_is_no_answer_about_the_head() {
 }
 
 /// A detached head that was attached to a branch at the same commit after the last look is not replaced by a detached head:
-/// the
-///  commit goes to the branch the head names,
+/// the commit goes to the branch the head names,
 /// as it does for native Git's commit,
 /// and the index is updated for it.
 #[test]
@@ -172,8 +170,7 @@ fn a_late_switch_still_finishes_an_alternate_index() {
 
 /// A switch after the last look does not finish the batch while its conclusion state is still there:
 /// the batch stays open,
-/// so a
-///  restart removes the state.
+/// so a restart removes the state.
 #[test]
 fn a_late_switch_keeps_the_batch_open_while_its_cleanup_is_pending() {
     let world: World = world("service-head-late-cleanup");
@@ -220,8 +217,7 @@ fn a_late_switch_keeps_the_batch_open_while_its_cleanup_is_pending() {
 }
 
 /// A restart reads the head again under the lock it takes:
-/// a worktree that left the branch between its first look and the lock
-///  keeps the index of the branch it is on.
+/// a worktree that left the branch between its first look and the lock keeps the index of the branch it is on.
 #[test]
 fn a_restart_reads_the_head_under_its_lock() {
     let world: World = world("service-head-under-lock");

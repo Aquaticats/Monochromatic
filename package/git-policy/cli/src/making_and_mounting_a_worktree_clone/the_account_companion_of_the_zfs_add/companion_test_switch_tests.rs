@@ -23,8 +23,7 @@ use crate::making_and_mounting_a_worktree_clone::the_account_companion_of_the_zf
 
 /// What:
 ///  The control arm,
-/// the deadline arm and the two arms that end before any
-///  record all parse to what they ask for.
+/// the deadline arm and the two arms that end before any record all parse to what they ask for.
 #[test]
 fn each_value_the_controls_use_parses_to_what_it_asks_for() {
     assert_eq!(parse(None), Switch::None);

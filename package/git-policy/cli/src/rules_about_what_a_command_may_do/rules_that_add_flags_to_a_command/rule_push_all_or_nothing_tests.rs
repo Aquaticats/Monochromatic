@@ -53,8 +53,7 @@ fn passes_non_push_commands_through_unchanged() {
 }
 
 /// Ported:
-///  "injects --atomic immediately after push" and "preserves global options before
-/// push".
+///  "injects --atomic immediately after push" and "preserves global options before push".
 #[test]
 fn injects_atomic_immediately_after_push() {
     assert_eq!(

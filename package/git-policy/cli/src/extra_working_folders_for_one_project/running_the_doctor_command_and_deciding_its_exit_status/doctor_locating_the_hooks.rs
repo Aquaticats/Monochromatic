@@ -7,8 +7,7 @@
 //! Why:
 //!  Git alone knows how those paths expand,
 //!  and each pathname is asked for alone,
-//!  so the report beside this file reads one location
-//!  rather than five answers of its own.
+//!  so the report beside this file reads one location rather than five answers of its own.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -47,8 +46,7 @@ use std::time::Duration;
 ///  Where a repository keeps hooks.
 /// Why:
 ///   Git reads hooks from `<git-common-dir>/hooks` unless `core.hooksPath` names another directory,
-/// and a
-///  repository can hold hooks in both.
+/// and a repository can hold hooks in both.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -71,13 +69,11 @@ pub struct HooksLocation {
 ///  The identity the file system gives one pathname,
 /// or nothing when it names no directory.
 ///  `fn(&Path) -> Option<PathBuf>` is a function pointer,
-/// so a control can stand a resolution that never answers where
-///  a mount that stopped answering stands.
+/// so a control can stand a resolution that never answers where a mount that stopped answering stands.
 /// Why:
 ///   Pathname resolution asks the file system,
 /// which waits in the kernel on a mount whose server has stopped;
-/// this is the
-///  read the ceiling is placed on,
+/// this is the read the ceiling is placed on,
 /// and it is a value the report is given rather than a call it makes itself.
 ///
 /// In TS you'd write (pseudocode):
@@ -118,15 +114,12 @@ pub fn hook_directories(location: &HooksLocation) -> Vec<PathBuf> {
 ///  `hook_directories` with the directory identity and the ceiling given.
 /// Why:
 ///   Deciding whether two spellings are one directory resolves both,
-/// and that resolution waits in the kernel when a mount
-///  holding either has stopped answering;
+/// and that resolution waits in the kernel when a mount holding either has stopped answering;
 /// it runs on a thread of its own and is awaited no longer than the ceiling,
 ///  because "nothing should ever wait forever or indefinitely".
 /// A resolution that gives no answer keeps the configured directory:
-/// a
-///  directory that is scanned twice costs one line the reader can tell apart,
-/// and a directory Git runs hooks in that was
-///  never looked at costs the finding.
+/// a directory that is scanned twice costs one line the reader can tell apart,
+/// and a directory Git runs hooks in that was never looked at costs the finding.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -157,14 +150,11 @@ pub fn hook_directories_with(
 /// within `ceiling`.
 /// Why:
 ///   Only the file system can say that `redirect/../hooks` and `hooks` are one directory,
-/// because a symbolic link
-///  in the way decides it:
+/// because a symbolic link in the way decides it:
 /// a lexical rewrite of the path removed the component before `..` without asking,
-/// and then the
-///  scan looked at a directory Git runs no hook in.
+/// and then the scan looked at a directory Git runs no hook in.
 ///  A spelling whose directory does not exist is kept as given,
-/// because one that does not exist holds no hooks either
-///  way,
+/// because one that does not exist holds no hooks either way,
 /// and so is one whose resolution gives no answer.
 ///
 /// In TS you'd write (pseudocode):
@@ -205,8 +195,7 @@ fn directory_is_listed_with(
 /// Why:
 ///   Locating the repository takes a few small questions,
 /// and each failure is reported with Git's own words.
-/// A path answer is
-///  bytes,
+/// A path answer is bytes,
 /// not text:
 /// a pathname is a byte string,
 /// and one that is not UTF-8 is a directory Git runs hooks in.
@@ -275,8 +264,7 @@ pub(super) async fn path_answer_question(
 /// `GIT_DIR`) and how `core.hooksPath` expands.
 ///  A relative `core.hooksPath` is relative to where Git runs hooks,
 /// which is the worktree root,
-/// or the Git
-///  directory of a bare repository.
+/// or the Git directory of a bare repository.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

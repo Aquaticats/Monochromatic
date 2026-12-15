@@ -277,8 +277,7 @@ fn a_success_naming_a_failure_is_unknown() {
 }
 
 /// A success whose reply holds another shape is not the per-name list,
-/// and settles
-///  nothing.
+/// and settles nothing.
 #[test]
 fn a_success_reply_of_another_shape_is_unknown() {
     let set: Vec<String> = submitted();

@@ -2,14 +2,12 @@
 //!  The configuration the Git LFS upload plan reads,
 //! and the answers derived from it:
 //! the default remote,
-//! the branch
-//!  `HEAD` names,
+//! the branch `HEAD` names,
 //! and whether a value reads as true.
 //! Why:
 //!  The plan and the manual-push probe must agree on the destination of a bare push,
 //! so both read it here.
-//! The entries
-//!  come from a snapshot the caller already holds or from one `config --get-regexp`,
+//! The entries come from a snapshot the caller already holds or from one `config --get-regexp`,
 //! never one start per key.
 //!
 //! In TS you'd write (pseudocode):
@@ -32,13 +30,11 @@ use std::ffi::OsString;
 /// like a TypeScript `interface`.
 /// Why:
 ///   The plan asks Git questions through this one method.
-/// Each caller that starts Git is a small struct with the state
-///  its questions need (the real Git,
+/// Each caller that starts Git is a small struct with the state its questions need (the real Git,
 /// the prefix,
 /// the overlay),
 /// and a test can still pass a closure,
-/// which the
-///  blanket `impl` below turns into a query,
+/// which the blanket `impl` below turns into a query,
 /// so no closure is written in shipped code.
 ///
 /// In TS you'd write (pseudocode):
@@ -84,8 +80,7 @@ pub type Query<'a> = &'a mut dyn GitQuery;
 ///   The landing round's push runs as a task,
 /// and the synchronous queries enter the runtime and are refused from there;
 /// a trait with an `async` method cannot become a `dyn` value,
-/// so the question is
-///  handed back as a boxed future,
+/// so the question is handed back as a boxed future,
 /// as the ordered runner's awaited work is.
 ///
 /// In TS you'd write (pseudocode):
@@ -347,8 +342,7 @@ fn branch_setting(
 /// The remote Git pushes to when the caller names none:
 /// the branch's push remote,
 /// the default push remote,
-/// the
-///  branch's remote,
+/// the branch's remote,
 /// then `origin`.
 /// Each later source is read only when the earlier ones gave nothing.
 pub(crate) fn default_remote(
@@ -396,8 +390,7 @@ pub fn resolve_push_remote(
 
 /// What:
 ///  Whether Git reads the configuration key `key` as true,
-/// asked of Git rather than of a list of spellings kept
-///  here.
+/// asked of Git rather than of a list of spellings kept here.
 /// Why:
 ///   Git's boolean grammar is Git's:
 /// `2`,
@@ -406,10 +399,8 @@ pub fn resolve_push_remote(
 /// `TRUE` is true,
 ///  and a value it cannot read stops the push it belongs to.
 /// A list here disagreed with all four of those,
-/// and a
-///  boolean read wrongly is a push that publishes what it did not upload.
-/// The key is asked only when the settings hold a
-///  value for it,
+/// and a boolean read wrongly is a push that publishes what it did not upload.
+/// The key is asked only when the settings hold a value for it,
 /// so a push in a repository without it costs no Git start.
 ///
 /// In TS you'd write (pseudocode):
@@ -432,11 +423,9 @@ pub(crate) fn git_says_true(
 /// awaited by a caller that is itself a task of the runtime.
 /// Why:
 ///   The landing round of the service runs as tasks,
-/// and a question asked on the synchronous face is refused from
-///  there;
+/// and a question asked on the synchronous face is refused from there;
 /// the question and the reading of its answer are the synchronous face's,
-/// so the two cannot
-///  disagree about a boolean.
+/// so the two cannot disagree about a boolean.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -461,10 +450,8 @@ pub(crate) async fn git_says_true_awaiting(
 /// or the refusal that ends the push.
 /// Why:
 ///   `git config --type=bool --get` prints `true` or `false` and nothing else;
-/// any other answer and any
-///  failure mean Git could not read the value,
-/// and a push Git would refuse must not be planned as one that
-///  skips its objects.
+/// any other answer and any failure mean Git could not read the value,
+/// and a push Git would refuse must not be planned as one that skips its objects.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

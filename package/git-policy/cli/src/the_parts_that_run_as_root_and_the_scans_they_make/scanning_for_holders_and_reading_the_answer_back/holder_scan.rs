@@ -6,8 +6,7 @@
 //!  and answer every holder and every read it could not complete,
 //!  bound to the dataset's GUID and to a nonce of its own.
 //! Why:
-//!  "Unmounted" means absent in every mount namespace holding the clone's ZFS
-//!  source,
+//!  "Unmounted" means absent in every mount namespace holding the clone's ZFS source,
 //!  including binds and staging,
 //!  so the scan groups by the kernel's own namespace identity and matches the
 //!  source rather than a slot's spelling or a working directory
@@ -21,20 +20,16 @@
 //!  and the steps that act on holders are later ones.
 //!  It sets nothing aside:
 //!  the managed attach at a slot is a holder like any other while it stands,
-//!  which is what the staging design asks ("the removal refuses because that
-//!  mount is present,
+//!  which is what the staging design asks ("the removal refuses because that mount is present,
 //!  not because a new attach appeared"),
-//!  and the exclusion of a new managed attach is the attaching sweep's
-//!  refusal under a standing `unmount` intent,
+//!  and the exclusion of a new managed attach is the attaching sweep's refusal under a standing `unmount` intent,
 //!  not a rule here.
 //!  The grouping,
-//!  the one table per namespace and the source match are
-//!  `crate::mount_namespace_scan`'s,
+//!  the one table per namespace and the source match are `crate::mount_namespace_scan`'s,
 //!  which the start probe's arm reads as well,
 //!  so the two cannot disagree about what a mount of one dataset is.
 //!  A clear answer is never a proof:
-//!  a namespace held open by a handle and no thread is in no file the scan
-//!  reads,
+//!  a namespace held open by a handle and no thread is in no file the scan reads,
 //!  a mount detached while a working directory pins it is in no table,
 //!  and a thread that mounts the clone after the scan is not in it either,
 //!  which is the residual the project's destroy-anyway decision accepts.
@@ -75,27 +70,21 @@ use std::path::{
 /// Why:
 ///  The scan's cost follows the namespaces,
 ///  not the tasks,
-///  and a machine that kept making namespaces would otherwise decide how long
-///  one root scan runs.
-///  The number is adopted with the project's veto open and is far above the
-///  measurements this round took in its guest
+///  and a machine that kept making namespaces would otherwise decide how long one root scan runs.
+///  The number is adopted with the project's veto open and is far above the measurements this round took in its guest
 ///  (`package/git-policy/cli/doc/holder-scan-across-mount-namespaces-2026-11-22.md`).
 ///  A scan that stops here is not clear:
 ///  the namespaces it did not read are one incomplete read.
 ///  An account can make more namespaces than this at will,
-///  which the
-///  integration pass measured (1,112 live namespaces from 1,100 processes),
-///  and the incomplete read it causes is the destroy-anyway decision's own
-///  residual.
+///  which the integration pass measured (1,112 live namespaces from 1,100 processes),
+///  and the incomplete read it causes is the destroy-anyway decision's own residual.
 pub const MAXIMUM_MOUNT_NAMESPACES: usize = 1024;
 
-/// How many findings one result lists before the scan stops listing and
-/// reading.
+/// How many findings one result lists before the scan stops listing and reading.
 /// Why:
 ///  Every finding is one line of the result's text,
 ///  and the parse's bound is derived from this number,
-///  so a host that holds the clone ten thousand times cannot write a result
-///  its own reader refuses.
+///  so a host that holds the clone ten thousand times cannot write a result its own reader refuses.
 ///  A scan that stops here is not clear either,
 ///  and it says so as one more incomplete read.
 ///  The findings this bounds are the ones read from a namespace's mount table,
@@ -126,8 +115,7 @@ pub const MAXIMUM_REFUSED_LINKS_LISTED: usize = 1024;
 
 /// How many mounts of one dataset one report lists for one namespace.
 /// Why:
-///  A namespace that holds the clone many times over is listed as far as a
-///  person can act on it,
+///  A namespace that holds the clone many times over is listed as far as a person can act on it,
 ///  and the rest is one incomplete read,
 ///  because a line naming every bind a machine ever made would decide the
 ///  result's size and the reader's bound with it.
@@ -188,10 +176,8 @@ pub struct HolderScanRequest<'a> {
 /// Why:
 ///  A reader decides from this value alone:
 ///  `is_clear` is the removal-ready report,
-///  and a caller that must act on holders reads the holders and the incomplete
-///  reads separately,
-///  because an incomplete read does not block by itself while a mismatched or
-///  missing unmount does
+///  and a caller that must act on holders reads the holders and the incomplete reads separately,
+///  because an incomplete read does not block by itself while a mismatched or missing unmount does
 ///  (`doc/planning/cli-git-zfs-worktree-design-proposal.md`,
 ///  "Mounts held by other namespaces").
 ///
@@ -226,8 +212,7 @@ pub struct HolderScan {
 }
 
 impl HolderScan {
-    /// Whether the scan found the dataset in no namespace and read everything
-    /// it meant to.
+    /// Whether the scan found the dataset in no namespace and read everything it meant to.
     /// Why:
     ///  This is the "removal-ready unmount" the design asks for,
     ///  and it is deliberately the strict answer:
@@ -307,10 +292,8 @@ pub(super) fn bounded_reason(reason: &str) -> String {
 ///  The identity of this machine's own root,
 ///  which every table of a scan of the live machine is rendered from.
 /// Why:
-///  A scan tells a namespace whose threads stand at this root from one whose
-///  threads disagree,
-///  and the root is the kernel's own pair of device and inode rather than a
-///  path a caller could spell differently,
+///  A scan tells a namespace whose threads stand at this root from one whose threads disagree,
+///  and the root is the kernel's own pair of device and inode rather than a path a caller could spell differently,
 ///  so the one place that answers it stands beside the scan that asks.
 ///
 /// In TS you'd write (pseudocode):
@@ -323,15 +306,12 @@ pub(crate) fn the_machines_own_root() -> Option<RootIdentity> {
 
 /// What:
 ///  Read every namespace of one `/proc` root,
-///  and answer the dataset's holders and every read that could not be
-///  completed.
+///  and answer the dataset's holders and every read that could not be completed.
 /// Why:
 ///  One value answers the whole question a removal asks,
-///  so a caller cannot read the holders of one scan with the incompletes of
-///  another,
+///  so a caller cannot read the holders of one scan with the incompletes of another,
 ///  and the nonce says which request it answers.
-///  A `/proc` root that cannot be listed is one incomplete read and an empty
-///  result,
+///  A `/proc` root that cannot be listed is one incomplete read and an empty result,
 ///  never a refusal to answer:
 ///  the caller still learns that nothing was read.
 ///
@@ -492,8 +472,7 @@ fn scan_one_namespace(
 /// What:
 ///  The reads one namespace's attempt left incomplete.
 /// Why:
-///  A namespace that answered a table names every thread that ended or could not
-///  be read before the answering one,
+///  A namespace that answered a table names every thread that ended or could not be read before the answering one,
 ///  because that churn is what a report shows.
 ///  A namespace that answered no table names one cause rather than two:
 ///  the tables it may not read when there were any,

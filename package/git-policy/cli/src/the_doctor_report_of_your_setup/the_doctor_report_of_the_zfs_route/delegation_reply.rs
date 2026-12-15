@@ -4,8 +4,7 @@
 //!  how widely it reaches,
 //!  and the dataset that carries it.
 //! Why:
-//!  `ZFS_IOC_GET_FSACL` is the one source of the account's effective
-//!  delegation,
+//!  `ZFS_IOC_GET_FSACL` is the one source of the account's effective delegation,
 //!  and it answers `{dataset: {who: {name: boolean}}}`
 //!  (OpenZFS `zfs-2.4.4`,
 //!  `module/zfs/dsl_deleg.c`,
@@ -59,8 +58,7 @@ pub enum Inheritance {
 ///  The route cares about the account's own user and groups,
 ///  and a grant to everyone,
 ///  to a named set or to whoever creates a dataset
-///  below the grant's dataset reaches the account while being wider than the
-///  decided shape.
+///  below the grant's dataset reaches the account while being wider than the decided shape.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -128,8 +126,7 @@ pub struct Grant {
 ///  and every grant the kernel answered for them.
 /// Why:
 ///  The account's id and groups decide which grants are its own,
-///  and the two dataset names decide where each required permission must
-///  stand.
+///  and the two dataset names decide where each required permission must stand.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -160,8 +157,7 @@ pub struct DelegationFacts {
 ///  inheritance and id,
 ///  as `zfs_deleg_whokey` writes them.
 /// Why:
-///  The who key is the only place the kernel keeps who a grant names and how
-///  widely it reaches,
+///  The who key is the only place the kernel keeps who a grant names and how widely it reaches,
 ///  so reading it wrongly would report another account's grant as this one's.
 ///
 /// In TS you'd write (pseudocode):
@@ -224,8 +220,7 @@ fn permission_is_granted(data: &NvData) -> bool {
 /// Why:
 ///  One reply names every dataset on the way up that carries a delegation,
 ///  so the ancestor grants the design asks about arrive with the dataset's own,
-///  and a reply this reader cannot represent is reported rather than guessed
-///  at.
+///  and a reply this reader cannot represent is reported rather than guessed at.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -295,11 +290,9 @@ pub(super) fn grants_the_account(
 const NAMED_SET_NAME_PREFIX: char = '@';
 
 /// What:
-///  Whether a name the reply carries is a named set's name rather than a
-///  permission's.
+///  Whether a name the reply carries is a named set's name rather than a permission's.
 /// Why:
-///  The kernel gives every permission set a name that begins with `@` and
-///  refuses a permission named that way,
+///  The kernel gives every permission set a name that begins with `@` and refuses a permission named that way,
 ///  so a name's first character tells the two apart
 ///  (`module/zcommon/zfs_deleg.c`,
 ///  `zfs_valid_permission_name`;
@@ -322,8 +315,7 @@ pub(super) fn names_a_set(name: &str) -> bool {
 ///  or a creation-time one.
 /// Why:
 ///  A named set reaches the account only through a holder the account is in,
-///  and a creation-time grant reaches it as the creator of each dataset it
-///  makes below the grant's dataset,
+///  and a creation-time grant reaches it as the creator of each dataset it makes below the grant's dataset,
 ///  so those four holders are where a set's members arrive from.
 ///
 /// In TS you'd write (pseudocode):
@@ -374,8 +366,7 @@ impl HeldSet<'_> {
 ///  (`module/zfs/dsl_deleg.c`,
 ///  `dsl_deleg_access_impl`),
 ///  so this walks the nesting to its end,
-///  and it never takes one set's name twice because a set reached from two
-///  entries is one set.
+///  and it never takes one set's name twice because a set reached from two entries is one set.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -430,8 +421,7 @@ pub(super) fn held_sets<'a>(facts: &'a DelegationFacts) -> Vec<HeldSet<'a>> {
 ///  One member the reply defines for a set the account can come to hold.
 /// Why:
 ///  The check judges a held set's members the way it judges a direct grant,
-///  and the entry that defines the member names the dataset a `zfs unallow -s`
-///  runs against.
+///  and the entry that defines the member names the dataset a `zfs unallow -s` runs against.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

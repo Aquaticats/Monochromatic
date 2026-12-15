@@ -60,8 +60,7 @@ const DATASET: &str = "pool/home/monochromatic-git-checkout";
 ///  No test on this machine may change a mount,
 ///  so the step's order and its decisions are proved by the acts the double
 ///  was asked for rather than by a kernel's answer,
-///  and a control that says which acts ran catches a step that set a mount it
-///  had decided to leave.
+///  and a control that says which acts ran catches a step that set a mount it had decided to leave.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -184,8 +183,7 @@ impl PropagationCalls for Scripted {
 /// Why:
 ///  The release place is `/run`,
 /// which a control never writes,
-///  and the record is read back from the fixture so a control proves the
-///  file as well as the answer.
+///  and the record is read back from the fixture so a control proves the file as well as the answer.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

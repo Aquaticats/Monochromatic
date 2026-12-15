@@ -54,11 +54,9 @@ use std::path::{
 /// What:
 ///  One literal,
 ///  top-level pathspec naming exactly `path`,
-///  or nothing when the bytes
-///       cannot be a path on this platform.
+///  or nothing when the bytes cannot be a path on this platform.
 /// Why:
-///   `:(top,literal)` makes Git match the repository-relative name byte for byte from
-///       any directory,
+///   `:(top,literal)` makes Git match the repository-relative name byte for byte from any directory,
 ///  whatever wildcard or magic characters it contains.
 ///  The controls of the staged request name the same pathspecs,
 ///  so they reach the one writer instead of repeating it.
@@ -81,8 +79,7 @@ pub(crate) fn literal_pathspec(path: &[u8]) -> Option<OsString> {
 /// Why:
 ///   Which changed paths `HEAD` lacks or still has decides additions and deletions;
 ///       nothing outside the changed paths is listed,
-///  so a conflict elsewhere in the
-///       index cannot stop the prediction.
+///  so a conflict elsewhere in the index cannot stop the prediction.
 ///  No change asks nothing.
 ///
 /// In TS you'd write (pseudocode):
@@ -117,12 +114,9 @@ pub(crate) fn baseline_records(
 ///  against `store`'s private index.
 /// Why:
 ///   The whole index is listed before and after the replay,
-///  so a path the replay
-///       touched outside the caller's directory is still found.
-///  The replay uses the
-///       caller's own prefix and environment,
-///  so it reads its pathspecs exactly as the
-///       real command will.
+///  so a path the replay touched outside the caller's directory is still found.
+///  The replay uses the caller's own prefix and environment,
+///  so it reads its pathspecs exactly as the real command will.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -154,12 +148,10 @@ pub(crate) fn predicted_add(
 }
 
 /// What:
-///  Every entry `pathspecs` select after staging them with `git add --all` on the
-///       private index.
+///  Every entry `pathspecs` select after staging them with `git add --all` on the private index.
 /// Why:
 ///   The private stage hashes the selected worktree files,
-///  so their bytes are what
-///       the worktree holds,
+///  so their bytes are what the worktree holds,
 ///  tracked and new files alike,
 ///  and the real index is untouched.
 ///

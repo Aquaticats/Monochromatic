@@ -3,8 +3,7 @@
 //!  read by the slot's name,
 //!  as the identities a removal proves itself against.
 //! Why:
-//!  The plan copies the clone's and the origin's identities and refers to the binding for the
-//!  origin-side inventory,
+//!  The plan copies the clone's and the origin's identities and refers to the binding for the origin-side inventory,
 //! and no record wins when they disagree:
 //!  the removal refuses before the first delete and names the three readings
 //!  (`doc/planning/cli-git-zfs-removal-destruction-plan-record-design.md`,
@@ -252,8 +251,7 @@ fn registration_path_name(
 ///  which is what the plan's `admin` field holds.
 /// Why:
 ///  A removal settles only the matching registration,
-///  and the plan records the identity a later reader matches against the directory
-///  standing there.
+///  and the plan records the identity a later reader matches against the directory standing there.
 ///
 /// # Throws
 /// A registration that is absent or of another identity,

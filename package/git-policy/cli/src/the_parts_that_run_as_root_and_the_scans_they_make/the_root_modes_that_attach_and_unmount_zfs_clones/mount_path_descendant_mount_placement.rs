@@ -1,6 +1,5 @@
 //! What:
-//!  The walk from the checkout's opened mount to the mountpoint and the mount
-//!  placed on the folder that walk opened:
+//!  The walk from the checkout's opened mount to the mountpoint and the mount placed on the folder that walk opened:
 //!  one component's creation when it is missing,
 //!  the checkout's own descriptor as the parent when nothing stands between,
 //!  the names the walk takes,
@@ -9,11 +8,9 @@
 //!  The mount lands on the descriptor the walk held,
 //!  never on a path,
 //!  so a folder an account renamed onto the path receives nothing,
-//!  and a missing last component is created while a missing intermediate one
-//!  refuses
+//!  and a missing last component is created while a missing intermediate one refuses
 //!  (`doc/decision/cli-git-zfs-step-19-boot-mount-provider-and-ordering-choices.md`).
-//!  The walk and the mount are their own file because what a run decides and
-//!  what a run places are two readings
+//!  The walk and the mount are their own file because what a run decides and what a run places are two readings
 //!  (rule `MXL`):
 //!  `mount_path_descendant_mode_plan.rs` proves the plan this file acts on.
 //!
@@ -35,8 +32,7 @@ use std::path::Path;
 ///  or on the checkout's own descriptor when nothing stood between,
 ///  never on a path,
 ///  so a folder an account renamed onto the path receives nothing,
-///  and a missing last component is created while a missing intermediate one
-///  refuses.
+///  and a missing last component is created while a missing intermediate one refuses.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -125,8 +121,7 @@ pub(super) fn place_the_mount(plan: &MountPlan) -> Result<String, MountPathDesce
 ///  naming the component that stopped the walk.
 /// Why:
 ///  The walk's own type carries the component and the system's error,
-///  and a mountpoint refusal that said only "the walk refused" would send a
-///  person to the whole path.
+///  and a mountpoint refusal that said only "the walk refused" would send a person to the whole path.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -161,8 +156,7 @@ fn describe_chain_refusal(
 }
 
 /// What:
-///  Create a missing last component as a folder only root may write and reopen
-///  it without following a link.
+///  Create a missing last component as a folder only root may write and reopen it without following a link.
 /// Why:
 ///   The mode creates the mountpoint and never a tree above it,
 ///  so only the last component is ever made,

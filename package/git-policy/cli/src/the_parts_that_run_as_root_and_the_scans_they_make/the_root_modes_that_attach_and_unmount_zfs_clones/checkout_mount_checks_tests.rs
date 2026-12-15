@@ -5,12 +5,10 @@
 //!  another type,
 //!  another dataset,
 //!  no namespace,
-//!  and a table with no row for the instance or a row describing another
-//!  mount.
+//!  and a table with no row for the instance or a row describing another mount.
 //! Why:
 //!  The step sets a mount private on the strength of these checks,
-//!  so a check that admitted one disagreement would change a mount that is
-//!  not the checkout's:
+//!  so a check that admitted one disagreement would change a mount that is not the checkout's:
 //!  a bind of another dataset at the path,
 //!  a tmpfs there,
 //!  a replacement between the read and the table,
@@ -80,8 +78,7 @@ fn facts(over: Option<DescriptorMount>) -> DescriptorMount {
 ///  One mount table row for the checkout's instance.
 /// Why:
 ///  The table check compares the row's three names with the facts',
-///  so a control states the row and lets the check find it by the reused
-///  number.
+///  so a control states the row and lets the check find it by the reused number.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

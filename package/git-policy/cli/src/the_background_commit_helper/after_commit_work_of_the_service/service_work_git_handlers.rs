@@ -53,10 +53,8 @@ pub struct GitHandlers {
     pub context: GitContext,
     /// The review credential of each repository whose wake message carried one,
     /// for the round these handlers were made for.
-    /// Held
-    /// in memory only and never changed after the handlers are made:
-    /// a round makes its own copy (`for_round`) and drops it when
-    /// the round ends,
+    /// Held in memory only and never changed after the handlers are made:
+    /// a round makes its own copy (`for_round`) and drops it when the round ends,
     /// so the workers of a round only read it and nothing waits for it.
     review_keys: std::collections::HashMap<PathBuf, ReviewKey>,
     /// Where tests point the review's gateway call,
@@ -162,8 +160,7 @@ impl GitHandlers {
     /// The test-only settings (the review endpoint,
     /// the review runner,
     /// the push environment) are carried into the copy,
-    /// so a round runs the way the
-    /// handlers it was made from are set to run.
+    /// so a round runs the way the handlers it was made from are set to run.
     pub fn for_round(
         &self,
         keys: std::collections::HashMap<PathBuf, ReviewKey>,
@@ -300,8 +297,7 @@ impl GitHandlers {
     ///   Both faces of the push Git build their environment here,
     /// so the two cannot hand Git different variables.
     ///  The list of the command that asked for the push is laid over the service's own,
-    /// because the service takes the environment the user manager started it
-    ///  with,
+    /// because the service takes the environment the user manager started it with,
     /// which the person committing can neither see nor change
     /// (`service_work_push_environment`).
     /// The values are this service's memory,
@@ -313,8 +309,7 @@ impl GitHandlers {
     /// which names the owner of a lock
     ///  that a stopped push leaves behind;
     /// the service's own environment does not turn it on.
-    /// The overlay also says never to ask for
-    ///  a login (`never_prompt_overlay`):
+    /// The overlay also says never to ask for a login (`never_prompt_overlay`):
     /// the host's askpass program is in this environment,
     /// and a dialog nobody answers is a push that waits.
     /// It also marks that the push runs in the service,

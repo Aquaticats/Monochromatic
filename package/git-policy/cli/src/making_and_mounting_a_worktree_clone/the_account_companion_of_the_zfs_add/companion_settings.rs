@@ -6,8 +6,7 @@
 //!  and the values are what a person needs to see the cause:
 //!  `user.max_user_namespaces` bounds how many namespaces a host gives,
 //!  `kernel.unprivileged_userns_clone` is the distribution's own switch,
-//!  and `kernel.apparmor_restrict_unprivileged_userns` is the one a
-//!  distribution's default profile sets
+//!  and `kernel.apparmor_restrict_unprivileged_userns` is the one a distribution's default profile sets
 //!  (`doc/planning/cli-git-zfs-start-probe-design.md`,
 //!  "The account companion",
 //! "Its skip").

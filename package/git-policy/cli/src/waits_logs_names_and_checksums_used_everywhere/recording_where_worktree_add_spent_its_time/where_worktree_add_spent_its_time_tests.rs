@@ -333,12 +333,9 @@ fn the_line_carries_the_quiet_gaps() {
 ///  An add the ladder does not serve still writes a record,
 /// and the record says why it ran plainly.
 /// Why:
-///   An add the wrapper hands to plain Git is the one a person is most likely to wait through with
-/// nothing
-///  said,
+///   An add the wrapper hands to plain Git is the one a person is most likely to wait through with nothing said,
 /// and the record is what explains the wait afterwards;
-/// without it the review of release
-///  0.6.1-alpha.12 measured a first add of 64.8 seconds that left no trace at all.
+/// without it the review of release 0.6.1-alpha.12 measured a first add of 64.8 seconds that left no trace at all.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

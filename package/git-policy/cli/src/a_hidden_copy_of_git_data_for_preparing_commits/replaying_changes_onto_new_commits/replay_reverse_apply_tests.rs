@@ -1,7 +1,6 @@
 //! Controls for the strict reverse check:
 //!  hand-written anchoring and matching cases,
-//! and a seeded differential run against
-//!  `git apply --reverse --check` on the same real repository bytes.
+//! and a seeded differential run against `git apply --reverse --check` on the same real repository bytes.
 
 use super::test_support_batch::{
     ReverseCase,
@@ -465,8 +464,7 @@ fn the_search_starts_at_the_hunks_old_line() {
 }
 
 /// Only a hunk's last preimage line may be an incomplete line,
-/// so a middle line without its newline never matches
-///  an image line that has one.
+/// so a middle line without its newline never matches an image line that has one.
 #[test]
 fn a_middle_line_without_its_newline_matches_only_exactly() {
     let hunk: PatchHunk = hunk_of(1, 1, &[(b'+', "b"), (b' ', "c\n")]);

@@ -61,8 +61,7 @@ fn a_clean_repository_reports_nothing() {
 
 /// The retired `indexLock` and `landing` keys are named with the remedy,
 /// each alone and both together,
-/// and a file
-/// without them reports nothing.
+/// and a file without them reports nothing.
 #[test]
 fn the_inert_index_lock_and_landing_keys_are_named_with_the_remedy() {
     let root: PathBuf = fixture("doctor-config-inert");
@@ -170,11 +169,9 @@ fn the_retired_key_and_a_broken_file_are_reported() {
 ///  in the command scope of the read.
 /// Why:
 ///   Every Git the wrapper starts carries `-c hook.<event>.enabled=false`,
-/// and a child of one passes it on through
-///  `GIT_CONFIG_PARAMETERS`,
+/// and a child of one passes it on through `GIT_CONFIG_PARAMETERS`,
 /// where it is read as command-scope configuration;
-/// a doctor run inside such a child found every event
-///  off and listed nothing.
+/// a doctor run inside such a child found every event off and listed nothing.
 #[test]
 fn a_switch_the_wrapper_supplied_does_not_hide_a_configured_hook_from_doctor() {
     let root: PathBuf = fixture("doctor-config-hook-switch");

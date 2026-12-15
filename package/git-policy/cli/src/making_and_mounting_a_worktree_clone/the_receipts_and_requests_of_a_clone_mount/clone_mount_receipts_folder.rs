@@ -14,8 +14,7 @@
 //! results and ordering",
 //!  "Decided defaults").
 //!  A reader therefore trusts the directory before any file in it:
-//!  the directory and the receipt must both be owned by root and carry their
-//!  modes,
+//!  the directory and the receipt must both be owned by root and carry their modes,
 //!  the receipt is opened with no link followed,
 //!  and every byte is bounded.
 //!  A staging sibling is filled and renamed over the receipt,
@@ -135,13 +134,11 @@ impl ReceiptsFolder {
     /// What:
     ///  The sibling one publish of a receipt is staged under before its rename.
     /// Why:
-    ///   The name carries this process's id and a counter of this process's own
-    ///  attempts,
+    ///   The name carries this process's id and a counter of this process's own attempts,
     ///  so two publishes in one process never share a staging name (a shared name
     ///  lets the second publish remove the first one's live sibling and rename a
     ///  half-written file into the receipt's name),
-    ///  and a writer killed before its rename leaves a name no later attempt
-    ///  reuses and no receipt is ever read from.
+    ///  and a writer killed before its rename leaves a name no later attempt reuses and no receipt is ever read from.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -177,12 +174,10 @@ impl ReceiptsFolder {
     ///  replacing the dataset's own earlier one whole.
     /// Why:
     ///   The directory is made when a fresh boot has none,
-    ///  the text is proved readable by the route's own reader before a byte is
-    ///  written,
+    ///  the text is proved readable by the route's own reader before a byte is written,
     ///  and the staging sibling is written and synced first,
     ///  so the GUID's name always holds one whole receipt,
-    ///  and a live clone's next result overwrites its own entry as the design
-    ///  says.
+    ///  and a live clone's next result overwrites its own entry as the design says.
     ///  Every way out after the staging sibling was made removes it,
     ///  so this process's next publish is never blocked by its own failure,
     ///  and a sibling an earlier run of this process left is replaced rather

@@ -3,10 +3,8 @@
 //!  shaped the way the add's own controls shape it,
 //!  and the publication that puts it under a fixture's Git common directory.
 //! Why:
-//!  The slot-state controls and the move-refusal controls read the same record
-//!  family,
-//!  and a second copy of the fixture would let one of them drift from the
-//!  grammar the add writes
+//!  The slot-state controls and the move-refusal controls read the same record family,
+//!  and a second copy of the fixture would let one of them drift from the grammar the add writes
 //!  (`binding_record_tests.rs` is the add's own copy).
 //!  Nothing here is part of the release executable.
 //!
@@ -114,8 +112,7 @@ pub(crate) fn record_at(
 /// Publish one fixture record under a fixture's Git common directory.
 ///
 /// Why:
-///  The readers under control take a common directory and find the home
-///  themselves,
+///  The readers under control take a common directory and find the home themselves,
 ///  so a control writes through the release writer rather than by hand.
 pub(crate) fn publish(
     common_dir: &Path,

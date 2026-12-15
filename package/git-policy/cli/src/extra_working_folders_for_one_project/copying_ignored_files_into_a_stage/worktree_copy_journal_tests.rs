@@ -687,8 +687,7 @@ fn a_stage_with_many_subtrees_is_removed_whole() {
 /// A journal named by a listing that is gone by the time it is read is skipped,
 /// while one that is there and corrupt is named as a record this release cannot read:
 /// a journal is published whole by one rename,
-/// so a file at its name that does not parse is what an interrupted write
-/// leaves,
+/// so a file at its name that does not parse is what an interrupted write leaves,
 /// and the command that found it moves it aside.
 #[test]
 fn a_vanished_journal_is_skipped_and_a_corrupt_one_reads_as_unreadable() {
@@ -818,8 +817,7 @@ fn the_longest_names_fit_a_file_name() {
 }
 
 /// Where the system starts no thread the removal workers' subtrees are removed in turn.
-/// The body runs in a child that is refused
-/// every thread.
+/// The body runs in a child that is refused every thread.
 #[test]
 fn a_split_removal_where_no_thread_can_start_removes_the_whole_tree() {
     monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::no_threads_child_test_support::run_the_body_where_no_thread_can_start(

@@ -177,8 +177,7 @@ fn every_scope_case_decides_its_answer() {
 
 /// A parent the route could not resolve lets the event through,
 /// whatever the delivery names,
-/// because the handler's own checks decide on live facts and the filter never
-/// fails closed.
+/// because the handler's own checks decide on live facts and the filter never fails closed.
 #[test]
 fn an_unresolved_parent_lets_every_delivery_through() {
     let deliveries: &[(Option<&str>, Option<&str>)] = &[

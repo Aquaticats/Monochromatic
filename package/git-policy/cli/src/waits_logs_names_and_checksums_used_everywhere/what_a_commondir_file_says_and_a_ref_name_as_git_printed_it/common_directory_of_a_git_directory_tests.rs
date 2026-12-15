@@ -4,8 +4,7 @@
 //! Why:
 //!  The timing record of a linked worktree must land in the repository's own directory,
 //!  and a `commondir` with a trailing carriage return,
-//!  a relative path or a place that is gone
-//!  must not send it anywhere but where Git would.
+//!  a relative path or a place that is gone must not send it anywhere but where Git would.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts

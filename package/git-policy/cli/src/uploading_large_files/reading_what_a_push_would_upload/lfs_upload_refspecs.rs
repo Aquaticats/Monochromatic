@@ -66,8 +66,7 @@ pub(crate) fn refspec_source(spec: &OsStr) -> Source {
 }
 
 /// Whether one byte is the colon that separates the source of a refspec from its destination,
-/// or the host of an
-///  scp-like remote from its path.
+/// or the host of an scp-like remote from its path.
 /// `&u8` borrows the byte,
 /// as `position` hands it over.
 pub(super) fn is_colon_byte(byte: &u8) -> bool {
@@ -77,8 +76,7 @@ pub(super) fn is_colon_byte(byte: &u8) -> bool {
 /// The refs under a prefix,
 /// listed by one `for-each-ref`;
 /// with a `(front, back)` pattern,
-/// only the full names that
-///  start with `front` and end with `back` without the two overlapping,
+/// only the full names that start with `front` and end with `back` without the two overlapping,
 /// and with `None` every name.
 pub(crate) fn list(
     query: Query<'_>,
@@ -158,8 +156,7 @@ pub(crate) fn star_split(pattern: &str) -> (&str, &str) {
 /// by a refspec's own rule:
 /// the text before the star,
 /// the text after it,
-/// and
-///  anything between,
+/// and anything between,
 /// `/` included (which a `for-each-ref` pattern does not do).
 pub(crate) fn expand_pattern(
     query: Query<'_>,

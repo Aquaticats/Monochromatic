@@ -461,8 +461,7 @@ fn delivered(
 ///  and until one is settled `git monochromatic-git-policy-cli doctor` names it after every landing
 ///  for as long as the person leaves it there (issue 6657).
 ///  Settling here keeps the rule that one program settles a record:
-///  the commit service is the
-///  program that installs index updates and settles their records,
+///  the commit service is the program that installs index updates and settles their records,
 ///  and `doctor` only says what stands on disk.
 ///  Nothing is lost to a person by settling one:
 ///  the entries the record names are the branch's own,
@@ -533,12 +532,10 @@ pub(crate) fn settle_delivered_orphaned_records(
 /// or the stop that ends the command when the repair it decided on cannot be made.
 /// Why:
 ///   The repair returns a reason,
-/// and a commit that would otherwise record the content the landing replaced must not
-///  be made:
+/// and a commit that would otherwise record the content the landing replaced must not be made:
 /// the reason becomes the command's own message.
 /// This is the whole of the wiring between two files,
-/// so it is
-///  asked here rather than inlined.
+/// so it is asked here rather than inlined.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

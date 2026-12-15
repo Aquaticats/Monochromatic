@@ -3,11 +3,9 @@
 //!  trigger and filter skipping,
 //!  severities,
 //!  stopping,
-//!  and the three ways
-//!       a pass can fail to decide.
+//!  and the three ways a pass can fail to decide.
 //! Why:
-//!  Each rule here is a way a policy could silently not run or a blocked command could
-//!      be let through:
+//!  Each rule here is a way a policy could silently not run or a blocked command could be let through:
 //!  a wrong trigger set,
 //!  an ignored severity,
 //!  a swallowed failure.
@@ -19,16 +17,14 @@
 
 /// What:
 ///  A check the wrapper skipped for one candidate is reported and the pass goes on:
-///  the
-///       commit is not refused,
+///  the commit is not refused,
 ///  and the report names the check and the file.
 /// Why:
 ///   The owner's "commits should never fail" meets the memory bound:
 ///  a candidate larger
 ///       than a check reads whole is never read,
 ///  the skip is named,
-///  and the exit code stays 0 so the
-///       commit lands.
+///  and the exit code stays 0 so the commit lands.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -74,15 +70,12 @@ fn a_skipped_check_is_reported_and_does_not_block_the_command() {
 ///  A check that leaves work alone reports it in a note and the pass goes on.
 ///  The note is written where a reader of the events finds it,
 ///  with its own hint,
-///  and the
-///       exit code stays 0,
+///  and the exit code stays 0,
 ///  so the command that asked lands,
-///  while the findings beside the note are
-///       reported as any finding is.
+///  while the findings beside the note are reported as any finding is.
 /// Why:
 ///   A commit must never fail over a file a policy chose not to change,
-///  and the person must
-///       still be told which file that was.
+///  and the person must still be told which file that was.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -174,12 +167,10 @@ fn a_note_beside_an_error_finding_still_blocks() {
 
 /// What:
 ///  A read the wrapper ended is reported with its own hint,
-///  not with the one that speaks of a shallow
-///       history.
+///  not with the one that speaks of a shallow history.
 /// Why:
 ///  `content-unavailable` covers both a missing object and a Git that stopped answering,
-///  and `git
-///       fetch` answers only the first;
+///  and `git fetch` answers only the first;
 ///  a person told to fetch after a stopped read is told the wrong thing.
 ///
 /// In TS you'd write (pseudocode):
@@ -931,8 +922,7 @@ fn fixable(code: &'static str) -> PolicyFinding {
 }
 
 /// A policy that proposes a correction ends the stage after its own findings,
-///  whatever
-/// its severity and even under keep-going;
+///  whatever its severity and even under keep-going;
 ///  a finding without a fix does not.
 #[test]
 fn a_proposed_correction_ends_the_stage() {

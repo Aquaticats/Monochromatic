@@ -7,16 +7,12 @@
 //! and one look at a whole tree.
 //! Why:
 //!  The supervisor judges a tree by what the kernel says about it.
-//! A thread-group leader asleep on a futex says nothing about a
-//!  worker that waits for the disk,
+//! A thread-group leader asleep on a futex says nothing about a worker that waits for the disk,
 //! so the states are read from every task;
-//! a child that ran and was waited for between two looks
-//!  is no longer in the tree,
+//! a child that ran and was waited for between two looks is no longer in the tree,
 //! so its work is read from the counters its parent keeps for the children it waited for.
-//! A process
-//!  number alone names nothing for good,
-//! so every process a look includes is checked to be the child of the one it was found
-//!  under,
+//! A process number alone names nothing for good,
+//! so every process a look includes is checked to be the child of the one it was found under,
 //! and its start time is part of what the look returns.
 //!
 //! In TS you'd write (pseudocode):
@@ -42,8 +38,7 @@ pub struct Stat {
     /// in clock ticks.
     pub cpu_ticks: u64,
     /// Page faults of the children the process has waited for:
-    /// a child that ran and was reaped between two looks leaves its
-    ///  faults here,
+    /// a child that ran and was reaped between two looks leaves its faults here,
     /// so its work is seen though the child is not.
     pub child_faults: u64,
     /// When the process started,
@@ -54,8 +49,7 @@ pub struct Stat {
 
 /// Parse the text of `/proc/<pid>/stat`.
 /// The command name is in parentheses and may hold spaces and parentheses,
-/// so the
-///  fields are counted from the last closing one.
+/// so the fields are counted from the last closing one.
 pub fn parse_stat(text: &str) -> Option<Stat> {
     let after: &str = text.get(text.rfind(')')? + 1..)?;
     let fields: Vec<&str> = after.split_whitespace().collect();
@@ -267,15 +261,13 @@ pub fn tick() -> Duration {
 #[derive(Clone, Debug, Default, Eq, PartialEq)]
 pub struct Sample {
     /// Processor time of the tree in clock ticks:
-    /// user and system time of every live process plus that of the children
-    ///  each has waited for.
+    /// user and system time of every live process plus that of the children each has waited for.
     pub cpu_ticks: u64,
     /// The bytes read and written by every live process added together.
     pub activity: u64,
     /// The page faults of the children each live process has waited for,
     /// added together:
-    /// the work of children that came and
-    ///  went between two looks.
+    /// the work of children that came and went between two looks.
     pub child_faults: u64,
     /// The processes of the tree,
     /// sorted,
@@ -297,8 +289,7 @@ pub struct Sample {
     pub answer_wait: bool,
     /// Whether some task is stopped (state `T`) or traced (state `t`):
     /// something outside the tree holds it,
-    /// a signal a test
-    ///  sent or a debugger,
+    /// a signal a test sent or a debugger,
     /// and a tree held from outside is not idle by its own doing.
     pub held: bool,
 }

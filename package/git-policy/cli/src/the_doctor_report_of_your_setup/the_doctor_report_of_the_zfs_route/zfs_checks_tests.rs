@@ -5,8 +5,7 @@
 //!  dataset,
 //!  key and property checks.
 //! Why:
-//!  Each control changes exactly one fact of the design's healthy route and
-//!  reads the one answer that moved,
+//!  Each control changes exactly one fact of the design's healthy route and reads the one answer that moved,
 //!  so a guard that stopped judging its field turns its control red.
 //!
 //! In TS you'd write (pseudocode):
@@ -331,8 +330,7 @@ fn a_container_that_could_mount_itself_is_a_finding_naming_canmount() {
     assert!(detail.contains("off"), "{detail}");
 }
 
-/// A container whose mountpoint is not legacy is a finding naming the
-/// mountpoint.
+/// A container whose mountpoint is not legacy is a finding naming the mountpoint.
 #[test]
 fn a_container_that_is_not_legacy_is_a_finding_naming_the_mountpoint() {
     let facts: DatasetFacts = dataset(
@@ -533,8 +531,7 @@ fn one_broken_clone_is_a_finding_beside_a_healthy_one() {
     );
 }
 
-/// A clone this run could not read leaves the answer unknown when none is
-/// broken.
+/// A clone this run could not read leaves the answer unknown when none is broken.
 #[test]
 fn an_unreadable_clone_is_unknown() {
     let clones: Vec<DatasetFacts> = vec![DatasetFacts {

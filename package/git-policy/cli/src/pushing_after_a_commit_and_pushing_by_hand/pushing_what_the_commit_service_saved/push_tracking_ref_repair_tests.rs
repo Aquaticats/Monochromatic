@@ -240,8 +240,7 @@ fn a_tracking_reference_whose_lock_stands_is_reported_and_then_written() {
 /// Why:
 ///   Silently leaving a reference behind is the state a later command cannot explain;
 /// the sentence names the reference,
-/// the commit the push
-///  delivered and the one thing that writes the reference next.
+/// the commit the push delivered and the one thing that writes the reference next.
 #[test]
 fn a_reference_that_could_not_be_written_is_named_with_what_writes_it() {
     let said: String = still_behind(TRACKING, "b".repeat(40).as_str());

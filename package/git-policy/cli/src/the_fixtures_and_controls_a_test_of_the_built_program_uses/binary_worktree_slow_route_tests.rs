@@ -3,16 +3,13 @@
 //! through the built executable:
 //! a source that
 //!  cannot be snapshotted gets a plain line on standard error naming the cause and what makes the next add quick,
-//! `--quiet`
-//!  silences it,
+//! `--quiet` silences it,
 //! a clean source and a failed add print none,
 //! and the journal receives an entry either way.
 //! Why:
 //!  Two adds from the main checkout once took minutes through Git's checkout and the ignored-state copy and said nothing,
-//! so
-//!  nobody could tell the cause afterwards.
-//! The sign of the slow way is the ignored-state copy summary (a snapshot prints a
-//!  different note),
+//! so nobody could tell the cause afterwards.
+//! The sign of the slow way is the ignored-state copy summary (a snapshot prints a different note),
 //! and the line under test is found by the words that say the worktree was not made as a snapshot.
 //!
 //! In TS you'd write (pseudocode):
@@ -61,8 +58,7 @@ fn slow_lines(observed: &Observed) -> Vec<String> {
 
 /// Run `git worktree add` through the wrapper from `repo`,
 /// with extra words before the destination,
-/// and the journal pointed at
-///  nobody so no run reaches the host's journal.
+/// and the journal pointed at nobody so no run reaches the host's journal.
 fn add(
     fixture: &Fixture,
     repo: &Path,
@@ -87,8 +83,7 @@ fn add(
 }
 
 /// A linked worktree that a snapshot made from the main checkout (so it is a subvolume) with one file edited:
-/// a source whose
-///  changes are not restored by a snapshot,
+/// a source whose changes are not restored by a snapshot,
 /// because only the main checkout is.
 fn dirty_linked_worktree(
     fixture: &Fixture,

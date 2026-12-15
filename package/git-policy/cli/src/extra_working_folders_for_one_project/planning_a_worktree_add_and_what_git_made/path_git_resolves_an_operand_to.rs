@@ -1,14 +1,11 @@
 //! What:
 //!  The path Git's own reading resolves one command operand to,
-//!  following every symbolic link it meets and allowing the last component to
-//!  be missing.
+//!  following every symbolic link it meets and allowing the last component to be missing.
 //! Why:
 //!  Git finds the worktree a `git worktree remove` names by matching the last
-//!  components of its registered paths first and by resolving the operand as a
-//!  path second,
+//!  components of its registered paths first and by resolving the operand as a path second,
 //!  and the resolution follows links and tolerates one missing last component
-//!  (`find_worktree` and `strbuf_realpath` in Git's `worktree.c` and
-//!  `abspath.c` at `v2.56.1`).
+//!  (`find_worktree` and `strbuf_realpath` in Git's `worktree.c` and `abspath.c` at `v2.56.1`).
 //!  A slot whose folder a person moved aside or deleted keeps its registration
 //!  and its binding record,
 //!  and a symbolic link a person kept pointing at that folder names it still,
@@ -18,16 +15,14 @@
 //!  "Removal of a ZFS worktree clone").
 //!  The resolution is Git's and not `std::fs::canonicalize`'s:
 //!  a canonicalise call answers nothing once any component is gone,
-//!  while Git reads a link whose target is gone and answers the path the link
-//!  names.
+//!  while Git reads a link whose target is gone and answers the path the link names.
 //!  A separator written after the last name is the one spelling whose answer depends on whether
 //!  that folder stands:
 //!  Git's own component reader takes the separator as one more component,
 //!  so a folder that stands resolves to itself and a name whose folder is gone refuses the path.
 //!  Measured 2026-11-30 against real Git 2.56.1:
 //!  `git worktree remove ../wt1/` removes a worktree whose folder stands and exits 0,
-//!  and the same spelling over a folder moved aside answers
-//!  `fatal: '../wt1/' is not a working tree` with exit 128.
+//!  and the same spelling over a folder moved aside answers `fatal: '../wt1/' is not a working tree` with exit 128.
 //!  A shell's tab completion writes that separator,
 //!  so a reading that dropped it would name a slot with a spelling Git refuses,
 //!  and the removal of a whole clone would run where Git answers that nothing there is a working tree
@@ -93,15 +88,13 @@ fn components_git_reads(path: &Path) -> VecDeque<OsString> {
 ///  or nothing when Git's reading answers nothing.
 /// Why:
 ///  A missing component is allowed only when it is the last one,
-///  so a path whose parent is gone answers nothing and Git's own refusal of it
-///  stands;
+///  so a path whose parent is gone answers nothing and Git's own refusal of it stands;
 ///  a symbolic link is read and its target's components take its place,
 ///  which is how a person's link to a slot whose folder is gone still names
 ///  that slot;
 ///  and `..` after a link resolves against what the link resolved to.
 ///  The cause is never reported:
-///  the caller asks whether the path names a worktree and hands everything else
-///  to Git,
+///  the caller asks whether the path names a worktree and hands everything else to Git,
 ///  which words its own answer.
 ///
 /// In TS you'd write (pseudocode):

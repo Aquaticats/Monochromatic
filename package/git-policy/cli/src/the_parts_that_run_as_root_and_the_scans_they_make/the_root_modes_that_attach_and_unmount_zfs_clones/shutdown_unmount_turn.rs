@@ -9,8 +9,7 @@
 //!  and answer one line per mount.
 //! Why:
 //!  The order is the design's:
-//!  readiness withdrawn and admission closed before anything in flight is
-//!  drained,
+//!  readiness withdrawn and admission closed before anything in flight is drained,
 //!  and the verified managed mounts unmounted after it,
 //!  with no durable intent changed
 //!  (`doc/planning/cli-git-zfs-worktree-design-proposal.md`,
@@ -19,8 +18,7 @@
 //!  machine whose readiness still admits attaches,
 //!  and every place it reads,
 //!  every call it makes and the clock are the request's,
-//!  so a value test decides everything this pass decides and a guest arm
-//!  drives the same code as root on a real pool.
+//!  so a value test decides everything this pass decides and a guest arm drives the same code as root on a real pool.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -56,8 +54,7 @@ use crate::making_and_mounting_a_worktree_clone::reading_the_datasets_zfs_mounts
 /// Why:
 /// A unit,
 ///  a person and a guest arm each ask the same question of one machine,
-///  and the answer carries every mount's ending so a summary is a count of
-///  lines rather than a second reading
+///  and the answer carries every mount's ending so a summary is a count of lines rather than a second reading
 ///  (`doc/planning/cli-git-zfs-worktree-implementation-plan.md`,
 ///  step 19,
 ///  "Acceptance tests":
@@ -112,8 +109,7 @@ pub fn run_the_pass(request: &ShutdownUnmountRequest<'_>) -> Result<PassOutcome,
 }
 
 /// What:
-///  The mounts of this boot's container that stand at a slot of the
-///  checkout.
+///  The mounts of this boot's container that stand at a slot of the checkout.
 /// Why:
 ///   The table is read once and every candidate comes from those rows,
 ///  so two mounts' turns can never disagree about what the kernel listed
@@ -149,8 +145,7 @@ fn the_standing_mounts(
 ///  the checkout and its dataset.
 /// Why:
 ///   The shutdown unit runs the same words the start does,
-///  so a pass that read another configuration would unmount mounts another
-///  unit made
+///  so a pass that read another configuration would unmount mounts another unit made
 ///  (`doc/planning/cli-git-zfs-worktree-design-proposal.md`,
 ///  "Boot and shutdown unit").
 ///

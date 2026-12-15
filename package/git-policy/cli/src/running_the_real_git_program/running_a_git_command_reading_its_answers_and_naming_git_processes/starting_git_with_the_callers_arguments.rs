@@ -32,8 +32,7 @@ use monochromatic_starting_and_watching_programs::a_start_that_is_tried_again_an
 #[cfg(unix)]
 use monochromatic_starting_and_watching_programs::a_start_that_is_tried_again_and_output_that_outlives_the_command::start_retry::exec_retrying;
 /// What:
-///  `OsString` is owned operating-system text of raw OS bytes (sibling `String`
-///       must be UTF-8).
+///  `OsString` is owned operating-system text of raw OS bytes (sibling `String` must be UTF-8).
 /// Why:
 ///   Arguments are forwarded byte for byte;
 ///  they are never decoded or re-quoted.
@@ -55,14 +54,11 @@ use std::process::Command;
 ///  unchanged arguments,
 ///  added variables.
 ///       `&[OsString]` borrows the argument list;
-///  `&[(OsString, OsString)]` borrows
-///       name/value pairs.
+///  `&[(OsString, OsString)]` borrows name/value pairs.
 /// Why:
 ///   One builder guarantees every real-Git start,
 ///  forwarded or queried,
-///  uses an
-///       argument array (no shell string) and inherits the caller's environment plus
-///       only the overlay.
+///  uses an argument array (no shell string) and inherits the caller's environment plus only the overlay.
 ///  `owner` says whose Git this is:
 /// one builder still serves every start,
 /// and it decides the options from the owner (`hooks_off`).
@@ -103,8 +99,7 @@ pub const SIGNAL_EXIT_BASE: i32 = 128;
 ///  A control cannot name a signal the wrapper's own start is likely to block,
 /// and this one shows the case:
 /// the signal is blocked,
-/// so raising
-///  it leaves it pending unless the block is lifted first.
+/// so raising it leaves it pending unless the block is lifted first.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -309,14 +304,11 @@ impl GitRunFailure {
 ///  The failure keeps whether the child had started.
 /// Why:
 ///   Callers that must do work after Git returns (post-commit policies,
-///  status
-///       notes) need the wrapper process to survive Git.
-///  The child shares the
-///       caller's terminal and streams directly;
+///  status notes) need the wrapper process to survive Git.
+///  The child shares the caller's terminal and streams directly;
 ///  nothing is buffered or copied.
 ///       This path installs no signal handlers:
-///  a signal sent to the wrapper alone
-///       does not reach Git,
+///  a signal sent to the wrapper alone does not reach Git,
 ///  exactly as with the TypeScript wrapper.
 ///  `owner` says whose Git this is:
 /// the wrapper's own starts carry the monitor switch,
@@ -383,12 +375,9 @@ impl ChildStarted for NoChildRecorded {
 ///  `run_real_git`,
 /// reporting the child's process number as soon as it has one.
 /// Why:
-///   A caller whose record has to name the Git it started
-/// cannot wait for the child to end to learn its number:
-/// the
-///  record is what a later command reads while this one is gone and its Git still runs.
-/// The child may be reported
-///  only while it is this process's own unreaped child,
+///   A caller whose record has to name the Git it started cannot wait for the child to end to learn its number:
+/// the record is what a later command reads while this one is gone and its Git still runs.
+/// The child may be reported only while it is this process's own unreaped child,
 /// which is exactly here.
 ///  `owner` is passed on to the builder,
 /// so the options are decided in one place whatever the caller records.
@@ -430,8 +419,7 @@ pub fn run_real_git_naming(
 /// Why:
 ///   `Child::try_wait` is the whole wait,
 /// so the loop that reads the clock needs an interval;
-/// one look every twentieth of a second
-///  costs nothing beside a checkout and ends the child close to its ceiling.
+/// one look every twentieth of a second costs nothing beside a checkout and ends the child close to its ceiling.
 const BOUNDED_LOOK_INTERVAL: std::time::Duration = std::time::Duration::from_millis(20);
 
 /// What:
@@ -442,14 +430,11 @@ const BOUNDED_LOOK_INTERVAL: std::time::Duration = std::time::Duration::from_mil
 ///  (a hung filesystem,
 /// a dead NFS or FUSE server);
 /// the ceiling exists for exactly that case,
-/// and waiting for
-///  Git to leave it would wait for the thing that never answers (owner:
-/// "nothing should ever wait forever or
-///  indefinitely").
+/// and waiting for Git to leave it would wait for the thing that never answers (owner:
+/// "nothing should ever wait forever or indefinitely").
 /// A killed Git normally exits in microseconds,
 /// so this grace is hundreds of thousands of times that,
-/// and only a
-///  process the kernel cannot stop uses it up.
+/// and only a process the kernel cannot stop uses it up.
 const STOP_GRACE: std::time::Duration = std::time::Duration::from_secs(5);
 
 #[cfg(test)]
@@ -459,8 +444,7 @@ thread_local! {
     /// instead of asking the operating system.
     /// Why:
     ///   A grace of zero does not force an uncollected child:
-    /// a child that exits before the next look is
-    ///  collected,
+    /// a child that exits before the next look is collected,
     /// so a control that demanded being unable to collect one failed under a valid scheduling order and
     ///  without any defect.
     /// The control states the outcome and the production path is unchanged.
@@ -478,8 +462,7 @@ thread_local! {
 ///   The report says what is known and nothing more,
 /// and only two things are known:
 /// Git was collected,
-/// or it did not
-///  exit inside the grace.
+/// or it did not exit inside the grace.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -498,22 +481,17 @@ pub(crate) enum StopOutcome {
 /// ending Git when the ceiling is reached.
 /// Why:
 ///   The wrapper's own Git steps are not the person's command and must not wait forever (owner:
-/// "nothing should ever
-///  wait forever or indefinitely"):
+/// "nothing should ever wait forever or indefinitely"):
 /// a step that runs the checkout's conversion filters can be held by a smudge filter,
-/// a
-///  Git LFS process or a filesystem that never answers.
+/// a Git LFS process or a filesystem that never answers.
 /// Git keeps the process group and the terminal this wrapper has,
 /// exactly as a Git the person starts themselves:
-/// a
-///  conversion filter that reads `/dev/tty` is then a foreground reader and not one the line discipline stops
+/// a conversion filter that reads `/dev/tty` is then a foreground reader and not one the line discipline stops
 ///  with `SIGTTIN`,
 /// and a `Ctrl-C` reaches Git as it always does.
-/// The cost is the one native Git
-///  has:
+/// The cost is the one native Git has:
 /// the filters and helpers Git started are not signalled when Git is killed,
-/// so one of them may still be
-///  running after this function returns,
+/// so one of them may still be running after this function returns,
 /// and the error says so instead of claiming they ended.
 ///  The reap of Git itself is bounded by `STOP_GRACE`:
 /// a Git the kernel cannot stop is left,
@@ -521,8 +499,7 @@ pub(crate) enum StopOutcome {
 ///  that too,
 /// because waiting for it is waiting for the call the ceiling exists to end.
 ///  The person's own forwarded command is never run this way:
-/// native Git waits as long as its own work
-///  takes,
+/// native Git waits as long as its own work takes,
 /// and the wrapper adds no ceiling to it.
 ///
 /// In TS you'd write (pseudocode):
@@ -586,14 +563,11 @@ pub fn run_real_git_until(
 /// so a filter
 ///  that reads `/dev/tty` runs in the foreground as it does under native Git,
 /// and a helper may outlive the kill,
-/// which
-///  the caller's message says.
+/// which the caller's message says.
 /// A plain `wait` here would wait for Git to leave the call that the ceiling interrupted,
-/// which is the
-///  wait this whole path exists to avoid;
+/// which is the wait this whole path exists to avoid;
 /// a Git left unreaped is a zombie for as long as this process lives,
-/// which is
-///  cheaper than a command that never returns.
+/// which is cheaper than a command that never returns.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -626,21 +600,17 @@ fn stop_git(child: &mut std::process::Child) -> StopOutcome {
 /// What:
 ///  End this process by the signal Git was ended by,
 /// as replacing the process with Git does,
-/// and answer the code a shell
-///  reports for that death when the signal cannot end it here.
+/// and answer the code a shell reports for that death when the signal cannot end it here.
 /// Why:
 ///   The plain forward replaces this process with Git,
-/// so the caller's `wait` sees `WIFSIGNALED` with Git's
-///  signal and a shell reports 128 + the signal.
+/// so the caller's `wait` sees `WIFSIGNALED` with Git's signal and a shell reports 128 + the signal.
 /// A route that keeps a process around Git,
 /// the copy route's child or a coordinated run,
 /// has to end the same way:
-/// restoring the signal's default action and raising it makes the kernel report
-///  exactly what Git's own death reported.
+/// restoring the signal's default action and raising it makes the kernel report exactly what Git's own death reported.
 /// Rust's start makes `SIGPIPE` ignored,
 /// and an ignored signal is discarded,
-/// so the
-///  default action is restored first.
+/// so the default action is restored first.
 /// The return is the fallback for a signal this process blocks or cannot receive,
 ///  where ending is impossible but the status still has to be one.
 ///
@@ -683,16 +653,13 @@ pub fn end_as_git_ended(signal: i32) -> i32 {
 /// Why:
 ///   On Unix this process is replaced by Git,
 ///  which is exact forwarding:
-///  same process
-///       ID,
+///  same process ID,
 ///  same streams,
 ///  same signals,
 ///  same exit status,
-///  and no wrapper process left
-///       between the caller and Git.
+///  and no wrapper process left between the caller and Git.
 ///  Windows cannot replace a process image;
-///  the nearest
-///       faithful behaviour there is to wait for Git and exit with its status.
+///  the nearest faithful behaviour there is to wait for Git and exit with its status.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

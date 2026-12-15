@@ -97,8 +97,7 @@ fn wrapped(
 /// Run one wrapped command to its end,
 ///  keeping its `hint` fields and dropping the lines a healthy wrapper prints about a wait.
 /// Why:
-///  `observe` removes every `hint` field so a control can compare an event's bytes with the
-///  incumbent's,
+///  `observe` removes every `hint` field so a control can compare an event's bytes with the incumbent's,
 ///  and the hint is what this file reads,
 ///  so the reading is the raw one with only the wait notices taken out.
 ///

@@ -16,8 +16,7 @@
 //!  `doc/planning/cli-git-zfs-forced-removal-holders-ended-and-caller-spared-design.md`,
 //!  "The signal").
 //!  Two rules are why this is code and not prose:
-//!  a signal travels through a descriptor opened while the number still named
-//!  the process,
+//!  a signal travels through a descriptor opened while the number still named the process,
 //!  so a reused number cannot receive it,
 //!  and a wrapper that died during the wait sends no `SIGKILL` at all,
 //!  which the act files as `caller-gone`.
@@ -105,8 +104,7 @@ pub const KILL: i32 = 9;
 
 /// What:
 ///  One task the act means to end:
-///  its number and the start time that proves later that the number still
-///  names it.
+///  its number and the start time that proves later that the number still names it.
 /// Why:
 ///  A number alone is a number another process can take,
 ///  so the pair is what a pin proves before any signal.
@@ -553,8 +551,7 @@ where
 /// Why:
 ///  A task in `Z`,
 ///  `X`,
-///  `D` or with a number the kernel holds as a thread is not
-///  a task this stage can end:
+///  `D` or with a number the kernel holds as a thread is not a task this stage can end:
 ///  a zombie holds nothing,
 ///  and an uninterruptible task is reported rather than waited on forever.
 ///
@@ -594,8 +591,7 @@ pub enum Endability {
 ///  in one record.
 /// Why:
 ///  The state and the number's birth identity must come from the same read,
-///  or a number that passed to another process between two reads would be
-///  ended as the holder;
+///  or a number that passed to another process between two reads would be ended as the holder;
 ///  and a read this act may not make is not a task that has gone
 ///  (`read_process_record` keeps the two apart).
 ///

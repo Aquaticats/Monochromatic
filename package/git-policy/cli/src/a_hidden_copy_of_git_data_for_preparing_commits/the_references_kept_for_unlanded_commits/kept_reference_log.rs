@@ -53,8 +53,7 @@ pub const PRUNED_KEPT_REFERENCE_LOG: &str = "monochromatic-git-policy-cli-kept-r
 /// What:
 ///  Where the line about a pruned kept reference is.
 /// Why:
-///   A person who looks for a commit that vanished needs the path the listing does not have to
-///  guess,
+///   A person who looks for a commit that vanished needs the path the listing does not have to guess,
 ///  and the log lives with the repository's other logs so the commands that read them find it.
 ///
 /// In TS you'd write (pseudocode):

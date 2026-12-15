@@ -6,8 +6,7 @@
 //!  and whether a path still holds exactly that entry.
 //! Why:
 //!  A carry decides from a path's bytes whether the file standing there is the merge's own,
-//!  and a person's save whose bytes
-//!  accept every line the merge brought answers yes,
+//!  and a person's save whose bytes accept every line the merge brought answers yes,
 //! so their newer decision was replaced with the older layer the merge captured
 //!  (a cross-vendor review of the second round,
 //! its second finding).
@@ -29,8 +28,7 @@
 //! ```
 //!
 //! The reading travels beside the merge's record,
-//! so the recovery of a killed command judges a path by the same entry the
-//!  apply read before its carry,
+//! so the recovery of a killed command judges a path by the same entry the apply read before its carry,
 //! and the file that carries it is written and read here beside it.
 
 use crate::combining_two_versions_of_the_same_file::the_record_and_the_words_of_a_merge_in_isolation::merge_isolation_changes::{
@@ -118,8 +116,7 @@ pub fn landed_file_at(
 ///  Read what Git's update left at each of these paths.
 /// Why:
 ///   The merge's apply reads this once the checkout has moved and before the carry after it,
-/// so a save that arrives in between is a file the
-///  carry did not write.
+/// so a save that arrives in between is a file the carry did not write.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -142,8 +139,7 @@ pub fn landed_of(
 ///  beside the merge's intent record.
 /// Why:
 ///   The record is written once and never rewritten,
-/// so what the checkout held after Git's update travels in a file of its
-///  own,
+/// so what the checkout held after Git's update travels in a file of its own,
 /// and it is removed with the record.
 ///
 /// In TS you'd write (pseudocode):
@@ -322,8 +318,7 @@ pub fn encode_landed_record(
 /// Why:
 ///   A record that cannot be read proves nothing,
 /// so the recovery reads the checkout by bytes alone,
-/// which is what a
-///  command without this record has always done.
+/// which is what a command without this record has always done.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -382,21 +377,17 @@ pub fn parse_landed_record(bytes: &[u8]) -> Option<Vec<LandedFile>> {
 /// so it happens
 ///  after the last path Git wrote and before the carry;
 /// it is not flushed,
-///  because a kill leaves the
-///  page cache intact and a power loss is the one case this record is only a
-///  help in.
+///  because a kill leaves the page cache intact and a power loss is the one case this record is only a help in.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// writeFileExclusiveSynced(partial, encodeLandedRecord(id, landed)); rename(partial, landedRecordPath(gitDir, id));
 /// ```
 ///  The record is made under a private name beside its own and renamed onto it,
-/// so a kill inside the write leaves either no record
-///  at all,
+/// so a kill inside the write leaves either no record at all,
 ///  which is the state a power loss leaves and the recovery reads by bytes,
 /// or the whole record;
-///  a record
-///  a kill cut in half names paths whose entries it never finished writing,
+///  a record a kill cut in half names paths whose entries it never finished writing,
 /// and a reading that cannot be read is the same
 ///  as none.
 /// The private name carries the record's own name,
@@ -438,8 +429,7 @@ pub fn write_landed_record(
 ///  beside it.
 /// Why:
 ///  A rename inside one directory is one step on whatever file system the Git directory is on,
-/// so a kill
-///  leaves either the old record or the whole new one;
+/// so a kill leaves either the old record or the whole new one;
 /// the name it is made under is the record's own name with a suffix,
 ///  so the removal of the record removes it.
 ///
@@ -489,10 +479,8 @@ pub fn read_landed_record(
 /// Why:
 ///   An entry the reading does not name was read by nothing,
 /// so its bytes are all the evidence there is;
-///  a byte
-///  comparison cannot tell Git's own write from a save whose bytes are the same,
-/// and the caller that must keep both
-///  needs the difference.
+///  a byte comparison cannot tell Git's own write from a save whose bytes are the same,
+/// and the caller that must keep both needs the difference.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -516,17 +504,13 @@ pub fn the_reading_names_the_path(
 ///   The identity is the device,
 /// the inode,
 /// the size and the modification time of the entry the file system hands out,
-/// and the
-///  change time says whether it was written again at all,
-/// so a save from an editor is a different entry even when it accepts every
-///  line the merge brought.
+/// and the change time says whether it was written again at all,
+/// so a save from an editor is a different entry even when it accepts every line the merge brought.
 /// A path the landed reading does not name was read by nothing,
-/// so its bytes are all the evidence
-///  there is:
+/// so its bytes are all the evidence there is:
 /// a reading the command that moved the checkout never wrote,
 /// one a power loss took before its bytes reached the disk,
-/// and a
-///  recovery of an earlier release's record.
+/// and a recovery of an earlier release's record.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -554,17 +538,13 @@ mod tests;
 ///  because nothing proves the file standing there is the one Git's update wrote.
 /// Why:
 ///   A file whose bytes are exactly the merge's own is what Git's update wrote,
-/// and also what a save made after a
-///  killed merge holds,
+/// and also what a save made after a killed merge holds,
 /// so the reading is the only thing that tells them apart.
 /// Where the reading does not name the path,
-/// the
-///  file is left as it is and the bytes the carry planned for it are kept beside it and named,
-/// so the person's
-///  newest bytes are never replaced by the older layer the merge captured
+/// the file is left as it is and the bytes the carry planned for it are kept beside it and named,
+/// so the person's newest bytes are never replaced by the older layer the merge captured
 /// (`SPEC.md`,
-/// the copy whose bytes the file
-///  at its path holds).
+/// the copy whose bytes the file at its path holds).
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

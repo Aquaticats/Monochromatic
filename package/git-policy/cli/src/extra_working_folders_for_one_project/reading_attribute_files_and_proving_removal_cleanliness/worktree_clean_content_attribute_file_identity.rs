@@ -22,8 +22,7 @@ use std::path::Path;
 /// as its device and inode.
 /// Why:
 ///   A descriptor's metadata cannot show that the name it was opened through now holds another file,
-/// so the name is asked
-///  again after the read and compared.
+/// so the name is asked again after the read and compared.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

@@ -46,8 +46,7 @@ pub const DECLINE_PATHS_FLOOR: usize = 1000;
 ///  Whether the rung declines the add instead of writing its converting paths through Git.
 /// Why:
 ///   The rule is two boundaries a control can stand on:
-/// a repository below the path floor keeps its rung whatever its
-/// share,
+/// a repository below the path floor keeps its rung whatever its share,
 /// and a share must be strictly more than `1 / DECLINE_SHARE_DIVISOR` of the tracked paths.
 /// The share is counted from the attributes alone,
 /// before any blob is read and before anything is cloned.
@@ -73,8 +72,7 @@ pub(crate) const MODE_SYMLINK: u32 = 0o120000;
 /// from the attributes and the configuration alone.
 /// Why:
 ///   This is the count the decline rule prices before it reads a blob,
-/// and a link is never converted by its path's
-/// rules;
+/// and a link is never converted by its path's rules;
 /// a path Git answers nothing for keeps the defaults,
 /// which the configuration then decides.
 ///

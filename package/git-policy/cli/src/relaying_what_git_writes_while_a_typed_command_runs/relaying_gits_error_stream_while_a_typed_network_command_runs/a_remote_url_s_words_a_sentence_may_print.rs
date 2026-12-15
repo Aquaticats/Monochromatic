@@ -86,8 +86,7 @@ pub(super) fn before_the_colon_that_begins_the_path(url: &str) -> &str {
 /// Why:
 ///   A port is written `host:port`,
 ///   a bracketed address is written `[::1]`,
-///   and Git hands ssh the address without its
-///   brackets,
+///   and Git hands ssh the address without its brackets,
 ///   so the sentence names and offers the address Git's child gets.
 ///   A scp-like URL writes no port after its host at all.
 ///

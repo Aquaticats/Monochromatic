@@ -7,8 +7,7 @@
 //!  checkout and sweep values.
 //! Why:
 //!  An attach is admitted on this file,
-//!  so nothing is defaulted and a foreign or half-written file is refused
-//!  rather than read as ready
+//!  so nothing is defaulted and a foreign or half-written file is refused rather than read as ready
 //!  (`doc/planning/cli-git-zfs-worktree-design-proposal.md`,
 //!  "ZED reconciliation and mount safety").
 //!  The bound comes first so a huge file is refused without being split.
@@ -41,8 +40,7 @@ use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_
 ///  Why a file is not a readiness record this route wrote.
 /// Why:
 ///   The caller admits an attach on the record,
-///  so each deviation has a named cause and the message says nothing was
-///  attached on it.
+///  so each deviation has a named cause and the message says nothing was attached on it.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

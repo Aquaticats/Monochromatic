@@ -8,8 +8,7 @@
 //!  the route falls to way 7 where way 8 does not fit,
 //!  the plan carries the holders the endability read proved,
 //!  each with the kind it was named by and the start time its record proved,
-//!  and the protected set is a refusal for the command's own read and a route for the detached
-//!  child's,
+//!  and the protected set is a refusal for the command's own read and a route for the detached child's,
 //!  except for the halves no force count ends,
 //!  which both reads refuse,
 //!  while every other refusal stays a refusal in both.
@@ -477,8 +476,7 @@ fn the_detached_child_hands_the_protected_holder_to_the_act() {
 ///  a locked namespace whose tasks it may not end,
 ///  a namespace it cannot enter,
 ///  a parent that is not the checkout's,
-///  a structure it refuses and a holder it cannot end are all
-///  still refusals,
+///  a structure it refuses and a holder it cannot end are all still refusals,
 ///  and a change that let any of them through would be a state the answer never gave away.
 #[test]
 fn detaching_passes_no_other_refusal() {

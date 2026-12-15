@@ -58,8 +58,7 @@ const FNV_PRIME: u64 = 0x0000_0100_0000_01b3;
 ///  The offset basis FNV-1a starts from.
 /// Why:
 ///   The same as the prime:
-/// the digest is written out here rather than taken from a library whose
-///  value may change.
+/// the digest is written out here rather than taken from a library whose value may change.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -71,8 +70,7 @@ const FNV_OFFSET: u64 = 0xcbf2_9ce4_8422_2325;
 ///  A stable sixteen-character name for one entry of one stage.
 /// Why:
 ///   The fallback needs a name that a later run of the same copy computes again,
-/// so the run that resumes an interrupted one removes that
-///  run's own temporary and no other file;
+/// so the run that resumes an interrupted one removes that run's own temporary and no other file;
 ///  the digest is written out here,
 ///  so a compiler change cannot rename them.
 ///

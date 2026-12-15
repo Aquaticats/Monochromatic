@@ -153,8 +153,7 @@ impl RemovalClock for ScriptedClock {
 ///  What one scripted unmount does to the repository while it answers.
 /// Why:
 ///  The design verifies the clone GUID,
-/// the underlay identity and the Git registration again after the
-///  unmount,
+/// the underlay identity and the Git registration again after the unmount,
 /// so a registration swapped during the request has to stop the plan rather than the destroy.
 ///
 /// In TS you'd write (pseudocode):
@@ -854,8 +853,7 @@ fn a_registration_of_another_identity_stops_the_removal_before_the_pool() {
 }
 
 /// What:
-///  A lock whose words are not this add's refuses the removal with no force and
-///  with one,
+///  A lock whose words are not this add's refuses the removal with no force and with one,
 ///  naming two forces and `git worktree unlock <slot>`,
 ///  and two forces delete the lock file and then enter the removal.
 /// Why:
@@ -945,13 +943,11 @@ fn a_persons_lock_refuses_one_force_and_two_delete_it() {
 /// What:
 ///  A clone the pool answers with another GUID refuses one force,
 ///  naming two forces and both GUIDs,
-///  and two forces destroy the dataset the record names from the pool's own
-///  list,
+///  and two forces destroy the dataset the record names from the pool's own list,
 ///  reporting both GUIDs.
 /// Why:
 ///  The owner answered on 2026-11-28 that two forces destroy
-///  "the dataset the slot's record names even when the pool's answer does not
-///  match the record",
+///  "the dataset the slot's record names even when the pool's answer does not match the record",
 ///  and that the report is what a person can read afterwards
 ///  (`doc/decision/owner-answers-of-2026-11-28-guests-swap-drives-removal-and-releases.md`,
 ///  "How far force reaches").

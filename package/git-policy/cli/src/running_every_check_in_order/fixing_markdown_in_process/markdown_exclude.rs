@@ -1,13 +1,11 @@
 //! What:
 //!  The `exclude` option of `markdown/autofix`:
 //!  gitignore-syntax patterns,
-//!  relative to
-//!       the repository's top level,
+//!  relative to the repository's top level,
 //!  naming candidates the policy leaves alone.
 //! Why:
 //!  An excluded candidate never starts a linter and never fails for one:
-//!      `policy_markdown` asks this matcher about a candidate and skips it when the patterns
-//!      name it,
+//!      `policy_markdown` asks this matcher about a candidate and skips it when the patterns name it,
 //!  before any linter reads it.
 //!  The filtering sits in the wrapper because the wrapper starts the linter.
 //!  The TypeScript wrapper this replaced filtered with the same `ignore` package in
@@ -18,8 +16,7 @@
 //!  The linter evaluates its own copy of the
 //!      option with the `ignore` crate's gitignore matcher and a walk over ancestor
 //!      directories (`package/linter/monochromatic-lint/src/markdown_lfs_patterns.rs`);
-//!  this
-//!      module uses the same matcher and the same walk,
+//!  this module uses the same matcher and the same walk,
 //!  so both agree on every path.
 //!
 //! In TS you'd write (pseudocode):
@@ -80,13 +77,11 @@ pub struct ExcludeMatcher {
 
 /// What:
 ///  Compile `patterns` in order.
-///  `Result<ExcludeMatcher, String>` is the matcher or
-///       the reason a pattern was refused,
+///  `Result<ExcludeMatcher, String>` is the matcher or the reason a pattern was refused,
 ///  naming it.
 /// Why:
 ///   A pattern that cannot compile must not silently match nothing.
-///  The empty root
-///       keeps candidate paths as Git prints them:
+///  The empty root keeps candidate paths as Git prints them:
 ///  relative to the top level.
 ///
 /// In TS you'd write (pseudocode):
@@ -139,11 +134,9 @@ impl ExcludeMatcher {
     /// Why:
     ///   In gitignore semantics a file below an excluded directory stays excluded
     ///       even when a later pattern negates the file,
-    ///  so each ancestor directory is
-    ///       asked first,
+    ///  so each ancestor directory is asked first,
     ///  from the top;
-    ///  only when none is excluded does the file's own
-    ///       last match decide.
+    ///  only when none is excluded does the file's own last match decide.
     ///  A pathname this platform cannot spell is not excluded.
     ///
     /// In TS you'd write (pseudocode):

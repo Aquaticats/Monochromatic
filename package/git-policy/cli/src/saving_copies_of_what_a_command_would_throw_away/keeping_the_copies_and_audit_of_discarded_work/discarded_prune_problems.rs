@@ -81,8 +81,7 @@ impl Problem {
     /// Why:
     ///   The copies are what a person may need back,
     /// so every case where the limits could not be applied,
-    /// or an audit line
-    ///  is missing,
+    /// or an audit line is missing,
     /// is said where the person sees it (the notice of the command,
     /// and `git monochromatic-git-policy-cli doctor`).
     ///

@@ -3,8 +3,7 @@
 //!  an object name and a file mode.
 //! Why:
 //!  Object names are written into the object reader's request stream,
-//!  so only text
-//!      proven to be a complete hexadecimal name may ever become one;
+//!  so only text proven to be a complete hexadecimal name may ever become one;
 //!  modes decide
 //!      whether a candidate has blob content at all.
 //!
@@ -43,11 +42,9 @@ pub const SHA256_HEX_LENGTH: usize = 64;
 ///       `Hash` lets the value be a `HashMap` key.
 /// Why:
 ///   A value of this type is safe to send as one request line:
-///  it cannot contain
-///       a line feed,
+///  it cannot contain a line feed,
 ///  a space or a revision expression.
-///  The name outlives the Git
-///       output it was parsed from,
+///  The name outlives the Git output it was parsed from,
 ///  so it owns its text.
 ///
 /// In TS you'd write (pseudocode):
@@ -74,8 +71,7 @@ impl ObjectId {
     /// What:
     ///  Lend the name as text.
     ///  `&self` borrows the value read-only;
-    ///  `&str` is a
-    ///       borrowed view into the owned `String`.
+    ///  `&str` is a borrowed view into the owned `String`.
     /// Why:
     ///   Request lines and Git arguments are built from this view without copying.
     ///
@@ -92,13 +88,11 @@ impl ObjectId {
 ///  Named predicate:
 ///  is this byte a lowercase hexadecimal digit?
 ///       `&u8` borrows one byte (`u8` is 0 to 255).
-///  `.is_ascii_digit()` is true for
-///       `0` to `9`;
+///  `.is_ascii_digit()` is true for `0` to `9`;
 ///  `b'a'..=b'f'` is an inclusive byte range.
 /// Why:
 ///   Git 2.56.0 prints object names in lowercase only;
-///  accepting uppercase would
-///       give one object two spellings and defeat lookups keyed by name.
+///  accepting uppercase would give one object two spellings and defeat lookups keyed by name.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -109,16 +103,14 @@ fn is_lower_hex(byte: &u8) -> bool {
 }
 
 /// What:
-///  Accept bytes as an object name only when they are exactly 40 or 64 lowercase
-///       hexadecimal digits.
+///  Accept bytes as an object name only when they are exactly 40 or 64 lowercase hexadecimal digits.
 ///  `&[u8]` borrows bytes;
 ///  `Option<ObjectId>` is "a name or nothing".
 /// Why:
 ///   Everything Git prints as an object name passes;
 ///  anything else (abbreviations,
 ///       revision expressions,
-///  text containing a line feed) is refused before it can
-///       reach the reader's request stream.
+///  text containing a line feed) is refused before it can reach the reader's request stream.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -162,10 +154,8 @@ pub fn parse_object_id(bytes: &[u8]) -> Option<ObjectId> {
 /// Why:
 ///   Regular,
 ///  executable and symbolic-link entries name a blob;
-///  a gitlink names a
-///       commit of another repository (a submodule),
-///  which this repository's object
-///       store does not hold.
+///  a gitlink names a commit of another repository (a submodule),
+///  which this repository's object store does not hold.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -194,8 +184,7 @@ pub enum CandidateMode {
 ///  compared with `==` byte for byte.
 /// Why:
 ///   Any other mode (a directory `040000`,
-///  the absent side `000000`) cannot be a
-///       candidate;
+///  the absent side `000000`) cannot be a candidate;
 ///  the caller reports it instead of guessing.
 ///
 /// In TS you'd write (pseudocode):

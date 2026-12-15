@@ -100,8 +100,7 @@ pub fn with_units_note(
 /// Why:
 ///   The note is informational and read-only;
 /// it changes neither the status nor standard output,
-/// and a run that could not
-///  examine the repository (status 2) gets none.
+/// and a run that could not examine the repository (status 2) gets none.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

@@ -1,23 +1,17 @@
 //! What:
 //!  `git monochromatic-git-policy-cli fix`:
 //!  run policy passes over the selected files,
-//!  apply the
-//!       corrections they propose in memory until a pass proposes none,
-//!  then install the
-//!       corrected files into the worktree when that last pass is clean.
+//!  apply the corrections they propose in memory until a pass proposes none,
+//!  then install the corrected files into the worktree when that last pass is clean.
 //! Why:
 //!  The behaviour is the wrapper's established one:
 //!  only the last pass is reported,
-//!  a fix summary follows it only when a
-//!      file changed,
+//!  a fix summary follows it only when a file changed,
 //!  nothing reaches the worktree unless the last pass exits 0,
-//!  and a
-//!      fix that cycles or keeps changing ends with one engine failure.
-//!  The bounded loop
-//!      itself is `policy_convergence::converge`;
+//!  and a fix that cycles or keeps changing ends with one engine failure.
+//!  The bounded loop itself is `policy_convergence::converge`;
 //!  this module supplies its passes.
-//!      Corrections replace whole file contents in memory instead of being staged into
-//!      the private index,
+//!      Corrections replace whole file contents in memory instead of being staged into the private index,
 //!  so a pass starts no Git process for them.
 //!
 //! In TS you'd write (pseudocode):
@@ -75,8 +69,7 @@ use std::path::{
 };
 
 /// The message of a fix whose corrections returned to an earlier state,
-///  as the installed
-/// wrapper's direct fix words it.
+///  as the installed wrapper's direct fix words it.
 pub const DIRECT_FIX_CYCLE_MESSAGE: &str =
     "Policy patches entered a repeated candidate-state cycle.";
 
@@ -86,8 +79,7 @@ pub const NO_WORKTREE_MESSAGE: &str = "monochromatic-git-policy-cli fix could no
 /// The message of a fix that cannot learn this worktree's own Git directory.
 /// Why:
 ///   A journal belongs in that directory and nowhere else:
-///  the parent of an alternate index can be inside
-///       the worktree,
+///  the parent of an alternate index can be inside the worktree,
 ///  where a later `git add` could stage it.
 ///
 /// In TS you'd write (pseudocode):
@@ -99,13 +91,11 @@ pub const NO_GIT_DIR_MESSAGE: &str = "monochromatic-git-policy-cli fix could not
 /// What:
 ///  The passes of one direct fix,
 ///  as the bounded loop sees them.
-///  `'a` names how
-///       long the borrowed request and checks last.
+///  `'a` names how long the borrowed request and checks last.
 /// Why:
 ///   The loop owns the control flow;
 ///  this owns running a pass,
-///  applying its
-///       corrections and remembering each changed state.
+///  applying its corrections and remembering each changed state.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -195,8 +185,7 @@ impl<F: RepositoryFacts> FixPasses for DirectFixPasses<'_, F> {
     ///  Run one whole policy pass on the current content and remember it.
     /// Why:
     ///   Proposals left from an earlier pass were applied already;
-    ///  a pass starts
-    ///       with none,
+    ///  a pass starts with none,
     ///  so it is read only from what this pass proposes.
     ///
     /// In TS you'd write (pseudocode):
@@ -247,8 +236,7 @@ impl<F: RepositoryFacts> FixPasses for DirectFixPasses<'_, F> {
     ///  Whether two stored states hold the same bytes in every file.
     /// Why:
     ///   Equal corrected maps mean equal content,
-    ///  because a file whose bytes return to
-    ///       its original is no longer in the map.
+    ///  because a file whose bytes return to its original is no longer in the map.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -265,11 +253,9 @@ impl<F: RepositoryFacts> FixPasses for DirectFixPasses<'_, F> {
 
 /// What:
 ///  A fix result made of one engine failure of the fix,
-///  as the installed wrapper
-///       reports a cycle,
+///  as the installed wrapper reports a cycle,
 ///  a pass limit or an installation failure:
-///  earlier events are
-///       dropped.
+///  earlier events are dropped.
 ///  `&[std::ffi::OsString]` borrows the command's arguments.
 /// Why:
 ///   The person sees why nothing was installed,
@@ -302,10 +288,8 @@ pub fn fix_failure(
 /// What:
 ///  The result of a settled fix:
 ///  the last pass as it is,
-///  or that pass followed by a
-///       fix summary once its corrections were installed.
-///  `Option<&Path>` is the
-///       worktree's top level or nothing.
+///  or that pass followed by a fix summary once its corrections were installed.
+///  `Option<&Path>` is the worktree's top level or nothing.
 /// Why:
 ///   Only a last pass that exits 0 installs anything,
 ///  and the summary is reported only
@@ -412,12 +396,10 @@ pub fn settled_fix<F: RepositoryFacts>(
 ///   A byte a fix keeps for the person,
 /// and a journal a sweep found,
 /// are reported as engine failures,
-/// which
-///       neither block nor end the pass:
+/// which neither block nor end the pass:
 /// the corrections went in,
 /// so the command must not fail,
-/// and the person
-///       still has to know where those bytes are.
+/// and the person still has to know where those bytes are.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -450,14 +432,12 @@ fn with_notices(
 /// What:
 ///  What a fix reports once the loop ended:
 ///  `convergence` says how,
-///  `pass` is the
-///       last pass run.
+///  `pass` is the last pass run.
 /// Why:
 ///   A settled fix may install;
 ///  a blocked fix reports the pass that could not decide;
 ///       a cycle and a pass limit report one engine failure each,
-///  as the installed
-///       wrapper's `fixCycleFailure` and `fixPassLimitFailure` do.
+///  as the installed wrapper's `fixCycleFailure` and `fixPassLimitFailure` do.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -495,8 +475,7 @@ pub(crate) fn finish_fix<F: RepositoryFacts>(
 
 /// What:
 ///  Run a whole direct fix and return what it reports.
-///  `root` is the worktree's top
-///       level,
+///  `root` is the worktree's top level,
 ///  where corrected files are installed.
 /// Why:
 ///   See the module comment.

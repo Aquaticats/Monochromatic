@@ -64,8 +64,7 @@ use std::path::{
 /// What:
 ///  The directory a command of the caller's own runs in,
 ///  as Git resolved it:
-///  this process's own directory moved by the `-C` chain the caller
-///  wrote before the subcommand.
+///  this process's own directory moved by the `-C` chain the caller wrote before the subcommand.
 ///  `&[OsString]` borrows that chain.
 ///  `Result<PathBuf, String>` is the directory or why it could not be named.
 /// Why:
@@ -98,20 +97,16 @@ fn command_directory(
 }
 
 /// What:
-///  Whether the path a `--file` write names is the configuration file every worktree
-///  shares.
+///  Whether the path a `--file` write names is the configuration file every worktree shares.
 ///  `&Path` borrows the named path,
 ///  the directory the command runs in and the shared file.
 /// Why:
 ///   The shared file is one of the paths `--file` takes,
 ///  and naming it is not naming another file;
-///  a
-///       relative path,
+///  a relative path,
 ///  one through `..` and one through a link are the same file,
-///  so both spellings are
-///       resolved the way the filesystem does before they are compared.
-///  A path that names neither the file nor a
-///       link to it is a file of the command's own.
+///  so both spellings are resolved the way the filesystem does before they are compared.
+///  A path that names neither the file nor a link to it is a file of the command's own.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -132,30 +127,23 @@ fn names_the_shared_file(
 }
 
 /// What:
-///  The refusal of a command that would change the remote settings every worktree of the
-///  repository shares,
+///  The refusal of a command that would change the remote settings every worktree of the repository shares,
 ///  when the command runs in a linked worktree.
 ///  `&SharedRemoteChange` borrows the change the guard decided about,
 ///  and `Option<&Path>` the directory Git runs the shell of a `!` alias in,
 ///  when the command that writes is the one that shell runs.
 /// Why:
 ///   One `.git/config` is shared by the main checkout and every linked worktree,
-///  so a write from a
-///       linked worktree reaches the main checkout and every other worktree;
-///  the refusal names that file and
-///       the main checkout,
+///  so a write from a linked worktree reaches the main checkout and every other worktree;
+///  the refusal names that file and the main checkout,
 ///  and changes nothing.
 ///  A main checkout,
-///  a place outside a worktree and an
-///       exempt tool cache keep today's behaviour,
+///  a place outside a worktree and an exempt tool cache keep today's behaviour,
 ///  and every other command is left to the linked-worktree check that asks this answer.
-///  A
-///       `--file` write is this rule's only when its path resolves to that same file,
-///  read from
-///       the directory the writing command runs in:
+///  A `--file` write is this rule's only when its path resolves to that same file,
+///  read from the directory the writing command runs in:
 ///  the shell's directory for a command a `!` alias runs,
-///  and the
-///       caller's `-C` chain for every other one.
+///  and the caller's `-C` chain for every other one.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

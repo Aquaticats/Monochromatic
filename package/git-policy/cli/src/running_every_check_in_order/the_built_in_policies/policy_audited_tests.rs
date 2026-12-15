@@ -6,8 +6,7 @@
 //! Why:
 //!  The owner decided these run as Git runs them,
 //!  so a refusal here would be a defect,
-//!  and a line for a
-//!       form that deletes nothing would be noise a reader has to filter.
+//!  and a line for a form that deletes nothing would be noise a reader has to filter.
 
 use super::record_audited;
 use crate::understanding_the_git_command_you_typed::what_each_git_command_accepts::command_test_support::{

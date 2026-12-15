@@ -7,8 +7,7 @@
 //! Why:
 //!  `discarded_prune.rs` lists,
 //! plans and removes and stays under the file-size limit;
-//! the text of the line depends only on
-//!  what was removed and the limits,
+//! the text of the line depends only on what was removed and the limits,
 //! so it lives in a file of its own that `discarded_prune.rs` imports.
 //!
 //! In TS you'd write (pseudocode):
@@ -31,11 +30,9 @@ use std::path::PathBuf;
 ///  Exempt from a citation under `LQM` (class:
 /// display cap):
 /// it limits how much text a message,
-/// log field or record
-///  names,
+/// log field or record names,
 /// and no command result or duration depends on it.
-/// Classed once in `doc/planning/cli-git-shipped-limits-
-///  audit.md`,
+/// Classed once in `doc/planning/cli-git-shipped-limits- audit.md`,
 /// "Exempt limits";
 /// the coordinator's pick under the owner's delegation,
 /// open to the owner's veto.
@@ -65,8 +62,7 @@ pub struct Removed {
 ///   A person looking for a file that vanished finds here that the wrapper removed its copy,
 /// when,
 /// and by which rule.
-/// The
-///  common fields are those of the other audit lines,
+/// The common fields are those of the other audit lines,
 /// so the file reads the same throughout.
 ///
 /// In TS you'd write (pseudocode):

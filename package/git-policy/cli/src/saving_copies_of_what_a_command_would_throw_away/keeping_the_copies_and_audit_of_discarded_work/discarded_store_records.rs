@@ -7,8 +7,7 @@
 //! Why:
 //!  `discarded_store.rs` holds the reader and stays under the file-size limit;
 //! these values need nothing from it,
-//! and it
-//!  names them again so every path that used them stays the same.
+//! and it names them again so every path that used them stays the same.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts

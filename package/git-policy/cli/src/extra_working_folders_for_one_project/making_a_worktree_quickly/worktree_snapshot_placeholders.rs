@@ -1,7 +1,6 @@
 //! What:
 //!  The empty folders a snapshot holds where its source holds a nested subvolume it did not carry,
-//! below the folders that hold a
-//!  repository's worktrees:
+//! below the folders that hold a repository's worktrees:
 //! found by one listing of each such folder,
 //! and taken off the add's waiting path,
 //! because a folder that holds
@@ -12,20 +11,15 @@
 //!  (`doc/troubleshooting/btrfs-snapshot-keeps-an-empty-placeholder-for-a-nested-subvolume.md`),
 //! so a worktree made as a
 //!  snapshot while another add stages its snapshot beside its destination carries an empty folder nothing names,
-//! and a
-//!  tool that compares the tree with another copy sees a folder where the source holds a subvolume.
-//! Each stand-in removed inside
-//!  the add is one btrfs metadata change,
+//! and a tool that compares the tree with another copy sees a folder where the source holds a subvolume.
+//! Each stand-in removed inside the add is one btrfs metadata change,
 //! and every add waits on the transaction the others commit,
-//! so a repository with many
-//!  worktrees made every add wait on every other one:
+//! so a repository with many worktrees made every add wait on every other one:
 //! 33 of 34 sampled adds sat in `wait_current_trans` inside `unlinkat` on 2026-11-10
 //!  (`doc/planning/cli-git-worktree-add-stand-ins-off-the-waiting-path.md`).
-//! The folder goes into the same trash the last release gave the
-//!  commit service,
+//! The folder goes into the same trash the last release gave the commit service,
 //! so the stand-ins are deleted after the add returns,
-//! one worktree's trashes at a time and at the lowest I/O
-//!  priority (`worktree_trash_hand_over.rs`).
+//! one worktree's trashes at a time and at the lowest I/O priority (`worktree_trash_hand_over.rs`).
 //! The listing is limited to the folders that hold worktrees,
 //! and a folder is taken only
 //!  when every entry of it is a stand-in that is inode 2 and empty,
@@ -33,14 +27,12 @@
 //!  such a folder stays where it is,
 //! and only the stand-ins in it are removed one by one.
 //! A folder that is taken whole is looked at again in the trash,
-//! because a directory somebody made between the check and the
-//!  rename is never deleted with the stand-ins it replaced:
+//! because a directory somebody made between the check and the rename is never deleted with the stand-ins it replaced:
 //! such a folder goes back where it was,
 //! and when a directory took
 //!  that name meanwhile,
 //! it is kept under a name of this command's own beside the trash of the new worktree,
-//! and the warning names the
-//!  path it will have there,
+//! and the warning names the path it will have there,
 //! so nothing the add deletes afterwards can take it (`never discard user data`).
 //!
 //! The look at one entry of such a folder and the trash a whole folder goes into
@@ -78,14 +70,12 @@ use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::wor
 
 /// What:
 ///  The folders the worktrees of this repository are made in:
-/// the parent of each registered worktree inside the source and the parent
-///  of the destination,
+/// the parent of each registered worktree inside the source and the parent of the destination,
 /// once each and only below the source.
 /// Why:
 ///   A stage container of an add in flight is named beside its destination,
 /// so it lies in one of these folders;
-/// a folder
-///  outside the source is in no snapshot of it.
+/// a folder outside the source is in no snapshot of it.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -115,13 +105,11 @@ fn worktree_folders(
 
 /// What:
 ///  The directory `names` lead to below the held snapshot,
-/// or nothing when the snapshot does not carry it or when a
-///  stand-in of a nested subvolume stands on the way.
+/// or nothing when the snapshot does not carry it or when a stand-in of a nested subvolume stands on the way.
 /// Why:
 ///   A stand-in holds nothing and belongs to no folder a caller could name,
 /// so nothing is below it;
-/// every other refusal stays
-///  an error,
+/// every other refusal stays an error,
 /// so a link or another mount is named and never walked through.
 ///
 /// In TS you'd write (pseudocode):
@@ -159,8 +147,7 @@ pub(crate) fn open_below_stand_ins(
 /// and answer how many were removed.
 /// Why:
 ///   A folder that holds one entry of someone else's is never moved whole,
-/// so the stand-ins are the only thing here that
-///  may go,
+/// so the stand-ins are the only thing here that may go,
 /// and the empty-directory removal keeps every file of that case too:
 /// a folder that holds anything is refused.
 fn remove_stand_ins(
@@ -189,16 +176,13 @@ fn remove_stand_ins(
 
 /// What:
 ///  Take the stand-ins a snapshot holds below the folder `folder` off the add's waiting path,
-/// and answer how many
-///  there were.
+/// and answer how many there were.
 /// Why:
 ///   A folder the snapshot does not carry and a path outside the source are nothing to do;
-/// a path that reaches the
-///  snapshot through a link or another mount is an error,
+/// a path that reaches the snapshot through a link or another mount is an error,
 /// so no entry is ever removed from the tree such a link points at.
 /// The folder itself is taken when every entry of it is an empty stand-in,
-/// and its stand-ins are removed one by one when
-///  somebody else's entry sits beside them.
+/// and its stand-ins are removed one by one when somebody else's entry sits beside them.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -273,8 +257,7 @@ fn stand_ins_below(
 /// and add every folder taken whole to the trash the add hands to the service.
 /// Why:
 ///   The registered worktrees and the destination are removed one by one before this runs,
-/// so what is left in those folders
-///  is what no worktree names:
+/// so what is left in those folders is what no worktree names:
 /// a stage container of an add in flight,
 /// which the new worktree must not carry.
 /// The trash the folders join is the leave-out's,

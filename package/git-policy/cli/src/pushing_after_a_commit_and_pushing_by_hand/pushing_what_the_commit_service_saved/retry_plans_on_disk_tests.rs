@@ -2,8 +2,7 @@
 //! a plan is read back whole,
 //! a newer plan of a branch replaces the older,
 //! a removed plan is gone,
-//! and a
-//! file that holds no plan is removed instead of being said at every start.
+//! and a file that holds no plan is removed instead of being said at every start.
 
 use super::*;
 use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_names_states_lease_and_verdicts_of_a_queued_work_item::work_item_kinds_and_their_names::WorkKind;
@@ -512,8 +511,7 @@ fn a_plan_file_that_is_a_pipe_is_never_waited_for() {
 ///  which is what a directory read on a mount that stopped answering does.
 ///  A plan the listing never named is absent from the plans this process holds,
 ///  and an item already in `failed` produces no wake of its own,
-///  so a read that treated the failure as the end of the listing
-///  leaves that push waiting for the life of the service
+///  so a read that treated the failure as the end of the listing leaves that push waiting for the life of the service
 /// (finding 3 of the review of `96c4677d30`).
 ///  The control hands the reader one plan and then the error,
 ///  which is the order a directory read fails in.

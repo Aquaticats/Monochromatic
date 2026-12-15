@@ -48,8 +48,7 @@ const SLOT_TAG: &str = "afterTheStageIsClear";
 ///  The pair's calls are `unmount_the_staged_mount`'s,
 ///  which checks the topmost mount before each call and the transition after it,
 ///  and the proof that nothing is left on the folder is this route's,
-///  so a mount the account stacked in the gap is refused rather than reported as
-///  finished.
+///  so a mount the account stacked in the gap is refused rather than reported as finished.
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// const finished = unmountTheCloneThere(sweep, record, folder, slot);
@@ -104,8 +103,7 @@ pub(super) fn unmount_the_clone_there(
 ///  An interrupted removal that had already put its clone back leaves the bind
 ///  standing over a folder nothing is mounted in,
 ///  and the next turn binds that folder again,
-///  so the leftover is taken down and the empty folder is what the turn then
-///  binds.
+///  so the leftover is taken down and the empty folder is what the turn then binds.
 ///  Whether the clone stands at its slot decides between the two answers:
 ///  a turn still has to unmount and bind,
 /// or nothing is left to do.

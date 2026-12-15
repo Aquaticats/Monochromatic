@@ -1,24 +1,20 @@
 //! What:
-//!  When a sweep takes this boot's `first-attach` name and what it writes
-//!  there:
+//!  When a sweep takes this boot's `first-attach` name and what it writes there:
 //!  after the key check and before the walk,
 //!  and the attach's outcome before the receipt.
 //! Why:
-//!  The start-probe design places the claim and the write in the handler's
-//!  attach path,
+//!  The start-probe design places the claim and the write in the handler's attach path,
 //!  and plan step 8 is that path
 //!  (`doc/planning/cli-git-zfs-start-probe-design.md`,
 //!  "The first real attach's record",
 //!  "Which plan steps carry the duty";
 //!  `doc/decision/cli-git-zfs-start-probe.md`,
 //!  Q7 and Q-b;
-//!  the project chose on 2026-11-22 that step 8 builds the writer and the call
-//!  in that design's claim order,
+//!  the project chose on 2026-11-22 that step 8 builds the writer and the call in that design's claim order,
 //!  `doc/decision/cli-git-zfs-step-8-sweep-choices.md`,
 //!  "The `first-attach` writer").
 //!  The key check is not inside the claim:
-//!  an unavailable key is a finding about the key rather than an attach
-//!  outcome,
+//!  an unavailable key is a finding about the key rather than an attach outcome,
 //!  so an attempt the key refuses takes no claim and writes nothing.
 //!  The clone's type,
 //!  GUID,
@@ -27,8 +23,7 @@
 //!  slot derivation and intent parse all precede the walk,
 //!  and none of them takes a claim either.
 //!  Every refusal from the walk onward is written with the step that failed.
-//!  The seam is what lets a control drive the sweep's order without writing
-//!  under `/run`,
+//!  The seam is what lets a control drive the sweep's order without writing under `/run`,
 //!  and the release recorder is the one writer the guest and the boot unit run.
 //!
 //! In TS you'd write (pseudocode):
@@ -70,8 +65,7 @@ const TAG: &str = "sweepFirstAttach";
 /// ```
 pub trait FirstAttachRecorder {
     /// Take this boot's name,
-    /// or answer nothing when another process claimed it or the record cannot
-    /// be written.
+    /// or answer nothing when another process claimed it or the record cannot be written.
     fn claim(&self) -> Option<FirstAttachClaim>;
 
     /// Publish the attach's outcome over the claimed name.

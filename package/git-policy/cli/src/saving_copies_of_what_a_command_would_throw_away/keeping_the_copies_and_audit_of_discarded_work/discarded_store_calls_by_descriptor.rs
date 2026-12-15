@@ -6,8 +6,7 @@
 //!  and remove one name.
 //! Why:
 //!  A path string is resolved again by every call that takes it,
-//! so a link or a rename between the listing and the removal would send a removal
-//!  somewhere the pass never judged.
+//! so a link or a rename between the listing and the removal would send a removal somewhere the pass never judged.
 //! Every call here acts in the directory whose descriptor it is given,
 //! which is the descriptor the folder was opened on (`discarded_store.rs`).
 //! A name that is gone is answered as gone and never as a failure,
@@ -179,12 +178,10 @@ pub(crate) fn names_inside(descriptor: RawFd) -> std::io::Result<Vec<OsString>> 
 ///  Removes the entry `name` of `parent`:
 /// a directory when `directory`,
 /// otherwise anything that is not one.
-/// Whether this
-///  call removed it.
+/// Whether this call removed it.
 /// Why:
 ///   The kernel lets exactly one `unlinkat` of a name succeed,
-/// so the caller that gets `true` is the entry's one owner and
-///  the only one that may count it.
+/// so the caller that gets `true` is the entry's one owner and the only one that may count it.
 /// An entry another pass removed first is gone,
 /// which is the aim reached and no error.
 ///

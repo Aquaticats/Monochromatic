@@ -3,8 +3,7 @@
 //!  and its line as JSON.
 //! Why:
 //!  One builder for the line keeps every record the same shape,
-//!  and one `write` per line keeps
-//!       lines from interleaving when several processes append at once.
+//!  and one `write` per line keeps lines from interleaving when several processes append at once.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -39,12 +38,10 @@ use std::path::{
 ///  The form one record is about:
 ///  a guarded one,
 ///  or one the wrapper only records.
-///  An `enum` is a closed set of named
-///       alternatives.
+///  An `enum` is a closed set of named alternatives.
 /// Why:
 ///   Both land in the same file and a reader sortes them by this word,
-///  so one type covers both and
-///       nothing has to guess which list a word came from.
+///  so one type covers both and nothing has to guess which list a word came from.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -143,8 +140,7 @@ pub enum AuditOutcome {
     /// The form is recorded and was never refused:
     ///  it runs as Git runs it,
     ///  by the owner's decision,
-    ///  and this
-    ///       line says what it took.
+    ///  and this line says what it took.
     Logged,
 }
 
@@ -204,8 +200,7 @@ pub struct AuditRecord<'record> {
     pub dirty: Option<bool>,
     /// Where the copies of conflicted files were saved,
     /// each as `path => place`,
-    /// or `path => none` when there was
-    ///  nothing to copy;
+    /// or `path => none` when there was nothing to copy;
     /// empty for every other outcome.
     pub copies: &'record [String],
     /// The named facts this decision read,

@@ -40,8 +40,7 @@ impl Manager for Recorder {
 /// so the service that is already ending is not signalled by its own unit.
 /// Why:
 ///   A plain stop would carry through the unit's `Requires=` to this very process,
-/// and a process that signals itself cannot finish the
-///  sentence it was writing.
+/// and a process that signals itself cannot finish the sentence it was writing.
 #[test]
 fn the_stop_is_the_sockets_and_never_the_services() {
     let mut recorder: Recorder = Recorder::default();

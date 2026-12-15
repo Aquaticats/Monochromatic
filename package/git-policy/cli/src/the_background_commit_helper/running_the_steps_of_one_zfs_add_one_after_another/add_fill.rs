@@ -6,26 +6,21 @@
 //!  the private index,
 //!  the restore,
 //!  the pointer's exchange,
-//!  and the check of the
-//!  result,
+//!  and the check of the result,
 //!  in the order the design writes them.
 //! Why:
-//!  The order is the designs' and nothing under a real name is published before
-//!  the finished tree is proven
+//!  The order is the designs' and nothing under a real name is published before the finished tree is proven
 //!  (`doc/planning/cli-git-zfs-dirty-main-restore-on-rung-1-design.md`,
 //!  "The restore":
 //!  steps 2 to 8).
 //!  Step 10's clean source wrote nothing through Git,
-//!  so the private index was
-//!  the captured index normalized and published.
+//!  so the private index was the captured index normalized and published.
 //!  Step 11 adds the restore:
-//!  the private index is the index the btrfs rung's own `restore_dirty` reads and
-//!  writes,
+//!  the private index is the index the btrfs rung's own `restore_dirty` reads and writes,
 //!  so the clone is reset to the commit the caller asked for and the
 //!  paths Git must write go through Git's own conversion.
 //!  A resume after any kill reads the states those writes leave:
-//!  the marker says
-//!  the proof passed,
+//!  the marker says the proof passed,
 //!  an existing trash is the leave-out's own,
 //!  the private name's absence with the real name present says the publication ran,
 //!  and the pointer file with the trash's manifest says the exchange happened.
@@ -85,8 +80,7 @@ use std::ffi::OsStr;
 ///  and check the result.
 /// Why:
 ///  Each step reads the state a kill at the step before it leaves,
-///  so a resume
-///  continues instead of repeating a write.
+///  so a resume continues instead of repeating a write.
 ///
 /// # Errors
 /// The proof refused,

@@ -5,8 +5,7 @@
 //!  and the `.cache` descriptor every staging name is read and written under.
 //! Why:
 //!  The wrapper runs as the account,
-//!  and the design pins the lookup to the UID's passwd home so a variable
-//!  cannot steer the staging folder
+//!  and the design pins the lookup to the UID's passwd home so a variable cannot steer the staging folder
 //!  (`doc/planning/cli-git-zfs-staging-under-cache-design.md`,
 //!  "The staging target and who creates it").
 //!  The one deliberate crossing into `.cache` is here,
@@ -37,8 +36,7 @@ const PASSWD_BUFFER_BYTES: usize = 16_384;
 ///  read from the passwd database rather than from this process's environment.
 /// Why:
 ///  The wrapper runs as the account,
-///  and the design pins the lookup to the UID's passwd home so a variable cannot
-///  steer the staging folder
+///  and the design pins the lookup to the UID's passwd home so a variable cannot steer the staging folder
 ///  ("Proposals the owner settled").
 ///
 /// In TS you'd write (pseudocode):

@@ -1,10 +1,8 @@
 //! The structural boundary of the standards review:
 //! the gateway client (`hyper`,
 //! TLS,
-//! the network) is reachable only
-//! from the review run that the resident service calls,
-//! never from the wrapper's forwarded-command or commit-client
-//! paths.
+//! the network) is reachable only from the review run that the resident service calls,
+//! never from the wrapper's forwarded-command or commit-client paths.
 //! The test reads the crate's own source,
 //! so a new `use` on a client path fails it before any binary is built.
 
@@ -29,8 +27,7 @@ const CLIENT_FILE: &str =
     "reviewing_landed_commits_against_standards/the_one_https_call_of_a_review.rs";
 
 /// The paths of the HTTP libraries the client is built on;
-/// only the client file may name one (`hyper_rustls` and `http_body_util`
-///  come with `hyper`,
+/// only the client file may name one (`hyper_rustls` and `http_body_util` come with `hyper`,
 /// and `rustls` is not listed because the wrapper's other code may read certificates).
 const HTTP_LIBRARY_PATHS: &[&str] = &[
     "hyper::",
@@ -70,14 +67,12 @@ const SERVICE_ONLY_FILE_PREFIXES: &[&str] = &[
 
 /// Files outside the client path that may name the service-only modules:
 /// their own files and tests,
-/// the module
-/// declarations,
+/// the module declarations,
 /// the service's work consumer (which owns the handler that calls the review),
 /// the pin of the release code's lint-level attributes,
 /// whose list names the file of every such attribute
 /// and so names the client's own file,
-/// this test with its
-/// fixture controls (`standards_review_boundary_*`),
+/// this test with its fixture controls (`standards_review_boundary_*`),
 /// which name the library and the modules on purpose,
 /// and the rules of the scan that keeps blocked work off the runtime,
 /// whose list of kept threads and pauses names the files it excuses,
@@ -105,13 +100,10 @@ fn may_name_service_modules(file: &str) -> bool {
 
 /// The source files of this crate that ship in the executable or its library,
 /// or are compiled for its tests:
-/// every
-/// `.rs` file under `root` with its text,
+/// every `.rs` file under `root` with its text,
 /// keyed by its `/`-separated path relative to `root`.
-/// The listing is the module
-/// tree proven against a strict walk,
-/// so a file in a subdirectory is read at its own path and a file the listing
-/// could not account for is an error,
+/// The listing is the module tree proven against a strict walk,
+/// so a file in a subdirectory is read at its own path and a file the listing could not account for is an error,
 /// never a gap.
 fn native_sources_in(
     root: &Path,
@@ -134,8 +126,7 @@ fn native_sources() -> Vec<(String, String)> {
 /// The text without the bare `mod <service-only module>;` lines
 /// and without the file names the top doc's file list registers:
 /// a module file registers its own members,
-/// which is
-/// declaring them and not using them.
+/// which is declaring them and not using them.
 ///  A declaration also covers a module whose name begins with a service-only module's name,
 ///  which is a sibling of that module's own family:
 ///  the file prefixes above already let such a file name the client,
@@ -208,8 +199,7 @@ fn without_the_registered_file_name(line: &str) -> String {
 
 /// The violations in a set of sources:
 /// a file that names the HTTP library but is not the client,
-/// and a file that names
-/// a service-only module but is not allowed to.
+/// and a file that names a service-only module but is not allowed to.
 fn violations(sources: &[(String, String)]) -> Vec<String> {
     let mut found: Vec<String> = Vec::new();
     for (file, text) in sources {

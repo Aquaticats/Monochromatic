@@ -2,27 +2,23 @@
 //!  The first observation's read of the slot's `.git` pointer:
 //!  a bounded,
 //! regular,
-//! no-follow file holding one `gitdir:` line whose path
-//!  names this checkout's `worktrees/<slot>` registration.
+//! no-follow file holding one `gitdir:` line whose path names this checkout's `worktrees/<slot>` registration.
 //! Why:
 //!  The design requires the root-recorded underlay to "match the claimed
 //!  registration slot and hold only the expected Git pointer",
 //!  and to treat the pointer as untrusted:
 //!  check only a bounded,
 //! regular,
-//! no-follow pointer file and never resolve a
-//!  path from its contents as root
+//! no-follow pointer file and never resolve a path from its contents as root
 //!  (`doc/planning/cli-git-zfs-worktree-design-proposal.md`,
 //!  "Descriptor mount and unmount").
-//!  The check is what tells a slot Git registered from a folder an account
-//!  emptied or replaced,
+//!  The check is what tells a slot Git registered from a folder an account emptied or replaced,
 //!  and it resolves nothing:
 //!  the path's components are read as text and compared,
 //!  so a pointer naming another checkout,
 //!  another slot,
 //!  or a `..` component is refused rather than followed.
-//!  It is the first observation and not proof the slot has not changed since
-//!  Git created it:
+//!  It is the first observation and not proof the slot has not changed since Git created it:
 //!  the recorded identity is what later walks compare.
 //!
 //! In TS you'd write (pseudocode):
@@ -50,8 +46,7 @@ pub const GITDIR_PREFIX: &str = "gitdir: ";
 pub const WORKTREES_COMPONENT: &str = "worktrees";
 
 /// The most bytes the pointer is read as,
-/// which is far more than a registration path needs and keeps a surprise file
-/// from filling memory.
+/// which is far more than a registration path needs and keeps a surprise file from filling memory.
 pub const POINTER_BOUND: usize = 4_096;
 
 /// What:
@@ -168,8 +163,7 @@ impl GitPointerRefusal {
 ///  The registration path this checkout gives one slot.
 /// Why:
 ///  The expected pointer is a value this route builds,
-///  so the compare is against the checkout's own Git directory rather than
-///  against whatever the slot says.
+///  so the compare is against the checkout's own Git directory rather than against whatever the slot says.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -186,8 +180,7 @@ pub fn the_registration_of(
 }
 
 /// What:
-///  Whether one pointer path is a plain absolute path with no component this
-///  route resolves.
+///  Whether one pointer path is a plain absolute path with no component this route resolves.
 /// Why:
 ///   A `..` or a `.` component,
 ///  a device or a pipe spelled as a path,
@@ -253,8 +246,7 @@ fn parse_pointer(text: &str) -> Result<PathBuf, String> {
 /// What:
 ///  Read one slot's Git pointer and return the registration it names.
 /// Why:
-///  The first observation must check what the slot holds before it records the
-///  folder's identity,
+///  The first observation must check what the slot holds before it records the folder's identity,
 ///  because an identity pinned for a folder that never held a registration
 ///  would authorize an attach at a slot Git does not know.
 ///

@@ -17,8 +17,7 @@
 //!  and no command can finish one built on a head the branch has moved past,
 //!  so a caller read success where nothing had landed:
 //!  the merge was reported,
-//!  the branch was deleted on
-//!  origin,
+//!  the branch was deleted on origin,
 //!  and it had to be pushed back.
 //!  The save therefore reads the branch first and refuses when it moved,
 //!  which is the one ending of a merge that changes nothing and leaves nothing to finish.
@@ -76,8 +75,7 @@ fn lock_of(repo: &Path) -> PathBuf {
 ///  which is the incident of 2026-11-25 exactly.
 /// Why:
 ///  The merge commit is built on the head the branch held,
-/// so neither Git's own fast-forward nor a later command can put it
-///  on the branch once another commit is there;
+/// so neither Git's own fast-forward nor a later command can put it on the branch once another commit is there;
 ///  the command must say so and exit non-zero,
 ///  and the run after it must land the merge,
 ///  because that is what the line promises.

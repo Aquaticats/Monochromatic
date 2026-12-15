@@ -101,8 +101,7 @@ impl SlowRoute {
     /// Why:
     ///   `--quiet` silences the terminal and nothing else;
     /// the journal is where the cause is found afterwards.
-    /// A closed
-    ///  standard error is no failure of the add.
+    /// A closed standard error is no failure of the add.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts

@@ -36,8 +36,7 @@ use std::os::unix::fs::MetadataExt;
 /// read from the module that owns the number.
 /// Why:
 ///   The leave-out step needs the same number to leave a stand-in alone,
-/// and one constant in
-///  two places would drift.
+/// and one constant in two places would drift.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -49,8 +48,7 @@ pub(crate) const BTRFS_STAND_IN_INODE: u64 = crate::linux_file_and_disk_calls::w
 ///  The names a held folder lists.
 /// Why:
 ///   The placeholders are found by looking at every entry of a folder that holds worktrees,
-/// and an entry that cannot be read
-///  keeps the rung from finishing quietly.
+/// and an entry that cannot be read keeps the rung from finishing quietly.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -90,10 +88,8 @@ pub(crate) fn is_stand_in(
 /// Why:
 ///   The inode number,
 /// the directory type and an empty listing are the whole test for what may go into the trash;
-/// an
-///  entry that cannot be opened or read is no stand-in and stays,
-/// so an entry that somehow holds anything is never taken with
-///  the folder it sits in.
+/// an entry that cannot be opened or read is no stand-in and stays,
+/// so an entry that somehow holds anything is never taken with the folder it sits in.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -116,8 +112,7 @@ pub(crate) fn is_an_empty_stand_in(
 ///  Whether a listing answered with no names at all.
 /// Why:
 ///   A stand-in of a nested subvolume holds nothing,
-/// so an empty listing is what makes it a folder that may go into
-///  the trash.
+/// so an empty listing is what makes it a folder that may go into the trash.
 pub(crate) fn holds_nothing(listed: Vec<OsString>) -> bool {
     return listed.is_empty();
 }
@@ -126,8 +121,7 @@ pub(crate) fn holds_nothing(listed: Vec<OsString>) -> bool {
 ///  How many entries a manifest already names.
 /// Why:
 ///   The folder taken here becomes the next entry of the same trash,
-/// and its name must not collide with one the
-///  leave-out moved there.
+/// and its name must not collide with one the leave-out moved there.
 pub(crate) fn entries_of(manifest: &TrashManifest) -> usize {
     return manifest.entries.len();
 }
@@ -137,8 +131,7 @@ pub(crate) fn entries_of(manifest: &TrashManifest) -> usize {
 /// Why:
 ///   The same question the check before a fold asks,
 /// asked of the copy that arrived in the trash;
-/// a folder that cannot
-///  be listed proves nothing and is never deleted.
+/// a folder that cannot be listed proves nothing and is never deleted.
 pub(crate) fn holds_only_empty_stand_ins(folder: &File) -> bool {
     let listed: Vec<OsString> = match listed_names(folder) {
         Ok(found) => found,
@@ -161,10 +154,8 @@ pub(crate) fn holds_only_empty_stand_ins(folder: &File) -> bool {
 ///   A folder goes into the trash behind one rename and is checked before it,
 /// so only a moment between the check and
 ///  the rename lets a control show what a directory made in that window comes to;
-/// and a folder that is no longer only
-///  stand-ins goes back where it was,
-/// so only a moment between the rename and that move lets a control show what
-///  comes of a name somebody took meanwhile.
+/// and a folder that is no longer only stand-ins goes back where it was,
+/// so only a moment between the rename and that move lets a control show what comes of a name somebody took meanwhile.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

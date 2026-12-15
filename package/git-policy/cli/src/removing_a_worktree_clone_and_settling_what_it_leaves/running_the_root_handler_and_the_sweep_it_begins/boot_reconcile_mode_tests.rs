@@ -1,12 +1,10 @@
 //! What:
 //!  Controls of the boot reconciliation:
 //!  the places it reads,
-//!  and that a boot whose probe record is not there publishes no readiness and
-//!  attaches nothing.
+//!  and that a boot whose probe record is not there publishes no readiness and attaches nothing.
 //! Why:
 //!  The mode's first job is its own checks,
-//!  and a readiness record published instead of a failed prerequisite would
-//!  promise a route the boot does not have,
+//!  and a readiness record published instead of a failed prerequisite would promise a route the boot does not have,
 //!  which is what a host control can prove without a device or `/run`.
 //!
 //! In TS you'd write (pseudocode):
@@ -148,8 +146,7 @@ fn a_boot_with_no_probe_record_publishes_no_readiness() {
 ///  and writes no store.
 /// Why:
 ///  A step that refused is a failed prerequisite,
-///  and a readiness record published instead of it would promise a route the
-///  boot does not have
+///  and a readiness record published instead of it would promise a route the boot does not have
 ///  (`doc/decision/cli-git-zfs-checkout-propagation-repair.md`,
 ///  "Who may set the propagation when no person is present").
 ///  The step is handed in,

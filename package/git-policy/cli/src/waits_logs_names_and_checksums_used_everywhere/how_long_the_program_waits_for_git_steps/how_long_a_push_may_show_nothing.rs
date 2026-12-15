@@ -50,13 +50,11 @@ pub const NOTICE_INTERVAL_VARIABLE: &str = "CLI_GIT_WAIT_NOTICE_SECONDS";
 ///  (Recommended)",
 /// and not the number.
 /// The journal of the commit service (read-only,
-/// 794 pushes that landed since 2026-10-20) holds
-///  whole-push times,
+/// 794 pushes that landed since 2026-10-20) holds whole-push times,
 /// p50 3.5 s,
 /// p99 26.4 s,
 /// maximum 72.4 s,
-/// which include connected time and so are not a measure of silence
-///  without a connection;
+/// which include connected time and so are not a measure of silence without a connection;
 /// no silence of a disconnected push is logged anywhere.
 /// The number is an open question for the owner
 ///  (`doc/planning/cli-git-shipped-limits-audit.md`,
@@ -66,8 +64,7 @@ pub const DEFAULT_PUSH_DEADLINE: Duration = Duration::from_secs(30);
 
 /// The variable a control sets to shorten the window a run whose connection is open may stay silent for.
 ///  It is named as a control's because the window is fixed for every shipped run (`SPEC.md`,
-/// "Every wait has a
-///  bound"),
+/// "Every wait has a bound"),
 /// and a control cannot wait the shipped 150 seconds.
 ///  A release build holds no read of it,
 ///  so only a build made for a control can shorten the window.
@@ -108,8 +105,7 @@ pub const MERGE_CEILING_VARIABLE: &str = "CLI_GIT_PUSH_MERGE_CEILING_SECONDS";
 /// with a merge of one 7 MiB file the word pass resolves:
 /// the whole step
 ///  (`git merge-tree`,
-/// the second pass and `git commit-tree`)
-/// took 396 ms and 403 ms in two runs,
+/// the second pass and `git commit-tree`) took 396 ms and 403 ms in two runs,
 /// and the word merge alone was measured at 0.73 s for 8 MiB in `SPEC.md`.
 /// The pass takes no file past 8 MiB,
 /// so a merge of many such files is a few seconds of measured work,

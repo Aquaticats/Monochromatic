@@ -15,11 +15,9 @@
 //! The look
 //!  (`service_claim_watch.rs`,
 //! `LOOK_AGAIN_AFTER`) is what closes that:
-//! a running service asks its journal's notes which repositories hold a
-//!  record no claim took,
+//! a running service asks its journal's notes which repositories hold a record no claim took,
 //! and finds every kind of record that way.
-//! These controls run the built wrapper and a real service against real Git and a
-//!  bare remote.
+//! These controls run the built wrapper and a real service against real Git and a bare remote.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -173,10 +171,8 @@ fn setup(name: &str) -> Setup {
 ///   A service the manager starts is told which worktree it serves,
 /// and the note is that record;
 /// the fixture's service has none unless a control writes it,
-/// so a
-///  control about the records of a worktree the service knows has to write it,
-/// exactly as the first command of a worktree
-///  does.
+/// so a control about the records of a worktree the service knows has to write it,
+/// exactly as the first command of a worktree does.
 fn setup_that_knows_its_worktree(name: &str) -> Setup {
     let fixture: Fixture = fixture(name);
     let repo: PathBuf = repository(&fixture, OsStr::new("repo"));
@@ -404,8 +400,7 @@ fn commit_through(
 /// where every push it makes is one line naming the branch and the commit.
 /// Why:
 ///   A control that asks whether a record was acted on twice reads the lines the service wrote for it,
-/// not the
-///  remote's state,
+/// not the remote's state,
 /// which is the same whether a push was made once or twice.
 fn push_lines_naming(
     setup: &Setup,
@@ -426,11 +421,9 @@ fn push_lines_naming(
 /// Why:
 /// This is the state the audit of `0.6.1-alpha.14` left (`report.md`,
 /// finding F2):
-/// a `pending` push record that
-///  nothing ran for 229 seconds,
+/// a `pending` push record that nothing ran for 229 seconds,
 /// while a service ran the whole time.
-/// Nothing restarts the service here and no command is
-///  made:
+/// Nothing restarts the service here and no command is made:
 /// the look is the only thing that can find the record.
 #[test]
 fn a_running_service_pushes_a_promoted_record_within_the_bound() {
@@ -467,13 +460,11 @@ fn a_running_service_pushes_a_promoted_record_within_the_bound() {
 ///   The push is the kind the audit met;
 /// the trash of an add,
 /// the prewarm and relink of a new worktree,
-/// the delete of a
-///  removed worktree's subvolume,
+/// the delete of a removed worktree's subvolume,
 /// a snapshot made ahead,
 /// the upkeep of a commit and a shadow review are written the same way,
 ///  and each of them is a step the wrapper took on and nobody would finish.
-/// A record that is claimed leaves `pending` whatever its handler
-///  answers:
+/// A record that is claimed leaves `pending` whatever its handler answers:
 /// done,
 /// failed,
 /// skipped or a retry that keeps its claim,
@@ -533,8 +524,7 @@ fn every_kind_of_record_waiting_with_no_wake_is_claimed_within_the_bound() {
 /// which is the other side of the same promise.
 /// Why:
 ///   The look and a wake can both name one repository,
-/// and the queue's claim is what makes the second one a pass over
-///  records that are already settled.
+/// and the queue's claim is what makes the second one a pass over records that are already settled.
 /// The service's own line for a push is one per push it makes
 /// (`service_work_drain_pending_claims.rs`),
 ///  so a second run of the same record would show there.
@@ -602,8 +592,7 @@ fn a_record_the_look_ran_is_not_run_again_by_a_late_wake() {
 ///  settled nothing,
 /// and spent a tenth of the wall time or less on the whole of it.
 /// A service that scanned its folders in a busy loop,
-/// or ran
-///  a round of work for the clock alone,
+/// or ran a round of work for the clock alone,
 /// spends far more than that.
 ///  Both readings are `cpu_ticks`,
 /// which is the process-wide number of `/proc/<pid>/stat` and holds an ended thread's time

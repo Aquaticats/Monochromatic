@@ -278,8 +278,7 @@ pub(crate) struct Scan {
 }
 
 /// What:
-///  `scan(requirement)` reads every test-only source under the crate's source root and answers what `Scan`
-///  states,
+///  `scan(requirement)` reads every test-only source under the crate's source root and answers what `Scan` states,
 ///  or one text saying why the scan cannot answer.
 /// Why:
 ///  Release code notes into a ledger and is no finding:

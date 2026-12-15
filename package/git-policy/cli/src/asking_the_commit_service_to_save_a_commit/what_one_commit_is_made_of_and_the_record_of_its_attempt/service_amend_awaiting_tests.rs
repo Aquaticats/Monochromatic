@@ -25,8 +25,7 @@ use std::path::PathBuf;
 ///  An amend reads the parents,
 /// the first parent's tree,
 /// the author and the message of the commit it replaces,
-/// so the
-///  control needs a commit with a parent,
+/// so the control needs a commit with a parent,
 /// one without,
 /// and one with two.
 ///
@@ -64,8 +63,7 @@ fn a_history_of_every_shape(name: &str) -> (PathBuf, PathBuf, String, String, St
 ///  so a control compares them without asking which is which.
 /// Why:
 ///  The awaited face must carry over what the synchronous one carries over;
-/// a difference here is an amend that keeps
-///  another commit's parents,
+/// a difference here is an amend that keeps another commit's parents,
 /// tree,
 /// author or message once the commit path is a task.
 ///
@@ -96,10 +94,8 @@ fn both_readings(
 /// where the synchronous face cannot start Git at all.
 /// Why:
 ///  An amend that carried over nothing would be recorded as a new commit by native Git,
-/// and one that carried over
-///  another commit's parents would rewrite history the person did not name;
-/// the merge is what tells the first parent's
-///  tree from the commit's own.
+/// and one that carried over another commit's parents would rewrite history the person did not name;
+/// the merge is what tells the first parent's tree from the commit's own.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -140,8 +136,7 @@ fn the_awaited_amend_source_is_what_the_synchronous_one_reads() {
 ///  A Git that cannot be run is refused in the words the synchronous face refuses it in.
 /// Why:
 ///  The words are the stop the amending command prints,
-/// so a face that reworded them tells the person about another
-///  problem than the one that stopped it;
+/// so a face that reworded them tells the person about another problem than the one that stopped it;
 /// the same reading through both faces is what keeps one sentence.
 ///
 /// In TS you'd write (pseudocode):

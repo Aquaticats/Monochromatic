@@ -10,12 +10,10 @@
 //!  control that signals the `timeout` it started delivers the signal to Git and the editor directly and proves nothing about
 //!  the wrapper's own relay (`signal_relay.rs`).
 //! Here the process ID that is signalled is the wrapper's,
-//! nothing else
-//!  receives the signal unless the wrapper sends it,
+//! nothing else receives the signal unless the wrapper sends it,
 //! and a limit that must hold for the wrapper's children (a process limit
 //!  would stop `timeout` from starting the wrapper at all) is set on the wrapper itself.
-//! The hang guard is a thread that
-//!  ends the group when the command's process tree shows no sign of work,
+//! The hang guard is a thread that ends the group when the command's process tree shows no sign of work,
 //! so a stuck wrapper fails the control instead of holding the run,
 //! and a slow one is left alone.
 //!
@@ -212,8 +210,7 @@ impl Watched {
     /// after whatever the wrapper left running in its group
     ///  (the Git it started when it was killed) has ended by itself,
     /// as it does in production;
-    /// a straggler is ended after
-    ///  `STRAGGLER_SECONDS`.
+    /// a straggler is ended after `STRAGGLER_SECONDS`.
     ///  # Panics
     ///  When the watchdog had to end the group,
     ///  which names a hang.
@@ -249,8 +246,7 @@ impl Watched {
     /// The end of a run:
     /// the wrapper is waited for (which reaps it,
     /// so that a zombie leader does not keep the group alive),
-    /// the
-    ///  group is given time to end by itself when `let_stragglers_end`,
+    /// the group is given time to end by itself when `let_stragglers_end`,
     /// then ended.
     fn wait_and_end(
         self,
@@ -302,8 +298,7 @@ impl Watched {
 
 /// Starts `command` as the leader of a new process group,
 /// with a watchdog,
-/// and standard output and error in files under the
-///  fixture.
+/// and standard output and error in files under the fixture.
 pub(super) fn spawn_watched(
     fixture: &Fixture,
     command: &mut Command,
@@ -435,8 +430,7 @@ pub(super) fn run_unsettled(
 /// The pressure ends:
 /// the running services are stopped,
 /// and the next one starts as in production,
-/// with no extra limit and
-///  no tracer.
+/// with no extra limit and no tracer.
 pub(super) fn end_the_pressure(fixture: &Fixture) {
     if let Some(services) = fixture
         .service

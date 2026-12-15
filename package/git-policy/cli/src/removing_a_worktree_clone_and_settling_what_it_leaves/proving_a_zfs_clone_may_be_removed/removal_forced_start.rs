@@ -1,24 +1,19 @@
 //! What:
 //!  Where a forced removal starts when a destruction plan it may not read stands.
 //! Why:
-//!  The owner answered on 2026-11-28 that one force goes through a plan that
-//!  cannot be read:
+//!  The owner answered on 2026-11-28 that one force goes through a plan that cannot be read:
 //!  "it proves the clone by the record's GUID against the pool,
 //!  destroys the clone and its snapshots from the pool's own list,
 //!  deletes the unreadable plan file"
 //!  (`doc/decision/owner-answers-of-2026-11-28-guests-swap-drives-removal-and-releases.md`).
-//!  The step that destroys the clone and its snapshots is the plan's own once a
-//!  plan exists,
-//!  so this start enters the removal with the file named for removal and the act
-//!  written down for the report,
+//!  The step that destroys the clone and its snapshots is the plan's own once a plan exists,
+//!  so this start enters the removal with the file named for removal and the act written down for the report,
 //!  and the live proof inside the entry reads the pool's own list.
 //!  A pool that does not answer the name the record holds is refused:
 //!  nothing then proves what the plan's clone was,
-//!  and destroying nothing while deleting the only record of an earlier run is no
-//!  act any answer authorizes.
+//!  and destroying nothing while deleting the only record of an earlier run is no act any answer authorizes.
 //!  This sits beside the resume rather than inside it,
-//!  so the reads that decide
-//!  every other start stay one file.
+//!  so the reads that decide every other start stay one file.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -40,21 +35,17 @@ use std::path::Path;
 /// What:
 ///  Where a forced removal starts when a destruction plan it may not read stands.
 /// Why:
-///  The owner answered on 2026-11-28 that one force goes through a plan that
-///  cannot be read:
+///  The owner answered on 2026-11-28 that one force goes through a plan that cannot be read:
 ///  "it proves the clone by the record's GUID against the pool,
 ///  destroys the clone and its snapshots from the pool's own list,
 ///  deletes the unreadable plan file"
 ///  (`doc/decision/owner-answers-of-2026-11-28-guests-swap-drives-removal-and-releases.md`).
-///  The step that destroys the clone and its snapshots is the plan's own once a
-///  plan exists,
-///  so this start enters the removal with the file named for removal and the act
-///  written down for the report,
+///  The step that destroys the clone and its snapshots is the plan's own once a plan exists,
+///  so this start enters the removal with the file named for removal and the act written down for the report,
 ///  and the live proof inside the entry reads the pool's own list.
 ///  A pool that does not answer the name the record holds is refused here:
 ///  nothing then proves what the plan's clone was,
-///  and destroying nothing while deleting the only record of an earlier run is
-///  no act any answer authorizes.
+///  and destroying nothing while deleting the only record of an earlier run is no act any answer authorizes.
 ///
 /// # Throws
 /// The plan's file,

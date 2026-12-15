@@ -208,8 +208,7 @@ static RUNNING: AtomicBool = AtomicBool::new(false);
 /// Why:
 ///   `CandidateScanner::load` is the client's own load,
 /// so what is published is exactly what the client would look for;
-/// the
-///  environment variable the client reads is not the service's,
+/// the environment variable the client reads is not the service's,
 /// so the rules named by configuration (or the default file) are warmed.
 ///
 /// In TS you'd write (pseudocode):
@@ -332,8 +331,7 @@ pub fn warm_in_background(repository_root: PathBuf) {
 /// Whether the state directory does not yet name `repository`:
 /// the first look at it,
 /// which no lock decides,
-/// because the file is the
-///  one owner of the answer and survives a restart.
+/// because the file is the one owner of the answer and survives a restart.
 fn first_look_at(
     journal: &Path,
     repository: &Path,
@@ -372,8 +370,7 @@ fn remember(
 
 /// What the service does after a landing:
 /// remembers the repository on the first one,
-/// and warms on the first one and when a landing
-///  changed a path of the rules.
+/// and warms on the first one and when a landing changed a path of the rules.
 pub fn after_landing(
     journal: &Path,
     repository: &Path,

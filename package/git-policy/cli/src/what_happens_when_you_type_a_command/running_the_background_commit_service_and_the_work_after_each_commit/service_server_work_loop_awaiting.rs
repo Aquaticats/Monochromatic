@@ -63,8 +63,7 @@ use tokio::sync::mpsc::UnboundedReceiver;
 /// Why:
 ///   Both are a directory the loop must come back to by itself,
 /// and both are taken out of the schedule when they are due,
-/// so a
-///  round that ran nothing must put them back as a round that ran something does,
+/// so a round that ran nothing must put them back as a round that ran something does,
 /// or a note that could not be written and a plan
 ///  that could not be read would wait for the next wake.
 ///
@@ -102,52 +101,40 @@ fn keep_what_the_watch_and_the_plan_owe(
 /// What:
 ///  Runs the after-commit work of each repository named,
 /// one repository at a time,
-/// folding wakes that arrive while it
-///  works into the next round,
+/// folding wakes that arrive while it works into the next round,
 /// and looks again at a repository whose claims another instance held when their lease is over,
 /// awaited by a caller that is itself a task of the runtime.
 /// Why:
 ///   This is the body of `work_loop`
 /// (`service_server_work_loop.rs`),
 /// which is the face a caller outside the runtime enters once,
-/// and the body of the task the service
-///  starts.
+/// and the body of the task the service starts.
 /// Draining claims everything pending,
 /// so a burst of wakes for one repository is one pass.
-/// The instance that held a claim
-///  may have died,
+/// The instance that held a claim may have died,
 /// and nothing but this loop would then wake the work:
-/// it waits for a wake no longer than the first lease still
-///  running,
+/// it waits for a wake no longer than the first lease still running,
 /// and the service counts itself busy meanwhile,
 /// so it does not exit idle with work claimed by a dead holder.
-/// A
-///  service that has just started has had no wake yet,
-/// so the loop looks at every repository an earlier service of this instance
-///  was woken for (`ClaimWatch`),
+/// A service that has just started has had no wake yet,
+/// so the loop looks at every repository an earlier service of this instance was woken for (`ClaimWatch`),
 /// after the schedule's slack,
 /// and the claims or pending work it finds are run or waited for as
 ///  after any wake:
 /// a kill is followed by the work being run with no commit needed.
-/// The same
-///  holds for a push the service stopped:
+/// The same holds for a push the service stopped:
 /// the loop owns the plan of its new tries (`PushRetries`),
-/// each round hands the workers
-///  what is due and applies what they ask,
+/// each round hands the workers what is due and applies what they ask,
 /// and the wake for the earliest plan is kept in the same schedule as the lease wakes,
-/// so
-///  the service neither forgets the plan nor exits idle while a try is pending.
+/// so the service neither forgets the plan nor exits idle while a try is pending.
 /// A wake may also never come at all,
 /// while the service runs and the record it would have run waits:
-/// so the wait below never
-///  outlasts `LOOK_AGAIN_AFTER`,
-/// and each time it ends there the loop asks its journal's notes which repositories hold a record in
-///  `pending`
+/// so the wait below never outlasts `LOOK_AGAIN_AFTER`,
+/// and each time it ends there the loop asks its journal's notes which repositories hold a record in `pending`
 /// (`look_awaiting`).
 /// That look keeps nothing alive:
 /// a service with nothing to do still ends at its idle bound,
-/// and a
-///  look that found nothing runs no round,
+/// and a look that found nothing runs no round,
 /// so the clock alone never makes the service work.
 ///
 /// In TS you'd write (pseudocode):

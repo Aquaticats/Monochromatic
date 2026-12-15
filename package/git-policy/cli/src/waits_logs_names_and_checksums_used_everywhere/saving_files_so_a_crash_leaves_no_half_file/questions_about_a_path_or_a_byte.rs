@@ -2,13 +2,11 @@
 //!  Small questions about a path or a byte that the `git worktree add` plans ask:
 //! whether it is a slash,
 //! a link,
-//! a `..`
-//!  component,
+//! a `..` component,
 //! and which ancestor exists.
 //! Why:
 //!  The plans of the ladder and of the ignored-state copy read the same arguments with the same path rules,
-//! and the rules
-//!  stand alone as functions of a path or a byte.
+//! and the rules stand alone as functions of a path or a byte.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts

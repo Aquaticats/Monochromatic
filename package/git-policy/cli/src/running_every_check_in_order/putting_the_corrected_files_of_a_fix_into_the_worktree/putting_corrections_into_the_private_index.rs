@@ -1,18 +1,14 @@
 //! What:
-//!  Install the corrections a converged `git monochromatic-git-policy-cli fix` settled on into the
-//!       worktree,
+//!  Install the corrections a converged `git monochromatic-git-policy-cli fix` settled on into the worktree,
 //!  all of them or none that this command still owns,
 //!  and never touch the index.
 //! Why:
-//!  Every corrected file is written into a journal inside the Git directory and then swapped with
-//!  the file,
+//!  Every corrected file is written into a journal inside the Git directory and then swapped with the file,
 //!  so the bytes the swap displaced stay readable;
 //!  they are compared with the bytes the fix read,
 //!  and the very same swap puts them back when they differ.
-//!  The real index must hold the same bytes
-//!  afterwards.
-//!  A file this command no longer owns - someone wrote to it after its swap - is never
-//!  touched again:
+//!  The real index must hold the same bytes afterwards.
+//!  A file this command no longer owns - someone wrote to it after its swap - is never touched again:
 //!  the journal stays and the person is told where those bytes are.
 //!
 //! What a kill leaves,
@@ -20,29 +16,23 @@
 //!  a journal directory inside the Git directory,
 //!  holding the corrected bytes (or,
 //! after the swap,
-//! the
-//!  bytes the swap displaced) and a record of what the file was;
+//! the bytes the swap displaced) and a record of what the file was;
 //!  the next `fix` finds it,
 //!  and
 //!  when the process that wrote it is proven gone it either removes it (the file was never touched)
 //!  or swaps the displaced bytes back (the correction never verified its index),
-//!  and anything it cannot
-//!  prove safe it leaves and names (`direct_fix_install_journal.rs`).
-//!  Nothing of a fix lives in the
-//!  worktree,
+//!  and anything it cannot prove safe it leaves and names (`direct_fix_install_journal.rs`).
+//!  Nothing of a fix lives in the worktree,
 //! so no `gitignore` rule can expose it and no `git add` can stage it.
 //!
 //! What window remains:
 //!  a write through a descriptor opened before a swap lands in the displaced file,
-//!  and a write to the
-//!  path after the swap replaces the corrected bytes (the newest bytes win,
+//!  and a write to the path after the swap replaces the corrected bytes (the newest bytes win,
 //! as the person asked).
-//!  A
-//!  descriptor write that arrives before the last reading of the displaced file is kept and named;
+//!  A descriptor write that arrives before the last reading of the displaced file is kept and named;
 //!  one
 //!  that arrives after that reading and before the journal is removed is lost,
-//! which is the window
-//!  every atomic replacement has (`mv` included),
+//! which is the window every atomic replacement has (`mv` included),
 //! and it is microseconds wide.
 //!
 //! In TS you'd write (pseudocode):
@@ -186,15 +176,12 @@ pub(crate) fn read_index(path: &Path) -> std::io::Result<Option<Vec<u8>>> {
     }
 }
 /// What:
-///  Keep or remove the journal of a site whose swap succeeded and whose displaced bytes were the
-///       bytes the fix read.
+///  Keep or remove the journal of a site whose swap succeeded and whose displaced bytes were the bytes the fix read.
 /// Why:
 ///   On success the displaced bytes are the file's own earlier bytes,
-///  so removing them loses nothing
-///       the fix must keep;
+///  so removing them loses nothing the fix must keep;
 ///  but a write that arrived through an already-open descriptor lands in that file,
-///  so
-///       it is read once more and kept and named when it holds anything else.
+///  so it is read once more and kept and named when it holds anything else.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -220,18 +207,14 @@ fn finish_site(
 /// What:
 ///  Put back what a site displaced,
 ///  then judge the bytes the swap took out of the file:
-///  the journal is removed
-///       only when they are this fix's replacement,
+///  the journal is removed only when they are this fix's replacement,
 ///  and otherwise it stays and is named.
 /// Why:
 ///  Reading the destination before the swap has a window:
-///  a save that lands in it is moved into the
-///       journal by the swap and then removed with it.
-///  What comes out of the swap is the bytes that were really
-///       there,
+///  a save that lands in it is moved into the journal by the swap and then removed with it.
+///  What comes out of the swap is the bytes that were really there,
 ///  at a name this command owns,
-///  so the comparison is about the swap and not about a reading
-///       beside it.
+///  so the comparison is about the swap and not about a reading beside it.
 ///  A swap that fails leaves the journal for the person.
 ///
 /// In TS you'd write (pseudocode):
@@ -277,8 +260,7 @@ fn roll_back_site(
 /// What:
 ///  Swap every prepared file with its destination,
 ///  judge what each swap displaced,
-///  then prove
-///       the real index still holds `index_before`.
+///  then prove the real index still holds `index_before`.
 ///  `&Option<Vec<u8>>` borrows the bytes read before,
 ///  or absence;
 ///       `&mut Vec<String>` collects what stays for the person.
@@ -286,10 +268,8 @@ fn roll_back_site(
 ///   The fix changes the worktree only.
 ///  A swap that fails,
 ///  a file that changed under the fix,
-///  an
-///       index that changed,
-///  or an index that cannot be read restores every file this command still
-///       owns,
+///  an index that changed,
+///  or an index that cannot be read restores every file this command still owns,
 ///  keeps whatever it does not,
 ///  and says so.
 ///
@@ -378,8 +358,7 @@ pub(crate) fn install_prepared(
 ///  Install every change,
 ///  or none that this command still owns:
 ///  finish what a killed fix left,
-///  read the
-///       real index,
+///  read the real index,
 ///  prepare,
 ///  then swap and verify.
 ///  `Result<InstallOutcome, String>` is what stays
@@ -387,8 +366,7 @@ pub(crate) fn install_prepared(
 ///  or the failure message to report.
 /// Why:
 ///   The whole protocol of the installed wrapper's `installDirectFix`,
-///  apart from the
-///       landing lock,
+///  apart from the landing lock,
 ///  which the native wrapper does not take.
 ///
 /// In TS you'd write (pseudocode):

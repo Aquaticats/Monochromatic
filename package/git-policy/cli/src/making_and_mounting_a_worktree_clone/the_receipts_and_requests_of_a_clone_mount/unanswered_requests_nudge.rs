@@ -123,8 +123,7 @@ fn measurement_gaps(read: impl Fn(&str) -> Option<String>) -> Option<TheGaps> {
 /// Why:
 ///   The first nudge comes `G0` after the entry was written,
 ///  the second twice as far,
-///  and from the attempt that reaches `Gmax` on one nudge per `Gmax` for as
-///  long as the request is unanswered.
+///  and from the attempt that reaches `Gmax` on one nudge per `Gmax` for as long as the request is unanswered.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

@@ -12,8 +12,7 @@
 //! Why:
 //!  The dataset,
 //!  the key and the clone-property checks read these fields,
-//!  so one builder of a healthy dataset lets each of their controls change
-//!  exactly the field it judges,
+//!  so one builder of a healthy dataset lets each of their controls change exactly the field it judges,
 //!  and the kernel's facts are built in the shape OpenZFS returns them,
 //!  with the source property that says which dataset set each value.
 //!  Never part of the release executable.
@@ -243,8 +242,7 @@ impl DatasetBuilder {
 ///  a nested list with the value and the source the kernel names.
 /// Why:
 ///  The source is the dataset that set the value,
-///  which is the dataset itself for a local value and the nearest ancestor for an
-///  inherited one,
+///  which is the dataset itself for a local value and the nearest ancestor for an inherited one,
 ///  so a control can read the difference the route's two checks judge.
 ///
 /// In TS you'd write (pseudocode):

@@ -3,13 +3,10 @@
 //!  commands run from the repository root.
 //! Why:
 //!  Running Git from a subdirectory makes pathspecs mean something else.
-//!  The policy
-//!      rejects that,
+//!  The policy rejects that,
 //!  except for commands that need no repository.
-//!  This file decides from
-//!      the argument list alone which commands are exempt,
-//!  and from two paths the caller
-//!      measured whether the directory is the root.
+//!  This file decides from the argument list alone which commands are exempt,
+//!  and from two paths the caller measured whether the directory is the root.
 //!  It reads no file and starts no process.
 //!
 //! In TS you'd write (pseudocode):
@@ -44,8 +41,7 @@ use std::path::PathBuf;
 
 /// What:
 ///  The finding code of a require-root rejection.
-///  `&str` is borrowed text baked into
-///       the program.
+///  `&str` is borrowed text baked into the program.
 /// Why:
 ///   Callers and transcripts identify the finding by this stable code.
 ///
@@ -57,8 +53,7 @@ pub const NOT_AT_ROOT_CODE: &str = "not-at-root";
 
 /// What:
 ///  Subcommands that create a repository or need none.
-///  `&[&[u8]]` is a borrowed list
-///       of byte spellings.
+///  `&[&[u8]]` is a borrowed list of byte spellings.
 /// Why:
 ///   `init` and `clone` run before a root exists;
 ///  `version` and `help` read none.
@@ -85,8 +80,7 @@ pub enum RequireRootExemption {
     /// Git runs no subcommand:
     ///  none was written,
     ///  or Git prints help,
-    ///  a version or its own
-    /// error for the global options.
+    ///  a version or its own error for the global options.
     NoCommand,
     /// The subcommand is `init`,
     ///  `clone`,
@@ -112,8 +106,7 @@ pub enum RequireRootDecision {
     /// Forward unchanged without measuring anything.
     Exempt(RequireRootExemption),
     /// The caller must measure the effective directory and the repository root,
-    ///  then call
-    /// `resolve_require_root`.
+    ///  then call `resolve_require_root`.
     NeedsRepositoryRoot,
 }
 
@@ -122,8 +115,7 @@ pub enum RequireRootDecision {
 ///  `Option<PathBuf>` is "a path or nothing".
 /// Why:
 ///   Finding them needs the filesystem and Git's `-C` handling,
-///  which stay outside
-///       this file.
+///  which stay outside this file.
 ///  `repository_root` is nothing when the directory is in no repository.
 ///
 /// In TS you'd write (pseudocode):
@@ -180,8 +172,7 @@ pub enum RequireRootVerdict {
 ///       `&[OsString]` borrows the tokens after `config`.
 /// Why:
 ///   Those forms need no repository root.
-///  A region Git itself refuses earns no
-///       exemption,
+///  A region Git itself refuses earns no exemption,
 ///  so the command is treated like any other.
 /// Gotcha:
 ///  Divergence from the incumbent,
@@ -208,8 +199,7 @@ fn config_is_exempt(
 
 /// What:
 ///  Decide from the argument list whether the command is exempt.
-///  `wrapper_flags` are
-///       the caller's wrapper-only spellings,
+///  `wrapper_flags` are the caller's wrapper-only spellings,
 ///  which Git must not see as unknown options.
 /// Why:
 ///   An exempt command is forwarded without touching the filesystem.
@@ -240,8 +230,7 @@ pub fn decide_require_root(
 
 /// What:
 ///  Decide from the measured paths whether to forward or reject.
-///  `&RequireRootFacts`
-///       borrows the measurements read-only.
+///  `&RequireRootFacts` borrows the measurements read-only.
 /// Why:
 ///   Outside a repository Git reports its own error if the subcommand needs one.
 /// Gotcha:

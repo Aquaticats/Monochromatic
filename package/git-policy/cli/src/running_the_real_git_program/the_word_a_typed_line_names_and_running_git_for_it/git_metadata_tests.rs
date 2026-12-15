@@ -130,8 +130,7 @@ fn a_version_query_that_never_answers_ends_at_its_bound() {
 ///  The version bytes expected here are the ones the Git under test printed when this control asked it directly,
 /// so no release is stated and a newer Git moves both sides together.
 ///  That direct query runs under the control's own bound,
-///  so a Git that never answers ends this control with a verdict
-/// instead of holding the suite.
+///  so a Git that never answers ends this control with a verdict instead of holding the suite.
 #[test]
 fn queries_capture_output_and_exit_state() {
     let asked_directly: Vec<u8> =
@@ -260,18 +259,15 @@ fn a_read_the_wrapper_parses_runs_in_the_c_locale() {
 
 /// What:
 ///  A read that never returns is ended at the ceiling and said so,
-///  while the same ceiling lets a
-///       read that answers through.
+///  while the same ceiling lets a read that answers through.
 /// Why:
 ///   A `core.fsmonitor` program,
 ///  a stalled mount or a Git waiting on an index can hold a Git read
 ///  for good;
 ///  the owner's "nothing should ever wait forever or indefinitely" bounds it,
-///  and a read that
-///       answers must not be touched.
+///  and a read that answers must not be touched.
 ///  The ceiling is the seam here,
-///  so the control never waits for a real one to
-///       pass.
+///  so the control never waits for a real one to pass.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -390,15 +386,13 @@ fn a_read_the_in_process_readers_decline_is_noted_as_a_step() {
 }
 
 /// What:
-///  An answer larger than the capture's `STEP_OUTPUT_LIMIT` comes back whole from a read its ceiling
-/// bounds,
+///  An answer larger than the capture's `STEP_OUTPUT_LIMIT` comes back whole from a read its ceiling bounds,
 /// byte for byte.
 /// Why:
 ///   A read bounded at its ceiling is drained through pipes,
 /// every byte of it
 /// (`src/process/step_output_read_whole_through_pipes.rs`),
-///  and not from the anonymous files the captured
-///  run keeps the last `STEP_OUTPUT_LIMIT` of.
+///  and not from the anonymous files the captured run keeps the last `STEP_OUTPUT_LIMIT` of.
 /// So a large answer cannot be cut here,
 /// and no refusal of a cut one is needed;
 ///  this control states that,
@@ -522,8 +516,7 @@ fn has_ended(number: u32) -> bool {
 ///  and nothing it started is left running.
 /// Why:
 ///   The ceiling a caller sets is the whole bound on the read:
-///  a read held on a person's command must not wait out
-///       the grace of the ending that began when the ceiling passed,
+///  a read held on a person's command must not wait out the grace of the ending that began when the ceiling passed,
 ///  or the bound the caller chose is not the bound the person waits.
 ///  A read-only Git is ended at its ceiling by the wait for its output
 ///       (the shape `TheQueryIsBounded` names),

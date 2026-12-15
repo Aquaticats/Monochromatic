@@ -1,14 +1,12 @@
 //! What:
 //!  One probe of this host's account companion group drop:
-//!  the child that makes the companion's own first two calls in the companion's
-//!  order,
+//!  the child that makes the companion's own first two calls in the companion's order,
 //!  the parent's bounded wait,
 //!  and what the answer means for a person.
 //! Why:
 //!  `doctor` may not write anything,
 //!  may not claim a slot and may not run an add,
-//!  so a person learns that the companion's group drop is skipped only from an
-//!  add's own line.
+//!  so a person learns that the companion's group drop is skipped only from an add's own line.
 //!  The owner asked for `doctor` to say it instead:
 //!  "Add the skip and make the doctor tell user what to do."
 //!  (`doc/decision/cli-git-zfs-start-probe.md`,
@@ -26,16 +24,14 @@
 //!  Why these calls are repeated here rather than called from the companion:
 //!  the layout rule (`rust/folder-uses-links`,
 //!  `doc/decision/cli-git-layout-rules-on-with-a-shrinking-allow-list.md`)
-//!  finds `the_account_companion_of_the_zfs_add` and `invocation` inside one loop it tolerates
-//!  today,
+//!  finds `the_account_companion_of_the_zfs_add` and `invocation` inside one loop it tolerates today,
 //!  and a tolerated loop may only lose uses,
 //!  so a new use between them may not be added.
 //!  The two folders' calls and this probe are meant to be one code path:
 //!  the untangling round that takes `the_account_companion_of_the_zfs_add` out of that loop
 //!  replaces the calls below with the companion's own
 //!  (`companion_file_calls.rs`,
-//!  `companion_process_calls.rs`) and moves the words onto
-//!  `companion_calls.rs`,
+//!  `companion_process_calls.rs`) and moves the words onto `companion_calls.rs`,
 //!  which is where they are pinned today beside these copies.
 //!
 //! In TS you'd write (pseudocode):
@@ -135,8 +131,7 @@ pub enum ProbeCall {
 ///  and the other three answers are told apart so a control can hold each:
 ///  a host that wrote the `deny` needs no report,
 ///  a host that answered elsewhere has that answer in the add's own line,
-///  and a probe that could not be read must say so rather than pass for a
-///  passing host.
+///  and a probe that could not be read must say so rather than pass for a passing host.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -172,8 +167,7 @@ pub enum GroupDrop {
 ///  Probe this host for the companion's group drop.
 /// Why:
 ///  This is the read `doctor` makes,
-///  and the controls hand their own answers instead of forking where they do
-///  not need a child.
+///  and the controls hand their own answers instead of forking where they do not need a child.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -534,11 +528,9 @@ fn write_bytes(
 
 /// What:
 ///  The answer pipe,
-///  with both ends closed when the run ends and neither inherited by a program
-///  the child could start.
+///  with both ends closed when the run ends and neither inherited by a program the child could start.
 /// Why:
-///  A pipe is the smallest thing that carries one small answer from a child to
-///  its parent,
+///  A pipe is the smallest thing that carries one small answer from a child to its parent,
 ///  and `O_CLOEXEC` keeps it out of any program either side starts.
 ///
 /// In TS you'd write (pseudocode):
@@ -572,8 +564,7 @@ fn pipe_pair() -> Result<(OwnedFd, OwnedFd), i32> {
 ///  and the failure number where the system refused it.
 /// Why:
 ///  A user namespace needs a process of its own,
-///  because `unshare(CLONE_NEWUSER)` is refused in one with more than one
-///  thread and the doctor runs on a runtime.
+///  because `unshare(CLONE_NEWUSER)` is refused in one with more than one thread and the doctor runs on a runtime.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

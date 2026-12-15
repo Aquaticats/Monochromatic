@@ -4,8 +4,7 @@
 //! Why:
 //!  A control reads which files and directories a step synced,
 //! which no file on disk shows,
-//! and a control that walks every step of a durable routine pays one filesystem
-//!  commit per step.
+//! and a control that walks every step of a durable routine pays one filesystem commit per step.
 //! Kept in a file of its own so the shipped `private_storage.rs` holds no inline test module (`rust/tests-in-sidecars`);
 //! it is declared there under `#[cfg(test)]`,
 //! so the release executable never contains it.

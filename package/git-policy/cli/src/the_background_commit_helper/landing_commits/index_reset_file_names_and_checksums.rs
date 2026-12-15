@@ -1,12 +1,10 @@
 //! What:
 //!  The bounds,
-//!  the checksums and the names the landing's index update reads before it
-//!  touches the index file.
+//!  the checksums and the names the landing's index update reads before it touches the index file.
 //! Why:
 //!  An index entry's name is the hash of the blob header and the bytes,
 //!  so the update computes the same checksum the index file carries,
-//!  derives the names a path-limited reset rewrites from the commit's own
-//!  trees,
+//!  derives the names a path-limited reset rewrites from the commit's own trees,
 //!  and declines on a file bigger than the bound the in-process query layer
 //!  already puts on the same file rather than on a new measurement.
 //!

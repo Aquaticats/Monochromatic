@@ -115,8 +115,7 @@ pub(crate) fn kept_output_text(
 ///  The line a push's output gains when more of it was printed than is kept.
 /// Why:
 ///   The cap bounds what is held in memory,
-/// and a person reading an attempt's output must know that what they see is the
-///  head of it.
+/// and a person reading an attempt's output must know that what they see is the head of it.
 /// The push itself was not stopped,
 /// so the line says what was kept and points at the program that printed it.
 ///

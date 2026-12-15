@@ -1,19 +1,16 @@
 //! Controls for the wait for any program's hold on `index.lock`:
 //! it returns at once for a free index,
-//! ends when the lock is
-//! removed,
+//! ends when the lock is removed,
 //! names the lock and says it changed nothing,
 //! and waits for a holder proven alive,
-//! and for an owner nothing proves
-//! alive,
+//! and for an owner nothing proves alive,
 //! until the ceiling (`MERGE_LOCK_CEILING`);
 //! a merge's own look before its apply waits for neither,
 //! and the controls here pin that too.
 //! Why:
 //!  Merges must wait for a transient holder and never remove a lock,
 //! so each ending is pinned with a stand-in holder,
-//! a
-//!  file the control creates and removes,
+//! a file the control creates and removes,
 //! whatever the host's speed.
 //!
 //! In TS you'd write (pseudocode):
@@ -66,8 +63,7 @@ fn quick() -> Cadence {
 ///  than `holding` when the thread that starts the wait was late (`Released(2.49917834s)` for a hold of 2.5 s in the gate of the
 ///  branch merged with main at `c23b85309c`);
 /// the wait speaks only after it began,
-/// so the hold counted from its first notice is never
-///  longer than what the wait measured.
+/// so the hold counted from its first notice is never longer than what the wait measured.
 fn hold_from_the_first_notice_of_the_wait(
     watching: &SharedSink,
     holding: Duration,
@@ -96,8 +92,7 @@ fn a_free_index_is_not_waited_for() {
 }
 
 /// A lock that goes while the command waits ends the wait with a release,
-/// after a notice that names the lock and says
-///  nothing was changed;
+/// after a notice that names the lock and says nothing was changed;
 /// the lock the other program held is the other program's to remove,
 /// and the wait removes nothing.
 #[test]
@@ -126,11 +121,9 @@ fn a_released_lock_ends_the_wait_after_a_notice() {
 }
 
 /// An owner nothing proves alive is waited for like one proven alive:
-/// the wait goes on through a hold far longer than the second
-///  it used to end at,
+/// the wait goes on through a hold far longer than the second it used to end at,
 /// with the line that says what is known and how to remove the lock if no program uses the repository,
-/// and it
-///  ends when the lock goes.
+/// and it ends when the lock goes.
 #[test]
 fn an_owner_nothing_proves_alive_is_waited_for_like_a_proven_one() {
     let root: std::path::PathBuf = fixture("holder-wait-unproven-unbounded");
@@ -184,8 +177,7 @@ const NO_CEILING: Duration = Duration::ZERO;
 
 /// A PID file that holds a number this process table does not have ends the wait at once,
 /// because no process of this boot will release that lock;
-/// the
-///  diagnostic names the number,
+/// the diagnostic names the number,
 /// says that a Git of another PID namespace writes one this table has never had,
 /// and says what the command that reads it does about the lock.
 /// A merge then clears the lock on its own proof of disuse or leaves it where it is
@@ -294,8 +286,7 @@ fn wait_at_the_ceiling(index: &std::path::Path) -> (IndexWait, String) {
 }
 
 /// A holder proven alive that keeps the lock past the ceiling is given up on:
-/// the line names the process and says the command
-/// stops;
+/// the line names the process and says the command stops;
 /// the lock is left in place.
 #[test]
 fn a_holder_proven_alive_is_given_up_on_at_the_ceiling() {
@@ -346,8 +337,7 @@ fn an_owner_nothing_proves_alive_is_given_up_on_at_the_ceiling() {
 
 /// A holder proven alive is waited for until it lets go:
 /// the wait goes on through the whole hold,
-/// repeats its line naming the
-///  holder,
+/// repeats its line naming the holder,
 /// and ends when the holder lets go,
 /// well inside the one-minute ceiling it takes (`MERGE_LOCK_CEILING`,
 /// the control of that ceiling is `a_holder_proven_alive_is_given_up_on_at_the_ceiling`).
@@ -513,11 +503,9 @@ mod lock_remover {
 ///  and names a dead owner whose lock the merge may clear.
 /// Why:
 ///   A merge has an answer that needs no wait for another program's command,
-/// so sixty seconds of waiting on one bought
-///  nothing (a cross-vendor audit of alpha.12,
+/// so sixty seconds of waiting on one bought nothing (a cross-vendor audit of alpha.12,
 /// "A merge waits for another agent's live index holder").
-///  The clock is read
-///  around the look,
+///  The clock is read around the look,
 /// so a look that waited would be the control's failure rather than a slow host's.
 ///  The holder is a process of this account holding the file open,
 ///  which is the proof the scan makes;

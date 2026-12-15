@@ -63,14 +63,12 @@ pub fn remove_dead_temporaries(
 /// Why:
 ///   A claim is released with its records,
 /// but a kill between the two removals leaves them,
-/// and so does a claim another command
-///  reaped;
+/// and so does a claim another command reaped;
 /// a record nothing claims proves nothing about any folder and no later command reads it,
 /// so it would stay for ever.
 /// The sweep names only records,
 /// leaves every other file of the journal root alone,
-/// and a file a live writer is renaming is never
-///  touched,
+/// and a file a live writer is renaming is never touched,
 /// because a write publishes its record with one rename and no temporary of that name is listed.
 ///
 /// The answer says whether anything was removed,

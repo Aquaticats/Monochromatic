@@ -26,8 +26,7 @@ use std::path::PathBuf;
 /// every entry the index holds and the stage it holds it at.
 /// Why:
 ///  A conflicted index holds one entry per side,
-/// so the control reads the whole staging of the private index
-///  rather than only its paths.
+/// so the control reads the whole staging of the private index rather than only its paths.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -58,8 +57,7 @@ fn staged_entries(
 /// and the unmerged paths the preparation lists.
 /// Why:
 ///  The staging start is the preparation's own step and it only has work when the index holds a conflict,
-/// so a control
-///  needs a real conflicted index and the same private state the preparation makes.
+/// so a control needs a real conflicted index and the same private state the preparation makes.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -110,8 +108,7 @@ fn a_conflicted_repository(root: &Path) -> (PathBuf, CaptureIndexes, Vec<Vec<u8>
 /// and a base that names no commit fails the same way through either.
 /// Why:
 ///   The synchronous face is what the preparation calls today and the awaited one is what it calls once it is a task,
-/// so a
-///  difference here would compare the commit's own tree with another branch's and end a commit that holds changes.
+/// so a difference here would compare the commit's own tree with another branch's and end a commit that holds changes.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -178,12 +175,10 @@ fn the_awaited_base_tree_answers_what_the_synchronous_one_answers() {
 
 /// What:
 ///  Both faces stage the working copy of every unmerged file into the private index the same way,
-/// and the
-///  staging a task asks for leaves one entry per file with no conflict stage.
+/// and the staging a task asks for leaves one entry per file with no conflict stage.
 /// Why:
 ///   The owner's rule is "Warn and finish the merge",
-/// so the commit that follows the staging is the one Git would have
-///  built for a resolved merge;
+/// so the commit that follows the staging is the one Git would have built for a resolved merge;
 /// a face that staged another copy would record conflict markers of another side,
 /// and one
 ///  that left the conflict stages in place would make Git refuse the commit.
@@ -267,8 +262,7 @@ fn the_awaited_staging_stages_what_the_synchronous_one_stages() {
 /// Why:
 ///  The staging is skipped when the index holds no conflict,
 /// and a start that was not needed is a child the commit pays for;
-/// the
-///  context here names a program that does not exist,
+/// the context here names a program that does not exist,
 /// so a face that started one would fail instead of answering.
 ///
 /// In TS you'd write (pseudocode):

@@ -1,7 +1,6 @@
 //! Controls for the awaited walk over a replay's landed history:
 //! it decides every shared path the way the synchronous walk decides it,
-//! and it
-//!  decides them inside the runtime,
+//! and it decides them inside the runtime,
 //! where the synchronous walk cannot start Git at all.
 
 use super::tests::{
@@ -31,8 +30,7 @@ use std::path::PathBuf;
 ///  The decisions one history's walk gives through both faces.
 /// Why:
 ///  The two faces decide the paths of one replay,
-/// so a difference here is a conflict whose bytes land on one
-///  face and stay on the other.
+/// so a difference here is a conflict whose bytes land on one face and stay on the other.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -60,16 +58,13 @@ fn both_walks(
 /// What:
 ///  Both faces decide every shared path the same way,
 ///  and the awaited face decides them inside the runtime,
-/// where the
-///  synchronous face cannot start its Git at all.
+/// where the synchronous face cannot start its Git at all.
 /// Why:
 ///  The four answers are what the replay acts on:
 /// `Prepared` lands the captured entry,
-/// `Landed` keeps the
-///  branch's,
+/// `Landed` keeps the branch's,
 /// and `Unordered` hands the path to subsumption and the merge;
-/// a face that decided any of them
-///  differently would land one conflict's bytes and keep another's.
+/// a face that decided any of them differently would land one conflict's bytes and keep another's.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -127,8 +122,7 @@ fn the_awaited_walk_decides_what_the_synchronous_one_decides() {
 ///  and both answer the same set.
 /// Why:
 ///  The order decides nothing there,
-/// so a face that asked anyway would spend a walk of the whole history on no
-///  decision;
+/// so a face that asked anyway would spend a walk of the whole history on no decision;
 /// the answer the caller reads is the same undecided set on both.
 ///
 /// In TS you'd write (pseudocode):

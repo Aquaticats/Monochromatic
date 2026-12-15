@@ -1,16 +1,12 @@
 //! What:
 //!  Bringing each added path's worktree copy to the landed bytes after a commit landed,
-//!  with
-//!       descriptor-bound checks that never overwrite a concurrent edit.
+//!  with descriptor-bound checks that never overwrite a concurrent edit.
 //! Why:
 //!  An added path's committed bytes differ from its worktree copy (a policy corrected it);
-//!  the
-//!      copy is replaced only while it still holds the original bytes,
-//!  through a same-directory
-//!      temporary file.
+//!  the copy is replaced only while it still holds the original bytes,
+//!  through a same-directory temporary file.
 //!  A copy holding neither is kept and reported,
-//!  since the commit already
-//!      landed,
+//!  since the commit already landed,
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts

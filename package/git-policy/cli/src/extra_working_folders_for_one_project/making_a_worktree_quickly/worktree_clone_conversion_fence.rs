@@ -5,8 +5,7 @@
 //! the attributes each decision reads,
 //! and the one Git run that writes the rest.
 //! Why:
-//!  Cloning a source's working files and installing the source's index
-//! makes a worktree that every check calls clean,
+//!  Cloning a source's working files and installing the source's index makes a worktree that every check calls clean,
 //!  even where Git's checkout would have written other bytes
 //! (`package/git-policy/cli/SPEC.md`,
 //! rung 2;
@@ -88,8 +87,7 @@ pub struct Fence {
 /// Why:
 ///   This is the half that costs `git ls-tree`,
 /// so it runs where the copies are,
-/// and a control can price it apart from
-///  the reads the decline needed.
+/// and a control can price it apart from the reads the decline needed.
 /// `sizes` lets a caller that already has the map hand it in
 ///  (`decide_the_paths_with_sizes`).
 ///

@@ -1,12 +1,10 @@
 //! What:
 //!  The three stages of a pass in order,
 //!  where each one can end the pass,
-//!  and which
-//!       arguments the pass hands back.
+//!  and which arguments the pass hands back.
 //! Why:
 //!  A transform applied before a built-in policy read the command,
-//!  or an optional
-//!      policy run after a stopped stage,
+//!  or an optional policy run after a stopped stage,
 //!  changes what a command is checked against.
 //!
 //! In TS you'd write (pseudocode):
@@ -462,8 +460,7 @@ fn a_direct_check_applies_no_transform() {
 }
 
 /// The transform sees the command Git will run,
-/// so an alias cannot carry a spelling the transform would rewrite
-///  into a command Git runs as the alias.
+/// so an alias cannot carry a spelling the transform would rewrite into a command Git runs as the alias.
 #[test]
 fn an_alias_is_transformed_as_the_command_it_expands_to() {
     let stage: StageRequest = request(Trigger::PreForward, no_controls());

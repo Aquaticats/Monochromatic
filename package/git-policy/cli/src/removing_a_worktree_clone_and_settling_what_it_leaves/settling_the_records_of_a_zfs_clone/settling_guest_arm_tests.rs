@@ -8,8 +8,7 @@
 //!  step 16's "VM measurements").
 //!  The arm measures the three states the design gives the command:
 //!  a clone that stands refuses and changes nothing,
-//!  a clone a person destroyed outside the wrapper is settled with its
-//!  registration and its records,
+//!  a clone a person destroyed outside the wrapper is settled with its registration and its records,
 //!  and a slot whose checkout has begun keeps its registration and its files
 //!  while the records go.
 //!  A run on this machine prints one `SKIPPED` line,
@@ -87,8 +86,7 @@ fn the_pool_holds(
 ///  The arm's one test.
 /// Why:
 ///  Three states are three facts a person reads,
-///  and each prints one marker line so a driver can refuse a run that
-///  returned without performing it.
+///  and each prints one marker line so a driver can refuse a run that returned without performing it.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

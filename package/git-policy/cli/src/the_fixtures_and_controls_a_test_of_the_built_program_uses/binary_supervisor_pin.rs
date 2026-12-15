@@ -1,27 +1,22 @@
 //! What:
 //!  The identity of a process the hang guard of the binary tests may signal:
 //! a process ID held with its start time and,
-//! where
-//!  the kernel gives one,
+//! where the kernel gives one,
 //! a pidfd,
 //! and the ending of a whole tree through those identities.
 //! Why:
 //!  A process ID is reused once its process is reaped,
-//! so a signal sent to a number the monitor read a moment ago can end an
-//!  unrelated process of the same user,
+//! so a signal sent to a number the monitor read a moment ago can end an unrelated process of the same user,
 //! and `kill(-pid)` has the same flaw for a group.
 //! A pidfd names one process for good:
 //!  `pidfd_send_signal` on it reaches that process or fails,
 //! and never reaches a successor.
-//! A pin is made only after the
-//!  start time read before the pidfd was opened equals the one read after,
-//! which shows that the number named one process
-//!  throughout.
+//! A pin is made only after the start time read before the pidfd was opened equals the one read after,
+//! which shows that the number named one process throughout.
 //! Where the kernel has no pidfd the pin falls back to reading the start time again right before each signal,
 //!  and the window that leaves is the one a pidfd closes.
 //!  A tree is ended by stopping every member first (a stopped process forks no more),
-//! looking again for children it had
-//!  started,
+//! looking again for children it had started,
 //! and only then killing,
 //! so no member escapes between the look and the signal.
 //!
@@ -119,8 +114,7 @@ impl Pin {
 
     /// Pin `child`,
     /// found in the `children` list of the pinned `parent`:
-    /// it must name `parent` as its parent before and after
-    ///  the pin,
+    /// it must name `parent` as its parent before and after the pin,
     /// and the parent must still be the process that was pinned.
     pub fn open_child(
         parent: &Pin,
@@ -217,8 +211,7 @@ const SEARCH_PASSES: usize = 16;
 /// End the tree below the pinned `root`:
 /// stop every member,
 /// search again for children the stopped members had started,
-/// and kill
-///  them all.
+/// and kill them all.
 /// Only pinned processes are signalled,
 /// so a process ID that was reused meanwhile is never reached.
 pub fn end_tree(root: &Pin) {

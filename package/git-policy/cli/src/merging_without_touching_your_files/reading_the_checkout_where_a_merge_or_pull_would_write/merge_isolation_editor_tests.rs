@@ -5,8 +5,7 @@
 //!  and each way it can end without one.
 //! Why:
 //!  The bytes the editor reads are the merge message Git writes,
-//! so a person sees the merge they asked for and the
-//!  help lines Git would have shown;
+//! so a person sees the merge they asked for and the help lines Git would have shown;
 //! a merge that is not committed leaves no message file behind.
 //!
 //! In TS you'd write (pseudocode):
@@ -189,8 +188,7 @@ fn an_environment_that_resolves_no_editor_leaves_native_git_the_command() {
 /// Why:
 ///   Nothing of the checkout has changed when the editor runs,
 /// so the refusal is the whole of the outcome,
-/// and a
-///  `MERGE_MSG` left behind would name a merge that will never be made.
+/// and a `MERGE_MSG` left behind would name a merge that will never be made.
 #[test]
 fn an_editor_that_ends_with_a_failure_stops_the_merge() {
     let parent: PathBuf = fixture("merge-editor-failed");
@@ -266,8 +264,7 @@ fn an_editor_that_leaves_nothing_stops_the_merge() {
 /// however many rounds the merge needs.
 /// Why:
 ///   A round made again because the branch moved must not reopen the editor on a fresh message,
-/// which would lose
-///  the words the person typed.
+/// which would lose the words the person typed.
 #[test]
 fn the_person_is_asked_for_the_message_once() {
     let parent: PathBuf = fixture("merge-editor-once");

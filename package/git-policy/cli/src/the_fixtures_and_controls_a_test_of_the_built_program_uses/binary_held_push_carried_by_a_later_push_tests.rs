@@ -3,18 +3,14 @@
 //! Why:
 //!  A held record is not stranded by a kill:
 //! the queue pushes the branch,
-//! so the next push from that branch carries the
-//!  held commit.
+//! so the next push from that branch carries the held commit.
 //! Once it has,
-//! every command that still says the commit is held says the opposite of what
-//!  `git status` shows,
+//! every command that still says the commit is held says the opposite of what `git status` shows,
 //! and nothing but deleting the record by hand ends it.
-//! The record is settled on Git's
-//!  own proof here,
+//! The record is settled on Git's own proof here,
 //! against real Git and a real bare remote:
 //! the commit reaches the remote with a later push,
-//! and the
-//!  next command stops naming it.
+//! and the next command stops naming it.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -258,8 +254,7 @@ fn push_id(commit: &str) -> String {
 /// Why:
 ///   The line and `git status` must agree:
 /// after the later push the branch is on the remote,
-/// and the record's
-///  own state is the only thing that could still say otherwise.
+/// and the record's own state is the only thing that could still say otherwise.
 #[test]
 fn a_held_commit_a_later_push_carried_is_no_longer_said_to_be_held() {
     let setup: Setup = setup("held-carried-by-a-later-push");
@@ -390,8 +385,7 @@ fn a_held_commit_a_later_push_carried_is_no_longer_said_to_be_held() {
 /// which is the control of the proof's "no".
 /// Why:
 ///   The settlement must not be a guess:
-/// a record whose commit is only local is the one thing that tells the person
-///  their backup is missing,
+/// a record whose commit is only local is the one thing that tells the person their backup is missing,
 /// and it stays said however often a command runs.
 #[test]
 fn a_held_commit_the_remote_does_not_hold_keeps_its_line() {

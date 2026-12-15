@@ -9,8 +9,7 @@
 //!  The records the earlier transaction wrote into its registry (preparing,
 //! prepared,
 //! ref-updated,
-//! landing and index-lock
-//!  records) are gone with the transaction;
+//! landing and index-lock records) are gone with the transaction;
 //! only the types the service route still passes between its steps remain.
 //!
 //! In TS you'd write (pseudocode):
@@ -26,8 +25,7 @@
 ///   That clock is the host's,
 /// one for every process,
 /// and never steps back,
-/// so a capture made later by another wrapper
-///  process gets a larger stamp (`service_captures.rs`).
+/// so a capture made later by another wrapper process gets a larger stamp (`service_captures.rs`).
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -113,8 +111,7 @@ pub enum SymbolicHead {
 ///  How the commit selects its content.
 /// Why:
 ///   Explicit-path commits build the tree from the base plus selected paths;
-///  index
-///       commits use the captured index.
+///  index commits use the captured index.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -170,8 +167,7 @@ pub enum RefFormat {
 
 /// What:
 ///  One policy-added path,
-///  or one selected path whose worktree copy receives settled
-///       bytes:
+///  or one selected path whose worktree copy receives settled bytes:
 ///  its mode,
 ///  the blob before the commit,
 ///  and the bytes the commit lands.

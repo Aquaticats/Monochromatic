@@ -126,8 +126,7 @@ pub(crate) struct QueuePolicy {
     /// as the words of the line that says it,
     /// or nothing when the queue says nothing about a stopped reader.
     /// Why the owner of the words says it and this file only hands them over:
-    ///  a line said to the stream of a reader that stopped would wait there for as long as the reader
-    ///  does not read,
+    ///  a line said to the stream of a reader that stopped would wait there for as long as the reader does not read,
     ///  so the owner says it through the write its own lines take,
     ///  at the moment this queue's wait gives the reader up.
     pub(crate) reader_stopped_notice: Option<fn(&'static str, std::time::Duration)>,
@@ -159,8 +158,7 @@ pub(crate) struct Queue {
     /// Whether the thread holds a line it has not written yet.
     pub(crate) writing: bool,
     /// Whether a reader has stopped taking lines:
-    /// the first caller whose line did not leave its hands within the wait it is given
-    ///  set it,
+    /// the first caller whose line did not leave its hands within the wait it is given set it,
     /// and from then on no caller waits.
     pub(crate) reader_stopped: bool,
     /// Whether the stream takes nothing more:
@@ -173,8 +171,7 @@ pub(crate) struct Queue {
     /// Why the numbers rather than a yes or a no:
     ///  a write that failed for any reason other than a momentary lack of room
     ///  leaves a stream that no wait can bring back,
-    ///  and a caller that must know whether its own line reached the person
-    ///  asks about that line alone.
+    ///  and a caller that must know whether its own line reached the person asks about that line alone.
     /// Why only a queue whose callers wait keeps them:
     ///  nobody reads an answer in a queue whose callers hand a line and go on,
     ///  and a service that logged for days beside a stream that refused every line

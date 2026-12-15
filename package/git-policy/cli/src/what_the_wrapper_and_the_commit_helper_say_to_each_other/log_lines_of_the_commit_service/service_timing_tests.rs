@@ -7,8 +7,7 @@
 //!  A line that loses a phase,
 //! counts a stretch twice,
 //! or lets a client's text break the line cannot split a slow commit;
-//! the
-//!  phases of one request have to add up to the time from acceptance to answer.
+//! the phases of one request have to add up to the time from acceptance to answer.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -404,8 +403,7 @@ fn landing_with_syncs() -> LandTiming {
 ///  what each was for and how long it took,
 ///  and how many it handed to the background.
 /// Why:
-///   A landing that made more syncs and a landing whose syncs met a stalling device
-///  looked alike in the phases;
+///   A landing that made more syncs and a landing whose syncs met a stalling device looked alike in the phases;
 ///  the report of one landing in an fsync test spent 107.9 s,
 ///  and nothing said how many syncs made it.
 #[test]
@@ -728,8 +726,7 @@ fn the_macros_write_at_the_priority_their_name_says() {
 /// A message with a newline in it is one entry;
 /// a native entry keeps the newline,
 /// as written,
-/// and the line on standard
-/// error is one line,
+/// and the line on standard error is one line,
 /// so it cannot start a second line there.
 #[test]
 fn a_message_with_a_newline_is_one_entry_and_one_line_on_standard_error() {
@@ -778,8 +775,7 @@ fn a_cut_just_before_the_at_sign_leaves_no_password() {
 
 /// The answered line states the longest quiet gap of the steps that ended by themselves,
 /// and each step's gap by name,
-/// with a
-///  step that was ended for being quiet kept out of the longest;
+/// with a step that was ended for being quiet kept out of the longest;
 /// a request that met no step states an empty list.
 #[test]
 fn the_answered_line_states_the_quiet_gaps_of_the_steps() {
@@ -881,8 +877,7 @@ fn the_answered_line_names_each_step_with_its_offset_and_duration() {
 }
 
 /// An `answered` line written before the index step was named by its role calls the same duration `sync_ms`:
-/// the reader of a
-/// line finds it under either name,
+/// the reader of a line finds it under either name,
 /// and a line that holds both (never written) is read by the new name.
 #[test]
 fn a_record_from_before_the_rename_still_gives_its_index_update() {

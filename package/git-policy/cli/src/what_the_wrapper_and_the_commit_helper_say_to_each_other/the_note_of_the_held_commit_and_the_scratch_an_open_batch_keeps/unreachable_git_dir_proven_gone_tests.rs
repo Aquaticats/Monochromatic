@@ -1,15 +1,13 @@
 //! What:
 //!  Controls of what the filesystem proves about a Git directory the service can no longer resolve,
-//!  and of what the
-//!  drain does with the plans when it is asked.
+//!  and of what the drain does with the plans when it is asked.
 //! Why:
 //!  The two cases the release could not tell apart are the two the owner named:
 //! a drive that is not mounted yet,
 //!  whose push returns when it is,
 //! and a repository that was deleted,
 //! whose plans can never run.
-//! One control is here for each
-//!  side of that line,
+//! One control is here for each side of that line,
 //! and the drain's own answer is checked at the drain,
 //! not at the proof alone:
 //!  a plan that ends is a plan no later round keeps.
@@ -83,8 +81,7 @@ const BRANCH: &str = "refs/heads/main";
 /// Why:
 ///   This is the repository another agent ran with the installed wrapper and then deleted:
 /// the tree is gone,
-/// and the
-///  directory that held it still holds other things.
+/// and the directory that held it still holds other things.
 fn a_deleted_repository(root: &Path) -> (PathBuf, PathBuf) {
     let holder: PathBuf = root.join("work");
     let repository: PathBuf = holder.join("repository-a");
@@ -101,8 +98,7 @@ fn a_deleted_repository(root: &Path) -> (PathBuf, PathBuf) {
 /// Why:
 ///   This is what a mount point looks like while its drive is not mounted:
 /// the directory is there,
-/// and the
-///  filesystem that would hold the repository is not.
+/// and the filesystem that would hold the repository is not.
 fn a_path_behind_an_unmounted_mount_point(root: &Path) -> PathBuf {
     let mount_point: PathBuf = root.join("drive");
     std::fs::create_dir_all(mount_point.as_path()).expect("the mount point's directory");
@@ -114,8 +110,7 @@ fn a_path_behind_an_unmounted_mount_point(root: &Path) -> PathBuf {
 /// so a control can state the reading without a mount of its own.
 /// Why:
 ///   A deleted repository on a mounted drive is the case the line's reason names;
-/// the running system of a control
-///  may have no such drive.
+/// the running system of a control may have no such drive.
 struct EverythingIsMounted;
 
 impl Mounts for EverythingIsMounted {
@@ -157,8 +152,7 @@ fn a_deleted_repository_is_proven_gone() {
 /// so its plan is kept as the owner asked.
 /// Why:
 ///   An empty directory is what a mount point looks like while its drive is not mounted,
-/// and the plan is what tries the
-///  push when the drive is back.
+/// and the plan is what tries the push when the drive is back.
 #[test]
 fn a_path_behind_an_unmounted_mount_point_may_return() {
     let root: PathBuf = fixture("unreachable-unmounted");
@@ -272,8 +266,7 @@ fn a_path_behind_a_directory_whose_entries_cannot_be_listed_may_return() {
 ///  The root of a mounted filesystem above a missing path proves the repository gone.
 /// Why:
 ///   Every name below that root would live on a filesystem that is mounted and answering,
-/// so only someone writing the
-///  repository again brings it back,
+/// so only someone writing the repository again brings it back,
 /// and the line says which root it looked at.
 #[test]
 fn the_root_of_a_mounted_filesystem_proves_the_repository_gone() {
@@ -344,8 +337,7 @@ fn the_line_names_the_path_the_proof_and_the_branches() {
 /// Why:
 ///   This is the state the owner reported:
 /// a plan kept for a directory nothing can reach is a try that runs forever.
-/// The
-///  change it asks the loop to apply is the one that drops the branch,
+/// The change it asks the loop to apply is the one that drops the branch,
 /// and no plan of that branch comes back.
 #[test]
 fn a_deleted_repository_ends_its_plans() {
@@ -391,8 +383,7 @@ fn a_deleted_repository_ends_its_plans() {
 ///   The control of the line's other side:
 /// the same drain,
 /// the same kind of missing path,
-/// and a plan that stays because the
-///  filesystem has not proven the repository gone.
+/// and a plan that stays because the filesystem has not proven the repository gone.
 #[test]
 fn a_path_behind_an_unmounted_mount_point_keeps_its_plans() {
     let root: PathBuf = fixture("unreachable-drain-kept");
@@ -434,8 +425,7 @@ fn a_path_behind_an_unmounted_mount_point_keeps_its_plans() {
 ///  The mount table of the running system names the root of this process's tree as a mount point.
 /// Why:
 ///   The proof's first reading rests on the kernel's own table,
-/// and a table that answered nothing would turn every
-///  mounted filesystem's root into an ordinary directory,
+/// and a table that answered nothing would turn every mounted filesystem's root into an ordinary directory,
 /// so a deleted repository there would keep its plans.
 #[cfg(target_os = "linux")]
 #[test]
@@ -652,8 +642,7 @@ fn retrying_for(
 /// Why:
 ///   Nothing of the repository was deleted:
 /// its own Git directory is not where it was,
-/// and a repair or a rename puts it
-///  back,
+/// and a repair or a rename puts it back,
 /// so the plan waits as it always has.
 #[test]
 fn a_git_directory_that_moved_away_from_its_worktree_may_return() {

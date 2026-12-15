@@ -110,8 +110,7 @@ pub(crate) fn names_one_file(
 ///  the long form holds words between the parentheses,
 /// which Git matches by their whole spelling and only in lower case,
 /// and the short form is a run of `!`,
-/// `^` and
-/// `/`,
+/// `^` and `/`,
 /// of which only the first two subtract.
 ///
 /// In TS you'd write (pseudocode):

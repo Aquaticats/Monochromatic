@@ -82,10 +82,8 @@ pub struct TheActsAnswer {
 ///  Why no receipt was filed.
 /// Why:
 ///  A word longer than the receipt's own bound,
-///  a boot the machine would not name and the folder's own refusal are three
-///  different things,
-///  and a wrapper waiting on a receipt must be told which one stopped the
-///  answer.
+///  a boot the machine would not name and the folder's own refusal are three different things,
+///  and a wrapper waiting on a receipt must be told which one stopped the answer.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -143,8 +141,7 @@ impl std::fmt::Display for FilingRefusal {
 ///  The receipt one answer becomes.
 /// Why:
 ///  The text is what the waiter parses,
-///  so the answer's own fields are the only thing built here and the boot and
-///  the time are passed in,
+///  so the answer's own fields are the only thing built here and the boot and the time are passed in,
 ///  which is what lets a control read the exact file the child files.
 ///
 /// # Errors

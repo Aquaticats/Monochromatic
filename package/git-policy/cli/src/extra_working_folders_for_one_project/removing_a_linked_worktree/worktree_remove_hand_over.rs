@@ -3,25 +3,21 @@
 //! and the service's own delete of it.
 //! Why:
 //!  A subvolume destroy is one kernel call,
-//! but it takes `down_write(&fs_info->subvol_sem)` and joins the running
-//!  transaction (`btrfs_delete_subvolume`,
+//! but it takes `down_write(&fs_info->subvol_sem)` and joins the running transaction (`btrfs_delete_subvolume`,
 //! `fs/btrfs/inode.c:4801` and `:4848` at `v7.2.15`),
 //! so it waits for whatever snapshot another add is committing and for the transaction that is running,
 //!  and the cleaner is busy behind it
 //! (`doc/planning/git-policy-cli-btrfs-transaction-waits.md`).
 //! A person removing a worktree waits for none of that:
-//! the worktree's
-//!  directory is renamed out of the way inside its own parent in one `rename(2)`,
-//! a durable work item names the renamed
-//!  subvolume,
+//! the worktree's directory is renamed out of the way inside its own parent in one `rename(2)`,
+//! a durable work item names the renamed subvolume,
 //! and the service deletes it later.
 //! The rename is what makes the person's view right at once:
 //! the path `git worktree remove` was given no longer exists,
 //! and every file of it is still under a name this wrapper chose.
 //! Nothing is lost:
 //! the worktree was proven clean and unlocked before either step,
-//! and the rename is inside the directory the
-//!  removal already holds open.
+//! and the rename is inside the directory the removal already holds open.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -97,29 +93,23 @@ use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::wo
 ///  Hand the subvolume of a proven,
 /// unlocked worktree to the service:
 /// record the item,
-/// rename the subvolume out of the
-///  person's way,
+/// rename the subvolume out of the person's way,
 /// make sure a record still names it,
 /// and wake the service.
 /// Why:
 ///  The rename is the whole of what the person's command does to the files:
-/// one call inside the parent directory the removal
-///  already holds open,
+/// one call inside the parent directory the removal already holds open,
 /// so nothing is deleted on their path and nothing is waited for.
-/// Every step before it is the
-///  removal's own proof that the worktree is clean and unlocked.
-/// A step that fails puts the directory back and answers the
-///  reason,
+/// Every step before it is the removal's own proof that the worktree is clean and unlocked.
+/// A step that fails puts the directory back and answers the reason,
 /// and the caller then destroys it in place as before,
 /// so a hand-over is never what makes a removal fail.
 /// The record is written first so that a kill in this window leaves one of two safe states,
-/// and a running service can
-///  claim that record before the rename happens:
+/// and a running service can claim that record before the rename happens:
 /// it looks for the hidden path and finds nothing,
 /// so this command asks whether
 ///  a record is still queued for the directory it renamed and deletes it itself when none is.
-/// Otherwise the worktree's files
-///  would stand under a hidden name no record names.
+/// Otherwise the worktree's files would stand under a hidden name no record names.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -161,8 +151,7 @@ pub fn hand_over_removal(
 ///  so it names the place the directory takes before it takes it,
 ///  and a control can assert that without a service.
 ///   A wake that fails is never the removal's failure:
-/// the record stays for the next command of the
-///  repository.
+/// the record stays for the next command of the repository.
 ///   A delete the queue settled before the rename is deleted here,
 ///  and when the kernel refuses that destroy,
 ///  the delete is queued once more for a round to run and the leaving record names the directory until a command proves it

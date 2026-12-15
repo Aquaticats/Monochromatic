@@ -34,8 +34,7 @@ use std::collections::{
 use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::log_lines_of_the_commit_service::service_timing_log_entry::log;
 
 /// How many withdrawn identities the service remembers before it forgets them all:
-/// the same count as the finished batches it
-///  remembers (`DONE_RETAINED`),
+/// the same count as the finished batches it remembers (`DONE_RETAINED`),
 /// since a client that withdrew sends nothing more for its request.
 const WITHDRAWN_RETAINED: usize = DONE_RETAINED;
 

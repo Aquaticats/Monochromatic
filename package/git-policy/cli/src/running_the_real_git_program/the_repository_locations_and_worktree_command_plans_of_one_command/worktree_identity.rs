@@ -2,12 +2,10 @@
 //!  Ask real Git which repository and worktree an invocation selects.
 //! Why:
 //!  Configuration lives at the worktree top level,
-//!  and worktree policies need to
-//!      know main versus linked.
+//!  and worktree policies need to know main versus linked.
 //!  Git applies `-C`,
 //!  `--git-dir`,
-//!  `--work-tree` and its
-//!      environment itself,
+//!  `--work-tree` and its environment itself,
 //!  so the wrapper never re-implements that selection.
 //!
 //! In TS you'd write (pseudocode):
@@ -28,8 +26,7 @@ use crate::running_the_real_git_program::the_word_a_typed_line_names_and_running
 /// Import the captured-query runner and its byte helpers.
 use crate::running_the_real_git_program::the_decisions_records_and_answer_of_one_git_step::the_output_a_captured_query_gives::MetadataOutput;
 /// What:
-///  `OsString` is owned operating-system text of raw OS bytes (sibling `String`
-///       must be UTF-8).
+///  `OsString` is owned operating-system text of raw OS bytes (sibling `String` must be UTF-8).
 /// Why:
 ///   The caller's global options are replayed to Git unchanged.
 ///
@@ -52,8 +49,7 @@ use std::path::{
 ///   Each shape needs different handling:
 ///  no repository means no configuration,
 ///       a bare repository has no worktree,
-///  and main versus linked decides worktree
-///       policies.
+///  and main versus linked decides worktree policies.
 ///  All paths are Git's own canonical absolute paths.
 ///
 /// In TS you'd write (pseudocode):
@@ -123,8 +119,7 @@ pub const IDENTITY_QUERY: &[&str] = &[
 ///  Build the error for identity output this module cannot interpret.
 ///       `std::io::Error::other` wraps a message as an input/output error.
 /// Why:
-///   Guessing a repository identity from unexpected output could apply the wrong
-///       configuration;
+///   Guessing a repository identity from unexpected output could apply the wrong configuration;
 ///  failing names the limitation instead.
 ///
 /// In TS you'd write (pseudocode):
@@ -144,10 +139,8 @@ fn malformed(detail: &str) -> std::io::Error {
 ///       `std::io::Result<T>` is `Result<T, std::io::Error>`.
 /// Why:
 ///   Success prints four lines.
-///  Failure after three lines is a repository without
-///       a worktree (bare when the first line says so).
-///  Failure with no output is
-///       "not a repository".
+///  Failure after three lines is a repository without a worktree (bare when the first line says so).
+///  Failure with no output is "not a repository".
 ///  Any other shape is rejected rather than guessed.
 ///
 /// In TS you'd write (pseudocode):
@@ -165,11 +158,9 @@ pub fn parse_identity_output(
 
 /// What:
 ///  The same reading,
-///  with the common directory Git printed for a command that stands in no
-///  worktree of it.
+///  with the common directory Git printed for a command that stands in no worktree of it.
 /// Why:
-///  Git prints the Git directory and the common directory before it refuses
-///  `--show-toplevel`,
+///  Git prints the Git directory and the common directory before it refuses `--show-toplevel`,
 ///  so a command started inside a repository's Git directory
 ///  (`git -C <repository>/.git worktree remove <slot>`) has a repository
 ///  whose records the refusals of a managed clone's slot must still read;
@@ -268,8 +259,7 @@ pub fn parse_identity_and_common_directory(
 ///       `&[OsString]` borrows the arguments before the subcommand,
 ///  unchanged.
 /// Why:
-///   Replaying the complete global prefix lets Git apply `-C` chains through
-///       symbolic links,
+///   Replaying the complete global prefix lets Git apply `-C` chains through symbolic links,
 ///  `--git-dir`,
 ///  `--work-tree` and environment selection exactly
 ///       as it will for the forwarded command.

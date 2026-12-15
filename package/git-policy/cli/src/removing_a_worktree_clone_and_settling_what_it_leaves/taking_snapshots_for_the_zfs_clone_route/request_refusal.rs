@@ -1,20 +1,15 @@
 //! What:
 //!  Why a verified snapshot set is not submitted at all:
-//! a name larger than the
-//!  whole budget,
+//! a name larger than the whole budget,
 //! a name the set holds twice,
-//! a request the binding refuses to
-//!  pack,
+//! a request the binding refuses to pack,
 //! and a request that would carry the `defer` key.
 //! Why:
 //!  Every one of these is decided before the kernel sees a request,
-//! so none can
-//!  be mistaken for a per-name answer,
-//! and each names the input to correct and
-//!  the way forward instead of inviting the same call again.
+//! so none can be mistaken for a per-name answer,
+//! and each names the input to correct and the way forward instead of inviting the same call again.
 //!  A retry of a snapshot destroy is never safe:
-//! the second call may meet a set the
-//!  first one already changed
+//! the second call may meet a set the first one already changed
 //! (`doc/planning/cli-git-zfs-worktree-design-proposal.md`,
 //!  "Removal and recovery",
 //!  step 3).

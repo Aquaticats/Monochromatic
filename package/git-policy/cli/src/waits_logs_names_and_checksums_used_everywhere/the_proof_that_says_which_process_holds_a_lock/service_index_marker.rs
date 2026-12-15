@@ -25,13 +25,11 @@ pub const LOCK_MARKER: &str = "cli-git-service ";
 
 /// What follows `LOCK_MARKER` in a marker of this release:
 /// a word that no earlier release's reader reads as a batch number,
-/// so
-///  an earlier release that finds such a lock reads no marker in it,
+/// so an earlier release that finds such a lock reads no marker in it,
 /// and leaves it to a person as a lock it does not know.
 /// The
 ///  stale-lock exclusion of this release (the claim chain) and the one of earlier releases (a `flock`) do not see each other,
-/// and
-///  this keeps each release's reclaimers to the locks written in its own format.
+/// and this keeps each release's reclaimers to the locks written in its own format.
 pub const MARKER_VERSION: &str = "v2 ";
 
 /// The longest marker this reader looks at.

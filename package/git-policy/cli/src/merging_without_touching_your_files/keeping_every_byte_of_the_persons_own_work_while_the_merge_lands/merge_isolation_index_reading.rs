@@ -5,8 +5,7 @@
 //! Why:
 //!  A staged version of a path the merge replaces has no other name,
 //! so it must never be written over;
-//! the
-//!  straight completion and the settling of a moved branch read the same list and compare each path with the two
+//! the straight completion and the settling of a moved branch read the same list and compare each path with the two
 //!  sides it knows,
 //! and the reading lives in a file of its own so the file that installs a merge stays readable.
 //!
@@ -38,15 +37,13 @@ use std::path::Path;
 ///  against the two sides of the change.
 /// Why:
 ///   The index is where a person's staged work lives,
-/// and a staged version of a path the merge replaces has no other
-///  name,
+/// and a staged version of a path the merge replaces has no other name,
 /// so writing the merge's entry over it would discard it with no copy
 ///  (`doc/planning/cli-git-merge-and-repair-route-findings-on-main.md`;
 /// a cross-vendor review of the second round).
 ///  An entry equal to the old side is the branch's,
 /// one equal to the new side is the merge's,
-/// and anything else is
-///  someone's staged work.
+/// and anything else is someone's staged work.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -184,11 +181,9 @@ pub async fn index_entries_awaiting(
 /// Why:
 ///   An entry equal to the old side is the branch's (or the merge's,
 /// for the settling of a moved branch),
-/// one equal to
-///  the new side is the end state,
+/// one equal to the new side is the end state,
 /// and anything else is someone's staged work,
-/// which has no other name and must never be written
-///  over.
+/// which has no other name and must never be written over.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

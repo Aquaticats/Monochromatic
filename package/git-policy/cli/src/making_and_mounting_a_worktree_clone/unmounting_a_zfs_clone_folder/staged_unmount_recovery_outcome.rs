@@ -5,8 +5,7 @@
 //! Why:
 //!  Four files of this route name them,
 //!  and a file that only reads a sweep must not reach the turn that acts on it,
-//!  because a loop between two files of one folder is refused by the package's
-//!  lint
+//!  because a loop between two files of one folder is refused by the package's lint
 //!  (`AGENTS.md`,
 //! rule `LYF`).
 //!  The values sit at the bottom of the four,
@@ -26,8 +25,7 @@ use std::path::Path;
 /// What:
 ///  One later sweep's reading of a record.
 /// Why:
-///  The sweep opens the folder from the handle and makes the held-descriptor
-///  calls,
+///  The sweep opens the folder from the handle and makes the held-descriptor calls,
 ///  so a fresh process finishes what a killed handler left.
 /// In TS you'd write (pseudocode):
 /// ```ts

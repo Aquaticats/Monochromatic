@@ -1,7 +1,6 @@
 //! What:
 //!  The durable work-item record:
-//! a small file in the Git directory that says "this landed object needs this
-//!  asynchronous work",
+//! a small file in the Git directory that says "this landed object needs this asynchronous work",
 //! written by the wrapper and drained by a separate resident consumer.
 //! Why:
 //!  A wrapper process exits when its command ends,
@@ -14,8 +13,7 @@
 //!  the landed object and an id derived from both,
 //! so a retry cannot duplicate it.
 //! The design,
-//! its failure cases and
-//!  the consumer contract are in `doc/planning/cli-git-standards-review-port.md`.
+//! its failure cases and the consumer contract are in `doc/planning/cli-git-standards-review-port.md`.
 //! Nothing calls this yet.
 //!
 //! In TS you'd write (pseudocode):

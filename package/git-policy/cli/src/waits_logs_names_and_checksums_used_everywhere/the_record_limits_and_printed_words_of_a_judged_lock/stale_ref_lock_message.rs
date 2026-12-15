@@ -2,15 +2,12 @@
 //!  The words the wrapper prints about reference locks:
 //! what it removed,
 //! what it left and why,
-//! and the exact command that
-//!  clears a lock it will not remove.
+//! and the exact command that clears a lock it will not remove.
 //! Why:
 //!  A lock that is not proven stale must never be removed,
-//! so the person is told what was found and given a command that
-//!  is safe to paste.
+//! so the person is told what was found and given a command that is safe to paste.
 //! Path names come from the file system,
-//! so the command quotes every byte a shell or a terminal could
-//!  read as something other than part of the name.
+//! so the command quotes every byte a shell or a terminal could read as something other than part of the name.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts

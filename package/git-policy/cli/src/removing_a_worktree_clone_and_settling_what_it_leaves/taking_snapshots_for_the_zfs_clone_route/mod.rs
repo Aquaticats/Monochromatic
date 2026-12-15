@@ -1,12 +1,9 @@
 //! What:
 //!  The verified snapshot set a ZFS worktree clone's removal destroys,
-//! submitted as
-//!  one `ZFS_IOC_DESTROY_SNAPS` request when it fits a caller's budget,
-//! split by
-//!  largest fitting prefix when it does not,
+//! submitted as one `ZFS_IOC_DESTROY_SNAPS` request when it fits a caller's budget,
+//! split by largest fitting prefix when it does not,
 //! skipped when it is empty,
-//! and the
-//!  outcome the kernel answers with,
+//! and the outcome the kernel answers with,
 //! kept per name.
 //! Why:
 //!  Design step 3 of "Removal and recovery" destroys the clone's own snapshots
@@ -21,18 +18,14 @@
 //! `doc/planning/cli-git-zfs-worktree-implementation-plan.md`,
 //!  step 16).
 //!  The request is the binding's own (`destroy_snaps`),
-//!  sent through the
-//!  wrapper's existing `/dev/zfs` layer,
-//! so no second encoder and no `zfs` program
-//!  exists between the verified names and the kernel.
+//!  sent through the wrapper's existing `/dev/zfs` layer,
+//! so no second encoder and no `zfs` program exists between the verified names and the kernel.
 //!  The removal a person's `git worktree remove` runs calls it
 //! (`removal_command_path.rs`),
 //!  and that removal owns the fresh lineage proof,
-//! the
-//!  deferred-origin check and the head destroy.
+//! the deferred-origin check and the head destroy.
 //!  The budget is a parameter and this piece picks no value:
-//! the plan's measured budget
-//!  is step 22's,
+//! the plan's measured budget is step 22's,
 //! and until then the caller passes what step 16 has.
 //!
 //! Files in this folder,
@@ -64,8 +57,7 @@
 //!
 //! The guest arms of the plan's step 16 live in `snapshot_batch_arm_tests.rs`,
 //! declared for tests only,
-//! and run in the throwaway `mvm` guest the recipe in
-//! `package/zfs/request-to-openzfs-kernel-device/e2e/` makes.
+//! and run in the throwaway `mvm` guest the recipe in `package/zfs/request-to-openzfs-kernel-device/e2e/` makes.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts

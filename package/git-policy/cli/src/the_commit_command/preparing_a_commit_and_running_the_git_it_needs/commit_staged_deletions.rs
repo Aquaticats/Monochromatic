@@ -8,8 +8,7 @@
 //!  for a path that stays on disk (an ignored editor file,
 //! for example) is not the content the pathspec selects.
 //!  Without this finding Git answers "nothing to commit",
-//! or a private `git add` fails with a hint to force-add the
-//!  ignored path,
+//! or a private `git add` fails with a hint to force-add the ignored path,
 //! which would re-track the file instead of recording its removal.
 //!
 //! In TS you'd write (pseudocode):

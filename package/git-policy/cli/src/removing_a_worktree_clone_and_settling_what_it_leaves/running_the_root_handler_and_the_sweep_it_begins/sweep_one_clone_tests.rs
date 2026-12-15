@@ -4,8 +4,7 @@
 //! Why:
 //!  The store and the claims and the receipts are root-controlled,
 //!  and the attach needs a real mount,
-//!  so the fixtures are made where the run is root and the attach step is
-//!  scripted:
+//!  so the fixtures are made where the run is root and the attach step is scripted:
 //!  what these controls prove is the order,
 //!  the refusals before any filesystem work,
 //!  the receipt each answer files,
@@ -631,8 +630,7 @@ fn a_clone_asking_for_its_mount_is_attached_and_files_a_done_receipt() {
 ///  and no receipt is filed.
 /// Why:
 ///  An absent property asks for nothing,
-///  and a sweep that recorded every child of the parent would record clones
-///  nobody asked it to mount.
+///  and a sweep that recorded every child of the parent would record clones nobody asked it to mount.
 #[test]
 fn a_clone_with_no_intent_is_left_alone() {
     if !in_a_root_namespace(
@@ -674,12 +672,10 @@ fn a_clone_with_no_intent_is_left_alone() {
 
 /// What:
 ///  An intent inherited from an ancestor authorizes nothing,
-///  and the clone is left alone while the sweep says where the value came
-///  from.
+///  and the clone is left alone while the sweep says where the value came from.
 /// Why:
 ///  A value set on the parent is not this clone's request,
-///  and obeying it would mount every child under an ancestor nobody asked
-///  about.
+///  and obeying it would mount every child under an ancestor nobody asked about.
 #[test]
 fn an_inherited_intent_authorizes_nothing() {
     if !in_a_root_namespace(
@@ -715,14 +711,11 @@ fn an_inherited_intent_authorizes_nothing() {
 }
 
 /// What:
-///  A malformed local intent is refused before any filesystem operation on its
-///  behalf,
+///  A malformed local intent is refused before any filesystem operation on its behalf,
 ///  and no claim and no record are taken.
 /// Why:
-///  The design refuses a malformed intent before work rather than treating it as
-///  an absence,
-///  because a silent absence would leave an operator believing a request was
-///  read.
+///  The design refuses a malformed intent before work rather than treating it as an absence,
+///  because a silent absence would leave an operator believing a request was read.
 #[test]
 fn a_malformed_intent_is_refused_before_any_filesystem_operation() {
     if !in_a_root_namespace(
@@ -769,8 +762,7 @@ fn a_malformed_intent_is_refused_before_any_filesystem_operation() {
 ///  and the line names the check.
 /// Why:
 ///  A dataset that is no managed clone must not reach the walk,
-///  because the walk is what records an identity and opens the device for a
-///  mount.
+///  because the walk is what records an identity and opens the device for a mount.
 #[test]
 fn a_clone_the_checks_refuse_is_not_walked() {
     if !in_a_root_namespace(
@@ -811,8 +803,7 @@ fn a_clone_the_checks_refuse_is_not_walked() {
 /// What:
 ///  A slot another sweep holds is left to that sweep rather than queued.
 /// Why:
-///  A claim that waited would let one sweep's slow step hold every later sweep
-///  of the same slot with no deadline,
+///  A claim that waited would let one sweep's slow step hold every later sweep of the same slot with no deadline,
 ///  and the refused sweep tries the slot again on its next trigger.
 #[test]
 fn a_slot_another_sweep_holds_is_left_to_it() {
@@ -1055,8 +1046,7 @@ fn an_attach_that_refused_files_no_receipt() {
 /// Why:
 ///  A slot identity is never refreshed because a new inode or mode appeared:
 ///  the attach that follows refuses the folder instead,
-///  and a sweep that refreshed the record would adopt a replacement nobody
-///  approved.
+///  and a sweep that refreshed the record would adopt a replacement nobody approved.
 #[test]
 fn an_existing_slot_record_is_never_refreshed() {
     if !in_a_root_namespace(
@@ -1124,8 +1114,7 @@ fn an_existing_slot_record_is_never_refreshed() {
 }
 
 /// What:
-///  A clone whose own mount already stands at its slot is answered as
-///  attached,
+///  A clone whose own mount already stands at its slot is answered as attached,
 ///  the attach step is not asked,
 ///  and the `done` receipt it filed keeps its nonce.
 /// Why:
@@ -1213,8 +1202,7 @@ fn a_standing_mount_of_this_clone_is_attached_and_keeps_its_done_receipt() {
 }
 
 /// What:
-///  A steady sweep of a standing clone whose `done` receipt is already the one
-///  this request would file writes nothing.
+///  A steady sweep of a standing clone whose `done` receipt is already the one this request would file writes nothing.
 /// Why:
 ///  The receipt's only changing field is its time,
 ///  and rewriting the same answer stages a file,
@@ -1294,18 +1282,14 @@ fn a_standing_mount_whose_done_receipt_is_unchanged_writes_nothing() {
 }
 
 /// What:
-///  An intent that changed under the claim attaches nothing on the first
-///  reading,
+///  An intent that changed under the claim attaches nothing on the first reading,
 ///  and the holder reads it again after the claim is released.
 /// Why:
 ///  The design says desired state and identities are rechecked under the claim,
 ///  and from plan step 14 on a standing `unmount` intent excludes new attaches;
-///  a sweep acting on the reading it took before the claim could attach against
-///  it.
-///  The project also decided the holder reads the intent again after it releases
-///  the claim,
-///  so the changed reading is answered in the second turn rather than left to
-///  the next trigger.
+///  a sweep acting on the reading it took before the claim could attach against it.
+///  The project also decided the holder reads the intent again after it releases the claim,
+///  so the changed reading is answered in the second turn rather than left to the next trigger.
 #[test]
 fn a_changed_intent_is_read_again_after_the_claim_is_released() {
     if !in_a_root_namespace(
@@ -1410,14 +1394,12 @@ fn a_changed_intent_is_read_again_after_the_claim_is_released() {
 }
 
 /// What:
-///  A standing mount's turn releases its claim and still reads the intent
-///  again,
+///  A standing mount's turn releases its claim and still reads the intent again,
 ///  so a request that arrives while the slot was claimed is acted on.
 /// Why:
 ///  The holder reads the intent again after every release of a claim it took,
 ///  and the standing-mount answer is one of those releases;
-///  a turn that returned there would leave the request to a trigger that may
-///  not come.
+///  a turn that returned there would leave the request to a trigger that may not come.
 #[test]
 fn a_standing_mount_is_read_again_after_the_claim_is_released() {
     if !in_a_root_namespace(
@@ -1426,8 +1408,7 @@ fn a_standing_mount_is_read_again_after_the_claim_is_released() {
     ) {
         return;
     }
-    /// A pool that answers the mount request for the first two reads and an
-    /// unmount request after them.
+    /// A pool that answers the mount request for the first two reads and an unmount request after them.
     struct Arriving {
         /// The mount request.
         mounting: NvList,
@@ -1520,13 +1501,10 @@ fn a_standing_mount_is_read_again_after_the_claim_is_released() {
 }
 
 /// What:
-///  A first turn that retained a mount keeps that failure when the intent
-///  changes after the release.
+///  A first turn that retained a mount keeps that failure when the intent changes after the release.
 /// Why:
-///  A run whose only failure is replaced by the second turn's refusal counts no
-///  failure,
-///  and `boot-reconcile` would then publish `finished` over a mount that still
-///  stands.
+///  A run whose only failure is replaced by the second turn's refusal counts no failure,
+///  and `boot-reconcile` would then publish `finished` over a mount that still stands.
 #[test]
 fn a_retained_mount_is_kept_when_the_intent_changes_after_the_attach() {
     if !in_a_root_namespace(
@@ -1535,8 +1513,7 @@ fn a_retained_mount_is_kept_when_the_intent_changes_after_the_attach() {
     ) {
         return;
     }
-    /// A pool that answers the mount request for the first two reads and an
-    /// unmount request after them.
+    /// A pool that answers the mount request for the first two reads and an unmount request after them.
     struct Arriving {
         /// The mount request.
         mounting: NvList,
@@ -1618,11 +1595,9 @@ fn a_retained_mount_is_kept_when_the_intent_changes_after_the_attach() {
 }
 
 /// What:
-///  An unavailable key keeps the `done` receipt of a clone whose own mount
-///  stands at its slot.
+///  An unavailable key keeps the `done` receipt of a clone whose own mount stands at its slot.
 /// Why:
-///  The key question is not the answer to the request that mount already
-///  answered,
+///  The key question is not the answer to the request that mount already answered,
 ///  and overwriting the `done` receipt with a `refused` one would make a waiting
 ///  caller read the later key state as its mount's answer.
 #[test]
@@ -1770,15 +1745,12 @@ fn only_this_clones_own_mount_carries_every_clause() {
 }
 
 /// What:
-///  A request that arrives while the sweep holds the claim is acted on after
-///  the claim's release,
+///  A request that arrives while the sweep holds the claim is acted on after the claim's release,
 ///  in one second turn,
 ///  and the sweep does not loop.
 /// Why:
-///  The project decided the holder reads the intent again after it releases the
-///  claim,
-///  so a request made during a sweep is not left waiting for a trigger that may
-///  never come
+///  The project decided the holder reads the intent again after it releases the claim,
+///  so a request made during a sweep is not left waiting for a trigger that may never come
 ///  (`doc/decision/cli-git-zfs-step-8-sweep-choices.md`,
 ///  "A slot whose claim is held").
 #[test]
@@ -1789,8 +1761,7 @@ fn a_request_that_arrives_while_the_claim_is_held_is_read_after_the_release() {
     ) {
         return;
     }
-    /// A pool that answers a mount request for the first two reads and an
-    /// unmount request after them,
+    /// A pool that answers a mount request for the first two reads and an unmount request after them,
     /// which is a request written while the sweep held the claim.
     struct Arriving {
         /// The mount request.
@@ -1943,13 +1914,11 @@ fn an_unloaded_key_files_a_refused_receipt_naming_it() {
 }
 
 /// What:
-///  The first observation refuses a slot whose `.git` is not this checkout's
-///  registration,
+///  The first observation refuses a slot whose `.git` is not this checkout's registration,
 ///  before any attach,
 ///  and records nothing.
 /// Why:
-///  The design requires the root-recorded underlay to hold only the expected
-///  Git pointer,
+///  The design requires the root-recorded underlay to hold only the expected Git pointer,
 ///  so a slot an account emptied or replaced is no slot this route mounts.
 #[test]
 fn a_slot_without_this_checkouts_git_pointer_is_refused_before_the_attach() {
@@ -2096,8 +2065,7 @@ fn the_first_attach_is_claimed_once_and_records_the_mount() {
 ///  whether the poll says the table changed,
 ///  and how many reads it was asked for.
 /// Why:
-///  The one-read property and the refresh after a change have to be provable
-///  without a mount on the host,
+///  The one-read property and the refresh after a change have to be provable without a mount on the host,
 ///  so the source is the seam and the answer is a table the control wrote.
 #[derive(Clone)]
 struct ScriptedTable {
@@ -2226,8 +2194,7 @@ fn a_standing_sweep_reads_the_mount_table_once_and_again_after_one_change() {
 /// What:
 ///  A mount id the table does not hold is read from the live table.
 /// Why:
-///  A mount made after the sweep's read must not be refused because the old
-///  table never saw it.
+///  A mount made after the sweep's read must not be refused because the old table never saw it.
 #[test]
 fn a_mount_the_table_does_not_hold_is_read_live() {
     let source: ScriptedTable = ScriptedTable::new(vec![Vec::new()]);
@@ -2299,12 +2266,10 @@ fn a_mount_replaced_under_a_reused_id_is_read_again_after_the_poll() {
 }
 
 /// What:
-///  A mount whose enforced flags are removed in place while a sweep runs is
-///  no longer recognised after the poll.
+///  A mount whose enforced flags are removed in place while a sweep runs is no longer recognised after the poll.
 /// Why:
 ///  A clone whose `nosuid` and `nodev` were cleared mid-run must be refused,
-///  while a copy of the table taken before the change still answered
-///  `attached`;
+///  while a copy of the table taken before the change still answered `attached`;
 ///  the in-place remount changes the mount's number not at all,
 ///  so only the poll can make the table read again.
 #[test]
@@ -2353,8 +2318,7 @@ fn a_mount_whose_flags_change_in_place_is_read_again_after_the_poll() {
 ///  it does not claim the intent is read again after the claim's release,
 ///  because that turn has already read it once more.
 /// Why:
-///  The sentence is what a person reads about a clone whose intent moved under
-///  the claim twice,
+///  The sentence is what a person reads about a clone whose intent moved under the claim twice,
 ///  and a sentence that promises a re-read this turn cannot make would send them
 ///  to wait for something that is not coming.
 #[test]
@@ -2536,8 +2500,7 @@ fn attached_once(
 ///  A new request on a standing mount files its own receipt.
 /// Why:
 ///  The all-equal control cannot tell a comparison that ignores the nonce,
-///  and a waiting command whose request carries a new nonce would never get its
-///  answer.
+///  and a waiting command whose request carries a new nonce would never get its answer.
 #[test]
 fn a_standing_mount_answers_a_new_nonce_with_a_new_receipt() {
     if !in_a_root_namespace(
@@ -2666,8 +2629,7 @@ fn an_attach_step_that_finds_the_clone_at_its_slot_files_a_done_receipt() {
 /// What:
 ///  A receipt replaced by a refused one is filed again as the done answer.
 /// Why:
-///  A comparison that ignores the outcome would leave a caller reading
-///  `refused` for a mount that stands.
+///  A comparison that ignores the outcome would leave a caller reading `refused` for a mount that stands.
 #[test]
 fn a_receipt_replaced_by_a_refused_one_is_filed_again() {
     if !in_a_root_namespace(
@@ -2720,8 +2682,7 @@ fn a_receipt_replaced_by_a_refused_one_is_filed_again() {
 /// What:
 ///  A receipt naming another mount is filed again with the mount that stands.
 /// Why:
-///  A comparison that ignores the mount would leave a caller confirming a
-///  mount the slot no longer holds.
+///  A comparison that ignores the mount would leave a caller confirming a mount the slot no longer holds.
 #[test]
 fn a_receipt_naming_another_mount_is_filed_again() {
     if !in_a_root_namespace(
@@ -2885,8 +2846,7 @@ fn a_refused_reread_under_the_claim_is_read_again_after_the_release() {
 }
 
 /// What:
-///  A refusal of the first observation's record still gets the turn after the
-///  release.
+///  A refusal of the first observation's record still gets the turn after the release.
 /// Why:
 ///  The holder reads the intent again after every release of a claim it took,
 ///  and the identity-record refusal is one of the five releases.

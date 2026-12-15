@@ -1,18 +1,14 @@
 //! What:
 //!  Remove a directory tree beneath a held parent directory:
-//! every directory is opened by one plain name below the handle of
-//!  its parent without following a link,
+//! every directory is opened by one plain name below the handle of its parent without following a link,
 //! and every entry is unlinked from the handle of the directory that holds it.
 //! Why:
 //!  A path string is resolved again by every call that takes it,
-//! so a directory replaced by a link between a check and the
-//!  removal redirects the removal.
+//! so a directory replaced by a link between a check and the removal redirects the removal.
 //! Here no call resolves a path:
 //! a link,
-//! a mount point or a directory on another device is
-//!  an error that names it,
-//! and the identity of the top directory is compared with the recorded one on the object that is
-//!  opened,
+//! a mount point or a directory on another device is an error that names it,
+//! and the identity of the top directory is compared with the recorded one on the object that is opened,
 //! so a replacement is never emptied.
 //! A whole first pass looks at every directory below the tree and deletes nothing
 //!  (`subvolume_remove_walk.rs`):
@@ -21,8 +17,7 @@
 //! so the ordinary directories beside it are still there when the reason comes back and the person
 //!  decides what happens to the tree.
 //! A boundary that appears after that pass is refused again at the directory where it is met:
-//! the listing of a directory is
-//!  read once,
+//! the listing of a directory is read once,
 //! so the kernel's `Directory not empty` on a directory whose listing was removed is answered with what stands
 //!  there now,
 //! named with the ways forward (`subvolume_remove_walk.rs`).
@@ -31,8 +26,7 @@
 //! it holds nothing and belongs to the tree being removed,
 //! so it is removed as the empty directory it
 //!  is (`subvolume_remove_walk.rs` makes the same exception for the same reason).
-//! A directory the owner cannot write to is given the owner's permission bits
-//!  through its descriptor on the way down,
+//! A directory the owner cannot write to is given the owner's permission bits through its descriptor on the way down,
 //! as `subvolume_remove.rs` does for the old tree of a conversion.
 //!
 //! In TS you'd write (pseudocode):
@@ -275,17 +269,14 @@ fn enter(
 /// Why:
 ///   With `expected` set,
 /// the directory is removed only when it is that object:
-/// the identity is compared by name before the
-///  directory is opened and again on the opened object,
+/// the identity is compared by name before the directory is opened and again on the opened object,
 /// so a replacement made between the two is left alone.
-/// The top
-///  directory must be on the device of `parent`.
+/// The top directory must be on the device of `parent`.
 /// Nothing is followed and nothing outside the directory is touched.
 /// An entry
 ///  that vanishes meanwhile counts as removed.
 /// A boundary below the top directory is refused before one entry is unlinked,
-/// and one that appears
-///  afterwards is refused again where it is met.
+/// and one that appears afterwards is refused again where it is met.
 /// Directories are entered with a work stack,
 /// so depth costs no recursion.
 ///

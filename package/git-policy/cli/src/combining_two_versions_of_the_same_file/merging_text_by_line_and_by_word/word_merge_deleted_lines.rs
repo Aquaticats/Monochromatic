@@ -5,8 +5,7 @@
 //!  that one side's deletions removed.
 //! Why:
 //!  A file that holds one record per line (an allow list,
-//! a manifest of one entry per line)
-//!  is merged by the union of the two sides' deletions when each side only deletes.
+//! a manifest of one entry per line) is merged by the union of the two sides' deletions when each side only deletes.
 //! A word merge of such a region loses which line is which,
 //!  so it pairs one side's deleted line with the other side's kept line and keeps it
 //! (issue 6529,
@@ -149,8 +148,7 @@ fn body_counts(text: &[u8]) -> BTreeMap<&[u8], usize> {
 ///  How many times each line of `text` is written,
 /// keyed by the line's bytes without its line end.
 /// Why:
-///   A line a side wrote more copies of than the base held is a line that side did not leave
-/// untouched,
+///   A line a side wrote more copies of than the base held is a line that side did not leave untouched,
 /// so the number of copies is what tells "left as it was" from "written again".
 ///
 /// In TS you'd write (pseudocode):
@@ -255,8 +253,7 @@ pub(super) fn merged_deletions(
 /// Why:
 ///   A side that only deleted lines holds a run of the lines it kept,
 /// so an answer that is the union of two deletions is a run of each side.
-/// A side that ends its last line and a merge that does not (or the reverse)
-/// are the same line here,
+/// A side that ends its last line and a merge that does not (or the reverse) are the same line here,
 /// as they are to a person reading the file.
 ///
 /// In TS you'd write (pseudocode):

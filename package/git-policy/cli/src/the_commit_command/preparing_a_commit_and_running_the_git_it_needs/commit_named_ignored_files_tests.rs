@@ -132,8 +132,7 @@ fn check_ignore_starts(log: &Path) -> Vec<String> {
 
 /// A commit whose named paths the real index holds asks Git nothing,
 /// because no `git add` can refuse a path the index already tracks,
-/// and the commit with the fewest possible starts is the one that starts no
-///  `check-ignore` at all.
+/// and the commit with the fewest possible starts is the one that starts no `check-ignore` at all.
 ///  The same context records the question for a path no entry holds,
 /// which is what proves the recorder would have shown it.
 #[cfg(unix)]
@@ -240,8 +239,7 @@ fn a_named_file_the_index_tracks_is_not_refused() {
 /// and `add` refuses it as ignored.
 ///  The other half is that the decline does not refuse a path the selected repository tracks:
 /// `check-ignore` consults the index,
-/// so the entry that holds `tracked.txt`
-///  keeps that name out of the answer as it keeps it out of `git add`'s refusal.
+/// so the entry that holds `tracked.txt` keeps that name out of the answer as it keeps it out of `git add`'s refusal.
 #[test]
 fn a_named_file_is_refused_when_the_command_line_selects_another_repository() {
     let root: PathBuf = fixture("named-ignored-selected-repository");

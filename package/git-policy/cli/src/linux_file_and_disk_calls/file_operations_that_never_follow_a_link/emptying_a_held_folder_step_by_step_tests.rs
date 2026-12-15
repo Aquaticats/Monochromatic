@@ -1,8 +1,7 @@
 //! Controls for the descriptor-relative emptying of a directory:
 //! a plain tree,
 //! directories the owner cannot use,
-//! links that
-//!  stay unfollowed,
+//! links that stay unfollowed,
 //! and,
 //! on btrfs,
 //! a nested subvolume that stops the walk before anything is deleted.
@@ -100,8 +99,7 @@ fn btrfs_a_nested_subvolume_stops_the_walk_and_names_its_path() {
 ///   The emptying lists a directory once and unlinks what it listed,
 /// so a boundary made after that listing is met only
 ///  when the kernel refuses the directory as not empty;
-/// `SPEC.md` promises that a boundary appearing after the first
-///  pass is refused at the directory where it is met,
+/// `SPEC.md` promises that a boundary appearing after the first pass is refused at the directory where it is met,
 /// which means naming it there,
 /// never the kernel's words alone.
 #[test]
@@ -147,8 +145,7 @@ fn btrfs_a_subvolume_made_after_a_directory_was_listed_stops_the_emptying_there_
 
 /// The empty directory a snapshot holds for a nested subvolume is part of the snapshot:
 /// it is removed,
-/// and the nested
-///  subvolume of the original,
+/// and the nested subvolume of the original,
 /// with its data,
 /// stays.
 #[test]
@@ -187,14 +184,11 @@ fn btrfs_a_snapshot_is_emptied_and_the_original_nested_subvolume_stays() {
 /// What:
 ///  The folder the caller names as its own is left out of the walk,
 ///  a volume inside it is no boundary,
-///  and one
-///  beside it still is.
+///  and one beside it still is.
 /// Why:
 ///   A caller that keeps its own state in a folder below the top removes that folder itself,
-/// and a volume a fill made
-///  there in the moments since it was cleared is the caller's own:
-/// a walk that refused it as somebody else's would
-///  stop a removal over state this program made.
+/// and a volume a fill made there in the moments since it was cleared is the caller's own:
+/// a walk that refused it as somebody else's would stop a removal over state this program made.
 /// The boundary beside it is what proves the walk still looks at everything else.
 #[test]
 fn btrfs_the_folder_the_caller_names_is_left_out_and_a_volume_beside_it_is_not() {

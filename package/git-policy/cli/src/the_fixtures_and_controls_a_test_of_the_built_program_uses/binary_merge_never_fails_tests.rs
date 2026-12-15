@@ -1,18 +1,15 @@
 //! What:
 //!  A `git merge` through the built executable while something else uses the checkout:
-//! another program holds
-//!  `index.lock`,
+//! another program holds `index.lock`,
 //! or the branch moves between the merge's computation and its application.
 //! Why:
 //!  The owner's rules (`SPEC.md`,
 //! "Merges and commits never fail"):
 //! "Auto merging should never fail."
-//! and "Manual merge
-//!  should never fail too."
+//! and "Manual merge should never fail too."
 //! Native Git dies on a held lock (`stash failed`,
 //! `Unable to create ... index.lock`) and,
-//! when
-//!  its ref update loses a race,
+//! when its ref update loses a race,
 //! leaves the checkout half merged with `MERGE_HEAD` behind.
 //! The wrapper waits for the lock,
 //!  and lands the merge on the head that moved,
@@ -240,12 +237,10 @@ fn snapshot_head(
 }
 
 /// The branch moves while the merge is between its computation and its application (a commit by another session,
-/// or the
-///  auto-push's own reconcile merge):
+/// or the auto-push's own reconcile merge):
 /// the merge lands on the head that moved,
 /// the checkout holds both,
-/// and there is no
-///  `MERGE_HEAD` and no record.
+/// and there is no `MERGE_HEAD` and no record.
 /// Native Git's update of the branch loses the same race after it changed the checkout.
 #[test]
 fn a_merge_whose_branch_moved_underneath_it_lands_on_the_new_head() {
@@ -348,8 +343,7 @@ fn a_merge_whose_branch_moved_underneath_it_lands_on_the_new_head() {
 ///  and says so on standard error alone.
 /// Why:
 ///  The startup step settles a dead merge before any command reads the checkout,
-/// so `git status` can move the branch onto the
-///  merge commit;
+/// so `git status` can move the branch onto the merge commit;
 /// silence there was the audit's finding 1
 ///  (`doc/planning/cli-git-merge-and-repair-route-findings-on-main.md`).
 /// Standard output stays byte for byte what a script reads today,
@@ -495,8 +489,7 @@ fn killed_after_the_checkout(
 /// Why:
 ///  Recovery writes the index to finish the merge,
 /// and `git update-index` dies on a held lock;
-/// before this control every
-///  command in that worktree exited 2 for as long as any other program held the index,
+/// before this control every command in that worktree exited 2 for as long as any other program held the index,
 /// with Git's own sentence in place of
 ///  what is unfinished (`doc/planning/cli-git-merge-and-repair-route-findings-on-main.md`,
 /// finding 2).
@@ -581,14 +574,11 @@ fn a_held_index_lock_does_not_end_every_command_in_the_worktree() {
 ///  and says what became of the lock.
 /// Why:
 ///  A Git killed under `core.lockfilePid` leaves the empty lock and a PID file naming a process that ended;
-/// the merge used
-///  to wait on it twenty times and then exit 2 with advice that could not work,
-/// while the commit service removed
-///  exactly such a lock and landed
+/// the merge used to wait on it twenty times and then exit 2 with advice that could not work,
+/// while the commit service removed exactly such a lock and landed
 /// (`doc/planning/cli-git-merge-and-repair-route-findings-on-main.md`,
 /// finding 3).
-/// The removal acts on the
-///  commit service's proof of disuse,
+/// The removal acts on the commit service's proof of disuse,
 /// so this control is the merge's half of it.
 ///
 /// In TS you'd write (pseudocode):
@@ -1107,16 +1097,13 @@ fn kept_refs(
 ///  keeping an edit made meanwhile to a file the merge does not change.
 /// Why:
 ///  That is the owner's answer for a live foreign `index.lock` (`SPEC.md:2187`):
-/// "a merge saves its result on a
-///  side ref,
+/// "a merge saves its result on a side ref,
 /// exits 0,
 /// and finishes the checkout when the lock frees,
 /// carrying edits made meanwhile forward",
-/// and "Manual
-///  merge should never fail too.".
+/// and "Manual merge should never fail too.".
 /// The lock holds the whole index beside a PID file of a process that is gone,
-/// which is what a
-///  person's editor-phase `git commit --all` leaves and what the removal proof refuses,
+/// which is what a person's editor-phase `git commit --all` leaves and what the removal proof refuses,
 /// so the wait ends at once
 ///  and the control needs no minute of patience.
 ///
@@ -3428,8 +3415,7 @@ fn a_word_that_is_not_text(byte: u8) -> OsString {
 }
 
 /// What:
-///  `git merge --help` asked through the built wrapper while another merge is open
-///  prints the manual page and exits 0,
+///  `git merge --help` asked through the built wrapper while another merge is open prints the manual page and exits 0,
 ///  and the wrapper does not wait first.
 /// Why:
 ///  A help request makes no merge,

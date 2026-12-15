@@ -2,30 +2,23 @@
 //!  Whether a worktree is clean enough to be copied from,
 //! or removed without asking Git:
 //! no operation in progress,
-//! an
-//!  index equal to the tree of `HEAD`,
+//! an index equal to the tree of `HEAD`,
 //! every tracked file unchanged by its recorded size,
 //! times and inode,
-//! and no
-//!  untracked file that Git does not ignore.
+//! and no untracked file that Git does not ignore.
 //! Why:
 //!  A snapshot or a clone carries the bytes of the source's files,
-//! so any change the source has not committed would
-//!  reach the new worktree,
+//! so any change the source has not committed would reach the new worktree,
 //! and a removal by the subvolume ioctl cannot be undone.
-//! The tracked-file checks read the
-//!  index in process (no Git process) with the same comparison Git's fast path makes,
-//! and refuse every shape they cannot
-//!  prove:
+//! The tracked-file checks read the index in process (no Git process) with the same comparison Git's fast path makes,
+//! and refuse every shape they cannot prove:
 //! a split or sparse index,
 //! a skip-worktree or assume-valid entry,
 //! a submodule,
-//! an entry as new as the index
-//!  file (Git re-hashes those,
+//! an entry as new as the index file (Git re-hashes those,
 //! so their stat fields prove nothing).
 //! The one question the index cannot answer,
-//! whether
-//!  an untracked file is ignored,
+//! whether an untracked file is ignored,
 //! goes to one `git ls-files` run.
 //! Every refusal returns its reason in words for the log.
 //!
@@ -95,17 +88,13 @@ pub fn check_clean_tracked(
 ///  and scans for an untracked file as `check_clean` does.
 /// Why:
 ///   A worktree added a moment ago holds files whose whole-second times are the index's,
-/// and by Git's own racy
-///  rule that proves nothing either way;
+/// and by Git's own racy rule that proves nothing either way;
 /// Git settles such an entry by comparing the file with the commit,
-/// and so does
-///  this proof,
+/// and so does this proof,
 /// which is the one the conversion path already trusts.
 /// The untracked scan is the same one `check_clean` makes,
-/// so
-///  a tree this proves clean is exactly a tree that check would prove clean could it settle the stat data,
-/// and the
-///  volumes a removal goes around sit in untracked directories the scan does not read inside.
+/// so a tree this proves clean is exactly a tree that check would prove clean could it settle the stat data,
+/// and the volumes a removal goes around sit in untracked directories the scan does not read inside.
 /// The facts about the Git this context forwards to are `for_context`'s,
 ///  and so is the place the wrapper records what it learned there:
 /// the same answer the index reset of a landing reads.
@@ -134,8 +123,7 @@ pub fn check_clean_by_content(
 /// under the configuration and attribute locations of `environment`.
 /// Why:
 ///   The conversion copies the whole worktree and rewrites the index afterwards,
-/// and an entry it could not prove keeps its old
-///  stat data,
+/// and an entry it could not prove keeps its old stat data,
 /// so Git hashes it at the first status;
 /// the snapshot rung settles the entries of the copy the same way before it
 ///  installs the index (`worktree_snapshot.rs`).
@@ -166,22 +154,18 @@ pub fn check_clean_tracked_by_content(
 /// What:
 ///  Check that the worktree at `root`,
 /// whose Git directory is `git_dir` and whose shared directory is `common_dir`,
-/// is
-///  clean,
+/// is clean,
 /// on the runtime:
 /// the untracked scan awaited on this task and the tracked proof a job of the blocking pool beside it.
 /// Why:
 ///   The two read different things and write nothing,
 /// so neither waits for the other;
-/// the scan's wait is bounded by its step
-///  terms and the proof walks every tracked file,
+/// the scan's wait is bounded by its step terms and the proof walks every tracked file,
 /// which must never run on the task that awaits that bounded wait.
-/// A task of the runtime cannot start
-///  this child through the synchronous face,
+/// A task of the runtime cannot start this child through the synchronous face,
 /// so the scan is the awaited one.
 /// Where the pool refuses a thread,
-/// the proof runs in turn under a place of the
-///  process's bound (`blocking_jobs_within_the_budget.rs`,
+/// the proof runs in turn under a place of the process's bound (`blocking_jobs_within_the_budget.rs`,
 /// `run_a_job_or_in_turn`),
 /// so the answer is the same and only the overlap is lost.
 ///
@@ -223,12 +207,10 @@ pub async fn check_clean_awaiting(
 ///  after another on this thread.
 /// Why:
 ///   The callers of this face are synchronous (the removal of a worktree and the choice of a snapshot's source),
-/// so one
-///  of them enters the runtime for them;
+/// so one of them enters the runtime for them;
 /// from inside the runtime it refuses,
 /// and `check_clean_awaiting` is the face such a caller uses.
-/// The
-///  work done without a runtime is the same work,
+/// The work done without a runtime is the same work,
 /// with nothing running beside it,
 /// so every verdict is the one the runtime gives.
 ///
@@ -263,13 +245,11 @@ pub fn check_clean(
 /// What:
 ///  What `HEAD` names for a worktree that is not clean,
 /// and why it is not,
-/// once it is known that the only trouble is ordinary
-///  changes.
+/// once it is known that the only trouble is ordinary changes.
 /// Why:
 ///   The snapshot rung copies such a worktree and restores the copy to its `HEAD`;
 /// the copy's own index is installed,
-/// so the
-///  index bytes here are only as read:
+/// so the index bytes here are only as read:
 /// they name the tracked paths and prove nothing about the files.
 ///
 /// In TS you'd write (pseudocode):
@@ -289,13 +269,11 @@ pub struct DirtySource {
 /// What:
 ///  For a worktree `check_clean` refused with the ordinary change `why`,
 /// what `HEAD` names,
-/// or the refusal that a restore
-///  cannot undo when the index holds one anywhere.
+/// or the refusal that a restore cannot undo when the index holds one anywhere.
 /// Why:
 ///   The first refusal hides the rest:
 /// a staged edit can come before a submodule or a skip-worktree entry,
-/// and only a look at
-///  every entry tells a change a reset undoes from a state it does not.
+/// and only a look at every entry tells a change a reset undoes from a state it does not.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

@@ -71,8 +71,7 @@ const TAG: &str = "worktreeCopy";
 /// Why:
 ///   The run reports the child's number while that child is still unreaped,
 ///  and the only thing to do with the number is name it in the claim;
-///  so the claim and the destination are the report's own fields
-///  instead of closures over them.
+///  so the claim and the destination are the report's own fields instead of closures over them.
 ///  Both are absent when the command recorded nothing or named no destination,
 ///  and the report then does nothing.
 struct ChildOfACreatingCommand<'a> {
@@ -309,8 +308,7 @@ pub(crate) fn settle_creation(
     // record stays, so a later command reports it instead of finding a worktree that looks whole.
     /// Whether the path may hold something:
     /// absent is the only answer that says it does not,
-    /// so a path this command
-    /// may not look at keeps the record rather than losing it.
+    /// so a path this command may not look at keeps the record rather than losing it.
     fn may_hold_something(path: &Path) -> bool {
         return !matches!(
             std::fs::symlink_metadata(path),

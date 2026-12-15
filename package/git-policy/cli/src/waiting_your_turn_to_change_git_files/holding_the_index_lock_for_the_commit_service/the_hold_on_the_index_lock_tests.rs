@@ -1,12 +1,10 @@
 //! Controls for the service's hold on the index lock:
 //! exclusive creation with the marker in place,
-//! a wait that ends when the
-//!  holder lets go and is not woken by anything else,
+//! a wait that ends when the holder lets go and is not woken by anything else,
 //! the wait for a holder proven alive or one nothing proves alive,
 //!  which ends at its ceiling,
 //! release by rename,
-//! and
-//!  the removal of a stale lock only when it is the service's own and its holder is gone.
+//! and the removal of a stale lock only when it is the service's own and its holder is gone.
 
 use super::*;
 use crate::waits_logs_names_and_checksums_used_everywhere::what_a_wait_for_the_index_lock_found_and_where_its_time_went::service_index_found::WaitNotes;
@@ -100,8 +98,7 @@ fn own_marker(seq: u64) -> String {
 /// Why:
 ///   Each control below spawns the holder and then joins it;
 /// a wait that says nothing never signals it,
-/// so the join would wait out the holder's own sixty-second bound and a failing control would take a minute to
-///  report.
+/// so the join would wait out the holder's own sixty-second bound and a failing control would take a minute to report.
 struct LetsGoOnEveryPath<'signal>(&'signal std::sync::mpsc::Sender<()>);
 
 impl Drop for LetsGoOnEveryPath<'_> {
@@ -184,8 +181,7 @@ fn the_lock_is_exclusive_and_its_release_installs_the_new_index() {
 }
 
 /// The release installs the built file itself by one rename (the index is the built file's inode afterwards),
-/// so the marked
-///  lock stands until the new index is in place;
+/// so the marked lock stands until the new index is in place;
 /// copying the index over the lock first is what left a lock without its marker.
 #[test]
 fn the_release_renames_the_built_index_into_place_before_the_lock_goes() {
@@ -248,8 +244,7 @@ fn staging_files_of_killed_attempts_are_removed_and_a_live_writers_stays() {
 }
 
 /// A dead holder's lock with a hard-linked alias (a kill after the link,
-/// before the alias was removed) is taken over without
-///  opening the alias,
+/// before the alias was removed) is taken over without opening the alias,
 /// so the alias never empties the lock;
 /// the alias goes with the dead holder.
 #[test]
@@ -602,8 +597,7 @@ fn a_holder_proven_alive_is_waited_for_until_the_holder_lets_go() {
 }
 
 /// A lock with the service's marker whose holder is gone is a dead instance's:
-/// the next landing removes it and takes its own at
-///  once,
+/// the next landing removes it and takes its own at once,
 /// whether the marker names a dead holder or is one an earlier release wrote without a holder.
 #[test]
 fn a_dead_service_instances_lock_does_not_block_the_next_landing() {
@@ -795,8 +789,7 @@ fn a_stale_lock_is_removed_only_when_it_is_the_services_own() {
 
 /// The marker reads back as written,
 /// an earlier release's marker reads as one without a holder,
-/// and anything else is not a
-///  service marker.
+/// and anything else is not a service marker.
 #[test]
 fn markers_read_back_and_others_are_not_the_services() {
     assert_eq!(
@@ -1423,8 +1416,7 @@ fn a_stale_lock_that_vanishes_before_its_removal_is_taken_at_once() {
 /// Why not forty:
 /// a lock is placed and its marker flushed for each one,
 /// so one acquisition cost the contended disk 1.7 s on 2026-11-09,
-/// and forty
-///  of them on two indexes took this control 140.7 s alone,
+/// and forty of them on two indexes took this control 140.7 s alone,
 /// which a suite run met as the runner's five-minute limit.
 const ACQUISITIONS: usize = 3;
 
@@ -2072,8 +2064,7 @@ fn a_marker_of_another_boot_is_gone_though_the_same_number_and_tick_run() {
 /// a boot that ended ends the process whatever the reader's numbering;
 /// another PID namespace,
 /// a `/proc` that does not agree with the reader's PID,
-/// or a reader with no boot ID to compare is
-/// unknown,
+/// or a reader with no boot ID to compare is unknown,
 /// which keeps the lock and proves nothing;
 /// only the same boot and namespace let the process be asked.
 #[test]
@@ -2676,8 +2667,7 @@ fn unreadable_once(
 /// The holder asks about its lock once when the answer is final,
 /// and again,
 /// up to a bound,
-/// only when the check could not be
-/// made:
+/// only when the check could not be made:
 /// an answer is not asked for twice,
 /// and a failure that passes is not taken for the final one.
 #[test]
@@ -2945,8 +2935,7 @@ const OUTSIDE_SCOPE: &str = "INDEX_LOCK_TEST_OUTSIDE_PID_SCOPE";
 
 /// A process in a PID namespace of its own,
 /// still reading the `/proc` of the namespace it left,
-/// is told by the view of the
-/// reader:
+/// is told by the view of the reader:
 /// its `/proc` does not number it as the system does,
 /// and its scope is the new namespace's.
 /// The outer half starts the inner half through `unshare`;
@@ -3090,8 +3079,7 @@ fn a_holder_proven_alive_is_named_with_its_program_start_time_and_the_way_out() 
 /// Why:
 ///  Four commits of one worktree each waited a full ceiling for the same lock one after another,
 /// 678 to 1,229 s each,
-/// because
-///  every queued commit began its own wait.
+/// because every queued commit began its own wait.
 /// The lock is the same file;
 /// a second wait for it tells nothing the first did not.
 /// What is claimed is the order:
@@ -3182,8 +3170,7 @@ fn a_new_lock_is_waited_for_after_the_one_that_outlasted_a_wait_is_gone() {
 
 /// The landing's wait for a foreign lock is the longest self-released wait with a margin of five,
 /// in whole minutes,
-/// the way every
-///  other ceiling of `wait_ceilings.rs` is derived.
+/// the way every other ceiling of `wait_ceilings.rs` is derived.
 #[test]
 fn the_landing_ceiling_follows_the_longest_measured_foreign_wait() {
     use crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::longest_waits::{
@@ -3205,11 +3192,9 @@ fn the_landing_ceiling_follows_the_longest_measured_foreign_wait() {
 /// and is described as a foreign holder.
 /// Why:
 ///  The service reads the lock's marker before it places its own,
-/// and opening a named pipe for
-/// reading waits for a writer that may never come:
+/// and opening a named pipe for reading waits for a writer that may never come:
 /// a landing stopped there,
-/// so every commit behind it queued
-///  behind a wait with no end
+/// so every commit behind it queued behind a wait with no end
 /// (`doc/troubleshooting/a-fifo-where-a-file-is-expected-ends-no-command.md`).
 #[test]
 fn a_lock_that_is_a_named_pipe_names_no_marker_at_once() {

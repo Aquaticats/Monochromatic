@@ -1,7 +1,6 @@
 //! What:
 //!  The trash directory one snapshot's leave-out made and holds open,
-//! the one the stand-in step puts a whole
-//!  worktree folder into,
+//! the one the stand-in step puts a whole worktree folder into,
 //! the two ways it is made or opened again,
 //! and the moves in and out of it.
 //! Why:
@@ -9,14 +8,11 @@
 //! so the move into the trash
 //!  and the manifest it answers with are one operation however many steps use it.
 //! A directory may be exchanged for another between the look at it and its move,
-//! so only what the move
-//!  carried may be deleted later,
+//! so only what the move carried may be deleted later,
 //! and the identity is therefore compared across every rename.
 //! A folder that is taken whole is checked before the rename that puts it here,
-//! and the copy that arrived is looked
-//!  at again before the service is told to delete it,
-//! because a directory somebody made in between is never deleted with the
-//!  stand-ins it replaced.
+//! and the copy that arrived is looked at again before the service is told to delete it,
+//! because a directory somebody made in between is never deleted with the stand-ins it replaced.
 //! The moves are kept in a file of their own so the leave-out's walk stays readable.
 //!
 //! In TS you'd write (pseudocode):
@@ -82,8 +78,7 @@ fn new_trash_name() -> Result<String, String> {
 
 /// What:
 ///  The trash directory one snapshot's leave-out made and holds open,
-/// and the one the stand-in step puts a whole worktree
-///  folder into when the leave-out moved nothing.
+/// and the one the stand-in step puts a whole worktree folder into when the leave-out moved nothing.
 /// Why:
 ///   Both steps set directories aside for the same commit service in the same work item,
 /// so the move into the trash
@@ -113,8 +108,7 @@ impl Trash {
     /// and answer the identity it has there.
     /// Why:
     ///   A directory may be exchanged for another between the look at it and its move,
-    /// and only what the move
-    ///  carried may be deleted later,
+    /// and only what the move carried may be deleted later,
     /// so the identity is compared across the rename.
     ///
     /// In TS you'd write (pseudocode):
@@ -170,10 +164,8 @@ impl Trash {
     ///  nothing when it is not there any more.
     /// Why:
     ///   A folder that is taken whole is checked before the rename that puts it here,
-    /// so the copy that arrived is
-    ///  looked at again before the service is told to delete it;
-    /// a directory somebody made between the check and the rename goes
-    ///  with no stand-in,
+    /// so the copy that arrived is looked at again before the service is told to delete it;
+    /// a directory somebody made between the check and the rename goes with no stand-in,
     /// and only the entry that was set aside is ever looked at.
     ///
     /// In TS you'd write (pseudocode):
@@ -212,8 +204,7 @@ impl Trash {
     /// Why:
     ///   A folder whose entries changed after the check is not deleted with them;
     /// it goes back where it was,
-    /// and the
-    ///  identity is compared across the rename,
+    /// and the identity is compared across the rename,
     /// so only the folder that was looked at is put back.
     ///
     /// In TS you'd write (pseudocode):
@@ -254,16 +245,13 @@ impl Trash {
     /// and prove that what arrived is the entry that was taken.
     /// Why:
     ///   A folder that changed after it was checked is not deleted with its stand-ins,
-    /// and the trash entry name a
-    ///  manifest would name is not its place any more,
+    /// and the trash entry name a manifest would name is not its place any more,
     /// so one rename takes it beside the trash,
-    /// where no later set-aside
-    ///  finds its name taken;
+    /// where no later set-aside finds its name taken;
     /// the move stays inside the snapshot because a folder that holds a stand-in of a nested
     ///  subvolume cannot be renamed out of the snapshot at all.
     /// The identity is compared across the rename,
-    /// so only the
-    ///  folder this call took out is named as the kept one.
+    /// so only the folder this call took out is named as the kept one.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -312,8 +300,7 @@ impl Trash {
     /// so no empty trash is left in the new worktree.
     /// Why:
     ///   The trash is made before the first directory is set aside,
-    /// and a leave-out or a fold that sets aside
-    ///  nothing must not leave a folder behind that no record names.
+    /// and a leave-out or a fold that sets aside nothing must not leave a folder behind that no record names.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -417,15 +404,13 @@ pub(crate) fn make_trash(root: &File) -> Result<Trash, String> {
 /// What:
 ///  The trash a manifest names,
 /// opened again below the held snapshot,
-/// after checking that the directory is the one
-///  the manifest recorded;
+/// after checking that the directory is the one the manifest recorded;
 /// the reason is the error.
 /// Why:
 ///   A later step of the same add puts a whole worktree folder in that trash,
 /// and one record names one trash,
 ///  so the stand-ins must join the trash the leave-out made rather than make a second one;
-/// only the identity the
-///  manifest carries proves the directory is still the one the leave-out made.
+/// only the identity the manifest carries proves the directory is still the one the leave-out made.
 ///
 pub(crate) fn reopen_trash(
     root: &File,

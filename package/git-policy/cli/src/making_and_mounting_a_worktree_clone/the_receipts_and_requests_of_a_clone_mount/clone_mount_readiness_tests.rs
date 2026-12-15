@@ -290,8 +290,7 @@ fn each_value_has_its_rule() {
 }
 
 /// Every refusal says nothing was attached on the record,
-/// and the one for a file in the readiness directory names the typed `doctor`
-/// command,
+/// and the one for a file in the readiness directory names the typed `doctor` command,
 /// the check a readiness record answers under,
 /// and the unit this release installs nowhere.
 #[test]

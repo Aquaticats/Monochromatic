@@ -13,8 +13,7 @@
 //!
 //! The job and its stage container,
 //! the swap and the removal of the old tree,
-//! and the identity of the object at a name
-//! are the sibling files `worktree_convert_job.rs`,
+//! and the identity of the object at a name are the sibling files `worktree_convert_job.rs`,
 //! `worktree_convert_swap_and_removal.rs` and `worktree_convert_stage_identity.rs`.
 //!
 //! In TS you'd write (pseudocode):
@@ -57,8 +56,7 @@ pub fn pass_changed(stats: &SyncStats) -> bool {
 /// What:
 ///  Fail with what a pass could not carry into the stage,
 ///  because a copy that leaves it out would lose it at the swap:
-/// a file
-///  this user cannot read,
+/// a file this user cannot read,
 /// or a socket or a device node the copy never recreates.
 /// Why:
 ///   The comparison before the removal names an entry the installed tree lacks,
@@ -69,8 +67,7 @@ pub fn pass_changed(stats: &SyncStats) -> bool {
 /// so nothing has been swapped,
 ///  `--abandon` works,
 /// and a person who stops whatever holds the socket and deletes it,
-/// or unlocks the
-///  file,
+/// or unlocks the file,
 /// finishes by running the command again.
 ///
 /// In TS you'd write (pseudocode):
@@ -113,8 +110,7 @@ pub fn require_complete(
 /// Why:
 ///   It runs again on every resume before the swap,
 /// whatever the journal says:
-/// `Synced` only records that the copy once
-///  equalled the original,
+/// `Synced` only records that the copy once equalled the original,
 /// and a writer may have acted since.
 ///
 /// In TS you'd write (pseudocode):

@@ -248,8 +248,7 @@ fn resolve_chooses_the_arguments_by_mode() {
 
 /// Only a `--` in option position ends the options:
 /// as the value of `-m`,
-/// `--message` or a cluster ending in `m` it is a
-///  message,
+/// `--message` or a cluster ending in `m` it is a message,
 /// and a value attached to its option or a letter that takes it attached leaves the next token in option position.
 #[test]
 fn the_separator_is_read_in_option_position_only() {
@@ -296,8 +295,7 @@ fn a_value_that_looks_like_a_cluster_or_a_separator_is_kept_whole() {
 /// A message that is `--` stays,
 /// while the separator,
 /// `-o` and the pathspec the index already holds go;
-/// text equal to `-o` after
-///  the separator or as a value is not the option.
+/// text equal to `-o` after the separator or as a value is not the option.
 #[test]
 fn the_private_commit_arguments_drop_the_typed_separator_and_nothing_else() {
     assert_eq!(

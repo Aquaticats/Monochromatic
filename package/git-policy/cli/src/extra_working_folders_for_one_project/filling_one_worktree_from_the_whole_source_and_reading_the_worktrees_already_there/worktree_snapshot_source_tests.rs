@@ -1,7 +1,6 @@
 //! Controls for the snapshot source:
 //! a clean subvolume main checkout is one,
-//! and each condition that rules a source out is
-//!  refused with its reason.
+//! and each condition that rules a source out is refused with its reason.
 
 use super::*;
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::{
@@ -33,8 +32,7 @@ use crate::extra_working_folders_for_one_project::filling_one_worktree_from_the_
 /// and a synchronous walk of every tracked file must not run on a task
 ///  that other work of the check shares.
 /// Only a job of the blocking pool asks for a place of the process's bound on blocking jobs,
-/// so an ask is what says the proof left
-///  the calling thread;
+/// so an ask is what says the proof left the calling thread;
 /// the holder gives its place back on that ask and never on a clock.
 ///  The bound is made once for the whole process and is never resized,
 ///  so a hold that comes after another test's blocking job decides nothing,
@@ -172,8 +170,7 @@ fn btrfs_each_condition_that_rules_a_source_out_is_refused_with_its_reason() {
 }
 
 /// A registered nested worktree whose recorded path passes through a link is a blocker of the snapshot rung;
-/// one reached by
-///  its real path is not,
+/// one reached by its real path is not,
 /// and one that is gone is nothing.
 #[test]
 fn a_nested_worktree_reached_through_a_link_is_found() {
@@ -243,8 +240,7 @@ fn btrfs_a_nested_worktree_registered_before_the_move_behind_a_link_is_found() {
 /// A worktree whose every file equals its commit by content has an answer,
 /// not a failure:
 /// nothing is listed,
-/// whether the stat
-///  data of a tracked file is stale or the index is older than the files;
+/// whether the stat data of a tracked file is stale or the index is older than the files;
 /// a real edit is listed with its path.
 #[test]
 fn changed_paths_lists_nothing_for_files_the_stat_data_cannot_vouch_for_and_one_path_for_an_edit() {

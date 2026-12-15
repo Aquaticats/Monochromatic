@@ -3,8 +3,7 @@
 //!  the two calls that take it and reopen it,
 //!  and the mount id of the descriptor either answers.
 //! Why:
-//!  Way 8 unmounts the copy in place by a descriptor that names the covered
-//!  directory without crossing the mount,
+//!  Way 8 unmounts the copy in place by a descriptor that names the covered directory without crossing the mount,
 //!  so it changes no sharing and writes nothing
 //!  (`doc/planning/cli-git-zfs-forced-removal-holders-ended-and-caller-spared-design.md`,
 //!  F31,
@@ -15,8 +14,7 @@
 //!  `open_by_handle_at` needs a readable directory descriptor of the mount it
 //!  resolves on and refuses a path-only one with `EBADF`,
 //!  which the `6.8` guest answered,
-//!  and the descriptor it answers is what `umount2` then names through
-//!  `/proc/self/fd/<n>`.
+//!  and the descriptor it answers is what `umount2` then names through `/proc/self/fd/<n>`.
 //!  The record itself belongs to the add's step (design D7) and this build
 //!  only fixes the three values the act reads from it.
 //!
@@ -40,8 +38,7 @@ use std::os::unix::fs::MetadataExt;
 /// Why:
 ///  The C binding declares the byte array with length zero,
 ///  because the kernel's structure ends in a flexible array,
-///  so a caller that wants the bytes declares them itself and hands the
-///  structure's address to the call.
+///  so a caller that wants the bytes declares them itself and hands the structure's address to the call.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -54,8 +51,7 @@ struct FileHandle {
     /// The handle's type.
     handle_type: i32,
     /// The handle's bytes,
-    /// one byte more than the kernel's bound so a longer one is refused by
-    /// the call rather than cut.
+    /// one byte more than the kernel's bound so a longer one is refused by the call rather than cut.
     f_handle: [u8; MAXIMUM_HANDLE_BYTES],
 }
 
@@ -96,8 +92,7 @@ pub struct RecordedHandle {
 ///  reopened or described.
 /// Why:
 ///  Each call refuses for its own reason,
-///  and the report names which one the act stopped at rather than "the handle
-///  failed".
+///  and the report names which one the act stopped at rather than "the handle failed".
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -222,8 +217,7 @@ impl RecordedHandle {
 ///
 /// # Errors
 /// `name_to_handle_at` refused,
-/// which a file system without handles answers
-/// with `EOPNOTSUPP`.
+/// which a file system without handles answers with `EOPNOTSUPP`.
 pub fn name_the_handle(folder: &std::fs::File) -> Result<RecordedHandle, HandleRefusal> {
     let mut handle: FileHandle = FileHandle {
         handle_bytes: u32::try_from(MAXIMUM_HANDLE_BYTES).expect("the kernel's handle bound fits"),
@@ -318,8 +312,7 @@ pub fn open_from_the_handle(
 /// What:
 ///  The mount id of the mount one descriptor names its file on.
 /// Why:
-///  The kernel's own mount number is how the act knows a descriptor is on the
-///  checkout's mount and not on the copy,
+///  The kernel's own mount number is how the act knows a descriptor is on the checkout's mount and not on the copy,
 ///  and how it re-reads that a mount is gone.
 ///
 /// # Errors

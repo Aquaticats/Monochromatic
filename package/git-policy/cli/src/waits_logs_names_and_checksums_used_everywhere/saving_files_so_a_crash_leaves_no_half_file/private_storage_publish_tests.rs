@@ -1,8 +1,7 @@
 //! Controls for publishing a staged record at its final name,
 //!  each in its own disposable directory.
 //! The ban on a link of the module's own reads each call by its name,
-//! and it does not see a call a macro of another file expands to or a name a glob import (`use super::*;`)
-//! brings in;
+//! and it does not see a call a macro of another file expands to or a name a glob import (`use super::*;`) brings in;
 //! a reader checks each of those in a file that adds one.
 
 use super::*;
@@ -49,8 +48,7 @@ fn refused_publish(
 
 /// The owner's answer on a filesystem that has neither (2026-11-07,
 /// "Keep the fallback (Recommended)"):
-/// the staged file is
-///  published by the rename,
+/// the staged file is published by the rename,
 /// the staging name is gone,
 /// and nothing is left to remove later.
 #[cfg(unix)]
@@ -73,8 +71,7 @@ fn a_filesystem_with_neither_no_replace_rename_nor_links_gets_the_checked_rename
 
 /// The fallback still refuses a taken name with `AlreadyExists`,
 /// leaves the record that holds it as it was,
-/// and leaves no
-///  staging file behind.
+/// and leaves no staging file behind.
 #[cfg(unix)]
 #[test]
 fn the_checked_rename_refuses_a_taken_name_and_leaves_no_staging_file() {
@@ -95,8 +92,7 @@ fn the_checked_rename_refuses_a_taken_name_and_leaves_no_staging_file() {
 
 /// A taken name is reported with the operating system's own `EEXIST`,
 /// straight from the publish,
-/// the record that holds the name
-///  is left as it was,
+/// the record that holds the name is left as it was,
 /// and the refused write leaves no staging file.
 #[cfg(unix)]
 #[test]
@@ -127,8 +123,7 @@ fn a_taken_name_is_refused_with_the_operating_systems_error() {
 /// A publish that works leaves exactly the record,
 /// mode `0600`,
 /// and no staging file;
-/// a failure between the write and the publish
-///  leaves neither the record nor a staging file.
+/// a failure between the write and the publish leaves neither the record nor a staging file.
 #[cfg(unix)]
 #[test]
 fn a_published_record_is_private_and_a_failed_publish_leaves_nothing() {
@@ -172,8 +167,7 @@ fn a_published_record_is_private_and_a_failed_publish_leaves_nothing() {
 }
 
 /// A directory sync that failed in the flush itself stays an error with its own operating-system code;
-/// no unprivileged
-///  filesystem produces these,
+/// no unprivileged filesystem produces these,
 /// so the sync result is fed in.
 #[cfg(unix)]
 #[test]
@@ -190,8 +184,7 @@ fn a_failed_directory_flush_stays_an_error() {
 
 /// A filesystem that has no directory flush counts as synced,
 /// whichever of the three codes it answers with,
-/// and a
-///  sync that worked stays a success.
+/// and a sync that worked stays a success.
 #[cfg(unix)]
 #[test]
 fn a_filesystem_without_directory_sync_counts_as_synced() {
@@ -349,8 +342,7 @@ fn lines_the_module_may_not_hold(sources: &[(String, String)]) -> Vec<HoldingLin
 ///  fallback (Recommended)" on a filesystem that has neither `renameat2` with `RENAME_NOREPLACE` nor hard links) put the exclusive
 ///  publish in the `tempfile` crate (`persist_noclobber`);
 /// the module keeps only the checked rename for that one case,
-/// so it holds
-///  no hard link of its own and builds no staging name of its own,
+/// so it holds no hard link of its own and builds no staging name of its own,
 /// in every file the split made of it.
 #[test]
 fn the_exclusive_publish_is_the_tempfile_crates_and_the_module_links_nothing() {
@@ -382,8 +374,7 @@ fn the_exclusive_publish_is_the_tempfile_crates_and_the_module_links_nothing() {
 /// What:
 ///  Every spelling of a link a file of the module could write:
 ///  the standard library's calls,
-///  the same system call
-///  through another crate,
+///  the same system call through another crate,
 ///  a path taken as a value,
 ///  and a rename's import.
 /// Why:
@@ -460,8 +451,7 @@ fn the_scan_flags_a_link_in_a_receiver_file() {
 }
 
 /// A staging file that cannot be made reports the system's own error,
-/// with its code and without the staging path the
-///  `tempfile` crate adds,
+/// with its code and without the staging path the `tempfile` crate adds,
 /// so the callers' texts say exactly what they said when the standard library made the file.
 #[cfg(unix)]
 #[test]

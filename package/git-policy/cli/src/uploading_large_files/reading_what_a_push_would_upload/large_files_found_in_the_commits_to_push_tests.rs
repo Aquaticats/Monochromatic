@@ -70,8 +70,7 @@ fn name_of(
 
 /// A repository with the commits `base` (a pointer 1 and plain text),
 /// `added` (pointer 2 beside it),
-/// `removed` (pointer 2
-///  gone again,
+/// `removed` (pointer 2 gone again,
 /// a plain edit) and a plain `tip`;
 /// their names in that order.
 fn history(root: &Path) -> (PathBuf, [String; 4]) {
@@ -296,8 +295,7 @@ fn dated(
 }
 
 /// A side branch cut from an old commit and merged after a long known chain:
-/// the history behind the known tip is not
-///  read as new.
+/// the history behind the known tip is not read as new.
 /// The committer times order the walk so that the known chain reaches the shared ancestor before the walk
 ///  decides it is done;
 /// the chain is longer than the few extra pops the walk allows for clock skew.
@@ -368,11 +366,9 @@ fn an_old_side_branch_merged_late_drags_no_known_history() {
 }
 
 /// The walk goes newest first and stops soon after the new commits are done,
-/// so the history far behind the known tip is
-///  never read:
+/// so the history far behind the known tip is never read:
 /// a commit deep in that history is deleted from the store (as a shallow clone lacks it),
-/// and the scan of
-///  what lies above the tip still answers.
+/// and the scan of what lies above the tip still answers.
 /// A walk that read oldest first would reach the hole and decline.
 #[test]
 fn history_far_behind_the_known_tip_is_never_read() {
@@ -447,8 +443,7 @@ fn lookalikes_and_large_files_are_not_named() {
 
 /// Whatever the readers cannot answer declines instead of guessing:
 /// an unknown tip,
-/// a stop that is not a commit's parent
-///  chain in the store,
+/// a stop that is not a commit's parent chain in the store,
 /// a spent budget and a pointer with an extension line.
 #[test]
 fn what_the_readers_cannot_answer_declines() {

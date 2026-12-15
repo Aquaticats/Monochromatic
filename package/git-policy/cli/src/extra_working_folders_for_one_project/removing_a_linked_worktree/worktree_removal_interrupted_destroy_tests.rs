@@ -2,8 +2,7 @@
 //!  Controls for finishing a removal whose destroy happened and whose registration did not go.
 //! Why:
 //!   The finish is the one path that ends a removal a kill left half done,
-//! and it refuses anything below the registration it
-//!  would not delete,
+//! and it refuses anything below the registration it would not delete,
 //! so the wrapper's own state in that registration has to be out of its way before it looks.
 //!
 //! In TS you'd write (pseudocode):
@@ -76,10 +75,8 @@ impl crate::extra_working_folders_for_one_project::removing_a_linked_worktree::w
 /// Why:
 ///   A worktree that was the source of one `git worktree add` holds that pool,
 /// whose members are subvolumes,
-/// and the
-///  registration's emptying refuses a nested subvolume,
-/// so every such removal ended as "the files are gone and the
-///  registration is not",
+/// and the registration's emptying refuses a nested subvolume,
+/// so every such removal ended as "the files are gone and the registration is not",
 /// with the whole pool left behind until the person ran `git worktree prune`
 ///  (a Sonnet finding,
 /// F1).
@@ -142,14 +139,11 @@ fn btrfs_a_recorded_destroy_is_finished_when_the_snapshots_ahead_are_the_only_th
 ///  thing below that registration is a pool a killed clear left under its taken name.
 /// Why:
 ///   A clear renames the pool of snapshots ahead to a name no fill reads before it deletes a member of it,
-///  so a command
-///  killed in that moment leaves a member under that name,
+///  so a command killed in that moment leaves a member under that name,
 ///  and the finish's walk refuses every nested subvolume:
-///  a
-///  clear that took only the pool's own name would refuse its own leftover for ever,
+///  a clear that took only the pool's own name would refuse its own leftover for ever,
 ///  and every later command would say the
-///  removal cannot be finished (the incident of 2026-11-11 named exactly such a member under the pool's
-///  own name).
+///  removal cannot be finished (the incident of 2026-11-11 named exactly such a member under the pool's own name).
 #[test]
 fn btrfs_a_recorded_destroy_is_finished_when_a_pool_a_killed_clear_left_is_the_only_thing_left() {
     let Some(root) = btrfs_fixture("recorded-destroy-pool-left-taken") else {
@@ -214,12 +208,9 @@ fn btrfs_a_recorded_destroy_is_finished_when_a_pool_a_killed_clear_left_is_the_o
 /// Why:
 ///   A worktree name is used again and again,
 /// and a record is named by the registration's id,
-/// so a stale record
-///  marked as destroyed stood for a removal that had not destroyed anything yet:
-/// a sweep found the older
-///  removal's target gone and forgot the record the running removal had just written,
-///  which is why a
-///  successful removal warned that its record "cannot be marked (No such file or directory)" twice on
+/// so a stale record marked as destroyed stood for a removal that had not destroyed anything yet:
+/// a sweep found the older removal's target gone and forgot the record the running removal had just written,
+///  which is why a successful removal warned that its record "cannot be marked (No such file or directory)" twice on
 ///  2026-11-11 (22:30:57 and 22:37:25 -05:00).
 /// The record that is written says only that a destroy was intended,
 ///  which is what a record of a running removal must say.
@@ -288,8 +279,7 @@ fn a_record_left_by_an_earlier_removal_is_replaced_and_never_read_as_this_remova
 ///  and what a removal of it records its destroy with.
 /// Why:
 ///   A removal killed at any step leaves files on disk and a record,
-/// and the step under test is the one that follows
-///  the record,
+/// and the step under test is the one that follows the record,
 /// so a control builds the state before the kill and lets the next command read it.
 ///
 /// In TS you'd write (pseudocode):
@@ -330,8 +320,7 @@ fn a_removal_ready_to_be_killed(
 ///  and the next command drops the record and changes nothing.
 /// Why:
 ///   The first of the three steps of a hand-over is the record,
-/// and the removal wrote no proof yet that the files
-///  left the path,
+/// and the removal wrote no proof yet that the files left the path,
 /// so the path that still holds them is what the next command reads.
 #[test]
 fn btrfs_a_removal_killed_after_its_destroy_is_recorded_leaves_the_worktree_and_nothing_to_finish()
@@ -371,8 +360,7 @@ fn btrfs_a_removal_killed_after_its_destroy_is_recorded_leaves_the_worktree_and_
 ///   The rename and the mark are not one step,
 /// and the whole wait of the wake of the service sits between them;
 ///  a command killed there left a record that said only that a destroy was intended,
-/// with nothing at the
-///  worktree's path,
+/// with nothing at the worktree's path,
 /// and the next command reported the state once and kept the registration,
 /// after which
 ///  `git worktree add` at that path failed with "missing but already registered worktree" (a review finding,
@@ -457,8 +445,7 @@ fn btrfs_a_removal_killed_after_the_rename_and_before_the_mark_is_finished_by_th
 ///  as a marked record always was.
 /// Why:
 ///   The mark is the proof that the files left the path,
-/// and the registration is the only thing a kill after it
-///  can leave.
+/// and the registration is the only thing a kill after it can leave.
 #[test]
 fn btrfs_a_removal_killed_after_the_mark_is_finished_by_the_next_command() {
     let Some(root) = btrfs_fixture("recorded-kill-after-the-mark") else {

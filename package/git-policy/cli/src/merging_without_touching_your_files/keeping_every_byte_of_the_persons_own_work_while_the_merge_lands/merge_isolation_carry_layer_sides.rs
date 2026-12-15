@@ -88,17 +88,14 @@ pub(super) fn the_kind_of(mode: &str) -> Kind {
 /// Why:
 ///   An object id says what bytes an entry holds,
 /// and a mode says what kind of entry holds them;
-///  a link
-/// to `keep.txt` and a file whose bytes are `keep.txt` share an object id,
+///  a link to `keep.txt` and a file whose bytes are `keep.txt` share an object id,
 /// so comparing ids alone read a
 ///  person's link as the branch's own file and wrote the merge's bytes into the link's target
-/// (a cross-vendor
-///  review,
+/// (a cross-vendor review,
 /// round 133,
 /// its third finding).
 ///  An executable bit changed alone is the same kind,
-/// so a mode the person set is still read as unchanged
-///  bytes and stays theirs;
+/// so a mode the person set is still read as unchanged bytes and stays theirs;
 /// a path the merge keeps is left as Git's own update wrote it,
 ///  with Git's mode,
 /// and a path the merge deletes goes with the merge

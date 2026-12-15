@@ -92,14 +92,12 @@ pub enum AttachStepOutcome {
         /// proved to be this clone's own by the sweep's own standing answer.
         mount: MountIdentity,
     },
-    /// The attach made a mount that landed elsewhere and the rollback took it
-    /// down.
+    /// The attach made a mount that landed elsewhere and the rollback took it down.
     RolledBack {
         /// The rollback's own report.
         said: String,
     },
-    /// The attach made a mount that landed elsewhere and the rollback could not
-    /// take it down.
+    /// The attach made a mount that landed elsewhere and the rollback could not take it down.
     Retained {
         /// The rollback's own report,
         /// naming the mount and both paths.
@@ -123,8 +121,7 @@ pub enum AttachStepOutcome {
 /// What:
 ///  What one refused attach call answers a sweep.
 /// Why:
-///  A call after the move can have placed a mount that could not be taken down
-///  again,
+///  A call after the move can have placed a mount that could not be taken down again,
 ///  and that answer must read as a retained mount,
 ///  which files a failure receipt,
 ///  rather than as a refusal that left nothing behind.

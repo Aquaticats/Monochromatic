@@ -3,18 +3,15 @@
 //!  a root-owned `0755` directory under `/run`,
 //!  its `result` file at `0644`,
 //!  one whole record published by a staging sibling and a single rename,
-//!  and the read that proves the directory and the file before either is
-//!  believed.
+//!  and the read that proves the directory and the file before either is believed.
 //! Why:
 //!  The record is one answer for one checkout,
 //!  so it is replaced whole rather than appended to,
 //!  and a reader sees the whole earlier answer or the whole new one
 //!  (`doc/planning/cli-git-zfs-private-propagation-after-replacement-mount-design.md`,
 //!  "What it writes",
-//!  which takes this shape from the readiness record the existing route
-//!  publishes).
-//!  Two runs write the same facts about the same instance and the last rename
-//!  wins whole,
+//!  which takes this shape from the readiness record the existing route publishes).
+//!  Two runs write the same facts about the same instance and the last rename wins whole,
 //!  so there is no lock file anywhere (rule `NLK`).
 //!  A refusal is a record too,
 //!  which is why it outlives the readiness gate instead of living inside it
@@ -72,11 +69,9 @@ const STAGING_NAME: &str = "result.staging";
 /// What:
 ///  The staging name one publish writes under.
 /// Why:
-///  The name carries this process's id and a counter of this process's own
-///  attempts,
+///  The name carries this process's id and a counter of this process's own attempts,
 ///  so two publishes in one process never share a staging name,
-///  and a writer killed before its rename leaves a name no later attempt
-///  reuses.
+///  and a writer killed before its rename leaves a name no later attempt reuses.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -152,8 +147,7 @@ impl PropagationFile {
     ///  replacing the earlier one atomically.
     /// Why:
     ///  The directory is made when a fresh boot has none,
-    ///  the text is proved readable by the route's own parser before a byte is
-    ///  written,
+    ///  the text is proved readable by the route's own parser before a byte is written,
     ///  and every way out after the staging sibling was made removes it,
     ///  so this process's next publish is never blocked by its own failure.
     ///

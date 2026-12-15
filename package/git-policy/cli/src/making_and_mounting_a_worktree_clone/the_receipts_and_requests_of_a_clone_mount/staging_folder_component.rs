@@ -2,15 +2,12 @@
 //!  The one component a clone's staging folder begins with,
 //!  and the question whether a mount point's last component is such a folder.
 //! Why:
-//!  A removal takes a clone out of its slot by moving it onto a staging folder
-//!  under the account's cache,
+//!  A removal takes a clone out of its slot by moving it onto a staging folder under the account's cache,
 //!  and the folder is named from the clone's canonical numeric GUID
 //!  (`doc/decision/cli-git-zfs-staging-under-cache.md`,
 //!  "Decision").
-//!  Two readers ask whether a clone sits on that folder and neither may own the
-//!  name:
-//!  the slot state asks whether the clone's mount is the staging folder a reader
-//!  may unmount and destroy,
+//!  Two readers ask whether a clone sits on that folder and neither may own the name:
+//!  the slot state asks whether the clone's mount is the staging folder a reader may unmount and destroy,
 //!  and the removal's own unmount writes the folders.
 //!  The name lives here,
 //!  in the folder both already read,
@@ -29,8 +26,7 @@ use std::path::Path;
 ///
 /// Why:
 ///  The prefix is the wrapper's own,
-///  so a folder under the cache that begins with it was made by a removal and
-///  not by a person,
+///  so a folder under the cache that begins with it was made by a removal and not by a person,
 ///  and one that does not is no staging folder of this route.
 pub(crate) const STAGING_FOLDER_PREFIX: &str = "monochromatic-git-policy-cli-staging-";
 

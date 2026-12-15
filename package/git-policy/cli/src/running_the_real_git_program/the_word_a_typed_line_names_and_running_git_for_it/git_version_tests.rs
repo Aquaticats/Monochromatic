@@ -1,8 +1,7 @@
 //! Controls for the Git version check:
 //!  the `git version` parser,
 //!  the message,
-//!  and the answer
-//! of a real `git version` run through a fixture executable that prints a chosen release.
+//!  and the answer of a real `git version` run through a fixture executable that prints a chosen release.
 
 use super::*;
 /// Where the landing a run serves writes the step it is inside.
@@ -57,8 +56,7 @@ fn unreadable_version_output_is_refused() {
 
 /// The minimum is the release the test image's Git has now,
 /// and it is inclusive:
-/// that release and every later one draw no
-///  warning,
+/// that release and every later one draw no warning,
 /// every earlier one does.
 #[test]
 fn the_minimum_is_inclusive() {
@@ -73,8 +71,7 @@ fn the_minimum_is_inclusive() {
 /// The message for a Git whose release cannot be read names the Git that was asked,
 /// what it reported,
 /// and the remedy;
-/// it
-///  does not claim a release is too old.
+/// it does not claim a release is too old.
 #[test]
 fn the_unreadable_message_names_the_git_and_the_remedy() {
     let context: GitContext = git_context();
@@ -108,8 +105,7 @@ fn fake_git(
 }
 
 /// A real `git version` run through the production runner reports the release it prints,
-/// and the minimum itself is
-///  accepted.
+/// and the minimum itself is accepted.
 #[test]
 #[cfg(unix)]
 fn a_supported_release_is_accepted() {
@@ -121,8 +117,7 @@ fn a_supported_release_is_accepted() {
 
 /// A release before the minimum is not refused:
 /// the check answers with the release the Git reported,
-/// so the command
-///  runs as usual,
+/// so the command runs as usual,
 /// and the warning names what was found.
 #[test]
 #[cfg(unix)]
@@ -135,8 +130,7 @@ fn an_older_release_is_accepted() {
 
 /// The warning for an older Git names the Git that was found,
 /// the release it reported,
-/// the release the wrapper was
-///  tested with,
+/// the release the wrapper was tested with,
 /// and that the command continues;
 /// a Git at or above the minimum draws none.
 #[test]

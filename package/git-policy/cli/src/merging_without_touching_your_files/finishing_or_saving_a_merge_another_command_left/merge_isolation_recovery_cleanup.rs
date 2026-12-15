@@ -7,10 +7,8 @@
 //! Why:
 //!  A record and its side ref go together,
 //! a refusal must carry whether the merge began,
-//! and a saved merge whose branch
-//!  advanced drops only its record;
-//! the wording of all three lives beside the decision in a file the decision's own file does not
-//!  carry.
+//! and a saved merge whose branch advanced drops only its record;
+//! the wording of all three lives beside the decision in a file the decision's own file does not carry.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -62,8 +60,7 @@ const SIDE_REF_ATTEMPTS: u128 = 8;
 /// and only
 ///  while the ref still holds the merge's own commit:
 /// another command may have put its own commit on the name,
-/// and that
-///  commit may have no other.
+/// and that commit may have no other.
 ///  The record is removed last,
 /// because it is the only name that still needs those refs:
 /// a deletion
@@ -91,8 +88,7 @@ pub async fn drop_record_and_side_ref_awaiting(
 /// and answering whether the name is gone.
 /// Why:
 ///   A merge that lands must not leave a name pointing at its commit,
-/// and the caller keeps the record when the
-///  name stayed,
+/// and the caller keeps the record when the name stayed,
 /// so a later command's recovery deletes it instead of it being orphaned.
 ///
 /// In TS you'd write (pseudocode):
@@ -164,18 +160,15 @@ async fn the_name_is_gone(
 
 /// What:
 ///  Settle a merge saved behind an index lock whose paths hold the person's own edits newer than the capture it keeps,
-///  by
-///  removing the record and naming the ref that keeps the merge.
+///  by removing the record and naming the ref that keeps the merge.
 /// Why:
 ///   Nothing of the merge is in the index or the checkout,
-/// so it cannot be installed without writing over bytes only the
-///  person holds;
+/// so it cannot be installed without writing over bytes only the person holds;
 /// the record must go or every command meets it again,
 /// and the merge's commit must stay where they can reach it,
 ///  which the side ref does and the record did.
 /// The words name the ref and the command that makes the merge on what the files hold now,
-/// so the way forward is one they
-///  can type rather than a decision only the wrapper could make
+/// so the way forward is one they can type rather than a decision only the wrapper could make
 /// (`merge_isolation_recovery.rs`,
 /// the paths that are nobody's).
 ///
@@ -278,11 +271,9 @@ pub async fn settle_a_saved_merge_over_newer_edits<W: std::io::Write + ?Sized>(
 ///  and say which name it took.
 /// Why:
 ///  A merge commit whose record and ref are both gone is collected by `git gc`,
-/// and the line that settles a saved merge
-///  promises the person a ref keeps it.
+/// and the line that settles a saved merge promises the person a ref keeps it.
 /// The write is an `update-ref` whose expected old value is all zeros,
-/// so a name another
-///  command kept is never written over,
+/// so a name another command kept is never written over,
 /// and the walk to the next name is bounded rather than a loop.
 ///
 /// In TS you'd write (pseudocode):
@@ -320,8 +311,7 @@ async fn keep_the_merge_on_a_side_ref_awaiting(
 ///  What becomes of the side ref a record names when the record goes.
 /// Why:
 ///   A merge that landed has no use for the ref any more,
-/// while one a command reported as saved keeps its commit
-///  there and names it to the person,
+/// while one a command reported as saved keeps its commit there and names it to the person,
 /// so each caller says which it means.
 ///
 /// In TS you'd write (pseudocode):
@@ -376,13 +366,10 @@ pub(crate) async fn drop_capture_awaiting(
 ///  answering whether it could be removed.
 /// Why:
 ///   The record is the only name that still needs the capture's ref and a side ref,
-/// so a command that removed
-///  it first and then failed to delete a ref left a name nothing ever retried
-/// (a cross-vendor audit of
-///  alpha.12,
+/// so a command that removed it first and then failed to delete a ref left a name nothing ever retried
+/// (a cross-vendor audit of alpha.12,
 /// "Capture-ref cleanup is never retried after a transient failure").
-///  Keeping the record when a ref stayed leaves the
-///  retry to the next command,
+///  Keeping the record when a ref stayed leaves the retry to the next command,
 /// whose recovery finishes the same merge and tries the refs again.
 ///
 /// In TS you'd write (pseudocode):

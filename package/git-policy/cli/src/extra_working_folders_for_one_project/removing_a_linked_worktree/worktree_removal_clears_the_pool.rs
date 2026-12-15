@@ -1,8 +1,7 @@
 //! What:
 //!  Taking the shadow pool of a worktree with the removal of that worktree:
 //! the folder the resident service filled for it,
-//! and
-//!  the proof that the worktree is gone before anything of it is removed.
+//! and the proof that the worktree is gone before anything of it is removed.
 //! Why:
 //!  A member of the pool names its worktree's root in its config,
 //! so the pool of a worktree is that worktree's own
@@ -11,31 +10,24 @@
 //! which a removal does not delete.
 //! Nothing else looks at it:
 //! the sweep of the repository scratch directory cannot reach a folder beside the scratch directory,
-//! and a fill
-//!  names only a worktree that still exists.
-//! A pool left behind therefore holds up to `POOL_LIMIT` finished
-//!  trees,
+//! and a fill names only a worktree that still exists.
+//! A pool left behind therefore holds up to `POOL_LIMIT` finished trees,
 //! with the links of every one,
 //! for a worktree no command can name again,
-//! so a repository that makes and removes worktrees
-//!  accumulates them without bound.
+//! so a repository that makes and removes worktrees accumulates them without bound.
 //! The proof that the worktree is gone is the one the stop of its units uses:
-//! the administrative directory
-//!  is missing while the place that held it is there,
+//! the administrative directory is missing while the place that held it is there,
 //! so a removal Git refused,
-//! or a worktree on a drive that is not
-//!  mounted,
+//! or a worktree on a drive that is not mounted,
 //! keeps its pool.
 //! A pool that cannot be removed is logged and never fails the removal the person asked for.
 //! The pool is taken out of its own name with one rename before anything of it is removed:
-//! a commit claims a member by renaming it out
-//!  of that name,
+//! a commit claims a member by renaming it out of that name,
 //! and a deletion goes on unlinking through the directory it already opened,
 //! so a claim that came
 //!  after the deletion started lost the ref store the commit had just written there
 //! (`doc/troubleshooting/remove-dir-all-empties-a-directory-renamed-out-of-its-tree.md`).
-//! A claim that comes after the rename finds no pool and makes
-//!  its own shadow,
+//! A claim that comes after the rename finds no pool and makes its own shadow,
 //! and one that came before it took its member out of the tree the deletion was given.
 //! A fill that is still writing into the pool when it goes fails and logs its reason,
 //! and a commit that finds an empty pool makes its own creation,
@@ -64,8 +56,7 @@ const TAG: &str = "worktreeRemovalClearsThePool";
 /// The prefix of the name a pool takes while it is being removed.
 /// Why:
 ///   A pool is read by its worktree's key and by nothing else,
-/// so a name no key has takes the tree out of every reader's way
-///  with one rename,
+/// so a name no key has takes the tree out of every reader's way with one rename,
 /// while a removal that outlives a write keeps naming the tree it was given.
 pub(crate) const REMOVING_PREFIX: &str = "removing-";
 
@@ -76,8 +67,7 @@ pub(crate) const REMOVING_PREFIX: &str = "removing-";
 ///   The pool is deleted under a name nothing else reads,
 /// and what a commit claiming a member at the moment the
 ///  deletion starts comes to is what a control has to be able to see,
-/// so the deletion is the one step of this removal a
-///  control replaces.
+/// so the deletion is the one step of this removal a control replaces.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -113,17 +103,13 @@ pub fn clear_the_pool_of_a_removed_worktree(
 /// which a control replaces to see what a commit claiming a member at that instant comes to.
 /// Why:
 ///   A claim is one rename of a member out of the pool,
-/// and the deletion below would go on unlinking through the
-///  member's own directory handle;
+/// and the deletion below would go on unlinking through the member's own directory handle;
 /// a claim that happens exactly then loses the ref store a commit just wrote,
-/// and
-///  its read back fails,
+/// and its read back fails,
 /// so the commit reports a failure real Git did not have.
-/// The deletion is therefore never given the name a
-///  claim reads:
+/// The deletion is therefore never given the name a claim reads:
 /// the pool is taken out of that name first,
-/// and a claim that comes after it finds no pool at
-///  all and makes its own shadow.
+/// and a claim that comes after it finds no pool at all and makes its own shadow.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -219,21 +205,16 @@ pub(crate) fn clear_the_pool_of_a_removed_worktree_with(
 /// or nothing when the pool is not there.
 /// Why:
 ///   One rename is what makes the deletion safe against a claim:
-/// a claim renames a member out of the pool by the
-///  name the pool had,
+/// a claim renames a member out of the pool by the name the pool had,
 /// so a member is either taken before the rename,
-/// and then it is not below the tree the deletion
-///  was given,
+/// and then it is not below the tree the deletion was given,
 /// or the pool's name is gone and the claim finds nothing to take and makes its own shadow.
-/// The reason is
-///  the error for a pool that cannot be taken out of its name.
+/// The reason is the error for a pool that cannot be taken out of its name.
 ///  Both pools of this repository are taken out of their names this way before anything of them is removed,
-/// so the
-///  rename and the words for it live here once.
+/// so the rename and the words for it live here once.
 ///  A pool is a directory this program made.
 /// A link or a file at its name is somebody else's:
-/// taking it would
-///  move the link,
+/// taking it would move the link,
 /// and every path read through the new name would lead into its target,
 ///  so what stands at the name is read before it is moved and only a directory is taken.
 ///

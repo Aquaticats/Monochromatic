@@ -11,8 +11,7 @@
 //!  A control's work must use disposable fixtures and never the person's
 //!  (`AGENTS.md`'s THR and HOM),
 //!  so the overlay names a cache place of the fixture's own.
-//!  A build whose fixture named no place wrote `git-system-attributes-<digest>` under the
-//!       person's home cache
+//!  A build whose fixture named no place wrote `git-system-attributes-<digest>` under the person's home cache
 //!  (issue 6571).
 //! The code sits in a file of its own so `test_support.rs` stays under the line limit.
 //!
@@ -29,14 +28,12 @@ use std::path::PathBuf;
 ///  with the fixed fixture identity,
 ///  and the cache place the work it belongs to records its facts in.
 /// Why:
-///   Production runners add an overlay to the inherited environment instead of clearing
-///       it,
+///   Production runners add an overlay to the inherited environment instead of clearing it,
 ///  so tests pass these pairs as that overlay.
 ///  The wrapper records what it learns about the real Git in a cache under `XDG_CACHE_HOME`
 ///       or the home directory,
 ///  and a control's work must use disposable fixtures:
-///  a build whose fixture named no place wrote `git-system-attributes-<digest>` in the
-///       person's home cache,
+///  a build whose fixture named no place wrote `git-system-attributes-<digest>` in the person's home cache,
 ///  which every session shares and which outlives the run
 ///  (issue 6571).
 ///
@@ -79,8 +76,7 @@ thread_local! {
 ///  made on its first use.
 /// Why:
 ///   The wrapper's cache is where it records facts about the real Git,
-///  so a control's work must name a place of its fixtures rather than inherit the
-///       person's home
+///  so a control's work must name a place of its fixtures rather than inherit the person's home
 ///  (`AGENTS.md`'s THR and HOM).
 ///  One folder for the thread rather than one for each call keeps a control that
 ///       builds many contexts from making many folders,

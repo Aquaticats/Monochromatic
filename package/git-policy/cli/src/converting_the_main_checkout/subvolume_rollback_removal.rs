@@ -90,12 +90,10 @@ pub(super) fn nothing_at_all() {}
 /// What:
 ///  `remove_old_tree`,
 /// with a call right after the checkout was opened and judged to be the installed one,
-/// where a control
-///  moves it aside and puts another directory at its name.
+/// where a control moves it aside and puts another directory at its name.
 /// Why:
 ///   The window between the identity check and the writes is the defect the pin closes,
-/// and a test of it can only
-///  enter that window through a seam.
+/// and a test of it can only enter that window through a seam.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

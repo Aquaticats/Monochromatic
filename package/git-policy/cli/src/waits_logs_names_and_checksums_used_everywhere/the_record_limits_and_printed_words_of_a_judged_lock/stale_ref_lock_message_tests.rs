@@ -3,8 +3,7 @@
 //! Why:
 //!  The command is meant to be pasted into a shell,
 //! and the names in it come from the file system,
-//! so the controls run the
-//!  quoted words through a real shell and require that exactly the named file goes.
+//! so the controls run the quoted words through a real shell and require that exactly the named file goes.
 //! The wording is pinned as printed.
 //!
 //! In TS you'd write (pseudocode):

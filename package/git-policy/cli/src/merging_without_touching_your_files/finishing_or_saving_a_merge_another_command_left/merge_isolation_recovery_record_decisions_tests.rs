@@ -136,8 +136,7 @@ fn only_dead_or_unreadable_records_need_recovery() {
 
 /// A branch that already names the merge needs only the record removed.
 /// The same record that names a side ref needs only that too:
-/// a record a power loss brought back after the removal was not flushed is
-///  this state,
+/// a record a power loss brought back after the removal was not flushed is this state,
 /// and the next command must settle it as quietly as the command that ended the merge.
 #[test]
 fn a_landed_merge_only_loses_its_record() {
@@ -201,8 +200,7 @@ fn a_landed_merge_only_loses_its_record() {
 /// A branch that moved to something else before the merge touched the checkout:
 /// nothing to put back,
 /// the record goes,
-/// and
-/// the merge can be computed again on the moved head.
+/// and the merge can be computed again on the moved head.
 #[test]
 fn a_branch_that_moved_before_the_checkout_changed_only_loses_its_record() {
     let world: World = world("merge-recovery-moved");
@@ -237,8 +235,7 @@ fn a_branch_that_moved_before_the_checkout_changed_only_loses_its_record() {
 /// checkout and its ref update):
 /// the paths go back to what the moved head holds,
 /// so the checkout matches the head,
-/// another
-/// session's staged entry is untouched,
+/// another session's staged entry is untouched,
 /// and nothing of the merge is left half applied.
 #[test]
 fn a_branch_that_moved_after_the_install_puts_the_merged_paths_back() {
@@ -317,8 +314,7 @@ fn a_branch_that_moved_after_the_install_puts_the_merged_paths_back() {
 
 /// Git updated the worktree and the index and died before it moved the branch:
 /// recovery moves the branch,
-/// and
-/// another session's staged entry is exactly as it was.
+/// and another session's staged entry is exactly as it was.
 #[test]
 fn a_merge_killed_after_the_checkout_update_is_completed() {
     let world: World = world("merge-recovery-after-checkout");
@@ -583,8 +579,7 @@ fn a_failed_merge_settles_without_a_liveness_check() {
 ///   The owner's rule is that no Git start of the wrapper gets `--quiet` or `-q`.
 /// The recovery's `checkout-index` is the one
 ///  that carried it (Git 2.56.0 `builtin/checkout-index.c` gates only the message on it,
-/// and the exit status is 1 for a
-///  path that is not in the index with or without it);
+/// and the exit status is 1 for a path that is not in the index with or without it);
 /// the control looks at the start that checks out the files.
 ///
 /// In TS you'd write (pseudocode):

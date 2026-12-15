@@ -1,18 +1,15 @@
 //! What:
 //!  The grammar of `git monochromatic-git-policy-cli migrate-to-subvolume`,
-//! the wrapper's command that converts the main checkout into a
-//!  btrfs subvolume,
+//! the wrapper's command that converts the main checkout into a btrfs subvolume,
 //! and the help text.
 //! Why:
 //!  The command name says what it does and follows the other multi-word `git monochromatic-git-policy-cli` spellings (`service status`).
 //!  Running it migrates after the preflight;
 //! `--dry-run` previews;
-//! `--rollback` and `--remove-old` are the two ways
-//!  out;
+//! `--rollback` and `--remove-old` are the two ways out;
 //! the rest only switch off a part of the migration.
 //! Modes that exclude each other,
-//! and switches that belong to
-//!  one mode,
+//! and switches that belong to one mode,
 //! are refused with the reason.
 //!
 //! In TS you'd write (pseudocode):

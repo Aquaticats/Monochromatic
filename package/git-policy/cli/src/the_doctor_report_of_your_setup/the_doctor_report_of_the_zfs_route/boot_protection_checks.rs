@@ -1,13 +1,11 @@
 //! What:
 //!  The checkout's own protection:
-//!  whether the covered entry under the mount the checkout is served from is
-//!  the unmounted,
+//!  whether the covered entry under the mount the checkout is served from is the unmounted,
 //!  immutable,
 //!  account-owned underlay entry the boot needs before it attaches anything.
 //! Why:
 //!  the owner's answer V7 asks `doctor` to print the boot setup,
-//!  and the protection is the one part of it that stands under the checkout
-//!  rather than in a unit file
+//!  and the protection is the one part of it that stands under the checkout rather than in a unit file
 //!  (`doc/decision/cli-git-zfs-step-19-boot-mount-provider-and-ordering-choices.md`,
 //!  V7;
 //!  plan step 19,
@@ -18,8 +16,7 @@
 //!  because the order of its checks is what keeps each sentence true:
 //!  an entry that is not a directory says nothing about a mount,
 //!  and a filesystem that reports no attributes says nothing about the flag.
-//!  This check names the field a finding is about and leaves the repair
-//!  sentence to the verdict,
+//!  This check names the field a finding is about and leaves the repair sentence to the verdict,
 //!  so the boot and the report say one thing.
 //!
 //! In TS you'd write (pseudocode):

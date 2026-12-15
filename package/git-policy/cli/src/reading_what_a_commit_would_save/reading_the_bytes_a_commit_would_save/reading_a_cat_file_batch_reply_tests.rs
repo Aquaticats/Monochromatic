@@ -2,11 +2,9 @@
 //!  Framing controls for `git cat-file --batch` replies read from in-memory streams.
 //! Why:
 //!  Object content is arbitrary bytes.
-//!  These controls prove a reply is framed by its
-//!      declared size alone,
+//!  These controls prove a reply is framed by its declared size alone,
 //!  that every malformed shape is a typed failure,
-//!  and that
-//!      exactly one reply is consumed so the next request stays in step.
+//!  and that exactly one reply is consumed so the next request stays in step.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -364,15 +362,12 @@ fn header_length_bound_is_exact() {
 }
 
 /// What:
-///  An object larger than the ceiling a check reads whole is consumed and refused as too
-///  large,
+///  An object larger than the ceiling a check reads whole is consumed and refused as too large,
 /// and the stream then answers the next request normally.
 /// Why:
-///   Reading a staged 256 MiB asset whole cost 534 MiB of memory (the audit's
-///  `fixture-big-blob`),
+///   Reading a staged 256 MiB asset whole cost 534 MiB of memory (the audit's `fixture-big-blob`),
 /// so the read is bounded;
-///  the reply must still be consumed whole or every
-///  later reply is misread,
+///  the reply must still be consumed whole or every later reply is misread,
 ///  and the refusal must name the sizes,
 ///  never the pathname.
 ///

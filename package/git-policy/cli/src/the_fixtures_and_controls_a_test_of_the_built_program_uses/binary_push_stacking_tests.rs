@@ -1,8 +1,7 @@
 //! Binary-level controls for an explicit `git push` that lost a race to another session:
 //!  the built executable merges what landed on the remote,
 //! publishes the merge through its own push,
-//! and leaves every
-//!  other failure exactly as Git reported it.
+//! and leaves every other failure exactly as Git reported it.
 //! A recording `pre-receive` hook in the bare origin (a server-side hook,
 //! which a local-path remote runs itself) shows
 //!  which pushes reached the origin and whether each carried the marker of a stacked push.
@@ -53,8 +52,7 @@ struct Race {
 }
 
 /// Install a `pre-receive` hook in the bare origin that records the marker and every received object,
-/// and exits with
-///  `exit_when_stacked` when it runs inside a stacked push and `0` otherwise.
+/// and exits with `exit_when_stacked` when it runs inside a stacked push and `0` otherwise.
 fn install_hook(
     origin: &Path,
     record: &Path,
@@ -101,8 +99,7 @@ fn commit(
 /// Build the fixture:
 /// `main` on the origin,
 /// one clone that wins races,
-/// and the pushing repository one commit ahead
-///  of an origin that has since moved.
+/// and the pushing repository one commit ahead of an origin that has since moved.
 fn race(
     fixture: &Fixture,
     hook_exit_when_stacked: i32,

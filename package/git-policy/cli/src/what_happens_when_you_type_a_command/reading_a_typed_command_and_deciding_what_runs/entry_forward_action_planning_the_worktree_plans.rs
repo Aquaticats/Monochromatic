@@ -65,13 +65,11 @@ use std::path::{
 
 /// What:
 ///  The plan of a `git worktree add` in a form the cheap-worktree ladder serves,
-/// read from the resolved command and the
-///  directory this command was started in.
+/// read from the resolved command and the directory this command was started in.
 /// Why:
 ///   The destination is relative to the directory Git starts in,
 /// which the global `-C` options move;
-/// a directory the caller could
-///  not name or a form outside the table leaves the command to plain Git.
+/// a directory the caller could not name or a form outside the table leaves the command to plain Git.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -108,13 +106,11 @@ pub(super) fn plan_worktree_add(
 
 /// What:
 ///  The destination of a `git worktree add` in any form of Git's documented options,
-/// read from the resolved command and the
-///  directory this command was started in.
+/// read from the resolved command and the directory this command was started in.
 /// Why:
 ///   The ignored-state copy goes to the worktree this command created,
 /// which the command line names;
-/// a form the reading
-///  does not know leaves the destination unknown,
+/// a form the reading does not know leaves the destination unknown,
 /// and the copy then says it did not run.
 ///
 /// In TS you'd write (pseudocode):
@@ -153,15 +149,12 @@ pub(super) fn plan_copy_destination(
 
 /// What:
 ///  The plan of a plain `git worktree remove <directory>`,
-/// read from the resolved command and the directory this
-///  command was started in.
+/// read from the resolved command and the directory this command was started in.
 /// Why:
 ///   The directory is relative to where Git starts,
 /// which the global `-C` options move,
-/// and Git picks a
-///  registered worktree by the last components of its path before it reads the name as a path,
-/// so the common
-///  directory that holds that list is passed beside the start directory.
+/// and Git picks a registered worktree by the last components of its path before it reads the name as a path,
+/// so the common directory that holds that list is passed beside the start directory.
 /// Anything else is Git's.
 ///
 /// In TS you'd write (pseudocode):
@@ -221,15 +214,11 @@ pub(super) fn plan_the_callers_removal(
 
 /// What:
 /// The worktree a `git worktree remove` names and its force count in every spelling Git accepts,
-///  read from the resolved command and the directory this
-///  command was started in.
+///  read from the resolved command and the directory this command was started in.
 /// Why:
-///   The refusal of a removal of a bound slot reads the command whatever its
-///  options,
-///  and the operand's relation to the directory Git starts in is the same one
-///  the plan reads.
-///  The start directory is read over Git's whole global table rather than the
-///  ladder's short list,
+///   The refusal of a removal of a bound slot reads the command whatever its options,
+///  and the operand's relation to the directory Git starts in is the same one the plan reads.
+///  The start directory is read over Git's whole global table rather than the ladder's short list,
 ///  because `-c`,
 ///  `--no-optional-locks` and a `--git-dir` change nothing about
 ///  where the operand lies and must not hide it from the refusal;

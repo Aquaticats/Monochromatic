@@ -9,8 +9,7 @@
 //!  so a claim of another shape is kept and reported rather than acted on
 //!  (`doc/planning/cli-git-zfs-staging-under-cache-design.md`,
 //!  "The staging claim").
-//!  The reader stands apart from the claim's own facts and from the file that
-//!  holds it,
+//!  The reader stands apart from the claim's own facts and from the file that holds it,
 //!  so a change to the text's shape is read in one file.
 //!
 //! In TS you'd write (pseudocode):

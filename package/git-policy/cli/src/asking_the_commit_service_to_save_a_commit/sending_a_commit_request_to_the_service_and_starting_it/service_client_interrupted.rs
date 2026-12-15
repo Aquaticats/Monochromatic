@@ -8,8 +8,7 @@
 //!  (`SPEC.md`,
 //! "The commit protocol").
 //!  The request a commit already sent is the service's,
-//! so ending this process where the signal arrives would leave it
-//!  to land with nobody to read the answer;
+//! so ending this process where the signal arrives would leave it to land with nobody to read the answer;
 //!  the signal is noted instead,
 //!  the wait asks at each step,
 //!  the request is withdrawn,
@@ -162,8 +161,7 @@ extern "C" fn note_the_stop(
 ///  A signal handler may run on any thread at any instruction,
 ///  and a wait that read the signal and then,
 /// a step later,
-/// the sender could pair one stop's signal with the
-///  sender of a stop that arrived between the two reads.
+/// the sender could pair one stop's signal with the sender of a stop that arrived between the two reads.
 ///  The command ends by the signal it names and its record states that sender,
 ///  so the two have to be one fact read once (`stop_word.rs`).
 ///  The relay's word is the second place a stop can come from,

@@ -190,8 +190,7 @@ pub(crate) async fn settle_all_awaiting(
 /// Why:
 ///   A claim whose file is gone under its generation was taken over,
 /// so its work is another instance's now;
-/// the look at the
-///  directory is storage,
+/// the look at the directory is storage,
 /// and the set is the owner's,
 /// which the job takes and gives back.
 /// A job that did not run answers nothing,

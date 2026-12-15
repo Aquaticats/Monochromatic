@@ -7,25 +7,19 @@
 //!  and the keys of the merges whose records are still there.
 //! Why:
 //!  A take moves a file beside its path before the merge writes there,
-//! and a command that stopped between the two leaves the
-//!  file under that name,
+//! and a command that stopped between the two leaves the file under that name,
 //! so the next command puts it back.
 //!  The name must say which path it belongs to and which merge took it,
-//! because a
-//!  private name no record claims is what a merge that already ended left behind,
-//! and putting it back would bring back a file the
-//!  person deleted
+//! because a private name no record claims is what a merge that already ended left behind,
+//! and putting it back would bring back a file the person deleted
 //!  (a cross-vendor review of the second round,
 //! its third finding).
 //!  A key is the FNV-1a hash of the text in 64 bits,
-//! which every release of this program computes the
-//!  same way,
+//! which every release of this program computes the same way,
 //! so a private name one release left behind is found by the next,
-//! and a file name at the file system's
-//!  255-byte component limit still has a private name.
+//! and a file name at the file system's 255-byte component limit still has a private name.
 //! An upper-case spelling of one name is a different key,
-//! as it is a
-//!  different file.
+//! as it is a different file.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -46,15 +40,13 @@ use std::sync::atomic::{
 /// The start of the private name a file is set aside under while a merge's content takes its place.
 ///  It sits in the file's own directory,
 /// so the take is one rename on whatever file system the worktree is on,
-/// and it
-///  ends in no name Git reads.
+/// and it ends in no name Git reads.
 pub(crate) const ASIDE_PREFIX: &str = ".cli-git-recovery";
 
 /// The start of the private name the bytes of a merge's own write wait under before they take their path.
 ///  It sits in the file's own directory,
 /// so the placing is one rename on whatever file system the worktree is on,
-///  and it ends in
-/// no name Git reads.
+///  and it ends in no name Git reads.
 ///  It carries the key of the merge that wrote it,
 /// so a command that finds one a killed command left can say whose it
 ///  is and remove only the names nothing is waiting on.
@@ -96,8 +88,7 @@ pub(crate) fn name_text(location: &Path) -> String {
 ///  so a valid tracked file made a saved merge unfinishable and its record then stopped every command
 ///  (a cross-vendor review of the second round).
 /// A merge's identifier and the name of the file it took are both carried this way,
-/// so neither can make
-///  a private name too long.
+/// so neither can make a private name too long.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -118,8 +109,7 @@ pub(crate) fn name_key(text: &str) -> String {
 ///  that no other process uses.
 /// Why:
 ///   A kill between the rename of a take and the write that follows leaves the file under this name,
-/// so the name
-///  must say which path it belongs to:
+/// so the name must say which path it belongs to:
 /// the next recovery finds it there and puts it back
 ///  (`doc/planning/cli-git-merge-and-repair-route-findings-on-main.md`,
 /// finding 4's take,
@@ -185,8 +175,7 @@ fn is_a_ran_number(text: &str) -> bool {
 /// Why:
 ///   The parts after the keys are the process,
 /// the count and the moment the name was made,
-/// and a name an earlier release wrote
-///  carries no merge key at all.
+/// and a name an earlier release wrote carries no merge key at all.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -206,12 +195,10 @@ fn the_merge_of_a_name(
 ///   The two kinds of private name are one shape:
 /// the file's own key,
 /// then the merge's key,
-///  then the
-/// process,
+///  then the process,
 /// the count and the moment,
 /// so one reading serves both and the names cannot drift apart.
-///  A name an earlier
-/// release wrote carries no merge key and is answered as such.
+///  A name an earlier release wrote carries no merge key and is answered as such.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -237,19 +224,15 @@ fn the_merge_of_a_private_name(
 
 /// What:
 ///  Every private name beside `location` under which the bytes of a merge's own write were waiting,
-///  where the
-///  merge that wrote it is not one whose record still governs the worktree,
+///  where the merge that wrote it is not one whose record still governs the worktree,
 ///  or is the one this command is finishing.
 /// Why:
 ///   A kill between writing those bytes and renaming them into place leaves the name behind,
-/// and it is the one
-///  thing a finished merge leaves in the worktree:
+/// and it is the one thing a finished merge leaves in the worktree:
 /// the file it held is made again by the next carry,
-/// and the content is in
-///  the object store either way,
+/// and the content is in the object store either way,
 /// so the name is a temporary nothing is waiting on.
-///  A name whose merge still has a
-/// record is left where it is,
+///  A name whose merge still has a record is left where it is,
 /// because that merge may be one the record names and no command can
 ///  know whether it is running without reading the record:
 /// only the merge whose record this command is finishing is removed,
@@ -356,8 +339,7 @@ pub(crate) fn merge_key_of_a_record(record: &Path) -> String {
 /// Why:
 ///   A record that is gone names no checkout state,
 /// so a private name it left belongs to a merge that already ended;
-/// a record whose
-///  read fails proves nothing either,
+/// a record whose read fails proves nothing either,
 /// and then no merge may put anything back.
 ///
 /// In TS you'd write (pseudocode):

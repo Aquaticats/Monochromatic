@@ -1,7 +1,6 @@
 //! What:
 //!  `git monochromatic-git-policy-cli kept-references`:
-//!  the command that lists the kept references of this repository with what the next pruning
-//!  would take,
+//!  the command that lists the kept references of this repository with what the next pruning would take,
 //!  and with `--prune`,
 //!  the command that runs one pruning now.
 //! Why:

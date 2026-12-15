@@ -6,12 +6,10 @@
 //!  M4's control arm is the same binary with the probe disabled,
 //!  and M3's held arm needs a run that passes its deadline on purpose,
 //!  which no shipped switch may give:
-//!  a variable that turned a refusal into a pass would be the force flag the
-//!  design forbids
+//!  a variable that turned a refusal into a pass would be the force flag the design forbids
 //!  (`doc/decision/cli-git-zfs-start-probe.md`,
 //!  "The deadline's margin";
-//!  the test-only switch is the project's own decision in
-//!  `doc/planning/cli-git-rust-open-decisions.md`).
+//!  the test-only switch is the project's own decision in `doc/planning/cli-git-rust-open-decisions.md`).
 //!  So the disabled arm records a skipped probe and enables nothing,
 //!  and the switch is inert unless set.
 //!  The value is parsed before the fork,
@@ -104,8 +102,7 @@ pub fn keep_descriptor_from_words(value: Option<&str>) -> bool {
     return value == Some("1");
 }
 
-/// Whether this process's environment keeps one descriptor on the attached
-/// mount,
+/// Whether this process's environment keeps one descriptor on the attached mount,
 /// which a release build never reads.
 pub fn keep_descriptor_from_environment() -> bool {
     // The value a control set, or nothing in every shipped build.

@@ -9,8 +9,7 @@
 //!  so a control produces it with Git in a repository of its own (rule THR).
 //!  Every path a control asks about (a reference's lock,
 //!  its pid file,
-//!  the packed
-//!  references,
+//!  the packed references,
 //!  the reftable list) is named here,
 //!  so a control spells no path itself and a change to Git's layout is one edit.
 //!
@@ -106,8 +105,7 @@ impl Stage {
 /// a clone-like repository that fetched both and packed them,
 /// and
 ///  then a remote that no longer has `gone`.
-/// `lockfile_pid` writes `core.lockfilePid` into the repository's own
-///  configuration,
+/// `lockfile_pid` writes `core.lockfilePid` into the repository's own configuration,
 /// as the wrapper turns it on for the Git it starts.
 pub fn stage(
     name: &str,

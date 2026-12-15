@@ -2,8 +2,7 @@
 //!  Count the Git processes both private-index sources start,
 //!  by a mechanism outside them.
 //! Why:
-//!  Predicting `git add` and projecting a direct scope must not start a process per
-//!      file.
+//!  Predicting `git add` and projecting a direct scope must not start a process per file.
 //!  A counting stand-in that every Git start passes through records each start,
 //!      and a deliberately per-file reader through the same stand-in shows it sees growth.
 //!
@@ -69,12 +68,10 @@ use std::rc::Rc;
 
 /// What:
 ///  The Git processes predicting one `git add` may start,
-///  however many files it
-///       stages:
+///  however many files it stages:
 ///  the index path query,
 ///  the listing before and after the replay,
-///  the
-///       replay,
+///  the replay,
 ///  one baseline listing and the long-lived object reader.
 /// Why:
 ///   The bound is a constant;
@@ -91,8 +88,7 @@ const ADD_PROCESS_BOUND: usize = 6;
 ///  the index path query,
 ///       the private `git add --all`,
 ///  the scope listing,
-///  one baseline listing and the
-///       object reader.
+///  one baseline listing and the object reader.
 /// Why:
 ///   As for `git add`,
 ///  a constant.

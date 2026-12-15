@@ -1,16 +1,13 @@
 //! What:
 //!  What a failed push's own words mean for the service's retry:
 //! whether the failure can pass at all,
-//! how many tries the one cause that
-//!  is counted gets,
+//! how many tries the one cause that is counted gets,
 //! and the words the person's failure record carries.
 //! Why:
 //!  The retry plan and its pauses are `push_retry.rs`;
 //! this file is the reading of one push's output,
-//! which
-//!  `service_work.rs` asks for the verdict of a push and the drain asks for the ending of a counted one.
-//! Every rule here
-//!  cites the words it reads,
+//! which `service_work.rs` asks for the verdict of a push and the drain asks for the ending of a counted one.
+//! Every rule here cites the words it reads,
 //! so a release that meets a new cause can add it in one place.
 //!
 //! In TS you'd write (pseudocode):
@@ -64,13 +61,11 @@ pub const REMOTE_REJECTED: &str = "[remote rejected]";
 /// `"pre-receive hook declined"` and
 /// `"push-to-checkout hook declined"` and `"hook declined"` (the update hook) in `builtin/receive-pack.c`,
 /// Git 2.56.0;
-/// a hosting
-/// service's own reason that names a hook,
+/// a hosting service's own reason that names a hook,
 /// such as `protected branch hook declined`,
 /// ends the same way.
 /// The reason alone says nothing about which rule of the server refused the push,
-/// and GitHub writes that same
-///  reason for a protected-branch refusal it answers with `PROTECTED_BRANCH_REFUSAL`
+/// and GitHub writes that same reason for a protected-branch refusal it answers with `PROTECTED_BRANCH_REFUSAL`
 /// and for its Git LFS integrity refusal,
 /// which is `LFS_INTEGRITY_REFUSAL`;
 /// both are retried;
@@ -85,19 +80,16 @@ pub const HOOK_DECLINED: &str = "hook declined";
 /// and the reference it refused.
 /// Why:
 ///   These are the only part of the refusal that says which rule answered:
-/// the reason beside it is
-///  `protected branch hook declined`,
+/// the reason beside it is `protected branch hook declined`,
 /// which the server writes for any of its own rules,
 /// and what followed the code was empty in every refusal this repository recorded
 ///  (`doc/troubleshooting/github-protected-branch-refusal-that-cleared.md`).
 /// The code alone is not matched,
 /// because GitHub answers other refusals with codes of the same family
 ///  (`GH006 Cannot delete this branch` was recorded in `doc/audit/git-usage.2026-06-05.md`),
-/// and a server's own hook
-///  message can carry those letters for a reason of its own.
+/// and a server's own hook message can carry those letters for a reason of its own.
 /// It is looked for anywhere in the push's output,
-/// because a server's own message reaches the client as a
-///  `remote:` line of its own,
+/// because a server's own message reaches the client as a `remote:` line of its own,
 /// apart from the rejection line Git prints.
 pub const PROTECTED_BRANCH_REFUSAL: &str = "GH006: Protected branch update failed";
 
@@ -113,21 +105,17 @@ pub const PROTECTED_BRANCH_REFUSAL: &str = "GH006: Protected branch update faile
 /// so a stall or an offline failure before the refusal spends tries too.
 /// Citation:
 ///  the three refusals recorded in `doc/troubleshooting/github-protected-branch-refusal-that-cleared.md`:
-/// the
-///  push of `29bae9bb87` at `2026-11-09T23:30:11-05:00`,
+/// the push of `29bae9bb87` at `2026-11-09T23:30:11-05:00`,
 /// which a plain push landed moments later;
-/// the push of `1535eab9bf` at
-///  `2026-11-10T02:24:59-05:00`,
+/// the push of `1535eab9bf` at `2026-11-10T02:24:59-05:00`,
 /// every commit of it signed,
 /// landed by hand minutes later;
 /// and the auto-push of `main` at `2026-11-11T06:42-05:00`,
 ///  which a plain push landed two minutes later.
 /// With the default first pause of `FIRST_PAUSE` the pauses before these five tries add up to 150 seconds,
-/// so the
-///  last try comes after the two minutes a recorded refusal took to clear,
+/// so the last try comes after the two minutes a recorded refusal took to clear,
 /// with one try to spare;
-/// and a branch whose rules refuse every push ends after about two and a half
-///  minutes instead of never.
+/// and a branch whose rules refuse every push ends after about two and a half minutes instead of never.
 /// This figure counts tries and not pauses,
 /// so a configured `RETRY_VARIABLE` moves the span and never the count.
 pub const PROTECTED_BRANCH_TRIES: u32 = 5;
@@ -160,8 +148,7 @@ pub(crate) const LFS_INTEGRITY_REFUSAL: &str =
     "GH009: Git LFS object integrity could not be checked";
 
 /// The words with which Git and the programs it runs say that the remote wanted a login the push did not have,
-/// each from a
-/// fixture run of `git push` from Git 2.56.0 on 2026-11-03:
+/// each from a fixture run of `git push` from Git 2.56.0 on 2026-11-03:
 /// - `remote-curl.c` `die(_("Authentication failed for '%s'"))`:
 ///   a 401 and no usable password;
 /// - `prompt.c` `die("could not read %s%s", prompt, "terminal prompts disabled")`:
@@ -217,18 +204,15 @@ pub(crate) fn lfs_integrity_refusal(output: &str) -> Option<&str> {
 ///  The failure of a push that no retry can mend,
 /// from Git's own words;
 /// nothing for a failure that can pass (a stall,
-/// the
-///  network,
+/// the network,
 /// a held lock,
 /// the server's protected-branch refusal,
 /// its Git LFS integrity refusal) and for a rejection whose reason this release does not know.
 /// Why:
 ///   A hook decline with no code of GitHub's is the server's rule as this release has always read it,
-/// and the
-///  owner's decision of 2026-11-03 keeps it out of the retry plan;
+/// and the owner's decision of 2026-11-03 keeps it out of the retry plan;
 /// GitHub's protected-branch refusal says which rule answered,
-/// and it is
-///  retried within `PROTECTED_BRANCH_TRIES`,
+/// and it is retried within `PROTECTED_BRANCH_TRIES`,
 /// so it is not read as final here.
 ///   A push whose address holds no repository is final too,
 /// and it is not read here:
@@ -448,12 +432,10 @@ const LFS_STEP_KEEPS_RETRYING_SENTENCE: &str = "The commit service keeps its usu
 /// Why:
 ///   The owner asked on 2026-11-11 that the wrapper retry GitHub's `GH006`,
 /// and the standing rules "nothing should ever wait forever or indefinitely" and "Commits should never fail"
-/// pull against
-///  each other,
+/// pull against each other,
 /// so the retry is bounded:
 /// a refusal that keeps coming back is the person's to fix,
-/// and this is where the service stops
-///  trying it.
+/// and this is where the service stops trying it.
 /// Every other retried failure is tried until it passes and has no count of its own,
 /// so the answer depends on the words
 ///  and not on the count alone.
@@ -466,8 +448,7 @@ pub fn out_of_tries(
 
 /// The first line in which the server rejected the push for a reason this release does not know,
 /// or nothing:
-/// a push with such a
-/// line stays retried,
+/// a push with such a line stays retried,
 /// and the journal names the line so that the reason can be learned.
 pub fn unrecognised_rejection(output: &str) -> Option<String> {
     // A refusal the release knows is named as what it is, whether or not it is final.
@@ -487,8 +468,7 @@ pub fn unrecognised_rejection(output: &str) -> Option<String> {
 /// What:
 ///  The plain words the person's failure record starts with for a failure that stops the retry,
 /// or nothing for a conflict,
-/// whose
-///  report already says what to do.
+/// whose report already says what to do.
 /// Why:
 ///   The owner's decision is that a login failure and a server hook's decline stop until the next commit
 ///  ("Offline is retried,
@@ -592,18 +572,14 @@ fn pauses_before_the_last_try(first: Duration) -> Duration {
 /// that the service tried it again,
 /// how long the tries covered,
 /// and what to do,
-/// and
-///  GitHub's own words follow them in the record;
+/// and GitHub's own words follow them in the record;
 /// the figure for the time is the pauses the plan asked between those tries,
-/// because that is what
-///  the service knows,
+/// because that is what the service knows,
 /// and the push runs themselves are measured by nobody.
 /// The figure is the push's own count of tries and not a count of refusals,
-/// so the words say that the last try was
-///  refused and never that every try was.
+/// so the words say that the last try was refused and never that every try was.
 /// The words name the two shapes the refusal has:
-/// a branch rule that
-///  refuses every try,
+/// a branch rule that refuses every try,
 /// which needs the commit or the rule changed,
 /// and a delay of the server's own,
 /// which a plain push may pass.

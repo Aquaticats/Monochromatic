@@ -5,8 +5,7 @@
 //!  with a builder that breaks one field at a time.
 //! Why:
 //!  No control on a person's machine may open `/dev/zfs`,
-//!  so the proof and the entry read a scripted pool through the same seam the release answers
-//!  with,
+//!  so the proof and the entry read a scripted pool through the same seam the release answers with,
 //!  and one healthy fixture is what proves each refusal came from the field its control changed
 //!  rather than from another comparison.
 //!  The identities are the design's own example values,
@@ -555,8 +554,7 @@ impl RemovalFixture {
     ///  so the plan comes from `removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::the_destruction_plan_a_control_plants`,
     ///  which publishes through `PlanFolder::publish` and reads the record back first.
     ///  The clone and the origin are this fixture's own,
-    ///  because a removal refuses a plan whose six identity fields disagree with the
-    ///  add's record.
+    ///  because a removal refuses a plan whose six identity fields disagree with the add's record.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts

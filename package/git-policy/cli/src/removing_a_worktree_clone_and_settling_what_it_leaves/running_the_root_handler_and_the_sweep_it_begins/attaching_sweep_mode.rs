@@ -4,8 +4,7 @@
 //!  and what `boot-reconcile` runs after its own checks.
 //! Why:
 //!  The sweep enumerates the pinned parent's clone datasets,
-//!  reads each clone's durable mount intent and attaches only what that intent
-//!  asks for
+//!  reads each clone's durable mount intent and attaches only what that intent asks for
 //!  (`doc/planning/cli-git-zfs-worktree-design-proposal.md`,
 //!  "ZED reconciliation and mount safety",
 //!  "Requests,
@@ -17,12 +16,9 @@
 //!  Once admitted,
 //!  event sweeps share a run claim and a pending mark.
 //!  A competing trigger asks for one more pass without waiting.
-//!  It reads `.parent` and the record of each slot it reaches and lists no
-//!  name:
-//!  one folder listing per run is what the accepted design's choice 9 does not
-//!  take,
-//!  and a staging file a killed writer left is the adoption's and plan step 18's
-//!  `doctor`'s to remove
+//!  It reads `.parent` and the record of each slot it reaches and lists no name:
+//!  one folder listing per run is what the accepted design's choice 9 does not take,
+//!  and a staging file a killed writer left is the adoption's and plan step 18's `doctor`'s to remove
 //!  (`doc/decision/cli-git-zfs-slot-identity-store-format.md`,
 //!  "Who removes a killed writer's staging file").
 //!

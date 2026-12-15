@@ -27,11 +27,9 @@ use miniz_oxide::inflate::core::{
 ///  Exempt from a citation under `LQM` (class:
 /// reader fallback):
 /// a file,
-/// chain or count past this bound makes the reader
-///  decline and real Git answer,
+/// chain or count past this bound makes the reader decline and real Git answer,
 /// so a Git start is added and no result changes.
-/// Classed once in
-///  `doc/planning/cli-git-shipped-limits-audit.md`,
+/// Classed once in `doc/planning/cli-git-shipped-limits-audit.md`,
 /// "Exempt limits";
 /// the coordinator's pick under the owner's delegation,
 ///  open to the owner's veto.
@@ -129,8 +127,7 @@ fn hex_digit_value(byte: u8) -> Option<u8> {
 ///  so the cost of a hostile stream grows with its length,
 /// not with its output;
 /// real commits,
-/// trees and small blobs
-///  are far below the bound,
+/// trees and small blobs are far below the bound,
 /// and Git inflates the rest.
 pub const INFLATE_INPUT_LIMIT: usize = 512 << 10;
 
@@ -140,13 +137,11 @@ const FIRST_OUTPUT_BYTES: usize = 64;
 
 /// What:
 ///  Inflate the zlib stream at the start of `input` into at most `limit` bytes,
-/// and report how many input bytes the stream
-///  used,
+/// and report how many input bytes the stream used,
 /// its checksum included.
 /// Why:
 ///   Git refuses a loose object with bytes after its stream (`garbage at end of loose object`),
-/// so the loose reader needs
-///  the length,
+/// so the loose reader needs the length,
 /// which the decoder's convenience functions do not return;
 /// a pack window runs past its stream on purpose.
 ///
@@ -194,8 +189,7 @@ pub fn inflate_zlib(
 /// What:
 ///  Read a loose object file's bytes:
 /// the zlib stream of `<kind> <size>\0<content>`;
-/// the kind and content come back
-///  only when the header's size equals the content length.
+/// the kind and content come back only when the header's size equals the content length.
 /// Why:
 ///   A loose file that disagrees with its own header is corrupt,
 /// and Git words that failure itself.

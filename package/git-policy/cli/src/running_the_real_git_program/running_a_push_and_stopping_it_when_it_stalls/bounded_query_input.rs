@@ -5,8 +5,7 @@
 //! Why:
 //!  The write of the bytes and the count an answer reads are two steps,
 //! and a command may answer before it has read all of its input,
-//! so the writer needs a bound of its own and a way to tell the answer that its
-//!  last count is published.
+//! so the writer needs a bound of its own and a way to tell the answer that its last count is published.
 //! It sits beside the query that starts it,
 //! because the query's own file passes the line limit with it.
 //!
@@ -27,8 +26,7 @@ const FEEDING_PAUSE: Duration = std::time::Duration::from_millis(10);
 /// How long an answer waits for the writer to publish its last count once the command has ended.
 /// Why:
 ///   The write of the last bytes and the count the answer reads are two steps,
-/// so a writer descheduled between them
-///  would make a request that arrived whole look cut.
+/// so a writer descheduled between them would make a request that arrived whole look cut.
 /// The writer keeps one `FEEDING_PAUSE` (10 ms) between two attempts,
 /// so a turn of
 ///  that pause is all a writer with its bytes out needs;
@@ -93,8 +91,7 @@ pub(crate) fn feed_standard_input(
 /// and what it has to report about it.
 /// Why:
 ///   A request that could not be written whole leaves a command reading a prefix,
-/// so the query must learn that from the
-///  writer and not pass the answer on as one made from the whole request.
+/// so the query must learn that from the writer and not pass the answer on as one made from the whole request.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -181,8 +178,7 @@ impl InputProgress {
     /// or nothing when every byte reached the command.
     /// Why:
     ///   A command that ended while bytes remain cannot have read them,
-    /// so the answer was made from a prefix of the
-    ///  request even where the writer had not yet noticed the broken pipe.
+    /// so the answer was made from a prefix of the request even where the writer had not yet noticed the broken pipe.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -222,8 +218,7 @@ impl InputWriter {
     /// and answers whether it did.
     /// Why:
     ///   A writer descheduled between its last write and that count has the request out already,
-    /// and the answer must
-    ///  not read the count that is still to come.
+    /// and the answer must not read the count that is still to come.
     /// A writer still held at the ceiling is the blocked case the count names.
     ///
     /// In TS you'd write (pseudocode):
@@ -251,16 +246,12 @@ impl InputWriter {
 /// and gives up when it takes none for `window`.
 /// Why:
 ///   The command may answer before it has read all of its input,
-/// so a blocking write can wait on a full pipe for as long as
-///  the command holds its end open,
+/// so a blocking write can wait on a full pipe for as long as the command holds its end open,
 /// and a command the kernel does not release would keep that thread for good.
-/// The pipe's
-///  writing end is made non-blocking,
+/// The pipe's writing end is made non-blocking,
 /// so the thread sees a full pipe instead of waiting in it,
-/// and it holds the
-///  request only until nothing has been taken for the window the query itself is judged by;
-/// a request of ours that a
-///  stopped command never read has nothing left to say.
+/// and it holds the request only until nothing has been taken for the window the query itself is judged by;
+/// a request of ours that a stopped command never read has nothing left to say.
 ///  The writing end is closed when this returns,
 /// so the command reads the end of its input.
 ///

@@ -1,11 +1,9 @@
 //! What:
 //!  Exemptions and verdicts of the require-root decision,
-//!  with every case of
-//!       `require-root.unit.test.ts` restated as the facts its fixture would measure.
+//!  with every case of `require-root.unit.test.ts` restated as the facts its fixture would measure.
 //! Why:
 //!  The incumbent's fixtures build repository shapes on disk;
-//!  the native core receives
-//!      the measured root instead,
+//!  the native core receives the measured root instead,
 //!  so each fixture becomes the measurement it produces.
 //!
 //! In TS you'd write (pseudocode):
@@ -175,8 +173,7 @@ fn exempts_arguments_that_run_no_subcommand() {
 }
 
 /// `git config` is exempt for the per-user or system file and for listing,
-///  in option
-/// position only;
+///  in option position only;
 ///  a region Git refuses is not exempt.
 #[test]
 fn exempts_config_by_its_file_scope() {

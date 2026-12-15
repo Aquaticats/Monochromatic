@@ -17,8 +17,7 @@
 //!  proved or not.
 //!  Beside a standing plan the command is the plan design's,
 //!  read from the plan's head word and the clone the pool can find:
-//!  a plan at `present` or `refused` whose clone does not answer names the
-//!  settling command,
+//!  a plan at `present` or `refused` whose clone does not answer names the settling command,
 //!  never a removal that refuses it.
 //!
 //! In TS you'd write (pseudocode):
@@ -67,8 +66,7 @@ pub enum ClonePresence {
         evidence: String,
     },
     /// The recorded name answers with another clone's GUID,
-    /// so the name was reused and the recorded clone's absence rests on the
-    /// GUID alone.
+    /// so the name was reused and the recorded clone's absence rests on the GUID alone.
     TheNameAnswersAnotherClone {
         /// The GUID the recorded name answered with,
         /// in the canonical decimal form a record writes.
@@ -204,8 +202,7 @@ pub enum NextCommand {
 pub const SETTLING_COMMAND_WORDS: &str =
     "git monochromatic-git-policy-cli settle-worktree-clone-record";
 
-/// The words every refusal and report prints where a removal would be the way
-/// out:
+/// The words every refusal and report prints where a removal would be the way out:
 /// what `git worktree remove` of the slot does now.
 /// Why:
 ///  A removal is the way out of most of the states this crate reports,
@@ -310,18 +307,15 @@ pub fn command_for(facts: &StateFacts) -> NextCommand {
 ///  and is the outside destroy the removal refuses,
 ///  which names the settling command,
 ///  when the head is `present` or `refused`.
-///  An absence the pool cannot prove names the settling command for every head
-///  word but `gone`,
+///  An absence the pool cannot prove names the settling command for every head word but `gone`,
 ///  whose route is the finish pass.
-///  A recorded name that answers another clone's GUID is the one state no
-///  command settles:
+///  A recorded name that answers another clone's GUID is the one state no command settles:
 ///  the removal refuses it and so does the settling command,
 ///  and the finish pass leaves it standing,
 ///  so a person reads the two records instead.
 ///  A reader that did not look for the clone,
 ///  which is the add's smallest plan read,
-///  decides by the head word alone and names the removal for every word but
-///  `present` and `refused`.
+///  decides by the head word alone and names the removal for every word but `present` and `refused`.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

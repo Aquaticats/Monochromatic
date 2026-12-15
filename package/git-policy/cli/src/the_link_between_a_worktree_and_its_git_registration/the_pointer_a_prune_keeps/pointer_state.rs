@@ -8,16 +8,14 @@
 //! Why:
 //!  The design keeps the underlay pointer for `git worktree prune`,
 //!  independent of the clone's own pointer,
-//!  because a registration whose pointer is gone is pruned by an explicit
-//!  `git worktree prune` at once
+//!  because a registration whose pointer is gone is pruned by an explicit `git worktree prune` at once
 //!  (`doc/planning/cli-git-zfs-worktree-design-proposal.md`,
 //!  "Unmounted,
 //! pruned or moved worktrees";
 //!  plan step 12).
 //!  The record holds the exact bytes Git wrote,
 //!  so damage is a comparison rather than a guess,
-//!  and a pointer the wrapper never recorded is its own answer rather than
-//!  either neighbour.
+//!  and a pointer the wrapper never recorded is its own answer rather than either neighbour.
 //!  Nothing here writes a file or reads a mount:
 //!  the callers hand in the reading and act on the answer.
 //!
@@ -89,10 +87,8 @@ impl PointerState {
 ///  Which copy of the pointer the slot's path shows.
 /// Why:
 ///  While the clone is mounted the slot's `.git` is the clone's own copy,
-///  and while it is unmounted it is the underlay's copy the add kept for
-///  prune,
-///  so a report that named no copy would leave a person unable to tell which
-///  file it read.
+///  and while it is unmounted it is the underlay's copy the add kept for prune,
+///  so a report that named no copy would leave a person unable to tell which file it read.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -146,8 +142,7 @@ impl PointerSite {
 ///  Where the slot's `.git` comes from,
 ///  read from the clone's mount.
 /// Why:
-///  The classification already decides whether the clone's own root is at the
-///  slot,
+///  The classification already decides whether the clone's own root is at the slot,
 ///  mounted elsewhere,
 ///  or nowhere,
 ///  and this reading reuses that answer rather than comparing the table again.
@@ -218,8 +213,7 @@ pub fn pointer_state_of(
 ///  read with the bound the clone mount route gives that file.
 /// Why:
 ///  Every reader of this file asks the same question,
-///  so the read and the comparison are one call and no caller can compare
-///  bytes it read with another bound.
+///  so the read and the comparison are one call and no caller can compare bytes it read with another bound.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

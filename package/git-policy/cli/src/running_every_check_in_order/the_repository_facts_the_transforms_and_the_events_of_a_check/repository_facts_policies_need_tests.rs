@@ -1,11 +1,9 @@
 //! What:
-//!  The real-Git facts provider (`repository_facts_git_provider.rs`) against disposable
-//!  repositories,
+//!  The real-Git facts provider (`repository_facts_git_provider.rs`) against disposable repositories,
 //!  with its query count.
 //! Why:
 //!  Every rule that needs a repository fact trusts these answers,
-//!  and the count is the
-//!      evidence that one invocation asks Git once for the location and never for a fact
+//!  and the count is the evidence that one invocation asks Git once for the location and never for a fact
 //!      no rule requested.
 //!
 //! In TS you'd write (pseudocode):
@@ -423,8 +421,7 @@ fn each_fact_is_one_process_with_the_global_prefix_and_overlay() {
     remove(root.as_path());
 }
 
-/// What one `git add` selects is counted against the whole worktree and against the directory the
-///  command runs in,
+/// What one `git add` selects is counted against the whole worktree and against the directory the command runs in,
 /// so a spelling that reaches everything from below the top is refused there too.
 #[test]
 fn a_selection_is_counted_against_the_repository_and_the_callers_directory() {

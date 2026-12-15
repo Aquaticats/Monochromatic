@@ -47,8 +47,7 @@ fn words(typed: &[&str]) -> Vec<OsString> {
 ///  and that it reaches no place,
 ///  because the control's place refuses.
 /// Why:
-///  A usage that needed a repository would refuse a person asking what the
-///  command takes in a folder that is none.
+///  A usage that needed a repository would refuse a person asking what the command takes in a folder that is none.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -140,8 +139,7 @@ fn the_sentence_names_the_mistake_a_person_made() {
 ///  That a place which cannot be read answers with its own status and sentence,
 ///  once the words themselves are the command's.
 /// Why:
-///  A person who typed the command correctly and stood in the wrong folder
-///  reads why,
+///  A person who typed the command correctly and stood in the wrong folder reads why,
 ///  and the answer carries the line feed every sentence of this command ends in.
 ///
 /// In TS you'd write (pseudocode):

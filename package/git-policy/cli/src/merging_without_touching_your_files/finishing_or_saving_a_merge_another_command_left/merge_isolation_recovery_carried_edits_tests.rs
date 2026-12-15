@@ -41,8 +41,7 @@ use crate::merging_without_touching_your_files::finishing_or_saving_a_merge_anot
 ///  and the person's captured edit comes back into its file.
 /// Why:
 ///  `git merge-base --is-ancestor` says "no" with status 1 and nothing on standard error,
-/// and the recovery read that from
-///  the failure text,
+/// and the recovery read that from the failure text,
 /// which holds only what Git printed,
 /// so "the merge is not in the branch" was taken for a failure to read:
 ///  the merge exited 2,
@@ -127,8 +126,7 @@ fn a_branch_another_program_moved_away_from_the_merge_is_not_a_refusal() {
 ///  for good (a cross-vendor audit of alpha.10,
 /// its fifth finding).
 ///  The bytes are a temporary of the placing,
-/// made again by the next carry and held in the object store either
-///  way,
+/// made again by the next carry and held in the object store either way,
 /// so the name goes with the merge that wrote it and no other merge's does.
 ///
 /// In TS you'd write (pseudocode):
@@ -183,16 +181,13 @@ fn a_private_name_a_killed_carry_left_is_removed_when_the_merge_finishes() {
 /// and the next command must finish it.
 ///  Where the person has unsaved edits in the merge's paths,
 /// the finish refused for ever:
-/// every command exited 0
-///  with "was not finished ... was interrupted while Git updated these files",
+/// every command exited 0 with "was not finished ... was interrupted while Git updated these files",
 /// the branch never advanced,
-/// and the only ways
-///  offered were to discard the edit or to abandon the merge
+/// and the only ways offered were to discard the edit or to abandon the merge
 /// (a cross-vendor audit of alpha.10,
 /// its fourth finding).
 ///  The capture the record keeps holds the file's bytes and its mode,
-/// so installing the merge over them
-///  loses nothing,
+/// so installing the merge over them loses nothing,
 /// and the carry writes them back.
 ///
 /// In TS you'd write (pseudocode):
@@ -277,14 +272,11 @@ fn a_saved_merge_over_the_persons_kept_edits_is_installed_and_carries_them() {
 /// Why:
 ///  The capture holds the file as the merge found it,
 /// and the person may have saved again since.
-///  Installing the
-///  merge would take the file aside and remove it once the merge's content stood there,
-/// so their newest bytes would
-///  be gone;
+///  Installing the merge would take the file aside and remove it once the merge's content stood there,
+/// so their newest bytes would be gone;
 /// the record settles instead,
 /// the merge's commit stays on its ref,
-/// and the line names that ref and the
-///  `git merge` command that makes the merge on what the file holds now.
+/// and the line names that ref and the `git merge` command that makes the merge on what the file holds now.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -473,8 +465,7 @@ fn a_save_at_the_copys_path_during_the_scan_keeps_the_copy() {
 ///  A saved merge settled over the person's newer edits leaves a ref that still names its commit.
 /// Why:
 ///  The record goes and the line says the merge commit is kept on the side ref,
-/// so a ref that another command repointed would leave the merge
-///  commit reachable by nothing and the line false:
+/// so a ref that another command repointed would leave the merge commit reachable by nothing and the line false:
 /// the commit is kept on a name of this command's own while the record still exists.
 ///
 /// In TS you'd write (pseudocode):

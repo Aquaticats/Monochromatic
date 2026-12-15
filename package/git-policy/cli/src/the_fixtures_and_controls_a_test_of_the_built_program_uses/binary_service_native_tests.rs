@@ -1,18 +1,15 @@
 //! What:
 //!  The commits real Git builds for the service (an editor,
 //! a signature,
-//! a configuration or an option the service does
-//!  not embed),
+//! a configuration or an option the service does not embed),
 //! compared field by field with the commit the transaction makes of the same input,
-//! and the cases where
-//!  nothing may land.
+//! and the cases where nothing may land.
 //! Why:
 //!  The service lands a commit Git built by moving the branch to it only while the branch is still where the commit was
 //!  made.
 //! A difference in a stored field,
 //! in what is left behind,
-//! or a landing after an abort or a lost race would be a
-//!  silent change of what an editor or a signature means.
+//! or a landing after an abort or a lost race would be a silent change of what an editor or a signature means.
 
 use super::commit::{
     git_text,
@@ -67,8 +64,7 @@ fn finished(fixture: &Fixture) -> usize {
 /// author date,
 /// committer,
 /// parents,
-/// and whether the
-///  commit is signed.
+/// and whether the commit is signed.
 /// A signature's bytes are not compared,
 /// because a signer may put its own time in them.
 fn stored(
@@ -121,8 +117,7 @@ fn write(
 }
 
 /// A repository with two tracked files and an editor that puts `edited: ` in front of the first line of the message,
-/// a
-///  signer that makes a placeholder signature,
+/// a signer that makes a placeholder signature,
 /// and a worktree edit of one file ready to commit.
 fn repository_with_programs(fixture: &Fixture) -> (PathBuf, String) {
     let repo: PathBuf = repository(fixture, OsStr::new("repo"));
@@ -265,8 +260,7 @@ fn case(
 }
 
 /// Every line real Git builds for the service gives the commit the transaction gives,
-/// leaves the repository as it leaves
-///  it,
+/// leaves the repository as it leaves it,
 /// and the service (not the transaction) landed it.
 #[test]
 fn commits_git_builds_for_the_service_equal_the_transaction_commit() {
@@ -450,8 +444,7 @@ fn verdict(
 /// The way this machine signs:
 /// SSH signing with a key file and an allowed-signers file,
 /// set by `commit.gpgsign` alone.
-/// A
-///  throwaway key made in the fixture signs a commit that Git builds,
+/// A throwaway key made in the fixture signs a commit that Git builds,
 /// the service lands,
 /// and `git verify-commit` accepts,
 ///  with the same verdict and the same stored fields as the transaction's signed commit.
@@ -566,8 +559,7 @@ fn an_ssh_signed_commit_lands_through_the_service_and_verifies() {
 }
 
 /// Turns on SSH signing for every commit of `repo` with a throwaway key made in the fixture,
-/// and sends the signer through a
-///  stand-in for `ssh-keygen` that first lets `race` happen.
+/// and sends the signer through a stand-in for `ssh-keygen` that first lets `race` happen.
 /// It counts its own calls in the returned file.
 fn ssh_signing_through(
     fixture: &Fixture,
@@ -613,8 +605,7 @@ fn ssh_signing_through(
 /// The shell line that makes another commit on the branch,
 /// unless the signer was started by that very commit,
 /// and,
-/// when a
-///  marker is given,
+/// when a marker is given,
 /// only the first time.
 fn racing_commit(
     repo: &Path,
@@ -766,8 +757,7 @@ fn summary_name(line: &str) -> String {
 /// The note the wrapper adds,
 /// on standard error,
 /// after a commit Git built was built again because the branch moved:
-/// it names the
-///  builds that did not land and the one that did,
+/// it names the builds that did not land and the one that did,
 /// by the names Git's own summary lines carry.
 fn rebuilt_note(
     unlanded: &[String],
@@ -780,15 +770,12 @@ fn rebuilt_note(
 }
 
 /// A commit Git builds again because the branch moved prints Git's summary for each build,
-/// as Git prints them (the owner's
-///  decision:
+/// as Git prints them (the owner's decision:
 /// the wrapper adds no `--quiet`,
 /// "Letting native git emit whatever it wants to is expected."),
-/// and the last one
-///  names the commit that landed.
+/// and the last one names the commit that landed.
 /// The first names a build that never landed,
-/// and the wrapper adds one note on standard error that
-///  names both (owner decision:
+/// and the wrapper adds one note on standard error that names both (owner decision:
 /// "Add a wrapper note (Recommended)");
 /// Git's own output is not touched.
 #[test]
@@ -1116,8 +1103,7 @@ fn a_signed_amend_is_built_again_as_a_new_commit_until_the_ceiling_ends_the_bran
 /// ends the commit with Git's status;
 /// nothing lands,
 /// nothing moves,
-/// and
-///  the commit's scratch directory is gone.
+/// and the commit's scratch directory is gone.
 #[test]
 fn an_abandoned_editor_lands_nothing_and_leaves_no_scratch_behind() {
     let fixture: Fixture = fixture("service-native-abort");
@@ -1177,8 +1163,7 @@ fn an_abandoned_editor_lands_nothing_and_leaves_no_scratch_behind() {
 
 /// After the editor has run the message is fixed:
 /// when another commit lands on the branch while the editor is open,
-/// Git builds the
-///  commit again on the new tip from `-F <the typed message>`,
+/// Git builds the commit again on the new tip from `-F <the typed message>`,
 /// with no editor and no person,
 /// and it lands on top of the other commit.
 #[test]
@@ -1259,10 +1244,8 @@ fn a_branch_that_moves_while_the_editor_is_open_is_built_again_from_the_typed_me
 
 /// The rebuilds from the typed message stop at the ceiling:
 /// while the editor's message is fixed,
-/// a branch that moves on every
-///  build ends in the plain failure that names the file the message was saved in,
-/// and `git commit -F <file>` makes the commit
-///  afterwards.
+/// a branch that moves on every build ends in the plain failure that names the file the message was saved in,
+/// and `git commit -F <file>` makes the commit afterwards.
 #[test]
 fn a_typed_message_is_saved_only_when_the_branch_never_stops_moving() {
     let fixture: Fixture = fixture("service-native-moved-bound");
@@ -1347,8 +1330,7 @@ fn a_typed_message_is_saved_only_when_the_branch_never_stops_moving() {
 }
 
 /// A policy that rewrites a file keeps its preparation in the wrapper,
-/// which installs the rewrite into the worktree after
-///  the landing:
+/// which installs the rewrite into the worktree after the landing:
 /// the service lands the commit,
 /// and it carries the editor's message.
 #[test]

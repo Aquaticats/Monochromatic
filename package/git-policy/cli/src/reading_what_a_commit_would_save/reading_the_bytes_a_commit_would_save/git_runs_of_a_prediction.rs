@@ -1,12 +1,10 @@
 //! What:
 //!  The Git runs a candidate prediction makes:
 //! one captured command with its failure messages,
-//! and the path of the
-//!  real index.
+//! and the path of the real index.
 //! Why:
 //!  The prediction replays `git add` on a private copy of the index and needs the real index path first;
-//! both steps
-//!  run Git the same way and report a failed or unstarted command the same way,
+//! both steps run Git the same way and report a failed or unstarted command the same way,
 //! so they live in a file of their own
 //!  that the prediction imports and that imports nothing from it.
 //!
@@ -52,8 +50,7 @@ use std::path::{
 ///  `None` means Git could not be started.
 /// Why:
 ///   A failed replay is reported with Git's own message,
-///  so the person sees why the
-///       command they typed could not be staged.
+///  so the person sees why the command they typed could not be staged.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -102,11 +99,9 @@ fn not_started(
 ///       `&[OsString]` borrows the global prefix and the command separately.
 /// Why:
 ///   The prefix selects the same repository the caller's command selects;
-///  the
-///       command follows it.
+///  the command follows it.
 ///  A command whose pathspecs the wrapper wrote also names the mode variables to remove,
-///  because
-///  a mode the caller set would read those pathspecs as something else.
+///  because a mode the caller set would read those pathspecs as something else.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -152,8 +147,7 @@ pub fn run_git(
 ///  The absolute path of the index the caller's command would use.
 /// Why:
 ///   Git answers for `GIT_INDEX_FILE`,
-///  a linked worktree's own index and
-///       `--git-dir`,
+///  a linked worktree's own index and `--git-dir`,
 ///  so the copy is of exactly the index `git add` would change.
 ///
 /// In TS you'd write (pseudocode):

@@ -318,15 +318,12 @@ fn staged_bytes_are_exact_for_every_kind_of_entry() {
 
 /// What:
 ///  A staged object larger than a content check reads whole is refused with its size,
-///  the
-///       reader stays in step,
+///  the reader stays in step,
 ///  and the next smaller object still answers.
 /// Why:
-///   Reading a staged 256 MiB asset whole cost 534 MiB of memory (the audit's
-///       `fixture-big-blob`);
+///   Reading a staged 256 MiB asset whole cost 534 MiB of memory (the audit's `fixture-big-blob`);
 ///  the bound is spent on one candidate,
-///  and the commit reports the check it skipped
-///       instead of filling the host's memory or failing.
+///  and the commit reports the check it skipped instead of filling the host's memory or failing.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

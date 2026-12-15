@@ -83,8 +83,7 @@ pub(crate) fn list(
 /// so the walk neither visits nor deletes it.
 /// Why:
 ///   A caller that keeps its own state below the top removes it by itself,
-/// and the answer is asked of every entry the walk
-///  meets.
+/// and the answer is asked of every entry the walk meets.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -117,16 +116,12 @@ fn shown_path(
 /// Why:
 ///   A directory is listed once,
 /// so a nested subvolume,
-/// a mount point or an entry that appears after that listing is
-///  not among what the removal removes;
+/// a mount point or an entry that appears after that listing is not among what the removal removes;
 /// the kernel then refuses the emptied directory as not empty,
-/// and its words alone
-///  tell the person nothing about what stands there or what to do about it.
-/// The directory is looked at again
-///  through the descriptor the removal still holds:
+/// and its words alone tell the person nothing about what stands there or what to do about it.
+/// The directory is looked at again through the descriptor the removal still holds:
 /// a boundary below it is named with the ways forward,
-/// and the
-///  entries that appeared are named as what the removal deletes nothing of.
+/// and the entries that appeared are named as what the removal deletes nothing of.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -158,8 +153,7 @@ pub(crate) fn refused_because_not_empty(
 /// Why:
 ///   Both passes stop at a boundary,
 /// and what a caller does with it differs:
-/// the removal words it as the
-///  refusal of `top`,
+/// the removal words it as the refusal of `top`,
 /// and a caller that refuses before it starts needs the path itself.
 ///  A boundary stops the walk in either pass,
 /// because nothing below it is part of the tree being removed.
@@ -315,8 +309,7 @@ pub fn empty_directory(
 /// deletes nothing.
 /// Why:
 ///   A caller that refuses before it starts needs the path it found,
-/// not the sentence `verify_below` words
-///  it as,
+/// not the sentence `verify_below` words it as,
 /// and it needs the same walk the emptying makes,
 /// so the two cannot disagree about what is below.
 ///

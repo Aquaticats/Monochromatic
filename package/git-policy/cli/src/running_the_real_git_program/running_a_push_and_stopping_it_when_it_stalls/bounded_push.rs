@@ -1,7 +1,6 @@
 //! What:
 //!  Run the auto-push's real `git push` (and its fetch and Git LFS upload) until it ends,
-//! or stops showing any sign of work
-//!  with no connection to a remote open.
+//! or stops showing any sign of work with no connection to a remote open.
 //! Why:
 //!  A push that shows nothing and holds no connection would otherwise hold the service's push of that branch forever,
 //!  and every later push of the repository would wait behind it.
@@ -10,8 +9,7 @@
 //!  and the failure is reported like any other failed push.
 //!  A stopped push is reported as what is known and no more:
 //! that it was stopped,
-//! that the remote may or may not have
-//!  taken it,
+//! that the remote may or may not have taken it,
 //! and whether a retry is planned.
 //! The file also holds the note of the child a watched run starts,
 //!  which the run writes into this program's record of the children it started.
@@ -21,17 +19,14 @@
 //! which of a remote's push URLs went first or what configuration shaped the attempt,
 //! and a claim of delivery a person acts on has to hold for all of them.
 //! The retry settles the question instead,
-//! because
-//!  a push of something the remote already has succeeds and clears the record (`SPEC.md`,
-//! "A local remote's hooks run in the
-//!  push's tree").
+//! because a push of something the remote already has succeeds and clears the record (`SPEC.md`,
+//! "A local remote's hooks run in the push's tree").
 //!  A push whose connection to the remote is open is never stopped for time (owner,
 //! 2026-11-03:
 //! "Wait while connected
 //!  (Recommended)";
 //! pick 5 of `doc/planning/cli-git-shipped-limits-audit.md`,
-//! the coordinator's under the owner's delegation and
-//!  open to the owner's veto):
+//! the coordinator's under the owner's delegation and open to the owner's veto):
 //! it has no ceiling,
 //! and the wrapper sets no low-speed abort for it.
 //!  The output a run keeps sits in `bounded_push_output.rs`,
@@ -165,14 +160,12 @@ use crate::running_the_real_git_program::running_a_push_and_stopping_it_when_it_
 /// What:
 ///  The name a run goes by in the lines about it:
 /// the program's file name and its first word that is not an option,
-/// as in
-///  `git push`,
+/// as in `git push`,
 /// `git fetch` or `git-lfs push`.
 /// Why:
 ///   The wait line must say which of the wrapper's network runs is waiting,
 /// and the command is the only thing that knows.
-/// The
-///  values of Git's `-c` and `-C` options are skipped with them.
+/// The values of Git's `-c` and `-C` options are skipped with them.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -250,8 +243,7 @@ fn wait_line(
 ///  and a file needs no reader thread that a stuck helper could keep alive.
 ///  A stopped push becomes an attempt that says so,
 ///  so the commit stays saved and the report is recorded for later invocations;
-/// an attempt whose references the remote
-///  already holds says that instead,
+/// an attempt whose references the remote already holds says that instead,
 /// so a published branch is never reported as a failure.
 ///
 /// In TS you'd write (pseudocode):
@@ -305,8 +297,7 @@ pub fn run_bounded_push_once_naming(
 /// and no worker is held while the push runs.
 /// Why:
 ///   The synchronous face enters the runtime until the callers are asynchronous themselves;
-/// from inside the runtime that face
-///  refuses,
+/// from inside the runtime that face refuses,
 /// and this one is called.
 ///
 /// In TS you'd write (pseudocode):

@@ -3,19 +3,15 @@
 //!  its bytes in the grammar's order,
 //!  and a reader that refuses every shape it did not write.
 //! Why:
-//!  A resume after a kill proves the clone against the capture only if the
-//!  capture outlives the process,
-//!  so it is a durable record of its own beside
-//!  the binding
+//!  A resume after a kill proves the clone against the capture only if the capture outlives the process,
+//!  so it is a durable record of its own beside the binding
 //!  (`doc/planning/cli-git-zfs-dirty-main-restore-on-rung-1-design.md`,
 //!  "What 'the captured source' is").
 //!  It is keyed by the add's nonce as well as its slot,
-//!  so a capture another add
-//!  left is never read as this one's.
+//!  so a capture another add left is never read as this one's.
 //!  The widths its bound rests on are `add_capture_record_bound.rs`'s and the
 //!  fields its reader refuses are `add_capture_record_fields.rs`'s,
-//!  so this file is the order the writer puts its lines in and the reader's
-//!  count and order,
+//!  so this file is the order the writer puts its lines in and the reader's count and order,
 //!  which are the writer's own.
 //!
 //! In TS you'd write (pseudocode):
@@ -113,10 +109,8 @@ fn commit_word(commit: &str) -> &str {
 ///  Read one capture's bytes.
 /// Why:
 ///  A record whose count disagrees with its lines,
-///  whose keys arrive out of
-///  order or twice,
-///  or whose values do not fit their types is damage or a later
-///  grammar,
+///  whose keys arrive out of order or twice,
+///  or whose values do not fit their types is damage or a later grammar,
 ///  and neither is read under this one.
 ///
 /// # Errors

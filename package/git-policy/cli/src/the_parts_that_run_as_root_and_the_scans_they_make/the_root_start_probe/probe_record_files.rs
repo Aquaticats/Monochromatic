@@ -7,17 +7,14 @@
 //! Why:
 //!  The add preflight and `doctor` read the file,
 //!  and a half-written record would be read as an answer,
-//!  so every write goes to a sibling name and is renamed over the record in
-//!  one step
+//!  so every write goes to a sibling name and is renamed over the record in one step
 //!  (`doc/planning/cli-git-zfs-start-probe-design.md`,
 //!  "Where the verdict is enforced,
 //! and where the record lives").
-//!  The directory is the mode's own rather than the unit's
-//!  `RuntimeDirectory=`,
+//!  The directory is the mode's own rather than the unit's `RuntimeDirectory=`,
 //!  which systemd removes when the unit dies and which would take the record
 //!  with it exactly when a failed arm's verdict is what a reader needs.
-//!  `scratch` and `holder` sit beside the record as the two mount points the
-//!  children use;
+//!  `scratch` and `holder` sit beside the record as the two mount points the children use;
 //!  both mounts live in a child namespace,
 //!  so the host sees empty directories.
 //!
@@ -47,8 +44,7 @@ pub const RESULT_NAME: &str = "result";
 /// The sibling the record is staged under before its rename,
 /// so a reader never sees half a record.
 /// The process's own id follows it,
-/// because two probes at once (a manual run beside the unit's) must not
-/// truncate each other's staging file.
+/// because two probes at once (a manual run beside the unit's) must not truncate each other's staging file.
 pub const STAGING_NAME: &str = "result.staging";
 /// The mount point the worker mounts its tmpfs on.
 pub const SCRATCH_NAME: &str = "scratch";
@@ -67,10 +63,8 @@ pub const RECORD_MODE: u32 = 0o644;
 /// What:
 ///  Why the record could not be written.
 /// Why:
-///   A boot that cannot write its record must say so rather than leave a
-///  silent absence,
-///  because an absent record already refuses the managed route and a person
-///  needs to know which of the two happened.
+///   A boot that cannot write its record must say so rather than leave a silent absence,
+///  because an absent record already refuses the managed route and a person needs to know which of the two happened.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -185,8 +179,7 @@ impl RecordPlace {
     ///  keeping one that is already there.
     /// Why:
     ///   The probe begins by creating what its children mount inside,
-    ///  and a second run in the same boot keeps the record it finds until the
-    ///  moment it replaces it.
+    ///  and a second run in the same boot keeps the record it finds until the moment it replaces it.
     ///
     /// # Errors
     /// A directory could not be made or given its mode.

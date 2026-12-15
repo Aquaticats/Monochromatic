@@ -3,8 +3,7 @@
 //! the test-only callback a control installs,
 //! opening the destination directory,
 //! listing the source directory and handling every entry the deletion pass must remove,
-//! and forgetting a folder the pass made for a source folder that held nothing but another
-//! command's stage container.
+//! and forgetting a folder the pass made for a source folder that held nothing but another command's stage container.
 //! Why:
 //!  One idempotent pass makes a destination match a source,
 //! and this is the step that reads one directory of it;
@@ -46,11 +45,9 @@ thread_local! {
 ///  or clear the callback with `None`.
 /// Why:
 ///   A control of what a pass cannot see must change a file at a point no other seam reaches:
-/// the pass
-///  has compared that entry and will not look at it again.
+/// the pass has compared that entry and will not look at it again.
 /// The callback runs on this thread only,
-/// so two controls in
-///  one process cannot see each other's.
+/// so two controls in one process cannot see each other's.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -266,13 +263,10 @@ impl Pass<'_> {
     /// Why:
     ///   No copy carries a container,
     /// so a folder that held nothing else is no state of the source either;
-    /// a conversion that
-    ///  kept it would hand the new worktree an empty folder that nothing names.
-    /// Only a folder this pass made is ever
-    ///  forgotten,
+    /// a conversion that kept it would hand the new worktree an empty folder that nothing names.
+    /// Only a folder this pass made is ever forgotten,
     /// so nothing that was in the destination before the pass leaves,
-    /// and a folder another process wrote
-    ///  into meanwhile stays with its content,
+    /// and a folder another process wrote into meanwhile stays with its content,
     /// because that is somebody's work.
     ///
     /// In TS you'd write (pseudocode):

@@ -3,8 +3,7 @@
 //! inside the commit service,
 //! after the add that queued it has returned.
 //! Why:
-//!  The clone of a source checkout's build directory is the heaviest step the package repair
-//!  does,
+//!  The clone of a source checkout's build directory is the heaviest step the package repair does,
 //! and it only ever fills a directory the new worktree does not have yet,
 //! so nothing about the worktree's correctness depends on it finishing inside the add
 //! (`package_repair_prewarm.rs`).
@@ -40,8 +39,7 @@
 //! ```
 //!
 //! The names a filling works in,
-//! the add's own move of the copied state and the three steps of one workspace's
-//! filling are the repair's own work,
+//! the add's own move of the copied state and the three steps of one workspace's filling are the repair's own work,
 //! and they stand in library files of this folder beside this one
 //! (`package_repair_prewarm_job_names.rs`,
 //! `package_repair_prewarm_job_staged_state.rs` and `package_repair_prewarm_job_filling.rs`),
@@ -111,8 +109,7 @@ const OWN_CARGO_LINK: &str = ".cache/toolchain-bin/cargo";
 /// the search path's `cargo`,
 /// else the worktree's own link to the toolchain's.
 /// Why:
-///   The service is a user unit whose search path need not hold the toolchain the worktree's
-/// launchers name,
+///   The service is a user unit whose search path need not hold the toolchain the worktree's launchers name,
 /// and the worktree's own link is the one its commands use.
 /// The link sits at the worktree's root,
 /// so the caller passes the worktree root and not the workspace below it.

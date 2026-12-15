@@ -1,17 +1,13 @@
 //! What:
 //!  The external hooks a repository configures (`hook.<name>.event` with `hook.<name>.command`),
-//! read from the
-//!  configuration snapshot,
+//! read from the configuration snapshot,
 //! and the loud report that none of them runs.
 //! Why:
 //!  The wrapper supports no external hook program at all:
-//! every real-Git start of the wrapper switches every hook
-//!  event off (`hooks_off.rs`),
-//! and the behaviors a hook used to provide are declared natively in
-//!  `monochromatic-git-policy-cli.config.jsonc`.
+//! every real-Git start of the wrapper switches every hook event off (`hooks_off.rs`),
+//! and the behaviors a hook used to provide are declared natively in `monochromatic-git-policy-cli.config.jsonc`.
 //!  A configured hook that silently never ran would look like a broken check,
-//! so a commit prints one
-//!  `configuration-warning` event naming the keys and the events,
+//! so a commit prints one `configuration-warning` event naming the keys and the events,
 //! decided from the snapshot the commit already holds
 //!  (no process start),
 //! and `git monochromatic-git-policy-cli doctor` lists the same hooks.
@@ -99,11 +95,9 @@ fn lossy(value: Option<&Vec<u8>>) -> String {
 ///  as `event-disabled`),
 /// so a hook whose events are all off asks for nothing.
 ///   Only the configuration files are read:
-/// every real-Git start of the wrapper carries the same switch for every
-///  event,
+/// every real-Git start of the wrapper carries the same switch for every event,
 /// and a child of one inherits those values in the `command` scope,
-/// so reading them here would let the
-///  wrapper's own suppression hide a hook the person configured.
+/// so reading them here would let the wrapper's own suppression hide a hook the person configured.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -125,8 +119,7 @@ fn event_is_off(
 /// Why:
 ///   A hook with no event is not this switch's business:
 /// it asks for nothing whatever the events are set to,
-/// and the
-///  report already says so by naming it without an event.
+/// and the report already says so by naming it without an event.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -150,8 +143,7 @@ fn every_event_is_off(
 /// What:
 ///  Every configured hook that is not switched off,
 /// by its own `hook.<name>.enabled` or by every event it asks for being off,
-/// in the order the snapshot lists
-///  them.
+/// in the order the snapshot lists them.
 /// Why:
 ///   The hooks Git would have run:
 /// a name with an event or a command,
@@ -273,8 +265,7 @@ pub fn explain_external_hooks(hooks: &[ConfiguredHook]) -> String {
 /// or nothing when the snapshot defines none.
 /// Why:
 ///   The answer comes from the snapshot alone,
-/// so a repository without hooks pays no process start and no file
-///  system call.
+/// so a repository without hooks pays no process start and no file system call.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -303,11 +294,9 @@ pub fn external_hooks_warning(snapshot: Option<&ConfigSnapshot>) -> Option<Strin
 /// to `stream`.
 /// Why:
 ///   The command's exit status already carries its result,
-/// so a stream that refuses the line is logged and the
-///  command goes on.
+/// so a stream that refuses the line is logged and the command goes on.
 ///  A stream whose reader has stopped draining waits in the kernel with no end,
-/// and this line sits on
-///  the commit's preparation path,
+/// and this line sits on the commit's preparation path,
 /// so the write runs on a thread of its own and the command waits for it no longer
 ///  than `WARNING_WRITE_CEILING`.
 /// A line still waiting then is left behind and logged;

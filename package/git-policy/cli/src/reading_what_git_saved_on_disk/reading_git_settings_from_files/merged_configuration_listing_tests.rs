@@ -1,6 +1,5 @@
 //! Controls for the pieces of the merged listing;
-//! the whole listing is compared with `git config --list` in
-//! `repo_read_query_refs_tests.rs`.
+//! the whole listing is compared with `git config --list` in `repo_read_query_refs_tests.rs`.
 
 use super::*;
 

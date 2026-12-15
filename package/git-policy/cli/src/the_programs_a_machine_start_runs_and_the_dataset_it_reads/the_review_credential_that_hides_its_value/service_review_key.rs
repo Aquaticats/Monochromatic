@@ -1,21 +1,16 @@
 //! What:
 //!  The gateway credential of the standards review as it travels from the wrapper to the service:
-//! a value that prints as
-//!  redacted,
+//! a value that prints as redacted,
 //! is read from the wrapper's own environment,
-//! and is carried only in the in-memory `work` message over the
-//!  user-only socket.
+//! and is carried only in the in-memory `work` message over the user-only socket.
 //! Why:
 //!  The credential must not reach the on-disk work item,
 //! a unit file or the manager's environment,
-//! and must not appear in
-//!  a log line by accident.
-//! A type whose `Debug` output hides the value keeps it out of every `{:?}` the code or a test
-//!  prints;
+//! and must not appear in a log line by accident.
+//! A type whose `Debug` output hides the value keeps it out of every `{:?}` the code or a test prints;
 //! reading it takes the explicit `expose`.
 //! Nothing here depends on the network client,
-//! so the wrapper's client
-//!  path may use it.
+//! so the wrapper's client path may use it.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts

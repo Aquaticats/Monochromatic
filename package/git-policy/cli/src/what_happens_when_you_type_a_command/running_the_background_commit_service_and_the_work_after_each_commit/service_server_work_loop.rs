@@ -7,17 +7,13 @@
 //!  The body is `work_loop_awaiting`
 //! (`service_server_work_loop_awaiting.rs`),
 //! which the service starts as a task of the runtime,
-//! so a
-//!  loop cannot run differently depending on which face asked it.
+//! so a loop cannot run differently depending on which face asked it.
 //! This face is for a caller on a thread of its own:
 //! it enters the runtime once for the whole loop,
 //!  and a call from inside the runtime is refused there,
-//! which ends the loop with the reason in the service log
-//! instead of
-//!  holding a worker for the life of the service.
+//! which ends the loop with the reason in the service log instead of holding a worker for the life of the service.
 //! The loop that lands commits (`serve` in `service_server.rs`) and this loop run side by side;
-//! separate files keep each
-//!  one readable,
+//! separate files keep each one readable,
 //! and this one does not use the other.
 //!
 //! In TS you'd write (pseudocode):

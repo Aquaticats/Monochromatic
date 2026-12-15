@@ -6,8 +6,7 @@
 //!  The judgement of a reference lock,
 //!  the walk that finds one,
 //!  the proof that an abandoned lock is nobody's,
-//!  and the sweep that acts on them
-//!  read the same two suffixes and the same `pid <number>` text,
+//!  and the sweep that acts on them read the same two suffixes and the same `pid <number>` text,
 //!  so they name one file instead of each other's.
 //!  A number in a pid file is a fact about the file,
 //!  never a proof about a holder:
@@ -61,14 +60,12 @@ pub fn pid_file_beside(lock: &Path) -> PathBuf {
 ///  and this is the one read that gives them.
 ///  Opened the way every other file this judgement reads is opened:
 /// without following a link,
-/// without blocking on a
-///  named pipe,
+/// without blocking on a named pipe,
 /// and never past a small bound.
 /// A pipe left at a lock's PID-file name held every command for ever when
 ///  this read was `std::fs::read_to_string` (a review of `675771e759`,
 /// finding 2),
-/// and the pass that reads it runs on
-///  every command.
+/// and the pass that reads it runs on every command.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

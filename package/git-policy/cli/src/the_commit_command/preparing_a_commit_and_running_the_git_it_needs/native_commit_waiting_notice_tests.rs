@@ -1,8 +1,7 @@
 //! Controls for the waiting notice of the commit Git builds:
 //! what the line names,
 //! when the commit counts as signed,
-//! and that a
-//!  commit that opens an editor,
+//! and that a commit that opens an editor,
 //! or that ends at once,
 //! prints nothing.
 
@@ -779,8 +778,7 @@ fn a_process_beside_the_step() -> std::process::Child {
 /// which cuts the other landing's write in the middle,
 /// and the owner's answer to that finding (2026-11-09,
 /// "B:
-/// let a branch write finish")
-/// is that a ceiling reaches only its own step.
+/// let a branch write finish") is that a ceiling reaches only its own step.
 #[test]
 fn a_ceiling_ends_the_step_and_not_a_process_beside_it() {
     let _windows: (
@@ -925,8 +923,7 @@ const A_STALLED_READER_CADENCE: Cadence = Cadence {
 ///  The recorded failure of 2026-11-26 lost more than a second of wall clock that way and reported a commit held
 /// at two seconds,
 /// which is twice the product's own maximum and nothing like a wide window.
-///  Thirty times `NOTICE_BOUND` is thirty times the measured answer and fifteen times what `finish` may honestly
-/// wait,
+///  Thirty times `NOTICE_BOUND` is thirty times the measured answer and fifteen times what `finish` may honestly wait,
 /// so a host that wakes a thread late delays the control instead of failing it,
 /// and a `finish` that really waits for the reader still fails,
 /// naming the reader.

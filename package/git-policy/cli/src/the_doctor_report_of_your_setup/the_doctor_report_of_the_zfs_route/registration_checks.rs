@@ -15,12 +15,10 @@
 //!  a registration that is gone cannot be rebuilt by `git worktree repair`,
 //!  and one that names another path is repaired rather than replaced.
 //!  The record holds the registration's path,
-//!  so the two files that decide the state are the registration's own
-//!  `gitdir` and the slot's `.git`;
+//!  so the two files that decide the state are the registration's own `gitdir` and the slot's `.git`;
 //!  both are handed in,
 //!  so a control writes the state it judges and reads no repository.
-//!  What stands at a complete registration's `locked` file is step 13's
-//!  classification and not this check's,
+//!  What stands at a complete registration's `locked` file is step 13's classification and not this check's,
 //!  because one lock must never have two readings.
 //!
 //! In TS you'd write (pseudocode):
@@ -44,10 +42,8 @@ use std::path::{
 ///  One slot's registration,
 ///  the path its record names and what stands there.
 /// Why:
-///  The recorded path is the only source of which registration belongs to the
-///  slot,
-///  and the two files below it are what tell a complete registration from a
-///  damaged or half-made one,
+///  The recorded path is the only source of which registration belongs to the slot,
+///  and the two files below it are what tell a complete registration from a damaged or half-made one,
 ///  so both travel in one value a control can write.
 ///
 /// In TS you'd write (pseudocode):
@@ -66,8 +62,7 @@ pub struct RegistrationFacts {
     pub at_the_path: PathState,
     /// The path the registration's `gitdir` file names,
     /// when it holds one,
-    /// with a relative spelling resolved against the registration's own folder
-    /// by the caller.
+    /// with a relative spelling resolved against the registration's own folder by the caller.
     pub gitdir: Option<PathBuf>,
     /// The `.git` file a complete registration of this slot is named by.
     pub slot_git: PathBuf,
@@ -79,8 +74,7 @@ pub struct RegistrationFacts {
 ///  A missing registration is the state that makes `git worktree` forget the
 ///  worktree and that nothing in the wrapper rebuilds,
 ///  a registration naming another path is the one `git worktree repair` fixes,
-///  and a directory with no `gitdir` is what a kill inside Git's own add
-///  leaves.
+///  and a directory with no `gitdir` is what a kill inside Git's own add leaves.
 ///  Each names its own way on,
 ///  and a path this account may not look at stays unknown rather than passing
 ///  for a complete registration.
@@ -171,12 +165,9 @@ pub fn check_registration(facts: &RegistrationFacts) -> CheckOutcome {
 ///  Whether two paths name one file,
 ///  as far as a reader can tell without following links.
 /// Why:
-///  The registration's `gitdir` and the slot's `.git` are written by Git from
-///  the same destination,
-///  so a difference in one dot component or a `..` crossing is not the damage
-///  this check reports,
-///  and anything deeper needs a filesystem lookup a report of readings does not
-///  make.
+///  The registration's `gitdir` and the slot's `.git` are written by Git from the same destination,
+///  so a difference in one dot component or a `..` crossing is not the damage this check reports,
+///  and anything deeper needs a filesystem lookup a report of readings does not make.
 ///  The resolution is the route's own,
 ///  so this comparison and the registration finder cross a `..` the same way
 ///  (`making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::lexical_path_resolution`).

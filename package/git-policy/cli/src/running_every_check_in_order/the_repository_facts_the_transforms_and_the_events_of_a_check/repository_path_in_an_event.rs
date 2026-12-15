@@ -6,18 +6,14 @@
 //! Why:
 //!  Git allows any bytes in a file name,
 //!  and a JSON string can hold only text.
-//!  An
-//!      event keeps `path` as text with replacement characters,
-//!  so every existing reader
-//!      works unchanged,
+//!  An event keeps `path` as text with replacement characters,
+//!  so every existing reader works unchanged,
 //!  and adds an optional `pathBytes` field,
 //!  base64 encoded,
-//!  only for
-//!      a name that is not UTF-8,
+//!  only for a name that is not UTF-8,
 //!  so a reader that needs the file can still find it.
 //!      This is option C of `doc/planning/cli-git-rust-open-decisions.md`,
-//!  section
-//!      "Non-UTF-8 paths in events and journals",
+//!  section "Non-UTF-8 paths in events and journals",
 //!  which the owner adopted.
 //!
 //! In TS you'd write (pseudocode):
@@ -45,10 +41,8 @@ const BASE64_ALPHABET: &[u8; 64] =
 /// What:
 ///  One path as events report it.
 ///  The fields are private,
-///  so the only ways to build
-///       one are the two constructors,
-///  and `exact` is present exactly when the bytes
-///       were not UTF-8.
+///  so the only ways to build one are the two constructors,
+///  and `exact` is present exactly when the bytes were not UTF-8.
 ///  `#[derive(...)]` generates cloning,
 ///  debug printing and `==`.
 /// Why:
@@ -80,13 +74,11 @@ pub struct EventPath {
 impl EventPath {
     /// What:
     ///  The event form of a pathname exactly as Git printed it.
-    ///  `&[u8]` borrows the
-    ///       bytes;
+    ///  `&[u8]` borrows the bytes;
     ///  `String::from_utf8_lossy` replaces each invalid sequence by U+FFFD.
     /// Why:
     ///   A UTF-8 name is its own exact form and gets no extra field;
-    ///  any other name
-    ///       keeps its bytes,
+    ///  any other name keeps its bytes,
     ///  because different names can share one replaced text.
     ///
     /// In TS you'd write (pseudocode):
@@ -150,8 +142,7 @@ impl EventPath {
     /// What:
     ///  The exact bytes,
     ///  only when they are not UTF-8.
-    ///  `Option<&[u8]>` lends them or
-    ///       says there are none.
+    ///  `Option<&[u8]>` lends them or says there are none.
     /// Why:
     ///   Rendering adds `pathBytes` exactly when this is present.
     ///
@@ -169,8 +160,7 @@ impl EventPath {
     ///  the exact ones when kept,
     ///  else the text's UTF-8 bytes.
     /// Why:
-    ///   A list of paths that holds one name that is not UTF-8 lists the bytes of every
-    ///       name,
+    ///   A list of paths that holds one name that is not UTF-8 lists the bytes of every name,
     ///  so its entries line up with the readable list one for one.
     ///
     /// In TS you'd write (pseudocode):
@@ -187,8 +177,7 @@ impl EventPath {
 
 /// What:
 ///  The alphabet character for the low six bits of `value`.
-///  `u32` is an unsigned
-///       32-bit integer;
+///  `u32` is an unsigned 32-bit integer;
 ///  `char::from` turns one ASCII byte into a character.
 /// Why:
 ///   Each base64 character carries six bits of the input.
@@ -206,15 +195,11 @@ fn sextet(value: u32) -> char {
 ///  Encode bytes as standard base64 with `=` padding (RFC 4648 section 4).
 /// Why:
 ///   `pathBytes` carries exact pathname bytes inside a JSON string.
-///  Base64 is what
-///       ripgrep's JSON output uses for a path that is not UTF-8 and what Go's JSON
-///       encoding uses for bytes;
+///  Base64 is what ripgrep's JSON output uses for a path that is not UTF-8 and what Go's JSON encoding uses for bytes;
 ///  it is unmistakably not a name,
-///  so no reader uses it as
-///       one by accident.
+///  so no reader uses it as one by accident.
 ///  Every three input bytes become four characters;
-///  a final group
-///       of one or two bytes is padded to four characters with `=`.
+///  a final group of one or two bytes is padded to four characters with `=`.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

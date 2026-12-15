@@ -1,16 +1,13 @@
 //! What:
 //!  The wrapper-only control tokens,
 //!  what each one means,
-//!  and their removal from the
-//!       arguments that come before the Git subcommand.
+//!  and their removal from the arguments that come before the Git subcommand.
 //! Why:
 //!  Git refuses options it does not know,
 //!  so every control must be gone before Git runs,
 //!      and every policy decision must read the arguments without them.
-//!  A control is
-//!      recognized only where Git itself would look for an option,
-//!  and it is removed by its
-//!      position,
+//!  A control is recognized only where Git itself would look for an option,
+//!  and it is removed by its position,
 //!  never by its spelling,
 //!  so an equal-looking value or path is kept.
 //!
@@ -21,8 +18,7 @@
 
 /// What:
 ///  `use` brings names from sibling files into this file;
-///  `super::` means "the parent
-///       module",
+///  `super::` means "the parent module",
 ///  where every sibling file of this crate is declared.
 /// Why:
 ///   The scan asks the Git 2.56.0 global-option reader where an unknown option sits,
@@ -48,8 +44,7 @@ use crate::understanding_the_git_command_you_typed::what_each_git_command_accept
 use crate::understanding_the_git_command_you_typed::the_control_words_policy_names_and_process_start_directory::names_of_the_built_in_policies::PolicyId;
 /// What:
 ///  `OsString` is owned operating-system text of raw bytes.
-///  Sibling the reader might
-///       expect:
+///  Sibling the reader might expect:
 ///  `String`,
 ///  which must be valid UTF-8.
 /// Why:
@@ -63,8 +58,7 @@ use std::ffi::OsString;
 
 /// What:
 ///  The control that lets later policies run after an error finding.
-///  `&str` is borrowed
-///       text;
+///  `&str` is borrowed text;
 ///  here it is baked into the program.
 /// Why:
 ///   A caller who wants every finding of one command in a single run passes it.
@@ -79,14 +73,12 @@ pub const KEEP_GOING_FLAG: &str = "--cli-git-keep-going";
 ///  What one control asks for.
 ///  An `enum` is a closed set of named alternatives;
 ///       `Escape` carries the policy it switches off.
-///  `#[derive(...)]` asks the compiler to
-///       generate copying (`Clone`,
+///  `#[derive(...)]` asks the compiler to generate copying (`Clone`,
 ///  `Copy`),
 ///  debug printing (`Debug`) and `==`.
 /// Why:
 ///   Recognition (a spelling) and effect (a meaning) are kept apart,
-///  so two spellings
-///       of one escape cannot drift.
+///  so two spellings of one escape cannot drift.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -105,8 +97,7 @@ pub enum ControlMeaning {
 /// What:
 ///  One accepted control:
 ///  its exact spelling and its meaning.
-///  A `struct` is a record
-///       with named fields;
+///  A `struct` is a record with named fields;
 ///  `&'static str` is text baked into the program for its whole run.
 /// Why:
 ///   The table below is the single list of spellings the wrapper recognizes.
@@ -134,11 +125,9 @@ pub struct ControlSpelling {
 ///  fixed length in the type).
 /// Why:
 ///   One `--no-enforce-<policy id>` per shipped policy,
-///  the three spellings that predate
-///       policy ids,
+///  the three spellings that predate policy ids,
 ///  the keep-going flag and the worktree-copy opt-out.
-///  A compiled-in list
-///       cannot be reordered or extended at run time.
+///  A compiled-in list cannot be reordered or extended at run time.
 /// Gotcha:
 ///  `wrapper_controls_tests.rs` pins that every shipped policy has exactly the
 ///         spelling `--no-enforce-` followed by its registry name.
@@ -221,8 +210,7 @@ pub const CONTROL_SPELLINGS: &[ControlSpelling] = &[
 ///  growable list of policy identities.
 /// Why:
 ///   The engine reads the effect of the removed tokens from this record,
-///  because the
-///       tokens themselves are gone from the arguments it sees.
+///  because the tokens themselves are gone from the arguments it sees.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -244,8 +232,7 @@ pub struct Controls {
 
 /// What:
 ///  The record of an invocation that used no control.
-///  `Vec::<PolicyId>::new()` is an
-///       empty owned list.
+///  `Vec::<PolicyId>::new()` is an empty owned list.
 /// Why:
 ///   Every scan starts from "nothing was asked" and only adds.
 ///
@@ -265,8 +252,7 @@ pub fn no_controls() -> Controls {
 /// What:
 ///  The meaning of a token that is exactly a control spelling,
 ///  or nothing.
-///  `&[u8]`
-///       borrows raw bytes;
+///  `&[u8]` borrows raw bytes;
 ///  `Option<T>` is "a value or nothing".
 /// Why:
 ///   Arguments are compared as bytes,
@@ -292,14 +278,11 @@ pub fn control_meaning(token: &[u8]) -> Option<ControlMeaning> {
 /// What:
 ///  The control spellings as byte strings,
 ///  in table order.
-///  `Vec<&'static [u8]>` is an
-///       owned list of borrowed byte strings baked into the program.
+///  `Vec<&'static [u8]>` is an owned list of borrowed byte strings baked into the program.
 /// Why:
 ///   Every Git option-table reader takes this list,
-///  so it reports a control found in
-///       option position instead of refusing it as an unknown option.
-///  The position in this
-///       list is the position in `CONTROL_SPELLINGS`.
+///  so it reports a control found in option position instead of refusing it as an unknown option.
+///  The position in this list is the position in `CONTROL_SPELLINGS`.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -317,8 +300,7 @@ pub fn control_flags() -> Vec<&'static [u8]> {
 
 /// What:
 ///  Add one control's effect to the record.
-///  `&mut Controls` lends the record for
-///       writing (sibling `&Controls` lends it read-only).
+///  `&mut Controls` lends the record for writing (sibling `&Controls` lends it read-only).
 /// Why:
 ///   A repeated escape must not list its policy twice:
 ///  the list is compared in tests
@@ -364,21 +346,16 @@ pub fn is_escaped(
 
 /// What:
 ///  Copy the arguments without the controls written before the subcommand,
-///  adding
-///       their effect to `controls`.
+///  adding their effect to `controls`.
 ///  `&[OsString]` borrows the argument list;
-///  `Vec<OsString>`
-///       is the owned result.
+///  `Vec<OsString>` is the owned result.
 /// Why:
 ///   Git 2.56.0's global-option reader stops at the first option it does not know.
 ///       When that option is exactly a control,
-///  it sits where Git would have read an
-///       option,
+///  it sits where Git would have read an option,
 ///  so it is removed by its position and the reader is asked again.
-///  A value
-///       of `-C`,
-///  `-c` or another value-taking option is skipped by that reader and is
-///       therefore never removed,
+///  A value of `-C`,
+///  `-c` or another value-taking option is skipped by that reader and is therefore never removed,
 ///  even when it spells a control.
 /// Gotcha:
 ///  Each round removes one token,

@@ -166,8 +166,7 @@ impl ForcedActTraces {
     ///  or nothing when it filed none.
     /// Why:
     ///  The next command prints its line from this file and from nothing else,
-    ///  and a file the answer's own reader refuses is said to be so rather than read as an act that
-    ///  finished.
+    ///  and a file the answer's own reader refuses is said to be so rather than read as an act that finished.
     ///
     /// # Errors
     /// The file cannot be read,

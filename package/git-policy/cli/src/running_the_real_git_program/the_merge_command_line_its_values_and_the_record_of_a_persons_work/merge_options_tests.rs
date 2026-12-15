@@ -207,8 +207,7 @@ fn a_reference_that_is_not_text_is_accepted() {
 /// Why:
 ///  `git merge -h` of 2.56.0 prints `--[no-]summary (synonym to --stat)`,
 ///  and native Git 2.56.0 was measured on this host:
-///  `merge --no-summary` printed no diffstat and `-c merge.stat=false merge --summary`
-///  printed one,
+///  `merge --no-summary` printed no diffstat and `-c merge.stat=false merge --summary` printed one,
 /// which is what the isolated merge must reproduce
 ///  (`merging_without_touching_your_files/making_the_merge_and_putting_it_in_the_checkout/merge_isolation_apply.rs`,
 /// the `shape.stat.unwrap_or(plan.config.stat)` decision).

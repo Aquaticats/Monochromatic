@@ -9,14 +9,11 @@
 //!  (`doc/planning/git-policy-cli-full-tokio.md`,
 //! "A multi-thread runtime panics,
 //! then hangs"),
-//! and the owner's rules are
-//!  "Commits should never fail."
+//! and the owner's rules are "Commits should never fail."
 //! and "nothing should ever wait forever".
-//! Each control starts the built executable with the
-//!  test-only runtime probe under one limit,
+//! Each control starts the built executable with the test-only runtime probe under one limit,
 //! and starts real Git under the same limit as the native control (choice 10,
-//! "what
-//!  Git completes,
+//! "what Git completes,
 //! we complete"):
 //! where Git completes,
 //! the probe must complete too.
@@ -313,20 +310,15 @@ fn runs_the_job_in_address_space(
 
 /// What:
 ///  The smallest address space in which the probe builds a runtime and runs its blocking job,
-/// searched around the sampled
-///  sizes.
+/// searched around the sampled sizes.
 /// Why:
 ///   That size is a property of this build and of the system's thread stacks,
 /// not of the wrapper's plan:
-///  the plan reads the
-///  limit and builds the current-thread runtime below it,
-/// and the blocked thread is then refused with the plain error the
-///  control above requires.
+///  the plan reads the limit and builds the current-thread runtime below it,
+/// and the blocked thread is then refused with the plain error the control above requires.
 /// A number copied from another build is therefore a bet:
-/// the same list failed on the host and
-///  passed in the gate until this search was added,
-/// because the gate's executable carries no debug information and its
-///  addresses need a couple of mebibytes less.
+/// the same list failed on the host and passed in the gate until this search was added,
+/// because the gate's executable carries no debug information and its addresses need a couple of mebibytes less.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -348,8 +340,7 @@ fn smallest_address_space_that_runs_the_job(fixture: &Fixture) -> u64 {
 ///  the probe finishes by its bound with a runtime and a blocking job.
 /// Why:
 ///  The search answers a whole mebibyte,
-///  so its answer is at most one mebibyte above the size at which the wrapper and a
-///  blocking thread first fit,
+///  so its answer is at most one mebibyte above the size at which the wrapper and a blocking thread first fit,
 ///  and the sampled sizes are whole mebibytes too:
 ///  when the answer is one of them,
 ///  the first sampled size judged is the size the search rounded to,
@@ -365,8 +356,7 @@ fn smallest_address_space_that_runs_the_job(fixture: &Fixture) -> u64 {
 ///  (`runtime_plan::workers_by_address_space`),
 ///  and it proves that floor with a probe before it judges a single size from it.
 ///  What it no longer proves is the sizes within that room of the boundary:
-///  at those the wrapper may or may not fit a
-///  thread,
+///  at those the wrapper may or may not fit a thread,
 ///  and the probe's outcome there is the search's rounding rather than a fact about this build.
 #[test]
 fn at_every_address_space_size_the_runtime_is_built_by_the_deadline_and_the_job_runs() {

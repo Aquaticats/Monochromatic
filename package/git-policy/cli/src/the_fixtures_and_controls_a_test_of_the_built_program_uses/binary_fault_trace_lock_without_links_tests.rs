@@ -2,13 +2,11 @@
 //!  The commit service killed at each step of taking `index.lock` on a filesystem that makes neither a rename without replacing
 //!  nor a hard link (`link`,
 //! `linkat` and `renameat2` answer `EOPNOTSUPP` under `strace --inject`),
-//! and at each later instant of
-//!  a batch.
+//! and at each later instant of a batch.
 //! Why:
 //!  There the service takes the lock as Git does,
 //! by exclusive creation and then the marker,
-//! so a kill between the two leaves a
-//!  lock without its marker,
+//! so a kill between the two leaves a lock without its marker,
 //! which plain Git leaves too.
 //! That lock is empty and no process holds it,
 //! so a wrapped `git add` meets it as Git does and leaves it,

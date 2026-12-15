@@ -8,8 +8,7 @@
 //!  This is the cheap half of the landed sweep:
 //!  Git runs only for a branch a merge landed,
 //!  never once per registered worktree.
-//!  A sweep that reads the list after its merge commit exists would take a worktree another command
-//!  added in between,
+//!  A sweep that reads the list after its merge commit exists would take a worktree another command added in between,
 //!  which did not exist when the merge landed,
 //!  so the command that runs the merge names the registrations it found before it started
 //!  and the sweep removes only those.
@@ -79,8 +78,7 @@ pub(crate) struct RegisteredWorktree {
 ///  because nothing can land on a branch a worktree does not have,
 ///  and the question whether a worktree stands inside another needs the registration itself,
 ///  whose `HEAD` may name no branch at all.
-///  A reader that kept only branch-bearing registrations made a worktree on a detached `HEAD`
-///  invisible,
+///  A reader that kept only branch-bearing registrations made a worktree on a detached `HEAD` invisible,
 ///  and a removal of the worktree around it took that worktree's edit and its own
 ///  record with it (issue 6428's finding 3).
 ///

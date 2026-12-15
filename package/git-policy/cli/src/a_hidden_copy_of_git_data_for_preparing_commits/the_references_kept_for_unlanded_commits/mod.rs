@@ -38,8 +38,7 @@
 //!   the three bounds one pass is held to,
 //!   with the measurement each rests on.
 //! - `kept_reference_pass_plan.rs`:
-//!   the judgement one reading of a repository's kept references makes of the
-//!   limits.
+//!   the judgement one reading of a repository's kept references makes of the limits.
 //! - `kept_reference_pass_removal.rs`:
 //!   the conditional removal of one kept reference.
 //! - `kept_reference_pass.rs`:

@@ -10,10 +10,8 @@
 //!  "The unmount call from staging"):
 //!  the first `umount2` takes the clone,
 //!  the second takes the bind,
-//!  and each call checks the topmost mount before it and the transition after
-//!  it,
-//!  so a mount the account stacked between a check and its call is never the
-//!  one a call takes down.
+//!  and each call checks the topmost mount before it and the transition after it,
+//!  so a mount the account stacked between a check and its call is never the one a call takes down.
 //!  The calls sit apart from the two sweeps that make them,
 //!  because a held descriptor and a record's handle reach the same two calls.
 //!
@@ -95,8 +93,7 @@ pub enum HeldOutcome {
 ///  and take that down too when it is the bind.
 /// Why:
 ///  The first call takes the clone,
-///  and the second takes the bind only when the transition check proved the
-///  bind is what the call will now reach.
+///  and the second takes the bind only when the transition check proved the bind is what the call will now reach.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

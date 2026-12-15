@@ -4,8 +4,7 @@
 //!  the plain decimal and the plain path a lookup models,
 //!  and the text Git prints for each.
 //! Why:
-//!  A lookup answers only when it can reproduce `git config --type=<type> --get`
-//!  exactly,
+//!  A lookup answers only when it can reproduce `git config --type=<type> --get` exactly,
 //!  so the conversions live here with the shapes each one declines;
 //!  a shape that is declined answers nothing and the caller starts Git,
 //!  which is never a failure
@@ -24,8 +23,7 @@ const DECIMAL_DIGITS_LIMIT: usize = 9;
 /// and its numeric value.
 /// Why:
 ///   Git parses integers with `strtoimax` base 0 and unit suffixes,
-/// so only `0` and digit strings that start with
-///  `1` to `9` are decided here;
+/// so only `0` and digit strings that start with `1` to `9` are decided here;
 /// leading zeros (octal),
 /// signs,
 /// `0x`,
@@ -85,8 +83,7 @@ fn boolean_word(text: &str) -> Option<bool> {
 /// or nothing when it is not one.
 /// Why:
 ///   `strtoimax` stops at the first byte that is not a digit of the radix it chose,
-/// and the loop that walks the
-///  digits needs that answer as a value.
+/// and the loop that walks the digits needs that answer as a value.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -114,8 +111,7 @@ fn digit_of(
 /// and `1k` is 1024.
 ///  A text that reader refuses (a trailing space,
 /// a digit the radix does not hold,
-/// a value past the range of a
-///  signed 64-bit integer) is `None`,
+/// a value past the range of a signed 64-bit integer) is `None`,
 /// which means Git reads it as something else,
 /// such as a hook path.
 ///
@@ -188,8 +184,7 @@ fn git_integer(text: &str) -> Option<i64> {
 /// hexadecimal,
 /// signs,
 /// unit suffixes) are the person's answer too,
-/// and a value the reader refuses is
-///  the only one left to Git.
+/// and a value the reader refuses is the only one left to Git.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -216,8 +211,7 @@ pub fn canonical_bool(value: Option<&[u8]>) -> Option<bool> {
 /// Why:
 ///   Git prints `true` or `false` for a boolean word,
 /// valueless key or empty text,
-/// and the decimal number for an
-///  integer;
+/// and the decimal number for an integer;
 /// the plain decimal subset prints unchanged,
 /// and anything else is not modelled.
 ///
@@ -247,8 +241,7 @@ pub fn canonical_bool_or_int(value: Option<&[u8]>) -> Option<String> {
 ///   Git expands a leading `~`,
 /// `~user/` and `%(prefix)/`,
 /// treats `:(optional)` specially,
-/// and refuses a valueless
-///  key;
+/// and refuses a valueless key;
 /// those,
 /// an empty value and non-UTF-8 bytes are not modelled.
 ///

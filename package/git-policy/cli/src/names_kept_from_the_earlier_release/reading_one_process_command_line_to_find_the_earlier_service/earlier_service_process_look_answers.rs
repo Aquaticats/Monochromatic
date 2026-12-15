@@ -9,8 +9,7 @@
 //! and the folders a look needs to recognise that service.
 //! Why:
 //!  The reading of one command line (`earlier_service_process_start_arguments.rs`)
-//! and the look over the machine (`earlier_service_process_look.rs`)
-//! both answer with these,
+//! and the look over the machine (`earlier_service_process_look.rs`) both answer with these,
 //! so they sit in a file that reads no process and opens no table.
 //!
 //! In TS you'd write (pseudocode):
@@ -31,8 +30,7 @@ pub(crate) const SERVICE_MODE_WORDS: &[&str] = &["service", "run"];
 pub(crate) const INSTANCE_OPTION: &str = "--instance";
 
 /// The option that names the folder a service keeps its journal in.
-/// Every unit of an earlier release passed it as a word of its
-///  own,
+/// Every unit of an earlier release passed it as a word of its own,
 /// followed by the folder.
 pub(crate) const JOURNAL_OPTION: &str = "--journal";
 
@@ -92,8 +90,7 @@ impl Hold {
 /// What a look found:
 /// why the worktree's earlier service may be running or may start,
 /// and,
-/// when a program that cannot be ruled
-///  out caused it,
+/// when a program that cannot be ruled out caused it,
 /// which program that is.
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct Holding {
@@ -139,10 +136,8 @@ pub(crate) enum ServiceFound {
 /// What one journal word of a command line says about the process that carries it.
 /// Why:
 ///   A word that names no earlier journal is not one answer but two:
-/// a folder that is there and is
-///  another program's proves that the program writes there,
-/// while a folder that is not there proves nothing about
-///  the folder an earlier helper writes,
+/// a folder that is there and is another program's proves that the program writes there,
+/// while a folder that is not there proves nothing about the folder an earlier helper writes,
 /// because the word may be a spelling whose link another command removed after
 ///  that helper was started.
 /// The rest of the command line decides which of the two a program is
@@ -178,11 +173,9 @@ pub struct ServiceLook {
     pub instance: String,
     /// The folders an earlier release's service of the worktree kept its journal in:
     /// the instance's own first,
-    /// the shared one
-    ///  second.
+    /// the shared one second.
     /// A process that was started with one of them as its journal is a service of the worktree,
-    /// and which one it is
-    ///  tells the person what to stop.
+    /// and which one it is tells the person what to stop.
     pub journals: Vec<PathBuf>,
     /// This process,
     /// which is never another service.

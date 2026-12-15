@@ -3,14 +3,12 @@
 //!  a path's state,
 //!  and which tasks the caller's own session keeps.
 //! Why:
-//!  This file's reader opens `/dev/zfs` behind the compatibility gate the
-//!  moment it is made,
+//!  This file's reader opens `/dev/zfs` behind the compatibility gate the moment it is made,
 //!  so no host control may make one
 //!  (`package/git-policy/cli/doc/how-to-write-this-packages-code-and-tests.md`,
 //!  "No test on the host opens `/dev/zfs`").
 //!  The answers that need the pool are covered by the gatherer's guest arm,
-//!  and the two that do not are the ones a report every person reads depends
-//!  on,
+//!  and the two that do not are the ones a report every person reads depends on,
 //!  so they are proved here.
 //!  Never part of the release executable.
 //!
@@ -75,10 +73,8 @@ fn a_path_is_read_as_a_directory_or_as_absent() {
 ///  A look this account is refused answers unreadable,
 ///  never absent.
 /// Why:
-///  "Nothing stands there" and "I may not look" send a person to two different
-///  places,
-///  and a registration that cannot be looked at must not read as one that is
-///  gone.
+///  "Nothing stands there" and "I may not look" send a person to two different places,
+///  and a registration that cannot be looked at must not read as one that is gone.
 #[test]
 fn a_refused_look_is_unreadable_and_not_absent() {
     let folder: std::path::PathBuf = fixture("clone-facts-refused-look");

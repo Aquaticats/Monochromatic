@@ -8,16 +8,12 @@
 //!  (`doc/planning/cli-git-zfs-lost-last-event-triggers-design.md`,
 //!  "The records",
 //!  and veto entry V6,
-//!  accepted as choice 11 in
-//!  `doc/decision/cli-git-zfs-lost-event-triggers-hook-nudge-and-cost-cap.md`,
+//!  accepted as choice 11 in `doc/decision/cli-git-zfs-lost-event-triggers-hook-nudge-and-cost-cap.md`,
 //!  "The seventeen choices as the project was shown them").
-//!  The folder is proved the way the per-slot claim folder and the receipts
-//!  folder are,
-//!  because a fresh boot has none and the first event-driven pass must not
-//!  refuse until something else made it.
+//!  The folder is proved the way the per-slot claim folder and the receipts folder are,
+//!  because a fresh boot has none and the first event-driven pass must not refuse until something else made it.
 //!  A link or another account's folder is refused without being written,
-//!  which is why the proof opens no link and checks the owner before it changes
-//!  the mode.
+//!  which is why the proof opens no link and checks the owner before it changes the mode.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts

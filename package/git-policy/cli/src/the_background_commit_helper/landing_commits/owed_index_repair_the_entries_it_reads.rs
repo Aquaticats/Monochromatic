@@ -33,8 +33,7 @@ use std::path::Path;
 ///  The paths in which a commit's own index differs from the live index.
 /// Why:
 ///   A writer replaces the index file whole,
-/// so a live index that is another file than the one the commit copied may
-///  hold entries the commit's copy does not:
+/// so a live index that is another file than the one the commit copied may hold entries the commit's copy does not:
 /// the paths that differ are where the copy is older.
 ///
 /// In TS you'd write (pseudocode):
@@ -73,13 +72,10 @@ pub(super) fn moved_since(
 /// or nothing when it holds no file there.
 /// Why:
 ///   A worktree that still holds the entry the index holds means the person staged what they have,
-/// so the
-///  entry is their own statement and nothing may be changed there;
-/// a worktree that holds something
-///  else is an index that no longer describes it,
+/// so the entry is their own statement and nothing may be changed there;
+/// a worktree that holds something else is an index that no longer describes it,
 /// which is what a failed index update leaves.
-/// The object is
-///  asked of the file itself,
+/// The object is asked of the file itself,
 /// so no stat cache can answer for it.
 ///
 /// In TS you'd write (pseudocode):

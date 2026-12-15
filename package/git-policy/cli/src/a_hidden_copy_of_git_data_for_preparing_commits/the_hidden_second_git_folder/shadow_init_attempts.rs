@@ -37,8 +37,7 @@ thread_local! {
     /// How many `init` starts this thread's shadow creations have made,
     /// counted by the controls only.
     /// It is per thread,
-    /// so a control that counts the attempts of its own creation
-    ///  is not disturbed by another test's creation.
+    /// so a control that counts the attempts of its own creation is not disturbed by another test's creation.
     static INIT_ATTEMPTS: std::cell::Cell<u32> = const { std::cell::Cell::new(0) };
 
     /// How long a control ends the first `init` start of this thread's next creation at.

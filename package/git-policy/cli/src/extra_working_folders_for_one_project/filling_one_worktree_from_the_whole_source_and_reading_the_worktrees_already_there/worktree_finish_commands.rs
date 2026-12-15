@@ -1,28 +1,20 @@
 //! What:
 //!  The two commands a message prints for a worktree an interrupted `git worktree add` left:
-//!  the one that finishes
-//!  its checkout and the one that removes it.
+//!  the one that finishes its checkout and the one that removes it.
 //! Why:
-//!  Both the settlement of an interrupted add and the placement ladder that could not complete a
-//!  checkout print them,
+//!  Both the settlement of an interrupted add and the placement ladder that could not complete a checkout print them,
 //!  and one owner keeps the two messages saying the same thing.
 //!  `git reset --hard` alone does not run there:
-//!  a
-//!  worktree whose checkout never ran reads as a worktree holding uncommitted changes,
-//!  so
-//!  `linked-worktree-only` refuses a hard reset in it and the person who pasted the printed line was
-//!  refused again.
+//!  a worktree whose checkout never ran reads as a worktree holding uncommitted changes,
+//!  so `linked-worktree-only` refuses a hard reset in it and the person who pasted the printed line was refused again.
 //!  The finish command therefore names that policy's hatch,
 //!  and it carries `--no-recurse-submodules` exactly as the ladder's own checkout does
 //!  (`worktree_ladder_finish.rs`):
 //!  with `submodule.recurse` set,
-//! Git's reset of a worktree that never ran its checkout stops at
-//!  "fatal:
+//! Git's reset of a worktree that never ran its checkout stops at "fatal:
 //! gitfile does not point to a valid repository:
-//! .git"
-//!  and leaves the checkout half done.
-//!  The sentence says what the
-//!  reset discards.
+//! .git" and leaves the checkout half done.
+//!  The sentence says what the reset discards.
 //!  The path is quoted the way a shell reads it back,
 //!  because the person pastes the line.
 //!
@@ -85,8 +77,7 @@ pub fn finish_and_remove(destination: &Path) -> (String, String) {
 ///   It says what finishes the checkout,
 ///  what that discards,
 ///  why the guard has to be told,
-///  and what removes
-///  the worktree instead.
+///  and what removes the worktree instead.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

@@ -6,8 +6,7 @@
 //!  and the writer that refuses bytes its own reader would refuse.
 //! Why:
 //!  The plan is the last witness of what a removal destroyed,
-//!  so a write that published bytes no reader reads back would leave a removal with no record at
-//!  all
+//!  so a write that published bytes no reader reads back would leave a removal with no record at all
 //!  (`doc/planning/cli-git-zfs-removal-destruction-plan-record-design.md`,
 //!  "The folder,
 //! its owner and its modes",

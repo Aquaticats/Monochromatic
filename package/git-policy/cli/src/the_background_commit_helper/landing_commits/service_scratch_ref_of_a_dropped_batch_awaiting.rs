@@ -64,14 +64,12 @@ use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::log_lines_o
 /// Why:
 ///   A task of the runtime cannot enter it to wait for a child
 /// (`transaction_git_awaiting.rs`),
-/// and the removal is a step of the
-///  landing once that landing is a task.
+/// and the removal is a step of the landing once that landing is a task.
 /// The order of the steps,
 /// the three answers of a reference that is not there,
 /// names another commit or gives no answer,
 /// and the words each of them says are the synchronous face's,
-/// pinned by
-///  `the_awaited_clearing_answers_what_the_synchronous_one_answers`.
+/// pinned by `the_awaited_clearing_answers_what_the_synchronous_one_answers`.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -209,15 +207,13 @@ fn an_intent_is_open(question: OpenIntentQuestion) -> bool {
 
 /// What:
 ///  Whether the journal holds an open intent for batch `seq`,
-/// as a job of the blocking pool awaited no longer than
-///  `LANDING_STATE_CEILING`:
+/// as a job of the blocking pool awaited no longer than `LANDING_STATE_CEILING`:
 /// `Some(true)` or `Some(false)` when the look answered,
 /// and nothing when it gave no answer.
 /// Why:
 ///   The look is a `stat` of a file in the instance's journal,
 /// which waits in the kernel on a mount that stopped answering,
-/// and a
-///  task of the runtime may not wait there.
+/// and a task of the runtime may not wait there.
 /// A look that gave nothing in time is told apart from "no intent",
 /// because
 ///  "no intent" sets the removal of the reference in motion and a look nobody answered must set nothing in motion.
@@ -253,11 +249,9 @@ async fn an_open_intent_within(
 ///  on the runtime.
 /// Why:
 ///   A task of the runtime may wait on neither a file nor a child it starts itself,
-/// so a landing that becomes a task
-///  does this through this face.
+/// so a landing that becomes a task does this through this face.
 /// A look that gave no answer leaves the reference where it is and says why,
-/// so
-///  no commit is lost and nothing claims to have removed what it never read.
+/// so no commit is lost and nothing claims to have removed what it never read.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

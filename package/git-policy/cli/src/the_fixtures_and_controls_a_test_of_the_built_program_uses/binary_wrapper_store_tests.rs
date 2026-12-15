@@ -1,8 +1,7 @@
 //! Binary-level controls for the stored copy of the wrapper that fixtures on another filesystem than the build link:
 //! its name is the build's content,
 //! it is published without a lock,
-//! a copy that disappears before a fixture links it
-//! is made again,
+//! a copy that disappears before a fixture links it is made again,
 //! and fixtures in any root share one file.
 
 use super::wrapper_store::{
@@ -125,8 +124,7 @@ const NAME_CALLERS: usize = 4;
 /// and how long the barrier before it waits for them to have arrived;
 /// both waits end sooner,
 /// as soon as they have,
-/// and
-/// only a caller that never arrives makes them run out.
+/// and only a caller that never arrives makes them run out.
 const ARRIVAL_DEADLINE: Duration = Duration::from_secs(2);
 
 /// What:
@@ -319,8 +317,7 @@ fn callers_that_ask_together_for_the_name_of_a_build_read_it_once() {
 
 /// A read that failed is the outcome for every later caller,
 /// with the same kind of error,
-/// and no later caller reads
-/// again.
+/// and no later caller reads again.
 #[test]
 fn a_failed_read_of_the_name_is_the_outcome_for_later_callers() {
     let cell: OnceLock<BuildName> = OnceLock::new();
@@ -349,8 +346,7 @@ const PUBLISHING_CALLERS: usize = 4;
 
 /// How many bytes the stand-in build has.
 /// Each caller writes one partial copy of it,
-/// so the control writes
-/// `PUBLISHING_CALLERS` times this,
+/// so the control writes `PUBLISHING_CALLERS` times this,
 /// whatever the host's core count,
 /// and not as many copies of the real 22 MB executable
 /// as the host has cores.
@@ -377,16 +373,13 @@ fn meet_at_gate(
 
 /// However many callers ask at once,
 /// every one ends with a link to the same final file holding the build's bytes,
-/// a
-/// recent copy of another build stays while they link,
+/// a recent copy of another build stays while they link,
 /// and nothing else stays:
 /// no partial file,
 /// no second copy.
 /// Every caller holds its finished partial copy at the gate before any of them publishes,
-/// so all of them publish
-/// against each other whatever the schedule;
-/// the build is a small stand-in so that no more is written than
-/// `PUBLISHING_CALLERS` copies of `STAND_IN_BYTES`.
+/// so all of them publish against each other whatever the schedule;
+/// the build is a small stand-in so that no more is written than `PUBLISHING_CALLERS` copies of `STAND_IN_BYTES`.
 /// The identity of the final file is taken before a later ask,
 /// so a later ask that replaced it is seen.
 #[test]
@@ -470,8 +463,7 @@ fn concurrent_callers_end_with_links_to_one_final_file_of_the_build() {
 }
 
 /// A caller that publishes after another has won leaves the winner's file as the stored copy,
-/// removes its own partial
-/// file,
+/// removes its own partial file,
 /// and succeeds;
 /// a caller that publishes first becomes the stored copy.
 #[test]
@@ -539,11 +531,9 @@ fn still_published(published: &Path) -> bool {
 
 /// A partial name that exists is never reused,
 /// whatever process left it:
-/// the reservation moves on to a name nobody
-/// has,
+/// the reservation moves on to a name nobody has,
 /// the files under the taken names keep their bytes and their one inode,
-/// and a store in which every name tried
-/// is taken is an error and not an overwrite.
+/// and a store in which every name tried is taken is an error and not an overwrite.
 #[test]
 fn a_partial_name_that_exists_is_never_reused() {
     let created: Fixture = fixture("store-reserve");
@@ -632,8 +622,7 @@ fn a_copy_never_writes_through_a_leftover_partial_name() {
 
 /// A copy of another build that no fixture has linked for the idle age is removed,
 /// a younger one is not,
-/// and neither is
-/// the current build's copy;
+/// and neither is the current build's copy;
 /// a partial file goes only when it is that old too,
 /// so a live caller's never does.
 #[test]
@@ -669,8 +658,7 @@ fn only_idle_copies_of_other_builds_leave_the_store() {
 /// which no program can set:
 /// only a link,
 /// an unlink,
-/// a write or an
-/// attribute change moves it.
+/// a write or an attribute change moves it.
 fn changed_at(path: &Path) -> i64 {
     return std::fs::metadata(path).expect("metadata").ctime();
 }
@@ -735,8 +723,7 @@ fn a_copy_leaves_the_store_exactly_when_it_has_been_idle_for_the_idle_age() {
 
 /// A copy a fixture linked just now stays however old its contents are:
 /// the age is the status-change time,
-/// which a
-/// link moves,
+/// which a link moves,
 /// and not the modification time,
 /// which a link leaves alone and which any copy of an old build carries.
 #[test]
@@ -761,8 +748,7 @@ fn a_copy_with_an_old_modification_time_and_a_recent_link_stays() {
 /// A copy that a fixture links after the decision to remove it was made,
 /// and before the removal,
 /// stays,
-/// and the
-/// fixture's link is that very copy;
+/// and the fixture's link is that very copy;
 /// a copy that a fixture already holds a link to is never a candidate.
 #[test]
 fn a_link_made_during_the_removal_keeps_the_copy() {
@@ -815,8 +801,7 @@ fn a_link_made_during_the_removal_keeps_the_copy() {
 }
 
 /// The copy of another build is removed after a caller got its path and before it links it:
-/// the caller gets the copy
-/// again,
+/// the caller gets the copy again,
 /// and its link is the stored file itself,
 /// not a copy of its own.
 #[test]
@@ -857,8 +842,7 @@ fn a_stored_copy_that_vanishes_before_the_link_is_made_again() {
 }
 
 /// A copy whose bytes do not have the name read before it was made is not published.
-/// The name of the build is read
-/// once per process,
+/// The name of the build is read once per process,
 /// so asking for another file under it makes exactly that mismatch.
 #[test]
 fn a_copy_that_does_not_have_the_builds_name_is_not_published() {
@@ -914,8 +898,7 @@ fn linking_in(directory: &Path) -> Linking {
 /// What two fixtures in `directory` must be,
 /// given how `directory`'s filesystem links:
 /// the built executable itself where it can be linked,
-/// one stored copy of its bytes where only a copy on this
-/// filesystem can,
+/// one stored copy of its bytes where only a copy on this filesystem can,
 /// and private copies with its bytes where no link works.
 /// Returns which of the three applied.
 fn assert_fixtures_follow_the_links_the_filesystem_allows(
@@ -979,8 +962,7 @@ fn assert_fixtures_follow_the_links_the_filesystem_allows(
 }
 
 /// Two fixtures in the default root are the built executable itself where the root's filesystem links it,
-/// its one
-/// stored copy where it does not (`EXDEV`),
+/// its one stored copy where it does not (`EXDEV`),
 /// and copies of its bytes where no link works.
 /// The store stands in the run's shared fixture root,
 /// the parent of every process's own fixture root.
@@ -1000,14 +982,12 @@ fn other_filesystem_candidates() -> Vec<PathBuf> {
 }
 
 /// How many copies of the executable the stored-copy path holds at once on the other filesystem:
-/// the stored copy and
-/// the partial copy of a caller that is about to publish.
+/// the stored copy and the partial copy of a caller that is about to publish.
 const COPIES_ON_THE_OTHER_FILESYSTEM: u64 = 2;
 
 /// A directory made for one control and removed when the control ends,
 /// however it ends:
-/// a panic unwinds through
-/// this too,
+/// a panic unwinds through this too,
 /// so a failed control leaves no executable behind.
 struct Scratch {
     /// The directory,
@@ -1059,8 +1039,7 @@ fn available_bytes(path: &Path) -> std::io::Result<u64> {
 /// What:
 ///  A scratch directory in the first of `candidates` that is a writable directory on another filesystem than `built`
 ///  (the probe link of the build fails with `EXDEV`) with room for the copies the stored-copy path holds there;
-/// the
-///  reasons every candidate was refused when none is.
+/// the reasons every candidate was refused when none is.
 /// Why:
 ///  Not every host has shared memory or a runtime directory,
 /// and `EXDEV` says nothing about capacity.
@@ -1149,8 +1128,7 @@ fn fixtures_on_another_filesystem_share_the_stored_copy_of_the_build() {
 }
 
 /// A control that panics leaves no scratch directory behind,
-/// and a host with no other filesystem gets every reason it
-/// was refused,
+/// and a host with no other filesystem gets every reason it was refused,
 /// not a panic.
 #[test]
 fn a_scratch_directory_goes_with_its_control_and_a_missing_filesystem_is_a_reason() {
@@ -1196,8 +1174,7 @@ fn a_scratch_directory_goes_with_its_control_and_a_missing_filesystem_is_a_reaso
 
 /// The time the waiting controls start from,
 /// a fixed instant so no control reads the real clock:
-/// the clock of a wait
-/// moves only when the wait pauses.
+/// the clock of a wait moves only when the wait pauses.
 fn fake_start() -> std::time::SystemTime {
     return std::time::UNIX_EPOCH + Duration::from_secs(1_000_000_000);
 }
@@ -1212,8 +1189,7 @@ const WAIT_LIMITS: [Duration; 3] = [
 ];
 
 /// How many pauses a waiting control allows before it fails,
-/// so a wait that never ends fails the control instead of
-/// holding it:
+/// so a wait that never ends fails the control instead of holding it:
 /// far more than the cap needs.
 const MOST_PAUSES: u32 = 1000;
 
@@ -1297,8 +1273,7 @@ fn store_with_partial(
 
 /// A caller waits while the other caller keeps writing,
 /// and ends the wait at once when the copy is published:
-/// nothing but
-/// the stored name and the recent writes decide it.
+/// nothing but the stored name and the recent writes decide it.
 #[test]
 fn a_caller_waits_while_the_copy_is_written_and_stops_when_it_is_published() {
     let created: Fixture = fixture("store-wait-live");
@@ -1565,8 +1540,7 @@ mod shared_by_a_run {
     ///  so it knows which half it is.
     /// Why:
     ///  The test binary is the only program that can run this test,
-    ///  and the outer half has to know that the child it
-    ///  started ran the body rather than passing without one.
+    ///  and the outer half has to know that the child it started ran the body rather than passing without one.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -1595,8 +1569,7 @@ mod shared_by_a_run {
     /// What the one line the child prints about its fixture root begins with.
     /// Why:
     ///  The control compares the two roots the children name,
-    /// so two processes that made a fixture each are told apart
-    ///  from one process run twice,
+    /// so two processes that made a fixture each are told apart from one process run twice,
     /// which would prove nothing about sharing.
     const THE_FIXTURE_ROOT_LINE: &str = "fixture root: ";
 
@@ -1707,8 +1680,7 @@ mod shared_by_a_run {
     ///  and one line naming the fixture root it made.
     /// Why:
     ///  The line is what tells the control that two processes made a fixture each,
-    ///  and the fixture is what makes the
-    ///  wrapper link,
+    ///  and the fixture is what makes the wrapper link,
     ///  which is the store's one caller here.
     ///
     /// In TS you'd write (pseudocode):

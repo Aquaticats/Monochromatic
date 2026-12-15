@@ -60,8 +60,7 @@ use std::path::{
 /// Why:
 ///   The holding is published by replacing the record whole,
 /// so a reader sees the item it already knew and the new words together,
-/// never one
-///  without the other.
+/// never one without the other.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -99,13 +98,10 @@ pub const BLOCKED: &str = "blocked";
 ///   The record's name carries the commit and a digest of the branch,
 /// and a digest cannot be read back:
 /// the automatic push
-///  and every command's notice need the branch itself and the reason
-/// the gate gave,
-/// so both are written beside the
-///  verdict.
+///  and every command's notice need the branch itself and the reason the gate gave,
+/// so both are written beside the verdict.
 ///   A record of an earlier release holds no reason;
-/// `reason` is empty then and the lines that name it fall back to
-///  naming only the commit.
+/// `reason` is empty then and the lines that name it fall back to naming only the commit.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -131,13 +127,11 @@ pub struct BlockedVerdict {
 ///   The verdict must be in the record before it is promoted or forgotten:
 /// a command killed between its gate
 ///  and that step leaves a record whose own words say what it decided,
-/// so a later command settles it from the verdict rather than
-///  from a guess,
+/// so a later command settles it from the verdict rather than from a guess,
 /// and a record with no verdict keeps the commit local with the words naming what holds it
 ///  (`transaction_owner.rs`).
 /// The holder written with the verdict is the command that decided,
-/// which is the retry's own
-///  command when a retry is the one that finishes the commit.
+/// which is the retry's own command when a retry is the one that finishes the commit.
 ///   A pass is published whole by one rename and flushed by nothing,
 /// because a commit's answer waits on no sync of the wrapper's own
 /// (`doc/planning/git-policy-cli-btrfs-transaction-waits.md`):
@@ -182,8 +176,7 @@ pub fn record_verdict(
 /// Why:
 ///   Only the refusal waits for the disk:
 /// a pass may be lost,
-/// because the record it was found in then says the checks never
-///  decided and the commit stays local,
+/// because the record it was found in then says the checks never decided and the commit stays local,
 /// while a lost refusal is a commit a later push publishes.
 ///
 /// In TS you'd write (pseudocode):
@@ -215,8 +208,7 @@ fn write_verdict(
 /// naming this command as the one that decided.
 /// Why:
 ///   A caller that promotes a record an earlier attempt held takes it over:
-/// the record then names the command that
-///  finished the commit,
+/// the record then names the command that finished the commit,
 /// which is the one whose absence a later look can prove.
 ///
 /// In TS you'd write (pseudocode):
@@ -236,8 +228,7 @@ pub fn record_pass(
 /// flushing the record and its directory before it returns.
 /// Why:
 ///   A refusal recorded before the record is forgotten survives a kill in that gap,
-/// and the words it keeps are the ones
-///  the next push of the branch must show.
+/// and the words it keeps are the ones the next push of the branch must show.
 /// A machine crash loses an unflushed rename,
 /// and the record it leaves says the checks never decided,
 ///  which no push reads as a stop:
@@ -303,10 +294,8 @@ pub fn promote(
 /// Why:
 ///   A claim moves an item into `recovering` and then into `claimed`,
 /// and its settlement into `done` or `failed`;
-/// a
-///  worktree whose first record was held has none of them,
-/// so a promotion that made only `pending` would leave an approved
-///  push that no consumer can ever claim.
+/// a worktree whose first record was held has none of them,
+/// so a promotion that made only `pending` would leave an approved push that no consumer can ever claim.
 /// The set is the one `enqueue_all` makes,
 /// because both are the queue's own directories.
 ///
@@ -326,24 +315,19 @@ fn create_states(work_dir: &Path) -> bool {
 /// What:
 ///  Put a record the consumer gave up on back where a round finds it,
 /// when its id stands in `failed`,
-/// and
-///  say whether it moved.
+/// and say whether it moved.
 /// Why:
 ///   Some work has an id its producer can name again without knowing what became of the last attempt:
-/// the
-///  delete of one path is that work,
+/// the delete of one path is that work,
 /// and a consumer that gave up on it is no statement that the condition lasts for ever
 ///  (a disk fills and empties,
 /// a volume is replaced,
 /// a mount is remounted).
 /// Nothing scans `failed`,
-/// and an
-///  id that reached it is answered as already known,
-/// so without this a name the producer keeps naming is never
-///  acted on again.
+/// and an id that reached it is answered as already known,
+/// so without this a name the producer keeps naming is never acted on again.
 /// The count of tries goes with the record,
-/// so each producer's hand-over buys one more attempt rather than
-///  a fresh allowance.
+/// so each producer's hand-over buys one more attempt rather than a fresh allowance.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

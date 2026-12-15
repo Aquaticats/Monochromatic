@@ -14,8 +14,7 @@
 //!  and the marker stops that push from stacking again.
 //! The wrapper never starts itself for this.
 //!  Only the top level runs a command,
-//!  so this file answers with the command that pushes the merge and is entered
-//!  again with its status
+//!  so this file answers with the command that pushes the merge and is entered again with its status
 //!  (`doc/planning/cli-git-source-layout-target-tree.md`,
 //!  "Run this next").
 //!
@@ -181,8 +180,7 @@ enum BeforeTheIntegration {
 /// every other failure returns nothing and prints nothing,
 ///  so the person sees only Git's own report,
 /// except a failure of a push whose destinations already hold every object it sends,
-///  which ends `0`
-/// with one line saying so,
+///  which ends `0` with one line saying so,
 /// because another push of the same commits delivered them.
 ///
 /// In TS you'd write (pseudocode):

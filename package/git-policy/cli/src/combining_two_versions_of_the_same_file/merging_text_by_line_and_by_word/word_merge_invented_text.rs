@@ -60,8 +60,7 @@ fn repeats_word(
 ///  The words `text` writes twice in a row,
 /// each once.
 /// Why:
-///   They are the only words of a merge that could be one side's insertion of a word the other
-/// side also inserted,
+///   They are the only words of a merge that could be one side's insertion of a word the other side also inserted,
 /// so a merge is checked against a side for these words alone.
 ///
 /// In TS you'd write (pseudocode):
@@ -123,8 +122,7 @@ fn invents_a_doubled_word(
 /// each without its line end.
 /// Why:
 ///   Lines are compared as a person reads them,
-/// so a side that ends its last line and a merge that does not (or the reverse)
-/// are the same line here.
+/// so a side that ends its last line and a merge that does not (or the reverse) are the same line here.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

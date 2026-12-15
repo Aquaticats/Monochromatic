@@ -29,8 +29,7 @@ use std::path::{
 /// and the words a report names it by.
 /// Why:
 ///   The removal refuses before it changes anything,
-/// and a caller that words its own refusal needs the path and what stands
-///  there,
+/// and a caller that words its own refusal needs the path and what stands there,
 /// not a sentence it would have to read the path back out of.
 ///
 /// In TS you'd write (pseudocode):
@@ -83,8 +82,7 @@ fn ways_forward(
 /// Why:
 ///   The person is the one who can move it,
 /// delete it or unmount it,
-/// and every way forward is named so that a
-///  refusal is not a dead end.
+/// and every way forward is named so that a refusal is not a dead end.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -132,8 +130,7 @@ pub(crate) fn boundary_met_after_the_listing(
 /// Why:
 ///   The two words a boundary is said in belong to the caller,
 /// not to the walk:
-/// a check that has changed nothing
-///  says so,
+/// a check that has changed nothing says so,
 /// and the re-examination of a directory the removal already emptied says that instead.
 ///
 /// In TS you'd write (pseudocode):
@@ -153,8 +150,7 @@ pub(crate) enum WalkRefusal {
 /// Why:
 ///   `rmdir` answers `ENOTEMPTY`,
 /// and other kernels answer `EEXIST`,
-/// so both are the same refusal of a directory
-///  something else still holds;
+/// so both are the same refusal of a directory something else still holds;
 /// the look below the directory the removal still holds is what answers it.
 ///
 /// In TS you'd write (pseudocode):

@@ -41,8 +41,7 @@
 //!
 //! - `index_reset_worktree_stat_proofs.rs`:
 //!   in-process index update:
-//!   the proofs that a file holds the commit's bytes and did not move while it
-//!   was read.
+//!   the proofs that a file holds the commit's bytes and did not move while it was read.
 //!
 //! - `index_reset_worktree_stat_source.rs`:
 //!   in-process index update:
@@ -431,8 +430,7 @@ pub mod index_reset_worktree_stat_source;
 pub mod index_reset_worktree_stat_request;
 
 /// In-process index update:
-/// the proofs that a file holds the commit's bytes and did not move while it
-/// was read.
+/// the proofs that a file holds the commit's bytes and did not move while it was read.
 #[cfg(target_os = "linux")]
 pub mod index_reset_worktree_stat_proofs;
 

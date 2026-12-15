@@ -7,12 +7,10 @@
 //!  and the word the wrapper and `doctor` answer with.
 //! Why:
 //!  A sweep has no descriptor of its own,
-//!  so it opens the folder from the record's handle and then makes the same
-//!  calls a held descriptor makes
+//!  so it opens the folder from the record's handle and then makes the same calls a held descriptor makes
 //!  (`doc/decision/cli-git-zfs-staging-under-cache.md`,
 //!  "How a later sweep finishes an unmount").
-//!  A record from another boot is settled by the wrapper rather than rewritten
-//!  here,
+//!  A record from another boot is settled by the wrapper rather than rewritten here,
 //!  and a sweep over a void or absent record is a non-binding pass.
 //!
 //! In TS you'd write (pseudocode):
@@ -99,8 +97,7 @@ impl SweepOutcome {
 ///  Finish an interrupted removal from the record's handle.
 /// Why:
 ///  A sweep without the record's handle cannot make the call,
-///  and a record from another boot is settled by the wrapper rather than
-///  rewritten here.
+///  and a record from another boot is settled by the wrapper rather than rewritten here.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

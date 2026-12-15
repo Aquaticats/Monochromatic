@@ -1,7 +1,6 @@
 //! What:
 //!  The word-level second pass for a merge computed from objects:
-//! given the tree `git merge-tree` wrote and the stages of
-//!  its conflicted paths,
+//! given the tree `git merge-tree` wrote and the stages of its conflicted paths,
 //! the tree the merge would have if every conflicted file resolves by word,
 //! or nothing.
 //!  It also names the attribute tree those merges read,
@@ -10,28 +9,22 @@
 //! Why:
 //!  The isolated merge,
 //! the auto-push reconcile merge and the commit replay merge never touch a worktree.
-//! They publish or
-//!  commit a merge only when it is whole,
+//! They publish or commit a merge only when it is whole,
 //! so a tree is returned only when every conflicted path resolved;
-//! one path left over
-//!  keeps the conflict as Git reported it,
+//! one path left over keeps the conflict as Git reported it,
 //! and nothing is written for it except the unreferenced objects.
 //!  Without a worktree Git finds no `.gitattributes` unless it is told where to read them (`GIT_ATTR_SOURCE`,
 //!  `git --attr-source`,
 //! `attr.tree`;
 //! `doc/planning/cli-git-merge-auto-resolution.md`,
-//! "Does git merge-tree honour a merge
-//!  driver").
+//! "Does git merge-tree honour a merge driver").
 //! The tree of the first side's tip is the one the person's own checkout of that branch reads,
-//! and it is what `git merge-tree`
-//!  itself reads.
+//! and it is what `git merge-tree` itself reads.
 //! The tree the merge produced is what the second pass reads
 //! (`git check-attr --source=<tree>`),
-//! so a `merge`
-//!  rule the merge itself introduces governs the pass;
+//! so a `merge` rule the merge itself introduces governs the pass;
 //! a `.gitattributes` that merge left conflicted names no source,
-//! so no
-//!  candidate of it is merged.
+//! so no candidate of it is merged.
 //!
 //! Where that attribute tree is read from lives in `merge_second_pass_tree_attributes.rs`.
 //!

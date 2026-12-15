@@ -7,8 +7,7 @@
 //!  the path the kernel reports for the descriptor,
 //!  and the mount table's row for that mount number.
 //! Why:
-//!  Unmounting is a kernel call on whatever stands at a path when the call
-//!  runs,
+//!  Unmounting is a kernel call on whatever stands at a path when the call runs,
 //!  and every one of these is a way that mount can be another mount than the
 //!  leak of the container this pass read a moment earlier:
 //!  a folder the account replaced,
@@ -49,12 +48,10 @@ use std::os::unix::fs::MetadataExt;
 use std::path::Path;
 
 /// What:
-/// The descriptor the walk opened across the slot's mount and the mount number
-///  every comparison agreed on.
+/// The descriptor the walk opened across the slot's mount and the mount number every comparison agreed on.
 /// Why:
 ///  The unmount is named by the descriptor rather than by a path,
-///  so the mount that goes is the one the comparisons proved and not whatever
-///  a path resolves to when the call runs
+///  so the mount that goes is the one the comparisons proved and not whatever a path resolves to when the call runs
 /// (`crate::making_and_mounting_a_worktree_clone::unmounting_a_zfs_clone_folder::staging_calls::StagingCalls::unmount_top`).
 ///
 /// In TS you'd write (pseudocode):

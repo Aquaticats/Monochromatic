@@ -1,6 +1,5 @@
 //! What:
-//!  The two shapes the gatherer's pool reads take of the one device the
-//!  compatibility gate admitted:
+//!  The two shapes the gatherer's pool reads take of the one device the compatibility gate admitted:
 //!  a `DatasetReader` for step 15's mark read,
 //!  and a `DatasetGuidReads` for step 13's lock proof.
 //! Why:
@@ -11,8 +10,7 @@
 //!  reads included"),
 //!  so both seams read through the pool the gatherer already holds.
 //!  The mark wants one dataset's identity and lists no children,
-//!  and a caller that asks it for one is told so rather than given an empty
-//!  listing.
+//!  and a caller that asks it for one is told so rather than given an empty listing.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -86,8 +84,7 @@ impl DatasetReader for ThePoolBehindTheGate<'_> {
 ///  The GUID the managed-lock proof compares a record's name against,
 ///  read through the gated pool.
 /// Why:
-///  The proof's mounted arm reads the GUID of the dataset a mount's source
-///  names,
+///  The proof's mounted arm reads the GUID of the dataset a mount's source names,
 ///  and this route reads it through the one device the gate admitted rather
 ///  than through a second open of `/dev/zfs`.
 ///

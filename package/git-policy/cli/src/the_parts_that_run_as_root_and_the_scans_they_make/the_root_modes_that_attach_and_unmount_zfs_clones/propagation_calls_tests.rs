@@ -11,8 +11,7 @@
 //!  or a control would pass on an act the step never made
 //!  (`doc/planning/cli-git-zfs-private-propagation-after-replacement-mount-design.md`,
 //!  "The tests a build must have").
-//!  The number each refusal carries is what the record's `errno` field and the
-//!  summary line print.
+//!  The number each refusal carries is what the record's `errno` field and the summary line print.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts

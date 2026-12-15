@@ -106,10 +106,8 @@ fn an_unrelated_commit_of_the_same_content_does_not_make_a_saved_merge_began() {
 /// Why:
 ///  Recovery judged such a file by its filtered hash,
 /// which equals the branch's object,
-/// so the note the person saved was
-///  accepted as the branch's own content and replaced by the merge,
-/// and the aside that held its only copy was
-///  removed
+/// so the note the person saved was accepted as the branch's own content and replaced by the merge,
+/// and the aside that held its only copy was removed
 ///  (a cross-vendor review of the eighth round,
 /// its second finding).
 /// The aside exists to keep the person's bytes,
@@ -177,8 +175,7 @@ fn a_note_a_filter_hides_is_not_replaced_and_stays_where_it_is() {
 ///  so the command stops.
 /// Why:
 ///  The installed state was read as every path holding the merge,
-/// so one path another command edited and staged made a
-///  half-installed merge look uninstalled,
+/// so one path another command edited and staged made a half-installed merge look uninstalled,
 /// the refusal was deferred,
 /// and a later commit could record the other half
 ///  as ordinary staged work with no merge parent
@@ -227,8 +224,7 @@ fn an_installed_merge_another_command_touched_still_stops_the_command() {
 ///  so the command goes on instead of being refused for ever.
 /// Why:
 ///  With one changed path,
-/// every entry and every file matching the merge is exactly what that independent
-///  commit leaves,
+/// every entry and every file matching the merge is exactly what that independent commit leaves,
 /// so the branch being unchanged is what tells an install from it
 ///  (a cross-vendor review of the eighth round,
 /// its fourth finding).
@@ -279,10 +275,8 @@ fn an_independent_commit_of_a_one_path_merge_does_not_block_the_command() {
 ///  A directory that holds a file the merge does not delete stops the merge before anything is written.
 /// Why:
 ///  The directory rule read a directory that had a tracked deletion beneath it as the branch's own,
-/// without looking at
-///  what else was in it,
-/// so an untracked file there was met after the merge's index entries were written and its child was
-///  taken,
+/// without looking at what else was in it,
+/// so an untracked file there was met after the merge's index entries were written and its child was taken,
 /// and every later command failed trying to replace the same nonempty directory
 ///  (a cross-vendor review of the eighth round,
 /// its fifth finding).
@@ -395,8 +389,7 @@ fn a_completed_merge_is_settled_without_reading_the_worktree() {
 /// What:
 ///  A merge that was saved on a side ref,
 /// and whose first record names no side ref,
-///  does not stop a command on another
-///  branch when nothing of the merge is in the checkout.
+///  does not stop a command on another branch when nothing of the merge is in the checkout.
 /// Why:
 ///  The branch check refused the record without a side ref,
 /// and only a saved record's refusal was let past,
@@ -482,11 +475,9 @@ fn a_merge_that_installed_nothing_does_not_stop_a_command_on_another_branch() {
 ///  An executable bit a person set before recovery judged the file keeps the saved merge from replacing it.
 /// Why:
 ///  The judgement compared content alone,
-/// so a file whose bytes were the branch's and whose mode was the person's was
-///  read as untouched,
+/// so a file whose bytes were the branch's and whose mode was the person's was read as untouched,
 /// the take's identity check passed because it read the mode the person had already set,
-/// and
-///  the merge's file replaced it with its own mode:
+/// and the merge's file replaced it with its own mode:
 /// the bit was erased without a word
 ///  (a cross-vendor review of the ninth round,
 /// its seventh finding).
@@ -543,8 +534,7 @@ fn a_file_whose_mode_changed_before_the_judgement_is_not_replaced() {
 ///  A mode difference in a repository that ignores file modes does not stop the merge.
 /// Why:
 ///  `core.fileMode` is false where the filesystem cannot keep the executable bit,
-/// and Git then reads no mode
-///  difference at all;
+/// and Git then reads no mode difference at all;
 /// a judgement that refused one there would stop every recovery of a merge that touches an
 ///  executable path on such a filesystem,
 /// which is the class of failure this route exists to remove.

@@ -382,8 +382,7 @@ fn past_what_both_sides_hold(
 }
 
 /// What:
-///  No answer the merge resolves for two sides that only deleted lines
-///  writes past what both sides hold.
+///  No answer the merge resolves for two sides that only deleted lines writes past what both sides hold.
 /// Why:
 ///   A resolved answer replaces a conflict a person would have read,
 ///  and the owner asked on 2026-11-10 for wrong text to land less often
@@ -749,8 +748,7 @@ fn the_smallest_region_with_a_written_line_keeps_no_copy_a_side_deleted() {
 ///  holds both sides of every region the two sides disagree about.
 /// Why:
 ///   `merge_by_word` reads one walk's count and `keep_both` reads the same walk's bytes,
-///  so a refusal the second walk could not carry would leave the refused answer in the file
-///  with no marker in it
+///  so a refusal the second walk could not carry would leave the refused answer in the file with no marker in it
 /// (`src/combining_two_versions_of_the_same_file/merging_text_by_line_and_by_word/word_merge.rs`,
 /// `walk`).
 /// The file here is the one the rule refuses for the order of its lines,
@@ -837,8 +835,7 @@ fn a_region_whose_side_lost_its_last_line_end_reads_a_record_by_its_text() {
 /// Why:
 ///   No region of this file is one the word pass had to merge:
 ///  every one of them is a region one side left as it was,
-///  and the answer the walk settles them to still holds one `b` more than the side that kept fewer of
-///  them holds.
+///  and the answer the walk settles them to still holds one `b` more than the side that kept fewer of them holds.
 /// A refusal the second walk carried only over the regions the word pass would have merged
 /// would leave that answer in the file with no marker in it
 /// (`src/combining_two_versions_of_the_same_file/merging_text_by_line_and_by_word/word_merge.rs`,
@@ -869,8 +866,7 @@ fn the_answer_of_regions_a_side_left_as_it_was_keeps_both_sides() {
 const THE_LINE_ONE_SIDE_WRITES_TWICE: &str = "dup";
 
 /// What:
-///  An answer that holds as many copies of a line as the side that wrote more copies holds
-///  is not refused,
+///  An answer that holds as many copies of a line as the side that wrote more copies holds is not refused,
 ///  where the other side left that line as it was held.
 /// Why:
 ///   Exactly one side wrote more copies of the line than the base held,

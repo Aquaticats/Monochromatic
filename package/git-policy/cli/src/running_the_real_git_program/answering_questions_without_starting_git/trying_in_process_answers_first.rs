@@ -5,8 +5,7 @@
 //!  Git start goes through,
 //! so one call in each gives every caller the saving and keeps the fallback to Git in one place.
 //!  Setting `CLI_GIT_IN_PROCESS_READS=off` in the wrapper's environment turns the answers off,
-//! for a measurement that
-//!  compares both and for diagnosing a difference.
+//! for a measurement that compares both and for diagnosing a difference.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts

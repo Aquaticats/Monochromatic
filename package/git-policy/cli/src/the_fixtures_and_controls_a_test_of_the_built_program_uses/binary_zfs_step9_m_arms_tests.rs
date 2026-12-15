@@ -10,8 +10,7 @@
 //! Why:
 //!  Each measurement states its own scene and a control,
 //!  and no control on a person's machine may mount:
-//!  these run only where `CLI_GIT_ZFS_M_GUEST` names a disposable guest and print
-//!  `SKIP` everywhere else,
+//!  these run only where `CLI_GIT_ZFS_M_GUEST` names a disposable guest and print `SKIP` everywhere else,
 //!  so the gate says what it did not run
 //!  (`doc/planning/cli-git-zfs-staging-under-cache-design.md`,
 //!  "Owed measurements in a throwaway VM").

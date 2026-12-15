@@ -9,8 +9,7 @@
 //!  (`doc/planning/cli-git-zfs-staging-under-cache-design.md`,
 //!  "The unmount call from staging").
 //!  The words sit apart from the trait and the kernel's calls,
-//!  so a reader of either reads a page of names rather than a page of
-//!  `unsafe` calls.
+//!  so a reader of either reads a page of names rather than a page of `unsafe` calls.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts

@@ -6,8 +6,7 @@
 //!  a propagation set this build does not know,
 //!  and an answer that never reported the mount's own numbers.
 //! Why:
-//!  The step proves which mount it read from this answer and from nothing
-//!  else,
+//!  The step proves which mount it read from this answer and from nothing else,
 //!  so a field read at the wrong offset or a set guessed at would set a
 //!  different instance private than the one it verified
 //!  (`doc/planning/cli-git-zfs-private-propagation-after-replacement-mount-design.md`,
@@ -28,8 +27,7 @@ use std::path::PathBuf;
 ///  The fields one control writes into a synthetic answer.
 /// Why:
 ///  Every field the read takes is stated once,
-///  so a control that leaves one out says which answer a kernel would give
-///  instead,
+///  so a control that leaves one out says which answer a kernel would give instead,
 ///  and the writer below puts each at the uapi's own offset.
 ///
 /// In TS you'd write (pseudocode):

@@ -7,8 +7,7 @@
 //!  A stop point's two shapes are the whole of what this step decides,
 //!  and a control reads them without a pool,
 //!  a namespace or a repository,
-//!  so the release's own reading of a stop is what is asserted rather than a
-//!  fixture's guess at it.
+//!  so the release's own reading of a stop is what is asserted rather than a fixture's guess at it.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -54,8 +53,7 @@ const THE_FAILURE_SENTENCE: &str =
 ///  which either cancels the removal or says why it cannot.
 /// Why:
 ///  The removal's step reads only the answer's lines and status,
-///  so a control that keeps the request proves what the step asked without a
-///  pool or a repository.
+///  so a control that keeps the request proves what the step asked without a pool or a repository.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -190,8 +188,7 @@ fn an_answer_that_cannot_cancel_names_the_stop_and_its_own_sentence() {
     );
 }
 
-/// A fresh mount request must replace the refused unmount before an unrelated
-/// ZFS event can act on it.
+/// A fresh mount request must replace the refused unmount before an unrelated ZFS event can act on it.
 /// Keep the root scan in both cancellation reports.
 #[test]
 fn a_private_mount_before_the_move_reverses_the_request_and_keeps_the_scan() {
@@ -225,8 +222,7 @@ fn a_private_mount_before_the_move_reverses_the_request_and_keeps_the_scan() {
 }
 
 /// A forced refusal stays on its own recovery path.
-/// A mismatched receipt
-/// does not prove a preflight refusal even if the message mentions a holder.
+/// A mismatched receipt does not prove a preflight refusal even if the message mentions a holder.
 #[test]
 fn a_forced_or_unproved_refusal_does_not_invent_a_cancellation() {
     let entry = RemovalEntry {

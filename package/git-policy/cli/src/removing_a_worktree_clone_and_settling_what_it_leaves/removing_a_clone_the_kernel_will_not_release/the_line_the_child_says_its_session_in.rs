@@ -7,8 +7,7 @@
 //! Why:
 //!  A process number is the same before and after a change of session,
 //!  so the parent's handle is the `fork`'s answer,
-//!  and the session's number and the group's number are what the parent could not know without
-//!  being told.
+//!  and the session's number and the group's number are what the parent could not know without being told.
 //!  The child says that one line and the parent reads it before it returns,
 //!  so the parent can tell a child that started a session from one a call stopped,
 //!  and a child that wrote neither ends the parent's read at its end of file.
@@ -32,8 +31,7 @@ use std::path::PathBuf;
 ///  so the line is one word and four fields and a line that begins otherwise is refused.
 pub(crate) const THE_SESSION_LINE: &str = "session";
 
-/// The word the child's one line begins with when a call stopped it before it had a request to
-/// answer.
+/// The word the child's one line begins with when a call stopped it before it had a request to answer.
 /// Why:
 ///  The command that forked is still there at that instant and its own answer reaches a person,
 ///  so the failure is said back through the same pipe rather than filed as a receipt for a request
@@ -59,8 +57,7 @@ pub(crate) const THE_CHILD_STOPPED_STEP: &str = "the child before it acted";
 /// The most bytes the child's one line takes.
 /// Why:
 ///  The parent reads it off a pipe before it returns,
-///  and a line without a bound would let a child a test's own closure inherited read the parent
-///  into memory.
+///  and a line without a bound would let a child a test's own closure inherited read the parent into memory.
 pub(crate) const MAXIMUM_SESSION_LINE_BYTES: usize = 4096;
 
 /// What:
@@ -96,8 +93,7 @@ pub(crate) struct TheDetachedChild {
 /// Why:
 ///  A process number is the same before and after a change of session,
 ///  so the parent's handle is the fork's answer,
-///  and the session's number and the group's number are what the parent could not know without
-///  being told.
+///  and the session's number and the group's number are what the parent could not know without being told.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -140,10 +136,8 @@ pub(crate) fn writes_the_session_it_started(report: RawFd) {
 ///  Say through the pipe which call stopped the child and the errno it answered,
 ///  which ends the parent's read and its own answer.
 /// Why:
-///  At this instant the command that forked is still running and its sentence reaches a person on the
-///  terminal,
-///  so a receipt for a request that never began would be the wrong place and the parent is the right
-///  one.
+///  At this instant the command that forked is still running and its sentence reaches a person on the terminal,
+///  so a receipt for a request that never began would be the wrong place and the parent is the right one.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -298,8 +292,7 @@ pub(crate) fn read_the_session_line(
 ///  Close one descriptor this call owns.
 /// Why:
 ///  Each end of the pipe is closed on the side that does not read or write it,
-///  so the reader sees the writer's end of file and a descriptor is not left in a child that
-///  outlives its parent.
+///  so the reader sees the writer's end of file and a descriptor is not left in a child that outlives its parent.
 pub(crate) fn close(descriptor: RawFd) {
     // SAFETY: the descriptor is this call's own and is closed exactly once.
     let _closed: libc::c_int = unsafe { libc::close(descriptor) };

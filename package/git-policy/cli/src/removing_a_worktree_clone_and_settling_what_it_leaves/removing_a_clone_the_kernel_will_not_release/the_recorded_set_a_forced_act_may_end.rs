@@ -1,7 +1,6 @@
 //! What:
 //!  What a forced removal's request records of the processes its child may end:
-//!  one process by the number the kernel gave it and the start time the kernel records beside that
-//!  number,
+//!  one process by the number the kernel gave it and the start time the kernel records beside that number,
 //!  the session the command was started in,
 //!  its leader,
 //!  and every ancestor of the command,
@@ -29,8 +28,7 @@
 ///  the number the kernel gave it and the start time the kernel records beside that number.
 /// Why:
 ///  A number alone names a different process once the kernel gives it to another,
-///  and both ending it and sparing it are decisions that must reach the process the command's
-///  own walk read,
+///  and both ending it and sparing it are decisions that must reach the process the command's own walk read,
 ///  so the pair travels and the pair is what a later read is compared with.
 ///
 /// In TS you'd write (pseudocode):
@@ -77,8 +75,7 @@ impl RecordedProcess {
 /// What:
 ///  Why the request could not record the session leader of the command that asked.
 /// Why:
-///  The child ends the session leader and must not end a process that number happens to name
-///  now,
+///  The child ends the session leader and must not end a process that number happens to name now,
 ///  so a leader that has gone,
 ///  or whose number the kernel gave another process,
 ///  stops the detach rather than travelling as a number to signal later.
@@ -150,8 +147,7 @@ impl std::fmt::Display for SessionLeaderRefusal {
 ///  and every ancestor of the command.
 /// Why:
 ///  The child is beneath none of them once it has a session of its own,
-///  so the set it may end travels with the request rather than being walked again after the
-///  fork,
+///  so the set it may end travels with the request rather than being walked again after the fork,
 ///  where the child's own ancestry is the dead command and the first process.
 ///
 /// In TS you'd write (pseudocode):
@@ -172,8 +168,7 @@ pub(crate) struct RecordedAncestry {
 impl RecordedAncestry {
     /// What:
     ///  The set one commanded walk's chain records,
-    ///  with the session leader read here because a chain carries the session's number and not
-    ///  its leader's record.
+    ///  with the session leader read here because a chain carries the session's number and not its leader's record.
     /// Why:
     ///  The leader is one half of what the act may end and it is not always an ancestor,
     ///  so its own record is read before the fork and recorded with its start time;

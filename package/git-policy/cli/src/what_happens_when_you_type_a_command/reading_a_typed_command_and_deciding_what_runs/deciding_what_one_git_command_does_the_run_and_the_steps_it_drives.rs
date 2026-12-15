@@ -88,8 +88,7 @@ use crate::what_happens_when_you_type_a_command::reading_a_typed_command_and_dec
 ///  a forwarded command never returns.
 /// Why:
 ///   This is everything the executable's `main` does;
-///  keeping it in the library
-///       lets the same code be measured by tests and mutation runs.
+///  keeping it in the library lets the same code be measured by tests and mutation runs.
 ///  It runs the invocation,
 ///  and then the loop below drives every step that invocation handed its work to,
 ///  so every command a part of the program hands up is run here

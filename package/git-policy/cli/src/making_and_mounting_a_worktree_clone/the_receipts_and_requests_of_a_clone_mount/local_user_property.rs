@@ -33,8 +33,7 @@ use monochromatic_zfs_request_to_openzfs_kernel_device::NvList;
 ///  Why one property could not be read as local,
 ///  inherited or absent.
 /// Why:
-///   A reply that does not hold the pair OpenZFS writes cannot prove the
-///  property is absent,
+///   A reply that does not hold the pair OpenZFS writes cannot prove the property is absent,
 ///  and guessing either way would authorize the wrong action,
 ///  so each unreadable shape has its own named cause.
 ///
@@ -125,8 +124,7 @@ pub enum PropertyReading<'a> {
 /// Why:
 ///   The two properties this protocol reads share this one decision,
 ///  and a local source is compared with the dataset's own full name,
-///  which is what OpenZFS returns as `source` for a value set on that
-///  dataset.
+///  which is what OpenZFS returns as `source` for a value set on that dataset.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

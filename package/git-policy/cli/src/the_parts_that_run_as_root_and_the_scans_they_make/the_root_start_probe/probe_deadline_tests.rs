@@ -3,14 +3,12 @@
 //!  a run inside the bound has time left,
 //!  the bound itself has none,
 //!  the margin is the part of the value that protects against noise,
-//!  and a build the release ships keeps the shipped bound with the test-only
-//!  variable set.
+//!  and a build the release ships keeps the shipped bound with the test-only variable set.
 //! Why:
 //!  The mode's wait and its kill must agree on where the boundary is,
 //!  and a margin larger than the value would be a bound that fires at once.
 //!  The variable's read sits behind a Cargo feature,
-//!  so a release build never
-//!  reads it;
+//!  so a release build never reads it;
 //!  the last control starts a child of this test binary with the variable set,
 //!  which is the only way a build without the feature is asked the question,
 //!  and a plant that removes the gating `cfg` lines makes it fail.
@@ -57,8 +55,7 @@ use super::DEADLINE_SWITCH_VARIABLE;
 /// set beside the deadline variable the child reads.
 /// Why:
 ///  The control runs the same test name in a child,
-///  and the child must do the child's one assertion rather than start another
-///  child.
+///  and the child must do the child's one assertion rather than start another child.
 ///  It is declared for that control's builds alone,
 ///  as the import above is,
 ///  so a build with the feature on declares no constant nothing reads.
@@ -117,8 +114,7 @@ fn the_test_only_deadline_is_a_positive_number() {
 
 /// A build the release ships uses the shipped bound,
 /// whatever the environment says,
-/// because the variable's read sits behind the feature a control's build turns
-/// on.
+/// because the variable's read sits behind the feature a control's build turns on.
 #[test]
 fn the_shipped_bound_is_what_this_build_uses() {
     assert_eq!(
@@ -133,8 +129,7 @@ fn the_shipped_bound_is_what_this_build_uses() {
 /// Why:
 ///  A unit's `Environment=` line can set a variable,
 ///  and a deadline that can be raised turns a missed deadline into a pass;
-///  the variable is read only by a build made with
-///  `--features start-probe-raised-deadline`,
+///  the variable is read only by a build made with `--features start-probe-raised-deadline`,
 ///  and only a child of this test binary can carry it without changing the
 ///  environment every other control in this process reads.
 #[cfg(not(feature = "start-probe-raised-deadline"))]

@@ -100,8 +100,7 @@ fn landed_captures(entries: &Vec<Value>) -> Vec<LandedCapture> {
 /// Why:
 ///   The client trusts nothing from a socket:
 /// every number here is checked,
-/// and a field that is not one is refused
-/// rather than guessed.
+/// and a field that is not one is refused rather than guessed.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

@@ -2,11 +2,9 @@
 //!  Real Git 2.56.0 controls for branch creation by `git checkout` and `git switch`,
 //!       explicit and by matching the single remote branch `origin/topic`.
 //! Why:
-//!  Which argument Git turns into a new local branch is decided deep inside
-//!      `parse_branchname_arg`;
+//!  Which argument Git turns into a new local branch is decided deep inside `parse_branchname_arg`;
 //!  here the binary creates or does not create,
-//!  and the parser's
-//!      answer is compared with what happened to the repository.
+//!  and the parser's answer is compared with what happened to the repository.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -94,8 +92,7 @@ fn branches_after(
 
 /// Whether the parser says this region creates a branch in the fixture:
 ///  explicitly,
-///  or by
-/// naming `topic`,
+///  or by naming `topic`,
 ///  the only name the fixture's remote can supply.
 fn predicted(
     command: BranchCreationCommand,
@@ -231,8 +228,7 @@ fn switch_creation_matches_git() {
 }
 
 /// The parser reads names and counts only:
-///  where Git refuses for a value or a combination
-/// of options,
+///  where Git refuses for a value or a combination of options,
 ///  it still answers "creates".
 ///  Each line is refused by the binary.
 #[test]

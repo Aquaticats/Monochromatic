@@ -91,8 +91,7 @@ pub(super) fn refusal_of_a_replaced_or_unregistered_worktree(
 /// while a proof that could not be read for a reason that may pass
 /// (a permission,
 /// an input-output error,
-/// a descriptor table that is full)
-/// keeps the record's claim,
+/// a descriptor table that is full) keeps the record's claim,
 /// which queues the same work again when the claim runs out,
 /// so a transient refusal costs one try and never the promised repair.
 /// The words name the reason the proof gave,

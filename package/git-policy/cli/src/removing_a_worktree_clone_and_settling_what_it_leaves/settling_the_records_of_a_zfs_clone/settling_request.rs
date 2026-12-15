@@ -3,16 +3,14 @@
 //!  read from its arguments:
 //!  the slot,
 //!  the slot again under `--confirm-removal-of`,
-//!  and the last four decimal digits of the record's own `cloneGuid=`
-//!  under `--confirm-clone-guid`.
+//!  and the last four decimal digits of the record's own `cloneGuid=` under `--confirm-clone-guid`.
 //! Why:
 //!  The confirmation is the two flags' values and never a prompt,
 //!  because the wrapper's commands are non-interactive
 //!  (`doc/planning/cli-git-zfs-add-binding-record-design.md`,
 //!  "The settling command").
 //!  Two checks need no record and run here,
-//!  so a mistyped flag and a blind paste of a printed line refuse before any
-//!  file is read:
+//!  so a mistyped flag and a blind paste of a printed line refuse before any file is read:
 //!  the same slot twice,
 //!  and a value that still carries its placeholder.
 //!  The checks against the record itself,
@@ -120,8 +118,7 @@ fn a_slot_name(value: String) -> Result<String, SettlingStop> {
 ///  each flag once,
 ///  each with a value,
 ///  and nothing else.
-///  The wiring round calls this in the management grammar and passes its answer
-///  to the command.
+///  The wiring round calls this in the management grammar and passes its answer to the command.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

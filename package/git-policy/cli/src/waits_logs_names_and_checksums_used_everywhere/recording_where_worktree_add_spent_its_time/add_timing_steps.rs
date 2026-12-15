@@ -56,8 +56,7 @@ thread_local! {
 }
 
 /// Begin recording the add of the repository whose common Git directory is `common_dir`,
-/// replacing any earlier recording
-///  of this thread.
+/// replacing any earlier recording of this thread.
 pub fn begin(
     common_dir: PathBuf,
     quiet: bool,
@@ -70,14 +69,11 @@ pub fn begin(
 ///  saying why it runs as a plain checkout when the wrapper does not serve it.
 /// Why:
 ///   An add the ladder does not serve still takes time a person waits through,
-/// and it is the same add to
-///  the recording:
+/// and it is the same add to the recording:
 /// its whole wait is one step nothing of the ladder surrounds,
-/// the note says which
-///  fact put it on the plain route,
+/// the note says which fact put it on the plain route,
 /// and the notice says the same while it runs,
-/// so a plain add is
-///  never silent and never leaves the record of an add that says nothing.
+/// so a plain add is never silent and never leaves the record of an add that says nothing.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -115,8 +111,7 @@ pub fn begin_on_route(
 /// the first half of a timed step.
 /// Why:
 ///   The body runs in place between `begin_step` and `end_step`,
-/// so it reads the caller's variables without a closure to
-///  carry them.
+/// so it reads the caller's variables without a closure to carry them.
 /// The answer goes to `end_step` unchanged;
 /// with no recording begun,
 /// nothing is entered and `end_step` does nothing.

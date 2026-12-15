@@ -22,8 +22,7 @@
 //!   the property reply's `value` and `source` pair,
 //!   and the local-versus-inherited decision.
 //! - `clone_mount_intent.rs`:
-//!   the intent grammar and the reading that separates a request from an
-//!   inherited or malformed value.
+//!   the intent grammar and the reading that separates a request from an inherited or malformed value.
 //! - `clone_mount_sweep_nonce.rs`:
 //!   the nudge value,
 //!   which is never an instruction.
@@ -223,8 +222,7 @@ pub(crate) mod unanswered_requests_nudge;
 #[cfg(feature = "zfs-lost-event-nudge")]
 mod unanswered_requests_after_a_nudge;
 
-/// The check one forwarded command makes in its repository's folder of
-/// unanswered requests:
+/// The check one forwarded command makes in its repository's folder of unanswered requests:
 /// one `stat` when nothing waits,
 /// and the receipt read that removes an answered entry.
 /// The forwarded path calls it once in `deciding_what_a_wrapped_command_does.rs`.

@@ -2,8 +2,7 @@
 //!  Real Git 2.56.0 controls for the three copied tables and a differential of the
 //!       `git branch` creation fact against what the binary does to a repository.
 //! Why:
-//!  Whether `git branch` creates depends on a count of action options that no test
-//!      written by hand covers;
+//!  Whether `git branch` creates depends on a count of action options that no test written by hand covers;
 //!  here Git itself decides every case.
 //!  Each case runs against its own copy of a pristine repository,
 //!  so no case puts anything back and the cases run side by side.
@@ -78,8 +77,7 @@ const INTERACTING: &str = "-t;--no-track;--set-upstream;--no-set-upstream;-u mai
     --recurse-submodules;--no-recurse-submodules;-x";
 
 /// Options whose effect depends on a second option:
-///  each is paired with every entry of
-/// `INTERACTING`,
+///  each is paired with every entry of `INTERACTING`,
 ///  in both orders.
 const PARTNERS: &str = "-c;-a;--set-upstream;--dry-run;--recurse-submodules";
 
@@ -236,11 +234,9 @@ fn compare(
 }
 
 /// Compare one option list followed by two names.
-///  A creation takes `<new> <start>` and a
-/// copy takes `<old> <new>`,
+///  A creation takes `<new> <start>` and a copy takes `<old> <new>`,
 ///  so Git creates in one of the two orders;
-///  the parser reads
-/// counts and must give both orders that same answer.
+///  the parser reads counts and must give both orders that same answer.
 fn compare_two_names(
     lane: &mut Lane,
     options: &[&str],

@@ -1,8 +1,7 @@
 //! What:
 //!  Which committed files still hold conflict marker lines,
 //! read from the committed content,
-//! and the one line that tells a
-//!  person a commit of named paths left their merge open.
+//! and the one line that tells a person a commit of named paths left their merge open.
 //! Why:
 //!  A commit of a path that was in conflict used to claim markers for every such path,
 //! so a file the person had resolved by
@@ -10,8 +9,7 @@
 //! and the remedy it gave,
 //!  another commit of the path,
 //! never finished the merge.
-//! The claim is now made only for a blob that holds a marker line as
-//!  Git writes it,
+//! The claim is now made only for a blob that holds a marker line as Git writes it,
 //! and the open merge is said on its own with the commands that finish it.
 //!
 //! In TS you'd write (pseudocode):
@@ -73,13 +71,11 @@ pub fn marker_size_of(value: &str) -> usize {
 ///   Git's own test of a marker line (`is_conflict_marker`,
 /// `xdiff-interface.c`) is `size` equal characters from `<`,
 /// `=`,
-/// `>` or
-///  `|`,
+/// `>` or `|`,
 /// then white space;
 /// a line of `=` alone also underlines a heading,
 /// so it is not by itself a sign of a conflict,
-/// while a
-///  conflict always has an opening and a closing line,
+/// while a conflict always has an opening and a closing line,
 /// and a leftover keeps at least one of them.
 ///
 /// In TS you'd write (pseudocode):

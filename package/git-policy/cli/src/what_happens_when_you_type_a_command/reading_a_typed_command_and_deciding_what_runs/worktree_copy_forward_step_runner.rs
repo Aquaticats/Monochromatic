@@ -73,8 +73,7 @@ fn decided_parallel(
 ///   The ladder calls it once per Git step;
 /// it carries the invocation,
 /// the real Git,
-/// the overlay and the parallel-checkout
-///  decision that the first checkout step makes.
+/// the overlay and the parallel-checkout decision that the first checkout step makes.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -108,8 +107,7 @@ pub(super) struct ForwardedGit<'a> {
 ///  so it is the third place a typed network command reaches Git;
 ///  a step that is not the person's own,
 ///  or whose remote ssh does not carry,
-///  answers nothing and keeps the inherited
-///  streams.
+///  answers nothing and keeps the inherited streams.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

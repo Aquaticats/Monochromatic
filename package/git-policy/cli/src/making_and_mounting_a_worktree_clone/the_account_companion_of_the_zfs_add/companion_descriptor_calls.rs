@@ -7,18 +7,15 @@
 //!  the move onto the held slot,
 //!  and the mount facts read back.
 //! Why:
-//!  The design walks its own tmpfs and attaches a second tmpfs through
-//!  descriptors rather than paths,
-//!  so the call sequence is the probe's own over a filesystem the companion
-//!  owns
+//!  The design walks its own tmpfs and attaches a second tmpfs through descriptors rather than paths,
+//!  so the call sequence is the probe's own over a filesystem the companion owns
 //!  (`doc/planning/cli-git-zfs-start-probe-design.md`,
 //!  "The account companion",
 //! "What it runs").
 //!  Nothing here reads ZFS,
 //! the key path or `/dev/zfs`.
 //!  No call allocates:
-//! every name came from the parent and every buffer is the
-//!  caller's.
+//! every name came from the parent and every buffer is the caller's.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts

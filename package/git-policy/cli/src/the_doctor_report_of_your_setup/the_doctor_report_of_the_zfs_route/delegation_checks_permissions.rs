@@ -1,14 +1,11 @@
 //! What:
 //!  The permissions the route's account needs,
 //!  where the design grants each of them,
-//!  and the permissions whose presence would let the account change the
-//!  lineage the removal proof rests on.
+//!  and the permissions whose presence would let the account change the lineage the removal proof rests on.
 //! Why:
 //!  The design decides one scope per permission,
-//!  so a grant of the right permission at a wider scope is effective but not
-//!  the decided shape,
-//!  and both halves of that judgement are written here rather than inferred
-//!  from a permission's name.
+//!  so a grant of the right permission at a wider scope is effective but not the decided shape,
+//!  and both halves of that judgement are written here rather than inferred from a permission's name.
 //!  `allow` stands among the forbidden permissions because it lets the account
 //!  hand its own grants to another account or to everyone.
 //!
@@ -25,8 +22,7 @@
 ///
 /// Why:
 ///  The design decides one scope per permission,
-///  and a grant of the right permission at a wider scope is effective but not
-///  the decided shape,
+///  and a grant of the right permission at a wider scope is effective but not the decided shape,
 ///  so both are written here rather than inferred from a name.
 ///
 /// In TS you'd write (pseudocode):
@@ -72,21 +68,18 @@ pub const REQUIRED_GRANTS: &[RequiredGrant] = &[
     },
 ];
 
-/// The permissions whose presence would let the account change the lineage the
-/// removal proof rests on,
+/// The permissions whose presence would let the account change the lineage the removal proof rests on,
 /// or change what a mount exposes.
 ///
 /// Why:
 ///  The design names every one of these as a grant the route must not have,
-///  and `allow` is added here because it lets the account hand its own grants
-///  to another account or to everyone,
+///  and `allow` is added here because it lets the account hand its own grants to another account or to everyone,
 ///  which would put the power to change the clones' lineage in hands other
 ///  than the account's and root's
 ///  (`doc/decision/cli-git-zfs-delegation-forbids-allow.md`;
 ///  OpenZFS `zfs-2.4.4`,
 ///  `man/man8/zfs-allow.8`,
-///  records that `allow` "Must also have the permission that is being
-///  allowed",
+///  records that `allow` "Must also have the permission that is being allowed",
 ///  so it grants nothing the account does not already hold).
 ///
 /// In TS you'd write (pseudocode):

@@ -1,8 +1,7 @@
 //! What:
 //!  The checkout's own mount,
 //!  its propagation,
-//!  the caller's visibility and every dataset mounted under the checkout
-//!  path,
+//!  the caller's visibility and every dataset mounted under the checkout path,
 //!  checked against the kernel's mount table.
 //! Why:
 //!  A mount-table entry alone can describe a mount no path reaches:
@@ -17,8 +16,7 @@
 //!  "Shared subtrees";
 //!  the project's "Checkout propagation policy" answer).
 //!  The table is read by the repository's own parser,
-//!  so a control hands in the text of a table it wrote and this machine's
-//!  mounts are never read by a control.
+//!  so a control hands in the text of a table it wrote and this machine's mounts are never read by a control.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -44,8 +42,7 @@ use std::path::{
 /// which a bind of a subtree shows deeper.
 pub const THE_DATASETS_OWN_ROOT: &str = "/";
 
-/// The optional field the kernel writes for a mount shared with another
-/// namespace.
+/// The optional field the kernel writes for a mount shared with another namespace.
 pub const SHARED_FIELD_PREFIX: &str = "shared:";
 
 /// The optional field the kernel writes for a mount that has a master.
@@ -80,10 +77,8 @@ pub struct MountCheckFacts {
 ///  One dataset mounted under the checkout path,
 ///  which is no managed clone's slot.
 /// Why:
-///  The design inventories every dataset mounted under the checkout path
-///  regardless of ZFS ancestry,
-///  because the one it measured was nested under `nosnap` in the ZFS tree and
-///  inside the checkout only by path.
+///  The design inventories every dataset mounted under the checkout path regardless of ZFS ancestry,
+///  because the one it measured was nested under `nosnap` in the ZFS tree and inside the checkout only by path.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -116,13 +111,11 @@ fn the_checkout_row(facts: &MountCheckFacts) -> Result<&MountFacts, Vec<&MountFa
 }
 
 /// What:
-///  Whether the checkout's dataset is mounted at the checkout path in the
-///  caller's own table,
+///  Whether the checkout's dataset is mounted at the checkout path in the caller's own table,
 ///  and shows the dataset's own root.
 /// Why:
 ///  The route attaches nothing unless the caller can see the checkout,
-///  and a bind mount of a subtree under the checkout's name is a different
-///  tree than the dataset the route reads,
+///  and a bind mount of a subtree under the checkout's name is a different tree than the dataset the route reads,
 ///  so the row's root decides as well as its path.
 ///
 /// In TS you'd write (pseudocode):
@@ -270,8 +263,7 @@ pub fn nested_mounts(facts: &MountCheckFacts) -> Vec<NestedMount> {
 /// Why:
 ///  A row whose ancestor chain reaches the checkout's mount is reachable
 ///  through the checkout unless another mount hides its own path,
-///  and a chain that reaches the table's root without the checkout hangs from
-///  the tree the checkout replaced.
+///  and a chain that reaches the table's root without the checkout hangs from the tree the checkout replaced.
 ///  A chain naming a parent the table does not hold proves neither,
 ///  so it is unknown rather than a finding.
 ///
@@ -318,13 +310,11 @@ enum Reachability {
 }
 
 /// What:
-///  Whether every dataset mounted under the checkout path is reachable
-///  through the checkout's own mount,
+///  Whether every dataset mounted under the checkout path is reachable through the checkout's own mount,
 ///  and no two rows share a path there.
 /// Why:
 ///  A mount-table entry alone can describe a hidden mount,
-///  which is what the guest measured when a later checkout attach hid the
-///  output dataset while its row survived,
+///  which is what the guest measured when a later checkout attach hid the output dataset while its row survived,
 ///  so a person must be told the path and the dataset rather than a count.
 ///
 /// In TS you'd write (pseudocode):

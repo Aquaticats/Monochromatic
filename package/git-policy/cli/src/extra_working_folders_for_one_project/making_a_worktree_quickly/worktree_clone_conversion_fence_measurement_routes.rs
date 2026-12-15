@@ -8,11 +8,9 @@
 //! Why:
 //!  A report of options has to time the options,
 //! and neither needs a second behaviour in shipped code:
-//! the feature is off in every
-//!  shipped build,
+//! the feature is off in every shipped build,
 //! so the release binary holds no switch at all,
-//! and a route no shipped code takes can never be turned on by a
-//!  setting.
+//! and a route no shipped code takes can never be turned on by a setting.
 //! The fence lives beside its measurement routes,
 //! so `worktree_clone_conversion_fence.rs` stays under the line limit and no
 //!  route of this file is ever compiled into a release.
@@ -117,11 +115,9 @@ fn all_paths_through_git(entries: &[StatEntry]) -> Fence {
 /// Why:
 ///   A report of options has to time the options,
 /// and neither needs a second behaviour in shipped code:
-/// the feature is
-///  off in every shipped build,
+/// the feature is off in every shipped build,
 /// so the release binary holds no switch at all,
-/// and a route no shipped code takes can never be turned on by a
-///  setting.
+/// and a route no shipped code takes can never be turned on by a setting.
 /// Both decide before any copy,
 /// which is what their cost is:
 /// no Git read of the source's paths beyond nothing at all.

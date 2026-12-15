@@ -217,8 +217,7 @@ fn attributes_of(
 ///  with the reason the rung cannot be proven.
 /// Why:
 ///   Git read that file when the source's files were added and the new worktree will not have it,
-/// so no answer Git gives today
-///  can prove what it said then.
+/// so no answer Git gives today can prove what it said then.
 /// The walk costs no Git run and no walk of the ignored directories,
 /// so the rung takes it before it copies anything,
 ///  beside the other cheap refusals;
@@ -417,8 +416,7 @@ impl AttributeFence {
 /// before anything is copied.
 /// Why:
 ///   The cheap refusal comes first (no Git run),
-/// then one `git check-attr` and the count of the paths a rule of
-///  their own would convert;
+/// then one `git check-attr` and the count of the paths a rule of their own would convert;
 /// a source above the quarter ends the rung here,
 /// which is what makes a declined add one Git checkout plus this query.
 ///

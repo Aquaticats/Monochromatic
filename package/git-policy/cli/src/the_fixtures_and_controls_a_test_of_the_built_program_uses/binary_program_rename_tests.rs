@@ -7,11 +7,9 @@
 //! its settings file and the folders
 //!  and files it keeps in the Git directory,
 //! and decided that the earlier names keep working:
-//! the earlier command word with
-//!  one notice line,
+//! the earlier command word with one notice line,
 //! an earlier settings file read with one notice,
-//! and a kept folder or file moved in place the first time
-//!  it is needed,
+//! and a kept folder or file moved in place the first time it is needed,
 //! with nothing lost when processes race to move it (`doc/planning/git-policy-cli-program-rename.md`).
 //!
 //! In TS you'd write (pseudocode):
@@ -369,12 +367,10 @@ fn every_kept_kind_is_renamed_in_place_by_an_ordinary_command() {
 ///  The fold looks at this user's processes,
 /// so a process of another test that has the earlier service's journal option with a
 ///  folder that cannot be resolved makes the look say "may be running" (the conservative answer the fold is built on):
-/// the
-///  command then prints exactly one line that says it will fold later,
+/// the command then prints exactly one line that says it will fold later,
 /// and nothing has moved.
 /// Both ends are checked,
-/// and the
-///  fold itself with a process table of its own is checked by `earlier_names_folded_into_current_tests.rs`.
+/// and the fold itself with a process table of its own is checked by `earlier_names_folded_into_current_tests.rs`.
 #[test]
 fn both_names_of_a_kept_kind_are_folded_into_the_new_one_without_a_word_or_wait_with_one_line() {
     let fixture: Fixture = fixture("rename-kept-both");

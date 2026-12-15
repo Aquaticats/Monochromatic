@@ -2,8 +2,7 @@
 //!  The acts a removal does only because of a force,
 //!  and the lines a person reads about them afterwards.
 //! Why:
-//!  Two forces pass every refusal this removal has and one force passes the
-//!  states the removal can answer for itself,
+//!  Two forces pass every refusal this removal has and one force passes the states the removal can answer for itself,
 //!  and three of those acts change a record a person should know about:
 //!  a lock this add did not write is deleted,
 //!  a destruction plan that cannot be read is replaced and then removed,
@@ -49,8 +48,7 @@ pub(crate) const THE_LOCKS_FILE: &str = "locked";
 /// Why:
 ///  A person reads the report and not the code,
 ///  so every act force made has one line,
-///  and the plan file an unreadable plan leaves behind is carried here until
-///  the removal's own records go.
+///  and the plan file an unreadable plan leaves behind is carried here until the removal's own records go.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -137,8 +135,7 @@ pub fn delete_the_persons_lock(registration: &Path) -> Result<String, RemovalSto
 ///  The line for a destruction plan a forced removal went past,
 ///  and the file it has to remove with its own records.
 /// Why:
-///  The owner answered on 2026-11-28 that a forced removal
-///  "proves the clone by the record's GUID against the pool,
+///  The owner answered on 2026-11-28 that a forced removal "proves the clone by the record's GUID against the pool,
 ///  destroys the clone and its snapshots from the pool's own list,
 ///  deletes the unreadable plan file",
 ///  so the file is named here and removed where every record of this run goes,
@@ -161,8 +158,7 @@ pub fn forced_past_a_plan(plan_path: &Path) -> ForcedActs {
 }
 
 /// What:
-///  The line for a clone the pool answered with another GUID than the record
-///  held,
+///  The line for a clone the pool answered with another GUID than the record held,
 ///  which only two forces pass.
 /// Why:
 ///  The risk is named in the answer this follows:

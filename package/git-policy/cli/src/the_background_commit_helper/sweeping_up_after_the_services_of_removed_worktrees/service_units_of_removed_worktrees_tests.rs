@@ -946,8 +946,7 @@ fn a_refused_stop_is_reported_and_its_note_kept_for_the_next_sweep() {
 ///  beside it.
 /// Why:
 ///   A socket file or a note is what makes a unit possible,
-/// so an instance that has neither cannot be a unit that could
-///  not be matched:
+/// so an instance that has neither cannot be a unit that could not be matched:
 /// only its journal is left,
 /// and only a person can clear it
 ///  (M1 of the alpha.46 commit,

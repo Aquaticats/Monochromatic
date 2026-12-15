@@ -39,8 +39,7 @@ use std::ffi::OsString;
 ///  which is every abort form and every skip form.
 /// Why:
 ///   Such a form is decided by its own reading wherever it runs,
-///  so the refusal the linked-worktree rule gives an overwriting form in a main worktree
-///  is not asked of it:
+///  so the refusal the linked-worktree rule gives an overwriting form in a main worktree is not asked of it:
 ///  the owner decided on 2026-11-13 that the rule is the same in the main worktree and in a linked one,
 ///  an abort that would discard nothing runs and one that would discard work is refused
 ///  (`doc/handover/cli-git-rust-implementation.md`,

@@ -6,13 +6,10 @@
 //! Why:
 //!  The parent owns the whole step,
 //! so a refusal,
-//! a plan that cannot be worked out and a failed upload are all explained
-//!  by the process that saw them,
+//! a plan that cannot be worked out and a failed upload are all explained by the process that saw them,
 //! and the push is not started after any of them.
-//! The configuration the plan reads comes
-//!  from the snapshot the wrapper already took when it planned the invocation,
-//! so a push whose repository is known costs
-//!  no Git start for it;
+//! The configuration the plan reads comes from the snapshot the wrapper already took when it planned the invocation,
+//! so a push whose repository is known costs no Git start for it;
 //! without a snapshot one `config --get-regexp` start reads it.
 //!
 //! In TS you'd write (pseudocode):
@@ -90,22 +87,19 @@ pub struct InteractiveUpload<'a> {
     /// when the invocation already holds them.
     pub settings: Option<&'a [(String, String)]>,
     /// The branches the destination reported when this push discovered its updates,
-    /// so the plan asks the
-    ///  destination nothing of its own.
+    /// so the plan asks the destination nothing of its own.
     pub destination: Option<&'a DestinationHeads>,
 }
 
 /// What:
 ///  The read-only Git questions of the upload plan,
-/// asked by starting the real Git with the invocation's prefix and
-///  overlay,
+/// asked by starting the real Git with the invocation's prefix and overlay,
 /// each bounded by the push's stall window.
 /// `&'a InteractiveUpload<'a>` lends the invocation's facts for as long as this value lives.
 /// Why:
 ///   The plan asks through the `GitQuery` trait,
 /// and the state a question needs is one borrowed value,
-/// so a struct
-///  stands where a closure that captured it stood.
+/// so a struct stands where a closure that captured it stood.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

@@ -143,8 +143,7 @@ pub fn drain_prepare_parts() -> (Vec<PreparePart>, usize) {
 /// Why:
 ///   The marks are the seams of the preparation,
 /// one line each,
-/// so a stretch is
-///  named by the block it covers rather than by a timer every call leaves.
+/// so a stretch is named by the block it covers rather than by a timer every call leaves.
 ///  A preparation that leaves early,
 ///  on a stop or a failure,
 ///  keeps the stretch it was in when it left,

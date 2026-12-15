@@ -9,18 +9,14 @@
 //!  and the attributes the dataset's own properties resolve to.
 //! Why:
 //!  The record is what makes "under the checkout" a proof rather than a guess:
-//!  the dataset's mountpoint is read from the kernel and compared with the
-//!  recorded checkout,
-//!  and an `ExecStart=` re-run that finds the dataset already mounted answers
-//!  without writing anything
+//!  the dataset's mountpoint is read from the kernel and compared with the recorded checkout,
+//!  and an `ExecStart=` re-run that finds the dataset already mounted answers without writing anything
 //!  (`doc/planning/cli-git-zfs-root-modes-in-the-one-wrapper-executable-design.md`,
 //!  "The two modes these answers add";
 //!  `doc/decision/cli-git-zfs-step-19-boot-mount-provider-and-ordering-choices.md`).
 //!  The plan is the whole decision,
-//!  so the walk and the mount are reached only with a mountpoint and attributes
-//!  these proofs read,
-//!  and it is their own file so the mount's placement stays short enough to
-//!  read whole
+//!  so the walk and the mount are reached only with a mountpoint and attributes these proofs read,
+//!  and it is their own file so the mount's placement stays short enough to read whole
 //!  (rule `MXL`).
 //!
 //! In TS you'd write (pseudocode):
@@ -66,8 +62,7 @@ use std::path::{
 ///  with the attributes the dataset's own properties resolve to.
 /// Why:
 ///   Every proof has answered by the time a plan exists,
-///  so the walk and the mount act on an object that was proved rather than on
-///  a path that was read.
+///  so the walk and the mount act on an object that was proved rather than on a path that was read.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -90,8 +85,7 @@ pub struct MountPlan {
 ///  What one run answers before it acts.
 /// Why:
 ///  A re-run of a boot unit must write nothing,
-///  so the already-mounted answer is a decision of its own rather than a step
-///  the walk reaches.
+///  so the already-mounted answer is a decision of its own rather than a step the walk reaches.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -114,8 +108,7 @@ pub enum Answer {
 ///  Where one `mount-path-descendant` run reads and mounts.
 /// Why:
 ///   The release path reads the installed record,
-///  the kernel's tables and the
-///  live device,
+///  the kernel's tables and the live device,
 ///  and a control hands in fixtures and scripted reads,
 ///  so no control reads this machine's table,
 ///  pool or record.
@@ -140,8 +133,7 @@ pub struct MountPlaces<'a> {
 ///  and the one of two answers a proved state gives.
 /// Why:
 ///  Step 2 reads dataset facts by name and no mount table,
-///  which is what leaves `checkout-not-mounted` reachable when the checkout's
-///  own mount is delayed,
+///  which is what leaves `checkout-not-mounted` reachable when the checkout's own mount is delayed,
 ///  and step 5 stands before the walk so a dataset the kernel already has
 ///  mounted is answered rather than mounted twice.
 ///
@@ -298,10 +290,8 @@ pub fn plan_with(
 /// What:
 ///  Whether one path is strictly below another.
 /// Why:
-///   The dataset's mountpoint must descend from the checkout and must not be the
-///  checkout itself,
-///  which is what makes a mount land inside a mount the route can place it
-///  under.
+///   The dataset's mountpoint must descend from the checkout and must not be the checkout itself,
+///  which is what makes a mount land inside a mount the route can place it under.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -316,8 +306,7 @@ fn is_strictly_under(
     return folded_inner != folded_outer && folded_inner.starts_with(folded_outer);
 }
 
-/// A path's text with its `.` and `..` components resolved and its repeated
-/// slashes folded,
+/// A path's text with its `.` and `..` components resolved and its repeated slashes folded,
 /// without asking the system.
 fn fold(path: &Path) -> PathBuf {
     let mut folded: PathBuf = PathBuf::new();
@@ -354,12 +343,10 @@ fn mounted_at(
 }
 
 /// What:
-///  Whether the container the record names is still a dataset beside the
-///  checkout.
+///  Whether the container the record names is still a dataset beside the checkout.
 /// Why:
 ///   The record's container is what the sweep places clones under,
-///  and a container that moved inside the checkout or away from it makes the
-///  record stale.
+///  and a container that moved inside the checkout or away from it makes the record stale.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

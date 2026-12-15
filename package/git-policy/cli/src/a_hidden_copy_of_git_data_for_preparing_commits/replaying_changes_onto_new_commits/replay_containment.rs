@@ -160,8 +160,7 @@ fn region_contains(
 ///  Whether a prepared change ends before a landed change begins,
 ///  so it cannot cover it and no earlier prepared change can either.
 /// Why:
-///   A prepared change that stops where a landed change of one line or more begins holds none
-///  of its lines;
+///   A prepared change that stops where a landed change of one line or more begins holds none of its lines;
 ///  a prepared insertion at that point holds all of a landed insertion there.
 ///
 /// In TS you'd write (pseudocode):

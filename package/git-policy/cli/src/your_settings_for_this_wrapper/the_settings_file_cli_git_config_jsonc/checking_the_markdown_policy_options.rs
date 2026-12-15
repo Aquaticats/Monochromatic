@@ -3,8 +3,7 @@
 //! Why:
 //!  The policy reader in `config_policies.rs` validates every policy's options and stays under the file-size limit;
 //!  this policy's options carry a rule list of their own,
-//! so their validation lives in a file of its own that the
-//!  reader imports and that imports nothing from it.
+//! so their validation lives in a file of its own that the reader imports and that imports nothing from it.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -38,8 +37,7 @@ use monochromatic_jsonc_edit::JsoncValue;
 ///       `Vec<MarkdownRule>` is an owned growable list (sibling `&[T]` borrows one).
 /// Why:
 ///   Only shipped rules exist,
-///  an empty list would enable a policy that does
-///       nothing,
+///  an empty list would enable a policy that does nothing,
 ///  and a repeated rule is an ambiguous duplicate setting.
 ///
 /// In TS you'd write (pseudocode):
@@ -92,8 +90,7 @@ fn markdown_rules(
 ///  Validate the options object of `markdown/autofix`.
 /// Why:
 ///   monochromatic-git-policy-cli starts its own coordinated linter;
-///  a `command` array would let
-///       repository data choose a program and its arguments.
+///  a `command` array would let repository data choose a program and its arguments.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

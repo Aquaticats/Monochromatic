@@ -10,8 +10,7 @@
 //!  what it and its snapshots retain,
 //!  and the holders that keep it.
 //! Why:
-//!  A healthy slot is the control every other state's control is read
-//!  against,
+//!  A healthy slot is the control every other state's control is read against,
 //!  so its whole shape is built once here,
 //!  and a control takes one field out of it to read the one answer that moved.
 //!  Never part of the release executable.
@@ -88,8 +87,7 @@ pub(crate) fn clone_slot_path() -> PathBuf {
 
 /// The one accounting value a healthy object carries,
 /// with the four named fields a control changes.
-/// `referenced` is zero because a freshly cloned dataset references nothing of
-/// its own.
+/// `referenced` is zero because a freshly cloned dataset references nothing of its own.
 pub(crate) fn accounting(
     object: &str,
     used: u64,

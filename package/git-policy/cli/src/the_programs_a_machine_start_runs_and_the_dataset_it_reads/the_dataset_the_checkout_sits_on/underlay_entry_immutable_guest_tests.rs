@@ -1,34 +1,28 @@
 //! What:
 //!  The immutable covered entry's guest arm:
-//!  the verdict is read against a real folder that carries the kernel's
-//!  immutable flag on a real dataset,
+//!  the verdict is read against a real folder that carries the kernel's immutable flag on a real dataset,
 //!  a real mount over the same path,
 //!  and the account's own attempts to move and remove the flagged entry.
 //! Why:
 //!  the verdict's controls judge shapes a test hands it,
-//!  and the project's measured facts (VM item 8) are the kernel's answers on a
-//!  machine:
-//!  the flag refused the account's rename and removal while the checkout was
-//!  unmounted,
+//!  and the project's measured facts (VM item 8) are the kernel's answers on a machine:
+//!  the flag refused the account's rename and removal while the checkout was unmounted,
 //!  a mount at the path answers another device than its parent,
 //!  and a rollback to a snapshot taken before the flag loses it.
 //!  So this arm takes the reading and the verdict together,
-//! where the kernel
-//!  answers,
+//! where the kernel answers,
 //! and nowhere else (`MHX`).
 //!  On any other machine it prints `SKIPPED` and returns.
 //!  Its fixture folder is made clean before it runs:
 //!  a run that stopped before its last line keeps the flag on the entry,
-//!  and the driver that starts this arm clears it and takes down whatever mount
-//!  was left,
+//!  and the driver that starts this arm clears it and takes down whatever mount was left,
 //!  so the first reading is always a plain folder.
 //!
 //! The driver sets:
 //!  `CLI_GIT_ZFS_STEP19_GUEST` to the guest's name,
 //!  `CLI_GIT_ZFS_STEP19_UNDERLAY` to a folder on the guest's home dataset,
 //!  which stands for the home underlay the flag is set on,
-//!  and `CLI_GIT_ZFS_STEP19_UNDERLAY_DATASET` to a dataset the arm may mount at
-//!  the checkout path and unmount again.
+//!  and `CLI_GIT_ZFS_STEP19_UNDERLAY_DATASET` to a dataset the arm may mount at the checkout path and unmount again.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -84,8 +78,7 @@ pub const CHOWN: &str = "/usr/bin/chown";
 /// Value:
 ///  120 s,
 /// because each call here is a kernel call that answers at once,
-/// and a
-///  mount that waits for a device is what the bound exists for.
+/// and a mount that waits for a device is what the bound exists for.
 const COMMAND_DEADLINE: Duration = Duration::from_secs(120);
 
 /// Run one command and answer its output,
@@ -162,8 +155,7 @@ fn must(
 }
 
 /// The entry's path the arm protects:
-/// the checkout's leaf name under the
-/// underlay the driver named.
+/// the checkout's leaf name under the underlay the driver named.
 fn covered_entry() -> PathBuf {
     let underlay: String = std::env::var(UNDERLAY_VARIABLE)
         .unwrap_or_else(|_| panic!("{UNDERLAY_VARIABLE} names the guest's home underlay"));

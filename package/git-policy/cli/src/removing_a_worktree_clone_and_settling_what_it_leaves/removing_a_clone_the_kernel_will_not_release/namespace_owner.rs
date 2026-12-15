@@ -2,8 +2,7 @@
 //!  The read that names the user namespace owning a mount namespace,
 //!  and the comparison with the handler's own.
 //! Why:
-//!  The kernel locks every mount copied into a namespace whose user namespace is
-//!  new,
+//!  The kernel locks every mount copied into a namespace whose user namespace is new,
 //!  and no interface prints whether a mount is locked,
 //!  so the preflight asks the kernel for the owner instead:
 //!  `NS_GET_USERNS` on the mount namespace's descriptor,
@@ -16,8 +15,7 @@
 //!  and both ways out of the namespace answer `EINVAL` there,
 //!  which this round's guest arm measured.
 //!  The read is conservative:
-//!  a copy a holder mounted itself inside its own user namespace need not be
-//!  locked,
+//!  a copy a holder mounted itself inside its own user namespace need not be locked,
 //!  and the read refuses that holder too.
 //!
 //! In TS you'd write (pseudocode):
@@ -42,8 +40,7 @@ use std::path::Path;
 pub const OUR_USER_NAMESPACE: &str = "/proc/self/ns/user";
 
 /// What:
-///  A mount namespace's identity and the inode of the user namespace that owns
-///  it.
+///  A mount namespace's identity and the inode of the user namespace that owns it.
 /// Why:
 ///  The handler compares the owner with its own,
 ///  and a report has to name which namespace it refused,
@@ -68,8 +65,7 @@ impl NamespaceOwner {
     /// What:
     ///  Whether the kernel locked every mount this namespace received.
     /// Why:
-    ///  A namespace owned by another user namespace has its copied mounts
-    ///  locked,
+    ///  A namespace owned by another user namespace has its copied mounts locked,
     ///  and the act refuses such a holder before any signal (V10).
     ///
     /// In TS you'd write (pseudocode):
@@ -86,8 +82,7 @@ impl NamespaceOwner {
 /// Why:
 ///  A namespace that cannot be opened,
 ///  an ioctl the kernel refused,
-///  and a descriptor it refused to describe are three different things for a
-///  person,
+///  and a descriptor it refused to describe are three different things for a person,
 ///  and each refusal names the errno the call answered.
 ///
 /// In TS you'd write (pseudocode):
@@ -213,8 +208,7 @@ pub fn owner_of(namespace: &std::fs::File) -> Result<u64, OwnerRefusal> {
 /// What:
 ///  The inode of this process's own user namespace.
 /// Why:
-///  The handler's own namespace is the one every holder's owner is compared
-///  with,
+///  The handler's own namespace is the one every holder's owner is compared with,
 ///  and reading it from `/proc/self/ns/user` keeps the answer the kernel's.
 ///
 /// # Errors
@@ -239,8 +233,7 @@ pub fn our_user_namespace() -> Result<u64, OwnerRefusal> {
 ///
 /// # Errors
 /// The namespace,
-/// its owner or this process's own user namespace could not be
-/// read.
+/// its owner or this process's own user namespace could not be read.
 pub fn read_the_owner(namespace_path: &Path) -> Result<NamespaceOwner, OwnerRefusal> {
     let namespace: std::fs::File = open_a_namespace(namespace_path)?;
     let identity: String = identity_of(&namespace)?;

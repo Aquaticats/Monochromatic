@@ -54,11 +54,9 @@ use std::path::{
 ///  Whether an unfinished merge names one copy.
 /// Why:
 ///   The name of a copy carries the key of the merge that took it,
-/// and only the merge whose record is still there may
-///  put the copy back:
+/// and only the merge whose record is still there may put the copy back:
 /// a record that is gone names a merge that ended,
-/// and putting its copy back would
-///  bring back a file the person deleted
+/// and putting its copy back would bring back a file the person deleted
 /// (a cross-vendor review of the second round,
 /// its third finding).
 ///
@@ -121,14 +119,11 @@ pub(crate) fn the_name_carries_no_merge_key(aside: Option<&Aside>) -> bool {
 /// and that commit is the one the branch grew from,
 ///  not a merge commit only a record keeps.
 /// A copy of the merge's own file cannot:
-/// the merge's commit is kept by
-///  the record and by a side ref,
+/// the merge's commit is kept by the record and by a side ref,
 /// so its bytes are reachable only while the merge is unfinished.
-/// A copy of
-///  the person's captured work cannot either:
+/// A copy of the person's captured work cannot either:
 /// the capture is a ref a finished merge drops,
-/// and its bytes are the
-///  ones the carry is about to write into the file anyway.
+/// and its bytes are the ones the carry is about to write into the file anyway.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -152,12 +147,10 @@ pub(crate) enum Held {
 ///  the bytes can.
 /// A copy holding the branch's file,
 /// the merge's file,
-/// or the person's own captured
-///  file is the file the merge judged at that path,
+/// or the person's own captured file is the file the merge judged at that path,
 /// so it belongs at the path,
 ///  and the merge judges it there as it did.
-///  A copy holding anything else is a person's newer bytes that nothing else
-///  holds,
+///  A copy holding anything else is a person's newer bytes that nothing else holds,
 /// and nothing puts those back on a guess.
 ///
 /// In TS you'd write (pseudocode):
@@ -219,8 +212,7 @@ pub(crate) async fn the_bytes_the_merge_holds_awaiting(
 ///   A copy whose bytes the person's file holds again is the second one,
 /// and removing it loses nothing.
 ///  The two entries are compared by kind first,
-/// because Git opens the file a link points at instead of
-///  hashing the link's own target,
+/// because Git opens the file a link points at instead of hashing the link's own target,
 /// which would call two unlike entries equal.
 ///
 /// In TS you'd write (pseudocode):
@@ -266,8 +258,7 @@ pub(crate) async fn the_file_holds_them_awaiting(
 /// so the file at the path is the copy in everything a copy holds.
 /// Why:
 ///   One run of bytes is not one file:
-/// a copy that is executable where its path is not is the only executable
-///  copy of those bytes,
+/// a copy that is executable where its path is not is the only executable copy of those bytes,
 /// and removing it loses the person's mode
 /// (`SPEC.md`,
 /// the copy whose bytes the file at its path holds again).

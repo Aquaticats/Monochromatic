@@ -2,21 +2,17 @@
 //!  The process that owns one item of a copy transaction (a journal,
 //! a stage claim,
 //! a temporary file),
-//! written into the
-//!  item's own name or text,
+//! written into the item's own name or text,
 //! and the proof of whether that process still runs.
 //! Why:
 //!  Concurrent adds in one repository must never wait for one another,
 //! so no lock stands between them.
-//! An item has exactly
-//!  one owner,
+//! An item has exactly one owner,
 //! and any other command may touch an item only when its owner is proven dead:
-//! the live copy of an add is never
-//!  recovered or reaped,
+//! the live copy of an add is never recovered or reaped,
 //! a dead one is.
 //! The owner is part of the item's name,
-//! so taking over a dead owner's journal is one
-//!  atomic rename (a single winner,
+//! so taking over a dead owner's journal is one atomic rename (a single winner,
 //! no lock file,
 //! no stale lock to retire).
 //!
@@ -51,8 +47,7 @@ use std::path::Path;
 /// Why:
 ///   A process id alone is reused;
 /// the birth identity tells a reused id from the owner,
-/// and the namespace tells an owner
-///  this process cannot interpret from one that is gone.
+/// and the namespace tells an owner this process cannot interpret from one that is gone.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -158,15 +153,12 @@ pub fn current_copy_owner() -> Result<CopyOwner, WorktreeCopyError> {
 /// or nothing when the platform will not report it.
 /// Why:
 ///   A record of a worktree add names the Git process the add started,
-/// so a later command can tell an add whose
-///  Git still runs from one whose Git is gone:
+/// so a later command can tell an add whose Git still runs from one whose Git is gone:
 /// the command still holds the child unreaped,
 ///  so its number cannot mean another process here,
-/// and the birth identity is what a later reader compares after the
-///  child is gone and its number is free again.
+/// and the birth identity is what a later reader compares after the child is gone and its number is free again.
 /// A process the platform will not report leaves the record unnamed,
-/// and
-///  the settlement's own bound covers that case rather than keeping the record forever.
+/// and the settlement's own bound covers that case rather than keeping the record forever.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -186,8 +178,7 @@ impl CopyOwner {
     /// The owner as text that holds no dot,
     /// slash,
     /// space or other character a file name's parts cannot carry,
-    /// in about forty
-    /// characters for a Linux process.
+    /// in about forty characters for a Linux process.
     pub fn token(&self) -> String {
         let namespace: String = escape_field(self.pid_namespace.as_deref().unwrap_or(""));
         return format!(
@@ -231,8 +222,7 @@ impl CopyOwner {
     ///   An owner in a PID namespace this process cannot see is judged by how recently its item changed (`item`'s age),
     ///  because its process id means nothing here;
     /// any other owner is alive when a process with its id and its birth exists.
-    /// The
-    ///  age is read once for the decision.
+    /// The age is read once for the decision.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -241,8 +231,7 @@ impl CopyOwner {
     ///
     /// # Errors
     ///  When the platform refuses to report the process,
-    ///  or when the owner is in another namespace and its item is older than the
-    ///  patience.
+    ///  or when the owner is in another namespace and its item is older than the patience.
     pub fn is_alive(
         &self,
         item: &Path,
@@ -282,16 +271,13 @@ impl CopyOwner {
 ///   Items written before owners existed,
 /// and strangers' files,
 /// must not stay in the journal root forever;
-/// and an owner the
-///  platform will not report on is not proven dead,
+/// and an owner the platform will not report on is not proven dead,
 /// so its item is kept rather than taken.
-/// An owner of another namespace whose item
-///  is older than the patience is neither:
+/// An owner of another namespace whose item is older than the patience is neither:
 /// the command stops (owner,
 /// 2026-11-04,
 /// "Refuse and name it (Recommended)"),
-/// from one
-///  reading of the item's age,
+/// from one reading of the item's age,
 /// so that a refusal is never swallowed as "not dead".
 ///
 /// In TS you'd write (pseudocode):

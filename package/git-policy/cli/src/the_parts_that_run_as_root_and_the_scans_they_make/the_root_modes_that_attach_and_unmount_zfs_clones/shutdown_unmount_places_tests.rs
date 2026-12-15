@@ -5,10 +5,8 @@
 //!  an empty file,
 //!  and the installed place's own names.
 //! Why:
-//!  The pass tells this boot's readiness record from an earlier boot's by that
-//!  identifier,
-//!  so an identifier this code guessed would judge another boot's record as
-//!  this one's
+//!  The pass tells this boot's readiness record from an earlier boot's by that identifier,
+//!  so an identifier this code guessed would judge another boot's record as this one's
 //!  (`crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::clone_mount_readiness_admission`).
 //!  No control here opens a device or a mount:
 //!  the identifier is one file of the test's fixture.

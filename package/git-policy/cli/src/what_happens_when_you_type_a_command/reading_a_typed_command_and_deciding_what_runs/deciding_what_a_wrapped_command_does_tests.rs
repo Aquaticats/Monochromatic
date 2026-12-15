@@ -1,14 +1,12 @@
 //! What:
 //!  The lifecycle of a wrapped command from scripted facts:
 //!  what is forwarded,
-//!  what
-//!       stops,
+//!  what stops,
 //!  in which order,
 //!  and which repository facts were asked for.
 //! Why:
 //!  The order of refusals,
-//!  configuration and policies decides which message a person
-//!      sees,
+//!  configuration and policies decides which message a person sees,
 //!  and a fact asked for needlessly is a Git process on every command.
 //!
 //! In TS you'd write (pseudocode):
@@ -255,8 +253,7 @@ fn invocations_without_a_subcommand_are_forwarded_untouched() {
 }
 
 /// A read-only command reads no configuration,
-///  goes on beside a transaction an earlier release left and ignores
-/// leases.
+///  goes on beside a transaction an earlier release left and ignores leases.
 #[test]
 fn read_only_commands_skip_configuration_and_refusals() {
     // The configuration is invalid and a transaction of an earlier release is registered: neither stops it.
@@ -460,8 +457,7 @@ fn a_dry_run_commit_is_checked_and_forwarded() {
 }
 
 /// `git add` is checked by add-explicit first,
-///  then its candidates are read by the first
-/// content policy that is on;
+///  then its candidates are read by the first content policy that is on;
 ///  candidates that cannot be prepared stop it with exit 2.
 #[test]
 fn add_reads_its_candidates_after_add_explicit() {
@@ -831,8 +827,7 @@ fn worktree_creation_and_aliases_are_forwarded_from_every_location() {
 
 /// Findings of `git add` come from what it would stage:
 ///  a warning lets it through,
-///  an
-/// error stops it,
+///  an error stops it,
 ///  and the real index is left for Git to change.
 #[test]
 fn add_findings_come_from_what_the_add_would_stage() {
@@ -959,8 +954,7 @@ fn asked_where_the_repository_is(location: RepositoryLocation) -> ScriptedFacts 
 }
 
 /// What:
-///  A command the wrapper forwards makes the repository's one check of the folder of unanswered
-///  requests,
+///  A command the wrapper forwards makes the repository's one check of the folder of unanswered requests,
 ///  and a command the wrapper answers itself,
 ///  or one run where it cannot place the repository,
 ///  makes none.

@@ -1,13 +1,11 @@
 //! What:
 //!  The walks of a worktree's tracked files against the index's recorded stat data,
-//! by metadata alone or by content for the
-//!  files whose metadata cannot vouch for them.
+//! by metadata alone or by content for the files whose metadata cannot vouch for them.
 //! Why:
 //!  A file's name,
 //! size and times are cheap to compare;
 //! only a file with a racy or stale time is read,
-//! and only then is
-//!  its content judged against the committed bytes.
+//! and only then is its content judged against the committed bytes.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -42,11 +40,9 @@ use std::path::Path;
 /// or nothing when every file agrees.
 /// Why:
 ///   After a snapshot the same comparison runs against the snapshot's own files,
-/// so a source that changed while the
-///  snapshot was taken is caught on the copy.
+/// so a source that changed while the snapshot was taken is caught on the copy.
 /// The files are reached below a held root with no link followed,
-/// so a directory
-///  replaced by a link is not read through.
+/// so a directory replaced by a link is not read through.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -68,8 +64,7 @@ pub fn tree_differs_from_index(
 
 /// The first refusal of a tracked file of `root` against its index entry,
 /// with its kind;
-/// the files are reached below a held
-///  root with no link followed.
+/// the files are reached below a held root with no link followed.
 pub fn tree_refusal(
     root: &Path,
     entries: &[StatEntry],
@@ -86,13 +81,11 @@ pub fn tree_refusal(
 
 /// What:
 ///  The first reason a tracked file below the held directory `root` differs from its index entry,
-/// or nothing when every
-///  file agrees;
+/// or nothing when every file agrees;
 /// each file is looked at below handles opened without following a link.
 /// Why:
 ///   A snapshot is checked against the index it will carry;
-/// a path walk through a link inside the snapshot would compare
-///  a file outside it,
+/// a path walk through a link inside the snapshot would compare a file outside it,
 /// so every directory on the way must be a real one on the snapshot's device.
 ///
 /// In TS you'd write (pseudocode):

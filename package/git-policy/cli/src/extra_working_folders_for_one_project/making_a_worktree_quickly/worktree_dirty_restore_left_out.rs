@@ -26,8 +26,7 @@ pub fn left_out_note(changed: &ChangedPaths) -> String {
 /// What:
 ///  Record in the journal,
 /// at the ordinary level,
-/// that a snapshot left the uncommitted changes of the main checkout out of the
-///  new worktree,
+/// that a snapshot left the uncommitted changes of the main checkout out of the new worktree,
 /// with the destination and the number of paths as fields.
 /// Why:
 ///   The line on standard error is gone when the command ends;

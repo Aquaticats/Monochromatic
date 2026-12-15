@@ -11,8 +11,7 @@
 //! each using only files listed before it:
 //!
 //! - `slot_state_live_read.rs`:
-//!   the gated intent read and the call that fills one slot's readings from
-//!   the machine.
+//!   the gated intent read and the call that fills one slot's readings from the machine.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts

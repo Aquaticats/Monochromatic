@@ -5,8 +5,7 @@
 //! and the instant the wrapper last wrote into it.
 //! Why:
 //!  A claim names a stage container before the container exists,
-//! so the claim alone proves nothing about what stands at that name when a
-//!  later command finds it.
+//! so the claim alone proves nothing about what stands at that name when a later command finds it.
 //! The wrapper reads the identity of the object it made as soon as it exists,
 //! and keeps the instant
 //!  after which nothing of its own is written into that object,
@@ -16,8 +15,7 @@
 //! (`worktree_copy_stage_claim_reaping.rs`);
 //! a record that is there and damaged,
 //! names another container,
-//! or names no object and no source is
-//!  left alone and reported,
+//! or names no object and no source is left alone and reported,
 //! which is the conservative answer for a folder that holds a copy of a checkout's ignored state.
 //! An absent record decides nothing by itself:
 //! it is also the state of a stage a plain copy fills,
@@ -95,12 +93,10 @@ const AFTER_LINE_PREFIX: &str = "afterJournalChange=";
 /// as the record holds it.
 /// Why:
 ///   The reaping compares the object's identity with what stands at the container's name,
-/// and asks the
-///  accounting (`worktree_copy_stage_entries_the_record_accounts_for.rs`) what the folder holds,
+/// and asks the accounting (`worktree_copy_stage_entries_the_record_accounts_for.rs`) what the folder holds,
 /// counting every entry born after `written` as one the record cannot account for.
 /// The identity is absent only for the record a command writes before it creates the container:
-/// a kill in the
-///  instant between that creation and the record of the object it made leaves a record that names the
+/// a kill in the instant between that creation and the record of the object it made leaves a record that names the
 ///  container and the instant,
 /// with the source the snapshot was taken from and the transaction it must follow,
 /// and the folder is then judged by what the filesystem wrote into it and by what was born after the instant.
@@ -148,8 +144,7 @@ pub fn made_record_beside_claim(claim: &Path) -> PathBuf {
 /// Why:
 ///   A path is written as its bytes,
 /// so a container whose name is not text is recorded whole,
-/// and each line is
-///  read by its own key rather than by its position.
+/// and each line is read by its own key rather than by its position.
 /// The identity line is left out only where the command records the creation before the container exists,
 /// and that record then names the source and the transaction instead.
 ///
@@ -190,9 +185,7 @@ fn made_text(
 /// or nothing when it is not a record this release writes.
 /// Why:
 ///   A record that does not read proves nothing,
-/// so anything unexpected is answered as "nothing proved"
-/// instead of
-///  failing a command that was only looking.
+/// so anything unexpected is answered as "nothing proved" instead of failing a command that was only looking.
 /// The identity line may be absent,
 /// and so may the source and the transaction a record written before the container exists names,
 /// but the source,
@@ -304,16 +297,13 @@ pub fn read_made(claim: &Path) -> Option<MadeObject> {
 /// Why:
 ///   Called as soon as the object exists,
 /// and called again after the wrapper's last write into it,
-/// so the record's
-///  instant is the cut-off the accounting compares against.
+/// so the record's instant is the cut-off the accounting compares against.
 /// Neither call flushes anything:
 /// the record is published whole by one rename,
-/// a kill leaves the page cache
-///  intact,
+/// a kill leaves the page cache intact,
 /// and a machine crash that loses it leaves the record of the process that made the stage to decide the folder,
 /// which keeps it unless that process is proved gone;
-/// a flush on the ladder's path is what the swap of a subvolume makes a
-///  commit of the whole filesystem,
+/// a flush on the ladder's path is what the swap of a subvolume makes a commit of the whole filesystem,
 /// which waits behind every other writer's data.
 ///
 /// In TS you'd write (pseudocode):
@@ -333,8 +323,7 @@ pub fn record_made(
 /// for a caller that measures its own cut-off.
 /// Why:
 ///   The ladder records the object as soon as the snapshot exists and raises the cut-off once its last write is done;
-/// a
-///  control writes a record whose cut-off it chooses.
+/// a control writes a record whose cut-off it chooses.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -366,8 +355,7 @@ pub fn record_made_at(
 ///  command judges such a folder by what the filesystem wrote into it and by what was born after that instant,
 ///  and settles it instead of keeping it for ever;
 /// a snapshot another party took before that transaction is kept,
-/// because
-///  the filesystem says it was made then.
+/// because the filesystem says it was made then.
 /// It flushes nothing,
 /// for the reason [`record_made`] gives.
 ///
@@ -460,11 +448,9 @@ pub fn remove_made(claim: &Path) -> Result<(), WorktreeCopyError> {
 ///  Whether the object the record beside `claim` names as the one the stage's creation made stands at `path`.
 /// Why:
 ///   A snapshot rung swaps its finished stage with the destination,
-/// so the object the record of the stage's creation made is the worktree
-///  afterwards,
+/// so the object the record of the stage's creation made is the worktree afterwards,
 /// and that object is the proof that the new worktree received the source's ignored state with the snapshot:
-/// nothing is
-///  missing there and no copy is owed.
+/// nothing is missing there and no copy is owed.
 /// The stage name itself is never an answer,
 /// because a name and its object are one question here.
 ///
@@ -491,8 +477,7 @@ pub fn the_made_object_stands_at(
 /// Why:
 ///   The record proves what the wrapper made only while that object is still at the name;
 /// another object there,
-/// a
-///  directory a person made,
+/// a directory a person made,
 /// or one moved in from elsewhere,
 /// has another identity and is never removed.
 ///

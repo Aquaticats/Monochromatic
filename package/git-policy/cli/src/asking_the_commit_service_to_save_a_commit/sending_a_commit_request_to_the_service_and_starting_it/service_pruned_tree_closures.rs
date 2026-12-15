@@ -75,25 +75,19 @@ pub(super) struct ClosureWalk {
 /// One work stack and one set of examined objects serve the whole batch,
 /// so a tree that several
 ///  requests share (the usual amendment batch changes few files of one large tree) is walked once,
-/// and a blob that several
-///  trees list is looked up once:
+/// and a blob that several trees list is looked up once:
 /// the cost is linear in the batch's distinct objects,
 /// with no recursion.
-/// A found loss ends
-///  the whole walk,
+/// A found loss ends the whole walk,
 /// so a shared set never hides one.
 /// The budget counts every tree and entry examined,
-/// not only distinct
-///  trees;
+/// not only distinct trees;
 /// when it runs out the answer is "not known",
 /// as for an object that cannot be read here,
-/// because holding the
-///  landing for an unbounded walk delays every later commit of the worktree.
-/// A submodule entry names a commit of another
-///  repository and is skipped,
+/// because holding the landing for an unbounded walk delays every later commit of the worktree.
+/// A submodule entry names a commit of another repository and is skipped,
 /// and an object that is present but cannot be read here (unreadable,
-/// beyond the reader's size
-///  limit) is left to Git.
+/// beyond the reader's size limit) is left to Git.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

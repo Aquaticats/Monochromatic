@@ -7,19 +7,16 @@
 //! which waits for the reader
 //!  for as long as the reader does not read.
 //! With the service's standard error connected to a FIFO that was full,
-//! a landing was held 7.35 seconds
-//!  longer than real Git took,
+//! a landing was held 7.35 seconds longer than real Git took,
 //!  until the FIFO was drained
 //! (the audit of `0.6.1-alpha.14`,
 //! `pi-runs/kimi-audit-alpha-14-commit-path-1`).
 //! When the service runs as a unit its standard error is the journal,
-//! and the journal's disk was the busy one while the commits of 2026-11-12 took
-//!  56 to 199 seconds.
+//! and the journal's disk was the busy one while the commits of 2026-11-12 took 56 to 199 seconds.
 //!  A line nobody can afford to wait for is handed to a queue of bounded length and written on a thread that
 //! may wait as long as it likes;
 //! an entry that finds no room is dropped and counted,
-//! and the next entry that gets through
-//!  says how many were dropped before it,
+//! and the next entry that gets through says how many were dropped before it,
 //! so a gap in the log is a gap the log states.
 //!  The stream's own file description is shared,
 //! so the thread writes to the same descriptor the caller would have written to,
@@ -266,14 +263,12 @@ pub fn dropped_so_far() -> u64 {
 ///  Its answer is the whole of what it promises:
 /// `true` means every byte of every line handed over is in the stream,
 /// which is why a line a stream has no room for yet is still the thread's when the wait begins,
-/// and why the wait asks the thread again at `THE_END_ASKS_AGAIN_EVERY`
-/// instead of answering on its first attempt.
+/// and why the wait asks the thread again at `THE_END_ASKS_AGAIN_EVERY` instead of answering on its first attempt.
 ///  A stream that is gone is answered `false` at once and not waited for,
 /// because every write to it fails the same way and no wait brings a reader back.
 /// The wrapper's service mode refuses a start with one line and returns its exit status,
 /// and the refusals of 2026-11-14 (a `--git` that is the wrapper,
-/// a start with no socket and no address)
-/// printed no byte at all in most runs:
+/// a start with no socket and no address) printed no byte at all in most runs:
 /// the person was owed the reason and the way forward,
 /// and the words never arrived.
 /// The wait belongs only at the end of the process,

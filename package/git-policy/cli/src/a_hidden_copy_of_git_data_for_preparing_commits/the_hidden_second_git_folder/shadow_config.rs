@@ -6,8 +6,7 @@
 //!  Git does not apply `core.repositoryformatversion` and `extensions.*` from an included file,
 //!  so they are copied explicitly.
 //!  The shadow names no hooks directory (traditional hooks are unsupported,
-//! and every shadow command passes its own
-//!  `core.hooksPath`);
+//! and every shadow command passes its own `core.hooksPath`);
 //!  `core.worktree`,
 //! `gc.auto` and `maintenance.auto` follow the include,
 //!  so the real config cannot redirect the worktree or start maintenance in the shadow;
@@ -148,8 +147,7 @@ pub fn read_repository_format(
 ///  Record one config entry in the format facts when it is the version or an extension.
 /// Why:
 ///   Both readers of the common config (Git's `--file` listing and the snapshot) keep the last version,
-/// and every
-///  extension in file order with the `extensions.` prefix removed.
+/// and every extension in file order with the `extensions.` prefix removed.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -179,8 +177,7 @@ fn note_format_entry(
 ///  that file plus whatever it includes;
 /// with no include key anywhere,
 /// and a read made without global options,
-/// the
-///  two lists are the same entries in the same order,
+/// the two lists are the same entries in the same order,
 /// so the facts are the same.
 ///  Any include key makes the answer `None`,
 /// and the caller starts Git.

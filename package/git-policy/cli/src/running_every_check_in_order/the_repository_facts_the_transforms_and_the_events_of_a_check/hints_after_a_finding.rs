@@ -1,16 +1,13 @@
 //! What:
 //!  The hint that follows a finding,
 //! an engine failure or a warn-unsafe notice:
-//! a guess at what the person was
-//!  trying to do,
+//! a guess at what the person was trying to do,
 //! and the concrete next step.
 //! Why:
 //!  A block that only states a rule leaves the next move to guesswork.
-//! Every block and every divergence from real
-//!  Git's behavior names the likely intent and a way forward,
+//! Every block and every divergence from real Git's behavior names the likely intent and a way forward,
 //! so a rejected command is a step toward the goal.
-//!  Messages built with their own hint are listed as
-//!  self-hinted,
+//!  Messages built with their own hint are listed as self-hinted,
 //! and a guard test fails when a code has neither.
 //!  The three families in that list are the discard
 //!  (`linked-worktree-only`),
@@ -18,10 +15,8 @@
 //!  (`branch-worktree-only`) rejections;
 //! the shared-remote-settings refusal of `linked-worktree-only` carries its own
 //!  text in `rule_shared_remote_messages.rs`,
-//! the add rejection's hint is in the table of
-//!  `finding_hint`,
-//! and the commit-only diagnostics carry their own text in
-//!  `rule_commit_only_message.rs`.
+//! the add rejection's hint is in the table of `finding_hint`,
+//! and the commit-only diagnostics carry their own text in `rule_commit_only_message.rs`.
 //!  The hint an engine failure and a configuration warning carry is worded beside the events
 //!  `messages_as_json_lines` renders,
 //!  in that file itself.
@@ -92,8 +87,7 @@ pub enum CommitCorrection {
 ///  Two lifecycles can print the same finding and need different next steps,
 ///  so the fact that decides the step travels with the finding.
 ///  No hint here is chosen by whether the finding offers a patch:
-///  a lifecycle that may apply a correction of its own applies it in the pass after the one that
-///  proposed it,
+///  a lifecycle that may apply a correction of its own applies it in the pass after the one that proposed it,
 ///  so the pass a run reports holds no such finding (`policy_convergence`).
 ///
 /// In TS you'd write (pseudocode):
@@ -301,8 +295,7 @@ pub fn manual_push_failure_hint(cause: ManualPushCause) -> Option<&'static str> 
 ///  The hint for a warn-unsafe notice.
 /// Why:
 ///   The person who set a policy to warn wanted commits to keep flowing;
-/// the notice says what that costs and what to
-///  choose instead.
+/// the notice says what that costs and what to choose instead.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

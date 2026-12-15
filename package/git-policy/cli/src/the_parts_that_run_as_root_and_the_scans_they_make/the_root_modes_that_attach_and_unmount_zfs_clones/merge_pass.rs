@@ -2,8 +2,7 @@
 //!  One event-driven pass with the route-wide run claim,
 //!  the mark and the one-extra-pass cap around it.
 //! Why:
-//!  Two triggers about one clone need one pass that reads the clone after both
-//!  writes,
+//!  Two triggers about one clone need one pass that reads the clone after both writes,
 //!  so a pass runs under one claim and a contender marks instead of running:
 //!  `run.<generation>`,
 //!  then `another-pass-is-due`,
@@ -15,8 +14,7 @@
 //!  veto entries V4 and V12,
 //!  and the seventeen choices as the project was shown them,
 //!  choices 8 and 17,
-//!  in
-//!  `doc/decision/cli-git-zfs-lost-event-triggers-hook-nudge-and-cost-cap.md`).
+//!  in `doc/decision/cli-git-zfs-lost-event-triggers-hook-nudge-and-cost-cap.md`).
 //!  The pass itself is the caller's:
 //!  this device decides how many passes run and who runs them,
 //!  never what a pass reads or writes,
@@ -24,10 +22,8 @@
 //!  Only a holder reads the budget before removing the mark.
 //!  It charges each completed pass before releasing the claim.
 //!  A hold saves the mark and never supplies its own extra pass.
-//!  Everything the device could not read is a line its answer carries and never
-//!  a refusal (V7's first option),
-//! because the per-slot claim is what keeps two
-//!  passes safe and the device only decides how many run.
+//!  Everything the device could not read is a line its answer carries and never a refusal (V7's first option),
+//! because the per-slot claim is what keeps two passes safe and the device only decides how many run.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -117,8 +113,7 @@ fn no_call() {}
 ///  Run one event-driven pass under the merge device,
 ///  with two calls a control may answer.
 /// Why:
-///   The two windows this device has are the ones a control must not have to
-///  win by timing:
+///   The two windows this device has are the ones a control must not have to win by timing:
 ///  one between the mark a held trigger writes and the claim's second attempt,
 ///  where a control lets the hold go,
 ///  and one between the first pass's release and the look for the mark,
@@ -212,10 +207,8 @@ where
 ///  and nothing after it.
 /// Why:
 ///   The cap is the shape of this function:
-///  a mark that survives the second pass is left standing for the next
-///  trigger and never read again here,
-///  so one invocation runs at most `MOST_PASSES` passes whatever the marks it
-///  meets.
+///  a mark that survives the second pass is left standing for the next trigger and never read again here,
+///  so one invocation runs at most `MOST_PASSES` passes whatever the marks it meets.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -339,8 +332,7 @@ fn answered(
 ///  with an empty last one left out.
 /// Why:
 ///   A report ends the answer and a refusal ends it too,
-///  so a pass that answered nothing must not add a blank line a journal would
-///  keep as part of the answer.
+///  so a pass that answered nothing must not add a blank line a journal would keep as part of the answer.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

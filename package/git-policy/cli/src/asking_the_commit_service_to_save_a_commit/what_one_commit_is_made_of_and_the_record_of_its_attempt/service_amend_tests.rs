@@ -1,7 +1,6 @@
 //! Controls for what an amend reads from the commit it replaces:
 //! which stored commits it can carry over,
-//! and the author
-//!  line it makes.
+//! and the author line it makes.
 
 use super::*;
 

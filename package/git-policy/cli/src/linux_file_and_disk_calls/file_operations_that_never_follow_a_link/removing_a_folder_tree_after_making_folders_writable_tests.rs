@@ -37,8 +37,7 @@ fn a_file_and_a_link_are_unlinked_and_a_missing_path_is_an_error() {
 /// Directories without owner write or search permission,
 /// at several depths,
 /// do not stop the removal;
-/// a link inside is
-///  unlinked and its target is untouched.
+/// a link inside is unlinked and its target is untouched.
 #[test]
 fn directories_the_owner_cannot_write_are_removed_with_their_content() {
     let parent: PathBuf = fixture("remove-tree-read-only");
@@ -63,8 +62,7 @@ fn directories_the_owner_cannot_write_are_removed_with_their_content() {
 
 /// A nested subvolume is another tree's data,
 /// not part of the tree being removed:
-/// the removal refuses before it deletes
-///  anything,
+/// the removal refuses before it deletes anything,
 /// and names the nested subvolume.
 #[test]
 fn btrfs_a_nested_subvolume_stops_the_removal_before_anything_is_deleted() {

@@ -1,11 +1,9 @@
 //! What:
-//!  Every managed clone's durable mount request and the receipt that answers
-//!  it.
+//!  Every managed clone's durable mount request and the receipt that answers it.
 //! Why:
 //!  A clone asks the handler to mount or unmount it through one local property,
 //!  and the handler answers in a receipt filed under the clone's own GUID,
-//!  so a request with no matching receipt of this boot is the one work item a
-//!  person can act on
+//!  so a request with no matching receipt of this boot is the one work item a person can act on
 //!  (`doc/planning/cli-git-zfs-worktree-design-proposal.md`,
 //!  "Requests,
 //!  results and ordering";
@@ -57,8 +55,7 @@ use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_
 ///  The one check the requests feed.
 /// Why:
 ///  A clone's request is judged only by the unresolved-requests check,
-///  so a request that could not be read answers that check's unknown and no
-///  other.
+///  so a request that could not be read answers that check's unknown and no other.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -71,10 +68,8 @@ const THE_CHECK_OF_THE_REQUESTS: Check = Check::UnresolvedRequests;
 ///  where either is there.
 /// Why:
 ///  Keep the intent's operation with its nonce and the complete receipt.
-///  A property or a receipt this run could not read leaves the check unable to
-///  say whether the clone was answered,
-///  so it answers unknown naming the clone rather than reporting the clone as
-///  unresolved.
+///  A property or a receipt this run could not read leaves the check unable to say whether the clone was answered,
+///  so it answers unknown naming the clone rather than reporting the clone as unresolved.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

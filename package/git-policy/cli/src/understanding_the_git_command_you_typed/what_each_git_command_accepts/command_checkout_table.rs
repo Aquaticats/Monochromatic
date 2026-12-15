@@ -4,10 +4,8 @@
 //!  Both commands create branches explicitly (`-b`,
 //!  `-c`,
 //!  `--orphan`,
-//!  `--track`) and
-//!      implicitly (a name that matches one remote branch).
-//!  The tables are assembled as
-//!      Git assembles them:
+//!  `--track`) and implicitly (a name that matches one remote branch).
+//!  The tables are assembled as Git assembles them:
 //!  the command's own rows,
 //!  then the shared groups
 //!      (builtin/checkout.c:1786-1847,
@@ -22,8 +20,7 @@
 /// What:
 ///  Bring the row type,
 ///  its builder and the arity names into this file.
-///  `UNREAD` is the
-///       identifier of rows no branch-creation fact reads.
+///  `UNREAD` is the identifier of rows no branch-creation fact reads.
 /// Why:
 ///   The tables are data for the shared tokenizer.
 ///
@@ -84,13 +81,11 @@ pub(crate) const IGNORE_SKIP_WORKTREE_BITS: u16 = 14;
 ///  `git checkout`:
 ///  `checkout_options`,
 ///  then the common,
-///  switch-branch and
-///       checkout-path groups.
+///  switch-branch and checkout-path groups.
 ///  `Some(b'b')` with `None` is an option that has only a letter.
 /// Why:
 ///   `-b` and `-B` take the branch name as a value;
-///  `--track` and
-///       `--recurse-submodules` take an attached value only.
+///  `--track` and `--recurse-submodules` take an attached value only.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

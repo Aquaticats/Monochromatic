@@ -7,8 +7,7 @@
 //!  and no index,
 //! or with the `index.lock` of the step that publishes one still standing.
 //! Nothing else ever finishes it:
-//! the next command names it and
-//!  hands the person `rm`,
+//! the next command names it and hands the person `rm`,
 //!  `reset --hard` and a second add,
 //! which is the wrapper not cleaning up after itself.
 //! This pass finishes it,
@@ -401,8 +400,7 @@ fn check_out_like_git(
 ///   Only the worktree's own command may do this:
 /// the work is that worktree's,
 /// and a command elsewhere gains nothing from it.
-/// The destination must be a registration of this repository whose pointer names its own
-///  administrative directory,
+/// The destination must be a registration of this repository whose pointer names its own administrative directory,
 /// the source must still stand,
 /// and everything at the destination must be the interrupted add's own copy of it.
 /// Then the lock a killed index install left goes,

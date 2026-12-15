@@ -41,8 +41,7 @@
 //!  "One answer of 2026-12-01:
 //!  no unfinished read of the holder scan stops a two-force removal"),
 //!  and the count the scan answers is reported;
-//!  a namespace this read cannot enter or read a table of is a blind spot and
-//!  does refuse,
+//!  a namespace this read cannot enter or read a table of is a blind spot and does refuse,
 //!  before anything acts (the design,
 //!  "A read the handler cannot make is a blind spot").
 //!  The unmount folder asks this file through a seam of its own
@@ -116,12 +115,10 @@ use std::path::{
     PathBuf,
 };
 
-/// The tree the kernel's process records are read under when a caller names
-/// none.
+/// The tree the kernel's process records are read under when a caller names none.
 /// Why:
 ///  A release reads `/proc` and a control reads a fixture tree,
-///  so the root travels with the value rather than being a constant in each
-///  read.
+///  so the root travels with the value rather than being a constant in each read.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -137,14 +134,11 @@ pub(crate) const PROC_ROOT: &str = "/proc";
 /// Why:
 ///  The turn asks this value before its first mount call,
 ///  and a control hands it a fixture `/proc`,
-///  a fixture scan folder and its own
-///  two reads,
+///  a fixture scan folder and its own two reads,
 ///  so the order,
-///  the carrier and each refusal are shown without root and
-///  without a mount.
+///  the carrier and each refusal are shown without root and without a mount.
 ///  Every removal asks it,
-///  and the count a removal carried decides only which answer the holders the
-///  scan named get.
+///  and the count a removal carried decides only which answer the holders the scan named get.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -174,8 +168,7 @@ impl ThePreflightTheUnmountTurnMakes<'static> {
     ///  and the two live reads.
     /// Why:
     ///  The handler answers a request from the machine it runs on,
-    ///  and a control's fixtures stand beside this constructor rather than in
-    ///  the turn.
+    ///  and a control's fixtures stand beside this constructor rather than in the turn.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -204,12 +197,10 @@ impl ThePreflightTheUnmountTurnMakes<'_> {
     /// What:
     ///  Scan the clone's dataset,
     ///  publish the scan's own text beside the receipt,
-    ///  then answer what the count this removal carried makes of the holders
-    ///  the scan named.
+    ///  then answer what the count this removal carried makes of the holders the scan named.
     /// Why:
     ///  The scan file is published where the scan ran and before the read,
-    ///  so a refusal leaves the file standing and the wrapper names what root
-    ///  found,
+    ///  so a refusal leaves the file standing and the wrapper names what root found,
     ///  and a scan that fell short is reported and refuses nothing.
     ///
     /// Answers the turn's refusal where the scan file could not be published,
@@ -277,12 +268,10 @@ impl ThePreflightTheUnmountTurnMakes<'_> {
     ///  Each namespace's table is read from inside it,
     ///  its tasks are weighed,
     ///  and the design's own decision is asked over the whole reading,
-    ///  so a refusal names the namespace that cannot be finished with and
-    ///  nothing was bound,
+    ///  so a refusal names the namespace that cannot be finished with and nothing was bound,
     ///  moved or ended when it is printed.
     ///
-    /// Answers the turn's refusal where the handler's own table or one holder
-    /// namespace's table could not be read,
+    /// Answers the turn's refusal where the handler's own table or one holder namespace's table could not be read,
     /// a namespace's tasks could not be weighed,
     /// or the decision refused the state the readings showed,
     /// and nothing where the removal may go on.

@@ -12,8 +12,7 @@
 //!  so the line is read in one place that every arm shares
 //!  (`package_repair_report.rs`,
 //!  `render`).
-//!  `AGENTS.md` reports a timing only as a ratio to a control arm run in the
-//!  same round,
+//!  `AGENTS.md` reports a timing only as a ratio to a control arm run in the same round,
 //!  with its range,
 //!  and the spread of unchanged input first says whether a difference is larger
 //!  than the noise.
@@ -39,8 +38,7 @@ struct TimedTool {
 ///  or nothing when every repair failed.
 /// Why:
 ///  A failure is a line of its own,
-///  so an arm that reads only the success line must say the repair failed
-///  rather than read no time.
+///  so an arm that reads only the success line must say the repair failed rather than read no time.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -198,11 +196,9 @@ fn middle(values: &[u128]) -> u128 {
 ///  the run-to-run spread of each,
 ///  and the ratio of each round to the control beside it.
 /// Why:
-///  `AGENTS.md` reports a timing only as a ratio to a control arm run
-///  interleaved in the same round,
+///  `AGENTS.md` reports a timing only as a ratio to a control arm run interleaved in the same round,
 ///  with its range,
-///  and the spread of the arm on unchanged input says first whether a
-///  difference is larger than the noise.
+///  and the spread of the arm on unchanged input says first whether a difference is larger than the noise.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

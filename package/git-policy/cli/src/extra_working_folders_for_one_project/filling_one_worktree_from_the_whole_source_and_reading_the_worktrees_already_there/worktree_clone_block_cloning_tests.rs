@@ -23,8 +23,7 @@ use std::path::{
 ///  the destination the refusal would name,
 ///  and the fixture root to remove afterwards.
 /// Why:
-///  The control stands in for `/sys/module/zfs/parameters/zfs_bclone_enabled`
-///  with a file it writes,
+///  The control stands in for `/sys/module/zfs/parameters/zfs_bclone_enabled` with a file it writes,
 /// so it runs on a host whose own pool clones blocks.
 ///
 /// In TS you'd write (pseudocode):

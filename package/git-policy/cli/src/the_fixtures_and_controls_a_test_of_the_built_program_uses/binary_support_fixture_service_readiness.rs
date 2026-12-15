@@ -27,8 +27,7 @@ use git_policy_cli::what_the_wrapper_and_the_commit_helper_say_to_each_other::fi
 /// Why not a bound on the whole wait:
 ///   A service that starts on a loaded host is working,
 /// and how long that takes is the host's;
-/// what says it is over is the
-///  service showing nothing,
+/// what says it is over is the service showing nothing,
 /// which is the evidence every other wait in this crate uses (`run_progress`).
 pub(crate) const SERVICE_QUIET_WINDOW: std::time::Duration = std::time::Duration::from_secs(120);
 
@@ -113,8 +112,7 @@ impl SignsOfWork {
 /// it answers a connection with its greeting.
 /// Why:
 ///   The kernel accepts a connection as soon as the service listens,
-/// before the service has recovered its journal and started
-///  the threads that answer,
+/// before the service has recovered its journal and started the threads that answer,
 /// so an accepted connection says nothing about the service's state.
 /// A control that changes the
 ///  service right after the fixture started it (a lowered process limit) met a service that had not started its work thread and
@@ -145,8 +143,7 @@ pub fn service_is_serving(address: &Bind) -> bool {
 
 /// How long one readiness check waits for the greeting.
 /// A service answers within milliseconds once its threads run,
-/// so a second
-///  is far past it;
+/// so a second is far past it;
 /// a longer start (a loaded host) is covered by the repeated checks of the caller,
 /// not by a longer read.
 const GREETING_READ: std::time::Duration = std::time::Duration::from_secs(1);
@@ -175,15 +172,13 @@ const RETIRE_ASK_EVERY: std::time::Duration = std::time::Duration::from_secs(1);
 /// Why:
 ///   Ending a service that runs under a tracer reaps the tracer,
 /// and the traced service dies a moment later,
-/// so its address can
-///  still answer after the fixture counts the service as ended.
+/// so its address can still answer after the fixture counts the service as ended.
 /// A new service cannot take such an address,
 /// and a readiness poll
 ///  that connects to it reports a service that is not the new one.
 /// An abstract name is gone with the process that held it,
 /// so a service that ended there is answered at once (measured:
-///  the name is not in the table of unix sockets once its
-///  listener is dropped).
+///  the name is not in the table of unix sockets once its listener is dropped).
 ///
 /// # Panics
 /// When something still answers after `SOCKET_RELEASE_PATIENCE`,

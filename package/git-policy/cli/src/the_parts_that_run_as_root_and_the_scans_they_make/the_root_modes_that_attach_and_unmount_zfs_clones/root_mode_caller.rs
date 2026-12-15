@@ -21,8 +21,7 @@
 ///  One root mode's refusal of a caller that is not root.
 /// Why:
 ///   The four phrases are what the sentence needs,
-///  and keeping them apart keeps the sentence one format string rather than
-///  two nearly identical ones in two folders.
+///  and keeping them apart keeps the sentence one format string rather than two nearly identical ones in two folders.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

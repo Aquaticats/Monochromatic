@@ -2,16 +2,13 @@
 //!  The numbers and words the kernel and the design fix:
 //!  the error number that proves a dataset is gone,
 //!  the object-set type a filesystem has,
-//!  the `mountpoint` and `canmount` values that keep a dataset unmounted or
-//!  out of `zfs mount -a`,
+//!  the `mountpoint` and `canmount` values that keep a dataset unmounted or out of `zfs mount -a`,
 //!  the word OpenZFS prints for each of them,
 //!  and the `keystatus` and `encryption` values a loaded key is read by.
 //! Why:
 //!  A dataset whose name is gone is a finding a person can act on,
-//!  while a read that failed for any other reason proves nothing and stays
-//!  unknown,
-//!  so the one number that separates them is named here beside the values the
-//!  property checks compare against,
+//!  while a read that failed for any other reason proves nothing and stays unknown,
+//!  so the one number that separates them is named here beside the values the property checks compare against,
 //!  and each value comes from the sweep's own reading of the same field rather
 //!  than from a second copy.
 //!
@@ -27,8 +24,7 @@
 ///
 /// Why:
 ///  A dataset whose name is gone is a finding a person can act on,
-///  while a read that failed for any other reason proves nothing and stays
-///  unknown,
+///  while a read that failed for any other reason proves nothing and stays unknown,
 ///  so the one number that separates them is named here.
 ///
 /// In TS you'd write (pseudocode):
@@ -66,8 +62,7 @@ pub const CANMOUNT_PROPERTY: &str = "canmount";
 /// which is the second word of `canmount`'s table.
 pub const CANMOUNT_ON: u64 = 1;
 
-/// The `canmount` value that keeps a row of `zfs mount -a` from picking a
-/// dataset up,
+/// The `canmount` value that keeps a row of `zfs mount -a` from picking a dataset up,
 /// which is the value plan step 19's owner answer V4 sets on every dataset
 /// whose mountpoint lies inside the checkout.
 /// Value:
@@ -75,8 +70,7 @@ pub const CANMOUNT_ON: u64 = 1;
 ///  the third word of `canmount`'s own table.
 pub const CANMOUNT_NOAUTO: u64 = 2;
 
-/// The `canmount` value that mounts a dataset at the time a command mounts
-/// its parent,
+/// The `canmount` value that mounts a dataset at the time a command mounts its parent,
 /// which is the fourth word of `canmount`'s table.
 pub const CANMOUNT_AUTO: u64 = 3;
 
@@ -84,8 +78,7 @@ pub const CANMOUNT_AUTO: u64 = 3;
 /// whose numbers this file names rather than the words' own order.
 ///
 /// Why:
-///  the route's own reply carries this property as a number and a person
-///  repairs it by the word `zfs get` shows,
+///  the route's own reply carries this property as a number and a person repairs it by the word `zfs get` shows,
 ///  so no sentence here has to hold a bare number.
 ///
 /// In TS you'd write (pseudocode):

@@ -4,18 +4,14 @@
 //!  and a reader that must not move anything finds the one that exists.
 //! Why:
 //!  The owner renamed the folders and files the wrapper keeps (`doc/planning/git-policy-cli-program-rename.md`),
-//! and the
-//!  code that reads and writes them spells only the current name.
+//! and the code that reads and writes them spells only the current name.
 //! The move runs once,
-//! when the wrapper first learns which
-//!  Git directories a command works in,
+//! when the wrapper first learns which Git directories a command works in,
 //! so no other file repeats the rule,
-//! and a name that was never needed is never
-//!  touched.
+//! and a name that was never needed is never touched.
 //! A log keeps its numbered older copies (`<log>.1`),
 //! and they move with it,
-//! because an audit line can name a
-//!  saved copy still on disk.
+//! because an audit line can name a saved copy still on disk.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -303,16 +299,13 @@ pub fn data_folder_for_reading(directory: &Path) -> PathBuf {
 /// What:
 ///  A path below a Git directory,
 ///  spelled relatively and with the data folder in front,
-///  for a reader that opens it by
-///  walking below the Git directory without following a link on the way:
+///  for a reader that opens it by walking below the Git directory without following a link on the way:
 ///  under the current folder,
-///  or under the
-///  earlier one when only that exists.
+///  or under the earlier one when only that exists.
 ///  `String` is owned text.
 /// Why:
 ///   `path_for_reading` gives the same answer as an absolute path;
-///  a reader that walks the components from the Git directory's own descriptor needs
-///  the relative spelling,
+///  a reader that walks the components from the Git directory's own descriptor needs the relative spelling,
 ///  and must never move the folder it is reading.
 ///
 /// In TS you'd write (pseudocode):
@@ -326,14 +319,11 @@ pub fn data_folder_for_reading(directory: &Path) -> PathBuf {
 ///  `Vec<String>` is owned relative paths.
 /// Why:
 ///   A repository can hold both data-folder names at once,
-/// and the earlier one can hold saved copies while the current one
-///  holds none;
+/// and the earlier one can hold saved copies while the current one holds none;
 /// a reader that moves nothing must look at both,
-/// and one that looked only at the name it found first hid
-///  the other folder's data from the person who asked.
+/// and one that looked only at the name it found first hid the other folder's data from the person who asked.
 ///  When neither folder exists the current spelling is answered once,
-/// because a folder that is absent is not a
-///  failure.
+/// because a folder that is absent is not a failure.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

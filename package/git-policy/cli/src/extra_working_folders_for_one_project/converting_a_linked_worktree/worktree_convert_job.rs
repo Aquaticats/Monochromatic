@@ -93,12 +93,10 @@ impl Job<'_> {
 /// What:
 ///  Make sure the converting subvolume exists and is the one this command made:
 /// create it and record its identity,
-/// or find
-///  the recorded identity at the name.
+/// or find the recorded identity at the name.
 /// Why:
 ///   A directory at the converting name that the journal has no identity for is foreign,
-/// whether someone made it or this
-///  command was killed between creating it and recording it;
+/// whether someone made it or this command was killed between creating it and recording it;
 /// it is never synced into,
 /// exchanged or destroyed.
 ///
@@ -161,8 +159,7 @@ pub fn hold_index_lock(job: &Job<'_>) -> Result<(), MigrateError> {
 }
 
 /// Remove Git's `index.lock` of the worktree when it holds this conversion's token;
-/// a lock that holds other text is a Git
-///  command's and stays.
+/// a lock that holds other text is a Git command's and stays.
 pub fn release_index_lock(job: &Job<'_>) -> Result<(), MigrateError> {
     let lock: PathBuf = job.candidate.admin.join("index.lock");
     if !is_ours(lock.as_path(), job.journal.token.as_str()) {

@@ -5,8 +5,7 @@
 //! Why:
 //!  The queued repair's whole claim is that the add returns before the tools run
 //!  and that the service runs them in the worktree the record names,
-//!  so the arm starts the shipped service where the wrapper's own route would
-//!  find it
+//!  so the arm starts the shipped service where the wrapper's own route would find it
 //!  (`asking_the_commit_service_to_save_a_commit/sending_a_commit_request_to_the_service_and_starting_it/service_route.rs`,
 //!  `choose_route`) and reads the queue's own states afterwards.
 //!  The arm itself is `binary_zfs_step_21_queued_arm.rs`'s.
@@ -204,8 +203,7 @@ fn the_records_settled(fixture: &Fixture) -> bool {
 ///  The records each state of the queue holds,
 ///  for a log that says what the service did.
 /// Why:
-///  A round that fails names the state it found instead of only the wait that
-///  ended.
+///  A round that fails names the state it found instead of only the wait that ended.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

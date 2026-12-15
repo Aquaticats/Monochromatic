@@ -1,7 +1,6 @@
 //! What:
 //!  A scripted provider of repository facts for unit tests of checks,
-//!  transforms and
-//!       lifecycles.
+//!  transforms and lifecycles.
 //! Why:
 //!  Those modules decide from facts;
 //!  a script supplies each fact directly and logs
@@ -82,16 +81,14 @@ pub(crate) struct ScriptedFacts {
     /// Every fact asked for,
     ///  in call order;
     ///  the location is logged once,
-    ///  and a remote
-    /// guess with its target.
+    ///  and a remote guess with its target.
     pub(crate) asked: Vec<String>,
     /// The repository real Git prepares candidates in;
     ///  none makes preparation fail.
     pub(crate) candidates_repository: Option<PathBuf>,
     /// The invocation's own Git directory,
     ///  where a fix keeps its journals;
-    ///  none is the answer of a provider that knows
-    ///       neither the location nor the file system.
+    ///  none is the answer of a provider that knows neither the location nor the file system.
     pub(crate) git_dir: Option<PathBuf>,
 }
 

@@ -43,14 +43,11 @@ fn a_planned_attempt(directory: &Path) -> RetryChange {
 /// Why:
 ///  Finding 1 of the review of `b3d00b3be4`:
 /// the round took the due push out of the plan,
-///  the worker returned the
-///  plan of the next try,
+///  the worker returned the plan of the next try,
 ///  the job that writes it started anyway,
 ///  and the caller kept the clone it made before the job.
-/// That clone
-///  held neither the due push nor its new plan,
-/// so the round named no wait for the directory and the loop's schedule dropped
-///  its entry:
+/// That clone held neither the due push nor its new plan,
+/// so the round named no wait for the directory and the loop's schedule dropped its entry:
 /// a push stayed unpushed with nothing to wake it.
 /// The worker of each plan writes the file it promised,
 /// so the list keeps them here,

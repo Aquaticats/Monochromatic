@@ -18,8 +18,7 @@ use std::path::{
 /// and the names below the longest part that exists are kept as the word spells them.
 /// Why:
 ///   An earlier helper shows its journal word before it makes that folder,
-/// so the folder has no
-///  identity to compare,
+/// so the folder has no identity to compare,
 /// and the two spellings of one folder (a link such as `/home` for `/var/home`) must still meet
 ///  at the part the file system knows.
 /// A name below that part is the same name in both spellings.
@@ -61,10 +60,8 @@ fn the_part_of_a_word_that_exists_is_resolved_and_the_names_below_it_are_kept_as
 /// a folder that cannot be looked at for another reason leaves the question open.
 /// Why:
 ///   The look compares a folder a word names with these identities,
-/// so an earlier journal that is not
-///  there must not be counted as an identity of nothing,
-/// and a permission that hides one must not read as
-///  "no journal is there".
+/// so an earlier journal that is not there must not be counted as an identity of nothing,
+/// and a permission that hides one must not read as "no journal is there".
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

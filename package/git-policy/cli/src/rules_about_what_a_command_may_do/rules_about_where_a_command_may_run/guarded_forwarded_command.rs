@@ -1,20 +1,15 @@
 //! What:
 //!  The guarded decision about the command a forwarded invocation really runs,
-//!  ordinary Git alias expansion
-//!       included.
+//!  ordinary Git alias expansion included.
 //! Why:
 //!  The guard reads the word on the command line,
 //!  and Git runs the word an alias expands to:
-//!  `git -c alias.wipe=reset --hard wipe` discarded a worktree while `wipe` matched no arm of the
-//!       guard,
+//!  `git -c alias.wipe=reset --hard wipe` discarded a worktree while `wipe` matched no arm of the guard,
 //!  so the reading has to happen on the expanded command,
-//!  which is also the command the wrapper
-//!       forwards and the one the audit line should name.
-//!  The crate already resolves aliases for the worktree copy
-//!       route,
+//!  which is also the command the wrapper forwards and the one the audit line should name.
+//!  The crate already resolves aliases for the worktree copy route,
 //!  so this is the same resolution applied to the guard.
-//!  A built-in word is decided without asking
-//!       anything,
+//!  A built-in word is decided without asking anything,
 //!  because no alias can shadow a built-in.
 //!
 //! In TS you'd write (pseudocode):
@@ -79,10 +74,8 @@ use std::path::{
 ///  A `struct` is a record with named fields.
 /// Why:
 ///   A caller that records what it decided has to name the command Git will run,
-/// which for an alias is the
-///  expansion and not the alias name,
-///  and a caller that resolves a relative path of that command needs the directory Git
-///  starts its shell in.
+/// which for an alias is the expansion and not the alias name,
+///  and a caller that resolves a relative path of that command needs the directory Git starts its shell in.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -100,8 +93,7 @@ pub struct GuardedForwarded {
     ///  The tokens after the subcommand word the decision was made about.
     /// Why:
     ///   A question about the form's own grammar reads these,
-    ///  and `arguments` names them
-    ///  only when the word on the command line is the word Git runs:
+    ///  and `arguments` names them only when the word on the command line is the word Git runs:
     ///  behind a `!` alias the caller's own words stand after the alias name,
     ///  so a table read of them sees global options the form has no row for.
     pub(crate) decided_region: Vec<OsString>,
@@ -141,12 +133,9 @@ pub struct GuardedForwarded {
 /// Why:
 ///   A built-in word is never an alias,
 ///  so it needs no configuration read;
-///  a shell alias and a name nothing
-///       defines have no subcommand this guard can read,
-///  so they are left to Git and to whatever the shell
-///       finally runs.
-///  The alias value and the shell's own directory both follow from where this command
-///  was started,
+///  a shell alias and a name nothing defines have no subcommand this guard can read,
+///  so they are left to Git and to whatever the shell finally runs.
+///  The alias value and the shell's own directory both follow from where this command was started,
 ///  so that directory is an input rather than a read of the process.
 ///
 /// In TS you'd write (pseudocode):
@@ -335,8 +324,7 @@ pub(crate) fn globals_that_place_the_command(
 ///  A `GIT_DIR` or `GIT_WORK_TREE` in the caller's environment is not read here,
 ///  because the facts' own Git inherits that environment:
 ///  measured on 2026-11-28,
-///  an absolute `GIT_DIR` names the same state whether the reading pins it with
-///  `--git-dir` or the facts inherit it,
+///  an absolute `GIT_DIR` names the same state whether the reading pins it with `--git-dir` or the facts inherit it,
 ///  a relative one is rebased by the command's own `-C` either way,
 ///  and a `GIT_WORK_TREE` makes `--show-toplevel` differ from the Git directory,
 ///  which the comparison already reads.

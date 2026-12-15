@@ -3,8 +3,7 @@
 //!  the filesystem type `zfs` and the source equal to the dataset's name,
 //!  character for character.
 //! Why:
-//!  "Unmounted" means absent in every mount namespace holding the clone's ZFS
-//!  source,
+//!  "Unmounted" means absent in every mount namespace holding the clone's ZFS source,
 //!  and the check is the ZFS filesystem and the exact dataset source,
 //!  not a slot's spelling and not a working directory
 //!  (`doc/planning/cli-git-zfs-worktree-design-proposal.md`,
@@ -16,8 +15,7 @@
 //!  A bind of the clone carries the clone's own superblock,
 //!  so it names the same filesystem type and source and is found too,
 //!  whatever its root within the clone is.
-//!  This is the source match the start probe's arm 7 and the root handler's
-//!  holder scan both call,
+//!  This is the source match the start probe's arm 7 and the root handler's holder scan both call,
 //!  so the two cannot disagree about what "a mount of this dataset" means.
 //!
 //! In TS you'd write (pseudocode):

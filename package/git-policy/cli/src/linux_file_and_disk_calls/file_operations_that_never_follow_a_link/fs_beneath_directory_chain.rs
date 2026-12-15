@@ -7,21 +7,17 @@
 //! opening that parent from the root again,
 //!  once per directory change,
 //! re-opens and re-examines every directory above it,
-//! which on a checkout of twenty thousand files is thousands of
-//!  lookups that name directories already held.
+//! which on a checkout of twenty thousand files is thousands of lookups that name directories already held.
 //! The chain keeps the handles,
 //! drops the ones the next path does not share,
-//! and opens only the
-//!  components below the part it shares,
+//! and opens only the components below the part it shares,
 //! with the same refusals as `open_directory_beneath`:
 //! no link followed,
-//! no
-//!  mount crossed,
+//! no mount crossed,
 //! and no directory on another device
 //! (a nested btrfs subvolume has one of its own).
 //! It keeps at most `MOST_DIRECTORIES_HELD` directories:
-//! a deeper path is walked one
-//!  descriptor at a time,
+//! a deeper path is walked one descriptor at a time,
 //! as every path was walked before the chain existed,
 //! so no depth costs a descriptor per component.
 //!
@@ -44,16 +40,11 @@ use std::fs::File;
 /// one open descriptor each.
 /// Why:
 ///   The chain held every ancestor of the path it walked,
-/// so a valid checkout a
-///  thousand directories deep held a thousand descriptors and the walk failed with `EMFILE`,
-/// where the walk this replaced held one
-///  directory at a time and answered the same paths;
+/// so a valid checkout a thousand directories deep held a thousand descriptors and the walk failed with `EMFILE`,
+/// where the walk this replaced held one directory at a time and answered the same paths;
 /// 32 is above the deepest tracked path of this repository
-/// (18 components)
-/// and
-///  the deepest path of the shapes an add meets,
-/// so the saving stays where it is paid and a deeper path is walked
-///  one descriptor at a time.
+/// (18 components) and the deepest path of the shapes an add meets,
+/// so the saving stays where it is paid and a deeper path is walked one descriptor at a time.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -67,8 +58,7 @@ pub(crate) const MOST_DIRECTORIES_HELD: usize = 32;
 /// and the handle it was opened as.
 /// Why:
 ///   The next path shares a prefix with the one before by name,
-/// and the handle of each shared name is what the walk does not
-///  open again.
+/// and the handle of each shared name is what the walk does not open again.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -87,8 +77,7 @@ struct Opened {
 /// Why:
 ///   Every entry of a walk is reached through handles,
 /// so no directory on the way is resolved twice,
-/// and the
-///  device every opened directory is compared against is the same one for the whole walk.
+/// and the device every opened directory is compared against is the same one for the whole walk.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -155,8 +144,7 @@ impl<'root> DirectoryChain<'root> {
     /// with the device it refuses to leave.
     /// Why:
     ///   A walk reads its root's device once rather than once per directory change;
-    /// the root itself must be a plain
-    ///  directory handle,
+    /// the root itself must be a plain directory handle,
     /// which the caller opened.
     ///
     /// In TS you'd write (pseudocode):
@@ -178,11 +166,9 @@ impl<'root> DirectoryChain<'root> {
     /// opening only the components the chain does not already hold.
     /// Why:
     ///   A name that is a link,
-    /// a mount point or a directory on another device is refused exactly as opening the whole
-    ///  path would refuse it;
+    /// a mount point or a directory on another device is refused exactly as opening the whole path would refuse it;
     /// what the chain skips is the work of opening and examining the components it still holds.
-    /// A path deeper than the chain may keep is walked one descriptor at a time
-    ///  instead,
+    /// A path deeper than the chain may keep is walked one descriptor at a time instead,
     /// so a valid depth is answered at any descriptor limit.
     ///
     /// In TS you'd write (pseudocode):
@@ -228,8 +214,7 @@ impl<'root> DirectoryChain<'root> {
     /// with the answer held alone.
     /// Why:
     ///   A path deeper than the chain may keep would need a descriptor per component;
-    /// the walk this replaced
-    ///  held one directory at a time and answered the same paths,
+    /// the walk this replaced held one directory at a time and answered the same paths,
     /// so a deep checkout is walked as it was then.
     /// The directories a path before left are released before this walk starts:
     /// they are descriptors the walk's

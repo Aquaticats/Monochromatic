@@ -11,14 +11,12 @@
 //!  and the message names what the plan already recorded as lost
 //!  (`doc/planning/cli-git-zfs-deferred-destroy-checks-design.md`,
 //!  "One check,
-//! called at every snapshot request and before the head destroy" and
-//!  "The refusals";
+//! called at every snapshot request and before the head destroy" and "The refusals";
 //!  `doc/decision/cli-git-zfs-deferred-destroy-refusals-and-the-early-look.md`).
 //!  Every control reads the plan back from its file,
 //!  because the plan is what a person and the next attempt see,
 //!  and counts the device's requests,
-//!  because "no request was sent" is only worth something from a seam that could have shown
-//!  one.
+//!  because "no request was sent" is only worth something from a seam that could have shown one.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -253,8 +251,7 @@ impl DatasetReader for ChangingReader<'_> {
 ///  built over the removal fixture's tuple.
 /// Why:
 ///  The check compares the live names and GUIDs with the plan's,
-///  so a pool scripted from another fixture's tuple would refuse every field before the one a
-///  control changed.
+///  so a pool scripted from another fixture's tuple would refuse every field before the one a control changed.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

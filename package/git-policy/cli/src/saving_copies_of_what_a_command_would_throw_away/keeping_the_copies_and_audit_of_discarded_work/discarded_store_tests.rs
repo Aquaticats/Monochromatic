@@ -7,8 +7,7 @@
 //! Why:
 //!  The removal is only as safe as the steps under it,
 //! so each step is checked on a real directory in a fixture:
-//! a link is
-//!  never entered or followed,
+//! a link is never entered or followed,
 //! a name that is another directory now is noticed,
 //! and a tree that is too deep is kept.
 //!
@@ -115,8 +114,7 @@ fn a_link_at_the_common_directory_itself_is_followed() {
 }
 
 /// A survey counts files by their sizes with relative names and never enters a link;
-/// a removal takes the same files and the
-/// subdirectories and leaves the directory itself.
+/// a removal takes the same files and the subdirectories and leaves the directory itself.
 #[test]
 fn a_survey_counts_and_a_removal_takes_the_same_files_and_never_enters_a_link() {
     let root: PathBuf = fixture("store-walk");

@@ -9,10 +9,8 @@
 //!  a mount whose checks refuse makes no kernel call at all,
 //!  and the claim is released however the turn ends.
 //! Why:
-//!  The design forbids conflicting actions on one mount and says a busy clone
-//!  is named and never forced,
-//!  so each arm is a mount a person reads a line about and a kernel that was
-//!  called or was not
+//!  The design forbids conflicting actions on one mount and says a busy clone is named and never forced,
+//!  so each arm is a mount a person reads a line about and a kernel that was called or was not
 //!  (`doc/planning/cli-git-zfs-worktree-design-proposal.md`,
 //!  "Boot and shutdown unit";
 //!  "Requests,

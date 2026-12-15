@@ -48,8 +48,7 @@ fn words_of_the_cause(cause: &TheWordsCause) -> String {
 ///  The binding design's row one finder row answers,
 ///  which S8's sentence names.
 /// Why:
-///  The lock design names the rows of
-///  `doc/planning/cli-git-zfs-add-binding-record-design.md`,
+///  The lock design names the rows of `doc/planning/cli-git-zfs-add-binding-record-design.md`,
 ///  "The states Git's source can leave",
 ///  and the merged finder's own row words are its reading of them.
 ///  Rows 1 to 5 are the entries the recipe clears in that order,

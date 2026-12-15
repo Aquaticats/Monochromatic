@@ -5,14 +5,12 @@
 //! Why:
 //!  A person has to tell a dataset nobody mounted from two datasets that share a
 //!  leaf name and from a table this process cannot read,
-//!  and each refusal names what was found and the configuration entry that
-//!  settles it instead
+//!  and each refusal names what was found and the configuration entry that settles it instead
 //!  (`doc/planning/cli-git-zfs-worktree-implementation-plan.md`,
 //!  step 8,
 //!  "Where the checkout and the datasets are found").
 //!  This route never picks one of several,
-//!  because a name the account can make is exactly how a root program would be
-//!  steered to the wrong dataset.
+//!  because a name the account can make is exactly how a root program would be steered to the wrong dataset.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -35,8 +33,7 @@ use std::path::{
 /// Why:
 ///  A person has to tell a dataset nobody mounted from two datasets that share a
 ///  leaf name and from a table this process cannot read,
-///  and each refusal names what was found and the configuration entry that
-///  settles it instead.
+///  and each refusal names what was found and the configuration entry that settles it instead.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -162,10 +159,8 @@ impl MountedDatasetRefusal {
     /// with no remedy and no sentence about what the caller did.
     /// Why:
     ///  Two programs read this look-up and each has its own remedy:
-    ///  the sweep names `cloneMounts` entries and the start probe names
-    ///  `startProbe.checkout`,
-    ///  so the descriptive half is written once and each caller appends what
-    ///  settles the case for it
+    ///  the sweep names `cloneMounts` entries and the start probe names `startProbe.checkout`,
+    ///  so the descriptive half is written once and each caller appends what settles the case for it
     ///  (`doc/decision/cli-git-zfs-step-8-sweep-choices.md`,
     ///  "Four further answers on the look-up with no configuration file").
     pub fn cause(&self) -> String {
@@ -239,8 +234,7 @@ impl MountedDatasetRefusal {
     /// The refusal in words,
     /// naming the names looked for,
     /// what was found,
-    /// and the configuration entry or setup command that settles it for the
-    /// sweep.
+    /// and the configuration entry or setup command that settles it for the sweep.
     pub fn message(
         &self,
         configuration: &Path,

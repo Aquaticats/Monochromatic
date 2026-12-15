@@ -1,19 +1,15 @@
 //! What:
 //!  The preparation the exchange needs:
 //!  the trash's manifest,
-//!  the entry name the
-//!  copied administration will take,
-//!  and the identities on both sides of the
-//!  swap.
+//!  the entry name the copied administration will take,
+//!  and the identities on both sides of the swap.
 //! Why:
-//!  A resume after a kill reuses the entry the manifest names instead of taking
-//!  the next one,
+//!  A resume after a kill reuses the entry the manifest names instead of taking the next one,
 //!  and the identities prove each side after the swap
 //!  (`doc/planning/cli-git-zfs-dirty-main-restore-on-rung-1-design.md`,
 //!  "The restore",
 //!  step 8).
-//!  `add_exchange.rs` performs the one swap and would go over the file-size
-//!  limit carrying this beside it,
+//!  `add_exchange.rs` performs the one swap and would go over the file-size limit carrying this beside it,
 //!  and `add_exchange_trash.rs` holds the trash's own folder,
 //!  manifest and reads,
 //!  so this file is the record written before the swap and nothing else.
@@ -60,10 +56,8 @@ use std::path::{
 ///  the entry name the copied administration will take,
 ///  and the identities on both sides.
 /// Why:
-///  A resume after the manifest is written reuses the entry the manifest names
-///  instead of taking the next one,
-///  and the identities prove each side after
-///  the swap.
+///  A resume after the manifest is written reuses the entry the manifest names instead of taking the next one,
+///  and the identities prove each side after the swap.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -91,14 +85,11 @@ pub struct PreparedExchange {
 /// Why:
 ///  The pointer bytes are written to the trash's next entry,
 ///  the copied administration's identity is recorded against that entry,
-///  and the manifest
-///  takes the record in one rename before the swap,
-///  so a kill after the swap
-///  names what the trash holds.
+///  and the manifest takes the record in one rename before the swap,
+///  so a kill after the swap names what the trash holds.
 ///
 /// # Errors
-/// The slot's `.git` is neither the copied directory nor the pointer the trash
-/// names,
+/// The slot's `.git` is neither the copied directory nor the pointer the trash names,
 /// the trash cannot be made or written,
 /// or a name the manifest would use already stands.
 pub fn prepare_the_exchange(
@@ -177,8 +168,7 @@ pub(super) fn read_the_entry(
 }
 
 /// The exchange already happened:
-/// the slot holds the pointer and the manifest
-/// names the copied administration at its entry.
+/// the slot holds the pointer and the manifest names the copied administration at its entry.
 fn already_the_pointer(
     root: &std::fs::File,
     trash: &std::fs::File,
@@ -226,8 +216,7 @@ fn already_the_pointer(
     });
 }
 
-/// Write the pointer bytes to the trash's next entry and record the copied
-/// administration against it.
+/// Write the pointer bytes to the trash's next entry and record the copied administration against it.
 fn write_the_pointer_entry(
     root: &std::fs::File,
     trash: &std::fs::File,

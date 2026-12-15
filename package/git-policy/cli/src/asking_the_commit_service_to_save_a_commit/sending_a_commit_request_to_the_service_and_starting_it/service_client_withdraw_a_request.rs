@@ -43,16 +43,14 @@ use std::time::{
 ///  Withdraws the request:
 /// asks the service,
 /// on a connection of its own,
-/// to drop the request of this
-///  identity,
+/// to drop the request of this identity,
 /// and turns its answer into the command's end.
 /// Why:
 ///   The owner's answer is that a wait that reaches its bound returns an error and the commit never lands later by itself,
 /// and an interrupted commit is not made at all.
 /// The service takes the withdrawal between two landings,
 /// so either the commit landed first (the answer is `Landed`,
-/// and the command
-///  succeeds) or it never will (`Withdrawn`).
+/// and the command succeeds) or it never will (`Withdrawn`).
 /// A service that does not answer within the withdrawal ceiling leaves it unknown.
 ///  What the request was withdrawn for decides which of the two ends the command reports.
 ///

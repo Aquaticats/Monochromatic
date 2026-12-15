@@ -63,8 +63,7 @@ const COMMITTED_FILE: &str = "notes.txt";
 ///  `root` is the fixture folder the whole scene lives in,
 ///  and `repo` the repository inside it;
 ///  `indexes` are the copies a commit prepares,
-///  and `base` is the name of the commit they
-///  are compared with.
+///  and `base` is the name of the commit they are compared with.
 /// Why:
 ///  Every state of this file differs only in what the worktree and the real index hold,
 ///  so the scene is made once per control and each control says only its own change.
@@ -92,8 +91,7 @@ struct Scene {
 /// Why:
 ///  A candidate is a path the commit's own index changes against a commit that already exists,
 ///  so the scene has to start with one,
-///  and an unborn branch would exercise none of the
-///  additions these controls are about.
+///  and an unborn branch would exercise none of the additions these controls are about.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -132,8 +130,7 @@ fn a_scene(name: &str) -> Scene {
 ///  `overlay(scene)` is the two variables every Git call of the facts runs with,
 ///  naming the repository and its worktree.
 /// Why:
-///  The policies ask Git about a repository rather than about the folder a test happens to
-///  run in,
+///  The policies ask Git about a repository rather than about the folder a test happens to run in,
 ///  and a control never changes this process's own directory (issue 6454).
 ///
 /// In TS you'd write (pseudocode):
@@ -158,8 +155,7 @@ fn overlay(scene: &Scene) -> Vec<(OsString, OsString)> {
 ///  which is the content the scratch commit writes.
 /// Why:
 ///  The wrapper writes its commit's tree from this index,
-///  so these bytes are the ones a person
-///  would find in the commit,
+///  so these bytes are the ones a person would find in the commit,
 ///  and no read of the worktree can say what they are.
 ///
 /// In TS you'd write (pseudocode):
@@ -187,8 +183,7 @@ fn committed_bytes(
 }
 
 /// What:
-///  `forward_findings(scene, mode, pathspecs)` builds the commit's own index the way a commit
-///  builds it,
+///  `forward_findings(scene, mode, pathspecs)` builds the commit's own index the way a commit builds it,
 ///  asks the `final-newline` policy the question the stage before forwarding asks,
 ///  and answers with the paths the findings name.
 ///  `mode` is which index the commit commits,
@@ -258,8 +253,7 @@ fn forward_findings(
 ///  which is the read-only lifecycle whose warning a person sees before a commit is forwarded.
 /// Why:
 ///  That lifecycle corrects nothing,
-///  so its finding is the one that tells a person to edit the file
-///  themselves,
+///  so its finding is the one that tells a person to edit the file themselves,
 ///  and a warning with that wording is about bytes nothing has corrected yet.
 ///
 /// In TS you'd write (pseudocode):
@@ -283,8 +277,7 @@ fn add_findings(scene: &Scene) -> Vec<PolicyFinding> {
 ///  `findings_of(facts, arguments, candidates)` runs the shipped `final-newline` check at the
 ///  pre-forward point and answers the findings it made.
 ///  `facts` is the facts provider the lifecycle hands its policies,
-///  and `arguments` are the words
-///  of the command a person typed.
+///  and `arguments` are the words of the command a person typed.
 /// Why:
 ///  Both lifecycles of this file ask the same rule the same question and differ only in the facts
 ///  and the candidates,
@@ -320,8 +313,7 @@ fn findings_of<F: RepositoryFacts>(
 ///  in the order the findings came.
 /// Why:
 ///  A control about one named file reads the paths alone,
-///  and a finding that names no path is
-///  dropped here because these policies always name the file they are about.
+///  and a finding that names no path is dropped here because these policies always name the file they are about.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -359,8 +351,7 @@ fn is_the_committed_file(path: &String) -> bool {
 ///  the finding names `COMMITTED_FILE` exactly when the bytes the commit writes are not canonical.
 /// Why:
 ///  A state that warns about canonical bytes,
-///  or stays silent about bytes the commit records
-///  uncorrected,
+///  or stays silent about bytes the commit records uncorrected,
 ///  fails here and the message names both the bytes read and the paths answered.
 ///
 /// In TS you'd write (pseudocode):

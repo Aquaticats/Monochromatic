@@ -27,8 +27,7 @@ const FS_IOC_FIEMAP: libc::c_ulong = 0xc020_660b;
 /// Why:
 ///   `FIEMAP` answers both files' first extent from the same device,
 /// so equal addresses are one set of blocks,
-/// and a control that reads it needs no
-///  privileged command.
+/// and a control that reads it needs no privileged command.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

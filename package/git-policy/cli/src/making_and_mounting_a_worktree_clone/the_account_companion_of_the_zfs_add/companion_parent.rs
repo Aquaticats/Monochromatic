@@ -5,8 +5,7 @@
 //!  and the one run inside a folder the caller resolved.
 //! Why:
 //!  The add resolves the folder once and hands it to the check as an input,
-//!  so the check reads no environment and every control passes a folder of its
-//!  own;
+//!  so the check reads no environment and every control passes a folder of its own;
 //!  the run itself,
 //!  its bounded wait and its verdict are
 //!  `crate::making_and_mounting_a_worktree_clone::the_account_companion_of_the_zfs_add::companion_parent_run`'s and
@@ -54,8 +53,7 @@ use std::time::Duration;
 /// What:
 ///  The check as the add calls it,
 ///  with the runtime folder the add resolved:
-///  prints every line the run carries and answers whether the managed attach
-///  may go ahead.
+///  prints every line the run carries and answers whether the managed attach may go ahead.
 /// Why:
 ///  Every line goes out on this one path,
 ///  so no call site decides what a person reads,
@@ -72,8 +70,7 @@ pub fn the_managed_attach_may_go_ahead(runtime: &RuntimeFolder) -> bool {
 ///  or the line a person reads when it names none.
 /// Why:
 ///  The add route resolves the folder once and hands it to the check as an input,
-///  so the check reads no environment and every control passes a folder of its
-///  own;
+///  so the check reads no environment and every control passes a folder of its own;
 ///  the words of a missing folder stay beside the other refusals,
 ///  where a person's line is written.
 pub fn the_accounts_runtime_folder() -> Option<RuntimeFolder> {

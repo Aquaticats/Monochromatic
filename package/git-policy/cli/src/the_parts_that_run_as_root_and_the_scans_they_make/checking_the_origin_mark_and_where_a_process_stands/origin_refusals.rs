@@ -7,8 +7,7 @@
 //! Why:
 //!  Each cause sends a person to a different object or field,
 //!  and a receipt,
-//!  a control and `doctor` must be able to say which of the three points refused and why
-//!  without parsing a sentence
+//!  a control and `doctor` must be able to say which of the three points refused and why without parsing a sentence
 //!  (`doc/planning/cli-git-zfs-deferred-destroy-checks-design.md`,
 //!  "The refusals").
 //!  The record rule is the project's answer of 2026-11-22:

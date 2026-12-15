@@ -31,8 +31,7 @@
 //! the look for the volumes a removal goes around,
 //! and the report of a removal that emptied around them and could not finish.
 //! The words a person reads are in `worktree_removal_goes_around_a_foreign_volume_reports.rs`,
-//! and the record a later command shows is in
-//! `worktree_removal_goes_around_a_foreign_volume_records.rs`;
+//! and the record a later command shows is in `worktree_removal_goes_around_a_foreign_volume_records.rs`;
 //! both were split out because this module was over the line limit,
 //! and each name they defined is re-exported here so no caller changes.
 //!
@@ -71,17 +70,13 @@ use std::path::{
 ///  and nothing when it may take the tree as it always did.
 /// Why:
 ///   A tree holding one is never given to Git,
-/// whose own removal deletes what is mounted at a mount point and unlinks the
-///  files of a nested worktree;
+/// whose own removal deletes what is mounted at a mount point and unlinks the files of a nested worktree;
 /// this is the one look every route makes,
 /// and it changes nothing it judges.
-/// The names this
-///  program leaves a subvolume under while its commit service deletes it are no reason to go around:
-/// they hold
-///  nothing of the person's,
+/// The names this program leaves a subvolume under while its commit service deletes it are no reason to go around:
+/// they hold nothing of the person's,
 /// and the removal moves them out before it destroys anything.
-/// A tree that cannot be
-///  looked at reports nothing here and is the caller's own decision,
+/// A tree that cannot be looked at reports nothing here and is the caller's own decision,
 /// because a rescue from a look that failed is not a proof.
 ///
 /// In TS you'd write (pseudocode):
@@ -111,8 +106,7 @@ pub(crate) fn volumes_below(target: &Path) -> Vec<Boundary> {
 ///   already gone,
 /// and neither is true here:
 /// the path still stands with what was left in it,
-/// and the
-///  worktree is the one Git lists.
+/// and the worktree is the one Git lists.
 /// A person who read those words would look for a directory that is there and for
 ///  a registration no command of theirs explains.
 ///
@@ -148,8 +142,7 @@ pub fn around_incomplete_report(
 /// Why:
 ///   The registration is emptied after the destroy,
 ///  and that emptying refuses a nested subvolume,
-///  so a volume this program does not own inside it would leave the files gone and the
-///  registration stuck,
+///  so a volume this program does not own inside it would leave the files gone and the registration stuck,
 ///  with a notice on every later command.
 ///  It is proved before the destroy,
 ///  while the worktree and every file of it are still there,

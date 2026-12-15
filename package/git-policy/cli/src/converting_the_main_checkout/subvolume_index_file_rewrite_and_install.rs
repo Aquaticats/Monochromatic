@@ -86,8 +86,7 @@ impl StatLookup for StatOfTree<'_> {
 ///  Whether an entry still agrees with the trees the checkout was copied from.
 /// Why:
 ///   The rewrite trusts an entry's stored fields only for a file that is still the one the copy was made from,
-/// which an
-///  entry that recorded no nanoseconds cannot prove;
+/// which an entry that recorded no nanoseconds cannot prove;
 /// such an entry keeps its fields and Git hashes its file.
 ///
 /// In TS you'd write (pseudocode):
@@ -112,8 +111,7 @@ impl StatTrust for AgreeWithReferences<'_> {
 
 /// The rewrite of the stat fields of `bytes` and the install of the result over `index_path`,
 /// with `paths` naming the index,
-/// the tree it
-///  describes and the lock file.
+/// the tree it describes and the lock file.
 pub(crate) fn rewrite_and_install(
     bytes: &[u8],
     index_mtime: Option<(u32, u32)>,
@@ -172,8 +170,7 @@ pub(crate) fn rewrite_and_install(
 ///  nanosecond:
 /// an entry that recorded none keeps its own fields,
 /// which no longer match the copy,
-/// so Git hashes the file
-///  instead of trusting fields nothing proved.
+/// so Git hashes the file instead of trusting fields nothing proved.
 fn agrees_with_a_reference(
     references: &[PathBuf],
     path: &[u8],
@@ -213,14 +210,11 @@ fn write_sync_rename(
 /// Why:
 ///   Under a held lock no Git command writes the index,
 /// but the staging name is still checked:
-/// it is created with
-///  `O_EXCL`,
+/// it is created with `O_EXCL`,
 /// which fails on an existing file or link instead of following or truncating it,
-/// written and synced through its
-///  own descriptor,
+/// written and synced through its own descriptor,
 /// and renamed only while the name still holds that file.
-/// A staging file that cannot be proven the call's
-///  is left where it is.
+/// A staging file that cannot be proven the call's is left where it is.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

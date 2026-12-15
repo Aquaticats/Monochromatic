@@ -43,8 +43,7 @@ fn the_carry_onto_the_branch_names_the_commit_it_moved_to() {
 /// and the line says where the person's work is until the next command.
 /// Why:
 ///   This command may not put a merge back into a branch that no longer holds it,
-/// so the record and the ref are the
-///  only promise it can make.
+/// so the record and the ref are the only promise it can make.
 #[test]
 fn the_branch_that_moved_away_is_named_and_the_record_kept() {
     let line: String = the_branch_is_not_built_on_it("feature", "refs/heads/main", "abc123");
@@ -59,8 +58,7 @@ fn the_branch_that_moved_away_is_named_and_the_record_kept() {
 /// and points at the same record.
 /// Why:
 ///   The carry onto the moved head waits for the lock,
-/// so the next command writes the same bytes and this one must
-///  not claim they are in the files.
+/// so the next command writes the same bytes and this one must not claim they are in the files.
 #[test]
 fn the_held_index_is_named_with_the_record() {
     let line: String = the_index_kept_it("feature", "refs/heads/main", "abc123");

@@ -4,8 +4,7 @@
 //!  the repository's common Git directory that holds the records,
 //!  and the account's home that holds the cache the staging folder stands in.
 //! Why:
-//!  Both commands name a slot below `.claude/worktrees` of a checkout and read
-//!  records under one common directory
+//!  Both commands name a slot below `.claude/worktrees` of a checkout and read records under one common directory
 //!  (`removing_a_worktree_clone_and_settling_what_it_leaves::cancelling_a_zfs_clone_removal::the_proof_inputs`,
 //!  `removing_a_worktree_clone_and_settling_what_it_leaves::settling_the_records_of_a_zfs_clone::settling_command`),
 //!  so a caller in no worktree,
@@ -65,10 +64,8 @@ impl TheRoute {
     ///  The place one invocation selects,
     ///  or the answer that refuses it.
     /// Why:
-    ///  A slot is a folder of one checkout and a record is a file of one common
-    ///  directory,
-    ///  so a command that could not name either would read another repository's
-    ///  slot,
+    ///  A slot is a folder of one checkout and a record is a file of one common directory,
+    ///  so a command that could not name either would read another repository's slot,
     ///  which is the one mistake a person never means.
     ///
     /// In TS you'd write (pseudocode):
@@ -118,8 +115,7 @@ impl TheRoute {
     ///  The account's home,
     ///  or the answer that refuses a command which needs one.
     /// Why:
-    ///  The cancellation settles the staging folder that stands in the account's
-    ///  own cache,
+    ///  The cancellation settles the staging folder that stands in the account's own cache,
     ///  so a process that cannot name the home cannot tell what it left.
     ///
     /// In TS you'd write (pseudocode):

@@ -4,11 +4,9 @@
 //! Why:
 //!  Each index is its own file under its own lock describing its own tree,
 //! so the rewrites are independent:
-//! they run on the
-//!  awaited ordered runner (`parallel_runner_on_the_runtime_awaiting.rs`) and are reported in the order
+//! they run on the awaited ordered runner (`parallel_runner_on_the_runtime_awaiting.rs`) and are reported in the order
 //! the checkout's index first,
-//! then each linked
-//!  worktree's by path.
+//! then each linked worktree's by path.
 //! Each rewrite is one job of the process's blocking pool,
 //! awaited by a task of the runtime,
 //!  so the process's one bound on blocking jobs covers it,
@@ -65,12 +63,10 @@ use std::sync::atomic::{
 /// and the bytes written.
 ///  The budget multiplies the largest index file by it to estimate what one rewrite holds.
 ///  Measured with `refresh_index_file` on throwaway repositories of this repository's tracked files,
-/// resident size read every 0.2 ms
-///  in a fresh process (2026-11-03):
+/// resident size read every 0.2 ms in a fresh process (2026-11-03):
 /// an index of 2,786,564 bytes grew the process by 13,123,584 bytes (4.7 copies) and one of
 ///  1,066,894 bytes by 7,929,856 bytes (7.4 copies),
-/// which is 3.0 copies of the index plus about 4.7 MB that does not grow with
-///  it.
+/// which is 3.0 copies of the index plus about 4.7 MB that does not grow with it.
 /// Four copies cover the growth for an index over 4.7 MB,
 /// the indexes this estimate exists for.
 /// Kept at 4 as the coordinator's pick under the owner's delegation,
@@ -105,8 +101,7 @@ pub type RewriteOne = dyn Fn(&Path, &Path, &RefreshOptions<'_>) -> String + Send
 /// the checkout,
 /// how its indexes are locked,
 /// the trees they were copied from,
-/// the host the
-///  budget is derived from,
+/// the host the budget is derived from,
 /// and the rewrite of one file.
 ///  Every field is owned so the value can outlive the call:
 /// the items of the run are jobs of the blocking pool,
@@ -140,8 +135,7 @@ pub struct AllIndexes {
 /// reporting each through `say`.
 ///  `&mut dyn LineSink` is a borrowed sink that receives one report line at a time.
 ///  `references` are the trees the checkout was copied from (empty trusts every entry);
-/// each linked worktree is looked up
-///  under the same relative path in them.
+/// each linked worktree is looked up under the same relative path in them.
 /// Why:
 ///   The first `git status` of each of them is otherwise a full re-hash.
 /// The callers of this face are synchronous (the migration that has just swapped a checkout);

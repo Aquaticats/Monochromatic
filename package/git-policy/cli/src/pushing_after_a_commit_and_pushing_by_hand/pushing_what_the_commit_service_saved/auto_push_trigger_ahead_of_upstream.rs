@@ -59,12 +59,10 @@ use std::collections::{
 /// that never reaches the upstream,
 /// is not worth a long walk after every merge.
 /// Measured:
-/// the 439 most recent merges on `main` of
-///  this repository brought in a median of 8 commits (90th percentile 50,
+/// the 439 most recent merges on `main` of this repository brought in a median of 8 commits (90th percentile 50,
 /// 99th percentile 317,
 /// largest 6,542),
-/// and only 1 exceeded
-///  this budget,
+/// and only 1 exceeded this budget,
 /// so 438 of 439 are walked in full.
 /// Kept as the coordinator's pick under the owner's delegation,
 /// open to the owner's veto (`doc/planning/cli-git-shipped-limits-audit.md`,
@@ -162,8 +160,7 @@ fn upstream_tip(
 /// Why:
 ///   Ahead and not diverged is "the upstream tip is an ancestor of the branch tip";
 /// the walk goes from the branch tip,
-/// which
-///  reaches the upstream within the commits the branch is ahead by,
+/// which reaches the upstream within the commits the branch is ahead by,
 /// and stops at the budget on a history that never does.
 ///
 /// In TS you'd write (pseudocode):

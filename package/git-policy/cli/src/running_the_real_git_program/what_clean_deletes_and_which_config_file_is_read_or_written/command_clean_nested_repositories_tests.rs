@@ -380,11 +380,9 @@ fn an_empty_answer_names_nothing() {
 ///  A bare repository below a path the clean would remove is a repository the clean deletes.
 /// Why:
 ///   `git clean -ffdX` removes an ignored directory whole,
-///  and a bare repository inside it holds
-///  every object and ref it has with no worktree beside them:
+///  and a bare repository inside it holds every object and ref it has with no worktree beside them:
 ///  measured with Git 2.56.1 in a throwaway repository,
-///  `git clean -n -f -f -d -X` prints
-///  `Would remove ignored/` and the same clean deletes `ignored/scratch/bare.git`,
+///  `git clean -n -f -f -d -X` prints `Would remove ignored/` and the same clean deletes `ignored/scratch/bare.git`,
 ///  which `git init --quiet --bare` made,
 ///  with its refs and its objects.
 ///  A bare repository has no `.git` entry of its own,

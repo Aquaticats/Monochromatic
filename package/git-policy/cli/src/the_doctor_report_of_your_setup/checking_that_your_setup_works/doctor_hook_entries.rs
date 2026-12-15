@@ -68,19 +68,16 @@ fn is_executable(_metadata: &std::fs::Metadata) -> bool {
 
 /// What:
 ///  Whether one entry of a hooks directory is a hook now,
-/// or nothing when it is not
-///  a hooks directory this scan can look at.
+/// or nothing when it is not a hooks directory this scan can look at.
 /// Why:
 ///   The entry was listed a moment before it is looked at,
 /// and the directory changes under the scan:
-/// the person deletes a
-///  hook in another terminal,
+/// the person deletes a hook in another terminal,
 /// a script reinstalls them,
 /// or a `git-lfs` upgrade rewrites the directory.
 ///  An entry that is gone by the time it is looked at is not a hook now,
 /// which is the same answer a missing directory gets,
-/// and
-///  every other failure to look is still reported,
+/// and every other failure to look is still reported,
 /// because silence would pass a file the command could not examine.
 ///  The listing hands over names and not open entries,
 /// so the predicate takes the path it is asked about.
@@ -112,8 +109,7 @@ pub fn is_hook_entry(path: &Path) -> std::io::Result<bool> {
 /// Why:
 ///   A sample is never a hook,
 /// and the check is one condition of the scan,
-/// so it is a named rule rather than a closure
-///  inside it.
+/// so it is a named rule rather than a closure inside it.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -127,12 +123,10 @@ fn is_a_sample(name: &std::ffi::OsStr) -> bool {
 ///  The names in one directory,
 /// as one read of it.
 ///  `fn(&Path) -> std::io::Result<Vec<PathBuf>>` is a function pointer,
-/// so a control can stand a read that never answers where the
-///  listing stands.
+/// so a control can stand a read that never answers where the listing stands.
 /// Why:
 ///   The listing of a directory is where a mount that stopped answering waits,
-/// so it is the read the bound is placed
-///  on,
+/// so it is the read the bound is placed on,
 /// and it is a value the report is given rather than a call it makes itself.
 ///
 /// In TS you'd write (pseudocode):
@@ -166,16 +160,14 @@ fn list_entries(directory: &Path) -> std::io::Result<Vec<PathBuf>> {
 /// Why:
 ///   A missing directory holds none;
 /// any other failure to read it is reported,
-/// because silence would pass a
-///  directory the command could not look at.
+/// because silence would pass a directory the command could not look at.
 ///  A link counts whatever it points at (a dangling link too),
 /// because Git follows it when it starts the hook.
 ///  One entry that is gone by the time it is looked at is not a hook and does not end the listing
 /// (`is_hook_entry`).
 ///  Every call here reads the file system,
 /// and a mount that stops answering holds such a call in the kernel with no end,
-/// so
-///  the whole scan runs on a thread of its own and is awaited only to `REPORT_SCAN_CEILING`.
+/// so the whole scan runs on a thread of its own and is awaited only to `REPORT_SCAN_CEILING`.
 ///  A scan that gives no answer is an error,
 /// never an empty directory:
 /// silence would read as "no hooks here".
@@ -192,8 +184,7 @@ pub fn scan_hooks_directory(directory: &Path) -> std::io::Result<Vec<PathBuf>> {
 ///  `scan_hooks_directory` with the listing and the ceiling given.
 /// Why:
 ///   The listing and the ceiling are the two things a control varies;
-/// `REPORT_SCAN_CEILING` says why the production value is
-///  what it is.
+/// `REPORT_SCAN_CEILING` says why the production value is what it is.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -271,8 +262,7 @@ pub fn find_traditional_hooks(directories: &[PathBuf]) -> std::io::Result<Vec<Pa
 /// `Path::display()` replaces each byte that is not UTF-8 with U+FFFD,
 /// and a directory
 ///  whose name is exactly that replacement is a different directory,
-/// so a text report named a hook the command
-///  never inspected,
+/// so a text report named a hook the command never inspected,
 /// and a person who deleted what it named would delete somebody else's script.
 ///
 /// In TS you'd write (pseudocode):

@@ -1,14 +1,12 @@
 //! What:
 //!  What `git monochromatic-git-policy-cli doctor` reports from the configuration:
 //! the external hooks Git configuration defines,
-//! and the
-//!  retired `hooks.concurrentCommits`,
+//! and the retired `hooks.concurrentCommits`,
 //! `indexLock.unprovenOwnerTimeoutMs` and `landing.reserveAfterLostRaces` keys.
 //! Why:
 //!  The wrapper runs no external hook,
 //! so a configured hook is a finding the author must act on,
-//! and each retired key in
-//!  `monochromatic-git-policy-cli.config.jsonc` is accepted for older files but means nothing;
+//! and each retired key in `monochromatic-git-policy-cli.config.jsonc` is accepted for older files but means nothing;
 //! doctor says both plainly.
 //!  The commit path prints the first as a warning from the snapshot it already holds;
 //! doctor lists it on request.
@@ -175,8 +173,7 @@ pub fn render_hook_lines(findings: &ConfigFindings) -> String {
 /// Why:
 ///   The ways forward for hooks,
 /// and a note for each retired key that is accepted and ignored,
-/// with the remedy of
-///  removing it.
+/// with the remedy of removing it.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

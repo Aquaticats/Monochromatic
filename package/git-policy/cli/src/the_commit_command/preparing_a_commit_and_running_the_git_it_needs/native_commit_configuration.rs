@@ -16,8 +16,7 @@
 //!  so carrying every entry of every such key in that order gives the shadow's Git the same answers,
 //!  a key that is read once keeping its last entry and a key that may repeat keeping all of them.
 //!  The entries travel in one configuration file the command line includes,
-//!  because a command-line argument and an environment string both stop at the platform's
-//!  single-argument limit,
+//!  because a command-line argument and an environment string both stop at the platform's single-argument limit,
 //!  and a `key=value` argument cannot name a subsection that itself holds an equals sign.
 //!
 //! In TS you'd write (pseudocode):
@@ -62,8 +61,7 @@ pub const NATIVE_COMMIT_CONFIGURATION_NAME: &str = "native-commit.config";
 ///  `gpg.x509.program` and `gpg.ssh.program`),
 ///  `gpg.mintrustlevel`,
 ///  `gpg.ssh.defaultkeycommand`,
-///  `gpg.ssh.allowedsignersfile` and
-///  `gpg.ssh.revocationfile`.
+///  `gpg.ssh.allowedsignersfile` and `gpg.ssh.revocationfile`.
 ///  A prefix is what carries a program a format needs,
 ///  rather than one key named now and the next one missed:
 ///  a format whose program was missing signed with the default program instead,

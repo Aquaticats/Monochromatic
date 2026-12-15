@@ -1,11 +1,9 @@
 //! What:
 //!  The exact JSON encoding of one destination's linked-worktree copy journal,
-//! and the strict reading and validation of every
-//!  field recovery will act on.
+//! and the strict reading and validation of every field recovery will act on.
 //! Why:
 //!  A crash can happen after any step,
-//! so the journal must say which phase the copy reached and which paths it may have
-//!  touched,
+//! so the journal must say which phase the copy reached and which paths it may have touched,
 //! and recovery must never act on a journal it cannot prove is its own.
 //!
 //! In TS you'd write (pseudocode):
@@ -44,8 +42,7 @@ use std::path::Path;
 ///   The text field is what the release installed before the bytes field reads,
 /// so it is written only when it names the same directory;
 /// a path that is not text has no such spelling,
-/// and leaving the field out makes that release refuse the record
-/// instead of acting on the replacement characters.
+/// and leaving the field out makes that release refuse the record instead of acting on the replacement characters.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -344,8 +341,7 @@ impl JournalRefusal {
     /// What:
     ///  The failure a caller reports when it refuses the record instead of settling it.
     /// Why:
-    ///   The sentences a strict reader printed before this classification exist
-    /// are the ones its controls pin,
+    ///   The sentences a strict reader printed before this classification exist are the ones its controls pin,
     /// so both kinds keep their own.
     ///
     /// In TS you'd write (pseudocode):

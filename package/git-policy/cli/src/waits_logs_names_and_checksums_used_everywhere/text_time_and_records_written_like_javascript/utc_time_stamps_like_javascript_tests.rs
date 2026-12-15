@@ -43,8 +43,7 @@ fn now_has_the_shape() {
 
 /// The owner's ruling of 2026-11-07 ("Time stamps:
 /// jiff") replaces the hand-written calendar with the published crate,
-/// so neither
-///  file that held calendar arithmetic holds its constants:
+/// so neither file that held calendar arithmetic holds its constants:
 /// the days of an era (146,097) and the shift to the epoch (719,468).
 #[test]
 fn no_file_holds_hand_written_calendar_arithmetic() {
@@ -117,8 +116,7 @@ fn locked_version<'a>(
 }
 
 /// The owner approved the publisher change behind the newer `jiff` releases (2026-11-07:
-/// "I'm approving the publisher change for
-///  jiff."),
+/// "I'm approving the publisher change for jiff."),
 /// so the lock no longer holds `jiff` at the 0.2.24 it was kept at while the trust policy refused `defmt-parser` 1.1.0.
 #[test]
 fn the_lock_no_longer_holds_jiff_at_the_release_kept_while_the_trust_policy_refused_the_newer_ones()

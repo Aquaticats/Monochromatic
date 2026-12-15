@@ -3,17 +3,13 @@
 //! whether the module is compiled for tests only.
 //! The reading is textual and strict:
 //! a declaration it cannot place exactly is an error,
-//! because a guess here would
-//! decide which files a scan treats as release code.
-//! The visibilities it places are
-//! `mod`,
+//! because a guess here would decide which files a scan treats as release code.
+//! The visibilities it places are `mod`,
 //! `pub mod`,
-//! `pub(crate) mod` and
-//! `pub(super) mod`.
+//! `pub(crate) mod` and `pub(super) mod`.
 //! A `mod` statement at a file's first column written with any other visibility
 //! (`pub(in crate::a) mod x;`,
-//! `pub(self) mod x;`)
-//! or with text after its `;` (`mod x; // a note`) is an error,
+//! `pub(self) mod x;`) or with text after its `;` (`mod x; // a note`) is an error,
 //! because the module it declares would be missing from every scan in silence.
 //! An inline `mod name { ... }` declares no file of its own and is not read.
 //! The reading is one line at a time and knows nothing of string literals or block comments,
@@ -56,8 +52,7 @@ pub(crate) struct Declaration {
 
 /// What:
 ///  `fn split_top_level(text: &str) -> Vec<&str>` cuts `text` at the commas that are not inside parentheses,
-/// so
-///  `test, any(unix, windows)` gives two pieces.
+/// so `test, any(unix, windows)` gives two pieces.
 /// `&str` is a borrowed view of text (sibling:
 /// `String`,
 /// owned).
@@ -96,13 +91,11 @@ fn split_top_level(text: &str) -> Vec<&str> {
 
 /// What:
 ///  `fn is_test_gate(predicate: &str) -> bool` says whether a `cfg` condition holds only when testing:
-/// it is
-///  exactly `test`,
+/// it is exactly `test`,
 /// or an `all(...)` that lists `test` among its conditions (recursively).
 /// Why:
 ///  Such a module is absent from the release build.
-/// A condition like `any(test, unix)` or `not(test)` is compiled in
-///  release,
+/// A condition like `any(test, unix)` or `not(test)` is compiled in release,
 /// so it is not a test gate;
 /// reading it as release is the safe direction (the scan reads more,
 /// not less).
@@ -144,8 +137,7 @@ pub(crate) fn is_test_gate(predicate: &str) -> bool {
 ///  The visibilities read are the ones this crate writes:
 ///  `mod`,
 ///  `pub mod`,
-///  `pub(crate) mod` and
-///  `pub(super) mod`.
+///  `pub(crate) mod` and `pub(super) mod`.
 ///  `declarations` errors on a module statement written any other way rather than stepping over it.
 ///
 /// In TS you'd write (pseudocode):
@@ -182,8 +174,7 @@ pub(crate) fn module_name(line: &str) -> Option<&str> {
 ///  `pub mod name`,
 ///  `pub(crate) mod name`,
 ///  `pub(super) mod name`,
-///  `pub(in path) mod name` and
-///  `pub(self) mod name`.
+///  `pub(in path) mod name` and `pub(self) mod name`.
 /// Why:
 ///  `declarations` stops on a module statement it cannot place,
 ///  and a line that is no module statement at all is no error there:
@@ -276,13 +267,11 @@ pub(crate) fn leading_attributes(line: &str) -> (Vec<&str>, &str) {
 /// What:
 ///  `pub(crate) fn declarations(text: &str) -> Result<Vec<Declaration>, String>` lists the file-module declarations
 ///  of one source text in order,
-/// each with the attributes written directly above it (comments and blank lines
-///  between do not detach them)
+/// each with the attributes written directly above it (comments and blank lines between do not detach them)
 ///  and those written on its own line before it.
 /// Why:
 ///  The resolver follows these to find every file the compiler would read.
-/// It fails on an indented declaration (an
-///  inline module's child,
+/// It fails on an indented declaration (an inline module's child,
 /// which resolves differently),
 /// on a module statement written with a visibility or an ending it does not place,
 ///  and on a `path` attribute it cannot read,

@@ -5,8 +5,7 @@
 //!  the paths that follow the count,
 //!  and each malformed shape the parser refuses.
 //! Why:
-//!  The writer proves its own parser reads the text back before a byte is
-//!  written,
+//!  The writer proves its own parser reads the text back before a byte is written,
 //!  so the two must agree on every field and on every word,
 //!  and a reader must refuse a half-written file,
 //!  another build's file,
@@ -34,8 +33,7 @@ use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_th
 ///  with every field the writer fills.
 /// Why:
 ///  A control that changes one field must not change another,
-///  so the whole record is stated once and each malformed shape takes its
-///  text and breaks one line.
+///  so the whole record is stated once and each malformed shape takes its text and breaks one line.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

@@ -47,8 +47,7 @@ const A_COMMAND_OF_THIS_CONTROL_IS_GIVEN: std::time::Duration = FIXTURE_GIT_BOUN
 /// Why:
 ///   A plain file and a link hold bytes the carry keeps,
 /// and a directory is judged by its own module,
-/// so naming
-///  any of them here would stop a merge that loses nothing.
+/// so naming any of them here would stop a merge that loses nothing.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -88,8 +87,7 @@ fn a_named_pipe_is_named_and_a_plain_file_a_link_and_a_directory_are_not() {
 ///  The sentence names the paths and says where they still are and what to do.
 /// Why:
 ///   The merge stops without changing anything,
-/// so the person has to know their entries were kept and how the merge can
-///  be run.
+/// so the person has to know their entries were kept and how the merge can be run.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

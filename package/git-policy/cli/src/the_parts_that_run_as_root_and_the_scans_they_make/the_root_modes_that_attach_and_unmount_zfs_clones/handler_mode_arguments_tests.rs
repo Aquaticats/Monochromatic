@@ -440,8 +440,7 @@ fn the_usage_names_the_modes_the_paths_and_the_device() {
 
 /// What:
 ///  The usage names the sweep by ZED's own spelling,
-///  and no row under the
-///  words names it.
+///  and no row under the words names it.
 /// Why:
 ///   Every row below the first line hangs under `... zfs-root <mode>`,
 ///  so a row there is a mode word,
@@ -765,11 +764,9 @@ fn the_boot_units_write_reads_its_checkout_and_its_flags() {
 ///  The boot-units row says what the mode writes and that the load,
 ///  the enable and the root-owned file's install are the person's acts.
 /// Why:
-///  a row that promised a loaded and enabled unit would describe a mode this
-///  build does not have:
+///  a row that promised a loaded and enabled unit would describe a mode this build does not have:
 ///  the mode writes the files and runs no `systemctl`,
-///  and a person reading the help has to learn that here rather than from a
-///  unit that never started.
+///  and a person reading the help has to learn that here rather than from a unit that never started.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

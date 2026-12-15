@@ -1,8 +1,7 @@
 //! What:
 //!  What a landing does when its branch write is refused while the branch is still where the batch found it.
 //! Why:
-//!  Git refuses a reference update with "cannot lock ref"
-//!  and "Unable to create ... File exists"
+//!  Git refuses a reference update with "cannot lock ref" and "Unable to create ... File exists"
 //!  when a lock file stands in the way,
 //!  and the same command answers the same failure when the branch moved.
 //!  The wrapper told both apart by asking the branch again:

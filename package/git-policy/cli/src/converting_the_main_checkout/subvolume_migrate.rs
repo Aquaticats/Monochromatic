@@ -4,26 +4,21 @@
 //! resumably.
 //! Why:
 //!  The steps are those of the proven script (`doc/handover/cli-git-subvolume-migration-script.md`),
-//! without any
-//!  program started:
+//! without any program started:
 //! create `<root>.subvol-new` as a subvolume;
-//! create the linked worktrees inside it as nested
-//!  subvolumes;
+//! create the linked worktrees inside it as nested subvolumes;
 //! copy the tree with cloned data;
 //! repeat the copy as a delta;
 //! hold `.git/index.lock`,
-//! run the last
-//!  delta and swap the two directories in one atomic step;
+//! run the last delta and swap the two directories in one atomic step;
 //! rename the old tree aside;
-//! carry over files newer in the
-//!  old tree;
+//! carry over files newer in the old tree;
 //! rewrite the Git index stat fields;
 //! verify.
 //! Each step is recorded in the journal (`subvolume_journal.rs`),
 //!  so a rerun after a kill at any point resumes:
 //! a finished step is skipped and an unfinished one is repeated,
-//! and all
-//!  of them are idempotent.
+//! and all of them are idempotent.
 //! The old tree is never deleted here.
 //!
 //! The options a caller passes and the verdict a finished run returns are `subvolume_migrate_options.rs`,

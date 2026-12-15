@@ -36,8 +36,7 @@ pub enum RefusalKind {
 /// and which kind of check said so.
 /// Why:
 ///   The reason is for the log and for the sentence the person reads;
-/// the kind lets the sentence be chosen without reading
-///  the reason's words.
+/// the kind lets the sentence be chosen without reading the reason's words.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

@@ -2,8 +2,7 @@
 //!  The environment variables monochromatic-git-policy-cli adds for every real Git it starts.
 //! Why:
 //!  Native Git must write lock-owner PID files,
-//!  and a wrapper must be able to
-//!      notice that another wrapper selected it as "real Git".
+//!  and a wrapper must be able to notice that another wrapper selected it as "real Git".
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -38,8 +37,7 @@ pub const COUNT_VARIABLE: &str = "GIT_CONFIG_COUNT";
 /// Why:
 ///   If the selected executable is itself a monochromatic-git-policy-cli wrapper (for example another
 ///       build that file identity cannot recognise),
-///  it finds its own path here and
-///       stops instead of forwarding back and forth forever.
+///  it finds its own path here and stops instead of forwarding back and forth forever.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -60,8 +58,7 @@ const LOCKFILE_PID_KEY: &str = "core.lockfilePid";
 ///  `i64`.
 /// Why:
 ///   `u64` holds every value C's `strtoul` can return on a 64-bit platform,
-///  so
-///       the comparison Git makes can be repeated without wrapping.
+///  so the comparison Git makes can be repeated without wrapping.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -95,8 +92,7 @@ pub(crate) fn non_empty_path_variable(name: &str) -> Option<PathBuf> {
 ///       `Option<OsString>` is "an owned value or nothing".
 /// Why:
 ///   The overlay must read exactly what the Git child will read.
-///  Returning an
-///       owned copy keeps the function free of borrow bookkeeping for the caller.
+///  Returning an owned copy keeps the function free of borrow bookkeeping for the caller.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -138,8 +134,7 @@ pub fn environment_value(
 ///  A `--config-env=<name>=<variable>` option names its variable in bytes that need not be UTF-8,
 ///  and Git looks the name up as bytes;
 ///  decoding it here would answer for another variable or for none,
-///  and either answer
-///  is a configuration the child never receives.
+///  and either answer is a configuration the child never receives.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -194,15 +189,12 @@ pub fn environment_home(environment: &[(OsString, OsString)]) -> Option<PathBuf>
 ///  Parse `GIT_CONFIG_COUNT` exactly as Git 2.56.0 `config.c` does with
 ///       `strtoul(env, &endp, 10)` followed by its `*endp` and `INT_MAX` checks.
 ///       `Option<u64>` is `Some(count)` when Git accepts the value,
-///  `None` when Git
-///       would report "bogus count" or "too many entries".
+///  `None` when Git would report "bogus count" or "too many entries".
 /// Why:
 ///   The overlay must append after the entries Git will really read,
-///  and must
-///       leave a value Git rejects untouched so Git reports the caller's own mistake.
+///  and must leave a value Git rejects untouched so Git reports the caller's own mistake.
 ///       `strtoul` skips leading whitespace and accepts one sign;
-///  a negated nonzero
-///       value wraps above `INT_MAX`,
+///  a negated nonzero value wraps above `INT_MAX`,
 ///  so only `-0` survives with a minus sign.
 ///
 /// In TS you'd write (pseudocode):
@@ -272,8 +264,7 @@ pub fn parse_config_count(value: &OsStr) -> Option<u64> {
 ///  any ASCII case).
 /// Why:
 ///   When the last numbered `core.lockfilePid` entry already reads as true,
-///  a
-///       nested monochromatic-git-policy-cli must not grow the list again.
+///  a nested monochromatic-git-policy-cli must not grow the list again.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -291,19 +282,14 @@ fn is_true_spelling(value: &OsStr) -> bool {
 }
 
 /// What:
-///  Compute the variables that append `core.lockfilePid=true` to an environment's
-///       numbered Git configuration.
-///  `Vec<(OsString, OsString)>` is an owned list of
-///       name/value pairs;
+///  Compute the variables that append `core.lockfilePid=true` to an environment's numbered Git configuration.
+///  `Vec<(OsString, OsString)>` is an owned list of name/value pairs;
 ///  it is empty when nothing must change.
 /// Why:
 ///   Native Git then writes an owner PID file beside each lock it takes,
-///  which
-///       lock-ownership checks rely on.
-///  Numbered entries are read before
-///       `GIT_CONFIG_PARAMETERS`,
-///  so a caller's explicit `-c core.lockfilePid=false`
-///       still wins.
+///  which lock-ownership checks rely on.
+///  Numbered entries are read before `GIT_CONFIG_PARAMETERS`,
+///  so a caller's explicit `-c core.lockfilePid=false` still wins.
 ///  A count Git would reject,
 ///  or a numbered entry Git would report
 ///       as missing,
@@ -380,17 +366,14 @@ pub fn lockfile_pid_overlay(environment: &[(OsString, OsString)]) -> Vec<(OsStri
 /// The prefix of a variable in the `environment` of an in-process command that the Git children of that command receive
 ///  without the prefix:
 /// `CLI_GIT_CHILD_SET_GIT_EDITOR` becomes `GIT_EDITOR` for them.
-/// The wrapper's second merge pass uses it to
-///  run the continuing step of a rebase without an editor,
+/// The wrapper's second merge pass uses it to run the continuing step of a rebase without an editor,
 /// as the rebase would have run without a conflict.
-/// Nothing of the
-///  wrapper's own process environment is changed.
+/// Nothing of the wrapper's own process environment is changed.
 pub const CHILD_SET_PREFIX: &str = "CLI_GIT_CHILD_SET_";
 
 /// What:
 ///  Compute every variable monochromatic-git-policy-cli sets for a real Git child:
-///  the lock PID
-///       injection plus the forward-target marker naming `real_git`.
+///  the lock PID injection plus the forward-target marker naming `real_git`.
 /// Why:
 ///   Every Git the wrapper starts,
 ///  forwarded or queried,
@@ -466,8 +449,7 @@ pub fn environment_with_overlay(
 }
 
 /// The variable Git and git-lfs run a password program from before they read `GIT_TERMINAL_PROMPT`;
-/// set to the empty string it
-///  stops the search for one.
+/// set to the empty string it stops the search for one.
 pub const ASKPASS_VARIABLE: &str = "GIT_ASKPASS";
 
 /// The variable that tells Git and git-lfs not to ask on a terminal.
@@ -483,11 +465,9 @@ pub const TERMINAL_PROMPT_VARIABLE: &str = "GIT_TERMINAL_PROMPT";
 ///  before they read `GIT_TERMINAL_PROMPT`,
 /// and the systemd user manager that starts the commit service carries
 ///  `SSH_ASKPASS=/usr/bin/ksshaskpass` with a display,
-/// so `GIT_TERMINAL_PROMPT=0` alone opened a desktop dialog nobody was
-///  there to answer.
+/// so `GIT_TERMINAL_PROMPT=0` alone opened a desktop dialog nobody was there to answer.
 /// A set but empty `GIT_ASKPASS` stops both programs before `core.askPass` and `SSH_ASKPASS`,
-/// and they fail
-///  with "terminal prompts disabled".
+/// and they fail with "terminal prompts disabled".
 /// OpenSSH reads neither variable,
 /// so it needs the two of [`ssh_no_answer_overlay`] as well.
 ///  The owner's pick of 2026-11-07 is "Never prompt" for background Git and git-lfs,
@@ -612,16 +592,14 @@ pub fn no_prompt_overlay() -> Vec<(OsString, OsString)> {
 
 /// What:
 ///  Every variable the commit service adds for the Git and git-lfs children it starts on its own,
-/// with no person at a
-///  terminal:
+/// with no person at a terminal:
 /// the lock PID injection and [`no_prompt_overlay`].
 /// Why:
 ///   The service's landing,
 /// upkeep,
 /// push,
 /// reconcile fetch and LFS upload all start from this one list,
-/// so a start added
-///  later cannot miss the rule.
+/// so a start added later cannot miss the rule.
 ///  A command the person typed gets the same rule from [`invocation_overlay`].
 ///
 /// In TS you'd write (pseudocode):

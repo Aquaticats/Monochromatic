@@ -4,10 +4,8 @@
 //!  the two modes and the refusal,
 //!  and the removals it makes once the person's flags confirm the record.
 //! Why:
-//!  A binding whose recorded clone is gone and whose absence cannot be proved
-//!  keeps its slot refusing the next add,
-//!  and the project chose a command that removes the record after a person
-//!  confirms it
+//!  A binding whose recorded clone is gone and whose absence cannot be proved keeps its slot refusing the next add,
+//!  and the project chose a command that removes the record after a person confirms it
 //!  (`doc/decision/cli-git-zfs-clone-worktree-records-seven-answers.md`,
 //!  "A slot whose recorded clone is gone and cannot be proved gone";
 //!  `doc/planning/cli-git-zfs-add-binding-record-design.md`,
@@ -21,8 +19,7 @@
 //!  the origin cleanup record,
 //!  and the plan folder.
 //!  A pool's answer about the clone stops the run before the sixth,
-//!  and a refusal about a destruction plan is what sends a person to this
-//!  command,
+//!  and a refusal about a destruction plan is what sends a person to this command,
 //!  so that stop reads the plan folder for its words and names the plan's file,
 //!  its reader's reason and the slot the forced removal takes
 //!  (issue 6675).
@@ -101,8 +98,7 @@ use std::path::{
 ///  the pool and this process's mount table.
 /// Why:
 ///  A control answers both without a pool and without the host's mount table,
-///  and the release path supplies the binding's own device and this process's
-///  table,
+///  and the release path supplies the binding's own device and this process's table,
 ///  so no control on a person's machine opens `/dev/zfs`.
 ///
 /// In TS you'd write (pseudocode):
@@ -121,8 +117,7 @@ pub struct SettlingReads<'a> {
 ///  and the lines it prints.
 /// Why:
 ///  The wiring round prints these lines and exits zero,
-///  and a test asserts the steps and the names that went rather than reading
-///  three folders.
+///  and a test asserts the steps and the names that went rather than reading three folders.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -317,8 +312,7 @@ struct TheDoneFacts<'a> {
 ///  after the two flags confirm the record this slot holds.
 /// Why:
 ///  This is the whole command,
-///  and its six reads run in the design's order so a refusal always names the
-///  first thing it could not prove.
+///  and its six reads run in the design's order so a refusal always names the first thing it could not prove.
 ///
 /// # Throws
 /// The first read that refused,

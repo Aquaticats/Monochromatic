@@ -1,26 +1,21 @@
 //! What:
 //!  Narrow an upload plan from "scan these refs with `git-lfs`" to the exact objects the push introduces,
-//! decided in
-//!  process,
+//! decided in process,
 //! or to nothing.
 //! Why:
 //!  Most pushes add no LFS object,
 //! and then no `git-lfs` process and no request to the LFS server is needed.
-//! The tips come
-//!  from the plan's refs;
+//! The tips come from the plan's refs;
 //! the commits already known to the destination are the tracking refs the destination itself reports at the
 //!  commits held here,
 //! ref by ref,
 //! so a ref a teammate moved on or a merged branch left behind drops only itself;
-//! with none of them
-//!  the whole history of the pushed refs is scanned,
-//! which keeps the case where no tracking ref describes the
-//!  destination correct.
+//! with none of them the whole history of the pushed refs is scanned,
+//! which keeps the case where no tracking ref describes the destination correct.
 //! When the readers decline,
 //! or an object the scan found is missing
 //!  from `.git/lfs` (where `git-lfs push` words the failure and honours `lfs.allowincompletepush`),
-//! the plan stays as it
-//!  was and `git-lfs` scans.
+//! the plan stays as it was and `git-lfs` scans.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts

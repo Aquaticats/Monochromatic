@@ -1,8 +1,7 @@
 //! What:
 //!  The settings of one client run (how it reaches the service,
 //! how long it waits,
-//! what it keeps fresh) and the watch it can
-//!  keep on the service manager's answer about the unit.
+//! what it keeps fresh) and the watch it can keep on the service manager's answer about the unit.
 //! Why:
 //!  Reaching the service and submitting a request both read these;
 //! keeping them in a file that uses neither lets both use it.
@@ -64,15 +63,13 @@ pub struct ClientConfig {
     /// What this command can do when a retired service gives up its address.
     pub activation: Activation,
     /// Longest wait for a start when `start_watch` is absent;
-    /// with a watch the wait ends only when the manager says the start
-    ///  failed,
+    /// with a watch the wait ends only when the manager says the start failed,
     /// and this is the wait for an older service to retire.
     pub start_wait: Duration,
     /// How long the service may send nothing,
     /// heartbeats included,
     /// before the client treats it as stopped.
-    /// There is no limit
-    ///  on how long a request waits while the service keeps sending.
+    /// There is no limit on how long a request waits while the service keeps sending.
     pub heartbeat_silence: Duration,
     /// How to ask the service manager whether the service failed to start;
     /// absent where the client cannot ask.
@@ -86,14 +83,12 @@ pub struct ClientConfig {
     pub withdraw_ceiling: Duration,
     /// How long the request may wait before the client says where the commit stands:
     /// the place the service reported,
-    /// or that the
-    ///  service has not started on it (`wait_ceilings.rs`,
+    /// or that the service has not started on it (`wait_ceilings.rs`,
     /// `WAITING_NOTICE_AFTER`).
     pub waiting_notice_after: Duration,
     /// How much longer a client whose own request is inside the service's branch write waits,
     /// after its answer ceiling,
-    /// for that
-    ///  write to end before it reports that the result is not known (`wait_ceilings.rs`,
+    /// for that write to end before it reports that the result is not known (`wait_ceilings.rs`,
     /// `SHORT_EXTRA_WAIT`).
     pub extra_wait: Duration,
     /// The longest a start is waited for when the service manager can be asked.
@@ -134,8 +129,7 @@ pub(crate) fn the_scope_of(config: &ClientConfig) -> Option<&std::path::Path> {
 /// Why:
 ///   The scratch sweep removes entries by age,
 /// which says nothing about whether the command that made the entry still runs;
-/// a waiter that is alive says so by
-///  touching its directory,
+/// a waiter that is alive says so by touching its directory,
 /// one that died stops and the sweep collects the directory.
 ///
 /// In TS you'd write (pseudocode):
@@ -204,8 +198,7 @@ impl ManagerAnswer {
 /// Why:
 ///   A service that is starting sends nothing,
 /// so the wait for its first greeting has no heartbeat to listen for.
-/// The manager
-///  knows whether the start failed,
+/// The manager knows whether the start failed,
 /// which is the one thing that ends that wait.
 ///
 /// In TS you'd write (pseudocode):

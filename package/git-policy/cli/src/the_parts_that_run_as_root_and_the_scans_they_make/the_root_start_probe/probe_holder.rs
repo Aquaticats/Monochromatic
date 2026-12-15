@@ -10,10 +10,8 @@
 //!  (`doc/planning/cli-git-zfs-start-probe-design.md`,
 //!  "The arms").
 //!  The mode forks it rather than the worker,
-//!  so it inherits no descriptor on the worker's mount and no mount it did not
-//!  make,
-//!  and its own pipe ends and parent-death signal keep it from outliving the
-//!  thread that forked it.
+//!  so it inherits no descriptor on the worker's mount and no mount it did not make,
+//!  and its own pipe ends and parent-death signal keep it from outliving the thread that forked it.
 //!  It writes one line per step,
 //!  waits on its control pipe until the mode stops it,
 //!  and ends in `_exit`.

@@ -11,8 +11,7 @@
 //!  which is the process's main thread and not a thread the runtime polls,
 //!  so the fork holds no worker;
 //!  the whole wait is one `poll` on the child's pid descriptor,
-//!  and a child a `SIGKILL` cannot end is handed to a reaper rather than waited
-//!  on.
+//!  and a child a `SIGKILL` cannot end is handed to a reaper rather than waited on.
 //!  The steps live apart from the lines the add calls
 //!  (`crate::making_and_mounting_a_worktree_clone::the_account_companion_of_the_zfs_add::companion_parent`) so each file says one thing.
 //!
@@ -202,8 +201,7 @@ fn start_the_child(
 ///  and decide.
 /// Why:
 ///  A missed deadline fails closed,
-///  and a child a `SIGKILL` cannot end keeps its directory until the next
-///  sweep.
+///  and a child a `SIGKILL` cannot end keeps its directory until the next sweep.
 fn wait_for_the_child(
     run: &RunDirectory,
     child: libc::pid_t,

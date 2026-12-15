@@ -5,8 +5,7 @@
 //!  `--hard`,
 //!      `--merge` and `--keep`.
 //!  The five mode options write one variable,
-//!  so only the
-//!      last one counts,
+//!  so only the last one counts,
 //!  in any abbreviation Git accepts.
 //!
 //! In TS you'd write (pseudocode):
@@ -31,8 +30,7 @@ use crate::understanding_the_git_command_you_typed::reading_options_the_way_git_
 /// What:
 ///  Bring the shared hatch spelling,
 ///  the tokenizer,
-///  its table builder and its
-///       questions into this file.
+///  its table builder and its questions into this file.
 /// Why:
 ///   This module only declares Git's table and interprets what the tokenizer found.
 ///
@@ -65,8 +63,7 @@ pub(crate) const RECURSE_SUBMODULES: u16 = 6;
 ///       `&[OptionSpec]` is a borrowed table baked into the program.
 /// Why:
 ///   The five modes are `PARSE_OPT_NONEG`;
-///  `--recurse-submodules` takes an optional
-///       value,
+///  `--recurse-submodules` takes an optional value,
 ///  so a token after it is a revision or path.
 ///
 /// In TS you'd write (pseudocode):

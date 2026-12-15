@@ -80,8 +80,7 @@ fn span_text(span: &LineSpan) -> String {
 /// as one escaped line of at most `EXCERPT_CHARACTERS` characters.
 /// Why:
 ///   The reader sees the new text without opening the file;
-/// escaping keeps a terminal control sequence in a file from
-///  reaching the terminal.
+/// escaping keeps a terminal control sequence in a file from reaching the terminal.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -99,8 +98,7 @@ fn excerpt(merged: &[u8]) -> String {
 ///  The words that name one input of a part as a blob that outlives the pass.
 /// Why:
 ///   The stages the part was merged from are gone from the index once the file is staged as resolved,
-/// so
-///  `git show :2:<path>` answers nothing;
+/// so `git show :2:<path>` answers nothing;
 /// the object name is the one handle a person can still open.
 ///
 /// In TS you'd write (pseudocode):
@@ -186,8 +184,7 @@ fn blob_oid(stage: Option<&Stage>) -> String {
 ///   One entry names the file,
 /// the operation,
 /// every part and the three blobs,
-/// so `journalctl` finds a merge by file and
-///  `git cat-file blob` reaches each input.
+/// so `journalctl` finds a merge by file and `git cat-file blob` reaches each input.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -220,8 +217,7 @@ pub fn journal_entry(
 ///  Send one journal entry for a merged file under the identifier of the program that merged it.
 /// Why:
 ///   The wrapper's standard error is a terminal or a capture that is gone when the command ends;
-/// the journal keeps the
-///  file and each part for later.
+/// the journal keeps the file and each part for later.
 /// Code that runs inside the service sends under the service's identifier.
 ///
 /// In TS you'd write (pseudocode):

@@ -1,8 +1,7 @@
 //! Controls for the `git worktree add` plan:
 //! the accepted forms,
 //! every refusal,
-//! and a real Git 2.56.0 run of each
-//!  accepted form that registers the destination the plan names.
+//! and a real Git 2.56.0 run of each accepted form that registers the destination the plan names.
 
 use super::*;
 use crate::understanding_the_git_command_you_typed::what_each_git_command_accepts::command_test_support::os_arguments;
@@ -107,8 +106,7 @@ fn an_accepted_form_names_its_destination_and_the_insertion_point() {
 
 /// Every form outside the table is a plain Git run:
 /// unknown and bundled options,
-/// the options that change the
-///  checkout,
+/// the options that change the checkout,
 /// a wrong operand count,
 /// and a word other than `add`.
 #[test]
@@ -208,8 +206,7 @@ fn a_symbolic_link_parent_is_resolved_like_git_does() {
 }
 
 /// Positive control of the table against real Git 2.56.0:
-/// each accepted form creates a worktree at the planned
-///  destination,
+/// each accepted form creates a worktree at the planned destination,
 /// and `worktree list` records the path the plan computed.
 #[test]
 fn real_git_registers_the_planned_destination_for_each_accepted_form() {
@@ -261,8 +258,7 @@ fn real_git_registers_the_planned_destination_for_each_accepted_form() {
 }
 
 /// A destination that already is a symbolic link is declined,
-/// because Git records the path the link resolves to while the
-///  snapshot rung would swap the link itself;
+/// because Git records the path the link resolves to while the snapshot rung would swap the link itself;
 /// a name that does not exist yet is served.
 #[test]
 fn a_destination_that_is_a_link_is_declined() {
@@ -424,8 +420,7 @@ fn the_copy_destination_is_read_from_every_documented_form() {
 /// or the reading does not know,
 /// leaves the destination unknown:
 /// an ambiguous or unknown option,
-/// a value
-/// on a flag,
+/// a value on a flag,
 /// a missing value,
 /// a wrong operand count,
 /// another word,
@@ -669,8 +664,7 @@ fn a_destination_below_missing_directories_is_read_without_them() {
 /// Why:
 ///   A newer Git may accept a global option the copy does not list,
 ///  and the reading then cannot tell where that option's value ends,
-///  so a relative destination after it is left unread and a bound slot's removal is
-///  forwarded to Git.
+///  so a relative destination after it is left unread and a bound slot's removal is forwarded to Git.
 ///  An older Git and the table's own release pass,
 ///  and a newer one names the constant to move once the tables are compared.
 ///

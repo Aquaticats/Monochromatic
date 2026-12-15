@@ -8,8 +8,7 @@
 //! Why:
 //!  The owner decided on 2026-11-03 ("Finish like a clean merge"):
 //! when every conflicted file resolves,
-//! make the merge
-//!  commit with Git's prepared message,
+//! make the merge commit with Git's prepared message,
 //! or continue the rebase or cherry-pick,
 //! and honour `--no-commit`,
 //! `--squash`,
@@ -29,28 +28,23 @@
 //!  a merge that is clean and wants a commit runs `prepare_to_commit` and commits (`merge.c` line 1828);
 //! with `--no-commit`
 //!  or `--squash` it writes the merge state and prints "Automatic merge went well;
-//! stopped before committing as requested"
-//!  to standard error and exits 0 (`merge.c` lines 1867 to 1873);
+//! stopped before committing as requested" to standard error and exits 0 (`merge.c` lines 1867 to 1873);
 //! the editor opens when `--edit` is given,
-//! or when nothing is
-//!  given,
+//! or when nothing is given,
 //! no `-m` was given and `GIT_MERGE_AUTOEDIT` is unset and standard input and output are one terminal
 //!  (`default_edit_option`,
 //! `merge.c` lines 1158 to 1180).
-//! A cherry-pick or revert commits with the picked commit's message and
-//!  edits only when `--edit` is given,
+//! A cherry-pick or revert commits with the picked commit's message and edits only when `--edit` is given,
 //! or for a revert on a terminal (`should_edit`,
 //! `sequencer.c` line 2217);
-//! after a conflict
-//!  `--continue` runs `git commit` (`continue_single_pick`,
+//! after a conflict `--continue` runs `git commit` (`continue_single_pick`,
 //! `sequencer.c` lines 5354 to 5378) and then picks the rest.
 //!  A rebase continues with `git rebase --continue`.
 //! `git pull` runs `git merge` or `git rebase` as a child
 //!  (`builtin/pull.c` lines 525 and 750),
 //! so the state files tell which of the two stopped.
 //!  The options the person typed are read only by exact spelling;
-//! any option this reader does not know leaves the operation
-//!  stopped,
+//! any option this reader does not know leaves the operation stopped,
 //! with the files staged,
 //! as Git left it.
 //!
@@ -161,8 +155,7 @@ pub fn stdin_and_stdout_are_one_terminal() -> bool {
 ///  Whether Git's default is to open the editor for a merge that was not told:
 /// a message given,
 /// `GIT_MERGE_AUTOEDIT`,
-/// or one
-///  terminal for standard input and output.
+/// or one terminal for standard input and output.
 /// Why:
 ///   `default_edit_option`,
 /// `merge.c` lines 1158 to 1180.
@@ -225,11 +218,9 @@ pub struct Finish {
 /// Why:
 ///   The continuing step of a rebase edits the message of the commit it makes after a conflict,
 /// which a clean pick does not;
-/// it is
-///  run with the editor switched off (`:`),
+/// it is run with the editor switched off (`:`),
 /// which would also switch off the editor of a later `reword`,
-/// so a todo list that wants
-///  one is not finished here and the files stay staged.
+/// so a todo list that wants one is not finished here and the files stay staged.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -266,11 +257,9 @@ fn todo_needs_editor(git_dir: &Path) -> bool {
 /// Why:
 ///   Anything this does not know exactly leaves the operation stopped with the files staged:
 /// an option it cannot read,
-/// an
-///  operation whose state files are not the ones it knows,
+/// an operation whose state files are not the ones it knows,
 /// an editor value Git would refuse,
-/// or a finish already
-///  nested as deep as the budget the outermost one set from its input.
+/// or a finish already nested as deep as the budget the outermost one set from its input.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

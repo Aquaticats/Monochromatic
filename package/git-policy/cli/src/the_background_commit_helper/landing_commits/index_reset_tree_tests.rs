@@ -94,8 +94,7 @@ fn entries_at_names_equal_ls_tree() {
 
 /// The changed paths equal `git diff-tree -r --name-only`,
 /// including a directory that became a file,
-/// and an absent old tree
-/// lists everything.
+/// and an absent old tree lists everything.
 #[test]
 fn changed_paths_equal_diff_tree() {
     let (root, repo, first, second) = history("index-reset-tree-changed");

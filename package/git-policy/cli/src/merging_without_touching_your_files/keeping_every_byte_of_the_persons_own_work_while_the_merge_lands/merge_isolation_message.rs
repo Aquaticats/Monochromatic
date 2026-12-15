@@ -2,15 +2,13 @@
 //!  The text of an isolated merge's commit message and the name Git gives the merged commit in it.
 //! Why:
 //!  The merge commit must read exactly as native Git would write it:
-//! the default subject comes from `git
-//!  fmt-merge-msg`,
+//! the default subject comes from `git fmt-merge-msg`,
 //! which `git merge` itself uses,
 //! fed the description line `git merge` builds for the commit-ish
 //!  (`branch 'x'`,
 //! `tag 'x'`,
 //! `remote-tracking branch 'x'` or `commit 'x'`),
-//! and any message is cleaned the way a
-//!  commit that opens no editor cleans it.
+//! and any message is cleaned the way a commit that opens no editor cleans it.
 //!  A commit-ish whose description cannot be built the same way is not guessed:
 //! the caller forwards the command.
 //!
@@ -29,13 +27,11 @@ use crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_argumen
 
 /// What:
 ///  The line `git merge` hands to `git fmt-merge-msg` for one merged commit,
-/// or nothing when the name needs a form
-///  this reader does not build.
+/// or nothing when the name needs a form this reader does not build.
 /// Why:
 ///   `merge_name` in Git's `builtin/merge.c` resolves the name as a reference first:
 /// a branch,
-/// a tag or a
-///  remote-tracking branch is named by its short name and `of .`,
+/// a tag or a remote-tracking branch is named by its short name and `of .`,
 /// and a name that is no reference is a bare commit.
 ///  The `<name>^` and `<name>~<n>` forms have their own wording,
 /// so a name containing `^`,
@@ -110,8 +106,7 @@ pub fn fetch_head_merge_heads(text: &str) -> Vec<String> {
 /// with the shortlog choice given.
 /// Why:
 ///   The subject depends on the checked-out branch and on the `merge.log`,
-/// `merge.suppressDest` and
-///  `merge.branchdesc` settings,
+/// `merge.suppressDest` and `merge.branchdesc` settings,
 /// which only Git applies.
 ///
 /// In TS you'd write (pseudocode):

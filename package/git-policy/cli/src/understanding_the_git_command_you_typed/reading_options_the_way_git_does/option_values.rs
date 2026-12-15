@@ -4,8 +4,7 @@
 //!  are the value of one matched Git option.
 //! Why:
 //!  Git's `do_get_value` and `get_arg` (parse-options.c:47-62,
-//!  130-336) are the only
-//!      authority on whether the next token is a value;
+//!  130-336) are the only authority on whether the next token is a value;
 //!  both spellings share this decision.
 //!
 //! In TS you'd write (pseudocode):
@@ -54,16 +53,14 @@ pub(crate) enum Spelling {
 
 /// What:
 ///  Return where the value of the option at `index` sits.
-///  `attached` is the byte offset
-///       inside the same token where a value would start,
+///  `attached` is the byte offset inside the same token where a value would start,
 ///  when the token continues.
 ///       `Result<Option<OptionValue>, OptionError>` is "a value position,
 ///  no value,
 ///  or a refusal".
 /// Why:
 ///   Negated options never take a value;
-///  a required value takes the next token even when
-///       it starts with a dash;
+///  a required value takes the next token even when it starts with a dash;
 ///  an optional value never takes the next token.
 ///
 /// In TS you'd write (pseudocode):

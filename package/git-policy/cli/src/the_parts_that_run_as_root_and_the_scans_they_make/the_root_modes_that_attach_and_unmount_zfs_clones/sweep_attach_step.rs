@@ -1,8 +1,7 @@
 //! What:
 //!  The attach step one clone goes through:
 //!  the walk from the checkout to the slot,
-//!  the answer a slot already standing on this clone's own mount gets instead
-//!  of a refusal,
+//!  the answer a slot already standing on this clone's own mount gets instead of a refusal,
 //!  the mount the walk held,
 //!  the fresh canonical check after it,
 //!  and the rollback of a mount that landed beside the slot.
@@ -16,13 +15,10 @@
 //!  and the immediate verified rollback
 //!  (`doc/planning/cli-git-zfs-worktree-design-proposal.md`,
 //!  "Descriptor mount and unmount";
-//!  the project answered "Roll back at once (Recommended)" under "Misplaced
-//!  attach").
-//!  A step whose answer is a mount the post-check refused is never reported as
-//!  an attach:
+//!  the project answered "Roll back at once (Recommended)" under "Misplaced attach").
+//!  A step whose answer is a mount the post-check refused is never reported as an attach:
 //!  a mount that cannot be recorded is taken down,
-//!  and one that cannot be taken down is reported with both paths and nothing
-//!  else tried.
+//!  and one that cannot be taken down is reported with both paths and nothing else tried.
 //!  The rollback reads the slot back before it says the slot holds no mount,
 //!  because an unmount that answered success is not evidence of absence and an
 //!  attach is only rolled back when the slot is proved clear again.
@@ -30,12 +26,10 @@
 //!  (`doc/planning/cli-git-zfs-cancelled-or-interrupted-removal-and-cancel-command-design.md`,
 //!  A5):
 //!  the walk stops at a mount it never crosses,
-//!  so the slot's own mount is asked of the same proof the sweep's standing
-//!  answer uses,
+//!  so the slot's own mount is asked of the same proof the sweep's standing answer uses,
 //!  and the answer names that mount instead of attempting a second one.
 //!  Anything else at the slot keeps the walk's refusal.
-//!  The two seams are what let a control drive the whole sweep and the
-//!  rollback against fixture folders,
+//!  The two seams are what let a control drive the whole sweep and the rollback against fixture folders,
 //!  because the real mount calls need the throwaway guest.
 //!
 //! In TS you'd write (pseudocode):
@@ -114,8 +108,7 @@ impl<'standing> RealAttachStep<'standing, RealRollbackCalls, RealCloneMountCall>
     ///  The release step over the sweep's standing-mount reader.
     /// Why:
     ///  One reader serves the whole run,
-    ///  so the answer before the walk and the answer at the walk read one copy
-    ///  of the kernel's table rather than two.
+    ///  so the answer before the walk and the answer at the walk read one copy of the kernel's table rather than two.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -175,8 +168,7 @@ impl<'standing, Calls: RollbackCalls, Mount: CloneMountCall>
     ///  The request is for a clone attached at its slot,
     ///  and a second attach would be refused by the kernel at that mount;
     ///  the slot's mount is therefore proved by the sweep's standing answer,
-    ///  which reads the kernel's table and asks the kernel for that mount's
-    ///  source,
+    ///  which reads the kernel's table and asks the kernel for that mount's source,
     ///  and only a mount it names as this clone's own is answered.
     ///  A slot holding another dataset's mount,
     ///  a bind of this clone or a mount without the two attributes the attach
@@ -243,10 +235,8 @@ impl<'standing, Calls: RollbackCalls, Mount: CloneMountCall> CloneAttachStep
 ///  Prove the mount the attach made is the mount the canonical slot shows,
 ///  and roll it back when it is not.
 /// Why:
-///  Both proofs the design asks for run before a sweep reports a clone as
-///  attached,
-///  and a mount that cannot be recorded is rolled back rather than left at a
-///  name nobody verified.
+///  Both proofs the design asks for run before a sweep reports a clone as attached,
+///  and a mount that cannot be recorded is rolled back rather than left at a name nobody verified.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -333,8 +323,7 @@ fn check_place_the_mount<Calls: RollbackCalls>(
 mod tests;
 
 /// The four answers an occupied or empty slot gets,
-/// against a real mount no control on a person's machine may make of a ZFS
-/// dataset.
+/// against a real mount no control on a person's machine may make of a ZFS dataset.
 #[cfg(test)]
 #[cfg(target_os = "linux")]
 #[path = "sweep_attach_step_standing_tests.rs"]

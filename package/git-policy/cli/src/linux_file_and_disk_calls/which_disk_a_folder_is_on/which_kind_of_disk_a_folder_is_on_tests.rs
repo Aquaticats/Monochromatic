@@ -56,8 +56,7 @@ fn the_kind_of_a_real_directory_is_read_and_a_missing_path_is_a_typed_error() {
 }
 
 /// Whatever the fixture filesystem is,
-/// a plain directory made inside it is not a subvolume root unless it is on btrfs
-///  with inode 256,
+/// a plain directory made inside it is not a subvolume root unless it is on btrfs with inode 256,
 /// and on a filesystem other than btrfs inode 256 never counts.
 #[test]
 fn a_plain_directory_is_not_a_subvolume_root() {
@@ -94,15 +93,12 @@ fn btrfs_a_created_subvolume_is_a_root_and_a_plain_directory_beside_it_is_not() 
 ///  Every kind of filesystem answers whether it may share data blocks:
 /// btrfs,
 /// overlayfs and ZFS may,
-/// and any other
-///  kind does not,
+/// and any other kind does not,
 /// because the one filesystem whose clone support the kind does not hold is XFS,
-/// which the
-///  reader asks the kernel about.
+/// which the reader asks the kernel about.
 /// Why:
 ///   A ZFS path the clone rung never tries would leave the same-dataset proof unreachable,
-/// and a kind the rung tries on
-///  another filesystem would recast a byte copy as a reflink.
+/// and a kind the rung tries on another filesystem would recast a byte copy as a reflink.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -146,8 +142,7 @@ fn zfs_magic_number_maps_to_its_kind() {
 /// and the btrfs host task sets it too,
 /// because its fixture root is btrfs by definition;
 /// a run that believes it is on ZFS leaves it unset,
-/// so this control fails instead of
-///  recording a pass for coverage it never had.
+/// so this control fails instead of recording a pass for coverage it never had.
 const ZFS_ABSENT_ACKNOWLEDGED_VARIABLE: &str = "CLI_GIT_ZFS_ABSENT_ACKNOWLEDGED";
 
 /// What:
@@ -156,8 +151,7 @@ const ZFS_ABSENT_ACKNOWLEDGED_VARIABLE: &str = "CLI_GIT_ZFS_ABSENT_ACKNOWLEDGED"
 ///   The magic number is only as good as the `statfs` answer it classifies,
 /// and this host's checkout sits on a ZFS dataset;
 ///  a container whose fixture root is not ZFS prints the line that says this control did not run,
-/// and
-///  fails unless the run acknowledged that it has no ZFS fixture root.
+/// and fails unless the run acknowledged that it has no ZFS fixture root.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

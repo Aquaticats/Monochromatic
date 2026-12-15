@@ -1,16 +1,13 @@
 //! What:
 //!  The words a merge prints when it carries a person's own work across it:
 //! the files it merged by word,
-//! the
-//!  files it kept both sides of between markers,
+//! the files it kept both sides of between markers,
 //! the files it left whole,
-//! and the files it did not touch because they
-//!  changed under it.
+//! and the files it did not touch because they changed under it.
 //! Why:
 //!  A conflict the person must judge still exits 0,
 //! so the line is the only way they learn what to do with the file;
-//! it
-//!  names the path and says what stands there now
+//! it names the path and says what stands there now
 //! (`SPEC.md`,
 //! "Merges and commits never fail").
 //!  A line about a path the carry kept whole names what stands at it of the person's work and what
@@ -18,8 +15,7 @@
 //! so a deleted path,
 //! a symbolic link and a mode the word pass could not take are each named
 //!  for what they are (`merge_isolation_carry_kept_path.rs`).
-//! The words live in a file of their own so the
-//!  file that writes the checkout stays readable.
+//! The words live in a file of their own so the file that writes the checkout stays readable.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -39,8 +35,7 @@ use crate::merging_without_touching_your_files::keeping_every_byte_of_the_person
 /// Why:
 ///  A path the word pass merged is worth a line,
 /// a path holding markers is worth a line that says what to do,
-/// and a
-///  path another program changed is worth the one line that says it was left alone.
+/// and a path another program changed is worth the one line that says it was left alone.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -67,8 +62,7 @@ impl Report {
     /// and take back every line a path's own step built before that write.
     /// Why:
     ///   A line is built from what stood at the path when its step judged it,
-    /// and a path another program wrote after that holds the
-    ///  program's bytes:
+    /// and a path another program wrote after that holds the program's bytes:
     /// the merge wrote nothing to it,
     /// so the earlier line is false about the checkout this command leaves,
     ///  and beside the line that names the change it contradicts it.
@@ -97,8 +91,7 @@ impl Report {
 /// in the order the list held them.
 /// Why:
 ///  The lines of one path are the ones a later write takes back;
-/// a loop with a named function keeps that reading
-///  plain,
+/// a loop with a named function keeps that reading plain,
 /// where a closure would keep the path it compares against.
 fn without_path(
     entries: Vec<Vec<u8>>,
@@ -133,8 +126,7 @@ fn without_kept(
 /// Why:
 ///   Each line names one file and what is in it,
 /// and the conflict line says what to do with the markers,
-/// because a
-///  command that exits 0 has no other way to say so.
+/// because a command that exits 0 has no other way to say so.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -185,8 +177,7 @@ pub fn report_lines(
 /// with no claim about what stands there.
 /// Why:
 ///   A merge that does not land puts the person's own layers back,
-/// and a path written after the capture
-///  holds bytes newer than those,
+/// and a path written after the capture holds bytes newer than those,
 /// so nothing is written there and the person is told which file was left alone.
 ///  What that path holds now is theirs to see:
 /// a deletion made after the capture leaves nothing there.
@@ -246,8 +237,7 @@ mod tests;
 ///  or into the paths the command left alone.
 /// Why:
 ///  The decision about one path and the line it earns are one answer,
-/// and the caller that writes the step is
-///  at its file's code-line limit,
+/// and the caller that writes the step is at its file's code-line limit,
 /// so the choice of which list a path joins lives here with the words.
 ///
 /// In TS you'd write (pseudocode):

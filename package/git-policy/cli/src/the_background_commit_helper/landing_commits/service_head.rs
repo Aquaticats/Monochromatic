@@ -3,28 +3,23 @@
 //! Why:
 //!  Native `git commit` updates `HEAD`,
 //! so a worktree that switched branches while the commit waited (in the editor,
-//! for a
-//!  signature) fails with "cannot lock ref 'HEAD'" and changes nothing.
+//! for a signature) fails with "cannot lock ref 'HEAD'" and changes nothing.
 //! The service moves the named branch itself,
-//! so it
-//!  asks the same question before anything moves:
+//! so it asks the same question before anything moves:
 //! a branch moved under a worktree that is on another branch would leave that
 //!  worktree's index describing the wrong commit.
-//! The answer is read from the worktree's `HEAD` file when that file can be
-//!  trusted and from Git otherwise,
+//! The answer is read from the worktree's `HEAD` file when that file can be trusted and from Git otherwise,
 //! so an ordinary landing starts no extra Git.
 //! Each question has two faces:
 //! the synchronous one a caller on a thread asks,
-//! and
-//!  the awaited one a task of the runtime asks
+//! and the awaited one a task of the runtime asks
 //! (`follows_move_awaiting`,
 //! `head_names_awaiting`,
 //! `still_checked_out_awaiting`).
 //! The awaited face reads the files
 //!  as a job of the blocking pool,
 //! awaited no longer than `LANDING_STATE_CEILING`,
-//! and awaits its Git child on the
-//!  runtime,
+//! and awaits its Git child on the runtime,
 //! so neither a mount that stopped answering nor a Git that never ends holds a worker.
 //!
 //! In TS you'd write (pseudocode):
@@ -76,8 +71,7 @@ enum HeadFile {
 }
 
 /// The placeholder reftable repositories keep in `HEAD`,
-/// so that tools which read the file do not mistake the repository for
-///  an empty one.
+/// so that tools which read the file do not mistake the repository for an empty one.
 const REFTABLE_PLACEHOLDER: &str = "refs/heads/.invalid";
 
 fn interpret(text: &[u8]) -> HeadFile {
@@ -130,8 +124,7 @@ fn trim_ascii_end(bytes: &[u8]) -> &[u8] {
 }
 
 /// Whether `directory` is the Git directory of a worktree of the repository whose common Git directory is `common_dir`:
-/// that
-///  directory itself,
+/// that directory itself,
 /// or a linked worktree's,
 /// whose `commondir` file points back to it.
 ///  The `commondir` file is read by the one reader of it
@@ -161,8 +154,7 @@ fn belongs_to(
 /// Why:
 ///   The directory is the one the request recorded,
 /// not the one the index happens to be in:
-/// an alternate index can sit in
-///  another worktree's Git directory,
+/// an alternate index can sit in another worktree's Git directory,
 /// whose head is another worktree's.
 fn head_file(
     git_dir: &Path,
@@ -201,14 +193,11 @@ fn read_the_head_file(question: HeadFileQuestion) -> HeadFile {
 ///   A task of the runtime may not wait on a filesystem:
 /// `canonicalize` of the two directories and
 ///  the reads of `commondir` and `HEAD` wait in the kernel on a mount that stopped answering,
-/// which would hold a
-///  worker the runtime needs,
+/// which would hold a worker the runtime needs,
 /// and no timer on that worker can end it.
-/// A question the ceiling or a refused thread leaves without an
-///  answer is answered `Unreadable`,
+/// A question the ceiling or a refused thread leaves without an answer is answered `Unreadable`,
 /// which is what a file that cannot be read answers already,
-/// so the caller asks Git and
-///  the person reads Git's own answer:
+/// so the caller asks Git and the person reads Git's own answer:
 /// nothing waits on the read for ever.
 ///
 /// In TS you'd write (pseudocode):
@@ -249,8 +238,7 @@ async fn head_file_awaiting(
 ///  cannot read,
 /// a failed read of the files) for a question it could not answer.
 /// Only status 1 is a detached head:
-/// any other
-///  failure is no answer,
+/// any other failure is no answer,
 /// and a landing that treated it as one would move a branch for a worktree whose head it never saw.
 ///
 /// In TS you'd write (pseudocode):
@@ -273,8 +261,7 @@ fn symbolic_head(
 /// Why:
 ///   Both faces ask the one question,
 /// so neither can ask a different one,
-/// and the in-process reader answers both the
-///  same way.
+/// and the in-process reader answers both the same way.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -289,8 +276,7 @@ fn symbolic_head_request(repository: &Path) -> GitRequest {
 /// or nothing for a detached head.
 /// Why:
 ///  Both faces turn Git's answer into the answer through this one function,
-/// so only status 1 is read as a detached
-///  head and any other failure is no answer,
+/// so only status 1 is read as a detached head and any other failure is no answer,
 /// whichever face asked.
 ///
 /// In TS you'd write (pseudocode):
@@ -320,10 +306,8 @@ fn named_of(answered: std::io::Result<GitOutput>) -> Result<Option<RefName>, Fai
 /// Why:
 ///   A task of the runtime cannot enter it to wait for a child
 /// (`transaction_git_awaiting.rs`),
-/// and the
-///  question is asked from the landing once that landing is a task.
-/// The child's own bound and quiet window are the synchronous
-///  face's,
+/// and the question is asked from the landing once that landing is a task.
+/// The child's own bound and quiet window are the synchronous face's,
 /// so the two cannot differ in what they wait for.
 ///
 /// In TS you'd write (pseudocode):
@@ -341,8 +325,7 @@ async fn symbolic_head_awaiting(
 ///  Whether the worktree's head,
 /// after a commit moved `reference` to `new`,
 /// still shows that commit:
-/// the branch for a named
-///  branch,
+/// the branch for a named branch,
 /// and for a commit on `HEAD` either a detached head at `new` or the branch the head names now,
 /// when it is at `new`.
 /// Why:
@@ -350,8 +333,7 @@ async fn symbolic_head_awaiting(
 /// as native Git's commit does,
 ///  so the commit may have gone to the branch the head names.
 /// The index is updated for a head that shows the commit,
-/// whichever
-///  way it shows it,
+/// whichever way it shows it,
 /// and left alone for a head that shows another commit.
 ///
 /// In TS you'd write (pseudocode):
@@ -443,8 +425,7 @@ fn shows_the_commit(
 ///  Whether the head of the worktree whose Git directory is `git_dir` names `reference`.
 /// Why:
 ///   The file is read when it is that worktree's own,
-/// and Git is asked (in the worktree) when it cannot answer (a repository
-///  with reference tables).
+/// and Git is asked (in the worktree) when it cannot answer (a repository with reference tables).
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -489,8 +470,7 @@ pub async fn head_names_awaiting(
 ///  Whether the reference `HEAD` named is `wanted`.
 /// Why:
 ///  Both faces answer this through one function,
-/// so a detached head is `false` for both and a head that names another branch is
-///  `false` for both.
+/// so a detached head is `false` for both and a head that names another branch is `false` for both.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -508,16 +488,14 @@ fn names_of(
 
 /// What:
 ///  Whether the worktree still has the reference a commit was prepared on checked out in the way the commit needs:
-/// the branch
-///  `reference` for a named branch,
+/// the branch `reference` for a named branch,
 /// and no branch at all (a detached head) for `HEAD`.
 /// Why:
 ///   The landing asks it before it waits for the index lock and again once it holds the lock,
 /// because the worktree can switch
 ///  while it waits;
 /// the ref transaction that moves the branch verifies the same thing at the moment of the move.
-/// The detached case
-///  reads the same `HEAD` file as the branch case,
+/// The detached case reads the same `HEAD` file as the branch case,
 /// so neither starts a Git ordinarily.
 ///
 /// In TS you'd write (pseudocode):

@@ -7,8 +7,7 @@
 //!  so a companion that refuses everything fails here rather than passing
 //!  (`doc/planning/cli-git-zfs-start-probe-design.md`,
 //!  "The companion's arms" and M5's shape).
-//!  A refusal with another errno is a failure of this step and names the
-//!  control,
+//!  A refusal with another errno is a failure of this step and names the control,
 //! so a kernel that changed an answer is visible.
 //!
 //! In TS you'd write (pseudocode):

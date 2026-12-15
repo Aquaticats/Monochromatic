@@ -69,8 +69,7 @@ pub const KEY_STATUS_PROPERTY: &str = "keystatus";
 
 /// What:
 ///  The `keystatus` value that means the key is not loaded,
-///  which is what item 5 of the design's VM measurements saw on a clone made
-///  with the pool's key unloaded
+///  which is what item 5 of the design's VM measurements saw on a clone made with the pool's key unloaded
 ///  (`package/zfs/request-to-openzfs-kernel-device/doc/guest-measurements-2026-11-19.md`,
 ///  where the value was 1 and 2 is available).
 ///
@@ -85,8 +84,7 @@ pub const KEY_STATUS_UNAVAILABLE: u64 = 1;
 ///  and the one that means on.
 /// Why:
 ///  Both properties are OpenZFS index properties,
-///  whose values the reply carries as numbers rather than the words
-///  `zfs get` prints.
+///  whose values the reply carries as numbers rather than the words `zfs get` prints.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -152,8 +150,7 @@ impl PropertyValue {
     }
 
     /// How a refusal names this state,
-    /// so a person learns whether the property is missing or was written by
-    /// another OpenZFS release.
+    /// so a person learns whether the property is missing or was written by another OpenZFS release.
     pub fn describe(
         &self,
         property: &str,
@@ -218,8 +215,7 @@ pub struct CloneObjectFacts {
 ///  read as the pair OpenZFS writes.
 /// Why:
 ///  Every property the sweep checks arrives in the same shape,
-///  so the shape is decided once and a value of an unexpected type is
-///  reported rather than silently treated as absent.
+///  so the shape is decided once and a value of an unexpected type is reported rather than silently treated as absent.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

@@ -69,8 +69,7 @@ use std::time::Duration;
 /// so the abandonment shows quickly.
 /// Why:
 ///   Only a stalled fix waits out its window.
-/// Every control whose fix returns or panics at once uses the production
-///  `LINT_QUIET_WINDOW`,
+/// Every control whose fix returns or panics at once uses the production `LINT_QUIET_WINDOW`,
 /// which only judges a hang:
 /// under a loaded host a planted panic came back later than this window
 ///  and read as a timeout instead of the panic,
@@ -427,8 +426,7 @@ fn a_linter_that_keeps_working_is_never_abandoned_however_long_it_runs() {
 /// A fix that keeps working past the ceiling is abandoned there:
 /// the reason names the tool,
 /// the file,
-/// the ceiling and the ways
-/// forward,
+/// the ceiling and the ways forward,
 /// and the next candidate is refused without a second thread,
 /// as after a quiet one.
 #[test]

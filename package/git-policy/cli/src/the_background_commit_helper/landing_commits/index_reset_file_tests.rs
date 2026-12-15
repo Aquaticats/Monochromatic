@@ -1,11 +1,9 @@
 //! Differential controls:
-//! the in-process reset and `git reset --no-refresh --pathspec-from-file` run on two copies of one
-//! repository,
+//! the in-process reset and `git reset --no-refresh --pathspec-from-file` run on two copies of one repository,
 //! and the two index files must be equal byte for byte.
 //!
 //! `--no-refresh` is the comparison because the in-process update never refreshes:
-//! a refresh rewrites the stat data of the
-//! entries a copy's changed inode numbers made stale,
+//! a refresh rewrites the stat data of the entries a copy's changed inode numbers made stale,
 //! which the landing does not want and the fallback command does not do.
 
 use super::*;
@@ -99,8 +97,7 @@ const BASE: &[(&str, &[u8], bool)] = &[
 ///  The landing records the worktree's stat data where a path's file provably holds the tree's bytes
 /// (`index_reset_worktree_stat.rs`),
 /// where `git reset --no-refresh` writes the all-zero value;
-/// everything else
-///  must still be Git's,
+/// everything else must still be Git's,
 /// so a comparison that ignores exactly that one difference keeps its value.
 ///
 /// In TS you'd write (pseudocode):
@@ -119,8 +116,7 @@ fn without_stat_data(bytes: &[u8]) -> crate::reading_what_git_saved_on_disk::rea
 /// The two index files after the same reset by Git and in process,
 /// equal in everything but the stat data of the entries the landing records,
 /// which also must be Git's own values where they are recorded,
-/// `label`
-///  names the case.
+/// `label` names the case.
 fn same_as_git_but_for_the_recorded_stat_data(
     scene: &Scene,
     paths: IndexPaths<'_>,
@@ -377,8 +373,7 @@ fn an_unmerged_path_outside_the_pathspec_is_left_alone() {
 
 /// Unmerged entries of a named path are replaced by the tree's entry,
 /// or removed when the tree has none,
-/// and resolve-undo
-/// records the sides.
+/// and resolve-undo records the sides.
 #[test]
 fn unmerged_paths_inside_the_pathspec_equal_git() {
     let edits: Vec<Edit<'_>> = vec![Edit::Put {
@@ -546,8 +541,7 @@ fn extended_and_assume_unchanged_flags_equal_git() {
 }
 
 /// The cache-tree and the untracked cache are kept and invalidated as Git does,
-/// and an fsmonitor extension is dropped because
-/// the fixture has no monitor.
+/// and an fsmonitor extension is dropped because the fixture has no monitor.
 #[test]
 fn kept_extensions_equal_git() {
     let edits: Vec<Edit<'_>> = vec![
@@ -707,8 +701,7 @@ fn a_sha256_repository_equals_git() {
 
 /// The follow-up's third way to name paths,
 /// the ones that differ between two commits,
-/// resets the same entries Git's reset of
-/// `diff-tree`'s list does.
+/// resets the same entries Git's reset of `diff-tree`'s list does.
 #[test]
 fn paths_derived_from_two_commits_equal_git() {
     let edits: Vec<Edit<'_>> = vec![
@@ -861,8 +854,7 @@ fn directories_of_different_name_lengths_equal_git() {
 /// An intent-to-add entry whose mode and object name equal the tree's (an empty file removed from the index and added again
 /// with `-N`) is no difference to `git reset`:
 /// the review expected Git to replace it,
-/// and Git 2.56.0 keeps the entry with its
-/// flag,
+/// and Git 2.56.0 keeps the entry with its flag,
 /// so the update keeps it too and the two index files are equal.
 #[test]
 fn an_intent_to_add_entry_equal_to_the_tree_is_left_as_git_leaves_it() {
@@ -1017,8 +1009,7 @@ fn check_shared_modes(
 }
 
 /// The index Git writes through its lock file takes the mode `core.sharedRepository` gives it (`adjust_shared_perm`);
-/// the
-/// published file has the same mode,
+/// the published file has the same mode,
 /// under a mask of 077 that narrows what the value widens.
 #[test]
 fn the_file_mode_with_a_shared_repository_under_a_narrow_mask_equals_git() {
@@ -1042,8 +1033,7 @@ fn the_file_mode_with_a_shared_repository_under_a_narrow_mask_equals_git() {
 
 /// The same under the usual mask of 022,
 /// where a file mode value is narrower than the mask gives:
-/// the file is never readable by
-/// the world,
+/// the file is never readable by the world,
 /// and the bytes are never written before its mode is set.
 #[test]
 fn the_file_mode_with_a_shared_repository_under_the_usual_mask_equals_git() {
@@ -1078,12 +1068,10 @@ fn status_and_diff(repo: &Path) -> (String, String) {
 /// After the update without a refresh,
 /// entries made from the tree have no stat data,
 /// so Git compares the files' bytes:
-/// an edit
-/// of a selected or an unselected path,
+/// an edit of a selected or an unselected path,
 /// a same-size edit with the old modification time,
 /// and an empty file are all seen,
-/// and
-/// what a path that matches shows as clean is clean.
+/// and what a path that matches shows as clean is clean.
 /// The output equals the output after real Git's `reset --no-refresh`.
 #[test]
 fn later_status_and_diff_are_right_after_a_reset_without_a_refresh() {
@@ -1170,8 +1158,7 @@ fn later_status_and_diff_are_right_after_a_reset_without_a_refresh() {
 }
 
 /// Sets the default ACL `u::rwx,g::---,o::---` (with the mask `setfacl` would add) on a directory,
-/// the way `setfacl --default
-/// --modify` does,
+/// the way `setfacl --default --modify` does,
 /// through the extended attribute the kernel keeps it in,
 /// so the gate's image needs no ACL tool.
 fn set_default_acl(directory: &Path) -> std::io::Result<()> {
@@ -1217,8 +1204,7 @@ fn set_default_acl(directory: &Path) -> std::io::Result<()> {
 }
 
 /// With a default ACL on the Git directory that takes the group's and the world's bits away,
-/// Linux gives the file Git creates
-/// the mode 0600 whatever the mask says,
+/// Linux gives the file Git creates the mode 0600 whatever the mask says,
 /// and `core.sharedRepository = group` makes it 0660.
 /// The published file has the same mode
 /// (a mask-only calculation would give 0664 and let the world read it).

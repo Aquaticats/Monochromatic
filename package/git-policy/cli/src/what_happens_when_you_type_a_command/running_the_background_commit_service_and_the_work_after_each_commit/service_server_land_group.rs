@@ -1,8 +1,7 @@
 //! What:
 //!  Lands one group of queued requests as a batch and answers each client:
 //! settles open batches first,
-//! answers repeats and
-//!  requests landed before,
+//! answers repeats and requests landed before,
 //! numbers the batch,
 //! lands it,
 //! and logs every answer with its timings.

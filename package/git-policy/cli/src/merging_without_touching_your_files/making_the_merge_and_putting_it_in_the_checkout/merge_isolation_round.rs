@@ -154,8 +154,7 @@ fn wait_before_a_forwarded_command(
 /// on the branch as it is now.
 /// Why:
 ///   A round that finds the branch moved by the time it applies ends with the checkout as it was,
-/// and the next round
-///  starts from the new head.
+/// and the next round starts from the new head.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

@@ -27,8 +27,7 @@ use std::path::PathBuf;
 /// How many candidate names a slot's finder considers,
 /// which is the slot's own name and Git's first few counters.
 /// Git's counter rises one at a time,
-/// and a name two counters above the slot's
-/// needs two entries at the slot's own name to exist already,
+/// and a name two counters above the slot's needs two entries at the slot's own name to exist already,
 /// which the finder's refusals would have stopped before.
 pub const MOST_CANDIDATES: usize = 8;
 

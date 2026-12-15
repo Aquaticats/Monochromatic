@@ -31,8 +31,7 @@
 //! ```
 /// What is left to do once a created worktree holds its ignored state:
 /// its package-manager repair,
-/// and the trash a snapshot
-///  left there,
+/// and the trash a snapshot left there,
 /// handed to the commit service.
 #[cfg(unix)]
 pub mod worktree_copy_after_lock;

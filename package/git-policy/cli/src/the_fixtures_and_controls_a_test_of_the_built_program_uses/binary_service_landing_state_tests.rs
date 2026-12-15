@@ -1,8 +1,7 @@
 //! What:
 //!  The commit states that used to be declined,
 //! landed through the service and compared with native Git:
-//! the conclusion of a
-//!  merge,
+//! the conclusion of a merge,
 //! a cherry-pick and a revert (with the state files it removes),
 //! a detached head,
 //! a branch that does not exist yet,
@@ -16,8 +15,7 @@
 //! and the person must find the commit,
 //! the head,
 //! the index,
-//! the
-//!  state files and Git's own words as native Git leaves them.
+//! the state files and Git's own words as native Git leaves them.
 //! Each conclusion state is its own control:
 //! one control carrying all seven lands twenty-eight commits through the service,
 //! took 284.9 s of them in one run on 2026-11-11 on a host other sessions load,
@@ -176,8 +174,7 @@ const CONTROL_LIMIT_SECONDS: u64 = 3;
 ///  The oracle every landing control compares the service against is native Git,
 /// and a Git waiting on something a control cannot see
 /// (a lock another program holds,
-/// a mount that stopped answering)
-/// held the control instead until the runner's five-minute stop ended
+/// a mount that stopped answering) held the control instead until the runner's five-minute stop ended
 ///  the run without naming anything
 /// (2026-11-11:
 /// the conclusion control ran past that stop).
@@ -635,8 +632,7 @@ fn the_first_commit_of_a_branch_lands_through_the_service() {
 /// `-a` stages the working copy of a conflicted file,
 /// which is a resolution,
 /// so the service commits it as native Git does.
-/// A plain
-///  commit with unmerged files is no longer refused as native Git refuses it:
+/// A plain commit with unmerged files is no longer refused as native Git refuses it:
 /// it finishes the merge with a warning
 ///  (`binary_commit_during_merge_tests.rs`,
 /// owner,
@@ -735,8 +731,7 @@ fn nothing_to_commit_is_said_in_the_words_of_native_git() {
 
 /// A policy rewrite is installed into the worktree after the landing;
 /// the commit holds the corrected file,
-/// as a commit of
-///  the corrected file by native Git does.
+/// as a commit of the corrected file by native Git does.
 #[test]
 fn a_policy_rewrite_lands_and_reaches_the_worktree() {
     let fixture: Fixture = fixture("landing-rewrite");
@@ -782,8 +777,7 @@ fn a_policy_rewrite_lands_and_reaches_the_worktree() {
 
 /// Change lists the embedded route cannot carry are built by Git and landed:
 /// more paths than a request may list,
-/// names that
-///  are not text,
+/// names that are not text,
 /// a gitlink,
 /// an executable,
 /// a symbolic link,

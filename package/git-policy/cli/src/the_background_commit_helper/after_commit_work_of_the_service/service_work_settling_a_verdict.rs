@@ -74,15 +74,13 @@ fn forget_the_programs_of(members: &[Claimed]) {
 /// so they are one function
 ///  and the drain's loop stays readable.
 /// A record goes before its items settle:
-/// a service that dies between the
-///  two pushes again,
+/// a service that dies between the two pushes again,
 /// and nothing is lost.
 ///  A record the storage refused never leaves its items settled as if it existed:
 /// a push that landed keeps the words nowhere else,
 /// so its item is failed and the words are said in the journal,
 /// while a refusal or a skip the person was not told about leaves the claims to their lease,
-/// and the next try asks
-///  the server again and records it then.
+/// and the next try asks the server again and records it then.
 ///  A push a plan carries may settle either way:
 /// that plan says the same words on its next try.
 ///

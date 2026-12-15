@@ -9,8 +9,7 @@
 //!  a task that ended between the listing and the read is named,
 //!  a dataset whose name has this one as a prefix is not a match,
 //!  a bind of the clone elsewhere is a holder,
-//!  a namespace whose tasks disagree about their root is incomplete and one at
-//!  its root is read,
+//!  a namespace whose tasks disagree about their root is incomplete and one at its root is read,
 //!  a `/proc` root that cannot be listed is one incomplete read,
 //!  a flood of refused links leaves a holder behind it in the result,
 //!  the refused links are counted in full and listed to their own bound,
@@ -21,8 +20,7 @@
 //! Why:
 //!  Each control is one sentence of the design's scan
 //!  (`doc/planning/cli-git-zfs-worktree-design-proposal.md`,
-//!  "Mounts held by other namespaces")
-//!  and of the project's decision of 2026-11-23
+//!  "Mounts held by other namespaces") and of the project's decision of 2026-11-23
 //!  (`doc/decision/cli-git-zfs-holder-scan-names-every-holder-it-can-read.md`),
 //!  and each is driven from fixture text,
 //!  so nothing here reads another account's processes.
@@ -228,8 +226,7 @@ fn a_holder_in_another_namespace_is_found() {
     assert!(scan.incomplete.is_empty(), "{:?}", scan.incomplete);
 }
 
-/// The reader's own namespace is reported as its own mounts and never as a
-/// foreign holder.
+/// The reader's own namespace is reported as its own mounts and never as a foreign holder.
 #[test]
 fn the_readers_own_namespace_is_not_a_foreign_holder() {
     let (proc, readers): (PathBuf, PathBuf) = fixture_root("holder-scan-own");
@@ -257,8 +254,7 @@ fn the_readers_own_namespace_is_not_a_foreign_holder() {
     );
 }
 
-/// A mount of the clone's own root at the slot in another namespace is a
-/// holder,
+/// A mount of the clone's own root at the slot in another namespace is a holder,
 /// which is what a removal scans for while its intent stands at `unmount`.
 #[test]
 fn a_mount_at_the_slot_in_another_namespace_is_a_holder() {
@@ -277,8 +273,7 @@ fn a_mount_at_the_slot_in_another_namespace_is_a_holder() {
     assert!(!scan.is_clear());
 }
 
-/// A table this process may not open is reported as incomplete and never as
-/// an empty namespace.
+/// A table this process may not open is reported as incomplete and never as an empty namespace.
 #[test]
 fn a_table_it_cannot_read_is_incomplete_and_never_empty() {
     let (proc, readers): (PathBuf, PathBuf) = fixture_root("holder-scan-unreadable");
@@ -304,8 +299,7 @@ fn a_table_it_cannot_read_is_incomplete_and_never_empty() {
     );
 }
 
-/// A namespace link the scan may not read is an incomplete read naming the
-/// thread,
+/// A namespace link the scan may not read is an incomplete read naming the thread,
 /// so a handler without the capability to read it is never clear.
 #[test]
 fn a_link_it_cannot_read_is_an_incomplete_read() {
@@ -325,8 +319,7 @@ fn a_link_it_cannot_read_is_an_incomplete_read() {
     );
 }
 
-/// A task that exits between the listing and the read is named as an
-/// incomplete read,
+/// A task that exits between the listing and the read is named as an incomplete read,
 /// and its namespace is still read through its next thread.
 /// A namespace whose every thread ended is reported as having no live member.
 #[test]
@@ -358,8 +351,7 @@ fn a_task_that_ended_is_named_and_its_namespace_is_still_read() {
     assert!(!scan.is_clear());
 }
 
-/// A mount of another dataset whose name has this one as a prefix is not a
-/// holder of this one.
+/// A mount of another dataset whose name has this one as a prefix is not a holder of this one.
 #[test]
 fn a_prefix_of_the_name_is_another_dataset() {
     let (proc, readers): (PathBuf, PathBuf) = fixture_root("holder-scan-prefix");
@@ -429,8 +421,7 @@ fn a_namespace_whose_tasks_disagree_about_their_root_is_incomplete() {
     assert!(!scan.is_clear());
 }
 
-/// A namespace whose tasks disagree and one of them is at the reader's root is
-/// read there,
+/// A namespace whose tasks disagree and one of them is at the reader's root is read there,
 /// so the mount a chrooted task omits is still found.
 #[test]
 fn a_namespace_with_a_thread_at_the_readers_root_is_read_there() {
@@ -496,8 +487,7 @@ fn a_holder_names_the_task_its_table_came_from() {
     assert_eq!(holder.mount_count(), 1);
 }
 
-/// A namespace that holds the clone more often than a report lists is listed
-/// to the bound,
+/// A namespace that holds the clone more often than a report lists is listed to the bound,
 /// and the rest is one incomplete read rather than a silent omission.
 #[test]
 fn a_namespace_past_the_mount_bound_lists_the_bound_and_says_so() {
@@ -842,8 +832,7 @@ fn a_long_reason_is_cut() {
     assert_eq!(bounded_reason("short"), String::from("short"));
 }
 
-/// A result with holders and no own mount and no incomplete read is not
-/// clear.
+/// A result with holders and no own mount and no incomplete read is not clear.
 #[test]
 fn clear_is_false_while_a_holder_stands() {
     let (proc, readers): (PathBuf, PathBuf) = fixture_root("holder-scan-clear-holders");

@@ -332,10 +332,8 @@ pub mod worktree_copy_unreadable_record_words;
 #[cfg(unix)]
 pub mod worktree_removal_said_before_it_runs;
 
-/// Every sentence one `git worktree remove` of a slot a whole managed clone is
-/// bound to prints when it refuses,
-/// in their own file so the decision that chooses them stays under the linter's
-/// line bound.
+/// Every sentence one `git worktree remove` of a slot a whole managed clone is bound to prints when it refuses,
+/// in their own file so the decision that chooses them stays under the linter's line bound.
 #[cfg(unix)]
 /// The controls for the operand part of a printed command:
 /// one mended sentence of each program this round touched,

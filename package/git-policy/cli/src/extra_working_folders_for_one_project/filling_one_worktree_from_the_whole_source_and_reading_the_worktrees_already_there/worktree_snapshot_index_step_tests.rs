@@ -1,13 +1,10 @@
 //! What:
 //!  Controls for the index step of the snapshot rung:
-//! the index a source with changes installs in the new
-//!  worktree keeps the stat fields its own index recorded,
-//! so Git hashes a tracked file instead of trusting fields
-//!  taken from the file itself.
+//! the index a source with changes installs in the new worktree keeps the stat fields its own index recorded,
+//! so Git hashes a tracked file instead of trusting fields taken from the file itself.
 //! Why:
 //!  The restore of such a snapshot settles by content the files the stat data cannot vouch for.
-//! Fields
-//!  refreshed from the copy of a file an edit changed would vouch for the edited bytes,
+//! Fields refreshed from the copy of a file an edit changed would vouch for the edited bytes,
 //! and the reset
 //!  after it would leave them where Git reports the file unchanged.
 //!
@@ -48,8 +45,7 @@ const EDITED: &[u8] = b"other\n";
 /// Why:
 ///   This is the state a snapshot of a checkout with changes carries:
 /// its own index,
-/// one instant with the
-///  files it recorded,
+/// one instant with the files it recorded,
 /// and files an edit changed afterwards.
 ///
 /// In TS you'd write (pseudocode):
@@ -102,19 +98,14 @@ fn source_of(
 
 /// What:
 ///  The installed index keeps every stat field the source's own index recorded,
-/// so it never records the edited
-///  file's own fields and Git takes the edit for the entry's content.
+/// so it never records the edited file's own fields and Git takes the edit for the entry's content.
 /// Why:
 ///   The fields of a file an edit changed would vouch for bytes the entry does not name;
-/// keeping the recorded
-///  fields is what makes the restore settle the file by content.
-/// The difference between the recorded fields and the
-///  file's own is the nanosecond part of the modification time,
+/// keeping the recorded fields is what makes the restore settle the file by content.
+/// The difference between the recorded fields and the file's own is the nanosecond part of the modification time,
 /// which the fixture states on both sides:
-/// every other
-///  field is equal by what makes the edit hidden from Git's own check,
-/// and a change time is this file
-///  system's to keep (it advances once per tick,
+/// every other field is equal by what makes the edit hidden from Git's own check,
+/// and a change time is this file system's to keep (it advances once per tick,
 /// `doc/troubleshooting/openzfs-file-times-advance-in-one-millisecond-steps.md`).
 ///
 /// In TS you'd write (pseudocode):
@@ -200,8 +191,7 @@ fn the_index_a_source_with_changes_installs_keeps_the_fields_that_prove_an_edit(
 /// and the bytes Git's checkout writes for them under `*.txt text eol=crlf`.
 /// Why:
 ///   The two differ by the carriage return,
-/// which is what makes the stat data of the source's file a lie about the checkout's
-///  file.
+/// which is what makes the stat data of the source's file a lie about the checkout's file.
 const LF_BYTES: &[u8] = b"line one\nline two\n";
 const CRLF_BYTES: &[u8] = b"line one\r\nline two\r\n";
 
@@ -211,8 +201,7 @@ const CRLF_BYTES: &[u8] = b"line one\r\nline two\r\n";
 /// which is what the snapshot makes before the index step.
 /// Why:
 ///   The walk proves the stage against the source's index by content where the stat data cannot vouch,
-/// so the copy must
-///  hold the source's bytes and the source's times for that proof to hold.
+/// so the copy must hold the source's bytes and the source's times for that proof to hold.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -260,8 +249,7 @@ fn converting_source_and_stage(
 ///   A snapshot keeps the source's inode and times,
 /// so the source's stat fields describe the copy exactly and would match it;
 ///  installed before the fence answered,
-/// they record `notes.txt` clean while it holds the blob and Git's checkout
-///  writes the converted form,
+/// they record `notes.txt` clean while it holds the blob and Git's checkout writes the converted form,
 ///  which is the window this rung now closes (issue 6323,
 /// and the rung 1 section of `doc/planning/cli-git-clone-rung-conversion-fence.md`).
 /// The plant that makes `install_index` ignore the fence's paths is the last round's order;

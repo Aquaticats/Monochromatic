@@ -7,8 +7,7 @@
 //!  and whether the source existed.
 //! Why:
 //!  `doctor` and the add preflight read this file,
-//!  so a key that moved or a value that holds a newline would change a
-//!  reader's question.
+//!  so a key that moved or a value that holds a newline would change a reader's question.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts

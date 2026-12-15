@@ -37,8 +37,7 @@ use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::log_lines_o
 /// Starts the after-commit work as a task of the process's runtime,
 /// waiting `RUNTIME_BUILD_PATIENCE` for a build that missed its deadline,
 /// or ends the service with a plain line and status 4:
-/// a service that goes on
-///  without its after-commit work never pushes the person's commits,
+/// a service that goes on without its after-commit work never pushes the person's commits,
 /// while an ended service is started again by the manager.
 /// A build that merely outlasted `BUILD_DEADLINE` is waited for,
 /// because it is kept for the work it was built for.

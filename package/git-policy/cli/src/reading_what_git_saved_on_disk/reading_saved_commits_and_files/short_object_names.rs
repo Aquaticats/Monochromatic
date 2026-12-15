@@ -1,11 +1,9 @@
 //! What:
 //!  The abbreviated name Git prints for an object (`git commit`'s `[main 30b2211]`,
 //! `git log --oneline`),
-//! computed in
-//!  process:
+//! computed in process:
 //! the length from `core.abbrev` or from the number of packed objects,
-//! then lengthened until no other object
-//!  shares the name.
+//! then lengthened until no other object shares the name.
 //! Why:
 //!  A fixed seven characters turns ambiguous as a repository grows (Git itself prints ten in a repository of some hundred
 //!  thousand objects),
@@ -15,15 +13,12 @@
 //!  the uniqueness,
 //! all read from the Git 2.56.0 sources.
 //! The count is the approximate one:
-//! the objects of the pack
-//!  indexes (a multi-pack-index counts for the packs it covers),
+//! the objects of the pack indexes (a multi-pack-index counts for the packs it covers),
 //! loose objects not counted,
 //! alternates included.
-//! Reading
-//!  the indexes needs no Git process;
+//! Reading the indexes needs no Git process;
 //! a shape this reader does not model (an incremental multi-pack-index chain,
-//! a
-//!  version 1 pack index with a name it cannot read) answers nothing and the caller asks Git.
+//! a version 1 pack index with a name it cannot read) answers nothing and the caller asks Git.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -122,8 +117,7 @@ fn highest_bit(count: u64) -> usize {
 /// Why:
 ///   About `2^bits` objects expect a collision at `2^(bits/2)`;
 /// four bits make a character,
-/// and small repositories keep the
-///  fallback.
+/// and small repositories keep the fallback.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -176,13 +170,11 @@ fn bytes_of(hex: &str) -> Option<Vec<u8>> {
 /// What:
 ///  The abbreviation of `hex` that Git prints:
 /// at least the length the setting asks for,
-/// and longer until no other object
-///  of the repository or its alternates starts with the same characters.
+/// and longer until no other object of the repository or its alternates starts with the same characters.
 /// Why:
 ///   The answer is Git's own without starting Git.
 /// Nothing is answered when the object directory,
-/// an alternate or a pack
-///  index has a shape this reader does not model,
+/// an alternate or a pack index has a shape this reader does not model,
 /// so the caller can ask Git.
 ///
 /// In TS you'd write (pseudocode):

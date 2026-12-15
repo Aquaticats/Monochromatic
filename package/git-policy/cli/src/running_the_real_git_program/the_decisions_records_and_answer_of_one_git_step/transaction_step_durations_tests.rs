@@ -1,8 +1,7 @@
 //! Controls for the ledger of step durations:
 //! the bound and its count of dropped steps,
 //! the order by start,
-//! the names that carry
-//!  nothing but a program and a subcommand,
+//! the names that carry nothing but a program and a subcommand,
 //! offsets from an origin,
 //! and the two forms a record writes.
 //! The ledger is one list for the whole process,
@@ -18,8 +17,7 @@ const SHORT: Duration = Duration::from_millis(5);
 
 /// Steps come back ordered by when they began,
 /// with offsets from the origin and whole-millisecond durations,
-/// and a second drain
-///  finds nothing.
+/// and a second drain finds nothing.
 #[test]
 fn steps_are_ordered_by_start_and_measured_from_the_origin() {
     monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(

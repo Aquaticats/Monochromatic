@@ -6,26 +6,21 @@
 //!  and turn the results into lines and an exit status.
 //! Why:
 //!  A conversion takes seconds to minutes per worktree and is bound by the filesystem's metadata work,
-//! not by any one
-//!  worktree's state,
+//! not by any one worktree's state,
 //! so the worktrees are converted side by side within a budget the host allows (`parallel_budget.rs`);
 //!  progress lines go to standard error as they happen for the first unfinished worktree,
-//! and every worktree's lines come in
-//!  input order (`parallel_runner.rs`).
+//! and every worktree's lines come in input order (`parallel_runner.rs`).
 //! Each conversion is one job of the process's blocking pool,
 // awaited by a task of the runtime
 //!  (`parallel_runner_on_the_runtime_awaiting.rs`),
-//! so the process's one bound covers it and the lines it says while it works go to the
-//!  consumer as they are said.
+//! so the process's one bound covers it and the lines it says while it works go to the consumer as they are said.
 //! Exit status 0 means every worktree is converted,
 //! already a subvolume,
 //! previewed,
 //! undone by `--abandon`,
-//! or
-//!  skipped under `--all`;
+//! or skipped under `--all`;
 //! 1 means a named worktree was refused before anything changed;
-//! 2 means a step failed after the
-//!  journal began,
+//! 2 means a step failed after the journal began,
 //! with the way forward.
 //! One worktree's failure never stops another:
 //! each has its own journal and claim.
@@ -125,11 +120,9 @@ fn say_on_standard_error(text: &str) {
 /// Why:
 ///   The command reads `.git` itself and calls the filesystem,
 /// and starts no Git.
-/// It still needs to know which Git the wrapper
-///  forwards to (`real_git`,
+/// It still needs to know which Git the wrapper forwards to (`real_git`,
 /// resolved by the caller),
-/// because where that Git reads its system files from is a fact only that
-///  Git reports,
+/// because where that Git reads its system files from is a fact only that Git reports,
 /// and the wrapper's own environment does not name it.
 /// The answer is what the top level turns into the action a person's exit is written from.
 ///

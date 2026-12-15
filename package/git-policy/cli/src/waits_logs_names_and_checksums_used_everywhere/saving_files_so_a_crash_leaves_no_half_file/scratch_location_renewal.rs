@@ -30,8 +30,7 @@ const REFRESHES_PER_STALE_AGE: u64 = 24;
 
 /// How often a command that waits renews its scratch directory:
 /// a twenty-fourth of `SCRATCH_STALE_AFTER`,
-/// so a sweep that
-///  runs at any moment finds a waiter's directory at most an hour old,
+/// so a sweep that runs at any moment finds a waiter's directory at most an hour old,
 /// and a directory whose waiter died stops being renewed
 ///  and ages out as before.
 /// The renewal is one `utimensat` call an hour.
@@ -43,8 +42,7 @@ pub const SCRATCH_REFRESH_EVERY: Duration =
 /// Why:
 ///   The sweep removes entries by modification time,
 /// which says nothing about whether the command that made the entry still runs;
-/// renewing the time while the command lives ties the entry's age to the
-///  command's liveness,
+/// renewing the time while the command lives ties the entry's age to the command's liveness,
 /// with no lock and no record of the process.
 ///
 /// In TS you'd write (pseudocode):

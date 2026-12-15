@@ -98,14 +98,12 @@ fn folders(name: &str) -> (UnansweredRequests, ReceiptsFolder, PathBuf) {
 }
 
 /// What:
-///  A repository whose folder of unanswered requests is not there reads
-///  nothing and says nothing,
+///  A repository whose folder of unanswered requests is not there reads nothing and says nothing,
 ///  and the same check removes an entry a receipt answers,
 ///  which is the arm that proves the negative above can move.
 /// Why:
 ///   Rule `QPC`:
-///  a "no difference" or "nothing happened" answer counts only from a probe
-///  shown able to show one,
+///  a "no difference" or "nothing happened" answer counts only from a probe shown able to show one,
 ///  so the two arms are one control.
 #[test]
 fn the_check_reads_nothing_without_a_folder_and_removes_an_answered_entry() {
@@ -176,8 +174,7 @@ fn a_receipt_for_another_nonce_removes_nothing() {
     );
 }
 
-/// A folder the account cannot read and a results folder that is not there are
-/// both silent:
+/// A folder the account cannot read and a results folder that is not there are both silent:
 /// the check changes nothing and does not panic on the command's path.
 #[test]
 fn a_folder_or_a_receipt_root_that_cannot_be_read_is_silent() {

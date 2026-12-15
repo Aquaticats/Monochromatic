@@ -181,8 +181,7 @@ fn the_group_word_alone_is_a_refusal() {
     );
 }
 
-/// Under the installed name no word but the two the modes answer reaches the
-/// grammar,
+/// Under the installed name no word but the two the modes answer reaches the grammar,
 /// so a stale line or a guess at that path can never be Git.
 #[test]
 fn every_other_word_under_the_installed_name_is_refused_before_the_grammar() {
@@ -260,8 +259,7 @@ fn every_spelling_of_the_installed_path_reads_the_same_last_component() {
 }
 
 /// A name that is near the zedlet's but not it is the wrapper,
-/// which is what a whole-component comparison buys and a contains or suffix
-/// test would not.
+/// which is what a whole-component comparison buys and a contains or suffix test would not.
 #[test]
 fn five_near_miss_names_are_the_wrapper() {
     for near_miss in [
@@ -285,8 +283,7 @@ fn five_near_miss_names_are_the_wrapper() {
 }
 
 /// A stray copy under any other name is the wrapper,
-/// and a copy under the zedlet's own name in another folder answers as that
-/// name does:
+/// and a copy under the zedlet's own name in another folder answers as that name does:
 /// the rule reads the name and not the file.
 #[test]
 fn a_stray_copy_answers_by_its_name_alone() {

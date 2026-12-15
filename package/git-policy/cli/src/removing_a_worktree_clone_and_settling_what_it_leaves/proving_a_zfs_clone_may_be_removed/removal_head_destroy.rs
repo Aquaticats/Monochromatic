@@ -6,8 +6,7 @@
 //! Why:
 //!  The head is refused by the kernel while the clone holds snapshots of its own,
 //!  so it is sent only once every name is settled,
-//!  and a snapshot created after the final enumeration is never retried on an unexplained
-//!  `EBUSY`
+//!  and a snapshot created after the final enumeration is never retried on an unexplained `EBUSY`
 //!  (`doc/planning/cli-git-zfs-worktree-design-proposal.md`,
 //!  "Removal and recovery",
 //!  step 3).

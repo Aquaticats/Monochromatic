@@ -2,38 +2,29 @@
 //!  The cleanliness proof a removal makes before it destroys a worktree:
 //!  the crate's own reading of the index,
 //!  of the files and of the untracked entries,
-//!  which reads through the four marks and heads Git's own removal deletes
-//!  without a force.
+//!  which reads through the four marks and heads Git's own removal deletes without a force.
 //! Why:
 //!  Git's own removal runs its proof only while the command carries no force,
-//!  and it refuses a worktree that holds a change with
-//!  "use --force to delete it"
+//!  and it refuses a worktree that holds a change with "use --force to delete it"
 //!  (`builtin/worktree.c:1464` at Git `v2.56.1`).
 //!  That proof is two questions and not one
 //!  (`check_clean_worktree`,
 //!  `builtin/worktree.c:1372` to `:1407` at Git `v2.56.1`):
-//!  `validate_no_submodules` refuses a worktree whose own Git directory holds
-//!  a `modules` folder,
+//!  `validate_no_submodules` refuses a worktree whose own Git directory holds a `modules` folder,
 //!  or whose index holds a gitlink,
 //!  before Git reads anything else,
-//!  and `git status --porcelain --ignore-submodules=none` at the worktree decides
-//!  the rest.
+//!  and `git status --porcelain --ignore-submodules=none` at the worktree decides the rest.
 //!  Neither question asks whether a bisect is in progress,
 //!  whether a rebase is stopped on a clean tree,
 //!  whether `HEAD` names a commit at all,
 //!  or how a repository keeps its references.
-//!  The `modules` folder is where `git submodule update` keeps each submodule's
-//!  own repository,
-//!  so a worktree that once populated one and whose index no longer names it
-//!  still holds a person's commits there,
+//!  The `modules` folder is where `git submodule update` keeps each submodule's own repository,
+//!  so a worktree that once populated one and whose index no longer names it still holds a person's commits there,
 //!  and a proof that judged the index alone would pass a removal Git refuses.
 //!  This route answers before Git does,
-//!  so a proof that stopped at those four spoke for Git and refused states Git
-//!  deletes without a force.
-//!  Issue 6689 measured the nine states where this crate's proof was the
-//!  stricter of the two with Git 2.56.1,
-//!  and the owner answered on 2026-11-29 that the removal goes without a force in
-//!  four of them,
+//!  so a proof that stopped at those four spoke for Git and refused states Git deletes without a force.
+//!  Issue 6689 measured the nine states where this crate's proof was the stricter of the two with Git 2.56.1,
+//!  and the owner answered on 2026-11-29 that the removal goes without a force in four of them,
 //!  where the files are clean and only Git's own state is unusual
 //!  (`doc/handover/questions-for-the-owner.md`,
 //!  "Nine shapes Git removes without a force and the wrapper's cleanliness proof refuses",
@@ -63,20 +54,15 @@
 //!   so "clean" is what Git's own proof makes it:
 //!   the index holds no entry
 //!   (every entry of an unborn `HEAD` is a staged addition,
-//!   which `git status`
-//!   lists)
-//!   and no untracked file stands that no ignore rule covers.
+//!   which `git status` lists) and no untracked file stands that no ignore rule covers.
 //!   The index is read in process where it is there and absent where Git left it absent
 //!   (`git worktree add --orphan` writes none),
-//!   and the untracked files are listed by the same Git run every other proof
-//!   makes.
-//! - A reftable store keeps its references in tables this crate's readers do not
-//!   parse,
+//!   and the untracked files are listed by the same Git run every other proof makes.
+//! - A reftable store keeps its references in tables this crate's readers do not parse,
 //!   so `HEAD` names no commit in process.
 //!   The object reader's own proof answers that the ref store is one of those
 //!   (`repo_read_odb::ref_store_is_reftable_in_the_repository`),
-//!   and the one question of Git's own proof that the tables keep is then asked
-//!   of Git:
+//!   and the one question of Git's own proof that the tables keep is then asked of Git:
 //!   whether the index equals the tree of `HEAD`
 //!   (`git diff-index --cached --exit-code --name-only HEAD`,
 //!   which reads the index
@@ -86,8 +72,7 @@
 //!   every tracked file hashed against the blob its entry names,
 //!   and the untracked file listed by the same Git run as everywhere else,
 //!   because an entry the index marks skip-worktree or assume-unchanged hides a
-//!   changed file from `git status` and this proof refuses that flag before it
-//!   asks Git anything.
+//!   changed file from `git status` and this proof refuses that flag before it asks Git anything.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -206,8 +191,7 @@ pub(crate) fn check_clean_for_a_removal_by_content(
 }
 
 /// What:
-///  Whether a worktree's own Git directory holds the `modules` folder
-///  `git submodule update` fills.
+///  Whether a worktree's own Git directory holds the `modules` folder `git submodule update` fills.
 /// Why:
 ///  Git refuses to move or remove such a worktree before it reads any gitlink
 ///  (`validate_no_submodules`,
@@ -325,8 +309,7 @@ fn the_tracked_proof<const BY_CONTENT: bool>(
 ///  as the refusal it is,
 ///  or nothing when every untracked file is one an ignore rule covers.
 /// Why:
-///  Both faces of the removal's proof and every state one of them reads ask this
-///  one question the index cannot answer,
+///  Both faces of the removal's proof and every state one of them reads ask this one question the index cannot answer,
 ///  and the kind it refuses with is the same everywhere,
 ///  so a person reads one sentence for one state.
 ///
@@ -387,8 +370,7 @@ enum NoCommitNamed {
 ///  and the store is named by the tables folder or by `extensions.refStorage`
 ///  (`ref_store_is_reftable_in_the_repository`).
 ///  The plain reading then answers the unborn state:
-///  a `HEAD` that is a symbolic reference to a name neither a loose file nor
-///  `packed-refs` holds.
+///  a `HEAD` that is a symbolic reference to a name neither a loose file nor `packed-refs` holds.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -422,11 +404,9 @@ fn why_no_commit_is_named(places: &TheWorktreeToProve<'_>) -> NoCommitNamed {
 ///  because every entry of an unborn `HEAD` is a staged addition `git status` lists,
 ///  and no untracked file stands that no ignore rule covers.
 ///  A worktree Git added `--orphan` has no index file at all,
-///  and the operating system's own answer tells that absence from a file this
-///  reader could not read.
+///  and the operating system's own answer tells that absence from a file this reader could not read.
 ///  A changed tracked file is a file the index names,
-///  so refusing every index entry is stricter here than Git's own status and
-///  never weaker.
+///  so refusing every index entry is stricter here than Git's own status and never weaker.
 ///
 /// # Errors
 /// The first state the proof found,
@@ -456,8 +436,7 @@ fn the_proof_where_head_is_unborn(
 }
 
 /// What:
-///  Whether a worktree whose references are kept in reftable tables holds a change
-///  Git's own removal would refuse.
+///  Whether a worktree whose references are kept in reftable tables holds a change Git's own removal would refuse.
 /// Why:
 ///  The commit of `HEAD` is in the tables and not in the files this crate reads,
 ///  so the one question of Git's own proof that the tables keep is asked of Git:
@@ -470,8 +449,7 @@ fn the_proof_where_head_is_unborn(
 ///  so an entry the index marks skip-worktree or assume-unchanged,
 ///  which hides a changed file from `git status`,
 ///  is refused before Git is asked anything.
-///  A repository whose object names mean more than the files say is refused as
-///  the object reader refuses it,
+///  A repository whose object names mean more than the files say is refused as the object reader refuses it,
 ///  so the tree Git compares is one this reading can stand behind.
 ///
 /// # Errors
@@ -525,8 +503,7 @@ fn the_proof_where_the_store_is_reftable(
 ///  Whether the index holds exactly the tree of `HEAD`,
 ///  asked of Git because the store that names that tree is not one this crate reads.
 /// Why:
-///  This is the one fact a reftable repository keeps where this crate's readers
-///  cannot reach it,
+///  This is the one fact a reftable repository keeps where this crate's readers cannot reach it,
 ///  and Git's answer to it is the answer its own removal makes,
 ///  whose `git status --porcelain` lists a staged change from the same comparison.
 ///  `--cached` reads the index and compares it with the tree,
@@ -645,8 +622,7 @@ const INDEX_AGAINST_HEAD_WORDS: &[&str] = &[
 ///  A replace ref makes `HEAD` name another commit than the loose objects hold,
 ///  and the object reader refuses a repository holding one
 ///  (`ObjectDatabase::open`),
-///  so a tree Git compares in a repository this proof could not read is not a tree
-///  this reading stands behind.
+///  so a tree Git compares in a repository this proof could not read is not a tree this reading stands behind.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

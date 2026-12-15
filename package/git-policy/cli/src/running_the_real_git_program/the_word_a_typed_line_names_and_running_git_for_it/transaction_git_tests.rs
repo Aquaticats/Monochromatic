@@ -398,8 +398,7 @@ fn no_pause(_wait: Duration) {}
 
 /// A fake Git that runs until the file `FAKE_RELEASE` names exists,
 /// and then answers;
-/// it also ends when the test that started
-///  it is gone,
+/// it also ends when the test that started it is gone,
 /// so a failed test leaves no script waiting for a release nobody writes.
 fn slow_git(root: &Path) -> String {
     return format!(
@@ -444,8 +443,7 @@ const SCRIPT_GONE_LOOK: Duration = Duration::from_millis(50);
 /// Why:
 ///   Product code starts these scripts,
 /// so the test cannot kill them with a guard of its own;
-/// one that waited for a release a
-///  failed test never wrote ran on after the test,
+/// one that waited for a release a failed test never wrote ran on after the test,
 /// in a fixture that was already removed.
 /// The script watches its test.
 ///
@@ -685,8 +683,7 @@ fn a_step_silent_in_its_redo_too_fails_naming_the_quiet_window() {
 }
 
 /// A step that may not be run twice (a reference update) is announced while it is silent and never ended:
-/// it runs once and
-///  its answer comes back,
+/// it runs once and its answer comes back,
 /// however long it was silent.
 #[test]
 fn a_silent_writer_is_waited_for_and_never_ended() {
@@ -857,19 +854,16 @@ fn only_harmless_commands_may_be_rerun() {
 
 /// The owner's criterion (2026-11-04):
 /// a step keeps its ceiling exactly when it can run twice.
-/// Each form below was cut at every
-/// mutating system call,
+/// Each form below was cut at every mutating system call,
 /// with SIGKILL and with SIGTERM,
 /// then run a second time,
 /// and its end state compared with an uncut run's
 /// (`doc/planning/cli-git-no-unbounded-waits.md`,
 /// "The cut experiment").
-/// A form that came out identical every time ends at the
-/// ceiling of its class;
+/// A form that came out identical every time ends at the ceiling of its class;
 /// the others are never ended:
 /// the commit service's landing thread waits for them,
-/// and any other command
-/// stops waiting at its bound plus the short extra wait and leaves them running.
+/// and any other command stops waiting at its bound plus the short extra wait and leaves them running.
 #[test]
 fn a_step_keeps_its_ceiling_exactly_when_the_cut_experiment_ran_it_twice_to_the_same_state() {
     let bound = |arguments: &[&str], private_index: bool| -> StepBound {
@@ -1093,15 +1087,12 @@ fn the_reference_beside_a_kept_reference_is_a_side_reference() {
 }
 
 /// A step that cannot be run twice is left running by the command that started it,
-/// which stops waiting at the bound of the step's
-/// class plus the short extra wait;
+/// which stops waiting at the bound of the step's class plus the short extra wait;
 /// on the commit service's landing thread,
 /// whose clients are told through the protocol,
-/// it is
-/// waited for without a bound.
+/// it is waited for without a bound.
 /// The control shortens the bound of the class for the thread that runs it,
-/// and never the extra wait
-/// of production.
+/// and never the extra wait of production.
 #[test]
 fn a_step_that_cannot_run_twice_is_left_running_by_a_command_and_waited_for_by_the_landing_thread()
 {
@@ -1196,8 +1187,7 @@ fn a_step_that_cannot_run_twice_is_left_running_by_a_command_and_waited_for_by_t
 }
 
 /// A Git that cannot be started at all is the caller's failure with its own kind,
-/// not a refusal to retry and not a
-///  failure of another kind:
+/// not a refusal to retry and not a failure of another kind:
 /// the error of a rerunnable command comes back as the operating system gave it.
 #[test]
 fn a_start_failure_keeps_its_kind_through_the_rerun_loop() {
@@ -1222,8 +1212,7 @@ fn a_start_failure_keeps_its_kind_through_the_rerun_loop() {
 }
 
 /// A refused run followed by a run that cannot start reports the start failure,
-/// not the stale output of the refused
-///  run:
+/// not the stale output of the refused run:
 /// the output of an earlier run answers only when the budget ran out on refusals.
 ///  The fake Git refuses once and removes itself,
 /// so the second start finds no program.
@@ -1341,11 +1330,9 @@ fn an_absolute_directory_change_can_leave_an_inherited_folder() {
 }
 
 /// No hook of the person runs below a step the wrapper starts:
-/// every watched start carries the hooks directory that never
-///  exists and the switch of every hook event,
+/// every watched start carries the hooks directory that never exists and the switch of every hook event,
 /// `reference-transaction` included,
-/// so the stop of a quiet step can never end a
-///  person's hook and the watch needs no way to tell a hook from Git.
+/// so the stop of a quiet step can never end a person's hook and the watch needs no way to tell a hook from Git.
 #[test]
 fn a_watched_step_starts_with_every_hook_switched_off() {
     // The executable switches this on before any start; the unit controls leave it off and each test has its own process.
@@ -1377,8 +1364,7 @@ fn a_watched_step_starts_with_every_hook_switched_off() {
 
 /// A person's merge whose fast-forward does not return:
 /// `run_git` hands back the error that says the result is not known,
-/// naming the
-/// step and what to check,
+/// naming the step and what to check,
 /// at the bound of the class plus the extra wait (shortened for the control),
 /// and the step is left running
 /// until it ends by itself.
@@ -1457,8 +1443,7 @@ fn a_merge_that_does_not_return_gives_the_not_known_error_and_is_left_running() 
 
 /// Forms the cut experiment did not run get no ceiling (sol-1:
 /// the classifier failed open).
-/// Each is a form of a step the experiment
-/// did run,
+/// Each is a form of a step the experiment did run,
 /// or a step it did not,
 /// that a rule by the name of the step would have ended at a ceiling.
 #[test]
@@ -1636,14 +1621,12 @@ fn a_form_the_cut_experiment_did_not_run_has_no_ceiling() {
 /// Which forms of `symbolic-ref` and `init` may be run again (sol-1 and sol-2 round 2):
 /// the forms the wrapper runs,
 /// and no other.
-/// A
-/// read changes nothing.
+/// A read changes nothing.
 /// A write of a symbolic ref is run twice only in a shadow repository the wrapper made for one transaction
 /// (the experiment:
 /// identical after a second run at every cut).
 /// `init` is only the shadow's creation,
-/// which is private and thrown
-/// away when it fails (the experiment:
+/// which is private and thrown away when it fails (the experiment:
 /// different after a second run,
 /// so a step ended there discards that transaction's shadow).
 #[test]
@@ -1703,8 +1686,7 @@ fn symbolic_ref_and_init_are_run_again_only_in_the_forms_the_wrapper_runs() {
 }
 
 /// The shadow's creation keeps its ceiling only in the exact form the wrapper runs and only for a request on a shadow:
-/// its creator
-/// discards a cut start's directory and starts again in a fresh one,
+/// its creator discards a cut start's directory and starts again in a fresh one,
 /// which the experiment found equal to an uncut run (104 of 104).
 /// Any other `init` can touch the repository of the person,
 /// so it has no ceiling.
@@ -1787,12 +1769,10 @@ fn only_the_shadow_creation_init_keeps_a_ceiling() {
 /// "Never cut a branch write
 /// (Recommended)" covers the branch write;
 /// "nothing should ever wait forever or indefinitely" covers this):
-/// the landing thread stops
-/// waiting at the class ceiling plus the short extra wait,
+/// the landing thread stops waiting at the class ceiling plus the short extra wait,
 /// with the not-known error,
 /// and the step is left running.
-/// The branch write
-/// `update-ref --stdin` on the same thread is still waited for as long as it lives,
+/// The branch write `update-ref --stdin` on the same thread is still waited for as long as it lives,
 /// and its record tells the clients behind it.
 #[test]
 fn a_side_ref_write_that_hangs_on_the_landing_thread_is_left_running_after_a_bound() {

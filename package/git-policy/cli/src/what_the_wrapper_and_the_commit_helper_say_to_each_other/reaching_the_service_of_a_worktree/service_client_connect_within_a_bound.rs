@@ -4,13 +4,11 @@
 //!   The standard library's connect waits in the kernel with no end of its own when the listening socket's queue of
 //! unaccepted connections is full,
 //! which is what a service that stopped accepting connections leaves behind,
-//! and the owner's
-//!  rule is that nothing waits for ever (`wait_ceilings.rs`,
+//! and the owner's rule is that nothing waits for ever (`wait_ceilings.rs`,
 //!  `CONNECT_CEILING`).
 //! The address a service listens at is one of two shapes,
 //! a file name or a Linux abstract name,
-//! and both become the
-//!  same address structure for the kernel,
+//! and both become the same address structure for the kernel,
 //! so the one type here builds either.
 //!
 //! In TS you'd write (pseudocode):
@@ -168,8 +166,7 @@ impl Address {
     ///  retried while the queue of a listening socket has no room.
     /// Why:
     ///   On a socket that does not block,
-    ///  a connect into a queue nothing accepts returns `EAGAIN` and does not
-    /// happen at all,
+    ///  a connect into a queue nothing accepts returns `EAGAIN` and does not happen at all,
     ///  and a peer that stops accepting leaves the poll that follows reporting the socket as writable:
     /// asking the kernel whether a peer is there is what keeps an unconnected socket from being handed on as connected
     /// (the control `a_queue_nothing_accepts_ends_the_wait_at_its_bound` caught exactly that).
@@ -273,8 +270,7 @@ impl Address {
 ///   A socket that takes no connection within the time a service that is working may stay silent is one nothing
 /// accepts on,
 /// and the wait for it must end so the command can say so:
-/// the failure names the
-///  address,
+/// the failure names the address,
 /// as a connect that is refused does.
 ///
 /// In TS you'd write (pseudocode):
@@ -291,8 +287,7 @@ pub(crate) fn connect_within(address: &Bind) -> std::io::Result<UnixStream> {
 ///  Zero offers the socket one attempt without polling.
 /// Why:
 ///   A caller whose own answer is waited for with a shorter bound (a status command) connects within that bound,
-/// and
-///  a control gives a bound of milliseconds so it ends in seconds.
+/// and a control gives a bound of milliseconds so it ends in seconds.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

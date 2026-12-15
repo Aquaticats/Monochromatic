@@ -30,8 +30,7 @@
 //!  and this turn's unmount was the first change a two-force removal made
 //!  (`doc/planning/cli-git-zfs-forced-removal-holders-ended-and-caller-spared-design.md`,
 //!  "The preflight").
-//!  The owner answered on 2026-12-07 that root reads every holder namespace at
-//!  every removal
+//!  The owner answered on 2026-12-07 that root reads every holder namespace at every removal
 //!  (`doc/decision/cli-git-zfs-holder-scan-names-every-holder-it-can-read.md`,
 //!  "The owner's answer of 2026-12-07:
 //!  root scans at every removal"),
@@ -40,8 +39,7 @@
 //!  because an ordinary removal ends no holder.
 //!  The turn keeps the order of a removal in one place;
 //!  the answers it builds,
-//!  the facts it is given and the pair's calls sit in
-//!  the three files beside it,
+//!  the facts it is given and the pair's calls sit in the three files beside it,
 //!  and the read itself is `unmount_turn_preflight.rs`'s.
 //!
 //! In TS you'd write (pseudocode):
@@ -92,10 +90,8 @@ use std::ffi::OsStr;
 ///  no plan and no process ended,
 ///  which is the state the owner's answer of 2026-11-30 asked for.
 ///  Every removal asks it,
-///  because the owner answered on 2026-12-07 that root reads every holder
-///  namespace at every removal;
-///  the count a removal carried decides only what the read does with the
-///  holders it saw,
+///  because the owner answered on 2026-12-07 that root reads every holder namespace at every removal;
+///  the count a removal carried decides only what the read does with the holders it saw,
 ///  which the arm answers.
 ///
 /// In TS you'd write (pseudocode):

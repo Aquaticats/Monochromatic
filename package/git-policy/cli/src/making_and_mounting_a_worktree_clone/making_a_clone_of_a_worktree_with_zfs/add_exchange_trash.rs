@@ -4,16 +4,12 @@
 //!  the manifest that records what the trash holds,
 //!  and the small reads inside it.
 //! Why:
-//!  The exchange keeps the copied Git administration here after the slot gets
-//!  the saved pointer back,
-//!  and a resume after a kill proves the entry it finds
-//!  by this manifest
+//!  The exchange keeps the copied Git administration here after the slot gets the saved pointer back,
+//!  and a resume after a kill proves the entry it finds by this manifest
 //!  (`doc/decision/cli-git-zfs-dirty-main-restore-fallback-proof-window-and-slot.md`,
 //!  "What the slot holds while the add fills it").
-//!  The manifest takes its name in one rename because no stage claim inside the
-//!  mounted clone removes the trash,
-//!  so a kill between two writes leaves either
-//!  the record that stood or the new one
+//!  The manifest takes its name in one rename because no stage claim inside the mounted clone removes the trash,
+//!  so a kill between two writes leaves either the record that stood or the new one
 //!  (`doc/planning/cli-git-zfs-dirty-main-restore-on-rung-1-design.md`,
 //!  "The restore",
 //!  step 8).
@@ -21,8 +17,7 @@
 //!  would go over the file-size limit carrying the trash's own writes,
 //!  so the trash's folder,
 //!  manifest and reads live here,
-//!  and the checks that pair them with the swap are
-//!  `add_exchange_preparation.rs`'s.
+//!  and the checks that pair them with the swap are `add_exchange_preparation.rs`'s.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts

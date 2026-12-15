@@ -66,8 +66,7 @@ use std::process::Command;
 const NO_USER_NAMESPACE_VARIABLE: &str = "CLI_GIT_NO_USER_NAMESPACE_ACKNOWLEDGED";
 
 /// A repository whose first commit carries the ignore rules,
-/// so that a volume a control puts inside a worktree is
-/// either covered by them or listed by Git as untracked.
+/// so that a volume a control puts inside a worktree is either covered by them or listed by Git as untracked.
 fn a_repository_with_rules(
     fixture: &Fixture,
     rules: &str,
@@ -211,8 +210,7 @@ fn a_volume_at(
 ///  so the removal's cleanliness proof judges their stat data.
 /// Why:
 ///  A worktree the wrapper adds holds files whose times are the moment of the add,
-///  and a file as new as the index
-///  proves nothing by its stat fields.
+///  and a file as new as the index proves nothing by its stat fields.
 fn age_tracked_files(
     fixture: &Fixture,
     worktree: &Path,
@@ -955,8 +953,7 @@ fn an_ordinary_worktree_removal_behaves_as_it_did() {
 ///  and the record the pass wrote before it deleted anything.
 /// Why:
 ///  The review's repro built that state by deleting the files,
-/// and a control that wrote the two other parts by hand
-///  is the same state without a kill the run cannot time.
+/// and a control that wrote the two other parts by hand is the same state without a kill the run cannot time.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -1030,11 +1027,9 @@ fn hex_of(path: &Path) -> String {
 ///  and what was left stands exactly as it was.
 /// Why:
 ///   The pass deletes the worktree's own entries before it forgets the worktree,
-/// so a kill in between leaves a tree Git
-///  reports as changed;
+/// so a kill in between leaves a tree Git reports as changed;
 /// without the record the same command refuses and only `--force` finishes it,
-/// which
-///  is the promise the stopped report makes and did not keep (the review's finding 2).
+/// which is the promise the stopped report makes and did not keep (the review's finding 2).
 #[test]
 fn a_removal_cut_short_in_the_pass_is_finished_by_the_same_unforced_command() {
     let fixture: Fixture = fixture("removal-around-resumed");
@@ -1099,8 +1094,7 @@ fn a_removal_cut_short_in_the_pass_is_finished_by_the_same_unforced_command() {
 ///  and never says nothing was removed.
 /// Why:
 ///   The review's repro of finding 2:
-/// a tree with the shape a killed pass leaves and no record is nothing this program can
-///  prove it made,
+/// a tree with the shape a killed pass leaves and no record is nothing this program can prove it made,
 /// and the words "nothing was removed" are false about it.
 #[test]
 fn a_removal_over_missing_entries_without_a_record_says_what_is_true() {
@@ -1189,8 +1183,7 @@ fn a_removal_over_missing_entries_without_a_record_says_what_is_true() {
 /// (an integration pass's section 8,
 /// its probe `probe-removal-and-commit-timing.ts`).
 ///  The documented way is that an unforced removal goes around the volume,
-/// so this control ages nothing and rewrites
-///  no index:
+/// so this control ages nothing and rewrites no index:
 ///  it adds,
 ///  puts the volume in,
 ///  and removes.

@@ -2,8 +2,7 @@
 //! order and content,
 //! the index,
 //! conflicting and moving branches,
-//! hostile
-//!  names,
+//! hostile names,
 //! and the restart decisions for batches left open.
 
 use super::*;
@@ -94,8 +93,7 @@ pub(crate) fn world(name: &str) -> World {
 
 /// Lands `requests` as batch `seq` with the index build made to fail after the branch moved:
 /// the commits are on the branch,
-/// the
-///  lock is given up,
+/// the lock is given up,
 /// and the batch stays open for a restart,
 /// as after a build that ran out of space.
 /// The landing runs inside a landing of its own,
@@ -192,8 +190,7 @@ pub(crate) fn request(
 /// Moves the branch the way a plain `update-ref` does,
 /// which takes no index lock:
 /// the landing holds that lock,
-/// so a commit by
-///  `git commit` cannot happen while it works.
+/// so a commit by `git commit` cannot happen while it works.
 fn move_branch(
     repo: &Path,
     message: &str,
@@ -508,8 +505,7 @@ fn a_deletion_removes_the_path() {
 }
 
 /// The branch moving under a batch is retried:
-/// a plain commit between the objects and the branch update makes the first
-///  attempt lose,
+/// a plain commit between the objects and the branch update makes the first attempt lose,
 /// and the next one lands on top of the plain commit.
 #[test]
 fn a_branch_that_moves_under_the_batch_is_built_again() {
@@ -609,8 +605,7 @@ fn amend_request(
 /// same parents as the replaced commit,
 /// the tree it names,
 /// its own message and identities,
-/// and
-///  the index shows nothing staged against it.
+/// and the index shows nothing staged against it.
 #[test]
 fn an_amend_replaces_the_tip_with_the_parents_of_the_replaced_commit() {
     let world: World = world("service-land-amend");
@@ -803,8 +798,7 @@ fn an_amend_in_a_batch_with_others_is_refused() {
 
 /// A request carrying a commit Git built:
 /// `commit-tree` makes it on `parents` with the tip's tree plus `path`,
-/// and the
-///  request names it whole.
+/// and the request names it whole.
 pub(super) fn built_request(
     world: &World,
     id: &str,
@@ -832,8 +826,7 @@ pub(super) fn built_request(
 
 /// A commit Git built lands as it is while the branch is at its base:
 /// the branch points at that very commit,
-/// nothing else
-///  is made,
+/// nothing else is made,
 /// and the index shows nothing staged.
 #[test]
 fn a_commit_git_built_lands_as_it_is_while_the_branch_is_at_its_base() {
@@ -894,8 +887,7 @@ fn a_commit_git_built_is_not_landed_when_the_branch_is_not_at_its_base() {
 /// a name that is not a commit,
 /// a
 ///  and an amend whose parents are not the replaced commit's are all refused untouched.
-/// A name that is not in the store is
-///  content a prune took,
+/// A name that is not in the store is content a prune took,
 /// which `a_built_commit_that_was_pruned_is_unavailable_not_refused` covers.
 #[test]
 fn a_commit_git_built_is_checked_before_the_branch_moves() {
@@ -940,8 +932,7 @@ fn a_commit_git_built_is_checked_before_the_branch_moves() {
 /// A foreign program holds the index lock while it moves the branch,
 /// as Git's own commit does:
 /// the landing waits for it,
-/// builds
-///  on what it left,
+/// builds on what it left,
 /// and installs an index that shows the landing,
 /// not the state before the foreign commit.
 #[test]
@@ -980,8 +971,7 @@ fn a_landing_waits_for_a_foreign_index_lock_and_builds_on_what_the_holder_left()
 }
 
 /// The index lock is not held while the batch's objects are made:
-/// it is asked for only once everything that needs no index is
-/// done,
+/// it is asked for only once everything that needs no index is done,
 /// so a program that wants the index meanwhile (a `git add`) is not made to wait for the import.
 #[test]
 fn the_index_lock_is_not_held_while_the_objects_are_made() {
@@ -1048,8 +1038,7 @@ fn a_foreign_holder_is_waited_for_after_the_objects_are_made_not_before() {
 /// An index lock whose Git lock PID file names a number this process table does not have:
 /// the landing is waited for within the ceiling as a live holder is,
 /// then it fails before anything moves,
-/// the
-///  lock stands,
+/// the lock stands,
 /// and no intent is left.
 /// Why:
 ///  Git records a number and no PID namespace,
@@ -1228,8 +1217,7 @@ fn a_restart_keeps_the_commit_of_a_batch_that_did_not_land_and_removes_its_scrat
 }
 
 /// A landing killed at `after-objects` (`service_fault::FAULT_POINTS`)
-/// leaves the batch's commit on `refs/worktree/cli-git-service/<seq>`
-/// with nothing that names it:
+/// leaves the batch's commit on `refs/worktree/cli-git-service/<seq>` with nothing that names it:
 /// the objects are imported,
 /// and no intent was written,
 /// so no restart can decide the batch from the branch.
@@ -1421,8 +1409,7 @@ fn land_at_the_ceiling(
 
 /// A foreign owner nothing proves alive that keeps `index.lock` past the ceiling:
 /// the batch is withdrawn before anything moved,
-/// the
-///  built commit is kept on a side ref that the message names,
+/// the built commit is kept on a side ref that the message names,
 /// the person's index and the foreign lock stand,
 /// no intent is left,
 ///  and a restart of the service lands nothing.
@@ -1544,8 +1531,7 @@ const SHORT_STEP_CEILING: std::time::Duration = std::time::Duration::from_secs(3
 
 /// A Git whose reference update of the landing (`update-ref --stdin`) is slow but ends:
 /// it waits `seconds`,
-/// then does what the real
-///  one does.
+/// then does what the real one does.
 /// Finite on purpose,
 /// so a control that finds the update ended early or never fails in moments and never hangs.
 fn late_reference_git(
@@ -1569,14 +1555,12 @@ fn late_reference_git(
 /// Owner,
 /// 2026-11-04:
 /// "Never cut a branch write (Recommended)".
-/// A branch write that outlasts the ceiling the other steps have is not
-/// ended:
+/// A branch write that outlasts the ceiling the other steps have is not ended:
 /// the update finishes,
 /// the commit is on the branch,
 /// the answer is `Landed`,
 /// and nothing was ended,
-/// kept on a side ref or
-/// withdrawn.
+/// kept on a side ref or withdrawn.
 /// The control shortens the ceiling of the steps that have one to a few seconds and delays the update past it.
 #[test]
 fn a_branch_write_that_outlasts_the_step_ceiling_is_not_ended() {
@@ -1689,8 +1673,7 @@ fn git_that_hangs_on(
 
 /// A read step of the landing that never returns is ended at its ceiling,
 /// though it shows no fault:
-/// the landing ends with the step
-/// named,
+/// the landing ends with the step named,
 /// nothing moved,
 /// no intent is open,
 /// and the clients are told that this commit was not made.
@@ -1755,8 +1738,7 @@ fn a_read_step_ended_at_its_ceiling_ends_the_landing_with_the_step_named() {
 }
 
 /// The hold is measured from the placement of the lock to its release,
-/// so it covers the branch move and the index build and
-/// nothing before them.
+/// so it covers the branch move and the index build and nothing before them.
 #[test]
 fn the_hold_covers_the_branch_move_and_the_index_build() {
     let world: World = world("service-land-hold");
@@ -2276,8 +2258,7 @@ fn an_older_intent_with_an_index_outside_its_git_directory_is_found_by_its_repos
 
 /// A merge conclusion has the branch tip first and the merged commits after it:
 /// the extra parents are allowed,
-/// and the
-///  index takes the commit's paths from the repository,
+/// and the index takes the commit's paths from the repository,
 /// not from a list in the request.
 #[test]
 fn a_commit_git_built_with_extra_parents_lands_and_updates_the_index_from_the_repository() {
@@ -2347,8 +2328,7 @@ fn a_commit_git_built_whose_first_parent_is_not_the_tip_is_refused_even_with_the
 }
 
 /// A branch that does not exist yet is prepared against the all-zero name:
-/// the commit has no parent and lands only while
-///  the branch is still absent.
+/// the commit has no parent and lands only while the branch is still absent.
 #[test]
 fn a_commit_on_a_branch_that_does_not_exist_lands_once_and_never_over_a_branch_that_appeared() {
     let world: World = world("service-land-unborn");
@@ -2469,8 +2449,7 @@ fn assert_nothing_changed(
 
 /// A commit prepared on a branch is not landed once the worktree's head names another branch:
 /// the branch,
-/// the index and the
-///  other branch stay as they are,
+/// the index and the other branch stay as they are,
 /// and every request of the batch is told the branch moved.
 #[test]
 fn a_commit_is_not_landed_once_the_worktree_switched_to_another_branch() {
@@ -2664,8 +2643,7 @@ fn prune_now(world: &World) {
 /// What a landing that found the prepared content gone leaves of the repository:
 /// the branch where it was,
 /// no index lock,
-/// and
-///  no crash report of the program that imports the objects.
+/// and no crash report of the program that imports the objects.
 fn assert_refused_cleanly(
     world: &World,
     base: &str,
@@ -2694,8 +2672,7 @@ fn assert_refused_cleanly(
 }
 
 /// A blob the request names that `git gc --prune=now` removed after the preparation is found before anything is imported,
-/// and
-///  the landing answers that it could not be done,
+/// and the landing answers that it could not be done,
 /// so the client prepares the commit again.
 #[test]
 fn a_request_whose_blob_was_pruned_is_refused_before_anything_is_imported() {
@@ -2805,19 +2782,16 @@ fn marks_outside_the_batch_are_ignored_and_a_missing_mark_is_no_answer() {
 /// What:
 ///  The starts of a landing for each way a commit is made:
 /// the objects Git imports for a request,
-/// and the connectivity check
-///  of a commit Git built.
+/// and the connectivity check of a commit Git built.
 /// Why:
 ///   The owner's rule is that no Git start of the wrapper or the service gets `--quiet` or `-q`.
-/// (The check is started only where the
-///  object store cannot show the history,
+/// (The check is started only where the object store cannot show the history,
 /// which the control arranges with a graft file.)
 /// The import carried it
 ///  (`fast-import`,
 /// whose `--quiet` Git 2.56.0 `builtin/fast-import.c` reads as the end of the `--stats` report) and so did
 ///  the check (`rev-list --objects`,
-/// whose option `builtin/rev-list.c` reads as "list nothing" after the same missing-object
-///  check).
+/// whose option `builtin/rev-list.c` reads as "list nothing" after the same missing-object check).
 /// The control lands both and looks at both starts.
 ///
 /// In TS you'd write (pseudocode):
@@ -3021,8 +2995,7 @@ fn a_restart_finishes_the_index_of_a_path_that_is_not_text() {
 
 /// A restart finishes the index of a landed batch without starting a Git `reset`:
 /// it takes the lock itself,
-/// as the first landing
-/// did,
+/// as the first landing did,
 /// and the in-process update runs under it.
 #[test]
 fn a_restart_finishes_the_index_without_a_git_reset() {
@@ -3066,8 +3039,7 @@ fn a_restart_finishes_the_index_without_a_git_reset() {
 
 /// A landing keeps a change another session staged before the landing took the lock,
 /// for a path the commit does not name,
-/// and
-/// starts no Git `reset`.
+/// and starts no Git `reset`.
 #[test]
 fn a_landing_keeps_an_earlier_stage_of_another_path() {
     use crate::reading_what_git_saved_on_disk::finding_the_git_folders::the_switch_that_turns_the_answers_off::SWITCH_VARIABLE;
@@ -3108,8 +3080,7 @@ fn a_landing_keeps_an_earlier_stage_of_another_path() {
 }
 
 /// A restart that finds a foreign program holding the live index lock leaves the batch open,
-/// the index and the foreign lock as
-/// they are,
+/// the index and the foreign lock as they are,
 /// and finishes the batch on a later restart once the lock is free.
 #[test]
 fn a_restart_leaves_the_batch_open_while_a_foreign_lock_is_held() {
@@ -3150,11 +3121,9 @@ fn a_restart_leaves_the_batch_open_while_a_foreign_lock_is_held() {
 
 /// A batch whose index was installed and whose lock was given up,
 /// and whose service died before the batch was marked done,
-/// is
-/// not replayed:
+/// is not replayed:
 /// a change another session staged to a path of the batch in between survives the restart.
-/// The service records the
-/// completed index update in the journal (`<batch>.indexed`,
+/// The service records the completed index update in the journal (`<batch>.indexed`,
 /// holding the commit) before it gives the lock up;
 /// the control writes
 /// that record as the dead service left it.
@@ -3376,8 +3345,7 @@ const WAIT_WORD_CEILING: std::time::Duration = crate::waits_logs_names_and_check
 /// holding a worktree's index lock.
 /// Why:
 ///   The lock goes when the control lets go and also when the control ends however it ends,
-/// so a control that fails cannot
-///  leave a landing waiting out its ceiling for a lock the control still holds.
+/// so a control that fails cannot leave a landing waiting out its ceiling for a lock the control still holds.
 struct ForeignIndexLock {
     /// The lock file this program holds.
     path: PathBuf,
@@ -3406,8 +3374,7 @@ impl Drop for ForeignIndexLock {
 
 /// A restart that finds the worktree on another branch than the batch's does not touch the index:
 /// the branch has its commit,
-/// the
-/// index now belongs to the branch checked out,
+/// the index now belongs to the branch checked out,
 /// and the batch is finished.
 #[test]
 fn a_restart_leaves_the_index_of_another_checked_out_branch_alone() {
@@ -3484,8 +3451,7 @@ fn a_switch_after_the_last_check_leaves_the_index_of_the_new_branch_alone() {
 }
 
 /// The writes of a landing are made in the order a restart after a killed process relies on:
-/// the index is installed before its
-/// completion is recorded,
+/// the index is installed before its completion is recorded,
 /// and the done mark is renamed before the record is removed.
 /// Their flushes are queued,
 /// not waited for
@@ -3494,8 +3460,7 @@ fn a_switch_after_the_last_check_leaves_the_index_of_the_new_branch_alone() {
 /// "Force at leaving,
 /// else background"),
 /// so a power loss may lose the end of the sequence,
-/// exactly as native
-/// Git loses its last writes;
+/// exactly as native Git loses its last writes;
 /// a killed process loses nothing,
 /// because the page cache holds every write.
 #[test]
@@ -3554,11 +3519,9 @@ fn syncs_of(events: &[String]) -> (Vec<String>, Vec<String>) {
 /// The owner's rule for the commit protocol,
 /// "Force at leaving,
 /// else background":
-/// a landing that publishes a commit waits for no
-/// sync of the wrapper's own records.
+/// a landing that publishes a commit waits for no sync of the wrapper's own records.
 /// Native Git forces nothing by default (a traced native commit makes no sync call),
-/// so each
-/// sync on the person's wait is a flush that a loaded disk can stall for seconds (production:
+/// so each sync on the person's wait is a flush that a loaded disk can stall for seconds (production:
 /// `journal_ms` up to 40 s,
 /// `sync_ms`
 /// (now `index_update_ms`) up to 119 s).
@@ -3620,11 +3583,9 @@ fn a_landing_that_publishes_waits_for_no_wrapper_sync() {
 
 /// Git's own index write follows `core.fsync`,
 /// and the in-process writer follows it too:
-/// a repository that names the index
-/// there (`added`) gets the flush of the new index before it is installed,
+/// a repository that names the index there (`added`) gets the flush of the new index before it is installed,
 /// on the person's wait as native Git makes it,
-/// and the
-/// wrapper's own records stay queued.
+/// and the wrapper's own records stay queued.
 #[test]
 fn a_repository_that_names_the_index_in_core_fsync_gets_it_flushed_as_git_does() {
     crate::waiting_your_turn_to_change_git_files::the_state_a_landing_carries_with_its_task::landing_state_carried_by_its_task::in_a_landing(|| {
@@ -3647,11 +3608,9 @@ fn a_repository_that_names_the_index_in_core_fsync_gets_it_flushed_as_git_does()
 }
 
 /// A landing that publishes nothing forces its records before it returns:
-/// a foreign index lock that outlasts the ceiling
-/// withdraws the commit and keeps it on a side ref,
+/// a foreign index lock that outlasts the ceiling withdraws the commit and keeps it on a side ref,
 /// and the intent and the other records the landing wrote are synced,
-/// on the
-/// wait,
+/// on the wait,
 /// because the command reports what it kept and that promise must survive a power cut.
 /// The index lock's marker is not one of those records:
 /// it names the holder and nothing else,
@@ -3718,8 +3677,7 @@ fn a_withdrawal_forces_the_records_it_wrote() {
 }
 
 /// A completion record that cannot be read is not the same as none:
-/// a restart that cannot tell whether the index was installed
-/// leaves the batch open and the index alone,
+/// a restart that cannot tell whether the index was installed leaves the batch open and the index alone,
 /// instead of replaying over whatever was staged since.
 #[test]
 fn a_restart_that_cannot_read_the_completion_record_leaves_the_index_alone() {
@@ -3758,8 +3716,7 @@ fn a_restart_that_cannot_read_the_completion_record_leaves_the_index_alone() {
 
 /// An unwinding panic in what runs after the index is installed leaves the lock in place,
 /// as an error does:
-/// the installed
-/// index must never be left unlocked while the batch can still be replayed.
+/// the installed index must never be left unlocked while the batch can still be replayed.
 #[test]
 fn a_panic_after_the_installation_leaves_the_lock() {
     let world: World = world("service-land-panic-record");
@@ -3781,8 +3738,7 @@ fn a_panic_after_the_installation_leaves_the_lock() {
 }
 
 /// The index of a worktree that switched away is the branch checked out's own and is left alone,
-/// but an index kept in another
-/// file (`GIT_INDEX_FILE`) belongs to no branch:
+/// but an index kept in another file (`GIT_INDEX_FILE`) belongs to no branch:
 /// a restart still finishes its update.
 #[test]
 fn a_restart_after_a_switch_still_finishes_an_alternate_index() {
@@ -3821,8 +3777,7 @@ fn a_restart_after_a_switch_still_finishes_an_alternate_index() {
 }
 
 /// The conclusion state a landing leaves is removed whether or not the worktree switched branches;
-/// a batch whose cleanup is not
-/// done stays open.
+/// a batch whose cleanup is not done stays open.
 #[test]
 fn a_restart_after_a_switch_keeps_the_batch_open_while_its_cleanup_is_pending() {
     let world: World = world("service-land-recover-switched-cleanup");
@@ -4226,8 +4181,7 @@ fn a_ceiling_landing_does_not_remove_a_scratch_reference_another_command_wrote()
 ///   The refusal is not always another program's lock:
 ///  a repository that turned read-only,
 ///  a permission this process does not have,
-///  a full disk or a stale lock that cannot be removed
-///  refuse it too,
+///  a full disk or a stale lock that cannot be removed refuse it too,
 ///  and the batch is answered as not made in every one of them,
 ///  so its commit is on no branch and no restart lands it
 ///  (the owner's rule "never discard user data").

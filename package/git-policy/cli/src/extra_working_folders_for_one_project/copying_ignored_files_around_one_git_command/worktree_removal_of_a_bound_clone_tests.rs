@@ -1,5 +1,4 @@
-//! Controls for the refusal of a removal of a slot a whole managed clone is
-//! bound to:
+//! Controls for the refusal of a removal of a slot a whole managed clone is bound to:
 //! the two states that refuse,
 //! the states that stay Git's,
 //! the read-only proof a whole clone's refusal prints,
@@ -203,10 +202,8 @@ fn the_slot_and_its_common(facts: &CopyFacts) -> Option<(PathBuf, PathBuf)> {
 /// or the panic that says the command was left to Git.
 /// Why:
 ///  The reading is printed over a slot whose clone stands mounted at it,
-///  which is where the pool proof and the loss it names are the ones Git's own
-///  removal would meet;
-///  a clone unmounted from its slot has no worktree to read and refuses without
-///  force before any pool is asked.
+///  which is where the pool proof and the loss it names are the ones Git's own removal would meet;
+///  a clone unmounted from its slot has no worktree to read and refuses without force before any pool is asked.
 fn refusal_of(
     facts: &CopyFacts,
     reads: RemovalReads<'_>,
@@ -274,8 +271,7 @@ impl MountedDatasets for ATableNoControlReads {
 /// Why:
 ///  The cleanliness proof is Git's own and reads a person's files,
 ///  and a control about another state answers here that nothing changed,
-///  so a test that expected the slot state to refuse cannot pass on a dirty
-///  reading it never named.
+///  so a test that expected the slot state to refuse cannot pass on a dirty reading it never named.
 struct AWorktreeNothingChanged;
 
 impl TheSlotsCleanliness for AWorktreeNothingChanged {
@@ -356,8 +352,7 @@ fn no_intent_asked() -> ScriptedIntent {
 ///  and a worktree nothing changed.
 /// Why:
 ///  Every control of a state expects the slot's own reading to refuse,
-///  so a dirty reading it never named would make the test pass for the wrong
-///  reason.
+///  so a dirty reading it never named would make the test pass for the wrong reason.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -415,10 +410,8 @@ fn refusal_of_with(
 ///  A removal of a slot whose record proves a whole worktree is refused,
 ///  and the report names the slot and the clone a Git removal would orphan.
 /// Why:
-///  Git's own removal deletes the registration and the underlay pointer while
-///  the clone dataset keeps the files,
-///  which is the loss this refusal prevents in a release with no clone
-///  removal.
+///  Git's own removal deletes the registration and the underlay pointer while the clone dataset keeps the files,
+///  which is the loss this refusal prevents in a release with no clone removal.
 #[test]
 fn a_whole_worktree_refuses_its_removal() {
     let bound: RegisteredSlot = bound_slot("removal-of-a-bound-clone");
@@ -464,8 +457,7 @@ fn a_whole_worktree_refuses_its_removal() {
 ///  and a slot whose record says the add is unfinished,
 ///  are left to Git.
 /// Why:
-///  The add's own refusal names `git worktree remove <slot>` as its way
-///  forward,
+///  The add's own refusal names `git worktree remove <slot>` as its way forward,
 ///  and a slot no record names is not this route's to refuse.
 #[test]
 fn every_other_slot_stays_gits() {
@@ -495,12 +487,9 @@ fn every_other_slot_stays_gits() {
 ///  parent and that no other fact decides its path
 ///  (`doc/planning/cli-git-zfs-removal-destruction-plan-record-design.md`,
 ///  "Which resume path a removal takes"),
-///  and the slot state calls such a slot a pending removal whatever its binding's
-///  phase says,
-///  so the entry took only a mounted or an unmounted clone and left this one to
-///  Git.
-///  Git's own removal there drops the registration and the slot folder while the
-///  plan and the clone stand,
+///  and the slot state calls such a slot a pending removal whatever its binding's phase says,
+///  so the entry took only a mounted or an unmounted clone and left this one to Git.
+///  Git's own removal there drops the registration and the slot folder while the plan and the clone stand,
 ///  which is the state the slot report warns about.
 #[test]
 fn a_slot_a_destruction_plan_names_is_the_removals_own() {
@@ -577,13 +566,11 @@ fn a_slot_a_destruction_plan_names_is_the_removals_own() {
 }
 
 /// What:
-///  A `git worktree remove` that names a bound slot is refused in every
-///  spelling Git accepts,
+///  A `git worktree remove` that names a bound slot is refused in every spelling Git accepts,
 ///  the double force included,
 ///  because `SPEC.md` exempts none and Git's own lock hint names `-f -f`.
 /// Why:
-///  The double force is the spelling Git itself suggests for a locked
-///  registration,
+///  The double force is the spelling Git itself suggests for a locked registration,
 ///  so it is the one a person reaches for,
 ///  and letting it through deletes the registration and the underlay pointer
 ///  while the clone stands.
@@ -618,8 +605,7 @@ fn every_spelling_of_a_bound_slots_removal_is_refused() {
 ///  and no mount table is read to decide it.
 /// Why:
 ///  The alpha.47 pass's finding 12:
-///  with the record overwritten by garbage the move refused while the removal
-///  went to Git,
+///  with the record overwritten by garbage the move refused while the removal went to Git,
 ///  whose `-f -f` deleted the registration and the slot folder;
 ///  the record is the whole question,
 ///  so the answer comes before any mount or pool read
@@ -775,8 +761,7 @@ fn a_record_another_account_could_write_refuses_the_removal() {
 }
 
 /// What:
-///  A removal of a slot with no binding record and a mount standing at its path
-///  is refused,
+///  A removal of a slot with no binding record and a mount standing at its path is refused,
 ///  naming the mount,
 ///  and no pool is read.
 /// Why:
@@ -840,15 +825,12 @@ fn a_slot_with_no_record_and_a_mount_at_it_refuses_the_removal() {
 }
 
 /// What:
-///  A removal of a path whose slot name holds a record that names another path
-///  is refused,
+///  A removal of a path whose slot name holds a record that names another path is refused,
 ///  naming both paths,
 ///  without asking the clone's intent or the pool.
 /// Why:
-///  The owner's answer of 2026-11-26 refuses the removal of a slot no record
-///  proves,
-///  and a record keyed by this name for another path proves nothing about the
-///  worktree the command names.
+///  The owner's answer of 2026-11-26 refuses the removal of a slot no record proves,
+///  and a record keyed by this name for another path proves nothing about the worktree the command names.
 ///  The intent and the pool are raw ZFS requests,
 ///  so the refusal decides before them,
 ///  which the readers this control hands in fail the test over.
@@ -906,8 +888,7 @@ fn a_record_naming_another_path_refuses_the_removal() {
 ///  is refused and names the reader's reason,
 ///  before any pool read.
 /// Why:
-///  The owner's answer of 2026-11-26 refuses the removal where the mount table
-///  cannot be read:
+///  The owner's answer of 2026-11-26 refuses the removal where the mount table cannot be read:
 ///  a clone the record calls filled may be mounted at the slot,
 ///  and Git's own `-f -f` removal would delete inside it
 ///  (the alpha.47 pass's finding 12).
@@ -958,15 +939,12 @@ fn an_unreadable_mount_table_refuses_the_removal() {
 }
 
 /// What:
-///  An unreadable mount table refuses the removal of a record that has reached the
-///  phase that makes a clone,
+///  An unreadable mount table refuses the removal of a record that has reached the phase that makes a clone,
 ///  and leaves the removal of an earlier add's phase to Git.
 /// Why:
 ///  `SPEC.md` does not refuse a pending add's removal,
-///  because the add's own refusal names `git worktree remove <slot>` as its way
-///  forward,
-///  but from `cloned` on a clone exists and only the table says whether it is
-///  mounted at the slot,
+///  because the add's own refusal names `git worktree remove <slot>` as its way forward,
+///  but from `cloned` on a clone exists and only the table says whether it is mounted at the slot,
 ///  which is the case the owner's answer of 2026-11-26 refuses.
 #[test]
 fn an_unreadable_mount_table_refuses_from_the_phase_that_makes_a_clone() {
@@ -1003,8 +981,7 @@ fn an_unreadable_mount_table_refuses_from_the_phase_that_makes_a_clone() {
 }
 
 /// What:
-///  A repository with no record folder answers nothing without reading the
-///  mount table.
+///  A repository with no record folder answers nothing without reading the mount table.
 /// Why:
 ///  Every removal in an ordinary repository is this case,
 ///  and the mount table is a file read per command that no record can need:
@@ -1067,8 +1044,7 @@ fn a_command_without_a_removal_target_answers_nothing() {
 ///  so a control that names its own answer proves the command path asks the seam,
 ///  and a host control opens no device.
 ///  The clone stands mounted at its slot,
-///  because a clone no mount holds refuses an unforced removal before any intent
-///  is read.
+///  because a clone no mount holds refuses an unforced removal before any intent is read.
 #[test]
 fn the_refusal_asks_the_intent_reader_it_was_given() {
     let fixture: RemovalFixture = RemovalFixture::healthy("command-path-intent-seam");
@@ -1110,16 +1086,13 @@ fn the_refusal_asks_the_intent_reader_it_was_given() {
 }
 
 /// What:
-///  A bound clone's removal prints what its proof matched and every name a
-///  removal would lose,
+///  A bound clone's removal prints what its proof matched and every name a removal would lose,
 ///  and writes no record,
 ///  no intent and no plan.
 /// Why:
 ///  This control answers the pool itself,
-///  so the printed proof and loss are what a person gets from the release's
-///  path without the device,
-///  and the unchanged tree is the promise that nothing was unmounted or
-///  recorded for a step the control cannot finish.
+///  so the printed proof and loss are what a person gets from the release's path without the device,
+///  and the unchanged tree is the promise that nothing was unmounted or recorded for a step the control cannot finish.
 #[test]
 fn a_bound_clone_prints_the_proof_and_the_loss_and_writes_nothing() {
     let fixture: RemovalFixture = RemovalFixture::healthy("command-path-healthy");
@@ -1174,10 +1147,8 @@ fn a_bound_clone_prints_the_proof_and_the_loss_and_writes_nothing() {
 ///  A promoted clone's removal is refused with the proof's own sentence,
 ///  before anything is written.
 /// Why:
-///  Item 11 measured that a promoted clone's transferred history is the
-///  checkout's own,
-///  so the proof refuses and names the origin the pool reports beside the
-///  recorded one.
+///  Item 11 measured that a promoted clone's transferred history is the checkout's own,
+///  so the proof refuses and names the origin the pool reports beside the recorded one.
 #[test]
 fn a_promoted_clone_is_refused_by_the_proof_and_nothing_is_written() {
     let fixture: RemovalFixture = RemovalFixture::healthy("command-path-promoted");
@@ -1219,8 +1190,7 @@ fn a_promoted_clone_is_refused_by_the_proof_and_nothing_is_written() {
 ///  A snapshot the clone inherited refuses the removal by name,
 ///  and every protected object the control's pool lists is still listed.
 /// Why:
-///  The plan's refusal arm asks for the promotion control and the survival of
-///  every protected snapshot and bookmark,
+///  The plan's refusal arm asks for the promotion control and the survival of every protected snapshot and bookmark,
 ///  and the command's own answer is where a person reads it.
 #[test]
 fn a_transferred_snapshot_is_refused_and_every_protected_object_survives() {
@@ -1258,13 +1228,11 @@ fn a_transferred_snapshot_is_refused_and_every_protected_object_survives() {
 }
 
 /// What:
-///  A bookmark neither a live snapshot nor a plan line explains is refused by
-///  name through the command,
+///  A bookmark neither a live snapshot nor a plan line explains is refused by name through the command,
 ///  and no snapshot or bookmark is destroyed.
 /// Why:
 ///  The rule refuses the whole removal and names each bookmark,
-///  which is the command's answer a person reads before their own
-///  `zfs destroy`.
+///  which is the command's answer a person reads before their own `zfs destroy`.
 #[test]
 fn an_unexplained_bookmark_is_refused_by_name_through_the_command() {
     let fixture: RemovalFixture = RemovalFixture::healthy("command-path-bookmark");
@@ -1297,8 +1265,7 @@ fn an_unexplained_bookmark_is_refused_by_name_through_the_command() {
 ///  with the reader's reason printed and nothing changed.
 /// Why:
 ///  The gate may refuse a module this build does not know,
-///  and a person then learns why the proof did not run instead of reading a
-///  refusal that claims a proof it never made.
+///  and a person then learns why the proof did not run instead of reading a refusal that claims a proof it never made.
 #[test]
 fn a_pool_that_cannot_be_read_still_refuses_and_names_the_reason() {
     let fixture: RemovalFixture = RemovalFixture::healthy("command-path-unreadable-pool");
@@ -1321,8 +1288,7 @@ fn a_pool_that_cannot_be_read_still_refuses_and_names_the_reason() {
 ///  and the first check is the pool's own GUID.
 /// Why:
 ///  The three checks each refuse on one recorded identity,
-///  and a control that could only reach the scripted arm would leave the
-///  release answer unexercised.
+///  and a control that could only reach the scripted arm would leave the release answer unexercised.
 #[test]
 fn the_scripted_pool_reaches_every_identity_the_proof_compares() {
     let fixture: RemovalFixture = RemovalFixture::healthy("command-path-identities");
@@ -1356,8 +1322,7 @@ fn the_scripted_pool_reaches_every_identity_the_proof_compares() {
 /// a question fails the test instead of answering.
 /// Why:
 ///  The clone's intent is read through this machine's ZFS device,
-///  and the control below proves the refusal never asks it for a worktree the
-///  record does not name.
+///  and the control below proves the refusal never asks it for a worktree the record does not name.
 struct NoIntentMayBeAsked;
 
 impl CloneIntentReads for NoIntentMayBeAsked {
@@ -1370,13 +1335,11 @@ impl CloneIntentReads for NoIntentMayBeAsked {
 }
 
 /// What:
-///  A removal of a plain worktree that shares a bound slot's last name is
-///  refused,
+///  A removal of a plain worktree that shares a bound slot's last name is refused,
 ///  and neither the clone's intent nor the pool is asked.
 /// Why:
 ///  The record is keyed by the slot's last name,
-///  so a removal of another worktree with that last name reads a record that
-///  names a different path,
+///  so a removal of another worktree with that last name reads a record that names a different path,
 ///  and the owner's answer of 2026-11-26 refuses a removal no record proves.
 ///  The read must not ask the clone's intent or the plan folder first:
 ///  that was one guarded open of the kernel's ZFS device for a command that
@@ -1443,19 +1406,14 @@ fn a_plain_worktree_that_shares_a_slots_last_name_opens_no_device() {
 ///  and each piece of advice beside it does what the sentence says:
 ///  restoring the record from a copy brings the proof back,
 ///  and deleting it makes the removal Git's own,
-///  which removes the registration and the slot folder for a slot nothing then
-///  proves.
+///  which removes the registration and the slot folder for a slot nothing then proves.
 /// Why:
 ///  The sentence used to say "settle it",
-/// and no management grammar of this
-///  release admits the settling command
-///  (`git monochromatic-git-policy-cli settle-worktree-clone-record` answers the
-///  usage text with exit 2,
-/// as the sibling sentences changed by `5defef5371`
-///  say);
+/// and no management grammar of this release admits the settling command
+///  (`git monochromatic-git-policy-cli settle-worktree-clone-record` answers the usage text with exit 2,
+/// as the sibling sentences changed by `5defef5371` say);
 ///  the record's own reason offers "delete it and run the command again",
-/// and
-///  the sentence now says what that costs.
+/// and the sentence now says what that costs.
 #[test]
 fn restoring_or_deleting_an_unreadable_record_does_what_the_sentence_says() {
     let bound: RegisteredSlot = bound_slot("removal-advice-after-an-unreadable-record");
@@ -1545,10 +1503,8 @@ fn restoring_or_deleting_an_unreadable_record_does_what_the_sentence_says() {
 /// Why:
 ///  The owner answered on 2026-11-28 that such a slot refuses,
 ///  and that the refusal names those two
-///  (`doc/decision/owner-answers-of-2026-11-28-guests-swap-drives-removal-and-releases.md`'s
-///  own words:
-///  "the refusal names the plan file and
-///  `git monochromatic-git-policy-cli settle-worktree-clone-record`").
+///  (`doc/decision/owner-answers-of-2026-11-28-guests-swap-drives-removal-and-releases.md`'s own words:
+///  "the refusal names the plan file and `git monochromatic-git-policy-cli settle-worktree-clone-record`").
 ///  This control failed on `main`,
 ///  which left such a slot to Git.
 #[test]
@@ -1594,8 +1550,7 @@ fn a_plan_that_cannot_be_read_refuses_the_removal_naming_its_file_and_the_comman
 }
 
 /// What:
-///  A clone mounted on a staging folder with no plan refuses the removal with no
-///  force,
+///  A clone mounted on a staging folder with no plan refuses the removal with no force,
 ///  and the sentence names `cancel-worktree-removal`;
 ///  with one force the removal runs.
 /// Why:
@@ -1673,8 +1628,7 @@ fn a_clone_at_the_staging_folder_refuses_without_force_and_one_force_lets_the_re
 }
 
 /// What:
-///  A worktree Git would refuse to delete for its changes refuses the removal
-///  without force and passes with one.
+///  A worktree Git would refuse to delete for its changes refuses the removal without force and passes with one.
 /// Why:
 ///  Git runs its cleanliness proof only while the count is zero
 ///  (`builtin/worktree.c:1464` at Git `v2.56.1`),
@@ -1757,13 +1711,11 @@ fn a_worktree_holding_changes_refuses_without_force_and_one_force_passes() {
 ///  naming what it could not read and the one force that passes it,
 ///  and one force runs the removal.
 /// Why:
-///  Git removes the registration of a worktree whose folder is missing without
-///  asking for `--force`,
+///  Git removes the registration of a worktree whose folder is missing without asking for `--force`,
 ///  because for Git the files went with that folder;
 ///  here the files stand on the clone's dataset,
 ///  which this removal destroys,
-///  so only a refusal naming the unread files keeps uncommitted work from going
-///  with no force given
+///  so only a refusal naming the unread files keeps uncommitted work from going with no force given
 ///  (`doc/decision/owner-answers-of-2026-11-28-guests-swap-drives-removal-and-releases.md`,
 ///  "An unforced removal of an unmounted clone refuses,
 /// where no run of the removal read it while it was mounted").
@@ -1830,12 +1782,10 @@ fn an_unmounted_clone_refuses_without_force_and_one_force_passes() {
 }
 
 /// What:
-///  A removal that resumes a plan its own earlier run wrote goes on without
-///  force and reads no cleanliness,
+///  A removal that resumes a plan its own earlier run wrote goes on without force and reads no cleanliness,
 ///  because that run read the clone while it was mounted.
 /// Why:
-///  The refusal the pick asks for holds where no run of this same removal read
-///  the clone while it was mounted,
+///  The refusal the pick asks for holds where no run of this same removal read the clone while it was mounted,
 ///  and a plan standing for this clone is that earlier run's own record
 ///  (`doc/decision/owner-answers-of-2026-11-28-guests-swap-drives-removal-and-releases.md`,
 ///  "An unforced removal of an unmounted clone refuses,
@@ -1881,8 +1831,7 @@ fn a_removal_that_resumes_its_own_plan_reads_no_cleanliness_and_goes_on() {
 /// Why:
 ///  An unmounted clone holds no worktree to read,
 ///  and a resume read it in its first run,
-///  so a reading that fails the test proves neither decision asked Git about
-///  files this machine does not have mounted.
+///  so a reading that fails the test proves neither decision asked Git about files this machine does not have mounted.
 struct AWorktreeNoControlMayRead;
 
 impl TheSlotsCleanliness for AWorktreeNoControlMayRead {

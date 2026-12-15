@@ -5,8 +5,7 @@
 //!  ambiguity and `no-` negation.
 //! Why:
 //!  Git accepts `--am` for `--amend` and `--no-verify` as a positive option name;
-//!  a
-//!      list of exact spellings misses forms a policy must see.
+//!  a list of exact spellings misses forms a policy must see.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -174,10 +173,8 @@ fn refuses_negation_of_non_negatable_rows() {
 
 /// With one negatable row,
 ///  the very short negations `--n` and `--no` resolve to it.
-///  `--no-`
-/// stays ambiguous:
-///  the row registers once as an empty abbreviation and once as a very
-/// short negation,
+///  `--no-` stays ambiguous:
+///  the row registers once as an empty abbreviation and once as a very short negation,
 ///  and Git counts the second registration as a conflict
 /// (parse-options.c:504-514,
 ///  564-571).

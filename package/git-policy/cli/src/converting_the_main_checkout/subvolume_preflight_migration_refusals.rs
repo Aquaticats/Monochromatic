@@ -43,8 +43,7 @@ use std::path::Path;
 /// Why:
 ///   See the module description.
 /// The journal says which leftovers are this migration's own:
-/// the new tree after its
-///  `create` step began,
+/// the new tree after its `create` step began,
 /// the old tree after the `exchange` step began,
 /// `.git/index.lock` after the `lock` step began.
 ///
@@ -197,14 +196,12 @@ fn holds_no_entry(path: &Path) -> bool {
 ///   A resume skips the creation step when the journal records it as done,
 /// and without this check the copy runs
 ///  into a subvolume another process made at that name and the deleting delta removes the files it holds.
-/// The identity the
-///  journal records before anything is copied in is what tells the two apart,
+/// The identity the journal records before anything is copied in is what tells the two apart,
 /// and it survives a rename and the exchange.
 /// A journal that records the creation but not the identity was written by an earlier release or by a run killed between
 ///  the two records;
 /// an empty subvolume at the name is adopted then,
-/// because a copy into an empty subvolume loses
-///  nothing,
+/// because a copy into an empty subvolume loses nothing,
 /// and anything else is left alone.
 ///
 /// In TS you'd write (pseudocode):

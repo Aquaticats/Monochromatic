@@ -132,8 +132,7 @@ pub mod worktree_snapshot_place;
 /// The index step of the snapshot rung:
 /// prove the copy against the source's index,
 /// settle an entry by content where the stat data cannot vouch for it,
-/// and keep the
-///  snapshot's own index when the source changed under the copy.
+/// and keep the snapshot's own index when the source changed under the copy.
 #[cfg(target_os = "linux")]
 pub mod worktree_snapshot_index_step;
 

@@ -1,8 +1,7 @@
 //! What:
 //!  Controls for worktree target classification and the tool-cache allowlist.
 //! Why:
-//!  An exemption must match whole path segments through symbolic links and must
-//!      never widen to sibling directories.
+//!  An exemption must match whole path segments through symbolic links and must never widen to sibling directories.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -505,8 +504,7 @@ fn allowlist_matches_whole_segments_through_links() {
 ///  and the exemption needs the worktree itself inside the same allowed directory as its Git directory.
 /// Why:
 ///  A linked worktree keeps its Git directory in the main clone
-///  (`<clone>/.git/worktrees/<name>`)
-///  while its files stand wherever the person asked for them,
+///  (`<clone>/.git/worktrees/<name>`) while its files stand wherever the person asked for them,
 ///  so a Git directory alone would exempt a checkout outside an allowed directory
 ///  and lose the uncommitted work there.
 #[test]

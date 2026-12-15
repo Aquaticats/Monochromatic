@@ -9,8 +9,7 @@
 //! Why:
 //!  The runner (`transaction_git.rs`),
 //! the rules that say which steps may run twice or be ended,
-//! and the step bounds
-//!  all speak in these types;
+//! and the step bounds all speak in these types;
 //! keeping them in a file that uses none of them lets each of those files use it
 //!  without any of them using another in a circle.
 //!
@@ -84,8 +83,7 @@ pub struct GitContext {
 ///  One Git start:
 ///  where it runs,
 ///  its arguments after the global prefix,
-///  and its
-///       environment and input adjustments.
+///  and its environment and input adjustments.
 /// Why:
 ///   A builder keeps call sites short while every option stays explicit.
 ///
@@ -399,8 +397,7 @@ impl GitOutput {
 /// What:
 ///  Why a Git start failed.
 /// Why:
-///   A start that could not happen and a Git that exited unsuccessfully are reported with
-///       the command named,
+///   A start that could not happen and a Git that exited unsuccessfully are reported with the command named,
 ///  as `CommitTransactionGitError`.
 ///
 /// In TS you'd write (pseudocode):

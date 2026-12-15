@@ -10,13 +10,11 @@
 //!  every case where Git's output depends on more (a linked worktree,
 //! a conditional include,
 //! a rewritten URL,
-//! an
-//!  ambiguous short name,
+//! an ambiguous short name,
 //! a broken ref) is `None`,
 //! which starts Git.
 //!  The two configuration answers this file held
-//!  (`config --list` and `remote get-url`)
-//!  are `the_configuration_listing_and_a_remote_address.rs`.
+//!  (`config --list` and `remote get-url`) are `the_configuration_listing_and_a_remote_address.rs`.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -59,8 +57,7 @@ const LISTING_FORMAT: &str = "--format=%(refname)%00%(objectname)%00%(symref)";
 /// a repository above this count starts Git.
 /// Why:
 ///   Every ref the listing prints is checked against the object database,
-///  because Git drops a ref whose object is missing (`warning: ignoring broken ref`)
-///  and the answer must drop it too,
+///  because Git drops a ref whose object is missing (`warning: ignoring broken ref`) and the answer must drop it too,
 ///  and that check is one pack-index lookup per ref.
 ///   Measured on 2026-11-09 (release profile,
 ///  arms alternating in one binary,

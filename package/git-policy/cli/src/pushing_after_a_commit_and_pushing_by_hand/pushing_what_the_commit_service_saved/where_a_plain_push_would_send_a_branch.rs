@@ -5,12 +5,10 @@
 //! Why:
 //!  The service pushes the branch a record names,
 //! which may not be the branch checked out,
-//! so it must name both sides of
-//!  the push itself;
+//! so it must name both sides of the push itself;
 //! naming them from a partial reading of Git's rules pushed to places a plain `git push` refuses
 //!  or never goes (a `matching` push recreating a branch the remote deleted,
-//! one of several upstream branches chosen at
-//!  random,
+//! one of several upstream branches chosen at random,
 //! a destination that another configured refspec had already taken).
 //!  Everything here follows `setup_default_push_refspecs` in Git's `builtin/push.c` and `match_push_refs` in `remote.c`;
 //!  a setting Git refuses or a form this module does not interpret becomes a skip with a note that names the setting,
@@ -71,8 +69,7 @@ use std::ffi::OsString;
 /// a `remote.<name>.push` refspec,
 /// `matching`,
 /// `nothing`,
-/// several upstream branches and a target
-///  outside `refs/heads` name none,
+/// several upstream branches and a target outside `refs/heads` name none,
 /// because the rejection then came from a destination this module cannot name.
 ///
 /// In TS you'd write (pseudocode):
@@ -132,15 +129,13 @@ pub(crate) fn no_remote_note(branch_ref: &str) -> String {
 
 ///  What the service does for a named branch whose upstream resolves:
 /// the remote and refs it pushes to,
-/// the one remote
-///  question that decides,
+/// the one remote question that decides,
 /// or the note that explains why it pushes nothing.
 /// Why:
 ///   The plain `git push` pushes the checked-out branch,
 /// so a push of a branch that is not checked out names both sides;
 ///  the destination follows Git's rules for the branch as if it were checked out,
-/// and a setting under which Git
-///  refuses or pushes nothing for it is a skip.
+/// and a setting under which Git refuses or pushes nothing for it is a skip.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

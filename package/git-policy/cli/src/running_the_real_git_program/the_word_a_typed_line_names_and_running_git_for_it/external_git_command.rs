@@ -3,23 +3,18 @@
 //! Why:
 //!  `run_argv` tries a built-in,
 //!  then the dashed external,
-//!  then the alias (`git.c:837` to
-//!  `git.c:914`),
-//!  so a repository that defines `alias.audit-external` cannot replace an installed
-//!  `git-audit-external`:
+//!  then the alias (`git.c:837` to `git.c:914`),
+//!  so a repository that defines `alias.audit-external` cannot replace an installed `git-audit-external`:
 //! Git runs the program,
-//! and only a name with neither a built-in nor an executable reaches
-//!  `handle_alias`.
+//! and only a name with neither a built-in nor an executable reaches `handle_alias`.
 //!  The wrapper hands real Git the alias expansion it resolved,
-//!  so it has to answer this the way Git
-//!  answers it,
+//!  so it has to answer this the way Git answers it,
 //!  and the answer is the search Git makes:
 //! its exec path prepended to `PATH`
 //!  (`exec-cmd.c:333` to `:350`),
 //!  every entry a directory whose `git-<word>` is a regular file with the owner execute bit
 //!  (`run-command.c:191` to `:219`),
-//!  and a word that holds a directory separator run from the path as it
-//!  stands,
+//!  and a word that holds a directory separator run from the path as it stands,
 //! without any search.
 //!  For the `git` a `!` alias starts,
 //!  the search happens in the directory Git runs the alias in:
@@ -70,24 +65,20 @@ const OWNER_EXECUTE_BIT: u32 = 0o100;
 ///  so that no alias of
 ///       that word is selected.
 ///  `&[OsString]` borrows the caller's global options;
-///  `&[(OsString, OsString)]` borrows the
-///       environment the real Git will be started with;
+///  `&[(OsString, OsString)]` borrows the environment the real Git will be started with;
 ///  `Option<&Path>` is the directory the wrapper was started in,
-///  which the caller's
-///       `-C` options move,
+///  which the caller's `-C` options move,
 ///  and nothing when it cannot be read;
 ///  the other `Option<&Path>` is the directory Git's command word runs in,
 ///  those options already applied,
 ///  and nothing to apply them to the directory the wrapper was started in.
 /// Why:
 ///  The wrapper substitutes the expansion it resolved,
-///  so it must not do that for a word Git resolves
-///  to an external program instead.
+///  so it must not do that for a word Git resolves to an external program instead.
 ///  An answer it cannot prove,
 ///  `true`,
 ///  leaves the alias to Git,
-///  which then
-///  makes the decision itself.
+///  which then makes the decision itself.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -160,8 +151,7 @@ pub fn dashed_external_selected(
 /// What:
 ///  The directories Git searches for `git-<word>`,
 ///  its exec path first and then every `PATH` entry,
-/// or
-///       nothing when the directory Git runs in or its exec path cannot be read.
+/// or nothing when the directory Git runs in or its exec path cannot be read.
 ///  `Option<&Path>` is the directory the wrapper was started in,
 ///  which the caller's options move,
 ///  and nothing when it cannot be read;
@@ -173,14 +163,11 @@ pub fn dashed_external_selected(
 ///  before any command runs
 ///  (`exec-cmd.c:333`),
 ///  and `locate_in_PATH` then walks the entries in order,
-///  an empty entry being the
-///  current directory (`run-command.c:203`).
+///  an empty entry being the current directory (`run-command.c:203`).
 ///  The order only matters to Git;
-///  this caller asks whether any
-///  entry holds the program.
+///  this caller asks whether any entry holds the program.
 ///  Every entry without a leading separator is resolved against the directory Git runs in,
-///  as the
-///  kernel resolves it for `run-command.c:203` to `:218`,
+///  as the kernel resolves it for `run-command.c:203` to `:218`,
 ///  so that directory is read first;
 ///  a relative exec path is made absolute against it as well
 ///  (`exec-cmd.c:325` to `exec-cmd.c:330`).
@@ -229,12 +216,10 @@ fn search_directories(
 /// Why:
 ///  Each `-C` moves Git once,
 ///  in the order written,
-///  and a relative value is resolved against the directory the
-///       move starts from
+///  and a relative value is resolved against the directory the move starts from
 ///  (`git.c:316` to `git.c:328`);
 ///  `Path::join` keeps a value as written,
-///  so a `..` or a link in it resolves
-///  exactly as the kernel resolves it when Git changes into it.
+///  so a `..` or a link in it resolves exactly as the kernel resolves it when Git changes into it.
 ///  A frame that already starts in a directory Git moved to,
 ///  the shell of a `!` alias,
 ///  reads its own options from there.
@@ -270,10 +255,8 @@ pub fn effective_directory(
 ///  (`setup.c:1959` to `setup.c:1962`),
 ///  and changes to nothing when there was no repository to walk to,
 ///  a repository named by `--git-dir` or `GIT_DIR` included;
-///  so the shell searches a relative `PATH` entry from that top and not from the
-///  directory the caller's `-C` named.
-///  Git writes the prefix of the directory it was started in below that top only in the
-///  case that changes directory,
+///  so the shell searches a relative `PATH` entry from that top and not from the directory the caller's `-C` named.
+///  Git writes the prefix of the directory it was started in below that top only in the case that changes directory,
 ///  so an empty prefix answers the directory the caller's options reach.
 ///
 /// In TS you'd write (pseudocode):
@@ -379,10 +362,8 @@ pub(super) fn printed_path(printed: &[u8]) -> PathBuf {
 ///  (`exec-cmd.c:313` to `exec-cmd.c:323`);
 ///  only when neither is set does Git answer with the path it was built with,
 ///  which only it can name,
-///  so the answer comes from `git --exec-path` with the
-///  caller's globals.
-///  A relative answer
-///  is made absolute against the directory Git runs in,
+///  so the answer comes from `git --exec-path` with the caller's globals.
+///  A relative answer is made absolute against the directory Git runs in,
 ///  which the caller's `-C` chain moves.
 ///
 /// In TS you'd write (pseudocode):
@@ -443,8 +424,7 @@ fn usable_exec_path(
 ///  (`git.c:181` to `:188`),
 ///  so asking it is the only way to read the path Git was built with.
 ///  The question runs in the directory the wrapper was started in,
-///  because Git's own `-C` options in the
-///  caller's globals apply there and nowhere else.
+///  because Git's own `-C` options in the caller's globals apply there and nowhere else.
 ///  The answer ends with one newline,
 ///  which is the record terminator and not part of the path.
 ///
@@ -510,13 +490,11 @@ pub(super) fn without_record_terminator(printed: &[u8]) -> OsString {
 
 /// What:
 ///  Whether the path names a regular file that carries the owner execute bit,
-///  as Git asks before it
-///       runs a command (`run-command.c:136` to `:168`).
+///  as Git asks before it runs a command (`run-command.c:136` to `:168`).
 /// Why:
 ///   Git follows links here and tests the bit itself,
 ///  not this process's right to execute the file,
-///  so a program
-///       only its group may run is one Git skips.
+///  so a program only its group may run is one Git skips.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

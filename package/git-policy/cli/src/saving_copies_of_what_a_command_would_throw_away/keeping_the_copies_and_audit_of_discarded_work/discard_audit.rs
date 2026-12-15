@@ -1,31 +1,26 @@
 //! What:
 //!  The append-only record of every command form that can discard uncommitted state:
 //! rejected,
-//! allowed because the
-//!  worktree was clean,
+//! allowed because the worktree was clean,
 //! exempt,
 //! or run with the escape hatch.
 //! Why:
 //!  When uncommitted work vanishes,
 //! nothing said which command did it,
-//! and the person who lost it blamed the
-//!  wrong one.
+//! and the person who lost it blamed the wrong one.
 //! One line per decision,
 //! with the time,
 //! process,
 //! parent process,
 //! directory and arguments,
-//! makes a
-//!  loss attributable.
+//! makes a loss attributable.
 //! Writing the record never changes the outcome of the command.
 //!  A full file moves aside to the next free generation,
 //! and the generations are kept up to the bound every log shares,
-//! except one that names a
-//!  saved copy still on disk (`discard_audit_pins.rs`).
+//! except one that names a saved copy still on disk (`discard_audit_pins.rs`).
 //! The appender,
 //! the rotation and that bound are `log_lines_appended_without_a_lock.rs`
-//! and
-//!  `log_generations_kept_to_a_bound.rs`.
+//! and `log_generations_kept_to_a_bound.rs`.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -64,15 +59,12 @@ pub const AUDIT_FILE: &str = DISCARD_AUDIT_LOG.current;
 /// and the line that keeps one past it.
 /// Why:
 ///   An audit generation that names a saved copy still on disk is the only pointer to that copy,
-/// and the owner
-///  answered on 2026-11-10 (the question tool,
+/// and the owner answered on 2026-11-10 (the question tool,
 /// "Keep more,
-/// capped (Recommended)") that such a line is never
-///  dropped.
+/// capped (Recommended)") that such a line is never dropped.
 /// No other log's lines name anything outside the log,
 /// so no other log pins a generation.
-/// The measurement
-///  behind the bound is beside `LOG_HISTORY_BYTES`.
+/// The measurement behind the bound is beside `LOG_HISTORY_BYTES`.
 pub const AUDIT_RETENTION: LogRetention = LogRetention {
     budget: LOG_HISTORY_BYTES,
     pins: names_a_copy_on_disk,
@@ -155,11 +147,9 @@ fn parent_process() -> u32 {
 /// best effort.
 /// Why:
 ///   A command must run or be rejected the same way whether or not the record could be written,
-/// so a failure is
-///  only a debug line.
+/// so a failure is only a debug line.
 /// The directory is never created:
-/// a repository without a common Git directory has nothing to
-///  protect,
+/// a repository without a common Git directory has nothing to protect,
 /// and a test location that does not exist stays untouched.
 ///
 /// In TS you'd write (pseudocode):
@@ -198,11 +188,9 @@ pub fn record_audit_with_facts(
 
 /// What:
 ///  Append one record that also names the copies saved before the command ran,
-/// and the facts the decision
-///  read.
+/// and the facts the decision read.
 /// Why:
-///   A reader looking for a file that vanished needs both where its last content went and what the
-///  decision saw.
+///   A reader looking for a file that vanished needs both where its last content went and what the decision saw.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

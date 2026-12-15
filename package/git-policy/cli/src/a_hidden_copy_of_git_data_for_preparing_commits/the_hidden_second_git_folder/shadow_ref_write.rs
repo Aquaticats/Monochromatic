@@ -246,8 +246,7 @@ fn end_of_symbolic_chain(
 /// Why:
 ///   `HEAD` and a loose ref are two small files,
 /// and Git reads them directly;
-/// the reference update and the symbolic ref that wrote them were two Git starts
-///  per commit for a few bytes each.
+/// the reference update and the symbolic ref that wrote them were two Git starts per commit for a few bytes each.
 ///  The target is written where the chain of symbolic refs ends,
 ///  as the `git update-ref` this replaces wrote it.
 ///

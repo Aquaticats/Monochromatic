@@ -21,8 +21,7 @@
 //!  a flag that hides an edit,
 //!  a submodule and a person's edit are four states a person ends in four ways
 //!  (issue 6689).
-//!  The four states the owner's answer of 2026-11-29 lets a removal pass never
-//!  reach this sentence,
+//!  The four states the owner's answer of 2026-11-29 lets a removal pass never reach this sentence,
 //!  so no words here are about a bisect or a rebase the proof reads through
 //!  (`worktree_clean_a_removals_proof.rs`
 //!  and `SPEC.md`,
@@ -208,8 +207,7 @@ fn what_the_proof_found(
 ///   A merge,
 ///  a cherry-pick,
 ///  a revert and a sequence each have their own abort;
-///  a person reading a mark's file name would have to know Git's spelling for
-///  each.
+///  a person reading a mark's file name would have to know Git's spelling for each.
 ///  The marks of a bisect and of a rebase are not here:
 ///  a removal's proof reads through them,
 ///  because neither operation changes an index entry or a file
@@ -270,8 +268,7 @@ fn the_operation_named(
 /// What:
 ///  The sentence one refusal prints where the worktree at the slot is not proven clean,
 ///  naming what the proof found and the ways through it,
-///  for the route that prints it and for a control that reads what a person meets
-///  in the state it built.
+///  for the route that prints it and for a control that reads what a person meets in the state it built.
 /// Why:
 ///  Git's own removal runs its cleanliness proof only while the count is zero
 ///  (`builtin/worktree.c:1464` at Git `v2.56.1`),

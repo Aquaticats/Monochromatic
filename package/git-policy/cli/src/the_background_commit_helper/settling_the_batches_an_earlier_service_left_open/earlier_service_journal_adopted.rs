@@ -4,16 +4,13 @@
 //! the batches that the commit service of an earlier release left open for a worktree.
 //! Why:
 //!  The unit this release writes keeps the service journal in a state folder named after the renamed program,
-//! so a batch that
-//!  the earlier helper had accepted and not finished (its branch moved and its index update lost,
+//! so a batch that the earlier helper had accepted and not finished (its branch moved and its index update lost,
 //! for example after a logout
 //!  or a kill) sits in the earlier folder (`<state>/cli-git/service/<instance>` and the shared `<state>/cli-git/service`),
-//! where
-//!  nothing of this release looks on its own.
+//! where nothing of this release looks on its own.
 //! Left there,
 //! the person's index would show the landed commit as reverted.
-//! The
-//!  owner's rule is "never discard user data",
+//! The owner's rule is "never discard user data",
 //! so
 //!  `git monochromatic-git-policy-cli service settle-earlier-batches` finishes those batches with the recovery the service
 //!  already has,
@@ -22,33 +19,26 @@
 //! a batch that landed stays remembered where it is,
 //! and a batch that looks
 //!  as if it never landed keeps its intent on disk (a landing in progress writes its intent first).
-//! It does so only when the
-//!  earlier helper can neither be running nor start,
-//! because a running service finishes its own batches and two services must
-//!  never settle one batch.
+//! It does so only when the earlier helper can neither be running nor start,
+//! because a running service finishes its own batches and two services must never settle one batch.
 //! Why not automatically:
 //!  The earlier helper takes no lock on its journal (tag `monochromatic-git-policy-cli-v0.5.34`,
 //! `service_main.rs`:
-//! it creates
-//!  the folder,
+//! it creates the folder,
 //! binds,
 //! recovers and serves),
 //! so there is no exclusion this program could also take;
-//! the only gate on its
-//!  start is the manager's socket activation.
+//! the only gate on its start is the manager's socket activation.
 //! The proof is a look (`earlier_service_process_look.rs`):
 //! no socket of the earlier
 //!  units listens (a connection to one starts the helper at any moment) and no process has the start arguments of the
 //!  worktree's service;
 //! a look that cannot be made counts as "may run".
-//! A wrapper of the earlier release that runs in the same
-//!  worktree writes its units again and starts its socket,
-//! which can start the earlier helper between the look and the end of
-//!  the recovery,
+//! A wrapper of the earlier release that runs in the same worktree writes its units again and starts its socket,
+//! which can start the earlier helper between the look and the end of the recovery,
 //! and nothing stops that:
 //! the fifth and sixth cross-vendor reviews (2026-11-07) rated it a defect.
-//! The guard
-//!  systemd would enforce,
+//! The guard systemd would enforce,
 //! a mask of the earlier unit,
 //! makes that wrapper fail its commit (at the tag `service_provision.rs` line 453
 //!  starts the socket and line 435 returns the refusal,
@@ -65,31 +55,25 @@
 //!  that it is safe only when no wrapper of the earlier release is in use in that worktree at that moment.
 //! What setting the service up does about the earlier socket:
 //!  When a commit sets up this release's service for a worktree,
-//! it also stops the earlier release's socket unit of the same
-//!  worktree (`cli-git@<instance>.socket`,
+//! it also stops the earlier release's socket unit of the same worktree (`cli-git@<instance>.socket`,
 //! the same instance text;
 //! owner,
 //! 2026-11-07,
 //! "Stop the old socket"),
-//! so that nothing
-//!  starts the earlier helper by a connection (`service_server_earlier_release_units.rs`,
+//! so that nothing starts the earlier helper by a connection (`service_server_earlier_release_units.rs`,
 //! `retire_the_earlier_release`,
 //! which every start of this release's service runs).
-//! A helper of the earlier
-//!  release that is still running is left as it is,
+//! A helper of the earlier release that is still running is left as it is,
 //! with its socket:
 //! its service `Requires` the socket,
-//! so a stop of the socket
-//!  in the usual job mode would stop it mid-batch (measured with throwaway units).
+//! so a stop of the socket in the usual job mode would stop it mid-batch (measured with throwaway units).
 //! The socket keeps listening,
-//! so the look keeps
-//!  holding;
+//! so the look keeps holding;
 //! the helper finishes its batches and exits when idle (three hours after its last client,
 //! `IDLE_EXIT` at the tag),
 //!  and the next commit that sets the service up stops the socket.
 //! The socket file is never unlinked:
-//! an earlier wrapper can
-//!  make its unit listen again at that path at any moment.
+//! an earlier wrapper can make its unit listen again at that path at any moment.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -162,8 +146,7 @@ pub struct EarlierJournals {
 ///  `Option<EarlierJournals>` is "the two folders or nothing".
 /// Why:
 ///   The unit passes `<state>/monochromatic-git-policy-cli/service/<instance>`;
-/// the earlier unit passed
-///  `<state>/cli-git/service/<instance>`.
+/// the earlier unit passed `<state>/cli-git/service/<instance>`.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -205,11 +188,9 @@ pub fn earlier_journals_in_state(
 /// Why:
 ///   The count decides whether anything needs looking at,
 /// and the doctor reports it.
-/// A batch is the worktree's when the Git
-///  directory its intent records names this instance,
+/// A batch is the worktree's when the Git directory its intent records names this instance,
 /// which is how the recovery selects it too;
-/// a file that cannot be read is
-///  nobody's.
+/// a file that cannot be read is nobody's.
 /// The journals may belong to a helper that is alive,
 /// so nothing in them is tidied.
 ///
@@ -340,21 +321,17 @@ fn was_reported(
 
 /// What:
 ///  Settles the open batches of the worktree's earlier journals when the person asks,
-/// if no earlier helper can be running or
-///  start.
+/// if no earlier helper can be running or start.
 /// `RequestedSettlement` says which of nothing open,
 /// held back (with the reason) and settled happened.
 /// Why:
 ///   The recovery decides each batch by the branch and the index,
 /// finishes the index update that may be missing,
-/// and marks the
-///  finished batch done in the folder it found it in.
+/// and marks the finished batch done in the folder it found it in.
 /// It never drops the intent of a batch that looks unlanded:
-/// the look can
-///  miss a live helper,
+/// the look can miss a live helper,
 /// and a live landing writes its intent before it moves the branch,
-/// so that intent stays on disk (and is
-///  reported as left) for the earlier helper's own start-up recovery.
+/// so that intent stays on disk (and is reported as left) for the earlier helper's own start-up recovery.
 /// Each batch is logged.
 /// Calling it again finds nothing new.
 ///
@@ -437,8 +414,7 @@ pub fn settle_on_request(
 ///  `HashMap<String, String>` maps an identity to a commit name.
 /// Why:
 ///   A client that the earlier helper never answered sends its request again to the service of this release;
-/// that service
-///  answers a request it knows to be landed and lands nothing twice,
+/// that service answers a request it knows to be landed and lands nothing twice,
 /// so it must know what the earlier helper landed.
 ///
 /// In TS you'd write (pseudocode):
@@ -461,13 +437,11 @@ pub fn earlier_commits_landed(
 
 /// What:
 ///  Says in the service's log what the adoption did with each batch of one earlier journal,
-/// as the settling of the service's own
-///  journal does:
+/// as the settling of the service's own journal does:
 /// a Warning with the batch number in the `CLI_GIT_BATCH` field.
 /// Why:
 ///   The batches come from a service that no longer runs or runs elsewhere;
-/// a person looking for what became of a commit has
-///  only this log.
+/// a person looking for what became of a commit has only this log.
 /// A batch that stays (open,
 /// or with its intent on disk) says why and who settles it.
 ///

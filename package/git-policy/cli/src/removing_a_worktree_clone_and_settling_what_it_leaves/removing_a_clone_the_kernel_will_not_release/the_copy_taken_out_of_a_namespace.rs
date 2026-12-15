@@ -14,8 +14,7 @@
 //!  (`doc/planning/cli-git-zfs-forced-removal-holders-ended-and-caller-spared-design.md`,
 //!  "Way 8,
 //!  in place by the handle").
-//!  The two stages that speak in them are `the_structural_stage.rs` and
-//!  `the_unmount_stage.rs`.
+//!  The two stages that speak in them are `the_structural_stage.rs` and `the_unmount_stage.rs`.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -42,10 +41,8 @@ pub const DESTINATION_MODE: u32 = 0o700;
 ///  One holder namespace's copy and everything the act names it by.
 /// Why:
 ///  The act reads the checkout's own mount,
-///  the slot's own dentry and the add's recorded handle inside the holder's
-///  namespace,
-///  so all four travel together and no caller can hand one namespace's path to
-///  another's descriptor.
+///  the slot's own dentry and the add's recorded handle inside the holder's namespace,
+///  so all four travel together and no caller can hand one namespace's path to another's descriptor.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -77,8 +74,7 @@ pub struct NamespaceCopy<'a> {
 /// Why:
 ///  Each stage runs in its own child,
 ///  so nothing the first opened can be handed to the second,
-///  and the second proves its own preconditions again rather than trusting
-///  the first's descriptors.
+///  and the second proves its own preconditions again rather than trusting the first's descriptors.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -122,8 +118,7 @@ pub struct WayOut {
 ///  Why the act stopped,
 ///  in the design's own refusal word and the call it named.
 /// Why:
-///  A busy unmount after an empty search is a different answer from a mount
-///  under the copy,
+///  A busy unmount after an empty search is a different answer from a mount under the copy,
 ///  and the word is what the receipt's failed step carries,
 ///  so the act commits to it here rather than leaving a caller to guess.
 ///

@@ -1,13 +1,11 @@
 //! What:
 //!  The Decisions API request body the standards-review shadow run sends,
-//! and the reading of the gateway's answer into
-//!  the verdict and the `Findings kept` line.
+//! and the reading of the gateway's answer into the verdict and the `Findings kept` line.
 //! Why:
 //!  The root `mise.toml` task `shadow-review` builds this body with `JSON.stringify` and reads the answer with
 //!  `JSON.parse`;
 //! the body must keep its key order and escaping so the same input sends the same bytes,
-//! and the answer
-//!  text must print numbers and failures the way the log's readers already know.
+//! and the answer text must print numbers and failures the way the log's readers already know.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -36,11 +34,9 @@ pub const QUESTION_NAME: &str = "cost_verdict";
 ///  Exempt from a citation under `LQM` (class:
 /// display cap):
 /// it limits how much text a message,
-/// log field or record
-///  names,
+/// log field or record names,
 /// and no command result or duration depends on it.
-/// Classed once in `doc/planning/cli-git-shipped-limits-
-///  audit.md`,
+/// Classed once in `doc/planning/cli-git-shipped-limits- audit.md`,
 /// "Exempt limits";
 /// the coordinator's pick under the owner's delegation,
 /// open to the owner's veto.

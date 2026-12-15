@@ -8,8 +8,7 @@
 //! Why:
 //!   A command that keeps a commit says where it is before Git removes the worktree,
 //!  because no command can move that branch afterwards,
-//!  and a command that must stop says what still holds the commit and what makes the
-//!  removal able to run.
+//!  and a command that must stop says what still holds the commit and what makes the removal able to run.
 //!  The paragraph names the locks that stand in the way,
 //!  which is the one thing there a person removes.
 //!

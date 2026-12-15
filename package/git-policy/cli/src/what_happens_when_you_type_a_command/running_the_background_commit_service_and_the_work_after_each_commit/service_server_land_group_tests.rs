@@ -9,8 +9,7 @@ const THRESHOLD: Duration = crate::waits_logs_names_and_checksums_used_everywher
 
 /// A batch of one whose request waited says it is next,
 /// which is the place `positions` never held in the incident this answers:
-/// a lone request was told nothing because only the requests after a batch's
-///  first were told.
+/// a lone request was told nothing because only the requests after a batch's first were told.
 #[test]
 fn a_lone_request_that_waited_is_told_it_is_next() {
     assert_eq!(place_notices(1, THRESHOLD, THRESHOLD), vec![(1, 1)]);

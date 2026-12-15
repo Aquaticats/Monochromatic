@@ -7,14 +7,12 @@
 //!  and what a person can do about a mark.
 //! Why:
 //!  The design asks the report to print "each living clone's recorded origin"
-//!  and to report "the deferred-origin check"
-//!  (`doc/planning/cli-git-zfs-worktree-design-proposal.md`,
+//!  and to report "the deferred-origin check" (`doc/planning/cli-git-zfs-worktree-design-proposal.md`,
 //!  "What doctor checks and prints";
 //!  plan step 18,
 //!  "What it builds").
 //!  Step 15 built that check,
-//!  and its facts are the measured ones this line
-//!  rests on:
+//!  and its facts are the measured ones this line rests on:
 //!  the mark cannot be cleared (F8),
 //!  and a marked snapshot cannot be destroyed while any clone of it exists
 //!  (F18),
@@ -24,8 +22,7 @@
 //!  "Reading the mark" and "How a person finishes a refused removal").
 //!  The mark is one property of the origin snapshot's own object-stats reply,
 //!  which is the read step 15 exported,
-//!  so this line reuses that read and states neither a second property nor a
-//!  second rule.
+//!  so this line reuses that read and states neither a second property nor a second rule.
 //!  A reply without the property is unknown and never "unmarked",
 //!  because a check that cannot read its one field has not checked.
 //!
@@ -98,8 +95,7 @@ pub struct CloneOriginFacts {
 ///  destroy history another program asked to keep,
 ///  and the ways a person finishes are the design's own:
 ///  leave it,
-///  or destroy the clone outside the wrapper and accept that the marked
-///  snapshot goes with it.
+///  or destroy the clone outside the wrapper and accept that the marked snapshot goes with it.
 ///  Neither way is a command this release has,
 ///  so the line names both acts and no wrapper command.
 ///
@@ -161,8 +157,7 @@ pub fn check_clone_origin(facts: &CloneOriginFacts) -> CheckOutcome {
 /// What:
 ///  How a refusal words the hold count of a marked snapshot.
 /// Why:
-///  Zero holds is part of the condition under which the next destroy reaps the
-///  marked snapshot,
+///  Zero holds is part of the condition under which the next destroy reaps the marked snapshot,
 ///  so a count that could not be read must never print as zero.
 ///
 /// In TS you'd write (pseudocode):

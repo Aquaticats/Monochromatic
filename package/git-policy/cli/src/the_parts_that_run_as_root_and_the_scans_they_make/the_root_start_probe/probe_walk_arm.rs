@@ -3,8 +3,7 @@
 //!  the no-crossing walk to the slot and the identity it records,
 //!  and the read-only open of the checkout root.
 //! Why:
-//!  The walk the product uses is judged here over a tree nobody else can
-//!  rename into,
+//!  The walk the product uses is judged here over a tree nobody else can rename into,
 //!  and this walk is the success control the four refusals sit beside:
 //!  the slot it reaches is opened and its identity recorded,
 //!  so a walk that refuses everything fails its own arm
@@ -44,8 +43,7 @@ pub const BOUND_NAME: &str = "bound";
 ///  What the walk and the refusals proved:
 ///  the slot's identity and the checkout root's.
 /// Why:
-///   The slot's identity is the one the changed-identity control compares
-///  against,
+///   The slot's identity is the one the changed-identity control compares against,
 ///  and the checkout's says the root itself opened.
 ///
 /// In TS you'd write (pseudocode):

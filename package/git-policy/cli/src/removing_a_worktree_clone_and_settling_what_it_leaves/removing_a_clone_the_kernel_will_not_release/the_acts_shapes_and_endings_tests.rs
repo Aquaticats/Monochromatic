@@ -773,8 +773,7 @@ fn the_line_names_the_process_and_the_journal_holds_the_same() {
 }
 
 /// What:
-///  A task the act could not weigh is named in the lines the removal's report
-///  prints,
+///  A task the act could not weigh is named in the lines the removal's report prints,
 ///  before the line of the holder the act did end,
 ///  and that holder is ended as it always was.
 /// Why:
@@ -783,11 +782,9 @@ fn the_line_names_the_process_and_the_journal_holds_the_same() {
 ///  "Four Low findings of the forced removal",
 ///  under issue 6821),
 ///  so the report is where a person learns of a task the removal passed over,
-///  and a line that came after the endings would read as an afterthought of what
-///  the act did.
+///  and a line that came after the endings would read as an afterthought of what the act did.
 ///  The lines are the act's own answer,
-///  which the command's report prints and
-///  the detached child files beside its receipt.
+///  which the command's report prints and the detached child files beside its receipt.
 #[test]
 fn a_task_the_act_could_not_weigh_is_named_before_the_endings() {
     let common: PathBuf = fixture("the-act-names-a-task-it-could-not-weigh");
@@ -845,10 +842,8 @@ fn a_task_the_act_could_not_weigh_is_named_before_the_endings() {
 ///  A removal whose act ends nothing but could not weigh one task still prints
 ///  that task's line.
 /// Why:
-///  A namespace the kernel locked has every task counted as one its copy is freed
-///  by,
-///  and a namespace whose tasks the act could not weigh is the state where
-///  nothing is endable:
+///  A namespace the kernel locked has every task counted as one its copy is freed by,
+///  and a namespace whose tasks the act could not weigh is the state where nothing is endable:
 ///  the report is the only place a person learns of the task,
 ///  so it may not be dropped with the empty list of endings.
 #[test]

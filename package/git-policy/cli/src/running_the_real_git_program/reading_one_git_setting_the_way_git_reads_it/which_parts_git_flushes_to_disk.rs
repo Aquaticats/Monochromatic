@@ -1,14 +1,11 @@
 //! What:
 //!  Git's `core.fsync` value read into the set of components it flushes,
-//! and the value that keeps every component of a set
-//!  except the pack's own.
+//! and the value that keeps every component of a set except the pack's own.
 //! Why:
 //!  Git flushes only the components `core.fsync` names,
-//! and the wrapper asks the same question for two writes it makes
-//!  itself:
+//! and the wrapper asks the same question for two writes it makes itself:
 //! whether the index it writes in process is flushed,
-//! and whether the pack that `git fast-import` writes for a
-//!  landing is flushed.
+//! and whether the pack that `git fast-import` writes for a landing is flushed.
 //! Read from Git 2.56.0 (`environment.c`,
 //! `parse_fsync_components`;
 //! `write-or-die.h`).
@@ -76,8 +73,7 @@ const SEPARATORS: &[char] = &[',', ' ', '\t', '\n', '\r'];
 ///  The components one `core.fsync` value makes Git flush.
 /// Why:
 ///   One value type for both questions,
-/// so the index writer and the import step cannot disagree about how Git reads the
-///  setting.
+/// so the index writer and the import step cannot disagree about how Git reads the setting.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -112,17 +108,13 @@ impl FsyncComponents {
     ///  The set one `core.fsync` value makes Git flush.
     /// Why:
     ///   The value starts again from the default at each entry.
-    /// In one value `none` (only as the whole rest of the value)
-    ///  clears the set,
+    /// In one value `none` (only as the whole rest of the value) clears the set,
     /// a word with a `-` is removed and any other is added,
-    /// a word names every component whose name it is a
-    ///  prefix of (`ind` is `index`,
+    /// a word names every component whose name it is a prefix of (`ind` is `index`,
     /// `pack` also names `pack-metadata`),
     /// a word that names none is ignored,
-    /// and the result
-    ///  is the set without the removed components plus the added ones,
-    /// so an added component stays even when it is also
-    ///  removed.
+    /// and the result is the set without the removed components plus the added ones,
+    /// so an added component stays even when it is also removed.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -195,8 +187,7 @@ impl FsyncComponents {
     ///  This set without the pack file and the pack's metadata.
     /// Why:
     ///   The import step of a landing writes a temporary pack that it deletes when the batch is small,
-    /// and native Git writes
-    ///  loose objects,
+    /// and native Git writes loose objects,
     /// so a repository that does not flush loose objects gets no pack flush for it.
     ///
     /// In TS you'd write (pseudocode):
@@ -213,8 +204,7 @@ impl FsyncComponents {
     ///  This set with the pack file and the pack's metadata added.
     /// Why:
     ///   Where loose objects are flushed,
-    /// a pack that the import keeps instead of unpacking holds the same objects and is
-    ///  flushed with its index.
+    /// a pack that the import keeps instead of unpacking holds the same objects and is flushed with its index.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -231,11 +221,9 @@ impl FsyncComponents {
     /// Why:
     ///   Each word is spelled in full,
     /// because a word is a prefix match (`pack` alone would also name `pack-metadata`),
-    /// and
-    ///  `none` ends the value,
+    /// and `none` ends the value,
     /// which starts the set empty.
-    /// A component that no single word names (the mapping between hash
-    ///  algorithms) is left out.
+    /// A component that no single word names (the mapping between hash algorithms) is left out.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts

@@ -54,8 +54,7 @@ pub enum Standing {
     New,
     /// A directory that stands where the merge puts a file,
     /// and that holds only files of the branch,
-    /// which the merge itself
-    ///  deletes.
+    /// which the merge itself deletes.
     /// Nothing of anyone's is there to set aside,
     /// and the merge's own deletions empty it.
     Directory,
@@ -70,14 +69,12 @@ pub enum Standing {
 /// a change that does not alter the content is not evidence of a started merge.
 /// A mode is read as part of the file,
 /// because Git records it in the index entry:
-/// a file whose bytes
-///  are the branch's and whose executable bit is not has been changed by someone,
+/// a file whose bytes are the branch's and whose executable bit is not has been changed by someone,
 /// and replacing it would erase
 ///  that change
 ///  (a cross-vendor review of the ninth round,
 /// its seventh finding).
-/// A repository that records no
-///  executable bit reads no mode difference at all,
+/// A repository that records no executable bit reads no mode difference at all,
 /// as Git does there.
 ///
 /// In TS you'd write (pseudocode):
@@ -126,11 +123,9 @@ pub fn standing(
 ///  with a directory the branch's own files explain read as the old side.
 /// Why:
 ///  `worktree_state` reads a directory as neither side of a change,
-/// so a merge that replaces a directory with a
-///  file was refused for good,
+/// so a merge that replaces a directory with a file was refused for good,
 /// although the directory holds only the branch's files,
-/// which the merge's own
-///  deletions take
+/// which the merge's own deletions take
 /// (a cross-vendor review of the second round):
 /// a path whose old side has no entry of its own is
 ///  the merge's to replace when the branch stores files below it and the merge deletes them.
@@ -270,12 +265,10 @@ fn takes_a_file_below(
 }
 /// What:
 ///  Whether the branch stores files below a path that the merge deletes them from,
-///  which is what a directory standing
-///  there means.
+///  which is what a directory standing there means.
 /// Why:
 ///   A directory where the merge puts a file is the branch's own only when the merge takes every file in it;
-/// a
-///  directory nobody's files explain stays someone else's and is refused.
+/// a directory nobody's files explain stays someone else's and is refused.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

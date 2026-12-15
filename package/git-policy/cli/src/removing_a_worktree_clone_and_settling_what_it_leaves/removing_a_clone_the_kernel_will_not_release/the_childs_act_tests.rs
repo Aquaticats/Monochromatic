@@ -821,8 +821,7 @@ fn the_child_files_no_report_for_a_rest_that_stopped() {
 ///  beside the report a finished rest left.
 /// Why:
 ///  A detached removal ends the terminal a report is printed into,
-///  so the lines file beside the receipt is the only place a person reads that
-///  a task was passed over (issue 6821):
+///  so the lines file beside the receipt is the only place a person reads that a task was passed over (issue 6821):
 ///  a line that reached only the command's own report would be lost here.
 ///
 /// In TS you'd write (pseudocode):

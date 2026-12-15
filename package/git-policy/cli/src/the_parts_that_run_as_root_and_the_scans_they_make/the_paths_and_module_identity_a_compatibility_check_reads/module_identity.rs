@@ -2,28 +2,20 @@
 //!  The loaded module's identity:
 //! its release string,
 //! its source version,
-//! its build ID
-//!  note,
+//! its build ID note,
 //! and each of the two type-information files' device,
 //! inode,
-//! size and
-//!  modification time.
+//! size and modification time.
 //! Why:
 //!  The check reads the identity,
 //! reads the two files and reads the identity again,
-//! so a
-//!  module that unloaded or was replaced between the reads is noticed rather
-//! than
-//!  compared half from one module and half from another;
-//! and the per-process cache
-//!  compares the same facts before it reuses a verdict.
+//! so a module that unloaded or was replaced between the reads is noticed rather
+//! than compared half from one module and half from another;
+//! and the per-process cache compares the same facts before it reuses a verdict.
 //!  None of the three values is a rule:
-//! no step compares the release string with
-//!  an approved one,
-//! and an attribute a module does not carry weakens the reload check
-//!  instead of refusing,
-//! because the project's answer leaves only the layout and the
-//!  request numbers to decide.
+//! no step compares the release string with an approved one,
+//! and an attribute a module does not carry weakens the reload check instead of refusing,
+//! because the project's answer leaves only the layout and the request numbers to decide.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -48,8 +40,7 @@ pub const IDENTITY_BOUND: usize = 4_096;
 /// which a reload moves.
 /// Why:
 ///  The inode and size move when a file is replaced,
-/// the modification time is
-///  the kernel's own reading of when it was last written,
+/// the modification time is the kernel's own reading of when it was last written,
 /// and the device says
 ///  which filesystem answered.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
@@ -84,8 +75,7 @@ impl FileFacts {
 ///  The identity one check compares before and after the two reads.
 /// Why:
 ///  An absent attribute is `None` and never a refusal,
-/// and the two files' facts
-///  stand in its place only for the cache's recheck,
+/// and the two files' facts stand in its place only for the cache's recheck,
 /// never for the reload check.
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct ModuleIdentity {
@@ -115,25 +105,18 @@ impl ModuleIdentity {
         };
     }
 
-    /// Whether the module that answered now is the one that answered the
-    ///  check's first read.
+    /// Whether the module that answered now is the one that answered the check's first read.
     ///
     /// The three values decide where the module carries any of them,
-    /// with each file's
-    ///  device,
+    /// with each file's device,
     /// inode,
     /// size and modification time beside them,
-    /// so a replacement that
-    ///  keeps the values is still noticed.
-    /// Where the module carries none of the
-    ///  three the check compares nothing it trusts and never refuses,
-    /// by the design's
-    ///  read order:
-    /// this host's type-information modification times move without a
-    ///  reload,
+    /// so a replacement that keeps the values is still noticed.
+    /// Where the module carries none of the three the check compares nothing it trusts and never refuses,
+    /// by the design's read order:
+    /// this host's type-information modification times move without a reload,
     /// so the file facts do not stand in there,
-    /// which is the weaker reload
-    ///  check `doctor` reports.
+    /// which is the weaker reload check `doctor` reports.
     pub fn same_as(
         &self,
         other: &Self,
@@ -146,11 +129,9 @@ impl ModuleIdentity {
             && self.module == other.module;
     }
 
-    /// Whether the module that answered now is the one a remembered verdict
-    ///  was made from.
+    /// Whether the module that answered now is the one a remembered verdict was made from.
     ///
-    /// The record's cache rule compares the three values with both files'
-    /// device,
+    /// The record's cache rule compares the three values with both files' device,
     ///  inode,
     ///  size and modification time,
     /// whichever values the module carries,
@@ -194,8 +175,7 @@ impl ModuleIdentity {
         return absent;
     }
 
-    /// The refusal one module's own identity gets when the module changed under
-    ///  the check.
+    /// The refusal one module's own identity gets when the module changed under the check.
     pub fn changed_under_the_check() -> Refusal {
         return Refusal {
             step: Step::Identity,

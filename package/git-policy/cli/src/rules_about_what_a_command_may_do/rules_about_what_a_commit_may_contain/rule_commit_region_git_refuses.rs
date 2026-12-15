@@ -18,8 +18,7 @@
 //!  Git is asked for its own words
 //!  (`commit_form_refusal_from_git.rs`),
 //!  which stays true when a release rewords a message.
-//!  Every rule below is one Git applies before it writes an object or moves a
-//!  reference,
+//!  Every rule below is one Git applies before it writes an object or moves a reference,
 //!  and each is stated as exactly as Git states it,
 //!  so a command that is fine asks Git nothing:
 //!  reading the parsed region costs no process and no file.
@@ -147,8 +146,7 @@ fn is_rewording(region: &CommitRegion) -> bool {
 /// What:
 ///  Whether the command's `--fixup` names the prefix Git calls `amend`.
 /// Why:
-///   Git's parse gives `amend:` and `reword:` the same `fixup_prefix` ("amend")
-///  and turns on `allow_empty` for both,
+///   Git's parse gives `amend:` and `reword:` the same `fixup_prefix` ("amend") and turns on `allow_empty` for both,
 ///  so a pathless `-o` beside either of them is a commit Git accepts.
 ///  Git's `strcmp(fixup_prefix, "amend")` reads exactly these two forms.
 ///

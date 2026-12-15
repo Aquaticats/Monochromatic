@@ -4,8 +4,7 @@
 //! Why:
 //!  The command a person reads beside a plan follows from this answer,
 //!  and the answer must be the removal's own proof translated,
-//!  so these controls drive a scripted pool and assert the four arms the
-//!  command list reads,
+//!  so these controls drive a scripted pool and assert the four arms the command list reads,
 //!  including a container longer than one walk takes.
 //!
 //! In TS you'd write (pseudocode):
@@ -99,8 +98,7 @@ fn a_refused_listing_proves_nothing() {
     assert!(evidence.contains("the pool answered EIO"), "{evidence}");
 }
 
-/// The recorded name answering another clone's GUID is the one state no command
-/// of this release settles,
+/// The recorded name answering another clone's GUID is the one state no command of this release settles,
 /// and the answer names the GUID that took the name.
 #[test]
 fn a_reused_name_names_the_clone_that_took_it() {
@@ -114,8 +112,7 @@ fn a_reused_name_names_the_clone_that_took_it() {
     );
 }
 
-/// A container holding one child more than a walk takes answers an unproved
-/// absence rather than walking for ever,
+/// A container holding one child more than a walk takes answers an unproved absence rather than walking for ever,
 /// and the evidence names the bound.
 #[test]
 fn a_container_past_the_bound_proves_nothing() {

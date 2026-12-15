@@ -4,23 +4,17 @@
 //! and how a later pass reads it.
 //! Why:
 //!  The work item that empties a trash is written after the snapshot is published,
-//! so a command killed between the
-//!  two leaves a trash no record names.
+//! so a command killed between the two leaves a trash no record names.
 //! The manifest written inside the trash before the swap travels with it,
-//! so whatever a
-//!  later pass finds already says which directories the wrapper moved there,
-//! and the next pass can record that trash for the
-//!  service without a guess.
+//! so whatever a later pass finds already says which directories the wrapper moved there,
+//! and the next pass can record that trash for the service without a guess.
 //!   The proof is the one the handler already uses:
 //! the identity of the trash directory and of each entry in it,
-//! which
-//!  only a rename performed by the leave-out produces.
-//! A directory below the trash parent that cannot show this is the
-//!  person's own and is left untouched.
+//! which only a rename performed by the leave-out produces.
+//! A directory below the trash parent that cannot show this is the person's own and is left untouched.
 //!   A trash made by a release before this manifest existed carries none,
 //! so it is carried and named rather than deleted:
-//! the
-//!  wrapper only removes what it can prove it made.
+//! the wrapper only removes what it can prove it made.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -55,8 +49,7 @@ use std::path::{
 /// The most bytes a trash's own manifest may take:
 /// the encoded manifest of the thousands of directories one snapshot can set aside.
 ///  An identity is a few bytes of digits,
-/// and the measured leave-out of this repository sets aside hundreds of
-///  directories,
+/// and the measured leave-out of this repository sets aside hundreds of directories,
 /// so a megabyte is far past any real manifest and still bounds the read.
 const MANIFEST_LIMIT: u64 = 1024 * 1024;
 
@@ -66,18 +59,15 @@ const MANIFEST_LIMIT: u64 = 1024 * 1024;
 /// which holds the trash parent.
 /// Why:
 ///   The file is written before the snapshot is swapped into place,
-/// so a kill after the swap leaves a trash that says what it
-///  is.
+/// so a kill after the swap leaves a trash that says what it is.
 /// A kill during this write is harmless:
 /// the swap has not happened,
 /// so the trash is still inside the stage,
 ///  and the claim of that stage removes it.
 /// That is why the write needs no staging name of its own,
-/// and leaves no
-///  half-written file beside the manifest.
+/// and leaves no half-written file beside the manifest.
 /// The name is opened without following a link and without blocking,
-/// so a link another process put there is
-///  refused instead of written through,
+/// so a link another process put there is refused instead of written through,
 /// and a pipe is refused instead of waited on:
 /// neither is a file the wrapper made,
 /// and no bytes of the manifest's reach anything outside the trash.
@@ -107,11 +97,9 @@ pub fn write(
 /// and nothing otherwise.
 /// Why:
 ///   Only a manifest whose trash identity is the directory's proves the leave-out made it,
-/// and every entry it
-///  names is compared with the object found there before it is removed.
+/// and every entry it names is compared with the object found there before it is removed.
 /// A missing,
-/// unreadable or damaged manifest
-///  proves nothing,
+/// unreadable or damaged manifest proves nothing,
 /// and a trash nothing proves is left where it is.
 ///
 /// In TS you'd write (pseudocode):
@@ -136,15 +124,12 @@ pub fn read(
 ///  or nothing when that file is not this trash's own.
 /// Why:
 ///   The emptying removes that file before it removes the trash directory,
-/// so a file it cannot read as this
-///  trash's manifest must keep the whole directory,
+/// so a file it cannot read as this trash's manifest must keep the whole directory,
 /// as every other thing the snapshot did not put there does.
 /// The identity is taken from the handle the bytes were read through:
-/// a file moved onto the name after the read is
-///  another object,
+/// a file moved onto the name after the read is another object,
 /// and the emptying compares this identity again immediately before it unlinks,
-/// so the file it removes
-///  is the one it examined.
+/// so the file it removes is the one it examined.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -185,8 +170,7 @@ pub fn its_own(
 /// and the reason when that middle step is not a plain directory.
 /// Why:
 ///   Every reader of a trash's own manifest opens the trash the same way the emptying does,
-/// so no link is
-///  ever followed and a path that cannot be read is an error rather than a proof.
+/// so no link is ever followed and a path that cannot be read is an error rather than a proof.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

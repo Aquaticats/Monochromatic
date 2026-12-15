@@ -35,8 +35,7 @@ impl Fixture {
     /// Write the fixture's tracked and ignored state,
     /// commit it,
     /// and leave the checkout clean,
-    /// so the route's own checks pass and the clone's snapshot carries exactly
-    /// this.
+    /// so the route's own checks pass and the clone's snapshot carries exactly this.
     pub(super) fn commit(
         &self,
         files: &[(&str, &str)],
@@ -70,8 +69,7 @@ impl Fixture {
     ///  Whether the checkout holds anything Git would commit.
     /// Why:
     ///  Two arms prepare the same state,
-    ///  and an arm that writes the bytes another arm already committed has
-    ///  nothing to commit,
+    ///  and an arm that writes the bytes another arm already committed has nothing to commit,
     ///  which Git refuses rather than accepting an empty commit.
     fn something_changed(&self) -> bool {
         let status: String =
@@ -142,8 +140,7 @@ impl Fixture {
     ///  Refuse a checkout the route's own clean check would refuse.
     /// Why:
     ///  The route serves an add from a clean checkout and from nowhere else,
-    ///  so an arm that left a change behind would fail at the add and not at
-    ///  its own line.
+    ///  so an arm that left a change behind would fail at the add and not at its own line.
     pub(super) fn assert_clean(&self) {
         let status: String =
             String::from_utf8_lossy(self.git(&["status", "--porcelain"]).stdout.as_slice())

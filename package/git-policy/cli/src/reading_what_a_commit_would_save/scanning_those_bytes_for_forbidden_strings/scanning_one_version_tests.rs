@@ -5,8 +5,7 @@
 //! Why:
 //!  A forbidden string that exists only in the worktree file must not block a commit
 //!      that does not contain it,
-//!  and one that exists only in the staged blob must be
-//!      reported even after the worktree copy was cleaned.
+//!  and one that exists only in the staged blob must be reported even after the worktree copy was cleaned.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts

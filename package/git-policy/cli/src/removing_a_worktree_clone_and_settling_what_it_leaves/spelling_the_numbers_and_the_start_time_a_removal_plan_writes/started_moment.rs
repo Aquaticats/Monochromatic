@@ -9,8 +9,7 @@
 //!  "Field by field":
 //! `started` "is never a proof").
 //!  Writing the offset rather than `Z` is what the design's example holds,
-//!  so a person reading two records from two machines sees the same local hour the
-//!  wrapper printed.
+//!  so a person reading two records from two machines sees the same local hour the wrapper printed.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts

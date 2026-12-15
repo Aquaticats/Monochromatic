@@ -1,26 +1,21 @@
 //! What:
 //!  The settling of an isolated merge whose branch moved while the merge was prepared or applied:
-//! what the merge had begun
-//!  to install is put back to the moved head's content,
+//! what the merge had begun to install is put back to the moved head's content,
 //! and the record goes,
-//! so the merge can be computed again on the
-//!  moved head.
+//! so the merge can be computed again on the moved head.
 //! Why:
 //!  Git's fast-forward installs the checkout of the paths the merge changes and then moves the branch from the commit the
 //!  merge was computed on.
 //! When another session (or the auto-push's reconcile merge) moved the branch first,
-//! the move is
-//!  refused:
+//! the move is refused:
 //! nothing was installed if Git refused before it began,
 //! and the merge's paths are installed beside a branch
 //!  that does not hold them if it lost the race in the instant between.
-//! Both end with the checkout showing what the
-//!  moved head holds for those paths,
+//! Both end with the checkout showing what the moved head holds for those paths,
 //! never a half-applied merge and never a record that fails every later command.
 //!  Only paths that hold the old,
 //! the merged or the moved head's content are written;
-//! any other content belongs to
-//!  someone else and stops the settling,
+//! any other content belongs to someone else and stops the settling,
 //! naming the paths,
 //! with the record kept.
 //!
@@ -79,15 +74,13 @@ use std::path::Path;
 /// Why:
 ///   If neither the index nor the worktree holds anything of the merge,
 /// the record only goes.
-/// Otherwise each path the merge
-///  changes is set to the moved head's content,
+/// Otherwise each path the merge changes is set to the moved head's content,
 /// in the index and in the worktree,
 /// so the checkout matches the head again.
 ///  A checkout holding the merge's file for one path and the branch's content for the others is a writing that was
 ///  killed between two files,
 /// which is settling's work too,
-/// and a path the moved head already holds the merge's own
-///  content for is no evidence of one.
+/// and a path the moved head already holds the merge's own content for is no evidence of one.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -375,8 +368,7 @@ fn holds_the_merge(judged: &Judged) -> bool {
 /// it holds the merge's entry and so its content,
 /// and a file holding
 ///  that content is explained by the head without an install;
-/// an entry of its own is what makes the file
-///  evidence that the merge wrote it.
+/// an entry of its own is what makes the file evidence that the merge wrote it.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -396,8 +388,7 @@ fn moved_head_holds_its_own_entry(
 /// Why:
 ///   The record is the only thing of such a merge,
 /// so it goes and nothing else is written;
-/// a record that cannot be
-///  removed is reported with what the caller knows of the install.
+/// a record that cannot be removed is reported with what the caller knows of the install.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

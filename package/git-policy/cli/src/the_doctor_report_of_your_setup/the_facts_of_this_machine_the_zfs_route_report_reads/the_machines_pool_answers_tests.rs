@@ -51,8 +51,7 @@ fn passed() -> Verdict {
 }
 
 /// What:
-///  A pass answers a compatible state naming the module's release text and the
-///  two sizes.
+///  A pass answers a compatible state naming the module's release text and the two sizes.
 /// Why:
 ///  A person reads which module was judged,
 ///  and no rule compares that text,
@@ -82,8 +81,7 @@ fn a_pass_names_the_module_and_the_sizes_it_compared() {
 ///  and a refusal at any later step answers a finding.
 /// Why:
 ///  The device check already reports a missing or unopenable device,
-///  so a second finding about the layout would blame a comparison that never
-///  ran.
+///  so a second finding about the layout would blame a comparison that never ran.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

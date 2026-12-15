@@ -182,8 +182,7 @@ const THE_SIDECAR_IN_THE_LIBRARY: &str = "../../../starting-and-watching-program
 
 /// What:
 ///  `THE_SUBJECT_IN_THE_DATA` is the module the placement data still places in the library,
-///  under the path it
-///  stood at before the lift.
+///  under the path it stood at before the lift.
 /// Why:
 ///  `ThePlan` reads the data's own keys,
 ///  and the data keeps the row of a file a lift moved out of this crate.

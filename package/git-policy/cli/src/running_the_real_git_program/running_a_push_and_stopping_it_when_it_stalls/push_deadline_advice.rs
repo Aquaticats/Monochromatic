@@ -7,8 +7,7 @@
 //!  service pushes after the commit command returned and reads it from the environment of the command that started it
 //!  (`child_environment.rs`),
 //! so a variable set in another terminal never reaches it.
-//! In the service the advice
-//!  names the variable for the command that starts the service,
+//! In the service the advice names the variable for the command that starts the service,
 //!  and the wrapper's own `service stop` first,
 //!  so the next command starts a service that reads the new value.
 //!
@@ -67,8 +66,7 @@ pub fn extend_clause_for(service: bool) -> String {
 /// for the given program.
 /// Why:
 ///   The messages of a push that was not started or was stopped name the setting,
-/// and the setting is reached differently in
-///  the service.
+/// and the setting is reached differently in the service.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

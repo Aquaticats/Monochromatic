@@ -1,7 +1,6 @@
 //! What:
 //!  The add's scan of `<common>/worktrees` after Git's own add:
-//!  what each entry
-//!  is,
+//!  what each entry is,
 //!  which of them is this add's,
 //!  and what the resume does with it.
 //! Why:
@@ -12,14 +11,11 @@
 //!  (`doc/planning/cli-git-zfs-add-binding-record-design.md`,
 //!  "A resume after a kill between Git's add and the registered write").
 //!  The finder and the rows are the registration half's;
-//!  this file is the
-//!  decision that applies their answers,
-//!  so the reads are
-//!  `add_registration_reads.rs`'s,
+//!  this file is the decision that applies their answers,
+//!  so the reads are `add_registration_reads.rs`'s,
 //!  the adopted entry's lock is `add_registration_lock.rs`'s,
 //!  and the incomplete entry's removal is `add_registration_clearing.rs`'s.
-//!  A complete registration is then adopted through the one classification
-//!  `doctor` and the removal share.
+//!  A complete registration is then adopted through the one classification `doctor` and the removal share.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -110,8 +106,7 @@ pub enum ScanOutcome {
 ///  Scan the registrations and settle what stands for this add.
 /// Why:
 ///  The finder decides from the scan's facts,
-///  and this function performs the one
-///  decision it gives:
+///  and this function performs the one decision it gives:
 ///  adopt the complete entry,
 ///  clear the incomplete one through the recipe,
 ///  or refuse and change nothing.
@@ -201,8 +196,7 @@ fn with_a_way_forward(sentence: String) -> String {
     );
 }
 
-/// Prove the five facts of one registration and read the facts the binding
-/// records from it.
+/// Prove the five facts of one registration and read the facts the binding records from it.
 fn prove_the_registration(
     registration: &Path,
     slot_path: &Path,

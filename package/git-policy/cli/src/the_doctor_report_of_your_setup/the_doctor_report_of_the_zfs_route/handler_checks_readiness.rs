@@ -5,8 +5,7 @@
 //!  so a record from another boot,
 //!  a pool or checkout that is not ready,
 //!  and a state the handler recorded as unknown are three different answers,
-//!  and the one the handler could not read leaves the answer unknown because
-//!  the handler itself refused to guess.
+//!  and the one the handler could not read leaves the answer unknown because the handler itself refused to guess.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -65,12 +64,10 @@ pub enum ReadinessFacts {
 }
 
 /// What:
-///  Whether this boot's handler published a readiness record that admits an
-///  attach.
+///  Whether this boot's handler published a readiness record that admits an attach.
 /// Why:
 ///  A caller waits for this record rather than for an installed executable,
-///  so a record from another boot or a pool or checkout that is not ready is a
-///  finding,
+///  so a record from another boot or a pool or checkout that is not ready is a finding,
 ///  and one state the handler could not read leaves the answer unknown
 ///  because the handler itself refused to guess.
 ///

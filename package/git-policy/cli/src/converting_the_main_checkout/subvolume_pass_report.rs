@@ -1,19 +1,15 @@
 //! What:
 //!  The lines a tree pass says about what it could not carry into the destination,
-//!  and about the entries it left
-//!  aside:
+//!  and about the entries it left aside:
 //! the sockets and device nodes it did not recreate,
 //! the owner,
 //! permission bits,
-//! times and
-//!  extended attributes the kernel refused,
+//! times and extended attributes the kernel refused,
 //! and the destination entries it kept or left out.
 //! Why:
 //!  The migration and the conversion run the same pass over the same statistics,
-//! and a person reading either
-//!  command's output must read the same words for the same fact;
-//! one function that both call is what keeps them
-//!  from drifting apart.
+//! and a person reading either command's output must read the same words for the same fact;
+//! one function that both call is what keeps them from drifting apart.
 //! Nothing here is silent:
 //! a pass that could not carry something says so once per kind,
 //!  and names the entry for each kind that has entries to name.
@@ -29,17 +25,14 @@ use crate::converting_the_main_checkout::subvolume_sync_pass_state_and_checks::S
 ///  One line for each kind of entry a pass could not carry,
 ///  or set,
 ///  or had to keep or leave out,
-/// prefixed
-///  with `label`.
+/// prefixed with `label`.
 /// Why:
 ///   See the module description.
 /// The counts of a pass are the caller's line,
-/// because the migration and the
-///  conversion count different things;
+/// because the migration and the conversion count different things;
 /// what a pass does not carry is the same for both.
 /// The lines are returned rather than said,
-/// so a
-///  caller says them through its own sink without a closure between them.
+/// so a caller says them through its own sink without a closure between them.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

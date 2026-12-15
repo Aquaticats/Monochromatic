@@ -43,8 +43,7 @@ use std::sync::Arc;
 /// Why:
 ///  The runner takes a count of items and a count of workers,
 ///  and its vectors are indexed by `usize`,
-///  the width that addresses any element of memory on either a 32-bit or a
-///  64-bit machine.
+///  the width that addresses any element of memory on either a 32-bit or a 64-bit machine.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -222,8 +221,7 @@ impl OrderedAwaitingWork<u64, Option<String>> for AskGit {
 struct SeenAnswers {
     /// What:
     ///  `answers: Vec<String>` holds one text per item that ended,
-    ///  and `String` is an owned text whose sibling
-    ///  `&str` borrows the bytes.
+    ///  and `String` is an owned text whose sibling `&str` borrows the bytes.
     /// Why:
     ///  The control reads these answers after the run ended,
     ///  so it owns them.

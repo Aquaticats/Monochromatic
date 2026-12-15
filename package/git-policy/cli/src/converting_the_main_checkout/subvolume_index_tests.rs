@@ -184,8 +184,7 @@ fn build(
 }
 
 /// The paths of a rewritten file's entries and the stat fields stored for each,
-/// read back with the same walker the
-///  rewrite uses plus raw offsets.
+/// read back with the same walker the rewrite uses plus raw offsets.
 fn stored(
     bytes: &[u8],
     hash_length: usize,
@@ -575,8 +574,7 @@ fn malformed_files_are_declined_with_a_reason() {
 }
 
 /// A file that is exactly a header is long enough to be judged by its signature and version,
-/// so the decline names what
-///  is wrong with it (no checksum fits) and not the missing signature;
+/// so the decline names what is wrong with it (no checksum fits) and not the missing signature;
 /// one byte less cannot hold the signature.
 #[test]
 fn a_file_of_exactly_a_header_is_judged_by_its_content_and_one_byte_less_is_not_an_index() {
@@ -618,8 +616,7 @@ fn ambiguous_sha256_index() -> Vec<u8> {
 }
 
 /// A zero checksum does not say which hash an index uses.
-/// A file that parses under both lengths is declined when the
-///  repository's format is not known,
+/// A file that parses under both lengths is declined when the repository's format is not known,
 /// and read with the repository's format when it is.
 #[test]
 fn an_ambiguous_zero_checksum_is_declined_unless_the_repository_hash_is_known() {
@@ -655,8 +652,7 @@ fn an_ambiguous_zero_checksum_is_declined_unless_the_repository_hash_is_known() 
 }
 
 /// An empty SHA-256 index with an all-zero checksum is read as SHA-256 on its own,
-/// and a known format that contradicts a
-///  verifying checksum is declined.
+/// and a known format that contradicts a verifying checksum is declined.
 #[test]
 fn an_empty_skip_hash_sha256_index_and_a_contradicting_format_are_handled() {
     let empty: Vec<u8> = build(2, &[], &[], Checksum::Zero32);
@@ -687,8 +683,7 @@ fn an_empty_skip_hash_sha256_index_and_a_contradicting_format_are_handled() {
 
 /// An entry as new as the index file is racy and keeps its fields;
 /// an older one is rewritten;
-/// the reference check can
-///  keep an entry too,
+/// the reference check can keep an entry too,
 /// and is given the fields the entry stores.
 #[test]
 fn racy_entries_and_untrusted_entries_keep_their_stat_fields() {

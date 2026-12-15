@@ -4,8 +4,7 @@
 //!  and the mount point of the first four,
 //!  written in the kernel's own spelling.
 //! Why:
-//!  The project decided the repair changes the checkout's own mount and no
-//!  mount beneath it,
+//!  The project decided the repair changes the checkout's own mount and no mount beneath it,
 //!  and reports a shared mount it finds beneath
 //!  (`doc/decision/cli-git-zfs-checkout-propagation-repair.md`,
 //!  "How far the setting reaches").
@@ -45,8 +44,7 @@ const ESCAPE_DIGITS: usize = 3;
 /// Why:
 ///  The count is exact and the paths are capped,
 ///  so a reader that needs the fifth mount reads the table,
-///  and a run that refused before it read the table says so rather than
-///  reporting a count of none.
+///  and a run that refused before it read the table says so rather than reporting a count of none.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -110,8 +108,7 @@ impl SharedMountsBeneath {
 /// What:
 ///  The mounts strictly below one mount point whose set carries `MS_SHARED`.
 /// Why:
-///  A mount's place beneath the checkout is decided by its own row's parent
-///  chain,
+///  A mount's place beneath the checkout is decided by its own row's parent chain,
 ///  so a mount another mount covers is still found,
 ///  and the walk answers in the table's own order,
 ///  which is the order the kernel lists mounts in and the order a person reads.
@@ -148,10 +145,8 @@ pub fn shared_mounts_beneath(
 ///  Whether one row's parent chain reaches the checkout's own row.
 /// Why:
 ///  The chain is the kernel's own answer about where a mount sits,
-///  and a row whose parent is not in the table ends the walk rather than
-///  being guessed at,
-///  so a cut or hidden table cannot make a mount look like the checkout's
-///  child.
+///  and a row whose parent is not in the table ends the walk rather than being guessed at,
+///  so a cut or hidden table cannot make a mount look like the checkout's child.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -190,8 +185,7 @@ fn sits_below(
 ///  One path in the spelling `/proc/self/mountinfo` uses:
 ///  a space,
 ///  a tab,
-///  a newline and a backslash each written as a backslash and three octal
-///  digits.
+///  a newline and a backslash each written as a backslash and three octal digits.
 /// Why:
 ///  The record is one line per path,
 ///  so a path that holds a newline would otherwise add a line of its own,

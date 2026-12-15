@@ -15,23 +15,19 @@
 
 /// The 90th percentile of `MemoryPeak` over the 28 commit-service units of this host that `systemctl --user show 'cli-git@*.service'
 ///  --property=MemoryPeak` reported on 2026-11-03 (the units' peaks since each one's last start;
-/// the Git processes a service
-///  starts are inside the unit):
+/// the Git processes a service starts are inside the unit):
 /// 130,482,176 bytes.
 /// The median was 33,000,000 bytes,
 /// the 75th percentile 49,000,000 bytes,
-/// and the
-///  largest 1,073,766,400 bytes,
+/// and the largest 1,073,766,400 bytes,
 /// a unit that had run under the one-gibibyte cap this build no longer sets.
-/// A unit serves one
-///  worktree for its whole life,
+/// A unit serves one worktree for its whole life,
 /// so a unit's peak is an upper bound of what one repository's drain holds at once.
 pub const MEASURED_REPOSITORY_PEAK: u64 = 130_482_176;
 
 /// The bytes the drain of one repository holds at its peak:
 /// `MEASURED_REPOSITORY_PEAK` rounded up to a power of two,
-/// as
-///  `CONVERSION_MEMORY` rounds its measurement.
+/// as `CONVERSION_MEMORY` rounds its measurement.
 /// The coordinator's pick under the owner's delegation,
 /// open to the owner's veto
 ///  (`doc/planning/cli-git-shipped-limits-audit.md`,

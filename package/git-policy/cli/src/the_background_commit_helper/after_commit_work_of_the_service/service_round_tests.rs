@@ -1,8 +1,7 @@
 //! A round over several repositories:
 //! the drains overlap in time,
 //! the retry list keeps the order the directories were named,
-//! the
-//!  directories of one repository are drained one after another,
+//! the directories of one repository are drained one after another,
 //! and the host budget bounds the overlap.
 
 use super::*;
@@ -133,14 +132,11 @@ impl WorkHandlers for Handlers {
     /// its wait on the runtime when the control gave it a point there,
     /// else on the blocking pool.
     /// Why:
-    ///   A control's push may wait on a point several pushes must reach
-    /// together,
+    ///   A control's push may wait on a point several pushes must reach together,
     /// and where that wait sits decides what the control proves:
-    /// a point on the
-    ///  blocking pool is passed only as far as the process's room for blocking
+    /// a point on the blocking pool is passed only as far as the process's room for blocking
     /// jobs reaches (two jobs in the gate's container,
-    /// whatever the CPUs a
-    /// control states for its own budget),
+    /// whatever the CPUs a control states for its own budget),
     /// while a point on the runtime is passed by every lane task,
     /// because an await frees the worker it waited on.
     /// The shipped handlers await their Git on the runtime,
@@ -237,24 +233,18 @@ fn settled(repository: &Repository) -> usize {
 /// so no repository waits for another,
 /// and every item is settled.
 /// Why:
-///   The round hands each repository to a lane of tasks and takes the answers
-/// back in order,
-/// so a lane that waited for another would
-///  lose the person's backup behind a slow push of another repository.
+///   The round hands each repository to a lane of tasks and takes the answers back in order,
+/// so a lane that waited for another would lose the person's backup behind a slow push of another repository.
 /// The point is on the runtime,
-/// where the shipped
-///  handlers wait for their Git:
+/// where the shipped handlers wait for their Git:
 /// a point on the blocking pool is passed only as far as the process's room
-/// for blocking jobs
-///  reaches,
+/// for blocking jobs reaches,
 /// which is two jobs in the gate's container whatever the CPUs a control states
 /// for its own budget,
-/// and a control that
-///  measured that would prove the pool's bound rather than the round's.
+/// and a control that measured that would prove the pool's bound rather than the round's.
 /// A round that ran its lanes in turn never brings all of them to the point,
 /// so it never finishes,
-/// and the control fails by name
-///  instead of passing on a patience.
+/// and the control fails by name instead of passing on a patience.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -351,8 +341,7 @@ fn the_budget_of_the_host_bounds_the_overlap() {
 
 /// The retry list names the directories in the order they were named,
 /// whichever drain finishes first.
-/// A claim another instance
-///  holds gives a wait,
+/// A claim another instance holds gives a wait,
 /// so the first repository holds one while the others finish ahead of it.
 #[test]
 fn the_retry_list_keeps_the_order_the_directories_were_named() {
@@ -492,8 +481,7 @@ fn the_directories_of_one_repository_are_drained_one_after_another() {
 }
 
 /// The estimate is at least the measured peak of one repository's service,
-/// so a budget never admits more drains than the memory
-///  they were measured to hold.
+/// so a budget never admits more drains than the memory they were measured to hold.
 #[test]
 fn the_repository_estimate_covers_the_measured_peak() {
     const {
@@ -677,8 +665,7 @@ fn rendered(
 ///   This is the oracle the round is compared against:
 /// the same item work,
 /// with no runner between them,
-/// so a difference is the runner's
-///  ordering or assembly and never the drain's own behaviour.
+/// so a difference is the runner's ordering or assembly and never the drain's own behaviour.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -711,13 +698,11 @@ fn drain_one_after_another(
 /// What:
 ///  The round's answer is the one a drain of one directory after another gives:
 /// the same directories with a wait,
-/// in the
-///  order they were named,
+/// in the order they were named,
 /// and the same plan for the same branch.
 /// Why:
 ///   The service loop applies those changes and wakes on those waits,
-/// so a round that reordered or
-///  dropped one would plan a different set of tries than the reader of the answer expects.
+/// so a round that reordered or dropped one would plan a different set of tries than the reader of the answer expects.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -772,8 +757,7 @@ fn the_answer_of_a_round_is_the_one_a_drain_of_one_directory_after_another_gives
 /// Why:
 ///   The directories of one repository share a work directory and its upkeep,
 /// so they run one after another,
-///  and a reader of the
-///  answer expects them in the order the wakes named them.
+///  and a reader of the answer expects them in the order the wakes named them.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -1003,16 +987,14 @@ impl WorkHandlers for PanicsOn {
 /// Why:
 ///   Every item of this round runs Git,
 /// and the steps it runs are ended at a ceiling,
-/// so they read their
-///  child through pipes on the runtime
+/// so they read their child through pipes on the runtime
 /// (`process/step_output_read_whole_through_pipes.rs`,
 /// `read_until_the_child_ends`).
 ///  A job of the blocking pool is inside the runtime,
 /// so that read is refused there
 /// (`lazy_runtime::RuntimeError::Nested`),
 ///  and a round that ran its items as jobs would fail every push.
-/// The measured fact decides the shape the
-///  conversion must take:
+/// The measured fact decides the shape the conversion must take:
 /// the lanes become tasks of the runtime and their Git is awaited
 /// (`running_the_real_git_program/the_word_a_typed_line_names_and_running_git_for_it/transaction_git_awaiting.rs`).
 ///

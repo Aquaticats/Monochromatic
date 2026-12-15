@@ -5,8 +5,7 @@
 //! Why:
 //! What one pass runs,
 //! in what order,
-//! and how its fixes are settled
-//! is one decision,
+//! and how its fixes are settled is one decision,
 //! so the three files that make it stand together.
 //!
 //! Files in this folder,

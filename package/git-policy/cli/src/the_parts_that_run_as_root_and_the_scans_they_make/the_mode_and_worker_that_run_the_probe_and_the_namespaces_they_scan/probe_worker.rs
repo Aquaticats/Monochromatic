@@ -16,8 +16,7 @@
 //!  It stops at its first failed arm and writes that arm's step and errno,
 //!  a source another namespace holds is recorded as not exercised rather than
 //!  as a failure,
-//!  and the exclusive create's `EOPNOTSUPP` is the record's "could not run"
-//!  rather than a fallback.
+//!  and the exclusive create's `EOPNOTSUPP` is the record's "could not run" rather than a fallback.
 //!  It sets no parent-death signal:
 //!  it must finish its unmount and report even when the mode dies.
 //!

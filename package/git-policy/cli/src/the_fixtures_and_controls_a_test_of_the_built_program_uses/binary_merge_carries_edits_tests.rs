@@ -10,15 +10,12 @@
 //! Native Git refuses such a merge
 //!  (`error: Your local changes to the following files would be overwritten by merge`,
 //! exit 2),
-//! and so did the
-//!  wrapper,
-//! which is the answer "Carry edits forward (Recommended)"
-//! (`SPEC.md:3331-3332`) replaces.
+//! and so did the wrapper,
+//! which is the answer "Carry edits forward (Recommended)" (`SPEC.md:3331-3332`) replaces.
 //! Every control here compares the checkout with what the person had and with the merge,
 //!  never with a message alone:
 //! a merge that lands must keep every byte of the person's work where they left it,
-//! and a
-//!  conflict must keep both sides in the file and still exit 0.
+//! and a conflict must keep both sides in the file and still exit 0.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -256,8 +253,7 @@ pub(super) fn records(repo: &Path) -> String {
 /// and a repository Git itself calls sound.
 /// Why:
 ///   The owner's bar is that the index and the worktree hold either what they held before the command
-/// or the whole
-///  result,
+/// or the whole result,
 /// and that no `MERGE_HEAD` is left by a merge that did not finish.
 ///
 /// In TS you'd write (pseudocode):
@@ -314,8 +310,7 @@ pub(super) fn assert_merged(
 /// without the program word `git`.
 /// Why:
 ///   A control runs the very tokens the person reads,
-/// never a command it assembled from what the line says about
-///  them,
+/// never a command it assembled from what the line says about them,
 /// and this wrapper's `git` is the program the fixture's commands start.
 ///
 /// In TS you'd write (pseudocode):
@@ -566,8 +561,7 @@ fn an_edit_in_a_file_the_merge_deletes_is_kept() {
 ///  The person deleted a path the merge changes:
 /// the deletion stands in the checkout,
 ///  the merge lands,
-/// and the line says where the merge's version is instead of naming a file that
-///  holds bytes the path does not have.
+/// and the line says where the merge's version is instead of naming a file that holds bytes the path does not have.
 /// Why:
 ///  A line that says "the file holds what you wrote" over an absent file sends the person looking for their
 ///  work in the wrong place.
@@ -642,8 +636,7 @@ fn a_path_the_person_deleted_that_the_merge_changes_is_named_as_deleted() {
 ///  and the line names the same way back to the merge's version.
 /// Why:
 ///  A deletion the index holds leaves no entry for `git restore -- a.txt` to restore from,
-///  so the advice has to name
-///  the merge commit as its source.
+///  so the advice has to name the merge commit as its source.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -689,12 +682,10 @@ fn a_deletion_the_person_staged_that_the_merge_changes_is_named_as_deleted() {
 /// What:
 ///  The person's edit in a path the merge deletes:
 /// the merge commit holds no such path,
-///  and the line says so and names a
-///  command that takes that deletion.
+///  and the line says so and names a command that takes that deletion.
 /// Why:
 ///  `git restore -- gone.txt` restores from the index,
-/// and the index holds no entry for a path the merge
-///  deleted,
+/// and the index holds no entry for a path the merge deleted,
 /// so the old advice failed with a pathspec error.
 ///
 /// In TS you'd write (pseudocode):
@@ -808,12 +799,10 @@ fn a_clean_checkout_merges_with_no_trace_of_a_carry() {
 /// What:
 ///  An editor that appends one line to the message it was handed,
 /// records the file it read,
-/// and counts the runs it
-///  made.
+/// and counts the runs it made.
 /// Why:
 ///   The line shows in the merge commit,
-/// so a control can tell the message the person wrote from the one Git
-///  would have written,
+/// so a control can tell the message the person wrote from the one Git would have written,
 /// and the count shows the editor opened once.
 ///
 /// In TS you'd write (pseudocode):
@@ -938,8 +927,7 @@ fn a_merge_that_opens_an_editor_carries_an_unsaved_edit() {
 /// Why:
 ///   Native Git refuses such a merge as well,
 /// although the merge may touch none of the staged paths,
-/// and the
-///  message the person writes belongs to a merge that is made from objects.
+/// and the message the person writes belongs to a merge that is made from objects.
 #[test]
 fn a_merge_that_opens_an_editor_carries_a_staged_edit() {
     let fixture: Fixture = fixture("carry-editor-staged");
@@ -986,8 +974,7 @@ fn a_merge_that_opens_an_editor_carries_a_staged_edit() {
 ///  An editor that leaves no message ends the merge with status 1 and changes nothing.
 /// Why:
 ///   Git aborts a commit whose edited message is empty (`error: Empty commit message.`),
-/// that ending is the
-///  person's,
+/// that ending is the person's,
 /// and no record,
 /// ref or message file may be left by a merge that was not made.
 #[test]
@@ -1052,8 +1039,7 @@ fn an_editor_that_leaves_no_message_leaves_the_checkout_as_it_was() {
 /// Why:
 ///   The person's own program failing is the person's ending,
 /// as a signer that fails is,
-/// and the sentence
-///  names the editor so they can repair it.
+/// and the sentence names the editor so they can repair it.
 #[test]
 fn an_editor_that_fails_leaves_the_checkout_as_it_was() {
     let fixture: Fixture = fixture("carry-editor-failed");
@@ -1104,8 +1090,7 @@ fn an_editor_that_fails_leaves_the_checkout_as_it_was() {
 /// Why:
 ///   The wrapper acts on the case native Git refuses;
 /// everywhere else the merge that opens an editor is Git's own,
-/// and this
-///  control keeps that boundary.
+/// and this control keeps that boundary.
 #[test]
 fn a_clean_checkout_that_opens_an_editor_still_merges() {
     let fixture: Fixture = fixture("carry-editor-clean");
@@ -1205,11 +1190,9 @@ fn mode_at(
 /// Why:
 ///   Git's own update,
 /// and the wrapper's forwarded step,
-/// would replace the directory with the merge's file and lose every file
-///  in it;
+/// would replace the directory with the merge's file and lose every file in it;
 /// the person's files come first (owner's rule "never discard user data"),
-/// so the merge stops before anything is
-///  written and says which path holds what.
+/// so the merge stops before anything is written and says which path holds what.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -1280,8 +1263,7 @@ fn a_directory_the_person_has_where_the_merge_adds_a_path_is_named_and_kept() {
 /// Why:
 ///   Git's own update deletes a staged file whose parent becomes a file,
 /// and the index entry with it,
-/// so the
-///  person's bytes and their staged state are lost together;
+/// so the person's bytes and their staged state are lost together;
 /// the merge stops instead,
 /// before anything is written.
 ///
@@ -1350,14 +1332,12 @@ fn a_directory_the_person_staged_where_the_merge_adds_a_path_keeps_its_entries()
 
 /// What:
 ///  A symbolic link the person has where the merge adds a path stays a link to the same target,
-/// and the merge's
-///  version is in the merge commit.
+/// and the merge's version is in the merge commit.
 /// Why:
 ///   A link and a file are not two texts a word pass can merge:
 /// the merge wrote the person's target text and
 ///  the merge's lines between conflict markers into a link whose target is that whole text,
-/// so the link the person
-///  made was destroyed;
+/// so the link the person made was destroyed;
 /// the link is kept whole instead and named.
 ///
 /// In TS you'd write (pseudocode):
@@ -1525,12 +1505,10 @@ fn a_mode_change_on_a_path_the_merge_deletes_goes_with_the_deletion() {
 
 /// What:
 ///  The person staged the same mode change alone:
-/// the file and the `100755` entry they staged both stand after the
-///  merge deletes the path on its own side.
+/// the file and the `100755` entry they staged both stand after the merge deletes the path on its own side.
 /// Why:
 ///  A staged mode is theirs as a staged edit is,
-/// so dropping the entry reports the merge as made while the index
-///  quietly loses the only record of it.
+/// so dropping the entry reports the merge as made while the index quietly loses the only record of it.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -1727,8 +1705,7 @@ fn a_private_mode_on_a_path_the_merge_deletes_keeps_the_carried_bytes_private() 
 /// Why:
 ///   Such a path is invisible to `git status`,
 /// so it never reached the capture set,
-/// and the merge wrote the branch's
-///  bytes over the only copy of the person's file.
+/// and the merge wrote the branch's bytes over the only copy of the person's file.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -1785,19 +1762,16 @@ fn diverged_over_an_ignored_path(
 /// What:
 ///  An ignored untracked file where the merge adds that path:
 /// the person's bytes stay in the file,
-/// the merge
-///  lands,
+/// the merge lands,
 /// and the command names the file.
 /// Why:
 ///   `git status` never lists an ignored untracked file,
-/// so the capture heard nothing of the only copy of it and the
-///  merge wrote the branch's bytes over it
+/// so the capture heard nothing of the only copy of it and the merge wrote the branch's bytes over it
 /// (owner's rule "never discard user data";
 /// `SPEC.md`,
 /// "A merge
 ///  whose paths hold the person's own work carries it forward"
-/// names untracked files the merge adds without excluding the
-///  ignored ones).
+/// names untracked files the merge adds without excluding the ignored ones).
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -1861,10 +1835,8 @@ fn an_ignored_untracked_file_where_the_merge_adds_the_path_keeps_the_persons_byt
 /// and that command runs there too.
 /// Why:
 ///   A hint is read where the person is,
-/// and the wrapper's worktree policy treats a main worktree and a linked one
-///  differently;
-/// a command that runs in one and is refused in the other sends half of them to a refusal
-///  they must then work around.
+/// and the wrapper's worktree policy treats a main worktree and a linked one differently;
+/// a command that runs in one and is refused in the other sends half of them to a refusal they must then work around.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -1934,8 +1906,7 @@ fn a_deletion_in_a_linked_worktree_is_named_with_a_command_that_runs_there() {
 /// Why:
 ///   `rm` alone leaves the staged entry behind,
 /// so the line names `git rm`,
-/// and this wrapper refuses a forced
-///  `git rm` in a main worktree unless the command carries the flag its policy names.
+/// and this wrapper refuses a forced `git rm` in a main worktree unless the command carries the flag its policy names.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -2022,10 +1993,8 @@ fn a_head_the_feature_is_ahead_of(
 ///   Measured with the built wrapper:
 /// this merge exited 0,
 /// `added.txt` held the branch's file,
-/// and
-///  `added.txt/nested/file.txt` was gone with its index entry,
-/// because the fast-forward is native Git's own and it
-///  does not protect a staged file under a directory it replaces.
+/// and `added.txt/nested/file.txt` was gone with its index entry,
+/// because the fast-forward is native Git's own and it does not protect a staged file under a directory it replaces.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -2089,8 +2058,7 @@ fn a_staged_directory_on_a_fast_forward_path_keeps_its_entries() {
 /// so merging `feature` into `main` fast-forwards over the directory.
 /// Why:
 ///   Git's own two-way update replaces the directory and takes everything below it,
-/// which is the shape the
-///  directory judgement is about,
+/// which is the shape the directory judgement is about,
 /// and the merge deletes every path below it itself.
 ///
 /// In TS you'd write (pseudocode):
@@ -2145,8 +2113,7 @@ fn a_feature_that_replaces_a_tracked_directory(
 /// its bytes and its index entry.
 /// Why:
 ///  The branch deletes that file itself,
-/// so the directory held only paths the merge deletes and was taken as the
-///  branch's own;
+/// so the directory held only paths the merge deletes and was taken as the branch's own;
 /// the staged bytes went with the fast-forward and the command exited 0 with an empty status
 ///  (a cross-vendor review,
 /// round 133,
@@ -2214,8 +2181,7 @@ fn a_staged_edit_below_a_tracked_directory_the_merge_replaces_keeps_its_entry() 
 ///  An unsaved edit below a tracked directory the merge replaces keeps its bytes.
 /// Why:
 ///  The worktree layer is the person's own the same way a staged one is,
-/// and Git's own update deletes it with the
-///  directory;
+/// and Git's own update deletes it with the directory;
 /// the merge stops before anything is written.
 ///
 /// In TS you'd write (pseudocode):
@@ -2263,8 +2229,7 @@ fn an_unsaved_edit_below_a_tracked_directory_the_merge_replaces_keeps_its_bytes(
 ///  A repository where `feature` turns `a.txt` into a symbolic link and `main` diverges through `main.txt`.
 /// Why:
 ///   The merge's change is a change of kind on one path,
-/// which is what a carry keeps whole rather than merging as
-///  text.
+/// which is what a carry keeps whole rather than merging as text.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -2316,8 +2281,7 @@ fn a_feature_that_turns_a_file_into_a_link(
 /// Why:
 ///   The decision kept the person's object with the three-way mode,
 /// which is the merge's `120000` here,
-/// so the
-///  bytes were written as a link's target and the file they had was gone while the line said it held their bytes
+/// so the bytes were written as a link's target and the file they had was gone while the line said it held their bytes
 ///  (a cross-vendor review,
 /// round 133,
 /// its second finding).
@@ -2379,12 +2343,10 @@ fn a_merge_side_link_keeps_the_persons_edited_regular_file_whole() {
 
 /// What:
 ///  A repository whose `a.txt` holds the text `keep.txt` and whose `feature` changes those bytes,
-/// with `main`
-///  diverging through `main.txt`.
+/// with `main` diverging through `main.txt`.
 /// Why:
 ///   A link to `keep.txt` then holds exactly the old file's bytes as its object,
-/// which is the case object ids alone
-///  cannot tell apart from an unchanged path.
+/// which is the case object ids alone cannot tell apart from an unchanged path.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -2436,8 +2398,7 @@ fn a_feature_that_changes_a_files_bytes(
 
 /// What:
 ///  A symbolic link whose target text equals the old file's bytes stays the person's link,
-/// pointing where they
-///  pointed it.
+/// pointing where they pointed it.
 /// Why:
 ///   The object of a link is its target's text,
 /// so the equality by object id read the link as the branch's own
@@ -2555,8 +2516,7 @@ fn a_feature_that_adds_a_link(
 /// Why:
 ///   A link's bytes are its target's text,
 /// and the word pass wrote its markers into the link,
-/// so the
-///  target became marker text and the link pointed nowhere the person meant
+/// so the target became marker text and the link pointed nowhere the person meant
 /// (a cross-vendor review,
 /// round 133,
 ///  its fourth finding).

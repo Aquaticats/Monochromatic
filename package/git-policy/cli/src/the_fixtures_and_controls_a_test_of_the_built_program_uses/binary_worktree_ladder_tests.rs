@@ -1,14 +1,12 @@
 //! What:
 //!  The cheap-worktree ladder through the built executable:
-//! a worktree added or removed through the wrapper on btrfs is
-//!  a subvolume,
+//! a worktree added or removed through the wrapper on btrfs is a subvolume,
 //! a forwarded removal destroys it,
 //! and every form the ladder does not serve keeps Git's own behavior.
 //! Why:
 //!  The ladder is a promise about the program a caller runs as `git`:
 //! the destination,
-//! the exit status and the
-//!  caller's streams are what real Git gives,
+//! the exit status and the caller's streams are what real Git gives,
 //! whatever rung served the command.
 //! The runs that need btrfs print one loud
 //!  line and stop when the fixture root is elsewhere and the run says that is known;
@@ -104,8 +102,7 @@ fn listing(
 
 /// A worktree added from the main checkout is a subvolume with its files,
 /// is registered,
-/// and the caller sees only
-///  what real Git prints and the summary line of the copy.
+/// and the caller sees only what real Git prints and the summary line of the copy.
 #[test]
 fn a_worktree_added_from_the_main_checkout_is_a_subvolume() {
     let fixture: Fixture = fixture("ladder-add-main");
@@ -523,8 +520,7 @@ fn a_name_two_registrations_match_is_left_to_git() {
 }
 
 /// Make a freshly added worktree provably clean:
-/// Git trusts the stat fields of a file only when the file is older than the
-///  index,
+/// Git trusts the stat fields of a file only when the file is older than the index,
 /// so the tracked files are aged and the index refreshed,
 /// as a checkout that has been there a while is.
 fn age_tracked_files(
@@ -548,8 +544,7 @@ fn age_tracked_files(
 /// and an empty name,
 /// are not removed:
 /// the wrapper leaves both to Git,
-/// which
-///  answers that the name is not a working tree.
+/// which answers that the name is not a working tree.
 #[test]
 fn a_worktree_of_another_repository_and_an_empty_name_are_not_removed() {
     let fixture: Fixture = fixture("ladder-remove-foreign");
@@ -615,8 +610,7 @@ fn a_worktree_of_another_repository_and_an_empty_name_are_not_removed() {
 
 /// Where the destroy runs but the registration cannot be removed,
 /// the command fails,
-/// says which directory is left and which
-///  command finishes the removal,
+/// says which directory is left and which command finishes the removal,
 /// and that command works.
 #[test]
 fn a_registration_left_after_the_destroy_fails_the_command_with_the_repair_steps() {

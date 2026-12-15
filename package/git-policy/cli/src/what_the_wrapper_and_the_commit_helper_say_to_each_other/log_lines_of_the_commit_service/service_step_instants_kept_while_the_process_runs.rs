@@ -7,8 +7,7 @@
 //!  so the list itself stands in a file that no release build compiles
 //!  (`rust/tests-in-sidecars` in `monochromatic-lint.config.jsonc`).
 //!  The list is capped,
-//!  because a module's run reaches thousands of steps
-//!  through hundreds of connections of hundreds of fixtures,
+//!  because a module's run reaches thousands of steps through hundreds of connections of hundreds of fixtures,
 //!  and a measurement never needs the oldest ones:
 //!  a control reads its own fixture's steps as soon as the step it waits for has been reached.
 //!

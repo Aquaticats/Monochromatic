@@ -8,8 +8,7 @@
 //!  and the `HEAD` records,
 //!  the staged entries and the empty tree those compare with.
 //! Why:
-//!  Every one of them is one run of the store's own listing command followed by
-//!  one parse,
+//!  Every one of them is one run of the store's own listing command followed by one parse,
 //!  so they live apart from the store that runs it
 //!  (`crate::reading_what_a_commit_would_save::reading_the_bytes_a_commit_would_save::owner_of_candidate_versions`) and each file says one thing;
 //!  the store keeps the generations these listings belong to,
@@ -66,8 +65,7 @@ use std::ffi::OsString;
 ///  counted so the value lives until its last handle is gone (siblings:
 ///  `Box<T>`,
 ///  a single owner,
-///  and
-///       `Arc<T>`,
+///  and `Arc<T>`,
 ///  the thread-safe form).
 /// Why:
 ///   Every policy of a pass holds the same version,
@@ -84,10 +82,8 @@ impl CandidateStore {
     ///  The name of the empty tree in this repository's hash format.
     /// Why:
     ///   A repository without commits has no `HEAD` to compare the index with;
-    ///  the
-    ///       empty tree makes every staged entry an addition.
-    ///  Git computes the name
-    ///       from empty input,
+    ///  the empty tree makes every staged entry an addition.
+    ///  Git computes the name from empty input,
     ///  so SHA-1 and SHA-256 repositories both work.
     ///
     /// In TS you'd write (pseudocode):
@@ -119,13 +115,11 @@ impl CandidateStore {
     ///  List the index against a commit,
     ///  or against the empty tree when there is none,
     ///       limited to `pathspecs`.
-    ///  `Option<&ObjectId>` is "a borrowed commit name or
-    ///       nothing";
+    ///  `Option<&ObjectId>` is "a borrowed commit name or nothing";
     ///  an empty `pathspecs` lists the whole index.
     /// Why:
     ///   `diff-index --cached` reads only the index and the tree,
-    ///  never the
-    ///       worktree.
+    ///  never the worktree.
     ///  Rename detection is off,
     ///  so a renamed file is one deleted path
     ///       and one added path,
@@ -162,8 +156,7 @@ impl CandidateStore {
     /// What:
     ///  List what one commit changed against each of its parents.
     /// Why:
-    ///   `-m` lists a merge once per parent and `--root` lists a first commit
-    ///       against nothing,
+    ///   `-m` lists a merge once per parent and `--root` lists a first commit against nothing,
     ///  so every commit shape yields its changed paths.
     ///
     /// In TS you'd write (pseudocode):
@@ -231,14 +224,11 @@ impl CandidateStore {
     /// What:
     ///  The index entries `pathspecs` select,
     ///  every conflict stage included,
-    ///  with
-    ///       repository-relative pathnames.
+    ///  with repository-relative pathnames.
     /// Why:
     ///   `ls-files --stage` reads only the index,
-    ///  so comparing two of these listings
-    ///       shows exactly which entries an operation on that index changed.
-    ///  `--full-name`
-    ///       keeps pathnames repository-relative from any directory.
+    ///  so comparing two of these listings shows exactly which entries an operation on that index changed.
+    ///  `--full-name` keeps pathnames repository-relative from any directory.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -309,10 +299,8 @@ impl CandidateStore {
     ///       against the empty tree when no commit exists yet.
     /// Why:
     ///   Which selected paths `HEAD` lacks makes them additions,
-    ///  and which removed
-    ///       paths it has makes them deletions.
-    ///  The limit keeps a conflict elsewhere in the
-    ///       index out of the listing.
+    ///  and which removed paths it has makes them deletions.
+    ///  The limit keeps a conflict elsewhere in the index out of the listing.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts

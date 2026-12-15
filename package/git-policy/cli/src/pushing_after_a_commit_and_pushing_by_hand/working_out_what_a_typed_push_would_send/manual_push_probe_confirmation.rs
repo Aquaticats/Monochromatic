@@ -3,8 +3,7 @@
 //!  the updates it confirmed,
 //!  and everything its one `ls-remote` reported.
 //! Why:
-//!   The upload plan for a typed push asks the destination which of this clone's tracking refs it
-//!  reports;
+//!   The upload plan for a typed push asks the destination which of this clone's tracking refs it reports;
 //! that question is answered by the same connection if the confirmation lists every branch head,
 //!  and the listing is carried so the plan asks nothing more.
 //!  The confirmation sits in a file of its own
@@ -57,11 +56,9 @@ use std::ffi::OsString;
 const TAG: &str = "monochromatic-git-policy-cli";
 
 /// The pattern that makes one confirmation query list every branch head too,
-/// which is the answer the Git LFS upload plan
-///  needs about this clone's tracking refs.
+/// which is the answer the Git LFS upload plan needs about this clone's tracking refs.
 /// `git ls-remote` matches a pattern against the tail of a ref name,
-/// so this one adds the destination's
-///  heads to the refs the report named.
+/// so this one adds the destination's heads to the refs the report named.
 pub const ALL_HEADS_PATTERN: &str = "refs/heads/*";
 
 /// What:
@@ -69,8 +66,7 @@ pub const ALL_HEADS_PATTERN: &str = "refs/heads/*";
 ///  the updates it confirmed,
 ///  and everything its one `ls-remote` reported.
 /// Why:
-///   The upload plan for a typed push asks the destination which of this clone's tracking refs it
-///  reports;
+///   The upload plan for a typed push asks the destination which of this clone's tracking refs it reports;
 /// that question is answered by the same connection if the confirmation lists every branch head,
 ///  and the listing is carried so the plan asks nothing more.
 ///

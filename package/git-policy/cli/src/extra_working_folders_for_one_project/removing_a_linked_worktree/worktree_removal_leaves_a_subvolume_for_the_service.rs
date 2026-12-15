@@ -1,15 +1,12 @@
 //! What:
 //!  One subvolume this program made,
-//!  moved out of a tree that is being removed and recorded for the commit service to
-//!  delete,
+//!  moved out of a tree that is being removed and recorded for the commit service to delete,
 //!  so the person's command never waits for a kernel destroy.
 //! Why:
 //!   The btrfs destroy takes the filesystem's write lock against every snapshot in flight
 //! (`doc/planning/git-policy-cli-btrfs-transaction-waits.md`),
-//! so a
-//!  removal that made it waited for another add's snapshot to commit.
-//! A removal therefore leaves every subvolume it owns to the
-//!  service:
+//! so a removal that made it waited for another add's snapshot to commit.
+//! A removal therefore leaves every subvolume it owns to the service:
 //! the worktree's own (`worktree_remove_hand_over.rs`),
 //! a pool of snapshots ahead
 //!  (`worktree_removal_clears_the_ahead_pool.rs`),
@@ -22,8 +19,7 @@
 //! A command killed between the two writes and the move leaves a record naming a place that does not exist yet
 //!  (which deletes nothing) and a leaving a later command moves or names
 //!  (`worktree_removal_leaving_that_outlives_its_record.rs`).
-//! A record that cannot be written leaves the subvolume where it is and
-//!  answers the reason,
+//! A record that cannot be written leaves the subvolume where it is and answers the reason,
 //! so the caller refuses while nothing has moved.
 //!
 //! In TS you'd write (pseudocode):
@@ -65,8 +61,7 @@ pub const DELETING_PREFIX: &str = "cli-git-deleting-";
 /// Why:
 ///   The subvolume id names one subvolume for good,
 /// while a name names whatever is there when the call runs,
-/// so a name built
-///  from the id can never stand for another person's directory.
+/// so a name built from the id can never stand for another person's directory.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -80,8 +75,7 @@ pub fn deleting_name(id: u64) -> OsString {
 ///  The item that names one renamed subvolume for the service.
 /// Why:
 ///   The record is the only thing that outlives the command,
-/// so it names the exact path the rename made and the subvolume id it
-///  holds:
+/// so it names the exact path the rename made and the subvolume id it holds:
 /// a delete acts on that path alone,
 /// and a path that is gone is nothing to delete.
 ///
@@ -117,23 +111,18 @@ pub fn removal_item(
 ///   The removal's own subvolume is not the only one it leaves:
 /// a pool of snapshots ahead of an add and a
 ///  pending deletion this program wrote earlier are subvolumes inside the tree as well,
-/// and the kernel refuses
-///  to destroy a tree that holds one.
+/// and the kernel refuses to destroy a tree that holds one.
 /// Moving one out is one `rename(2)` on the filesystem it stands on,
 ///  so nothing waits for the kernel's write lock the way a destroy does
 /// (`doc/planning/git-policy-cli-btrfs-transaction-waits.md`),
-/// and the record written before the move names
-///  what the service deletes later
+/// and the record written before the move names what the service deletes later
 /// (a review finding,
 /// F5).
 ///  The folder it is moved into is on the same filesystem by construction:
-/// a pool sits in the repository's Git
-///  directory,
+/// a pool sits in the repository's Git directory,
 /// and a pending deletion sits in the tree its own removal renamed it out of.
-/// A record that
-///  cannot be written leaves the subvolume where it is and answers the reason,
-/// so the caller refuses while
-///  nothing has moved.
+/// A record that cannot be written leaves the subvolume where it is and answers the reason,
+/// so the caller refuses while nothing has moved.
 ///  Two records are written before the move,
 /// and they are not the same work:
 /// the work item is settled by the first round of the service that looks at it,

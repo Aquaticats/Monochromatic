@@ -11,8 +11,7 @@
 //! The owner's answer of 2026-11-12
 //!  (`doc/handover/cli-git-rust-implementation.md`,
 //!  "A slow server and a typed push") is "Minimum rate":
-//! progress means at least a stated
-//!  number of bytes within a stated window,
+//! progress means at least a stated number of bytes within a stated window,
 //! and under it the push stops with a message.
 //!  The window is the one that bounds silence in the state the run is in:
 //! the connected window
@@ -20,15 +19,12 @@
 //! `waits_logs_names_and_checksums_used_everywhere/how_long_the_program_waits_for_git_steps/longest_waits.rs`) while a connection is open,
 //! and the stall window
 //!  (`CLI_GIT_PUSH_DEADLINE_SECONDS`) while none is,
-//! because a phase of a push that carries no bytes at all is already
-//!  bounded by exactly that window,
-//! and a floor judged over a shorter window would end an honest server's silent
-//!  check sooner than silence alone does.
+//! because a phase of a push that carries no bytes at all is already bounded by exactly that window,
+//! and a floor judged over a shorter window would end an honest server's silent check sooner than silence alone does.
 //!  The bytes are `push_progress.rs`'s:
 //! the transport's own,
 //! both directions,
-//! which are the
-//!  socket's counters over a URL and the run's own pipe over a path,
+//! which are the socket's counters over a URL and the run's own pipe over a path,
 //! and never the account a program prints of its own waiting.
 //!
 //! In TS you'd write (pseudocode):
@@ -59,16 +55,14 @@ pub const PUSH_MINIMUM_RATE_VARIABLE: &str = "CLI_GIT_PUSH_MINIMUM_RATE_BYTES";
 /// five bytes every five seconds by default (`receive.keepAlive`,
 /// `builtin/receive-pack.c`),
 /// which is 150 bytes in the 150 second connected window and 30 bytes in the 30 second stall window,
-/// and at least 1 second per
-///  keepalive,
+/// and at least 1 second per keepalive,
 /// so 750 bytes is the most a keepalive alone can carry in the connected window.
 ///  A server that trickles an answer,
 /// the audit's F14,
 /// moved one byte every three seconds,
 /// which is 50 bytes in the connected window.
 ///  An honest push of this repository's own sizes,
-/// 0.35 MB for one commit and 5.5 MB for a hundred (measured with
-/// `git pack-objects` on this checkout),
+/// 0.35 MB for one commit and 5.5 MB for a hundred (measured with `git pack-objects` on this checkout),
 /// moved far more than the floor at every rate measured,
 /// 54 KB/s and 2.5 KB/s shaped,
 /// and the slowest line the floor still lets through is 1024 bytes per window,

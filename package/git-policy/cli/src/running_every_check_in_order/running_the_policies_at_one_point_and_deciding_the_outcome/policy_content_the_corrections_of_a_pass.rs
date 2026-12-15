@@ -58,8 +58,7 @@ use std::rc::Rc;
 /// Why:
 ///   A policy proposes,
 ///  the fix loop applies after the pass,
-///  and later passes read
-///       the corrected bytes;
+///  and later passes read the corrected bytes;
 ///  nothing reaches the worktree until the fix installs them.
 ///
 /// In TS you'd write (pseudocode):
@@ -71,8 +70,7 @@ impl ContentState {
     ///  Record one correction a policy proposes in the current pass.
     /// Why:
     ///   Corrections wait until the pass ends,
-    ///  so every policy of the pass reads the
-    ///       same bytes.
+    ///  so every policy of the pass reads the same bytes.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -102,14 +100,11 @@ impl ContentState {
 
     /// What:
     ///  Apply corrections in order.
-    ///  A file whose correction restores its original
-    ///       bytes is no longer corrected.
+    ///  A file whose correction restores its original bytes is no longer corrected.
     /// Why:
-    ///   The corrected map then equals another state's map exactly when both states
-    ///       hold the same bytes in every file,
+    ///   The corrected map then equals another state's map exactly when both states hold the same bytes in every file,
     ///  which the fix loop's cycle check needs.
-    ///  A
-    ///       file's original is the bytes its first correction replaced;
+    ///  A file's original is the bytes its first correction replaced;
     ///  a file restored
     ///       and corrected again replaces those same bytes.
     ///
@@ -162,8 +157,7 @@ impl ContentState {
     ///  in Git's byte order of pathnames.
     /// Why:
     ///   These are the changes a converged fix installs,
-    ///  and the order its summary
-    ///       lists them in.
+    ///  and the order its summary lists them in.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts

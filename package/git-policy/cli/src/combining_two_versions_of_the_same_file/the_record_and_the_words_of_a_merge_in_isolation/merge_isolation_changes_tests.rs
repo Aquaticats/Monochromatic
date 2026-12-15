@@ -146,8 +146,7 @@ fn a_conversion_rule_applies_to_the_hash() {
 ///  so a judgement can tell it from the same bytes without the bit.
 /// Why:
 ///  The state carried the object alone,
-/// so a file whose bytes were the branch's and whose executable bit was a person's was
-///  read as untouched and replaced.
+/// so a file whose bytes were the branch's and whose executable bit was a person's was read as untouched and replaced.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -180,8 +179,7 @@ fn an_executable_file_is_read_with_the_mode_git_records() {
 ///  and one whose key is unset is read as Git's default.
 /// Why:
 ///  A mode difference must not stop a merge where the filesystem cannot keep the bit,
-/// and the strict answer is
-///  the one for a repository that says nothing.
+/// and the strict answer is the one for a repository that says nothing.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

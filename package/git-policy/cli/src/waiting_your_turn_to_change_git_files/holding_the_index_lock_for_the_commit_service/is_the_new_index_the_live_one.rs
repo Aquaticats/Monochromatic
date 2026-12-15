@@ -70,11 +70,9 @@ fn is_nonzero(byte: &u8) -> bool {
 /// Why:
 ///   An index ends with a checksum of all it holds,
 /// so files of one size with the same tail are the same file,
-/// and the common
-///  case is settled by reading the tails only.
+/// and the common case is settled by reading the tails only.
 /// A tail of zeros is what a skipped checksum looks like and proves nothing,
-/// so then
-///  the files are compared in full.
+/// so then the files are compared in full.
 /// A file that cannot be read is taken as different,
 /// which installs the copy.
 ///

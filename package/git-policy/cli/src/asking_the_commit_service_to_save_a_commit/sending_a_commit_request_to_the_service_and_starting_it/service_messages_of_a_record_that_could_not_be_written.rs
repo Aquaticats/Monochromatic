@@ -9,8 +9,7 @@
 //!  which can be a file system of its own,
 //!  so the words name the folder and the operating system's own answer there
 //!  instead of sending the person to the log (issue 6289).
-//!  The other failures of a commit through the service are worded in
-//!  `service_messages.rs`,
+//!  The other failures of a commit through the service are worded in `service_messages.rs`,
 //!  which asks this file for these two.
 //!
 //! In TS you'd write (pseudocode):

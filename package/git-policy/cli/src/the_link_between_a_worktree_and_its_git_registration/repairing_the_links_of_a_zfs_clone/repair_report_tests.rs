@@ -1,8 +1,7 @@
 //! Controls for the report of a damaged link:
 //! the states,
 //! the words a person reads,
-//! and what `git worktree repair` really does on each side of Git having
-//! pruned the registration.
+//! and what `git worktree repair` really does on each side of Git having pruned the registration.
 
 use super::*;
 use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture;
@@ -25,8 +24,7 @@ use std::path::PathBuf;
 ///  The facts of one standing registration with a pointer an account deleted,
 ///  and of the same registration after a prune.
 /// Why:
-///  The report exists to tell a repair that rebuilds a link from one that
-///  cannot bring a registration back,
+///  The report exists to tell a repair that rebuilds a link from one that cannot bring a registration back,
 ///  so the control walks both sides with real Git.
 struct Link {
     /// The fixture root.
@@ -93,8 +91,7 @@ fn facts_of(
 }
 
 /// What:
-///  A pointer an account deleted with the registration standing is the class a
-///  repair puts right,
+///  A pointer an account deleted with the registration standing is the class a repair puts right,
 ///  and real Git rebuilds the link and exits nonzero while doing it.
 /// Why:
 ///  A person who read only Git's exit would think the repair failed,
@@ -220,8 +217,7 @@ fn a_pruned_registration_is_what_a_repair_cannot_restore() {
 }
 
 /// What:
-///  A record with no pointer bytes and a standing registration makes no claim
-///  about the pointer,
+///  A record with no pointer bytes and a standing registration makes no claim about the pointer,
 ///  while a pruned registration without bytes still names what is lost.
 /// Why:
 ///  The acceptance test asks for both sides with and without a backup,
@@ -263,12 +259,10 @@ fn without_a_backup_the_report_names_what_it_cannot_compare() {
 }
 
 /// What:
-///  A registration whose `gitdir` names another path and a record that names
-///  no registration are both unprovable,
+///  A registration whose `gitdir` names another path and a record that names no registration are both unprovable,
 ///  and the report says so rather than repairing the wrong link.
 /// Why:
-///  A `gitdir` another worktree left would make a repair rebuild a pointer
-///  into someone else's registration.
+///  A `gitdir` another worktree left would make a repair rebuild a pointer into someone else's registration.
 #[test]
 fn a_registration_that_names_another_path_is_unprovable() {
     let link: Link = link("repair-report-another-path");

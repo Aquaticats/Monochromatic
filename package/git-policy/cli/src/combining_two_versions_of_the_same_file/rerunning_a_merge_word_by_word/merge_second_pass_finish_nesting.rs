@@ -62,11 +62,9 @@ fn todo_commands(path: &Path) -> usize {
 /// Why:
 ///   Each finish ends one conflicting step and runs the rest,
 /// so the steps still to do bound the finishes:
-/// a rebase's remaining
-///  todo list plus the finish that is running,
+/// a rebase's remaining todo list plus the finish that is running,
 /// a cherry-pick or revert sequence's todo list (one for a single pick),
-/// and one for
-///  a merge,
+/// and one for a merge,
 /// which has no further step.
 ///
 /// In TS you'd write (pseudocode):

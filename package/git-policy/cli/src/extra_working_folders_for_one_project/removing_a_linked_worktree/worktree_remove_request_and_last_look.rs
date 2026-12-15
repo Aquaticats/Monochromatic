@@ -7,11 +7,9 @@
 //!  which carries the repository the person invoked,
 //!  the plan of the directory they named,
 //!  and the last look the caller asks for again before anything is destroyed.
-//!  They are one file apart from `worktree_remove.rs` because that file is at
-//!  the crate's length limit,
+//!  They are one file apart from `worktree_remove.rs` because that file is at the crate's length limit,
 //!  and because the around pass,
-//!  the hand-over and the last look itself all name
-//!  the request rather than the steps it starts.
+//!  the hand-over and the last look itself all name the request rather than the steps it starts.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -53,8 +51,7 @@ use crate::running_the_real_git_program::the_repository_locations_and_worktree_c
 use std::path::Path;
 
 /// What:
-///  `pub(crate) const TAG: &str = "worktreeRemove"` is the name every log line of
-///  the removal subject carries.
+///  `pub(crate) const TAG: &str = "worktreeRemove"` is the name every log line of the removal subject carries.
 /// Why:
 ///  A diagnostic is read beside the others of its subject,
 ///  and the subject was split over several files,
@@ -67,23 +64,20 @@ use std::path::Path;
 pub(crate) const TAG: &str = "worktreeRemove";
 
 /// What:
-///  `pub trait LastLook` is the question a removal's caller asks again as the
-///  removal runs,
+///  `pub trait LastLook` is the question a removal's caller asks again as the removal runs,
 ///  immediately before anything is destroyed.
 ///  `ask` answers the reason nothing is removed,
 ///  or nothing.
 /// Why:
 ///  A removal deletes what its caller proved it may delete,
-///  and that proof takes
-///  time:
+///  and that proof takes time:
 ///  it starts Git and walks the tree.
 ///  What the caller read before may have changed by then,
 ///  and a worktree added inside the one being removed,
 ///  or a record written into its Git directory,
 ///  would go with it.
 ///  The question is a trait rather than a closure,
-///  because a closure a caller captures its own state in is what this codebase
-///  keeps out of its calls.
+///  because a closure a caller captures its own state in is what this codebase keeps out of its calls.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -96,11 +90,9 @@ pub trait LastLook {
 }
 
 /// What:
-///  `pub struct RemoveRequest<'a>` is what one removal is asked to do and in which
-///  repository:
+///  `pub struct RemoveRequest<'a>` is what one removal is asked to do and in which repository:
 ///  the `GitContext` to start Git with,
-///  the `RemovePlan` of the
-///  directory named,
+///  the `RemovePlan` of the directory named,
 ///  the canonical common Git directory of the invoked repository,
 ///  and the caller's `LastLook` when it asks one.
 ///  The `'a` is the lifetime of every part of it,

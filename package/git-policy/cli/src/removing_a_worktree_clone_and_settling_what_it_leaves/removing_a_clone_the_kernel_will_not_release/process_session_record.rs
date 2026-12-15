@@ -13,14 +13,11 @@
 //!  `fs/proc/array.c`).
 //!  The crate's own readers answer the start time and the parent and not the
 //!  session (`process::a_process_and_the_programs_below_it::member_read`),
-//!  so this folder reads the four fields it needs itself and the report names
-//!  the one read a later step should expose
+//!  so this folder reads the four fields it needs itself and the report names the one read a later step should expose
 //!  (`process_session_record` is this folder's own,
-//!  per a build-ahead round's
-//!  rules).
+//!  per a build-ahead round's rules).
 //!  A record that could not be read is kept apart from one that has gone,
-//!  because a blind read refuses a forced removal and a task that has gone does
-//!  not:
+//!  because a blind read refuses a forced removal and a task that has gone does not:
 //!  "a task that has gone (`ENOENT`,
 //!  `ESRCH`) is gone,
 //!  not blind;
@@ -66,16 +63,14 @@ pub const COMMAND_MAXIMUM_BYTES: usize = 15;
 ///  cut to the kernel's own bound and kept as the kernel holds it.
 /// Why:
 ///  The design's refusals print `(<command>)` inside a sentence,
-///  and a command name is the one field of a record another account can choose
-///  freely within fourteen bytes,
+///  and a command name is the one field of a record another account can choose freely within fourteen bytes,
 ///  so the record bounds it and a sentence that shows it escapes it
 ///  (`AGENTS.md` rule `SYB`:
 ///  text crossing a syntax boundary is encoded at its final interpolation).
 ///  The escape is deliberately not here:
 ///  a name escaped in the record and shown by a sentence that escapes again
 ///  would read `\\x0a` where the kernel held a line feed,
-///  and the record is also what a later reader compares with the kernel's own
-///  bytes.
+///  and the record is also what a later reader compares with the kernel's own bytes.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -151,8 +146,7 @@ impl CommandWord {
     ///  The name as the kernel holds it,
     ///  bounded.
     /// Why:
-    ///  A sentence that shows this name must take it through
-    ///  `shown_so_it_cannot_rewrite_the_line`,
+    ///  A sentence that shows this name must take it through `shown_so_it_cannot_rewrite_the_line`,
     ///  because these bytes are the program's own and can hold an escape,
     ///  a line feed or the character that ends the sentence's wrapping.
     pub fn text(&self) -> &str {
@@ -163,11 +157,9 @@ impl CommandWord {
 /// What:
 ///  One process record with the fields a forced removal reads.
 /// Why:
-///  The chain walk compares a parent's number and start time with the child's
-///  recorded pair,
+///  The chain walk compares a parent's number and start time with the child's recorded pair,
 ///  and the set the request records keeps the session's number,
-///  so one value carries what both need rather than two reads that could
-///  disagree.
+///  so one value carries what both need rather than two reads that could disagree.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -201,8 +193,7 @@ impl ProcessRecord {
     /// Whether the kernel holds this process as one that has exited.
     /// Why:
     ///  A zombie holds no working directory and no descriptor,
-    ///  and a process waiting to be reaped would otherwise be pinned and
-    ///  signalled as a live blocker.
+    ///  and a process waiting to be reaped would otherwise be pinned and signalled as a live blocker.
     pub fn has_exited(&self) -> bool {
         return a_state_letter_has_exited(self.state);
     }

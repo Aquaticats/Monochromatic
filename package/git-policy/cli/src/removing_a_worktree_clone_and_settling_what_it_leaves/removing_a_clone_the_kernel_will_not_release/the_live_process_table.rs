@@ -4,14 +4,12 @@
 //!  read one namespace at a time.
 //! Why:
 //!  The act weighs every task of a holder namespace,
-//!  so it needs the thread groups of a namespace and not the scan's one
-//!  evidence thread,
+//!  so it needs the thread groups of a namespace and not the scan's one evidence thread,
 //!  and a release reads `/proc` while a control reads a fixture tree,
 //!  so the root travels with the value rather than being a constant here.
 //!  This folder may not name the folder that owns the shared namespace walk
 //!  (`doc/decision/cli-git-layout-rules-on-with-a-shrinking-allow-list.md`),
-//!  so the walk of one namespace's threads is written here and reads nothing
-//!  else of that folder.
+//!  so the walk of one namespace's threads is written here and reads nothing else of that folder.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -373,8 +371,7 @@ fn the_paths_the_mappings_name(task: &Path) -> Result<Vec<PathBuf>, (PathBuf, St
 ///  One path as the kernel printed it,
 ///  without the suffix it appends to a removed file.
 /// Why:
-///  The suffix is the kernel's note that the name is gone and not part of the
-///  name,
+///  The suffix is the kernel's note that the name is gone and not part of the name,
 ///  so a path that kept it would never compare equal to a mount point.
 ///
 /// In TS you'd write (pseudocode):
@@ -402,8 +399,7 @@ fn without_the_removal_suffix(path: PathBuf) -> PathBuf {
 ///  and the kernel's own order keeps a control's list stable.
 ///  A thread that took a mount namespace of its own is skipped:
 ///  its process's own folder names the namespace its other threads share,
-///  so a process no thread of which is in the holder's namespace is one the
-///  holder's copy does not need ended.
+///  so a process no thread of which is in the holder's namespace is one the holder's copy does not need ended.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

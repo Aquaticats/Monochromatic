@@ -14,8 +14,7 @@
 //!  `commit (initial):`,
 //! `commit (amend):`,
 //! `commit (merge):`,
-//! `commit (cherry-pick):` and
-//! `commit (revert):`,
+//! `commit (cherry-pick):` and `commit (revert):`,
 //!  and copies the message's first line with its trailing newline (`update_head_with_reflog`,
 //! `sequencer.c`).
 //!  The message is one argument of `git update-ref -m`,

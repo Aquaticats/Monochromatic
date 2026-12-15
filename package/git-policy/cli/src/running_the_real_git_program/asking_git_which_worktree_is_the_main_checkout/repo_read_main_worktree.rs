@@ -3,13 +3,11 @@
 //!  in one query.
 //! Why:
 //!  A refusal in a linked worktree must name the checkout the shared settings belong to,
-//!  so the
-//!      person can change them on purpose there.
+//!  so the person can change them on purpose there.
 //!  `git worktree list --porcelain` prints the main worktree first
 //!      (`git help worktree`),
 //!  so the first stanza's path is that answer,
-//!  and `-z` keeps a path that holds a
-//!      line feed readable.
+//!  and `-z` keeps a path that holds a line feed readable.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -31,8 +29,7 @@ use crate::running_the_real_git_program::the_word_a_typed_line_names_and_running
 use crate::running_the_real_git_program::the_decisions_records_and_answer_of_one_git_step::the_output_a_captured_query_gives::MetadataOutput;
 /// What:
 ///  `OsString` is owned operating-system text of raw bytes.
-///  Sibling the reader might
-///       expect:
+///  Sibling the reader might expect:
 ///  `String`,
 ///  which must be valid UTF-8.
 /// Why:
@@ -55,8 +52,7 @@ const WORKTREE_PREFIX: &[u8] = b"worktree ";
 /// Why:
 ///   Replaying the global prefix lets Git apply `-C` chains and `--git-dir` exactly as it will
 ///  for the forwarded command,
-///  and `-z` separates the lines with a NUL so a path holding a line
-///       feed is still one value.
+///  and `-z` separates the lines with a NUL so a path holding a line feed is still one value.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -76,11 +72,9 @@ pub fn main_worktree_query_arguments(global_prefix: &[OsString]) -> Vec<OsString
 ///  `&MetadataOutput` borrows what Git printed and how it ended.
 /// Why:
 ///   The first stanza of the listing is the main worktree;
-///  a failure or a stanza without that
-///       line is reported,
+///  a failure or a stanza without that line is reported,
 ///  never guessed,
-///  because a refusal that names the wrong directory sends the person
-///       to the wrong place.
+///  because a refusal that names the wrong directory sends the person to the wrong place.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

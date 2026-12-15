@@ -2,12 +2,9 @@
 //!  The encryption key of each dataset,
 //!  and every clone against the properties this route attaches it with.
 //! Why:
-//!  A clone made while the pool's key was unloaded can exist with its data
-//!  unreadable,
-//!  and a dataset this caller could not read leaves the key answer unknown
-//!  rather than passed,
-//!  while a clone that lost `mountpoint=legacy` or gained `setuid` or
-//!  `devices` widens what its mount exposes,
+//!  A clone made while the pool's key was unloaded can exist with its data unreadable,
+//!  and a dataset this caller could not read leaves the key answer unknown rather than passed,
+//!  while a clone that lost `mountpoint=legacy` or gained `setuid` or `devices` widens what its mount exposes,
 //!  so each one names the dataset and the property a person fixes.
 //!
 //! In TS you'd write (pseudocode):
@@ -41,8 +38,7 @@ use super::zfs_checks_reading::Reading;
 ///  The dataset's encryption key,
 ///  where the dataset has one.
 /// Why:
-///  A clone made while the pool's key was unloaded can exist with its data
-///  unreadable,
+///  A clone made while the pool's key was unloaded can exist with its data unreadable,
 ///  and the design's preflight asks for key availability before an attach
 ///  (`doc/planning/cli-git-zfs-worktree-design-proposal.md`,
 ///  "Add and Git registration",
@@ -94,8 +90,7 @@ pub fn check_key(datasets: &[DatasetFacts]) -> CheckOutcome {
 /// What:
 ///  Every clone against the properties this route attaches it with.
 /// Why:
-///  A clone that lost `mountpoint=legacy` could be mounted by the system's own
-///  generator,
+///  A clone that lost `mountpoint=legacy` could be mounted by the system's own generator,
 ///  and one that gained `setuid` or `devices` widens what its mount exposes,
 ///  so a person must see the clone and the property rather than a count.
 ///

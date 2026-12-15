@@ -1,8 +1,7 @@
 //! What:
 //!  Acceptance controls for the configuration schema.
 //! Why:
-//!  A valid document must yield exactly the settings it states and the defaults for
-//!      everything it leaves out,
+//!  A valid document must yield exactly the settings it states and the defaults for everything it leaves out,
 //!  so a silently dropped or widened setting fails here.
 //!
 //! In TS you'd write (pseudocode):
@@ -143,8 +142,7 @@ fn repository_translation_names_all_four_optional_policies() {
 }
 
 /// `rulesFile` takes one path (a required file,
-/// as before lists existed)
-///  or an array of paths and `{"path", "optional"}` objects,
+/// as before lists existed) or an array of paths and `{"path", "optional"}` objects,
 /// in the order written.
 #[test]
 fn rules_file_takes_a_path_or_an_array_of_entries() {
@@ -401,8 +399,7 @@ fn policy_options_apply_field_by_field() {
 }
 
 /// An options object alone names the policy:
-///  it runs at its incumbent default severity
-/// with those options,
+///  it runs at its incumbent default severity with those options,
 ///  and unknown or retired option keys are still rejected by key.
 #[test]
 fn options_alone_list_a_policy_at_its_default_severity() {
@@ -542,8 +539,7 @@ fn concurrency_keys_apply_independently() {
 ///  and it is the only setting it changes.
 /// Why:
 ///  The key decides whether the commit service settles an owed index record whose index file is gone,
-///  and a control that only ever saw it stated `true` could not tell a default from a value the parser
-///  never read.
+///  and a control that only ever saw it stated `true` could not tell a default from a value the parser never read.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

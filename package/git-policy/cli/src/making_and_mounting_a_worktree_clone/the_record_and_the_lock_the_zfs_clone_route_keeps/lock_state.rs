@@ -70,8 +70,7 @@ pub enum TheWordsCause {
 ///  Every caller needs the same states in the same order,
 ///  and each carries what its sentence prints.
 ///  S5 is not here:
-///  the slot's missing pointer stands beside the lock's state and travels in
-///  [`Classification`].
+///  the slot's missing pointer stands beside the lock's state and travels in [`Classification`].
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

@@ -1,22 +1,16 @@
 //! What:
 //!  The paths a merge changes whose edit Git's ordinary status does not show,
-//! because their index entry carries the
-//!  `assume-unchanged` or `skip-worktree` mark,
-//! and the comparison that tells an edit there from a path that still holds
-//!  the branch's bytes.
+//! because their index entry carries the `assume-unchanged` or `skip-worktree` mark,
+//! and the comparison that tells an edit there from a path that still holds the branch's bytes.
 //! Why:
 //!   `git status`,
 //! `git diff-files`,
-//! `git diff-index` and `git ls-files --modified` all read a marked entry as "do not compare the
-//!  worktree copy",
-//! so a person's edit at such a path enters neither the paths a merge would write over nor the layers
-//!  its carry keeps.
-//!  Git's own update of the checkout compares the marked entry anyway and refuses the whole
-//!  merge,
+//! `git diff-index` and `git ls-files --modified` all read a marked entry as "do not compare the worktree copy",
+//! so a person's edit at such a path enters neither the paths a merge would write over nor the layers its carry keeps.
+//!  Git's own update of the checkout compares the marked entry anyway and refuses the whole merge,
 //! which the wrapper then reports as `merge-isolation/not-applied` (a cross-vendor audit of 0.6.1-alpha.10,
 //!  "`assume-unchanged` and `skip-worktree` edits make the isolated merge fail").
-//!  The marks are read here so the edit is work to carry
-//!  like any other,
+//!  The marks are read here so the edit is work to carry like any other,
 //! and `SPEC.md`,
 //! "Merges and commits never fail",
 //! "Carry edits forward",
@@ -114,13 +108,11 @@ impl HiddenMark {
     ///  Whether this mark on its own explains a worktree copy that is not there.
     /// Why:
     ///   A `skip-worktree` entry with no file is a sparse checkout's own state,
-    /// and Git's update of the checkout
-    ///  writes such a file back,
+    /// and Git's update of the checkout writes such a file back,
     /// so there is nothing of the person's to keep.
     ///  An `assume-unchanged` entry has no such reading:
     /// nothing but the person removes that file,
-    /// and the
-    ///  merge's update would put it back,
+    /// and the merge's update would put it back,
     /// undoing a deletion they made with no word about it.
     ///
     /// In TS you'd write (pseudocode):
@@ -134,12 +126,10 @@ impl HiddenMark {
 
 /// What:
 ///  The paths of `touched` whose index entry carries one of the two marks
-///  and whose worktree entry differs from
-///  what the index holds.
+///  and whose worktree entry differs from what the index holds.
 /// Why:
 ///   Exactly these are the person's work in the paths a merge changes that Git's status hides,
-/// and they are
-///  the ones a capture has to hold before the checkout changes.
+/// and they are the ones a capture has to hold before the checkout changes.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -203,19 +193,15 @@ async fn paths_the_status_hides_awaiting(
 ///  The paths of one listing whose worktree entry differs from what its marked index entry records.
 /// Why:
 ///   Every entry is compared by the clean-filtered object its bytes make and the mode it has,
-/// and the listing is
-///  only a candidate set:
+/// and the listing is only a candidate set:
 /// a path outside the merge's own is no work to carry,
-/// and a marked path with no worktree file is one only where the
-///  mark is not the reason it is gone.
+/// and a marked path with no worktree file is one only where the mark is not the reason it is gone.
 ///  An entry that holds no bytes at all,
 /// a directory,
 /// a named pipe,
 /// a socket or a device,
-///  is left to the gates that
-/// stop the merge for such an entry before the first byte is written:
-/// reading one could wait for a
-///  writer that never comes,
+///  is left to the gates that stop the merge for such an entry before the first byte is written:
+/// reading one could wait for a writer that never comes,
 /// and no layer of the carry can hold it.
 ///
 /// In TS you'd write (pseudocode):
@@ -273,10 +259,8 @@ async fn hidden_work_awaiting(
 /// Why:
 ///   A tree path is data,
 /// not a pattern and not a name relative to the directory the command was typed in,
-/// and one
-///  start carries what the system accepts,
-/// so a merge that changes more paths than one start holds is asked in bounded
-///  passes.
+/// and one start carries what the system accepts,
+/// so a merge that changes more paths than one start holds is asked in bounded passes.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -309,10 +293,8 @@ fn pathspec_queries(paths: &[Vec<u8>]) -> Vec<Vec<OsString>> {
 /// Why:
 ///   The mark is the first field `-v` prints,
 /// and only an entry at stage `0` is a file's own entry,
-/// so an
-///  unmerged entry is left to the merge's own answer.
-///  A lower-case tag is the assume-unchanged bit and an upper-case `S` is
-/// skip-worktree,
+/// so an unmerged entry is left to the merge's own answer.
+///  A lower-case tag is the assume-unchanged bit and an upper-case `S` is skip-worktree,
 ///  as Git prints them;
 /// a `skip-worktree` entry that also carries the assume-unchanged bit prints as a lower-case `s`,
 ///  and stays skip-worktree here.
@@ -353,10 +335,8 @@ fn marked_entries(output: &[u8]) -> Vec<Marked> {
 /// when it stands for one.
 /// Why:
 ///   `-v` lower-cases the tag of an assume-unchanged entry and prints `S` for a `skip-worktree` one,
-/// which
-///  is `s` when both bits are set,
-/// so those are the only tags this read may treat as hidden and the two
-///  marks are told apart by the letter alone.
+/// which is `s` when both bits are set,
+/// so those are the only tags this read may treat as hidden and the two marks are told apart by the letter alone.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

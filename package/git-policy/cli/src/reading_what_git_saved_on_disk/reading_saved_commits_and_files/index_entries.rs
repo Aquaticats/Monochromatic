@@ -6,12 +6,10 @@
 //!  `ls-files --stage`,
 //! `ls-files --unmerged` and the cached diffs only need each entry's path,
 //! mode,
-//! object name and
-//!  stage.
+//! object name and stage.
 //!  The reader returns `None` for a split index (`link`),
 //! a sparse index (`sdir` or a directory entry),
-//! an extension whose
-//!  text Git words on standard error or dies on,
+//! an extension whose text Git words on standard error or dies on,
 //! unsorted entries or a size that does not add up,
 //! so Git answers those.
 //!  It does not verify the trailing checksum;
@@ -125,8 +123,7 @@ pub struct ParsedIndex {
 ///  and a first block pointing into the header prints `fatal: unknown index entry format 0xc0110000`.
 ///   So the version must be 1,
 /// the table must name at least one block,
-/// and every block must begin where
-///  this reader parsed its first entry and cover every entry between them,
+/// and every block must begin where this reader parsed its first entry and cover every entry between them,
 ///  and a version-4 block must begin an entry that strips every byte of the name before it,
 ///  because Git reads a block with no preceding entry (measured on Git 2.56.0,
 /// `index.threads=3` lists `z` where `index.threads=1` lists `a/z`).

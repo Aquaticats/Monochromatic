@@ -1,8 +1,7 @@
 //! What:
 //!  The account the route serves,
 //!  every group it belongs to,
-//!  and every grant the kernel answers for the two datasets the design scopes
-//!  a delegation over.
+//!  and every grant the kernel answers for the two datasets the design scopes a delegation over.
 //! Why:
 //!  The removal threat boundary rests on the account's grants being the nine the
 //!  project decided and on no lineage-changing grant reaching it,
@@ -12,11 +11,9 @@
 //!  "Scoped delegation";
 //!  `crate::the_doctor_report_of_your_setup::the_doctor_report_of_the_zfs_route::delegation_checks`).
 //!  The account is this process's own,
-//!  which is the one the kernel judges a delegation against and the one an add
-//!  reads its grants for,
+//!  which is the one the kernel judges a delegation against and the one an add reads its grants for,
 //!  so a report and a refusal cannot disagree about whose grants they are.
-//!  A reply or a group list the kernel refused proves nothing about the
-//!  delegation,
+//!  A reply or a group list the kernel refused proves nothing about the delegation,
 //!  and the check would otherwise report the decided permissions as missing,
 //!  so a failed read answers that check an unknown naming what was refused.
 //!
@@ -51,13 +48,11 @@ use crate::extra_working_folders_for_one_project::what_one_zfs_add_asks_the_pool
 use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_that_attach_and_unmount_zfs_clones::sweep_configuration::SweepConfiguration;
 
 /// What:
-///  The account's effective delegation over the checkout dataset and the clone
-///  container,
+///  The account's effective delegation over the checkout dataset and the clone container,
 ///  with the account and its groups the kernel reports.
 /// Why:
 ///  A grant to a group reaches the account only through a group it holds,
-///  so the ids the kernel names are part of the facts and not a detail of
-///  reading them,
+///  so the ids the kernel names are part of the facts and not a detail of reading them,
 ///  and a group list nobody could read leaves every group's grant unproved.
 ///
 /// In TS you'd write (pseudocode):

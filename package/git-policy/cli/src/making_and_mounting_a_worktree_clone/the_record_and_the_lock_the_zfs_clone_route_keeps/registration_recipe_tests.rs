@@ -196,10 +196,8 @@ fn a_pointer_naming_another_registration_refuses() {
 ///  and Git refuses a worktree holding one unless the command carried a force
 ///  (`validate_no_submodules` in `check_clean_worktree`,
 ///  Git's `builtin/worktree.c`).
-///  A recipe that deleted it on a run with no force threw that repository away with
-///  the registration,
-///  and one that refused only after its first steps would leave a half-cleared
-///  registration behind,
+///  A recipe that deleted it on a run with no force threw that repository away with the registration,
+///  and one that refused only after its first steps would leave a half-cleared registration behind,
 ///  so the question is asked before the first name goes.
 #[test]
 fn a_submodules_own_repository_stops_a_run_with_no_force_and_goes_with_one() {

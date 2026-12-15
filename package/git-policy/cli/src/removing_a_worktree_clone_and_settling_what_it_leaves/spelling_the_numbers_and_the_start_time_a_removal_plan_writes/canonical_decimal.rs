@@ -5,8 +5,7 @@
 //!  and the digit count of one value.
 //! Why:
 //!  The plan's reader refuses a value with two spellings,
-//!  because a GUID or a transaction group that could be written two ways would make two
-//!  records of one object,
+//!  because a GUID or a transaction group that could be written two ways would make two records of one object,
 //!  and the merge rule compares attempt numbers as numbers.
 //!  The grammar's own digit bound is what refuses a number too wide for its line,
 //!  so the parse takes the bound rather than reading an unbounded string.
@@ -37,8 +36,7 @@ pub fn is_canonical_decimal(
 /// What:
 ///  One canonical unsigned decimal read as a number.
 /// Why:
-///  A caller that holds the digits and the number cannot disagree with itself about which
-///  value a line carries.
+///  A caller that holds the digits and the number cannot disagree with itself about which value a line carries.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

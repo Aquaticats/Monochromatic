@@ -5,8 +5,7 @@
 //!  The fixture Git an executable control keeps is a copy of the host's Git,
 //!  and `copy_git`,
 //!  `std::fs::copy`,
-//!  `std::fs::write` and `OpenOptions::new()` open it for writing
-//!  in the process that calls them.
+//!  `std::fs::write` and `OpenOptions::new()` open it for writing in the process that calls them.
 //!  `execve` refuses a file that any process holds open for writing,
 //!  and a `fork` by another thread duplicates the whole descriptor table,
 //!  so a child another test forked inside that window inherits the write descriptor

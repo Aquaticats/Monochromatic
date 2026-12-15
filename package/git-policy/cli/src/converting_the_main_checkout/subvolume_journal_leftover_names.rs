@@ -21,14 +21,12 @@
 
 /// What follows the journal's file name in the name of a temporary file:
 /// releases up to 0.5.20 wrote exactly this suffix,
-/// and
-///  now a process number and a clock reading follow it.
+/// and now a process number and a clock reading follow it.
 pub(crate) const TEMPORARY_SUFFIX: &str = ".tmp";
 
 /// What:
 ///  Whether `candidate` is a name under which a writer of the journal `journal_name` leaves a temporary file:
-/// the journal's
-///  name,
+/// the journal's name,
 /// `.tmp`,
 /// and either nothing (the name of releases up to 0.5.20) or a dot,
 /// a process number,

@@ -4,21 +4,17 @@
 //! the stage claim a rung took or gives back,
 //! and the choice between the two rungs and the fall back to Git's own checkout.
 //! The binding of an add,
-//! the snapshot rung's serving and Git's own checkout
-//! are the sibling files `worktree_ladder_finish_binding.rs`,
+//! the snapshot rung's serving and Git's own checkout are the sibling files `worktree_ladder_finish_binding.rs`,
 //! `worktree_ladder_finish_snapshot.rs` and `worktree_ladder_finish_git_checkout.rs`.
 //! Why:
 //!  The ladder never deletes or unregisters a worktree:
-//! when the fallback
-//!  fails,
+//! when the fallback fails,
 //! or the bound objects are no longer what they were,
 //! the worktree and its registration stay exactly as they are and
 //!  one loud report names what is incomplete and the command that removes it.
-//! The only deletions are of objects this process
-//!  made and still checks:
+//! The only deletions are of objects this process made and still checks:
 //! the stage it took and never exchanged.
-//! The line that Git's
-//!  own checkout would have printed is printed here,
+//! The line that Git's own checkout would have printed is printed here,
 //! so the person cannot tell the rungs apart except by the time they take.
 //!  No hook runs on any rung:
 //! every real-Git start of the wrapper switches hooks off (`hooks_off.rs`).
@@ -70,8 +66,7 @@ use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::wor
 /// Why:
 ///   A failed attempt has removed what it created;
 /// the ignored state is copied by the lifecycle afterwards,
-/// as for Git's
-///  checkout,
+/// as for Git's checkout,
 /// so nothing is reported as carried.
 ///
 /// In TS you'd write (pseudocode):
@@ -160,25 +155,21 @@ impl Ladder {
     /// What:
     ///  Settle the ladder after real Git returned `git`:
     /// serve the snapshot rung or fall back to Git's checkout,
-    /// or settle
-    ///  the empty subvolume of the Git rung.
+    /// or settle the empty subvolume of the Git rung.
     /// Why:
     ///   The result carries the status the person should see and the destination whose ignored state a snapshot carried.
     /// A claim a rung took travels out in the result,
     /// for the copy that owns it until its journal names the stage,
-    /// so the record of an
-    ///  add never disappears between the end of its checkout and the copy;
+    /// so the record of an add never disappears between the end of its checkout and the copy;
     /// a claim no rung took,
     /// or one whose rung cannot serve the add at all,
     ///  is released here.
     /// The two streams are the ones the command was given:
     /// `out` takes the line Git's own checkout prints,
-    /// and `note`
-    ///  takes the notes about what the add did instead,
+    /// and `note` takes the notes about what the add did instead,
     /// because a caller that hands in its own report reads the whole of it.
     /// `note` is one plain writer and not a shared one:
-    /// every note here is written before any thread
-    ///  this command starts exists.
+    /// every note here is written before any thread this command starts exists.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts

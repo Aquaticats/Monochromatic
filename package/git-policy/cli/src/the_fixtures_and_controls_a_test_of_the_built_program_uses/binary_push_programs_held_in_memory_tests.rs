@@ -316,8 +316,7 @@ fn wrapped_with(
 /// What:
 ///  Run one wrapped command to its end without waiting for the service's after-commit work.
 /// Why:
-///   The wait that settles the queue in `observe` is the suite's own patience for every kind of work
-/// a commit leaves,
+///   The wait that settles the queue in `observe` is the suite's own patience for every kind of work a commit leaves,
 /// and these controls wait for the one record they are about;
 /// the command itself is already bounded by the fixture's own supervisor.
 fn run_to_its_end(

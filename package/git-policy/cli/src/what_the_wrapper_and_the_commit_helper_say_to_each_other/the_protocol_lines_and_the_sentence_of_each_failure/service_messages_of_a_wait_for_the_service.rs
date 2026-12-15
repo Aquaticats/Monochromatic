@@ -9,12 +9,10 @@
 //! and the owner's rules are that nothing waits without saying so and
 //!  that every wait ends.
 //! They live beside the file that renders every failure rather than inside it,
-//! because that file is at its line
-//!  bound,
+//! because that file is at its line bound,
 //! and a notice and a failure are read at different moments:
 //! a notice says the command is going on,
-//! and a failure
-//!  says it stopped.
+//! and a failure says it stopped.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -97,8 +95,7 @@ pub const STARTING_NOTICE: &str = "Waiting for the commit service of this worktr
 ///  nothing for ten seconds and then named a cause that was not true,
 /// and an add printed nothing for 613 s.
 /// The line names the address the service is asked at and the state the service manager reports,
-/// which is
-///  the one fact that tells a service that is starting from one that is stopped inside its own process.
+/// which is the one fact that tells a service that is starting from one that is stopped inside its own process.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -174,11 +171,9 @@ pub fn position_notice(
 /// given how long it has waited.
 /// Why:
 ///   The client knows only that no answer has come and that the service named no place:
-/// the landing may not have read the
-///  request yet,
+/// the landing may not have read the request yet,
 /// or it may be waiting behind another program's `index.lock`,
-/// so the words may say nothing about whether the landing has
-///  begun.
+/// so the words may say nothing about whether the landing has begun.
 ///  The wait so far is the one figure it does know,
 /// and every other waiting line gives it too.
 ///

@@ -82,8 +82,7 @@ fn status_awaiting(output: &QueryOutput) -> Option<i32> {
 ///   Only a question Git could not put,
 /// or one it read a side as unknown,
 /// leaves the answer open;
-/// a reference or
-///  a commit this repository does not name is the answer "it holds nothing".
+/// a reference or a commit this repository does not name is the answer "it holds nothing".
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -127,8 +126,7 @@ async fn awaiting_holds(
 /// Why:
 ///   The awaited push is the synchronous one with its waits on the runtime,
 /// so its questions,
-/// its decision and its
-///  wording are the synchronous face's.
+/// its decision and its wording are the synchronous face's.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

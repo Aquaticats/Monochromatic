@@ -20,8 +20,7 @@
 /// What:
 ///  What one metadata query produced.
 ///       `Vec<u8>` is an owned byte list (`u8` is one byte);
-///  sibling `String` would
-///       require UTF-8.
+///  sibling `String` would require UTF-8.
 /// Why:
 ///   Git prints paths as raw bytes,
 ///  and a failed query is an ordinary answer
@@ -38,8 +37,7 @@ pub struct MetadataOutput {
     pub success: bool,
     /// Git's exit code,
     ///  or nothing when a signal ended it.
-    ///  Some queries answer through
-    /// their exit code alone (`git diff-index --quiet` exits 1 for "differs").
+    ///  Some queries answer through their exit code alone (`git diff-index --quiet` exits 1 for "differs").
     pub code: Option<i32>,
     /// Exact bytes Git wrote to standard output,
     ///  including what it printed before failing.

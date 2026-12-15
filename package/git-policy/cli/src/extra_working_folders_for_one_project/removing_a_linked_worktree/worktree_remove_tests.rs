@@ -2,8 +2,7 @@
 //! the plan's accepted and declined forms,
 //! and,
 //! on btrfs,
-//! the
-//!  removal of a clean subvolume worktree (where the mount allows it) and every case that must be left to Git.
+//! the removal of a clean subvolume worktree (where the mount allows it) and every case that must be left to Git.
 
 use super::*;
 use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_removal_holds_the_worktree::Held;
@@ -103,8 +102,7 @@ fn served(
 }
 
 /// A repository with one tracked file,
-/// and a linked worktree added into a fresh subvolume with every file aged and the
-///  index refreshed,
+/// and a linked worktree added into a fresh subvolume with every file aged and the index refreshed,
 /// so that the worktree is provably clean.
 fn clean_subvolume_worktree(root: &Path) -> (PathBuf, PathBuf) {
     let repo: PathBuf = repository(root, "repo");
@@ -309,10 +307,8 @@ fn btrfs_a_worktree_holding_a_nested_worktree_is_kept_with_it() {
 /// Why:
 ///   The walk and the destroy are not one step,
 /// and the review's finding is the window between them:
-/// an
-///  add that makes a nested worktree there makes the kernel refuse the destroy (`ENOTEMPTY`),
-/// and the
-///  removal then handed the tree to Git,
+/// an add that makes a nested worktree there makes the kernel refuse the destroy (`ENOTEMPTY`),
+/// and the removal then handed the tree to Git,
 /// whose own removal unlinks the nested worktree's files (a review finding,
 ///  F1).
 /// A control cannot time a race,
@@ -413,10 +409,8 @@ impl RemoveOperations for PlantedAtTheHandOver<'_> {
 ///  whose removal would unlink the worktree's files.
 /// Why:
 ///   The walk proves what stands below the worktree at one moment and the destroy acts at another,
-/// and the
-///  worst case of that window must stay no worse than Git's own for the files a person wrote:
-/// the destroy is refused by
-///  the kernel,
+/// and the worst case of that window must stay no worse than Git's own for the files a person wrote:
+/// the destroy is refused by the kernel,
 ///  a volume the tree now holds is gone around,
 ///  and the worktree is forgotten while what was not the removal's stays.
 #[test]
@@ -494,8 +488,7 @@ fn btrfs_a_worktree_added_between_the_walk_and_the_destroy_is_left_and_the_rest_
 ///  as a linked worktree inside a worktree is.
 /// Why:
 ///   The nested subvolume is what the kernel refuses to destroy through its parent,
-///  and its own files are what a removal
-///  must never take,
+///  and its own files are what a removal must never take,
 ///  so a control builds both rather than trusting one to bring the other.
 ///
 /// In TS you'd write (pseudocode):
@@ -555,8 +548,7 @@ fn a_worktree_holding_a_nested_worktree(root: &Path) -> (PathBuf, PathBuf, PathB
 ///  in the pool of the registration `admin`.
 /// Why:
 ///   A member of the pool is a subvolume of the worktree,
-/// and a control that planted a plain directory would prove
-///  nothing about the refusal the kernel makes,
+/// and a control that planted a plain directory would prove nothing about the refusal the kernel makes,
 ///  so every control of this pool is made of one.
 ///
 /// In TS you'd write (pseudocode):
@@ -578,13 +570,10 @@ fn a_snapshot_ahead(admin: &Path) -> PathBuf {
 ///  and no record of an interrupted removal is left.
 /// Why:
 ///   The destroy is one kernel call while the registration is emptied after it,
-/// and that emptying refuses a nested
-///  subvolume:
-/// without the clear the pool made every such removal end with the files gone and the
-///  registration kept,
+/// and that emptying refuses a nested subvolume:
+/// without the clear the pool made every such removal end with the files gone and the registration kept,
 /// with a notice on every later command (the incident of 2026-11-11,
-/// `git worktree remove` of a
-///  worktree whose own Git directory held this program's snapshot ahead).
+/// `git worktree remove` of a worktree whose own Git directory held this program's snapshot ahead).
 ///  A real subvolume is the only object that proves it.
 #[test]
 fn btrfs_a_worktree_whose_git_directory_holds_a_snapshot_ahead_is_removed_with_it() {
@@ -628,12 +617,10 @@ fn btrfs_a_worktree_whose_git_directory_holds_a_snapshot_ahead_is_removed_with_i
 ///  and the report names it and what it holds.
 /// Why:
 ///   The registration is emptied after the destroy,
-/// and a registration holding a volume this program did not make can
-///  never be emptied,
+/// and a registration holding a volume this program did not make can never be emptied,
 /// so a removal that destroyed first left the files gone,
 /// the registration stuck,
-/// and a notice on
-///  every later command,
+/// and a notice on every later command,
 /// with nothing the person could do while their worktree was already gone.
 ///  The refusal comes before anything irreversible and names the one thing that stands in the way.
 #[test]
@@ -689,8 +676,7 @@ fn btrfs_a_subvolume_of_the_persons_own_in_the_git_directory_refuses_before_the_
 ///  a folder under a taken name holding the member the clear had not reached.
 /// Why:
 ///   The rename is what a clear does before it deletes a member,
-///  so a control that has no such folder proves nothing
-///  about the leftover,
+///  so a control that has no such folder proves nothing about the leftover,
 /// and the member has to be a real subvolume to stand where the walk refuses.
 ///
 /// In TS you'd write (pseudocode):
@@ -713,8 +699,7 @@ fn a_pool_a_killed_clear_left(admin: &Path) -> PathBuf {
 ///  so the removal a person runs again finishes by itself.
 /// Why:
 ///   A clear renames a pool to a name no fill reads before it deletes a member;
-/// a command killed in that moment leaves
-///  a member under that name,
+/// a command killed in that moment leaves a member under that name,
 /// and a removal that took only the pool's own name would refuse its own leftover for
 ///  ever (the incident of 2026-11-11 named exactly such a member).
 #[test]
@@ -748,8 +733,7 @@ fn btrfs_a_pool_a_killed_clear_left_under_its_taken_name_goes_with_the_removal()
 ///  which is how a control finds what a removal left behind without knowing an id.
 /// Why:
 ///  A name built from a subvolume id is no number a control can guess,
-/// and what it asserts is that one entry of that shape stands where the
-///  service will delete it.
+/// and what it asserts is that one entry of that shape stands where the service will delete it.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -781,10 +765,8 @@ fn entries_with_prefix(
 ///  and nothing of it is deleted by the person's command.
 /// Why:
 ///   The destroy is a btrfs call that takes the filesystem's write lock against every snapshot in flight,
-/// so a
-///  removal that made it waited for another add's snapshot to commit,
-/// which is what the hand-over of the worktree's own
-///  subvolume exists to keep off the person's path
+/// so a removal that made it waited for another add's snapshot to commit,
+/// which is what the hand-over of the worktree's own subvolume exists to keep off the person's path
 ///  (`doc/planning/git-policy-cli-btrfs-transaction-waits.md`,
 /// a review finding,
 /// F5).
@@ -955,12 +937,10 @@ fn btrfs_a_pending_deletion_inside_a_worktree_is_taken_with_the_removal() {
 ///  and nothing waits for the commit service.
 /// Why:
 ///   `Removed` is the ending of a removal whose subvolume a destroy took,
-/// and the command that prints a line for it promises a
-///  delete the commit service still has to make.
+/// and the command that prints a line for it promises a delete the commit service still has to make.
 /// On this path there is none,
 /// so an ending of its own is what keeps the words true;
-/// the control
-///  makes the volume go at the one moment the state can change,
+/// the control makes the volume go at the one moment the state can change,
 ///  between the pass and the look,
 /// rather than racing it.
 ///
@@ -1086,8 +1066,7 @@ fn a_worktree_holding_a_volume_nobody_will_delete_in_a_plain_directory(
 /// Why:
 ///   The volume is what puts the removal on the around route;
 ///  the worktree's own entries are deleted by the pass,
-///  so no control may
-///  leave one of them untracked.
+///  so no control may leave one of them untracked.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -1138,8 +1117,7 @@ fn a_worktree_with_a_volume(
 ///
 /// Why:
 ///  One subvolume can be handed over only once,
-/// and a second command that proved the same worktree clean finds the hand-over
-///  refused;
+/// and a second command that proved the same worktree clean finds the hand-over refused;
 /// it then destroys the subvolume here.
 /// That is a race between two removals,
 ///  so a control makes it a stated step.
@@ -1196,11 +1174,9 @@ impl RemoveOperations for HandOverRefused {
 ///  ends as its own ending and not as the hand-over's.
 /// Why:
 ///   The line the person's command prints for a hand-over promises a delete the commit service still has to make,
-/// and on this
-///  path the files are already gone when the command returns;
+/// and on this path the files are already gone when the command returns;
 /// a control reads the ending,
-///  and the words control beside it
-///  reads what that ending says.
+///  and the words control beside it reads what that ending says.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -1322,8 +1298,7 @@ fn btrfs_a_resume_writes_no_warning_that_its_pass_is_not_recorded() {
 ///  each in its forced and unforced form.
 /// Why:
 ///   A person looking for the files reads exactly one of them,
-/// and a line that names a queued delete where there is none
-///  sends them looking for a delete nobody will make.
+/// and a line that names a queued delete where there is none sends them looking for a delete nobody will make.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

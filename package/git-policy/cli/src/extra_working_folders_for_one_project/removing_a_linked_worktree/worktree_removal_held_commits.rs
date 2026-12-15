@@ -5,8 +5,7 @@
 //!  said to the person,
 //!  and,
 //! when no reference can hold it,
-//! the command stopped
-//!  with what is still held and where.
+//! the command stopped with what is still held and where.
 //! Why:
 //!   A held commit is an object no branch names,
 //!  held by the worktree's own Git directory and by the per-worktree reference

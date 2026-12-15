@@ -94,8 +94,7 @@ fn names_beside_the_index(index: &Path) -> Vec<String> {
 /// never a first choice:
 /// a rename that works,
 /// a link that works after a refused rename,
-/// and a link that fails for any other reason never create the
-/// lock file themselves.
+/// and a link that fails for any other reason never create the lock file themselves.
 #[test]
 fn exclusive_creation_is_used_only_when_both_the_rename_and_the_link_are_refused() {
     let (root, index) = index_in("lock-creation-only-when-both");
@@ -158,10 +157,8 @@ fn exclusive_creation_is_used_only_when_both_the_rename_and_the_link_are_refused
 /// The lock made by exclusive creation holds the marker of its holder,
 /// whole,
 /// by the time the hold begins;
-/// a lock another
-/// program holds is waited for to the ceiling and stays exactly as it was,
-/// whether it is a Git's empty lock (the state a kill
-/// between creation and marker leaves) or anything else,
+/// a lock another program holds is waited for to the ceiling and stays exactly as it was,
+/// whether it is a Git's empty lock (the state a kill between creation and marker leaves) or anything else,
 /// and the wait ends with `IndexInUse` and words that name the file and the fix.
 #[test]
 fn a_lock_that_exists_is_never_removed_or_replaced_by_the_fallback() {
@@ -207,8 +204,7 @@ fn a_lock_that_exists_is_never_removed_or_replaced_by_the_fallback() {
 }
 
 /// A lock with the whole marker of a service that is gone is stale,
-/// yet where no claim file can be placed (the same filesystem)
-/// nothing proves it safe to remove:
+/// yet where no claim file can be placed (the same filesystem) nothing proves it safe to remove:
 /// it stays,
 /// and the wait ends at the ceiling.
 #[test]
@@ -245,8 +241,7 @@ fn a_stale_marked_lock_stays_where_no_claim_can_be_placed() {
 }
 
 /// A marker that cannot be flushed after the lock was created removes the lock again,
-/// so a failure here never leaves a lock of
-/// ours that nothing could clear;
+/// so a failure here never leaves a lock of ours that nothing could clear;
 /// the failure is the answer.
 #[test]
 fn a_marker_that_cannot_be_flushed_leaves_no_lock() {

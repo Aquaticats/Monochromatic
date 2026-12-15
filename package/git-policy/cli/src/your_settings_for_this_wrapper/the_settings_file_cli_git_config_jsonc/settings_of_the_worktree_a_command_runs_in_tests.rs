@@ -2,8 +2,7 @@
 //!  Disposable-repository controls for per-invocation configuration loading.
 //! Why:
 //!  The worktree Git reports decides which file is read,
-//!  and a rejected file must
-//!      reach the caller as an error and an event naming it.
+//!  and a rejected file must reach the caller as an error and an event naming it.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts

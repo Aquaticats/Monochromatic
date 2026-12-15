@@ -1,7 +1,6 @@
 //! Differential controls for the in-process answers:
 //!  for each command line the wrapper issues,
-//! standard output and exit code equal what real Git prints in the same
-//!  repository,
+//! standard output and exit code equal what real Git prints in the same repository,
 //! in loose and packed object states,
 //! index versions 2 to 4,
 //! SHA-1 and SHA-256;
@@ -744,8 +743,7 @@ fn a_real_sparse_index_is_declined() {
 }
 
 /// With `extensions.worktreeConfig` on,
-/// the readers answer and equal Git while `config.worktree` holds nothing that
-///  changes the output,
+/// the readers answer and equal Git while `config.worktree` holds nothing that changes the output,
 /// and decline whenever that file sets a key that could (`core.sparseCheckout` is where
 ///  `git sparse-checkout` itself writes it,
 /// `core.ignoreCase` and `diff.relative` change what is printed),
@@ -803,14 +801,12 @@ fn a_worktree_config_that_sets_a_content_key_is_declined() {
 }
 
 /// What a commit changed is found by reading the trees along the changed path and no others:
-/// the two trees of a commit share
-/// nearly every subtree,
+/// the two trees of a commit share nearly every subtree,
 /// and the listing of a commit's changes used to read every file of both trees (measured:
 /// 20,740 files,
 /// about 1,400 trees on each side,
 /// in the gate that follows every commit).
-/// A repository of many directories with one changed
-/// file is the shape where the two ways differ most;
+/// A repository of many directories with one changed file is the shape where the two ways differ most;
 /// the answer must still equal Git's.
 /// The decodes it counts belong to the whole process,
 /// so the body runs in a child of its own.

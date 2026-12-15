@@ -229,8 +229,7 @@ fn installation_copies_every_entry_and_applies_modes() {
 ///  How far apart a control places a claim and the entries around it.
 /// Why:
 ///  A filesystem may keep its moments to a coarse step,
-///  so the two instants a control compares are a minute apart and no
-///  rounding can make one look like the other.
+///  so the two instants a control compares are a minute apart and no rounding can make one look like the other.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -242,8 +241,7 @@ const MOMENTS_APART_MILLIS: u64 = 60_000;
 ///  Sets the moment a file was last written.
 /// Why:
 ///  Whether the worktree wrote an entry before or after its copy was claimed is read from these moments,
-///  and no control
-///  can race a real program against a claim,
+///  and no control can race a real program against a claim,
 ///  so the control writes the moments itself.
 /// Gotcha:
 ///  This changes the file's own moment and never its bytes,
@@ -524,8 +522,7 @@ fn the_install_slices_take_places_of_the_processs_bound() {
 /// so the record count grows by batch,
 /// not by entry.
 ///  The tree holds more entries than the batch size several times over:
-/// a tree that fits in one batch cannot tell batching from
-///  its absence,
+/// a tree that fits in one batch cannot tell batching from its absence,
 /// which is how this control once stopped noticing the removal of the split after the batch size grew.
 #[cfg(unix)]
 #[test]
@@ -716,8 +713,7 @@ fn the_install_threshold_is_the_measured_break_even() {
 
 /// Where the system starts no thread the install workers' slices are installed in turn,
 /// with the same rollback.
-/// The body runs in a
-/// child that is refused every thread.
+/// The body runs in a child that is refused every thread.
 #[cfg(unix)]
 #[test]
 fn a_parallel_install_where_no_thread_can_start_is_made_in_turn() {
@@ -733,15 +729,13 @@ fn a_parallel_install_where_no_thread_can_start_is_made_in_turn() {
 /// What:
 ///  A recorder that,
 ///  after the first creation batch,
-///  takes the directory the copy fills away and makes
-///  another one at that path,
+///  takes the directory the copy fills away and makes another one at that path,
 ///  as a removal of the worktree and a writer that makes its own directories do.
 /// Why:
 ///  This is the window issue 6298 is about:
 ///  the copy installed one batch into the worktree,
 ///  the removal took the worktree,
-///  and a write whose own directories were made again stands where the next batch
-///  would land.
+///  and a write whose own directories were made again stands where the next batch would land.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

@@ -44,8 +44,7 @@ use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::wo
 /// Why:
 ///   The id names one subvolume for good,
 /// while a name names whatever is there when the call runs,
-/// so the destroy must
-///  name the id the record holds and never the name alone.
+/// so the destroy must name the id the record holds and never the name alone.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

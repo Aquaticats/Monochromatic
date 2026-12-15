@@ -10,13 +10,11 @@
 //!  plan step 12).
 //!  Git matches the operand against the last components of the registered
 //!  paths first and reads it as a path only when that match is not unique,
-//!  so the reading is the removal's own rule rather than a second one written
-//!  here;
+//!  so the reading is the removal's own rule rather than a second one written here;
 //!  the plan is absent for a form the reading does not know,
 //!  and Git then answers the command as it always does.
 //!  The operands themselves come from `worktree_operands`,
-//!  so this reading and
-//!  the removal's cannot disagree about which word names the worktree.
+//!  so this reading and the removal's cannot disagree about which word names the worktree.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -59,10 +57,8 @@ pub struct MoveSource {
 ///  and a form without the destination operand is Git's to refuse.
 ///  The destination is not read:
 ///  the refusal is the same wherever the slot would be renamed to.
-///  The start directory is optional because Git's own match against the
-///  registered paths needs none:
-///  a spelling whose global options the caller does not serve can still name a
-///  worktree by a name the registry knows.
+///  The start directory is optional because Git's own match against the registered paths needs none:
+///  a spelling whose global options the caller does not serve can still name a worktree by a name the registry knows.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

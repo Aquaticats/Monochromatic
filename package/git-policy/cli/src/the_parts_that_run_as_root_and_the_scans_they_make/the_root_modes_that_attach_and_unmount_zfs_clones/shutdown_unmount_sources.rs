@@ -1,7 +1,6 @@
 //! What:
 //!  The calls the shutdown pass makes,
-//!  each one a trait a control scripts and a live implementation that makes
-//!  the kernel's or the pool's own call:
+//!  each one a trait a control scripts and a live implementation that makes the kernel's or the pool's own call:
 //!  a fresh capture of one slot,
 //!  the `.claude/worktrees` identity the route recorded,
 //!  one clone's live GUID,
@@ -21,10 +20,8 @@
 //!  "Descriptor mount and unmount").
 //! The traits are the unmount route's already where the unmount route has one:
 //!  `SlotWalk` opens the slot across its mount,
-//! and `StagingCalls` unmounts from the held descriptor without force or lazy
-//!  detach,
-//!  so the shutdown pass makes the same calls the removal makes and a reader
-//!  compares one implementation of each.
+//! and `StagingCalls` unmounts from the held descriptor without force or lazy detach,
+//!  so the shutdown pass makes the same calls the removal makes and a reader compares one implementation of each.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -60,8 +57,7 @@ use std::path::Path;
 /// Why:
 ///  The pass compares what it captures here with the descriptor it then opens
 ///  and with the row the mount table holds,
-///  so a mount that moved between the three refuses rather than becoming the
-///  new truth
+///  so a mount that moved between the three refuses rather than becoming the new truth
 ///  (`doc/planning/cli-git-zfs-worktree-design-proposal.md`,
 ///  "Descriptor mount and unmount").
 ///
@@ -114,10 +110,8 @@ impl SlotLookups for LiveSlotLookups {
 /// What:
 ///  The `.claude/worktrees` identity the route recorded for this checkout.
 /// Why:
-///  The store's `.parent` record is the route's own proof of which folder the
-///  slots hang in,
-///  and an account that replaced that folder makes every mount below it a
-///  mount this pass may not unmount
+///  The store's `.parent` record is the route's own proof of which folder the slots hang in,
+///  and an account that replaced that folder makes every mount below it a mount this pass may not unmount
 ///  (`doc/planning/cli-git-zfs-worktree-design-proposal.md`,
 ///  "Descriptor mount and unmount").
 ///
@@ -141,8 +135,7 @@ pub trait WorktreesFolder {
 ///  and its `.parent` record read from that descriptor.
 /// Why:
 ///  The records are root's,
-///  so the folder is opened under root control and nothing below a name the
-///  account could change is followed.
+///  so the folder is opened under root control and nothing below a name the account could change is followed.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -188,19 +181,16 @@ impl WorktreesFolder for LiveWorktreesFolder {
 /// Why:
 ///  A descriptor on the clone itself holds it busy,
 ///  so the kernel answers `EBUSY` for the pass's own mount
-///  (the removal's unmount writes the same down and drops its descriptor for
-///  it:
+///  (the removal's unmount writes the same down and drops its descriptor for it:
 ///  `making_and_mounting_a_worktree_clone/unmounting_a_zfs_clone_folder/unmount_pair.rs`,
 ///  "A descriptor on the clone would hold it busy").
 ///  The folder the slot hangs in is on the checkout dataset,
 ///  so a descriptor on it names the slot without keeping the clone busy,
-///  and the call is a `/proc/self/fd` string rather than a path of the
-///  account's tree,
+///  and the call is a `/proc/self/fd` string rather than a path of the account's tree,
 ///  which the staging design allows and a bare path does not
 ///  (`doc/planning/cli-git-zfs-staging-under-cache-design.md`,
 ///  "The unmount call from staging").
-///  The errno is answered with the kernel's words so a busy mount is told from
-///  any other refusal.
+///  The errno is answered with the kernel's words so a busy mount is told from any other refusal.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -270,10 +260,8 @@ impl SlotUnmounts for LiveSlotUnmounts {
 /// One clone's live GUID,
 ///  as the pool answers it now.
 /// Why:
-///  A row whose source names the clone is not yet proof that the dataset is
-///  the one the route made:
-/// a dataset destroyed and made again under the same name answers a different
-///  GUID,
+///  A row whose source names the clone is not yet proof that the dataset is the one the route made:
+/// a dataset destroyed and made again under the same name answers a different GUID,
 ///  and the pass reports that rather than unmounting what it cannot name
 ///  (`doc/planning/cli-git-zfs-worktree-design-proposal.md`,
 ///  "Descriptor mount and unmount").
@@ -306,8 +294,7 @@ impl DatasetGuids for LiveDatasetGuids<'_> {
 ///  asked the way the route asks it:
 ///  every mount namespace that holds a mount of the dataset.
 /// Why:
-///  A busy unmount is answered by naming the clone and its holders and by
-///  tearing nothing down,
+///  A busy unmount is answered by naming the clone and its holders and by tearing nothing down,
 ///  and the holder scan is the project's own answer to "who holds this clone"
 ///  (`doc/planning/cli-git-zfs-worktree-design-proposal.md`,
 ///  "Mounts held by other namespaces";

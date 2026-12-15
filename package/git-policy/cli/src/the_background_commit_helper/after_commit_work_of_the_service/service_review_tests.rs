@@ -142,8 +142,7 @@ fn log_of(fixture: &Fixture) -> String {
 
 /// A code commit is reviewed:
 /// the gateway is asked with the commit's own text,
-/// and the entry lands in the live log in the
-/// common Git directory,
+/// and the entry lands in the live log in the common Git directory,
 /// which did not exist before,
 /// while the tracked log stays exactly as committed.
 #[test]
@@ -293,8 +292,7 @@ fn skips_and_log_only_commits_make_no_call() {
 }
 
 /// A linked worktree's item names that worktree's own Git directory (`.git/worktrees/<name>`),
-/// and its entry still goes to
-///  the repository's one log in the common Git directory,
+/// and its entry still goes to the repository's one log in the common Git directory,
 /// which outlives the worktree;
 /// nothing is written beside the worktree.
 #[test]
@@ -455,8 +453,7 @@ fn a_gateway_failure_is_logged_and_an_unreadable_commit_fails_the_item() {
 }
 
 /// A gateway that never answers is ended when it has been silent for the quiet window,
-/// and the item is done with the
-///  failure in its log entry:
+/// and the item is done with the failure in its log entry:
 /// no budget around the whole review decides it.
 #[test]
 fn a_silent_gateway_ends_the_review_when_it_has_been_silent_for_the_quiet_window() {
@@ -570,8 +567,7 @@ fn a_review_without_a_key_records_no_key() {
 
 /// The credential variables answer from the message only:
 /// with no key they answer nothing,
-/// whatever the service's own
-/// environment holds,
+/// whatever the service's own environment holds,
 /// while any other variable still answers from the environment.
 #[test]
 fn the_service_environment_never_supplies_a_key() {
@@ -589,8 +585,7 @@ fn the_service_environment_never_supplies_a_key() {
 }
 
 /// The clock the review stamps its entry and times the gateway call with is the wall clock:
-/// a reading taken between two
-///  readings of the system clock lies between them.
+/// a reading taken between two readings of the system clock lies between them.
 #[test]
 fn the_review_clock_reads_the_wall_clock() {
     let epoch_milliseconds = || {
@@ -609,8 +604,7 @@ fn the_review_clock_reads_the_wall_clock() {
 }
 
 /// A review that ran as long as the service lets one run is a failed item whose reason names what was running,
-/// the ceiling and
-/// the command that does it again.
+/// the ceiling and the command that does it again.
 #[test]
 fn a_review_stopped_at_the_ceiling_names_the_review_the_ceiling_and_the_command() {
     let oid: &str = "0123456789abcdef0123456789abcdef01234567";
@@ -642,8 +636,7 @@ fn the_review_ceiling_is_past_the_call_ceiling_and_the_quiet_window() {
 /// B):
 /// the log is a named pipe that nobody reads,
 /// so the review blocks at the log.
-/// The
-/// service stops waiting for it at the ceiling and fails it;
+/// The service stops waiting for it at the ceiling and fails it;
 /// a second item is refused and starts no thread behind the stalled one;
 /// when the pipe is read the stalled review ends,
 /// and the same item,
@@ -748,8 +741,7 @@ fn a_stalled_log_blocks_later_reviews_without_piling_threads_and_the_item_is_rev
 
 /// What:
 ///  A review whose thread the system refuses fails its item with the limit that refused the thread,
-/// and never as an
-///  internal error of this program.
+/// and never as an internal error of this program.
 /// Why:
 ///  The item is the review of a commit that is being pushed or landed,
 /// so a person reads its verdict:

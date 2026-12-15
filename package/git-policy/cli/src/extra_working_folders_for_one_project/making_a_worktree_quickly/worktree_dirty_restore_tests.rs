@@ -1,6 +1,5 @@
 //! Controls for the restore of a snapshot of a main checkout with changes:
-//! the proof accepts what Git's checkout leaves and
-//! names what it does not,
+//! the proof accepts what Git's checkout leaves and names what it does not,
 //! the Git runs are exactly the two the design lists,
 //! the ignored files of the source survive a commit that ignores nothing,
 //! an edit the reset cannot see is replaced by the commit's bytes,
@@ -103,10 +102,8 @@ fn copy_files(
 /// to be the source a restore is told about.
 /// Why:
 ///   The restore's content decision reads the source's configuration and attributes files,
-/// so the source it is
-///  handed must be a real repository;
-/// the stage's own directory and the new worktree's Git directory are both
-///  taken by the test,
+/// so the source it is handed must be a real repository;
+/// the stage's own directory and the new worktree's Git directory are both taken by the test,
 /// so the source is a third one.
 ///
 /// In TS you'd write (pseudocode):
@@ -292,13 +289,11 @@ fn the_proof_accepts_what_gits_checkout_leaves_and_names_what_it_does_not() {
 
 /// The restore lists the stage's ignored paths,
 /// then runs a captured `clean --force -d`,
-/// then `read-tree --reset -u <commit>`
-///  through the lifecycle's runner,
+/// then `read-tree --reset -u <commit>` through the lifecycle's runner,
 /// in that order,
 /// each in the stage under the new worktree's Git directory;
 /// nothing else is run through the runner,
-/// and the `clean`
-///  carries neither `--quiet` nor `-q`.
+/// and the `clean` carries neither `--quiet` nor `-q`.
 #[test]
 fn the_restore_runs_read_tree_through_the_runner_and_a_clean_without_quiet_in_the_stage() {
     let root: PathBuf = crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture("restore-steps");
@@ -684,8 +679,7 @@ fn a_restore_keeps_the_ignored_files_the_new_commit_does_not_ignore() {
 }
 
 /// What:
-///  A restore given a private index reads and writes that file and never the
-///  worktree's own name,
+///  A restore given a private index reads and writes that file and never the worktree's own name,
 ///  whatever stands there.
 /// Why:
 ///   The ZFS clone route writes the fill's index under `index.pending` and gives
@@ -693,8 +687,7 @@ fn a_restore_keeps_the_ignored_files_the_new_commit_does_not_ignore() {
 ///  (`doc/planning/cli-git-zfs-dirty-main-restore-on-rung-1-design.md`,
 ///  "The restore" step 5 and T6b):
 ///  the reset,
-///  the settle's content read and the proof would each believe a name the
-///  worktree does not hold,
+///  the settle's content read and the proof would each believe a name the worktree does not hold,
 ///  or a file another command left there.
 ///   The three arms are the three sites:
 ///  no index under the real name at all,
@@ -703,8 +696,7 @@ fn a_restore_keeps_the_ignored_files_the_new_commit_does_not_ignore() {
 ///  The control is the same fixture with the private name not given,
 ///  which is the build before this change:
 ///  it refuses on the second arm,
-///  so the guard is
-///  what the first three arms pass.
+///  so the guard is what the first three arms pass.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -886,8 +878,7 @@ fn the_note_counts_paths() {
 
 /// What:
 ///  A carried path under a directory Git reports as one collapsed name counts as carried,
-/// while a directory holding
-///  one file the restore did not carry is still refused.
+/// while a directory holding one file the restore did not carry is still refused.
 /// Why:
 ///   The proof lists untracked names with `--directory`,
 /// so Git answers `cache/` when everything below it is untracked,
@@ -936,13 +927,11 @@ const EDITED: &[u8] = b"other\n";
 /// What:
 ///  A stage whose index and files are one instant,
 ///  with an edit Git's own stat check cannot see,
-/// and the
-///  pieces a restore of it is told about.
+/// and the pieces a restore of it is told about.
 /// Why:
 ///   Both controls of the hidden edit need the same stage,
 /// its administrative directory,
-/// the index
-///  the snapshot carries,
+/// the index the snapshot carries,
 /// the source and the target;
 /// they differ only in the index they install.
 ///
@@ -1023,8 +1012,7 @@ fn hidden_edit_fixture(root: &Path) -> (PathBuf, PathBuf, Vec<u8>, SnapshotSourc
 
 /// The assertions a restore of a hidden edit has to hold:
 /// the stage holds the commit's bytes,
-/// and Git's own check of the
-///  installed index calls the stage clean.
+/// and Git's own check of the installed index calls the stage clean.
 /// Why:
 ///   Both controls publish the same state and differ only in the entry the index records,
 /// so the judgement of
@@ -1073,21 +1061,16 @@ fn assert_the_stage_holds_the_commits_bytes(
 
 /// What:
 ///  A restore replaces a file an edit changed in a way the reset cannot see with the commit's bytes,
-/// and its
-///  proof holds.
+/// and its proof holds.
 /// Why:
 ///   The stage is a snapshot of the main checkout:
 /// its index and its files are one instant,
-/// and an edit made
-///  afterwards of the same length,
+/// and an edit made afterwards of the same length,
 /// in the same second as the entry that recorded the file,
-/// keeps every field
-///  `git read-tree --reset -u` compares,
-/// so the reset leaves the edited bytes and `git diff-files --quiet`
-///  reports nothing.
+/// keeps every field `git read-tree --reset -u` compares,
+/// so the reset leaves the edited bytes and `git diff-files --quiet` reports nothing.
 /// Native `git worktree add` writes the commit's bytes into an empty destination,
-/// so a worktree
-///  holding the edit is one a later commit would publish as a change nobody reviewed.
+/// so a worktree holding the edit is one a later commit would publish as a change nobody reviewed.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -1129,18 +1112,14 @@ fn a_restore_replaces_an_edit_that_keeps_its_files_size_and_times() {
 
 /// What:
 ///  A restore replaces a hidden edit even when the index recorded no nanoseconds,
-/// which is how a Git built
-///  without nanosecond support writes its entries.
+/// which is how a Git built without nanosecond support writes its entries.
 /// Why:
 ///   The recorded stat data of such an entry equals a file of the same length,
-/// inode and second even after an
-///  edit,
+/// inode and second even after an edit,
 /// because zero is written for the counts it cannot express and matches any present count;
-/// the entry proves
-///  nothing about the bytes,
+/// the entry proves nothing about the bytes,
 /// so the walk must read the file instead of trusting the fields,
-/// or the restore publishes
-///  an edit the commit does not hold.
+/// or the restore publishes an edit the commit does not hold.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -1197,10 +1176,8 @@ fn a_restore_replaces_a_hidden_edit_when_the_index_recorded_no_nanoseconds() {
 }
 
 /// What:
-///  The source and the target one restore of a copy made from the repository at
-///  `repo` is told about,
-///  with the new worktree's own administrative directory read from the pointer
-///  Git wrote at `destination`,
+///  The source and the target one restore of a copy made from the repository at `repo` is told about,
+///  with the new worktree's own administrative directory read from the pointer Git wrote at `destination`,
 ///  and the stage's index copied there as the fill installs it.
 /// Why:
 ///  A restore reads the new worktree's index,
@@ -1255,8 +1232,7 @@ fn the_source_and_target_of(
 }
 
 /// What:
-///  A copy holding an untracked Git repository of its own ends the restore with
-///  the proof's refusal,
+///  A copy holding an untracked Git repository of its own ends the restore with the proof's refusal,
 ///  after the clean kept the repository.
 /// Why:
 ///  This is the failure the route's preflight declines before the claim:
@@ -1315,8 +1291,7 @@ fn a_restore_refuses_a_copy_that_holds_an_untracked_repository() {
 }
 
 /// What:
-///  A copy whose tracked file has become a directory ends the restore where the
-///  file is removed for the reset,
+///  A copy whose tracked file has become a directory ends the restore where the file is removed for the reset,
 ///  and says what stands there.
 /// Why:
 ///  The restore removes the files its reset cannot see as files or links,
@@ -1367,20 +1342,15 @@ fn a_restore_refuses_a_copy_whose_tracked_file_is_a_directory() {
 }
 
 /// What:
-///  A copy holding an untracked path the account cannot remove ends the restore
-///  at its clean,
+///  A copy holding an untracked path the account cannot remove ends the restore at its clean,
 ///  before the reset and the proof.
 /// Why:
-///  `git clean --force -d` fails to unlink a file inside a directory it cannot
-///  write,
-///  and this is the class of failure the route's preflight cannot rule out by
-///  reading the source:
+///  `git clean --force -d` fails to unlink a file inside a directory it cannot write,
+///  and this is the class of failure the route's preflight cannot rule out by reading the source:
 ///  the immutable bit,
-///  a full disk and a filesystem that stops answering end a
-///  step the same way.
+///  a full disk and a filesystem that stops answering end a step the same way.
 ///  The settle of plan step 14 is its answer,
-///  and the route's decline is for the
-///  shapes the proof and the removal refuse from the source's own bytes
+///  and the route's decline is for the shapes the proof and the removal refuse from the source's own bytes
 ///  (`add_source_the_restore_cannot_prove.rs`).
 ///
 /// In TS you'd write (pseudocode):

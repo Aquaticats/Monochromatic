@@ -5,8 +5,7 @@
 //!  and a file that is not there.
 //! Why:
 //!  Every readiness record and every receipt is compared with this one string,
-//!  so a terminator left in it would report this boot's own records as another
-//!  boot's,
+//!  so a terminator left in it would report this boot's own records as another boot's,
 //!  and a boot nobody could name must answer the two checks an unknown rather
 //!  than compare them with an empty string.
 //!

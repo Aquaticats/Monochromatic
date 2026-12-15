@@ -8,8 +8,7 @@
 //! and the step that applies the difference.
 //! Why:
 //!  The snapshot and clone rungs differ in how the source's files reach the destination and agree on everything else,
-//! so
-//!  the shared reading of Git's result and the single `git read-tree -m -u` step live in one place.
+//! so the shared reading of Git's result and the single `git read-tree -m -u` step live in one place.
 //! The first version keeps
 //!  Git for the two-tree update because it owns the conversion filters (`doc/planning/cli-git-btrfs-worktree.md`).
 //! The checks that the two worktrees convert files alike are a file of their own because this one is over the line
@@ -76,8 +75,7 @@ use std::path::{
 pub struct Target {
     /// The administrative directory of the new worktree.
     pub admin: PathBuf,
-    /// The index file the restore reads and writes when it is not the
-    /// worktree's own name yet,
+    /// The index file the restore reads and writes when it is not the worktree's own name yet,
     /// which the ZFS clone route's fill needs
     /// (`doc/planning/cli-git-zfs-dirty-main-restore-on-rung-1-design.md`,
     /// "The restore" step 5 and F41).
@@ -202,8 +200,7 @@ fn the_targets_database(
 /// Why:
 ///   A destination that holds more than Git's pointer,
 /// a `HEAD` the readers cannot resolve,
-/// a commit whose subject needs
-///  Git to print,
+/// a commit whose subject needs Git to print,
 /// or `.gitattributes` files that differ between the two trees leave the checkout to Git.
 ///
 /// In TS you'd write (pseudocode):
@@ -342,8 +339,7 @@ impl Target {
 /// else one `git read-tree -m -u`.
 /// Why:
 ///   Git owns the conversion filters,
-/// so the paths that differ are written by Git and the unchanged ones keep the bytes
-///  the source had.
+/// so the paths that differ are written by Git and the unchanged ones keep the bytes the source had.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

@@ -63,8 +63,7 @@ fn the_wait_is_for_the_first_entry() {
 }
 
 /// A round that ran a repository replaces its entry with what the round asked for,
-/// or drops it when the round asked for
-/// nothing,
+/// or drops it when the round asked for nothing,
 /// and leaves the entries of repositories it did not run.
 #[test]
 fn a_round_replaces_the_entries_of_the_repositories_it_ran() {

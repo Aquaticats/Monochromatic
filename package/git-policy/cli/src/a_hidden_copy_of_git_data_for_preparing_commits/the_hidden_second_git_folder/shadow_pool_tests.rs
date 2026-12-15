@@ -788,8 +788,7 @@ fn a_pool_of_a_worktree_git_no_longer_lists_is_removed() {
 ///  (`FETCH_HEAD`,
 /// a timing-log generation,
 /// another tool's file),
-///  and a member that refused on one would send its commit back to the full creation
-///  the pool exists to skip.
+///  and a member that refused on one would send its commit back to the full creation the pool exists to skip.
 #[test]
 fn a_member_stays_usable_when_an_entry_no_commit_reads_appears() {
     let root: PathBuf = fixture("shadow-pool-unread-state-appears");
@@ -1122,10 +1121,8 @@ fn removing_the_pool_of_a_gone_worktree_leaves_what_a_member_links_to() {
 ///  the sweep reads nothing below either name and removes nothing.
 /// Why:
 ///   Nobody but this program writes the pool's folder or a name inside it,
-/// and a name it built is no proof of
-///  what stands at it:
-/// the listing followed the link and every removal below it deleted a directory of
-///  the linked tree,
+/// and a name it built is no proof of what stands at it:
+/// the listing followed the link and every removal below it deleted a directory of the linked tree,
 /// then reported the pool of a gone worktree as collected (a review finding,
 /// F4).
 ///  A name is not a proof of what is at it.

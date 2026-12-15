@@ -8,8 +8,7 @@
 //! and how they judge one changed path is `merge_isolation_the_merges_paths_judged.rs`.
 //! Why:
 //!  `merge_isolation_recovery.rs` recovers records and imports `merge_isolation_moved.rs`,
-//! which settles a moved branch with
-//!  these same steps;
+//! which settles a moved branch with these same steps;
 //! the shared steps live in a file that imports neither,
 //! so the two files no longer use each other.
 //!
@@ -106,10 +105,8 @@ pub fn merge_changes(
 ///  Whether every changed path's index entry already holds the merge's entry.
 /// Why:
 ///   Git installs the index for all the paths of a merge in one step,
-/// so every entry being the merge's is what an install
-///  leaves;
-/// one entry equal to the merged one is just as much what an independent commit of the same content
-///  leaves,
+/// so every entry being the merge's is what an install leaves;
+/// one entry equal to the merged one is just as much what an independent commit of the same content leaves,
 /// and it must not make a merge that never began look like one that did.
 ///
 /// In TS you'd write (pseudocode):

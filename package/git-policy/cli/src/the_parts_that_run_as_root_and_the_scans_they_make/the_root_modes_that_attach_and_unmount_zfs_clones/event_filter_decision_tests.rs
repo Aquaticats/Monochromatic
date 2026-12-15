@@ -1,12 +1,10 @@
 //! What:
 //!  Controls of the filter's answer:
 //!  a pass says which of the route's own cases it fell in,
-//!  and a drop names both sides of the comparison it made and says that no
-//!  pass ran and that nothing was opened.
+//!  and a drop names both sides of the comparison it made and says that no pass ran and that nothing was opened.
 //! Why:
 //!  A dropped event is a trigger that did not arrive,
-//!  so the line is the only thing a person has to read when a clone waits for
-//!  one
+//!  so the line is the only thing a person has to read when a clone waits for one
 //!  (`doc/planning/cli-git-zfs-lost-last-event-triggers-design.md`,
 //!  veto entry V2;
 //!  "What doctor reports for a clone whose last event was lost").

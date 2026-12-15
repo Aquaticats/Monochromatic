@@ -39,8 +39,7 @@ pub const MODE_VARIABLES: &[&str] = &[
 /// What:
 ///  The spellings of the pathspec modes a command runs under:
 /// each global option present,
-/// each variable present in the
-///  process environment or the child overlay.
+/// each variable present in the process environment or the child overlay.
 /// Why:
 ///   The note names exactly what the person set,
 /// so the way out is to remove exactly that.
@@ -78,8 +77,7 @@ pub fn modes_in_effect(
 ///  Whether a pathspec mode reaches a start that removes the variables in `remove`.
 /// Why:
 ///   The in-process readers judge pathspec magic themselves and read no mode at all,
-///  so their answer is Git's only while
-///  no mode is in effect;
+///  so their answer is Git's only while no mode is in effect;
 ///  a name in `remove` is gone from the child's environment,
 ///  which outranks the overlay
 ///  that may set it.

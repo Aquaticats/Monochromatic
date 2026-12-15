@@ -390,8 +390,7 @@ fn a_worktree_with_nothing_to_conclude_gets_no_copies_directory() {
 ///  "A merge commit's conclusion copies no longer flush").
 ///  Every copy here is read inside this commit's own transaction,
 ///  which a power loss ends without a verdict (`doc/planning/cli-git-spawn-and-sync-reduction.md`,
-/// the tearing
-///  table),
+/// the tearing table),
 ///  so nothing is left that a flush would have made findable.
 #[test]
 fn a_merge_in_progress_copies_its_entries_and_flushes_neither_copy() {

@@ -1,20 +1,17 @@
 //! What:
-//!  The check one forwarded command makes in its repository's folder of
-//!  unanswered requests,
+//!  The check one forwarded command makes in its repository's folder of unanswered requests,
 //!  before the child Git starts:
 //!  one `stat` when nothing waits,
 //!  and the receipt read that removes an entry a pass has answered.
 //! Why:
-//!  The account's clone-local nudge has to be asked for on the command path
-//!  the person already runs,
+//!  The account's clone-local nudge has to be asked for on the command path the person already runs,
 //!  and a command whose repository holds no entry must pay almost nothing,
 //!  which is the cheap negative the record owes
 //!  (`doc/planning/cli-git-zfs-lost-last-event-triggers-design.md`,
 //!  "What a command pays,
 //! in each case").
 //!  Every failure on this path is silent and changes no status:
-//!  a command that cannot write its `.git` leaves the trigger unavailable for
-//!  its own repository,
+//!  a command that cannot write its `.git` leaves the trigger unavailable for its own repository,
 //!  and the next trigger or `doctor` recovers the clone.
 //!  Linux enables `zfs-lost-event-nudge` by default.
 //!  Without it the command still retires requests answered by a receipt.

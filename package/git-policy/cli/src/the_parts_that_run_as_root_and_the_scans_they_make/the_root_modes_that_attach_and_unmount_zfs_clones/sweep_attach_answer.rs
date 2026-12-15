@@ -13,8 +13,7 @@
 //!  and a refusal files no receipt but an unavailable key's
 //!  (`doc/decision/cli-git-zfs-step-8-sweep-choices.md`,
 //!  "Receipts for refusals").
-//!  It is its own file so a reader of the attach's answer need not read the
-//!  unmount's or the first attach's
+//!  It is its own file so a reader of the attach's answer need not read the unmount's or the first attach's
 //!  (rule `MXL`).
 //!
 //! In TS you'd write (pseudocode):

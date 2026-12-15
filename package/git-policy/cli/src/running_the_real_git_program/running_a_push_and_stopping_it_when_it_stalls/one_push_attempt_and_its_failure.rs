@@ -5,8 +5,7 @@
 //! Why:
 //!  The push,
 //!  its queries and the retry that reads a failed attempt all answer with these two shapes,
-//!  so they sit where each of those readers can name them
-//!  without naming the file that starts the program.
+//!  so they sit where each of those readers can name them without naming the file that starts the program.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -113,8 +112,7 @@ impl std::error::Error for SingleFlightError {}
 ///  One push this invocation ran itself.
 /// Why:
 ///   `output` is Git's interleaved output with one trailing line break removed,
-/// as the incumbent's
-///  `nano-spawn` `output` is;
+/// as the incumbent's `nano-spawn` `output` is;
 /// a successful push's output is never recorded.
 ///
 /// In TS you'd write (pseudocode):

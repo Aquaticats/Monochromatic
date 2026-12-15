@@ -91,10 +91,8 @@ pub(crate) const MERGE_FILE_ANSWER_BYTES: u64 =
 /// Why:
 ///   `cat-file --batch` prints one blob per name it was given and a header for each,
 /// and no stage the pass merges is larger than its own limit,
-/// so the
-///  answer for the names it asks for is bounded and a larger one would be refused after being read:
-/// the ceiling stops the command
-///  instead of holding a blob the pass would not take.
+/// so the answer for the names it asks for is bounded and a larger one would be refused after being read:
+/// the ceiling stops the command instead of holding a blob the pass would not take.
 /// `merge-file --stdout` prints the merge of three stages,
 /// so its answer is larger than each of them
 /// and the push report's cap would refuse a merge the pass resolves.

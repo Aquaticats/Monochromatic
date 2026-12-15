@@ -7,13 +7,11 @@
 //! so that every question a landing asks Git reads the store Git reads.
 //!  A proof of *this worktree's own files* is not such a question:
 //! it reads the repository's own store,
-//! as `main`'s reader
-//!  did,
+//! as `main`'s reader did,
 //! and a harmless value of either variable must not turn a snapshot into a copy.
 //!  The control counts the routes the add states:
 //! the snapshot line where the filesystem can make one,
-//! its own structural
-//!  refusal where it cannot,
+//! its own structural refusal where it cannot,
 //! and never the reader's refusal of the source.
 //!
 //! In TS you'd write (pseudocode):

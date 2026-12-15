@@ -41,8 +41,7 @@ use std::path::{
 /// to a quarter of an hour ago.
 /// Why:
 ///   Git trusts the stat fields of an entry only when the file was modified before the index was written.
-/// Files made a
-///  moment before `git add` are racy,
+/// Files made a moment before `git add` are racy,
 /// which the stat rewrite rightly leaves alone;
 /// a real checkout's files are old.
 ///
@@ -103,8 +102,7 @@ pub(crate) fn backdate(root: &Path) {
 /// an empty file,
 /// two names of one file,
 /// a read-only directory,
-/// and an ignored
-///  directory;
+/// and an ignored directory;
 /// committed with real Git so its index is real.
 /// Why:
 ///   Real Git writes the index the stat rewrite must keep valid,

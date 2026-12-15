@@ -1,5 +1,4 @@
-//! Controls for the handoff between a removal and the handler that receives
-//! its intent.
+//! Controls for the handoff between a removal and the handler that receives its intent.
 //! All paths are private fixtures and use no live ZFS dataset.
 
 use super::{

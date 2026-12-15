@@ -1,8 +1,7 @@
 //! What:
 //!  Differential harness comparing the tokenizer with `git rev-parse --parseopt`.
 //! Why:
-//!  That command runs Git 2.56.0's `parse_options` over a caller-supplied table and
-//!      prints the normalized result,
+//!  That command runs Git 2.56.0's `parse_options` over a caller-supplied table and prints the normalized result,
 //!  so expectations come from the real binary.
 //!
 //! In TS you'd write (pseudocode):
@@ -236,8 +235,7 @@ pub(crate) fn compare(
 }
 
 /// Compare every single token of `alphabet`,
-///  and every ordered pair that starts with a
-/// token of `firsts`,
+///  and every ordered pair that starts with a token of `firsts`,
 ///  under one flag set.
 pub(crate) fn compare_singles_and_pairs(
     directory: &Path,

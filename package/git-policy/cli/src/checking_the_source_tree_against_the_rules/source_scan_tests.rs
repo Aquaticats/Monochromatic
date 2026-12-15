@@ -1,14 +1,11 @@
 //! The shared base of the checks that read this crate's own source text.
 //! A check that lists sources by looking at the immediate entries of one directory,
-//! or that tells test support from
-//! release code by file name,
+//! or that tells test support from release code by file name,
 //! stops being right the day modules move into subdirectories.
-//! These helpers fix the
-//! two questions once:
+//! These helpers fix the two questions once:
 //! which files exist (a strict walk that cannot return less than the tree holds) and which of them
 //! the build compiles for tests only (the module tree from the manifest's targets).
-//! The identity of a source is its
-//! `/`-separated path relative to `src`.
+//! The identity of a source is its `/`-separated path relative to `src`.
 
 use std::path::{
     Path,

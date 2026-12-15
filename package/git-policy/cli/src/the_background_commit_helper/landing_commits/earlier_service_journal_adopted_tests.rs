@@ -1,7 +1,6 @@
 //! Controls for the adoption of the batches an earlier release's service left open:
 //! where the earlier journals are,
-//! when a
-//!  service of the worktree may still be running,
+//! when a service of the worktree may still be running,
 //! and that an open batch is finished in place and never twice.
 //! The controls sit beside the landing controls because they land real batches with the same fixtures.
 
@@ -50,8 +49,7 @@ use std::time::Duration;
 
 /// The settling the person asks for,
 /// for the journals the earlier unit gives the instance of the new service's journal:
-/// the
-///  reports of the batches it dealt with,
+/// the reports of the batches it dealt with,
 /// none when it found nothing open or an earlier helper may run.
 fn adopt_open_batches(
     context: &LandContext,
@@ -231,8 +229,7 @@ fn look_for(own_pid: u32) -> ServiceLook {
 /// means a service may be running;
 /// another instance or journal,
 /// this process itself,
-/// an unrelated command
-///  line and a process that vanished do not;
+/// an unrelated command line and a process that vanished do not;
 /// a proc root that cannot be listed means it may.
 #[test]
 fn a_service_of_the_worktree_is_found_among_the_processes_and_nothing_else_is() {
@@ -496,8 +493,7 @@ fn the_batch_these_controls_leave_open_is_landed_without_waiting_for_a_flush() {
 
 /// The case the owner named:
 /// the earlier helper was killed after the branch moved and before the index update,
-/// and only the new
-///  program runs afterwards.
+/// and only the new program runs afterwards.
 /// Without the adoption the batch stays open for ever and the index shows the commit as reverted;
 ///  with it,
 /// the new service finishes the batch in the earlier journal.
@@ -652,10 +648,8 @@ fn no_earlier_journal_means_nothing_is_adopted_or_made() {
 }
 
 /// A client that was not answered by the earlier helper sends the same request again to the service of this release.
-/// The
-///  service remembers a landed request by its identity so it answers and lands nothing twice;
-/// the memory of the earlier
-///  helper's finished batches is in its journal,
+/// The service remembers a landed request by its identity so it answers and lands nothing twice;
+/// the memory of the earlier helper's finished batches is in its journal,
 /// and the service of this release reads it too.
 #[test]
 fn the_requests_the_earlier_helper_landed_are_remembered_by_the_new_service() {
@@ -677,17 +671,13 @@ fn the_requests_the_earlier_helper_landed_are_remembered_by_the_new_service() {
 }
 
 /// A live landing of the earlier helper writes its intent before it takes the index lock and moves the branch,
-/// so for a while the
-///  branch is where the intent says it was and the recovery's answer is "never landed".
-/// The adoption must not act on that
-///  answer:
+/// so for a while the branch is where the intent says it was and the recovery's answer is "never landed".
+/// The adoption must not act on that answer:
 /// removing the intent of a landing that goes on leaves a landed commit with no record,
-/// and the person's index shows it
-///  reverted if the helper dies before it installs the index.
+/// and the person's index shows it reverted if the helper dies before it installs the index.
 /// Such an intent stays on disk,
 /// with its records,
-/// for the earlier
-///  helper's own start-up recovery.
+/// for the earlier helper's own start-up recovery.
 #[test]
 fn the_intent_of_a_landing_that_has_not_moved_the_branch_yet_is_left_on_disk() {
     let (world, state) = world_with_earlier_journal("adopt-mid-landing", "state");
@@ -801,8 +791,7 @@ fn adoption_takes_the_batch(
 /// The unit written before commit 9b360150c0 (2026-11-04T16:09:19-05:00) started the helper as
 ///  `<binary> --journal %S/cli-git/service/%i --git <git> --instance %i`:
 /// no `service run` words.
-/// A helper started that way
-///  is still alive after the unit was rewritten (a process keeps its start arguments;
+/// A helper started that way is still alive after the unit was rewritten (a process keeps its start arguments;
 /// the idle exit is three hours).
 #[test]
 fn a_helper_started_by_the_unit_before_the_service_mode_is_found_by_its_journal() {
@@ -831,8 +820,7 @@ fn a_helper_started_by_the_unit_before_the_service_mode_is_found_by_its_journal(
 
 /// The first releases ran one service for every worktree:
 /// `<binary> --journal <state>/cli-git/service --git <git>`,
-/// with no
-///  instance.
+/// with no instance.
 /// It serves this worktree's batches too.
 #[test]
 fn the_single_service_of_the_first_releases_is_found_by_the_shared_journal() {
@@ -892,8 +880,7 @@ fn a_process_with_another_journal_and_another_instance_does_not_hold_the_adoptio
 
 /// A process whose command line cannot be read says nothing,
 /// so it may be the service:
-/// a failure other than "the process is
-///  gone" counts as "may be running".
+/// a failure other than "the process is gone" counts as "may be running".
 #[test]
 fn a_command_line_that_cannot_be_read_counts_as_may_be_running() {
     let unreadable_by_kind: [(&str, fn(&Path)); 2] = [
@@ -922,11 +909,9 @@ fn a_command_line_that_cannot_be_read_counts_as_may_be_running() {
 }
 
 /// The earlier helper may be alive and writing:
-/// a `.tmp` or `.claim` file it owns can be older than the grace of a listing while
-///  it waits on a slow disk,
+/// a `.tmp` or `.claim` file it owns can be older than the grace of a listing while it waits on a slow disk,
 /// and removing it would fail its rename or hand its batch number to a second landing.
-/// Reading the
-///  earlier journals,
+/// Reading the earlier journals,
 /// for the adoption and for the memory of what they landed,
 /// removes nothing the adoption does not settle.
 #[test]
@@ -979,8 +964,7 @@ fn reading_the_earlier_journals_removes_no_file_of_the_earlier_helper() {
 /// The adoption says what it did with each batch,
 /// as the settling of the service's own journal does:
 /// a batch finished,
-/// a batch
-///  left open,
+/// a batch left open,
 /// a batch whose intent was left on disk,
 /// and the skip of the whole adoption with the folder it protects.
 #[test]
@@ -1132,15 +1116,12 @@ fn adoption_takes_the_batch_with_sockets(
 }
 
 /// The earlier socket unit of a worktree listens on `<runtime>/cli-git/<instance>.sock`,
-/// and a connection to it starts the
-///  earlier helper at any moment,
+/// and a connection to it starts the earlier helper at any moment,
 /// with no process to be seen before.
-/// The old helper holds no lock on its journal that this
-///  program could also take,
+/// The old helper holds no lock on its journal that this program could also take,
 /// so the adoption waits while that socket listens,
 /// whoever holds it.
-/// The first releases' single
-///  service listened on `<runtime>/cli-git/service.sock`;
+/// The first releases' single service listened on `<runtime>/cli-git/service.sock`;
 /// it serves the worktree's batches in the shared journal.
 #[test]
 fn an_earlier_socket_that_listens_keeps_the_adoption_away() {
@@ -1169,8 +1150,7 @@ fn an_earlier_socket_that_listens_keeps_the_adoption_away() {
 /// Control:
 /// what is not a way for the earlier helper to start does not hold the adoption:
 /// the socket of another worktree,
-/// a
-///  socket that does not listen,
+/// a socket that does not listen,
 /// a socket of another program,
 /// and a table with no socket at all.
 #[test]
@@ -1228,18 +1208,14 @@ fn an_unreadable_table_of_sockets_counts_as_may_be_running() {
 }
 
 /// A journal the earlier helper was started with,
-/// spelled through a symbolic link (on this machine `/home` is a link to
-///  `/var/home`),
+/// spelled through a symbolic link (on this machine `/home` is a link to `/var/home`),
 /// is the same folder as the one the service derives,
-/// and a relative spelling is the folder the process's own
-///  working directory gives it.
+/// and a relative spelling is the folder the process's own working directory gives it.
 /// A spelling that names another existing folder is not the journal;
-/// an absolute spelling of a folder that is not there is compared by the
-///  path it spells,
+/// an absolute spelling of a folder that is not there is compared by the path it spells,
 /// so a folder that is not the journal holds nothing back,
 /// and a journal that is not made yet still holds;
-/// a
-///  relative spelling whose working directory cannot be read proves nothing,
+/// a relative spelling whose working directory cannot be read proves nothing,
 /// so it counts as "may be running".
 #[test]
 fn a_journal_is_compared_by_the_folder_it_names_not_by_its_spelling() {
@@ -1341,10 +1317,8 @@ fn a_journal_is_compared_by_the_folder_it_names_not_by_its_spelling() {
 
 /// Only the bytes of a command line the look reads are looked at,
 /// and a line that fills that limit has more words that were not looked at:
-/// a process whose line is longer than any program can carry
-///  has words past the limit that were not compared.
-/// Such a line counts as "may be
-///  running",
+/// a process whose line is longer than any program can carry has words past the limit that were not compared.
+/// Such a line counts as "may be running",
 /// and a line that ends exactly at the limit was read whole.
 /// The limit is the kernel's own ceiling on a command line,
 /// so no program of a machine carries more;

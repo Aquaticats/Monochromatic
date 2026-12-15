@@ -256,8 +256,7 @@ pub fn settled_entry(
 
 /// What:
 ///  The records for selected files that final-newline corrected,
-/// only where the worktree copy still equals the
-///  original staged bytes.
+/// only where the worktree copy still equals the original staged bytes.
 /// Why:
 ///   A partially staged edit cannot be replaced by a commit correction;
 /// the installer re-checks before replacing.

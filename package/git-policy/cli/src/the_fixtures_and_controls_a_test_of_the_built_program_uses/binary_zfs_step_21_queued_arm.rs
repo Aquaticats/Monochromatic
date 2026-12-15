@@ -1,11 +1,9 @@
 //! What:
 //!  Plan step 21's queued repair:
 //!  the same add with a commit service answering beside the same add with none,
-//!  so the relink and the prewarm are the service's work in one round and the
-//!  add's own in the other.
+//!  so the relink and the prewarm are the service's work in one round and the add's own in the other.
 //! Why:
-//!  The plan asks to check "queued and inline repair"
-//!  (`doc/planning/cli-git-zfs-worktree-implementation-plan.md`,
+//!  The plan asks to check "queued and inline repair" (`doc/planning/cli-git-zfs-worktree-implementation-plan.md`,
 //!  step 21),
 //!  and `SPEC.md` "Package-manager repair of a new worktree" says the two tools
 //!  that rewrite link layouts in place are the service's work whenever a service
@@ -15,8 +13,7 @@
 //!  so the hand-over is the shipped one and not a stand-in
 //!  (`src/what_happens_when_you_type_a_command/running_the_background_commit_service_and_the_work_after_each_commit/service_main.rs`,
 //!  `--path` and `--instance`).
-//!  The queued add returns before either tool runs and the inline add waits for
-//!  pnpm,
+//!  The queued add returns before either tool runs and the inline add waits for pnpm,
 //!  which is the difference the two arms report as a ratio.
 //!
 //! In TS you'd write (pseudocode):
@@ -82,8 +79,7 @@ fn the_queued_state(fixture: &Fixture) {
 ///  and that the service runs them in the worktree the record names,
 ///  so the arm reads the queue,
 ///  the clone's own `node_modules`,
-///  and the build
-///  directory the filling published.
+///  and the build directory the filling published.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -154,8 +150,7 @@ fn queued_after_an_add(
 ///  Add the same worktree with no service answering,
 ///  and read what the add did itself.
 /// Why:
-///  With no service the add relinks the clone itself and leaves the prewarm
-///  record queued,
+///  With no service the add relinks the clone itself and leaves the prewarm record queued,
 ///  which is the inline half of the plan's "queued and inline repair".
 ///
 /// In TS you'd write (pseudocode):

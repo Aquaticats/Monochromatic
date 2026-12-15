@@ -3,22 +3,18 @@
 //! and the places it goes:
 //!  one line on standard error unless `--quiet` was given,
 //! one warning entry in the journal,
-//! and the debug log that already
-//!  holds the detail.
+//! and the debug log that already holds the detail.
 //! Why:
 //!  A snapshot of the main checkout takes seconds and Git's checkout with the ignored-state copy takes minutes.
-//! The choice
-//!  between them was made silently,
+//! The choice between them was made silently,
 //! so two slow adds could not be explained afterwards.
-//! The sentence names the cause in the
-//!  person's words (a change,
+//! The sentence names the cause in the person's words (a change,
 //! a running Git command,
 //! a stale index,
 //! a missing subvolume) and what makes the next add quick,
 //!  without the names of the ladder's steps.
 //! A filesystem that is not btrfs gets no sentence:
-//! nothing the person does there
-//!  would make the add a snapshot,
+//! nothing the person does there would make the add a snapshot,
 //! so the line would only repeat itself.
 //!
 //! In TS you'd write (pseudocode):
@@ -54,8 +50,7 @@ use std::path::Path;
 /// Why:
 ///   The kind of the refusal chooses between the unclean sentence,
 /// which reads Git's status,
-/// and the plain statement of an
-///  unsupported feature.
+/// and the plain statement of an unsupported feature.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -100,8 +95,7 @@ pub fn explain_refusal(
 /// Why:
 ///   These reasons are already plain statements ("core.sparseCheckout is set");
 /// the sentence adds nothing to them,
-/// and names
-///  no remedy because the person's choice of feature is not the wrapper's to undo.
+/// and names no remedy because the person's choice of feature is not the wrapper's to undo.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -128,8 +122,7 @@ pub fn explain_unsupported(reason: &str) -> SlowRoute {
 /// for the two classes a person can act on,
 /// the remedy:
 /// `git status` once in the source refreshes its record of the file times,
-/// and committing the source's
-/// `.gitattributes` change makes the rules the add reads match the ones Git writes with.
+/// and committing the source's `.gitattributes` change makes the rules the add reads match the ones Git writes with.
 /// It names no snapshot and no rung:
 /// a person reading it ran an add that ended,
 /// and the words are plain.
@@ -204,8 +197,7 @@ pub fn explain_failure(reason: &str) -> SlowRoute {
 ///  where the filesystem is not btrfs.
 /// Why:
 ///   On a btrfs source that is no subvolume the person can convert it;
-/// on another filesystem nothing makes the add a
-///  snapshot,
+/// on another filesystem nothing makes the add a snapshot,
 /// and a line on every add would be noise.
 ///
 /// In TS you'd write (pseudocode):

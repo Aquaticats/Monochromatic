@@ -109,8 +109,7 @@ fn a_recursive_guard_makes_no_claim_that_its_children_are_untouched() {
 }
 
 /// A guard moved to a child can prune that child.
-/// The finding must not
-/// also list it among the datasets the guard cannot reach.
+/// The finding must not also list it among the datasets the guard cannot reach.
 #[test]
 fn a_guard_on_a_child_never_promises_that_child_is_untouched() {
     let mut facts = decided_guard();
@@ -175,8 +174,7 @@ fn a_guard_for_another_dataset_is_a_finding() {
     assert!(detail_of(&answer).contains("tank/other") && detail_of(&answer).contains(ROOT));
 }
 
-/// A machine with no dataset under the ancestor passes and lists only the
-/// ancestor's own limit.
+/// A machine with no dataset under the ancestor passes and lists only the ancestor's own limit.
 #[test]
 fn a_machine_with_no_descendant_lists_only_the_ancestors_own_limit() {
     let mut facts: SpaceGuardFacts = decided_guard();

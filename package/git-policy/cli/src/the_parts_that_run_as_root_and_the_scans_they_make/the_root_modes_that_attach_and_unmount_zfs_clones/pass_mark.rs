@@ -3,8 +3,7 @@
 //!  one root-owned file whose presence is its whole meaning.
 //! Why:
 //!  Two triggers that arrive together need one pass,
-//!  and the pass that would answer the second is either the first pass's own
-//!  second half or the next trigger's
+//!  and the pass that would answer the second is either the first pass's own second half or the next trigger's
 //!  (`doc/planning/cli-git-zfs-lost-last-event-triggers-design.md`,
 //!  "What a taker does" and "What the marks guarantee,
 //! and what they do not";
@@ -13,10 +12,8 @@
 //!  so no process waits on it and no lock is taken for it
 //!  (rule `NLK`;
 //!  the design's "Why this needs no lock").
-//!  A mark that cannot be written or removed is reported and never refuses the
-//!  pass,
-//!  because the device is cost and the per-slot claim is safety (V7's first
-//!  option).
+//!  A mark that cannot be written or removed is reported and never refuses the pass,
+//!  because the device is cost and the per-slot claim is safety (V7's first option).
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -82,8 +79,7 @@ impl MarkReading {
 ///  Ask for a pass no pass has covered.
 /// Why:
 ///   Presence is the meaning,
-///  so the file is created exclusively and a mark that is already there is the
-///  answer rather than a failure;
+///  so the file is created exclusively and a mark that is already there is the answer rather than a failure;
 ///  the write happens after the creation because a reader that found an empty
 ///  file must still see that a trigger asked.
 ///

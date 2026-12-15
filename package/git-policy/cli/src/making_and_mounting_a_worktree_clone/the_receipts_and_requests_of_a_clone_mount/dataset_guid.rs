@@ -28,8 +28,7 @@
 /// Why:
 ///   The file name carries the GUID,
 ///  so a value with a sign,
-///  a leading zero or a digit beyond `u64` would make two names for one
-///  dataset or a name that is no dataset.
+///  a leading zero or a digit beyond `u64` would make two names for one dataset or a name that is no dataset.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

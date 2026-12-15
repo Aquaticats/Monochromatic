@@ -8,8 +8,7 @@
 //!  Both steps are idempotent and are recorded apart,
 //! so a restart never replays the index update over what another program staged after the lock was given up,
 //! and the batch's own entry points (`service_land_finish.rs`)
-//! and the restart that settles a batch (`service_land_finish_replay_gate.rs`)
-//! ask this one routine to finish it.
+//! and the restart that settles a batch (`service_land_finish_replay_gate.rs`) ask this one routine to finish it.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -67,13 +66,11 @@ impl Record for RecordIndexed<'_> {
 /// Finishes what follows the branch move:
 /// the conclusion state is removed,
 /// then the index entries are updated.
-/// Both are
-///  idempotent,
+/// Both are idempotent,
 /// and they are recorded apart:
 /// the installed index is recorded in the journal while the lock is still held
 ///  (`<batch>.indexed`),
-/// so a restart never replays the index update over what another program staged after the lock was given
-///  up,
+/// so a restart never replays the index update over what another program staged after the lock was given up,
 /// whether or not the conclusion state could be removed.
 /// Whether both are done.
 pub fn follow_up(
@@ -135,16 +132,14 @@ pub fn follow_up(
 /// What:
 ///  Settles a batch whose branch has moved,
 /// while its caller holds the index lock:
-/// whether the worktree's head still follows the
-///  move decides if the index is updated,
+/// whether the worktree's head still follows the move decides if the index is updated,
 /// and the conclusion state is removed in every case.
 /// Whether the batch is done.
 /// Why:
 ///   A worktree that left the batch's branch has a default index that describes another branch,
 /// so that index is not updated;
 ///  an index kept in another file (`GIT_INDEX_FILE`) belongs to no branch and is still finished.
-/// A head that cannot be read
-///  decides nothing:
+/// A head that cannot be read decides nothing:
 /// the lock is given up,
 /// the index is not touched,
 /// and the batch stays open for a restart to settle.

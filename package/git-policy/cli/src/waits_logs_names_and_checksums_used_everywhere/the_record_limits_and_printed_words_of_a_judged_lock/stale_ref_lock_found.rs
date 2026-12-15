@@ -87,8 +87,7 @@ pub struct Found {
     /// The files that go with the lock and are removed or named with it:
     /// its pid file and,
     /// for `packed-refs.lock`,
-    /// the
-    ///  staging file `packed-refs.new`.
+    /// the staging file `packed-refs.new`.
     /// Only those that exist.
     pub companions: Vec<PathBuf>,
 }

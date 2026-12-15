@@ -5,8 +5,7 @@
 //! Why:
 //!  The owner decided both run exactly as Git runs them,
 //!  and both leave one audit line,
-//!  so a loss is
-//!       attributable and,
+//!  so a loss is attributable and,
 //!  for a branch,
 //!  reversible:
 //!  the line names the worktree and what it took,
@@ -14,8 +13,7 @@
 //!  its commit and
 //!       whether it was merged.
 //!  A refusal would only move the same loss to `rm -rf` or `git update-ref -d`,
-//!  which is the
-//!       owner's own reason.
+//!  which is the owner's own reason.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -55,11 +53,9 @@ use std::path::{
 ///  `&[OsString]` borrows the arguments Git will receive.
 /// Why:
 ///   The line is written before Git runs,
-///  so a reader sees what was about to be taken even when the command is
-///       killed half-way.
+///  so a reader sees what was about to be taken even when the command is killed half-way.
 ///  The target worktree's facts are read before the removal,
-///  because afterwards nothing is there
-///  to read.
+///  because afterwards nothing is there to read.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -135,8 +131,7 @@ pub fn record_audited(
 /// and whether `--force` was given.
 /// Why:
 ///   The decision already read the same region,
-/// so a region that is not a removal answers nothing and
-///  writes no line.
+/// so a region that is not a removal answers nothing and writes no line.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -150,8 +145,7 @@ fn removal_of(arguments: &[OsString]) -> Option<WorktreeRemoval> {
 ///  The tokens after the subcommand word,
 /// or nothing when Git runs no subcommand.
 ///  `&[OsString]` is a borrowed list;
-///  an empty one reads as no
-///       deletion.
+///  an empty one reads as no deletion.
 /// Why:
 ///   Both readers were written against that region.
 ///

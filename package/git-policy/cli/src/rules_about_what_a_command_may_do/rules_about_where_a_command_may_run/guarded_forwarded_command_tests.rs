@@ -157,9 +157,7 @@ fn an_alias_is_decided_on_the_command_it_expands_to() {
 /// Why:
 ///  Git appends the caller's words to the value before it starts the shell
 ///  (`git.c:401` to `git.c:402`),
-///  so
-///  `git -c 'alias.wipe=!git' wipe reset --hard` and
-///  `git -c 'alias.wipe=!git reset' wipe --hard`
+///  so `git -c 'alias.wipe=!git' wipe reset --hard` and `git -c 'alias.wipe=!git reset' wipe --hard`
 ///  both run a hard reset;
 ///  a reading that stopped at the value would decide about a command nobody runs.
 ///
@@ -233,15 +231,12 @@ fn a_shell_alias_and_an_undefined_name_are_left_to_git() {
 
 /// What:
 ///  A shell alias that names one plain `git` command is decided on that command,
-///  and the caller's own arguments are
-///       what Git receives.
+///  and the caller's own arguments are what Git receives.
 /// Why:
 ///   Git runs the shell with its own executable directory first on `PATH`,
-///  so the `git` in that alias
-///  is the real Git and this wrapper never sees the command run;
+///  so the `git` in that alias is the real Git and this wrapper never sees the command run;
 ///  the guard has to read it from the value,
-///  and
-///  handing Git the shell unchanged keeps the environment Git gives it.
+///  and handing Git the shell unchanged keeps the environment Git gives it.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -270,8 +265,7 @@ fn a_shell_alias_is_decided_on_the_git_command_it_names() {
 }
 
 /// What:
-///  Every spelling made only of forms the shell passes through is decided on the
-///  command Git runs,
+///  Every spelling made only of forms the shell passes through is decided on the command Git runs,
 ///  and a chain the reading cannot follow is left to Git.
 /// Why:
 ///  alpha.49's finding M3:
@@ -281,8 +275,7 @@ fn a_shell_alias_is_decided_on_the_git_command_it_names() {
 ///  a bare `!git` whose caller's own words begin with a global option,
 ///  and a chain past the reading's count were all left unread although each is
 ///  made only of forms the records call readable,
-///  so `git -c 'alias.fixup=! git' fixup --no-pager reset --hard` reset the
-///  worktree with no guard notice.
+///  so `git -c 'alias.fixup=! git' fixup --no-pager reset --hard` reset the worktree with no guard notice.
 ///  A command the reading cannot follow still passes,
 ///  which is what Git does with an alias the wrapper does not read.
 ///
@@ -468,8 +461,7 @@ fn a_shell_alias_carries_the_directory_git_runs_its_shell_in() {
 ///  so neither carries a shell's directory.
 /// Why:
 ///  The relative paths of those commands are read from the caller's directory,
-///  and a decision that carried a shell's directory would refuse a write to a file of
-///  the command's own,
+///  and a decision that carried a shell's directory would refuse a write to a file of the command's own,
 ///  or name the wrong shared file.
 ///
 /// In TS you'd write (pseudocode):

@@ -398,8 +398,7 @@ fn a_forwarded_removal_asks_for_the_removed_worktrees_units_to_be_stopped() {
 ///  so the removed worktree's units are stopped and its shadow pool goes.
 /// Why:
 ///  The alpha.53 read's L3:
-///  the bound slot's removal answers `ForwardedRun::Failed` with `REMOVED_EXIT_CODE`
-///  even when it finished,
+///  the bound slot's removal answers `ForwardedRun::Failed` with `REMOVED_EXIT_CODE` even when it finished,
 ///  and the two steps after a removal were keyed to `Ran(0)` alone,
 ///  so a finished ZFS removal left its units running and its pool standing.
 ///  The removal here is the stand-in the step answers with,
@@ -494,13 +493,11 @@ fn a_finished_bound_slots_removal_stops_its_units_and_takes_its_shadow_pool() {
 
 /// A forwarded removal takes the removed worktree's shadow pool with it:
 /// the pool's name is the administrative directory the removal deletes,
-/// so nothing can ever claim a member of it
-///  again,
+/// so nothing can ever claim a member of it again,
 /// and no other command of the repository looks at it.
 /// Why:
 ///   A pool left behind holds up to `POOL_LIMIT` finished trees and the links of each,
-/// and a repository that makes and removes worktrees
-///  accumulates them without bound.
+/// and a repository that makes and removes worktrees accumulates them without bound.
 #[cfg(unix)]
 #[test]
 fn a_forwarded_removal_takes_the_removed_worktrees_shadow_pool_with_it() {
@@ -567,25 +564,20 @@ fn a_forwarded_removal_takes_the_removed_worktrees_shadow_pool_with_it() {
 
 /// What:
 ///  A ladder step that waits on the checkout's conversion filter is ended at its ceiling,
-/// so the add returns
-///  instead of waiting for the filter.
+/// so the add returns instead of waiting for the filter.
 /// Why:
 ///   The wiring is what this proves:
-/// the `read-tree` of a rung and the fallback `git reset --hard` are started by
-///  the forwarded runner,
+/// the `read-tree` of a rung and the fallback `git reset --hard` are started by the forwarded runner,
 /// and a smudge filter that never answers must not hold the add (owner:
-/// "nothing should ever wait
-///  forever or indefinitely").
+/// "nothing should ever wait forever or indefinitely").
 /// The attribute selects a filter whose driver is not the standard LFS definition,
-/// so `prepare_target`
-///  refuses the rung and the fallback checkout is the step that would run the filter,
+/// so `prepare_target` refuses the rung and the fallback checkout is the step that would run the filter,
 /// and the `git-lfs` on the overlay's `PATH` waits longer than the ceiling.
 /// The filter leaves evidence of entry and completion.
 /// A permission error before it starts must fail the control.
 /// The source is a subvolume root,
 /// because no rung serves a source that is not one,
-/// and the ceiling is
-///  shortened for this thread,
+/// and the ceiling is shortened for this thread,
 /// so the control ends in a moment.
 ///
 /// In TS you'd write (pseudocode):
@@ -714,19 +706,15 @@ fn btrfs_a_ladder_step_that_waits_on_a_filter_ends_at_its_ceiling() {
 
 /// What:
 ///  The person's own `git read-tree --reset -u` is forwarded without a ceiling,
-/// even though a ladder's `read-tree` has
-///  one.
+/// even though a ladder's `read-tree` has one.
 /// Why:
 ///   The ceiling is for the steps the wrapper starts itself,
 /// and native Git gives the person's own command no bound:
-/// a
-///  conversion filter that takes minutes is the person's own work,
-/// and ending their Git would leave a partial checkout and an
-///  `index.lock` behind.
+/// a conversion filter that takes minutes is the person's own work,
+/// and ending their Git would leave a partial checkout and an `index.lock` behind.
 /// The ceiling for this thread is zero,
 /// so a step that consulted it would end at once,
-/// and the
-///  person's command must still complete.
+/// and the person's command must still complete.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -804,8 +792,7 @@ fn a_persons_own_read_tree_is_not_ended_at_the_ladder_ceiling() {
 /// whatever the person's path holds.
 /// Why:
 ///   The line says the step did not finish and names it so a person can run it again;
-/// a path holding a
-///  space,
+/// a path holding a space,
 /// a `$` or a backquote has to arrive as one word and with nothing expanded.
 ///
 /// In TS you'd write (pseudocode):
@@ -850,20 +837,16 @@ fn a_stopped_step_is_named_as_the_shell_reads_it() {
 
 /// What:
 ///  Nothing the leave-out set aside survives in the new worktree of a snapshot,
-/// even when the target commit
-///  stops ignoring the place the trash lived,
+/// even when the target commit stops ignoring the place the trash lived,
 /// so another command's stage container cannot be staged from it.
 /// Why:
 ///   The trash held the directories the leave-out moved out of the snapshot,
-/// another command's stage container with its
-///  credentials among them,
+/// another command's stage container with its credentials among them,
 /// and it sat inside the new worktree.
-/// A commit that no longer ignores that path makes it untracked
-///  there,
+/// A commit that no longer ignores that path makes it untracked there,
 /// so `git add --all` stages another command's state.
 /// The source has uncommitted changes,
-/// so the
-///  dirty restore the review's sequence ran is part of this control.
+/// so the dirty restore the review's sequence ran is part of this control.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -1019,8 +1002,7 @@ fn btrfs_a_snapshot_leaves_nothing_left_out_in_the_new_worktree() {
 ///  a removal that reports success reports a folder that is gone.
 ///  The folder that comes back is made by the step the run takes after a removal ended well,
 ///  which is where a writer of this wrapper lands when it is still writing,
-///  so the writer stands there at every
-///  run of this control and never twice in eight.
+///  so the writer stands there at every run of this control and never twice in eight.
 #[cfg(unix)]
 #[test]
 fn a_folder_a_writer_fills_after_gits_own_removal_is_taken_again_and_the_command_finishes() {
@@ -1107,8 +1089,7 @@ fn a_folder_a_writer_fills_after_gits_own_removal_is_taken_again_and_the_command
 ///  A removal that cannot finish says so;
 ///  a folder that stands there with the registration gone leaves
 ///  nothing that could remove it but the person's own command,
-///  and a success would send them to a
-///  `git worktree add` that answers only that the path exists.
+///  and a success would send them to a `git worktree add` that answers only that the path exists.
 #[cfg(unix)]
 #[test]
 fn a_folder_this_removal_may_not_take_after_gits_own_removal_fails_the_command_with_its_line() {

@@ -4,11 +4,9 @@
 //! read through the real loader.
 //! Why:
 //!  The native wrapper runs the four optional policies only when the file lists them,
-//! and reads the private rules
-//!      file only when `rulesFile` names it.
+//! and reads the private rules file only when `rulesFile` names it.
 //!  A line dropped from the file would silently stop a policy the incumbent enforced,
-//!  so the file the repository
-//!      ships is checked here instead of an inline copy of it.
+//!  so the file the repository ships is checked here instead of an inline copy of it.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -163,8 +161,7 @@ fn the_repository_configuration_activates_the_catalog_policy_at_error() {
 
 /// A configuration written before the catalog policy shipped still loads,
 /// behaves as it did,
-/// and leaves the new
-///  policy off:
+/// and leaves the new policy off:
 ///  the four listed policies keep their severities,
 /// and so do an empty file and no file.
 #[test]

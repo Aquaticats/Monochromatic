@@ -2,20 +2,17 @@
 //!  The pin of every attribute in release code that can set a lint level,
 //!  compared as anchors rather than lines.
 //! Why:
-//!  One `#[allow(...)]` line can excuse the typed bans of `clippy.toml` in a
-//!  file no text pin covers,
+//!  One `#[allow(...)]` line can excuse the typed bans of `clippy.toml` in a file no text pin covers,
 //!  so the release tree's lint-level attributes are held to a reviewed set
 //!  (`doc/planning/cli-git-zfs-root-modes-in-the-one-wrapper-executable-design.md`,
 //!  "The lint-attribute pin").
-//!  An anchor is the squeezed text from `#[` through the attribute's closing
-//!  `]`,
+//!  An anchor is the squeezed text from `#[` through the attribute's closing `]`,
 //!  with each `reason = …` meta item left out:
 //!  so an allow split over two lines is one anchor,
 //!  an allow whose lint path a macro builds is an anchor no entry names,
 //!  and a reason's wording never re-pins.
 //!  Nothing here is masked,
-//!  because a masking mistake is what hid three release files from the readers
-//!  this pin replaces.
+//!  because a masking mistake is what hid three release files from the readers this pin replaces.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts

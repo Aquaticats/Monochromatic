@@ -80,8 +80,7 @@ pub static BACKGROUND_SYNCED: std::sync::atomic::AtomicU64 = std::sync::atomic::
 /// one thread each,
 /// and log what failed:
 /// nobody waits for this,
-/// so a failure cannot
-///  fail a commit that was already answered,
+/// so a failure cannot fail a commit that was already answered,
 /// and the next landing or restart handles the record as it would after a power cut.
 pub(crate) fn sync_batch(batch: Vec<Pending>) {
     let figures: Vec<(&'static str, Duration)> = sync_all_at_once(batch.as_slice(), true);

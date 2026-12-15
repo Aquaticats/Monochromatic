@@ -93,8 +93,7 @@ fn subjects_join_the_first_paragraph() {
 
 /// A second listing of the same tree,
 /// through a database opened afresh as each in-process question does,
-/// decodes no pack
-/// entry:
+/// decodes no pack entry:
 /// one commit asks a dozen questions about the same base tree,
 /// and each used to read all of it again.
 #[test]

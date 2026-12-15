@@ -5,26 +5,21 @@
 //!  which of them something shows to hold the clone,
 //!  and the kind the table gives each one.
 //! Why:
-//!  The scan names a holder by its mount namespace and keeps one thread as
-//!  evidence that the namespace holds a copy
+//!  The scan names a holder by its mount namespace and keeps one thread as evidence that the namespace holds a copy
 //!  (`the_parts_that_run_as_root_and_the_scans_they_make::the_values_and_refusals_of_a_holder_answer_and_the_forced_removal_seam::namespace_holder`),
 //!  and that thread need not use the clone at all:
 //!  a container helper,
-//!  a sandbox supervisor or a background command may share a table whose copy
-//!  nothing of it touches,
+//!  a sandbox supervisor or a background command may share a table whose copy nothing of it touches,
 //!  so a signal to the lowest thread of a namespace ends a bystander
 //!  (`the_tasks_a_holder_namespace_has.rs` is the read that decides instead).
-//!  Every holder is read by number and start time and checked against the
-//!  namespace the scan named,
+//!  Every holder is read by number and start time and checked against the namespace the scan named,
 //!  so a number the kernel gave another process after the scan is never taken
 //!  for the holder.
 //!  These are the reads alone:
 //!  no never-end set,
 //!  no requester and no plan,
-//!  which is what lets a two-force removal make them before it asks for the
-//!  unmount,
-//!  and lets the act make them again after the plan for a holder that appeared
-//!  in between
+//!  which is what lets a two-force removal make them before it asks for the unmount,
+//!  and lets the act make them again after the plan for a holder that appeared in between
 //!  (`the_weighing_the_act_makes.rs` adds the set's half).
 //!  Nothing here signals,
 //!  stops or ends anything:
@@ -143,12 +138,10 @@ pub(crate) struct AHolderTheTaskWeighed {
 ///  What a namespace no task of which is shown to hold the clone is,
 ///  in the read that meets it.
 /// Why:
-///  A copy that nothing of its namespace is shown to hold can be unmounted
-///  only from inside that namespace,
+///  A copy that nothing of its namespace is shown to hold can be unmounted only from inside that namespace,
 ///  and this build has no route that does,
 ///  so the removal stops on it once the clone has left its slot.
-///  The same read made before the unmount names a namespace the removal can
-///  still unmount as a whole,
+///  The same read made before the unmount names a namespace the removal can still unmount as a whole,
 ///  so refusing there would refuse a removal that is going to work,
 ///  and the state is what decides which of the two the read is.
 ///
@@ -170,11 +163,9 @@ pub(crate) enum AnEmptyNamespace {
 ///  Everything a read of the holders proves,
 ///  without the removal's own unit or its caller.
 /// Why:
-///  These are the facts a two-force removal can settle before it asks for the
-///  unmount,
+///  These are the facts a two-force removal can settle before it asks for the unmount,
 ///  because none of them needs the plan,
-///  the request's nonce or the command's own
-///  record:
+///  the request's nonce or the command's own record:
 ///  the namespace's tasks,
 ///  each task's record and namespace,
 ///  what it holds,
@@ -297,13 +288,11 @@ pub(crate) struct TheTasksTheActWeighed {
 ///  or the sentence that stops the removal.
 /// Why:
 ///  A task this account may not read,
-///  and a kind the table does not end by ending its blockers each refuse
-///  whole before any signal,
+///  and a kind the table does not end by ending its blockers each refuse whole before any signal,
 ///  because the removal ends a process only where a read shows it holds the clone.
 ///  A locked holder that is a unit of this account's own manager is no refusal:
 ///  its row's ending is the stop of that unit,
-///  which the act makes after every
-///  refusal this read can prove
+///  which the act makes after every refusal this read can prove
 ///  (`the_stops_the_act_makes.rs`).
 ///  A task whose own namespace link or control-group line this account may not read is no refusal:
 ///  the removal goes on as it did,
@@ -565,15 +554,13 @@ where
     });
 }
 /// What:
-///  Whether one holder's control-group line names a unit of this account's own
-///  user manager.
+///  Whether one holder's control-group line names a unit of this account's own user manager.
 /// Why:
 ///  A locked holder that is such a unit is stopped through that manager first,
 ///  and only a stop that failed or a unit that came back has its tasks ended
 ///  (`holder_endings.rs`,
 ///  `HolderKind::LockedUnitHolder`),
-///  so the read that says it is one decides which of the two locked rows the
-///  task takes.
+///  so the read that says it is one decides which of the two locked rows the task takes.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -591,8 +578,7 @@ fn names_the_accounts_own_unit(line: &str) -> bool {
 ///  A task of a locked namespace takes one of the two locked rows,
 ///  chosen by the read that says whether its unit is this account's own,
 ///  and every other task is told by the account it runs as,
-///  which is the one fact a scan of this account may read about a task it did
-///  not start.
+///  which is the one fact a scan of this account may read about a task it did not start.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -621,10 +607,8 @@ fn the_kind_of(
 /// What:
 ///  Whether one holder's task runs as this account.
 /// Why:
-///  The account is what tells the table's same-account kind from another
-///  account's,
-///  and a read that fails answers the narrower kind so the act refuses a
-///  signal it could not justify.
+///  The account is what tells the table's same-account kind from another account's,
+///  and a read that fails answers the narrower kind so the act refuses a signal it could not justify.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -648,8 +632,7 @@ fn same_account(
 ///  as that namespace spells them,
 ///  for a sentence.
 /// Why:
-///  A person reads where the copy stands rather than a namespace's number
-///  alone,
+///  A person reads where the copy stands rather than a namespace's number alone,
 ///  and a namespace with several mounts needs every path.
 ///
 /// In TS you'd write (pseudocode):

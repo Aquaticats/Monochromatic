@@ -108,8 +108,7 @@ pub mod word_level_second_pass;
 pub mod merge_second_pass_stage_line_places;
 
 /// The line merge Git makes for a conflicted file,
-/// cut into the text it settled and the regions it
-/// left.
+/// cut into the text it settled and the regions it left.
 pub mod merge_second_pass_line_regions;
 
 /// The line merge Git makes for one candidate file,

@@ -6,8 +6,7 @@
 //! Why:
 //!  The settlement of a held push rests on both:
 //! a record that cannot be read must keep its hold,
-//! and a
-//!  command that cannot be proven gone must keep it too,
+//! and a command that cannot be proven gone must keep it too,
 //! so both "yes" and "no" are controlled here.
 //!
 //! In TS you'd write (pseudocode):
@@ -80,8 +79,7 @@ fn holder_of_an_ended_process(
 ///  A record gains the holding and keeps the item it already stated.
 /// Why:
 ///   The holding is written by replacing the record whole,
-/// so a reader that knew the item must find it again beside the
-///  new words.
+/// so a reader that knew the item must find it again beside the new words.
 #[test]
 fn a_record_keeps_its_item_and_gains_the_holding() {
     let text: String = record_text();
@@ -194,8 +192,7 @@ fn a_command_that_runs_is_not_proven_gone() {
 /// Why:
 ///   Neither can be the command that landed the commit:
 /// one cannot be running after the boot it was born in,
-/// and the other is a
-///  process younger than the record.
+/// and the other is a process younger than the record.
 #[test]
 fn another_boot_and_a_reused_number_are_both_gone() {
     let birth: String = current_birth_identity().expect("this process has an identity");

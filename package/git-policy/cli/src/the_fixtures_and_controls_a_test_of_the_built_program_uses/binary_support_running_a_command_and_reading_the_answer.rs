@@ -165,8 +165,7 @@ pub fn stderr_of(observed: &Observed) -> String {
 ///  (`without_wait_notices`).
 /// Why:
 ///  A command whose landing ran past a notice grace prints one however healthy it is,
-/// and a loaded host
-///  decides that,
+/// and a loaded host decides that,
 /// so a control that means the words the command said compares these.
 ///
 /// In TS you'd write (pseudocode):

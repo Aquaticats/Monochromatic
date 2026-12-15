@@ -47,8 +47,7 @@ fn opened(
 }
 
 /// A trash directory `name` below the trash parent of `root` with `count` entries,
-/// and the manifest the
-///  leave-out would have written for it.
+/// and the manifest the leave-out would have written for it.
 fn planted(
     root: &Path,
     name: &str,
@@ -82,8 +81,7 @@ fn planted(
 ///  A manifest written into its trash reads back as that trash's own.
 /// Why:
 ///   The bytes are the record the handler already uses,
-/// and the identity of the directory is what makes them this
-///  trash's own rather than another one's.
+/// and the identity of the directory is what makes them this trash's own rather than another one's.
 #[test]
 fn a_written_manifest_reads_back_as_the_trashs_own() {
     let root: PathBuf = fixture("trash-own-manifest");
@@ -108,8 +106,7 @@ fn a_written_manifest_reads_back_as_the_trashs_own() {
 /// or one whose identities name another directory.
 /// Why:
 ///   Only what the leave-out itself wrote may be deleted,
-/// and a file that cannot be read back as this trash's own
-///  manifest is no proof of who made it.
+/// and a file that cannot be read back as this trash's own manifest is no proof of who made it.
 #[test]
 fn a_manifest_that_is_not_the_trashs_own_proves_nothing() {
     let root: PathBuf = fixture("trash-own-manifest-none");

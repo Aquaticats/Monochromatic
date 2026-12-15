@@ -10,16 +10,13 @@
 //!  so the role,
 //!  the name and the reading travel together
 //!  (`crate::the_doctor_report_of_your_setup::the_doctor_report_of_the_zfs_route::zfs_checks_dataset_roles`).
-//!  A clone is found by listing the container rather than by reading the
-//!  store,
+//!  A clone is found by listing the container rather than by reading the store,
 //!  because a clone whose record a killed writer never filed is still a
 //!  dataset the pool holds and a person must see it.
 //!  The listing is the sweep's own walk,
 //!  with its own bound,
-//!  so a container somebody else filled is reported where it stopped instead
-//!  of read for ever.
-//!  A listing that failed answers the two checks that read the set of clones an
-//!  unknown naming the container,
+//!  so a container somebody else filled is reported where it stopped instead of read for ever.
+//!  A listing that failed answers the two checks that read the set of clones an unknown naming the container,
 //!  because an empty list of clones is what a container with no clone holds
 //!  and would pass both of them.
 //!  The boot checks and Sanoid share one walk over the whole pool,
@@ -83,8 +80,7 @@ use std::path::Path;
 /// What:
 ///  The two checks a container's listing of its children feeds.
 /// Why:
-///  A clone's properties and a clone's request are both read per clone the
-///  listing names,
+///  A clone's properties and a clone's request are both read per clone the listing names,
 ///  and a listing that failed leaves both sets empty,
 ///  so both answer unknown rather than a pass over nothing.
 ///
@@ -101,8 +97,7 @@ const THE_CHECKS_OF_THE_CLONES: &[Check] = &[Check::CloneProperties, Check::Unre
 /// Why:
 ///  One list is what every dataset check walks,
 ///  so a report cannot judge one dataset against another's facts,
-///  and a listing that stopped answers the clones' two checks an unknown
-///  instead of an empty set.
+///  and a listing that stopped answers the clones' two checks an unknown instead of an empty set.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

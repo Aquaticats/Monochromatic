@@ -30,8 +30,7 @@ impl StageVerdicts {
     ///  Whether the claim of this name has a dead owner.
     /// Why:
     ///   The pass that finishes an owed copy and the sweep that settles the claim act on one judgement,
-    /// taken before
-    ///  anything is changed,
+    /// taken before anything is changed,
     /// so neither acts on a claim whose owner still runs or cannot be judged.
     ///
     /// In TS you'd write (pseudocode):

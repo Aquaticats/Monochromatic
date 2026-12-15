@@ -30,8 +30,7 @@ fn short_directory(name: &str) -> std::path::PathBuf {
 ///   A connect waits only for room in that queue,
 /// so a full queue is the one state in which the bound has anything to end.
 /// The listener and the connections that fill the queue are kept alive by the value that returns them:
-///  a closed listener
-///  would make the connect refuse instead of wait.
+///  a closed listener would make the connect refuse instead of wait.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -218,8 +217,7 @@ fn a_name_nothing_listens_at_fails_and_names_the_address() {
 ///  A socket the kernel names rather than a file is connected to the same way.
 /// Why:
 ///   A service started for a development or a control run listens at such a name,
-/// and the one bound covers both kinds of
-///  address.
+/// and the one bound covers both kinds of address.
 #[cfg(target_os = "linux")]
 #[test]
 fn a_name_the_kernel_holds_takes_the_connection() {
@@ -247,8 +245,7 @@ fn a_name_the_kernel_holds_takes_the_connection() {
 ///  The bound of one connect is the silence a service that is working may keep.
 /// Why:
 ///   A socket that has taken no connection for five beats is one nothing accepts on,
-/// and a connect costs a few microseconds when
-///  something does accept it,
+/// and a connect costs a few microseconds when something does accept it,
 /// so the bound costs a working commit nothing.
 #[test]
 fn the_connect_bound_is_the_silence_a_working_service_keeps() {

@@ -2,70 +2,56 @@
 //!  The look that tells whether the commit service of an earlier release may still run,
 //! or may start,
 //! for a worktree:
-//! the
-//!  sockets the earlier units listen on (`/proc/net/unix`),
+//! the sockets the earlier units listen on (`/proc/net/unix`),
 //! then `/proc/<pid>/cmdline` of every process of the same user,
 //!  compared with the service's start arguments.
 //! Why:
 //!  A running service finishes its own batches,
 //! and two services must never settle one batch,
-//! so the adoption of an earlier
-//!  journal (`earlier_service_journal_adopted.rs`) starts only when this look finds none.
-//! The earlier helper holds no lock on
-//!  its journal (it creates the folder,
+//! so the adoption of an earlier journal (`earlier_service_journal_adopted.rs`) starts only when this look finds none.
+//! The earlier helper holds no lock on its journal (it creates the folder,
 //! binds,
 //! recovers and serves;
 //! read at tag `monochromatic-git-policy-cli-v0.5.34`,
 //!  `service_main.rs`),
 //! so there is no exclusion this program could also take;
 //! the look is the whole protection,
-//! and it errs
-//!  toward "may be running".
+//! and it errs toward "may be running".
 //! A look that cannot be made counts as "may be running":
 //! the batches are left,
-//! and the adoption is
-//!  tried again at the next start.
+//! and the adoption is tried again at the next start.
 //!  - The earlier socket unit (`cli-git@<instance>.socket`,
-//!    `ListenStream=%t/cli-git/%i.sock`) starts the helper on the first
-//!    connection,
+//!    `ListenStream=%t/cli-git/%i.sock`) starts the helper on the first connection,
 //!    so a helper can appear at any moment after a scan found none.
-//!    A listening socket of that name is therefore a
-//!    reason to wait,
+//!    A listening socket of that name is therefore a reason to wait,
 //!    whoever holds it;
 //!    the table of sockets lists only sockets that listen when the flags column says so,
-//!    and
-//!    the file of a socket whose unit stopped stays behind,
+//!    and the file of a socket whose unit stopped stays behind,
 //!    so the table is read,
 //!    never the file system.
 //!  - A process is a service of the worktree by its start arguments.
 //!    A journal argument is compared by the folder it names
 //!    (device and inode),
 //!    because the same folder has several spellings (a symbolic link such as `/home` for `/var/home`,
-//!    a
-//!    relative path).
+//!    a relative path).
 //!    When that folder is not there,
 //!    the word is compared by the path it spells,
-//!    resolved as far as the file system
-//!    knows it,
+//!    resolved as far as the file system knows it,
 //!    because an earlier helper of the worktree shows its journal word before it makes the folder;
-//!    a folder that is not there
-//!    holds no batch of the worktree,
+//!    a folder that is not there holds no batch of the worktree,
 //!    so another program that takes a `--journal` option holds nothing back.
 //!    A command line that also names this worktree's instance still holds:
-//!    the earlier release's unit started
-//!    a helper of one worktree with that instance,
+//!    the earlier release's unit started a helper of one worktree with that instance,
 //!    and a link in the journal spelling it was given may have been removed after that start,
 //!    while the folder the helper writes is still there.
 //!    A spelling that cannot be resolved that far proves nothing,
 //!    so it counts as "may be running".
 //!  - A command line is read up to a limit;
 //!    one that fills it has words that were not looked at,
-//!    so it counts as "may be
-//!    running".
+//!    so it counts as "may be running".
 //!
 //!  The look is bounded in time (`crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::longest_waits::PROCESS_LOOK_CEILING`),
-//!  because reading another process's command line
-//!  takes that process's address-space lock,
+//!  because reading another process's command line takes that process's address-space lock,
 //!  which a process stuck in the kernel can hold for good
 //!  (Linux `mm/memory.c`,
 //!  `__access_remote_vm`:
@@ -131,8 +117,7 @@ use std::time::Duration;
 /// the earlier data folder's name
 ///  (`ListenStream=%t/cli-git/%i.sock`,
 /// and `cli-git/service.sock` for the single service of the first releases;
-/// tag
-///  `monochromatic-git-policy-cli-v0.5.34`,
+/// tag `monochromatic-git-policy-cli-v0.5.34`,
 /// `service_instance.rs`,
 /// `SOCKET_DIRECTORY` and `LEGACY_SOCKET_RELATIVE`).
 const EARLIER_SOCKET_FOLDER: &str = DATA_FOLDER.earlier;
@@ -145,17 +130,14 @@ const EARLIER_SHARED_SOCKET_FILE: &str = "service.sock";
 ///  Which socket of the earlier units listens,
 /// if one does:
 /// this worktree's own first,
-/// then the single service's of the first
-///  releases.
+/// then the single service's of the first releases.
 /// A table of sockets that cannot be read is told apart.
 /// Why:
 ///   A connection to such a socket starts the earlier helper at once,
 /// with no process to be seen before,
-/// so no look at the
-///  processes can prove that none will start.
+/// so no look at the processes can prove that none will start.
 /// The table lists the sockets that exist now and says which of them listen;
-/// the
-///  file of a socket whose unit stopped stays in the runtime directory,
+/// the file of a socket whose unit stopped stays in the runtime directory,
 /// and a connection to test it would start the helper.
 ///  The two sockets are told apart because stopping them takes different units,
 /// and the shared one serves every worktree.
@@ -188,24 +170,20 @@ fn earlier_socket_that_listens(
 /// What:
 ///  The scan itself:
 /// a socket that listens where an earlier unit's socket does,
-/// then every process of the user other than this
-///  one,
+/// then every process of the user other than this one,
 /// until one is a service of the worktree.
 ///  Whether a service may be running or start:
 /// it is,
 /// when such a socket exists,
 /// when a process is one,
-/// and when a process cannot
-///  be looked at for any reason but having ended.
+/// and when a process cannot be looked at for any reason but having ended.
 /// Why:
 ///   Only "the process ended" proves nothing is there;
 /// a descriptor shortage,
-/// an I/O error or a refused read leaves the
-///  question open,
+/// an I/O error or a refused read leaves the question open,
 /// and an open question must not start a second service on the journal.
 /// The sockets come first:
-/// once none
-///  listens,
+/// once none listens,
 /// no helper can be started by a connection,
 /// so the processes seen afterwards are all there can be.
 ///
@@ -231,8 +209,7 @@ fn scan(
 /// until one is a service of the worktree.
 /// Why:
 ///   A caller that only needs to know whether an earlier program is running now (the fold of the earlier data names,
-/// which a
-///  socket that listens cannot write to) must not be held back by a socket whose unit stays active for good.
+/// which a socket that listens cannot write to) must not be held back by a socket whose unit stays active for good.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -347,18 +324,14 @@ pub fn effective_user() -> u32 {
 /// What:
 ///  Why a service of the worktree may be running or may start,
 /// or nothing when the look can promise neither:
-/// a socket of an
-///  earlier unit listens,
+/// a socket of an earlier unit listens,
 /// a process other than this one has the start arguments of one,
-/// or the sockets or the processes cannot
-///  be looked at within the look's ceiling.
+/// or the sockets or the processes cannot be looked at within the look's ceiling.
 /// Why:
 ///   The scan runs on a thread of its own and is waited for up to the ceiling,
-/// because one read of a command line can wait for
-///  a process stuck in the kernel.
+/// because one read of a command line can wait for a process stuck in the kernel.
 /// A scan that does not answer in time counts as "cannot look";
-/// its thread is left behind (it
-///  ends when the kernel lets the read go),
+/// its thread is left behind (it ends when the kernel lets the read go),
 /// and whoever asked is told to try again.
 ///
 /// In TS you'd write (pseudocode):
@@ -375,12 +348,10 @@ pub fn earlier_service_hold(
 /// What:
 ///  Why a service of the worktree is running now,
 /// or nothing when no process has a service's start arguments:
-/// the sockets of the
-///  earlier units are not looked at.
+/// the sockets of the earlier units are not looked at.
 /// Why:
 ///   A socket that listens starts a service only when a program connects to it;
-/// for the fold of the earlier data names the
-///  question is whether a program that writes them runs,
+/// for the fold of the earlier data names the question is whether a program that writes them runs,
 /// and the sockets of a worktree's earlier units stay listening for good.
 ///  The same ceiling applies,
 /// and a look that cannot be made counts as a hold.

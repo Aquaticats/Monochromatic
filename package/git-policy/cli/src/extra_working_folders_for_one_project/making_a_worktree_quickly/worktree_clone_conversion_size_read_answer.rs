@@ -122,8 +122,7 @@ impl SizeReadBesideTheCheck {
     /// Why:
     ///   The wait is what the overlap saves,
     /// so it is the number the record has to show;
-    /// a read that answers nothing (a deadline or a dead thread)
-    /// refuses the rung here,
+    /// a read that answers nothing (a deadline or a dead thread) refuses the rung here,
     /// which is the sentence a read that failed gives in the serial order.
     /// A thread the system refused never reaches this method:
     /// the start answers nothing and the fence reads where it stands.

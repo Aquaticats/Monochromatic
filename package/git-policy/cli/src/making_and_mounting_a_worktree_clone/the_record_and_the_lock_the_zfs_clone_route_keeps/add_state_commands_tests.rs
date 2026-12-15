@@ -3,11 +3,9 @@
 //!  as one it can,
 //!  a clone that stands names the removal,
 //!  a settling record with no clone GUID names the add again,
-//!  each head word of a standing plan names the command the plan design gives
-//!  it,
+//!  each head word of a standing plan names the command the plan design gives it,
 //!  a plan's recorded name answering another clone names no command,
-//!  and
-//!  the printed settling line carries placeholders rather than the digits,
+//!  and the printed settling line carries placeholders rather than the digits,
 //!  and each line names the command its state answers.
 
 use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::add_state_commands::{
@@ -138,8 +136,7 @@ fn a_standing_plan_names_the_removal() {
 }
 
 /// Each head word of a standing plan names the command the plan design's
-/// "Which resume path a removal takes" gives it beside a clone the pool proved
-/// gone:
+/// "Which resume path a removal takes" gives it beside a clone the pool proved gone:
 /// the removal for `requested`,
 /// `unknown` and `gone`,
 /// and the settling command for the outside destroy,
@@ -196,8 +193,7 @@ fn a_clone_that_stands_names_the_removal_for_every_head_word() {
     }
 }
 
-/// An absence the pool cannot prove names the settling command for every head
-/// word but `gone`,
+/// An absence the pool cannot prove names the settling command for every head word but `gone`,
 /// whose route is the finish pass and which no command accepts.
 #[test]
 fn an_unprovable_absence_names_the_settling_command_unless_the_head_is_gone() {
@@ -275,8 +271,7 @@ fn a_head_word_reads_back_from_the_spelling_a_plan_stores() {
     }
 }
 
-/// A recorded name that answers another clone's GUID is the one state no
-/// command settles:
+/// A recorded name that answers another clone's GUID is the one state no command settles:
 /// the removal refuses it,
 /// so does the settling command,
 /// and the finish pass leaves it standing,
@@ -302,8 +297,7 @@ fn a_reused_name_names_no_command_for_every_head_word() {
     }
 }
 
-/// The line for a reused name sends the person to the records and names no
-/// command that would act on the slot,
+/// The line for a reused name sends the person to the records and names no command that would act on the slot,
 /// and it does not claim a `doctor` line this release prints.
 #[test]
 fn the_reused_names_line_names_the_doctor_and_no_command() {

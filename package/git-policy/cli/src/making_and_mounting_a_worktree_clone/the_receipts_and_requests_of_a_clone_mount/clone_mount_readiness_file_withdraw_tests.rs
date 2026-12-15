@@ -1,7 +1,6 @@
 //! What:
 //!  Controls of the readiness withdrawal:
-//!  the record a boot published goes and this route's own reader answers
-//!  nothing afterwards,
+//!  the record a boot published goes and this route's own reader answers nothing afterwards,
 //!  a boot that published none is withdrawn without a change,
 //!  a file the reader refuses is removed rather than left standing,
 //!  and a directory this route did not make is refused and keeps its file.

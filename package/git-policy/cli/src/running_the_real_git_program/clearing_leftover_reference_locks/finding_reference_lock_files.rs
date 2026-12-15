@@ -6,10 +6,8 @@
 //! `index.lock`,
 //! `config.lock`,
 //! `shallow.lock`,
-//! object and pack locks and
-//!  every `~pid.lock` file belong to other protocols or to the lock they accompany.
-//! The walk lists directory entries by
-//!  their own file type,
+//! object and pack locks and every `~pid.lock` file belong to other protocols or to the lock they accompany.
+//! The walk lists directory entries by their own file type,
 //! so a symbolic link is never followed and a link named like a lock is never a candidate.
 //! A repository keeps its references in one of two backends,
 //! and each locks its own file:

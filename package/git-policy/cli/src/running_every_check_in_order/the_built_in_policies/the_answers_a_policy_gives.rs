@@ -5,10 +5,8 @@
 //!  and a repository fact that could not be read.
 //! Why:
 //!  The branch-worktree check,
-//!  the linked-worktree check and the nested-repository check
-//!  each end with one of these,
-//!  so they live below all three
-//!  instead of in the file that joins the checks to the engine,
+//!  the linked-worktree check and the nested-repository check each end with one of these,
+//!  so they live below all three instead of in the file that joins the checks to the engine,
 //!  which every check would then use in return.
 //!
 //! In TS you'd write (pseudocode):
@@ -33,8 +31,7 @@ use crate::running_every_check_in_order::running_the_policies_at_one_point_and_d
 ///       `String` is the owned reason the facts provider gave.
 /// Why:
 ///   Every fact these checks ask for is read from the repository,
-///  so its absence is
-///       `content-unavailable`,
+///  so its absence is `content-unavailable`,
 ///  never a failure of the policy itself.
 ///
 /// In TS you'd write (pseudocode):
@@ -67,8 +64,7 @@ pub(crate) fn clean() -> PolicyOutcome {
 
 /// What:
 ///  The outcome "exactly one finding about the command".
-///  `&'static str` is text
-///       baked into the program;
+///  `&'static str` is text baked into the program;
 ///  `String` is owned text.
 /// Why:
 ///   The four command policies each report at most one finding,

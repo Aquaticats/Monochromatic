@@ -1,7 +1,6 @@
 //! What:
 //!  The log entries of the standards-review shadow run,
-//! rendered as the root `mise.toml` task `shadow-review` writes
-//!  them.
+//! rendered as the root `mise.toml` task `shadow-review` writes them.
 //! Why:
 //!  `doc/audit/standards-review-gate-shadow.md` already holds that task's entries,
 //! and readers and scorers parse them,
@@ -27,11 +26,9 @@ pub const RECEIPT_LABEL: &str = "reviewed";
 ///  Exempt from a citation under `LQM` (class:
 /// display cap):
 /// it limits how much text a message,
-/// log field or record
-///  names,
+/// log field or record names,
 /// and no command result or duration depends on it.
-/// Classed once in `doc/planning/cli-git-shipped-limits-
-///  audit.md`,
+/// Classed once in `doc/planning/cli-git-shipped-limits- audit.md`,
 /// "Exempt limits";
 /// the coordinator's pick under the owner's delegation,
 /// open to the owner's veto.
@@ -132,8 +129,7 @@ pub fn render_skipped(
 /// Why:
 ///   `Named superlinear cost` is the choice for `yes` and `no`,
 /// the two-line gesture for `partial`,
-/// and `unjudged` for
-///   anything else,
+/// and `unjudged` for anything else,
 /// as the script prints it.
 /// The receipt is the entry's last line,
 /// so only an entry written whole carries one and the

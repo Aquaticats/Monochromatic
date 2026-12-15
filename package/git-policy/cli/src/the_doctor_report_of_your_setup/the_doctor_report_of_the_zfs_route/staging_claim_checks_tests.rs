@@ -1,13 +1,10 @@
 //! What:
-//!  Controls of the repository's staging claims and of the staged forms no
-//!  claim describes.
+//!  Controls of the repository's staging claims and of the staged forms no claim describes.
 //! Why:
 //!  A claim whose folder or record is missing,
 //!  a claim or a record a reader refuses,
-//!  a name no claim derives and a record from another boot are the states a
-//!  person reads apart,
-//!  and a staged folder no claim describes must never read as a folder a person
-//!  may delete.
+//!  a name no claim derives and a record from another boot are the states a person reads apart,
+//!  and a staged folder no claim describes must never read as a folder a person may delete.
 //!  Each control changes one fact of the design's state.
 //!
 //! In TS you'd write (pseudocode):
@@ -239,8 +236,7 @@ fn no_claim_folder_passes() {
 }
 
 /// A claim folder the report could not read is unknown,
-/// and a claim folder that is a file or a link is a finding that leaves it in
-/// place.
+/// and a claim folder that is a file or a link is a finding that leaves it in place.
 #[test]
 fn a_claim_folder_of_another_state_answers_its_own_outcome() {
     let unreadable: StagingClaimFacts = StagingClaimFacts {
@@ -286,8 +282,7 @@ fn a_claim_folder_of_another_state_answers_its_own_outcome() {
     }
 }
 
-/// A name in the claim folder that no claim derives is a finding naming the
-/// name and the reader's reason.
+/// A name in the claim folder that no claim derives is a finding naming the name and the reader's reason.
 #[test]
 fn a_name_no_claim_derives_is_a_finding() {
     let facts: StagingClaimFacts = the_facts(
@@ -408,8 +403,7 @@ fn a_claim_matched_to_its_folder_and_record_passes() {
     assert!(detail.contains("nothing here settles one"), "{detail}");
 }
 
-/// A standing claim can be refreshed while the previous handler record
-/// still names this GUID.
+/// A standing claim can be refreshed while the previous handler record still names this GUID.
 /// A doctor pass must not call those a match.
 #[test]
 fn a_different_attempt_or_identity_is_not_a_matched_staging_record() {

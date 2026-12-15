@@ -119,8 +119,7 @@ pub fn linked_worktrees_inside(root: &Path) -> Vec<LinkedWorktree> {
 ///  and names a worktree inside the checkout all the same.
 /// Each registration that is not covered carries the reason,
 /// so a caller can say why it looked at fewer worktrees than are registered.
-/// A `gitdir` file Git skips (unreadable or empty)
-///  belongs to a worktree Git would prune,
+/// A `gitdir` file Git skips (unreadable or empty) belongs to a worktree Git would prune,
 /// and a record whose directory is gone is one Git would prune too;
 /// both are named in `left_out`.
 ///

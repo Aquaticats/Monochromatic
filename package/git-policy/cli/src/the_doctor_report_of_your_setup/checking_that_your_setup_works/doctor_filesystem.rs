@@ -47,23 +47,19 @@ use std::path::{
 /// What:
 ///  The section for the checkout Git named for the command,
 /// read from the running system;
-/// empty when its file system cannot be
-///  identified.
+/// empty when its file system cannot be identified.
 /// Why:
 ///   This is what the command appends to the doctor's standard error.
 /// The checkout is the one Git reported for
 ///  where the command runs,
 /// so a worktree,
 /// `-C`,
-/// `--git-dir` and a repository whose Git directory lives elsewhere all lead to a
-///  directory that is a checkout,
+/// `--git-dir` and a repository whose Git directory lives elsewhere all lead to a directory that is a checkout,
 /// and a repository without one (a bare repository) gets no line.
 ///  A basename is not a layout proof:
-/// reading the directory above the common Git directory measured the metadata
-///  directory of a separate Git
+/// reading the directory above the common Git directory measured the metadata directory of a separate Git
 /// directory and the parent directory of a bare repository,
-/// and told the person to migrate
-///  those.
+/// and told the person to migrate those.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -88,8 +84,7 @@ pub fn checkout_section(
 ///  `CheckoutLayout` is how the checkout it is asked about is laid out.
 /// Why:
 ///  `statfs`,
-/// the subvolume check and the mount table wait in the kernel on a mount whose server stopped
-///  answering,
+/// the subvolume check and the mount table wait in the kernel on a mount whose server stopped answering,
 /// so the read is a value the section is given rather than a call it makes itself.
 ///
 /// In TS you'd write (pseudocode):
@@ -102,8 +97,7 @@ pub type HostFactsRead = fn(&Path, CheckoutLayout) -> String;
 ///  The section's own facts read:
 /// the checkout's file system kind,
 /// its subvolume state,
-/// its mount and the kernel command
-///  line,
+/// its mount and the kernel command line,
 /// or nothing when its file system cannot be identified.
 /// Why:
 ///   This is the read the ceiling is placed on.
@@ -126,8 +120,7 @@ fn section_of_the_checkout(
 ///  `checkout_section` with the facts read and the ceiling given.
 /// Why:
 ///   A read that gives no answer within the ceiling becomes one line that says so,
-/// because a report that
-///  silently left the section out would read as "nothing to say about this file system".
+/// because a report that silently left the section out would read as "nothing to say about this file system".
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

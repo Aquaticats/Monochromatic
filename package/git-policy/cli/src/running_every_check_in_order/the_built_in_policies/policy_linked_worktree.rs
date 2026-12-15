@@ -1,15 +1,12 @@
 //! What:
 //!  The linked-worktree-only policy as the engine runs it:
 //!  the guarded forms,
-//!  the two forms that are only
-//!       recorded,
+//!  the two forms that are only recorded,
 //!  and the facts their decision asks for.
 //! Why:
 //!  The check joins the pure rule core with the repository facts it asks for,
-//!  and it is the
-//!       one place that decides when a discarding command runs and what its audit line says;
-//!  it sits in its own file so
-//!       the shipped policies' registry stays readable
+//!  and it is the one place that decides when a discarding command runs and what its audit line says;
+//!  it sits in its own file so the shipped policies' registry stays readable
 //!       (`src/policy/policy_checks.rs`).
 //!
 //! In TS you'd write (pseudocode):
@@ -111,12 +108,10 @@ use std::path::Path;
 ///  `&[ToolCacheDirectory]` borrows the tool caches the environment exempts.
 /// Why:
 ///   A guarded form that overwrites is rejected at once in the main worktree and outside any worktree,
-/// and in a
-///  linked worktree only while uncommitted state exists;
+/// and in a linked worktree only while uncommitted state exists;
 /// a `git checkout` that overwrites is the one exception in the main worktree:
 ///  it runs there while the tree's status lists nothing at all.
-/// a form that only moves `HEAD` is rejected in the main or
-///  a linked worktree only while uncommitted state exists.
+/// a form that only moves `HEAD` is rejected in the main or a linked worktree only while uncommitted state exists.
 /// Only these need the worktree kind or the status.
 ///
 /// In TS you'd write (pseudocode):

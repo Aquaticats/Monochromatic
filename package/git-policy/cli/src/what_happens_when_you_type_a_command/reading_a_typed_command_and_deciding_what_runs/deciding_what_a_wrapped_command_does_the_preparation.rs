@@ -92,8 +92,7 @@ use std::ffi::OsString;
 ///  already free of wrapper controls.
 /// Why:
 ///   Only a dry run publishes nothing.
-///  A region the table refuses is not known to be
-///       a dry run,
+///  A region the table refuses is not known to be a dry run,
 ///  so it is treated as a real push.
 ///
 /// In TS you'd write (pseudocode):
@@ -132,18 +131,15 @@ pub(super) fn every_policy() -> Vec<PolicyId> {
 /// What:
 ///  Prepare a command that loads configuration:
 ///  recover dead transactions,
-///  read the
-///       configuration of the worktree Git reports,
-///  and say what a content policy may
-///       read.
+///  read the configuration of the worktree Git reports,
+///  and say what a content policy may read.
 ///  Returns the effective policy settings,
 ///  or the ending that stops the command.
 ///       `Result<PolicyConfig, WrappedOutcome>` is "settings,
 ///  or an ending".
 /// Why:
 ///   The order is the installed wrapper's:
-///  dead transactions are recovered before
-///       configuration,
+///  dead transactions are recovered before configuration,
 ///  and a commit is refused only after its configuration was accepted,
 ///       so an invalid file is always reported as such.
 ///
@@ -220,10 +216,8 @@ pub(super) fn prepare_guarded_command<F: RepositoryFacts>(
 /// or nothing to say".
 /// Why:
 ///   Every non-dry-run commit goes through the transaction instead of being forwarded,
-/// because native `git commit`
-///   keeps `index.lock` on disk through hooks and the editor.
-/// A region Git's table refuses is not known to be a
-///   dry run,
+/// because native `git commit` keeps `index.lock` on disk through hooks and the editor.
+/// A region Git's table refuses is not known to be a dry run,
 /// so it is treated as a real commit and Git itself rejects it.
 ///
 /// In TS you'd write (pseudocode):
@@ -274,8 +268,7 @@ pub(super) fn run_commit_if_real<F: RepositoryFacts>(
 ///  or nothing to say".
 /// Why:
 ///   The incumbent recovers before read-only commands too,
-///  reusing the identity it already
-///       resolved;
+///  reusing the identity it already resolved;
 ///  a command that never asked for the location starts no extra work.
 ///
 /// In TS you'd write (pseudocode):

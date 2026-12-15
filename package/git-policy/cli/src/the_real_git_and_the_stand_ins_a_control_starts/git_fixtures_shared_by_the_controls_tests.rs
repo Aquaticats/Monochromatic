@@ -130,8 +130,7 @@ fn the_fixture_root_is_not_the_system_temporary_directory() {
 ///  `cli-git-service` from test runs on 2026-11-03).
 /// The limit is the harness's,
 /// set where fixtures are made;
-/// the product
-///  sets none.
+/// the product sets none.
 #[test]
 fn a_process_a_test_starts_may_not_write_a_core_dump() {
     let _root: PathBuf = fixture("core-limit");
@@ -152,8 +151,7 @@ fn a_process_a_test_starts_may_not_write_a_core_dump() {
 /// a thread the scheduler holds just before it makes a wait
 ///  that looked slow,
 /// and one it holds just after a sleep makes one that slept look quick,
-/// so the control reads the
-///  looks this thread took.
+/// so the control reads the looks this thread took.
 #[test]
 fn a_wait_whose_event_has_happened_returns_at_once() {
     let before: u64 = monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::run_progress::watchdog::looks_taken_by_this_thread();
@@ -192,8 +190,7 @@ fn a_wait_gives_up_when_the_run_shows_nothing() {
 /// worked out from the window and the interval between looks.
 /// Why:
 ///   The event is delivered by the wait's own predicate after this many looks,
-/// so the control holds the worker working for
-///  longer than the window without depending on the clock:
+/// so the control holds the worker working for longer than the window without depending on the clock:
 /// a thread the scheduler holds only delays the looks.
 ///
 /// In TS you'd write (pseudocode):
@@ -208,8 +205,7 @@ fn looks_past_the_window(window: std::time::Duration) -> usize {
 /// A wait outlives many windows while the run keeps working,
 /// so a slow event is waited for however long it takes.
 /// The worker stops only once the wait has looked at the run for two of its windows,
-/// which is what the
-///  predicate counts:
+/// which is what the predicate counts:
 /// the control cannot pass with a worker that finished before the wait began.
 #[test]
 fn a_wait_outlives_its_window_while_the_run_keeps_working() {
@@ -256,8 +252,7 @@ fn a_wait_outlives_its_window_while_the_run_keeps_working() {
 /// How long a control waits for two of its waits to give up before it fails the control.
 /// Why:
 ///   A wait the run keeps alive never ends on its own,
-/// so the control needs a bound of its own to report the
-///  finding instead of leaving its threads behind.
+/// so the control needs a bound of its own to report the finding instead of leaving its threads behind.
 const GIVE_UP_PATIENCE: std::time::Duration = std::time::Duration::from_secs(30);
 
 /// How many waits the control below starts at once.
@@ -323,11 +318,9 @@ fn the_controls_window_is_below_the_watchdogs() {
 ///   The registration that keeps a waiter's `/proc` reads from counting as work must not hide the work the predicate
 /// itself does:
 /// the controls that make a retry or a round inside the predicate do real disk work on the waiting thread,
-/// and a
-///  registration that covered the predicate would hide the very `D` state and bytes `run_progress` reads as work.
+/// and a registration that covered the predicate would hide the very `D` state and bytes `run_progress` reads as work.
 /// This one writes 64 KiB at every call and delivers its event on the eighth,
-/// which is several windows of a 300 ms
-///  window later,
+/// which is several windows of a 300 ms window later,
 /// so a wait that hid the writes gives up and a wait that sees them does not.
 ///
 /// In TS you'd write (pseudocode):
@@ -379,8 +372,7 @@ fn a_wait_whose_predicate_works_is_not_abandoned() {
 ///   Issue 6282:
 /// the fixtures of `rollback-read-only`,
 /// `remove-old-read-only`,
-/// `migrate-unreadable-dir` and `sync-unreadable-dir`
-/// stayed in the build tree of this package,
+/// `migrate-unreadable-dir` and `sync-unreadable-dir` stayed in the build tree of this package,
 /// and a build-tree sweeper could not delete the trees they sat in.
 /// A teardown that gives the permission back before it removes the tree is what the fix is,
 /// so this control ends both ways.
@@ -642,8 +634,7 @@ fn a_folder_with_room_for_no_runtime_directory_name_is_refused_naming_every_plac
 /// with a home directory of two hundred bytes the shortest is the session's runtime directory.
 /// Before this control,
 /// nineteen passing controls left `/r/temp/agent/ze1000007`,
-/// `pr1000028` and `sa1000013`
-/// behind,
+/// `pr1000028` and `sa1000013` behind,
 /// and the same under `$HOME/temp` and under `$XDG_RUNTIME_DIR`,
 /// so a passing control littered a place it shares and a later run could meet what it left.
 /// The folder is the owner of everything the helper puts in it,

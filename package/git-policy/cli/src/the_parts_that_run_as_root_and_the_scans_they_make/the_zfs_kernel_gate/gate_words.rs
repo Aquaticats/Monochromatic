@@ -1,33 +1,25 @@
 //! What:
 //!  The words a caller and `doctor` print for a verdict:
-//! the compatible line naming
-//!  the module,
+//! the compatible line naming the module,
 //! its release string,
 //! the target and the files,
-//! and the refusal naming the
-//!  step,
+//! and the refusal naming the step,
 //! the file,
 //! the detail and what stays disabled.
 //! Why:
 //!  The gate's facts and the gate's words are kept apart,
-//! so the wording is tested on
-//!  built facts and a caller prints the same thing about the same refusal.
+//! so the wording is tested on built facts and a caller prints the same thing about the same refusal.
 //!  A refusal is the process's answer and not a failure of one command:
-//! the handler answers
-//!  status 2 with it,
-//! so the shared line says what stays disabled and leaves what a
-//!  particular program does next to that program,
+//! the handler answers status 2 with it,
+//! so the shared line says what stays disabled and leaves what a particular program does next to that program,
 //! which is where a mode's own sentence belongs.
 //!  The release sentence is reporting and never a rule:
-//! it is printed only when the
-//!  string differs from the text the tested module reported,
+//! it is printed only when the string differs from the text the tested module reported,
 //! `2.4.4-1`,
-//! and it says
-//!  a different text was read,
+//! and it says a different text was read,
 //! not a different version.
 //!  A refusal offers no bypass:
-//! there is no flag and no environment that turns a
-//!  refusal into a pass.
+//! there is no flag and no environment that turns a refusal into a pass.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts

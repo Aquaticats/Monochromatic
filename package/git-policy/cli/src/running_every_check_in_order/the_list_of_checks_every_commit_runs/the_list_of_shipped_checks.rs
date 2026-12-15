@@ -1,20 +1,16 @@
 //! What:
 //!  The shipped policies as the engine sees them:
 //!  one check per policy,
-//!  built from
-//!       the pure rule cores and the repository facts they ask for.
+//!  built from the pure rule cores and the repository facts they ask for.
 //! Why:
 //!  The engine owns order,
 //!  severity and stopping;
-//!  the rule cores own decisions from
-//!      arguments;
-//!  this module joins them and fetches a repository fact only when a core
-//!      asks.
+//!  the rule cores own decisions from arguments;
+//!  this module joins them and fetches a repository fact only when a core asks.
 //!  The content policies read the lifecycle's candidates:
 //!  they report nothing
 //!      where a lifecycle has none.
-//!  The Markdown policy checks the candidates it is given
-//!      with the native Markdown linter.
+//!  The Markdown policy checks the candidates it is given with the native Markdown linter.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -46,8 +42,7 @@ use crate::running_every_check_in_order::checking_version_bumps_in_a_commit::pol
 };
 /// What:
 ///  `use` brings names from sibling files into this file;
-///  `super::` means "the parent
-///       module",
+///  `super::` means "the parent module",
 ///  where every sibling file of this crate is declared.
 /// Why:
 ///   Each check combines one rule core with the facts interface.
@@ -123,8 +118,7 @@ use crate::running_the_real_git_program::the_repository_locations_and_worktree_c
 use crate::running_the_real_git_program::the_repository_locations_and_worktree_command_plans_of_one_command::worktree_identity::worktree_root;
 /// What:
 ///  `OsString` is owned operating-system text of raw bytes.
-///  Sibling the reader might
-///       expect:
+///  Sibling the reader might expect:
 ///  `String`,
 ///  which must be valid UTF-8.
 /// Why:
@@ -138,10 +132,8 @@ use std::ffi::OsString;
 
 /// What:
 ///  The shipped policies over one invocation.
-///  `<F: RepositoryFacts>` says the record
-///       works with any one type `F` that provides the facts interface,
-///  chosen where the
-///       record is built:
+///  `<F: RepositoryFacts>` says the record works with any one type `F` that provides the facts interface,
+///  chosen where the record is built:
 ///  real Git in the executable,
 ///  a script in tests.
 /// Why:
@@ -172,8 +164,7 @@ pub struct ShippedChecks<F: RepositoryFacts> {
     pub facts: F,
     /// The command's arguments without wrapper controls;
     ///  for a direct command,
-    ///  the Git
-    /// global options written before `monochromatic-git-policy-cli`.
+    ///  the Git global options written before `monochromatic-git-policy-cli`.
     pub arguments: Vec<OsString>,
     /// What the lifecycle offers content policies.
     pub(crate) candidates: LifecycleContent,
@@ -201,8 +192,7 @@ pub struct ShippedChecks<F: RepositoryFacts> {
     ///  once it has been asked for;
     ///  the guard,
     ///  the escape record and the fixed transforms read this one answer,
-    /// so the
-    ///  expansion an alias names is the command all three see.
+    /// so the expansion an alias names is the command all three see.
     pub forwarded: Option<GuardedForwarded>,
     /// The environment the invocation was started with;
     ///  the guard needs its `PATH` to see that Git runs an installed
@@ -230,8 +220,7 @@ pub struct ShippedChecks<F: RepositoryFacts> {
 ///       `&StartDirectory` borrows the directory this command was started in.
 /// Why:
 ///   Every lifecycle builds its checks the same way;
-///  it only chooses what the
-///       content policies may read.
+///  it only chooses what the content policies may read.
 ///  The directory is a parameter and not a field a caller remembers to set:
 ///  a check that resolves a relative path against nothing,
 ///  because nobody named the directory,
@@ -277,14 +266,11 @@ pub fn shipped_checks<F: RepositoryFacts>(
 ///  `<F: RepositoryFacts>` accepts any facts provider.
 /// Why:
 ///   An alias makes the word on the command line differ from the command Git runs;
-///  the guard refuses
-///  on the expansion,
+///  the guard refuses on the expansion,
 ///  the fixed transforms add their tokens to the same expansion,
-///  and that expansion is what
-///  the wrapper forwards.
+///  and that expansion is what the wrapper forwards.
 ///  Resolving once keeps one reading of the alias for all three,
-///  and a built-in
-///  word needs no configuration read and no process.
+///  and a built-in word needs no configuration read and no process.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -311,13 +297,11 @@ pub fn guarded_forwarded<F: RepositoryFacts>(checks: &mut ShippedChecks<F>) -> G
 ///  The require-root check.
 ///  `&mut dyn RepositoryFacts` lends "any facts provider" for
 ///       writing (`dyn` means the concrete type is chosen at run time,
-///  like a TS interface
-///       value);
+///  like a TS interface value);
 ///  `&[OsString]` borrows the arguments.
 /// Why:
 ///   A forwarded command is first judged by its arguments,
-///  because many commands are
-///       exempt.
+///  because many commands are exempt.
 ///  A direct check has no Git command whose exemption could apply.
 ///  The root
 ///       and the directory both come from Git's own answer.

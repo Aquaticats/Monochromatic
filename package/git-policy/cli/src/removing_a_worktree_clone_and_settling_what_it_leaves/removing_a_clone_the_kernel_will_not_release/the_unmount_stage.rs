@@ -2,11 +2,9 @@
 //!  The act's unmount stage,
 //!  in both halves:
 //!  the half the caller runs,
-//!  which enters the holder's namespace through one
-//!  single-threaded child and reads the child's bounded report,
+//!  which enters the holder's namespace through one single-threaded child and reads the child's bounded report,
 //!  and the half the child runs there,
-//!  which unmounts the copy in place by the handle or moves it onto way 7's
-//!  directory and unmounts it there,
+//!  which unmounts the copy in place by the handle or moves it onto way 7's directory and unmounts it there,
 //!  then removes that directory.
 //! Why:
 //!  This is the only stage that drops the copy,
@@ -225,8 +223,7 @@ fn move_the_copy(
 /// Why:
 ///  A lazy detach leaves the copy alive while a task holds it,
 ///  so it would not release the dataset,
-///  and `umount2` on a descriptor's `/proc` path is the one call the design
-///  allows inside another namespace.
+///  and `umount2` on a descriptor's `/proc` path is the one call the design allows inside another namespace.
 fn unmount_the_descriptor(mount: &std::fs::File) -> Result<(), std::io::Error> {
     let named: CString = CString::new(format!("/proc/self/fd/{}", mount.as_raw_fd()))
         .expect("no NUL in a descriptor path");

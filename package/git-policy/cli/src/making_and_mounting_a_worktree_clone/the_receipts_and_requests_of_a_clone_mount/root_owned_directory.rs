@@ -2,8 +2,7 @@
 //!  The root-owned directory a `/run` record lives in:
 //!  made when it is absent,
 //!  given its designed mode,
-//!  and proved owned by root through its own descriptor before anything below
-//!  it is read or written.
+//!  and proved owned by root through its own descriptor before anything below it is read or written.
 //! Why:
 //!  The results and readiness directories are `/run` entries,
 //!  and a fresh boot has neither,
@@ -14,8 +13,7 @@
 //! and where the record lives":
 //!  a mode process creates the root-owned `0755` directory itself because a
 //!  sweep can reach its first attach before anything else wrote).
-//!  The open follows no link and the owner is checked before the mode is
-//!  changed,
+//!  The open follows no link and the owner is checked before the mode is changed,
 //!  so a link or another account's folder is refused without being written.
 //!
 //! In TS you'd write (pseudocode):

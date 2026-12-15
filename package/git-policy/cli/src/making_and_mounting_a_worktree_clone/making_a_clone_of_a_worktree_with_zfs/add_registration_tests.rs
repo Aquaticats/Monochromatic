@@ -44,8 +44,7 @@ use std::path::{
 /// A repository's common directory,
 /// its home,
 /// a slot,
-/// and the nonce one add
-/// wrote its lock with.
+/// and the nonce one add wrote its lock with.
 struct World {
     /// The fixture root.
     root: PathBuf,
@@ -131,8 +130,7 @@ impl World {
     }
 
     /// The same record at one phase,
-    /// so a control can plant the shape an add killed before its own identity
-    /// write leaves.
+    /// so a control can plant the shape an add killed before its own identity write leaves.
     fn write_the_record_at(
         &self,
         phase: Phase,
@@ -293,8 +291,7 @@ fn a_person_s_lock_refuses_and_changes_nothing() {
 ///  the lock is written again,
 ///  and the command prints one line saying it did.
 /// Why:
-///  This is the command that already holds the slot's claim and has proved the
-///  registration,
+///  This is the command that already holds the slot's claim and has proved the registration,
 ///  so the broken arm is the same fixture with the write removed.
 #[test]
 fn a_lost_lock_is_written_again_and_the_line_printed() {
@@ -325,8 +322,7 @@ fn a_lost_lock_is_written_again_and_the_line_printed() {
 ///  A record whose add was killed before its own slot-identity write,
 ///  beside a complete registration this add's lock covers.
 /// Why:
-///  The identity the two-fact proof compares is then the one this command reads
-///  from the folder it made,
+///  The identity the two-fact proof compares is then the one this command reads from the folder it made,
 ///  and the registration is adopted rather than refused as one nothing explains.
 #[test]
 fn a_record_with_no_slot_identity_is_adopted_by_the_command_that_made_the_folder() {

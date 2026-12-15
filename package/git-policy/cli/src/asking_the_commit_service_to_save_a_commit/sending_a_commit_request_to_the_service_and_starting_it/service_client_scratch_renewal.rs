@@ -15,8 +15,7 @@ use std::time::Instant;
 /// What:
 ///  Renews the modification time of the command's scratch directory when it is due:
 /// at once the first time,
-/// then as often as
-///  the config says.
+/// then as often as the config says.
 /// Why:
 ///  A wait longer than the sweep's age must never have its directory swept,
 /// whatever the service sends.

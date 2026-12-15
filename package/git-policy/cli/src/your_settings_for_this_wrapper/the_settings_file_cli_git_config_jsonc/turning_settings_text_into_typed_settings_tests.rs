@@ -3,12 +3,9 @@
 //! Why:
 //!  Non-object documents,
 //!  unknown and retired keys,
-//!  duplicates and nulls must each
-//!      fail with a message naming the key.
-//!  Acceptance controls live in
-//!      `config_parse_acceptance_tests.rs`,
-//!  invalid-value controls in
-//!      `config_parse_value_tests.rs`.
+//!  duplicates and nulls must each fail with a message naming the key.
+//!  Acceptance controls live in `config_parse_acceptance_tests.rs`,
+//!  invalid-value controls in `config_parse_value_tests.rs`.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts

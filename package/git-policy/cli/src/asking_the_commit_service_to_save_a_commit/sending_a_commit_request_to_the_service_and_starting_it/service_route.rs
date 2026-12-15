@@ -13,16 +13,13 @@
 //! an address without them is used as it is;
 //!  anything else has no route,
 //! and the commit stops with its own words,
-//! because the service is the only
-//!  writer of a commit.
+//! because the service is the only writer of a commit.
 //! The decision reads the file system only and starts no process.
 //! The Git directory has two faces:
 //! the synchronous one a caller on a thread asks (`worktree_git_dir`),
-//! and the awaited one a task of the runtime
-//!  asks (`worktree_git_dir_awaiting`),
+//! and the awaited one a task of the runtime asks (`worktree_git_dir_awaiting`),
 //! which reads the repository's layout as a job of the blocking pool,
-//! awaited no longer than
-//!  `ROUTE_STATE_CEILING`,
+//! awaited no longer than `ROUTE_STATE_CEILING`,
 //! and awaits its Git child on the runtime.
 //!
 //! In TS you'd write (pseudocode):
@@ -88,12 +85,10 @@ static OWN_EXECUTABLE: std::sync::OnceLock<PathBuf> = std::sync::OnceLock::new()
 /// What:
 ///  Remembers where the running wrapper is,
 ///  once,
-///  so the unit of the service can name it (the service is a mode of the same
-///  executable).
+///  so the unit of the service can name it (the service is a mode of the same executable).
 ///  Identification only:
 /// nothing is started from this path (`doc/planning/cli-git-no-self-invocation.md`);
-/// the path is
-///  read to name this executable in a unit file that the operating system's manager runs,
+/// the path is read to name this executable in a unit file that the operating system's manager runs,
 /// as the program of its service mode.
 /// Why:
 ///  A command's own path is the program a later restart of its worktree's service runs,
@@ -240,8 +235,7 @@ pub fn user_unit_dir(
 /// and the service behind it may have stopped inside itself.
 /// An address that exists without the means to start a service is used as it is,
 /// whoever made it;
-/// with neither
-///  the address nor the means there is no route.
+/// with neither the address nor the means there is no route.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -380,8 +374,7 @@ pub(crate) fn starting_the_server_of(inputs: &RouteInputs<'_>) -> Option<Service
 /// owned so that a job of the blocking pool can take them.
 /// Why:
 ///  The reader walks up from the start directory and reads the configuration and the directory entries it finds,
-/// so it
-///  runs as a job of the pool and never on the task that asks.
+/// so it runs as a job of the pool and never on the task that asks.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -409,13 +402,10 @@ fn layout_of(question: LayoutQuestion) -> Option<RepoLayout> {
 /// the walk up from the start directory,
 /// the configuration
 ///  files it reads and the directory entries it checks wait in the kernel on a mount that stopped answering,
-/// which would
-///  hold a worker the runtime needs,
+/// which would hold a worker the runtime needs,
 /// and no timer on that worker can end it.
-/// A reading the ceiling or a refused
-///  thread leaves without an answer answers nothing,
-/// which is what the files answer when the layout is not one the reader
-///  models,
+/// A reading the ceiling or a refused thread leaves without an answer answers nothing,
+/// which is what the files answer when the layout is not one the reader models,
 /// so the caller asks Git and the person reads Git's own answer.
 ///
 /// In TS you'd write (pseudocode):
@@ -442,8 +432,7 @@ async fn layout_within(
 ///  The question both faces ask Git for the worktree's Git directory.
 /// Why:
 ///   A command line that names its repository selects the instance of that one,
-/// so the question carries the selection and
-///  asks without the inherited prefix;
+/// so the question carries the selection and asks without the inherited prefix;
 /// one request serves both faces,
 /// so neither can select another repository than the other.
 ///
@@ -472,17 +461,13 @@ fn git_directory_request(
 ///  and nothing when it named none.
 /// Why:
 ///  Both faces read Git's answer through this one function,
-/// so a question Git could not answer and an answer that
-///  named nothing leave both of them without a directory.
+/// so a question Git could not answer and an answer that named nothing leave both of them without a directory.
 ///  The answer is a pathname,
 /// so it is read as the bytes Git printed it as,
-/// with only Git's one terminating line
-///  feed removed:
+/// with only Git's one terminating line feed removed:
 /// a spelling of it named a directory that does not exist when the name was not UTF-8,
-/// and taking
-///  every ASCII whitespace byte after that terminator read a directory named `metadata `,
-/// or one whose name ends in
-///  a line feed,
+/// and taking every ASCII whitespace byte after that terminator read a directory named `metadata `,
+/// or one whose name ends in a line feed,
 /// as `metadata`,
 /// so the route named a directory that does not exist and the commit found no instance
 ///  to hand its work to instead of reaching the service of the repository the person selected.
@@ -505,8 +490,7 @@ fn git_directory_answered(output: &GitOutput) -> Option<PathBuf> {
 
 /// What:
 ///  The real path of the Git directory of the worktree a command runs in,
-/// read from the file system when the layout is a plain
-///  one and from Git otherwise.
+/// read from the file system when the layout is a plain one and from Git otherwise.
 /// Why:
 ///   The Git directory names the service instance,
 /// so the route cannot be chosen without it;
@@ -541,17 +525,13 @@ pub fn worktree_git_dir(
 }
 
 /// What:
-///  `worktree_git_dir` with the layout read as a job of the blocking pool and its Git child awaited on the
-///  runtime.
+///  `worktree_git_dir` with the layout read as a job of the blocking pool and its Git child awaited on the runtime.
 /// Why:
 ///   A task of the runtime may wait on neither a file system nor a child it starts itself,
-/// and the Git directory is what the
-///  route to the service is chosen from once the commit path is a task.
-/// The order of the two answers (the files
-///  first,
+/// and the Git directory is what the route to the service is chosen from once the commit path is a task.
+/// The order of the two answers (the files first,
 /// then Git's own) and the selection each of them honours are the synchronous face's,
-/// so the two cannot name different
-///  directories.
+/// so the two cannot name different directories.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

@@ -74,8 +74,7 @@ fn a_thread_start_in_a_release_file_is_found_and_one_in_test_support_is_not() {
 
 /// A storage read inside an `async fn` is found,
 /// and the same read inside a closure handed to the blocking pool,
-/// or inside a function that is
-/// not `async`,
+/// or inside a function that is not `async`,
 /// is not.
 #[test]
 fn only_the_work_of_a_task_is_a_finding_and_a_pool_job_is_not() {
@@ -101,8 +100,7 @@ fn only_the_work_of_a_task_is_a_finding_and_a_pool_job_is_not() {
 }
 
 /// A child started inside a function that builds a `Command` is found,
-/// while a method named `status` on something else
-/// in a function that holds no command is not.
+/// while a method named `status` on something else in a function that holds no command is not.
 #[test]
 fn a_start_beside_a_command_is_a_finding_and_a_look_alike_is_not() {
     let found: Vec<Finding> = scan(
@@ -146,8 +144,7 @@ fn the_retried_start_is_not_a_finding() {
 }
 
 /// A string that continues over a line break still leaves the lines after it numbered and balanced,
-/// so a file that
-///  wraps a long message cannot hide the functions after it.
+/// so a file that wraps a long message cannot hide the functions after it.
 #[test]
 fn a_string_that_continues_over_a_line_break_keeps_the_file_readable() {
     let text: String = format!(
@@ -174,8 +171,7 @@ fn a_string_that_continues_over_a_line_break_keeps_the_file_readable() {
 }
 
 /// A start chained onto the command builder is found even where the function never names `Command` itself,
-/// and the retried
-///  start on the same builder is not.
+/// and the retried start on the same builder is not.
 #[test]
 fn a_start_chained_onto_the_command_builder_is_found() {
     let found: Vec<Finding> = scan(
@@ -198,8 +194,7 @@ fn a_start_chained_onto_the_command_builder_is_found() {
 }
 
 /// An `async fn` whose parameters run over several lines is still read as a task,
-/// so a signature the splitter misreads cannot
-/// hide blocking work.
+/// so a signature the splitter misreads cannot hide blocking work.
 #[test]
 fn an_async_signature_over_several_lines_still_names_a_task() {
     let found: Vec<Finding> = scan(
@@ -223,8 +218,7 @@ fn an_async_signature_over_several_lines_still_names_a_task() {
 }
 
 /// An exception that names one relative path excuses that file only,
-/// even when another directory holds a file of the same
-/// name with the same finding.
+/// even when another directory holds a file of the same name with the same finding.
 #[test]
 fn an_exception_for_one_path_does_not_excuse_another_file_with_the_same_name() {
     const ONLY_A: &[Allowed] = &[Allowed {

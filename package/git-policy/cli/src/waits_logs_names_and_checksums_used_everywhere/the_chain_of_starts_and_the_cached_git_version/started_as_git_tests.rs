@@ -2,12 +2,10 @@
 //!  Controls for the marker every real-Git start carries and for the check that stops a wrapper started as Git.
 //! Why:
 //!  The check decides from made-up process numbers and birth identities,
-//! so each way a start can look (the starter
-//!  replaced itself,
+//! so each way a start can look (the starter replaced itself,
 //! the starter is the parent,
 //! something else stands in between,
-//! a number was reused) is shown without
-//!  starting a process;
+//! a number was reused) is shown without starting a process;
 //! one control then reads the marker the real builders put on a command.
 //!
 //! In TS you'd write (pseudocode):
@@ -71,8 +69,7 @@ fn marker(
 }
 
 /// Whether the check judges a process with the numbers `own` and `parent` to be the start `marker` names,
-/// when the
-///  identity of the candidate process reads as `identity_of_candidate` (`None`:
+/// when the identity of the candidate process reads as `identity_of_candidate` (`None`:
 /// unreadable).
 fn started(
     marker: &StartMarker,
@@ -144,8 +141,7 @@ fn a_marker_value_is_read_back_and_other_text_is_no_marker() {
 
 /// A start that replaced its starter is the starter's own process:
 /// it matches by the program's own number,
-/// and a
-///  parent with that number alone does not make it one.
+/// and a parent with that number alone does not make it one.
 #[test]
 fn a_replaced_start_is_the_process_the_marker_names() {
     let replace: StartMarker = marker(100, StartMode::Replace);
@@ -186,8 +182,7 @@ fn a_child_start_is_a_child_of_the_process_the_marker_names() {
 
 /// A number that a later process reuses is not the starter:
 /// its identity differs;
-/// an identity that cannot be read does
-///  not contradict the marker,
+/// an identity that cannot be read does not contradict the marker,
 /// and a marker without an identity decides by the numbers.
 #[test]
 fn a_reused_number_is_not_the_starter() {
@@ -218,8 +213,7 @@ fn a_reused_number_is_not_the_starter() {
 /// and one at the bound is not.
 /// Why:
 ///  A script named `git` that starts the wrapper as a child puts itself between the two,
-/// so neither the number of the
-///  marked process nor the parent's number matches,
+/// so neither the number of the marked process nor the parent's number matches,
 /// and the covered chain never ended
 ///  (`doc/planning/cli-git-entry-and-service-lifecycle-route-findings-on-main.md`,
 /// "Reproductions" A).
@@ -267,8 +261,7 @@ fn a_chain_longer_than_the_bound_is_the_wrapper_leading_back_to_itself() {
 /// Why:
 ///  Such a start runs nothing of the person's:
 /// its output is captured and its input closed,
-/// so a wrapper here
-///  came from the file that start chose as Git.
+/// so a wrapper here came from the file that start chose as Git.
 /// Without this the chain branched at every level,
 /// because each level's reads started chains of their own:
 /// a probe measured 511 starts of one script named `git` before its own cap ended them.
@@ -318,8 +311,7 @@ fn the_environment_marker_is_read_by_name() {
 
 /// This test process is neither the starter nor its child,
 /// so a marker naming other processes does not stop it,
-/// and a
-///  marker naming this very process as a replacing starter does.
+/// and a marker naming this very process as a replacing starter does.
 #[test]
 fn the_live_check_reads_this_process() {
     let own_pid: u32 = std::process::id();
@@ -434,15 +426,12 @@ fn the_refusal_names_what_a_person_needs() {
 ///  A start whose own environment carries no marker continues the chain of the nearest process above it that does.
 /// Why:
 ///  `env --ignore-environment` clears the environment it passes on and not the one of the process that ran it,
-/// so a
-///  launcher that wipes the marker cannot hide the count from the wrapper it starts
+/// so a launcher that wipes the marker cannot hide the count from the wrapper it starts
 /// (`doc/planning/cli-git-entry-and-service-lifecycle-route-findings-on-main.md`,
 /// finding 2 of the round-1 review);
-/// without this the count of every level was zero and the chain
-///  never ended.
+/// without this the count of every level was zero and the chain never ended.
 /// What this process carries itself is the record of its own chain,
-/// so an ancestor says nothing when this
-///  environment has one.
+/// so an ancestor says nothing when this environment has one.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -505,13 +494,11 @@ fn a_chain_whose_own_environment_has_no_marker_continues_the_nearest_one_above_i
 
 /// What:
 ///  A start that continues a chain past the bound is refused,
-/// and the message names the Git and the PATH of the environment
-///  the marker was read from.
+/// and the message names the Git and the PATH of the environment the marker was read from.
 /// Why:
 ///   A chain of launchers that clear the environment never writes those two variables into the arriving wrapper's
 ///  environment,
-/// so without the chain's own environment the message a person needs would name nothing they can
-///  remove.
+/// so without the chain's own environment the message a person needs would name nothing they can remove.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -559,8 +546,7 @@ fn a_chain_refused_above_names_the_git_and_the_path_it_was_told_about() {
 ///  and the walk itself.
 /// Why:
 ///   The walk is the one part the controls above hand made-up values to;
-/// a read that cannot find the process or the
-///  variable must end it rather than fail the command.
+/// a read that cannot find the process or the variable must end it rather than fail the command.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -597,8 +583,7 @@ fn the_chain_walk_reads_this_process_and_the_ones_above_it() {
 
 /// The builders put the marker of the right mode on a command,
 /// naming this process,
-/// and a later mark overrides the
-///  earlier one (the exec path marks "replace" over the shared builder's "child").
+/// and a later mark overrides the earlier one (the exec path marks "replace" over the shared builder's "child").
 #[test]
 fn marking_a_command_names_this_process_and_the_last_mark_wins() {
     let mut command: Command = Command::new("/bin/true");
@@ -630,21 +615,16 @@ fn marking_a_command_names_this_process_and_the_last_mark_wins() {
 }
 
 /// What:
-///  A record this very process wrote for its Git is read even when an older marker sits in the
-///  environment above.
+///  A record this very process wrote for its Git is read even when an older marker sits in the environment above.
 /// Why:
 ///  A launcher that clears the environment and replaces itself with the wrapper leaves the marker
-/// of the re-entering start
-///  only in the chain record;
+/// of the re-entering start only in the chain record;
 /// the environment above still holds the chain's older marker,
-/// which names
-///  the outer start and matches nothing,
+/// which names the outer start and matches nothing,
 /// and the guard returned there without reading the record,
-/// so the
-///  wrapper replaced itself with the launcher without end
+/// so the wrapper replaced itself with the launcher without end
 /// (`doc/planning/cli-git-entry-and-service-lifecycle-route-findings-on-main.md`,
-/// finding 1 of the
-///  round-3 review).
+/// finding 1 of the round-3 review).
 /// The record names this process,
 ///  so it is the process starting itself again whatever the marker above says.
 ///
@@ -718,18 +698,14 @@ fn a_record_of_this_process_is_read_even_when_an_older_marker_sits_above() {
 
 /// What:
 ///  A record whose start is a live process above this one continues the chain,
-///  however many relays stand
-///  between the two.
+///  however many relays stand between the two.
 /// Why:
-///  Two shells that only relay the invocation put two processes between the wrapper that wrote the
-/// record and the
+///  Two shells that only relay the invocation put two processes between the wrapper that wrote the record and the
 ///  wrapper that reads it,
-/// and a rule that accepted only this process or its parent counted every such generation from
-///  one:
+/// and a rule that accepted only this process or its parent counted every such generation from one:
 /// the ceiling never applied and wrappers and relays accumulated
 /// (`doc/planning/cli-git-entry-and-service-lifecycle-route-findings-on-main.md`,
-/// finding 2 of the
-///  round-3 review).
+/// finding 2 of the round-3 review).
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

@@ -63,8 +63,7 @@ fn ends_with_name(
 }
 
 /// What:
-///  Whether Git's match by last components could find `candidate` for `operand` under any `core.ignorecase`
-/// setting:
+///  Whether Git's match by last components could find `candidate` for `operand` under any `core.ignorecase` setting:
 /// the same directory boundary,
 /// with ASCII case ignored.
 /// Why:
@@ -116,8 +115,7 @@ pub(crate) struct RegisteredPath {
 /// Why:
 ///   The list Git matches the typed name against.
 /// A `gitdir` file Git skips (unreadable or empty) is skipped;
-/// a
-///  `worktrees` directory that cannot be listed leaves the list unknown,
+/// a `worktrees` directory that cannot be listed leaves the list unknown,
 /// which is an error.
 /// A record is read the way the target's own records are read:
 /// without following a link,
@@ -204,8 +202,7 @@ pub(crate) fn registered_paths(
 ///  so the worktree the command names is read from the list alone.
 ///  The registered bytes are Git's own resolved path,
 ///  because the add wrote them from `strbuf_realpath`,
-///  so a name whose folder and folder above are both gone is still the path the
-///  record names.
+///  so a name whose folder and folder above are both gone is still the path the record names.
 ///  A name two registered paths end in is Git's ambiguous case,
 ///  which falls back to the resolved path,
 ///  and the answer here is nothing.

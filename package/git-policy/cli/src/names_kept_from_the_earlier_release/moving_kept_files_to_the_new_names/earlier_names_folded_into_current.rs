@@ -1,29 +1,23 @@
 //! What:
 //!  Fold the names an earlier release kept in a Git directory into the current names when both exist:
-//! logs by adding the earlier
-//!  log's bytes to the current log,
+//! logs by adding the earlier log's bytes to the current log,
 //! folders by moving the earlier folder's entries into the current folder.
-//! It runs only when no
-//!  earlier program that writes them is running,
+//! It runs only when no earlier program that writes them is running,
 //! says so once when it waits,
 //! and says once when it cannot finish.
 //! Why:
 //!  Both names exist in a repository where development builds of the renamed wrapper and the installed earlier release ran side
 //!  by side,
 //! and every command used to print one line per pair.
-//! The owner's rules are that a person need not merge folders by
-//!  hand and that no user data is discarded;
+//! The owner's rules are that a person need not merge folders by hand and that no user data is discarded;
 //! the fold makes the current name hold everything and leaves no earlier name.
 //!  The checks that make it safe sit here:
-//! the look at the earlier commit service of the Git directory's worktree (processes
-//!  only,
+//! the look at the earlier commit service of the Git directory's worktree (processes only,
 //! because a socket whose unit stays active for good writes nothing),
 //! then the fold of each name,
-//! which loses nothing on
-//!  a kill at any instruction (`earlier_log_lines_added_to_current_log.rs`,
+//! which loses nothing on a kill at any instruction (`earlier_log_lines_added_to_current_log.rs`,
 //!  `earlier_folder_entries_moved_into_current_folder.rs`).
-//! It runs on the command's own path because a forwarded command
-//!  replaces the process and a thread would die with it;
+//! It runs on the command's own path because a forwarded command replaces the process and a thread would die with it;
 //! the cost when no name exists twice is a few `stat` calls per name.
 //! What a fold is given and what it says are two sibling files:
 //!  `what_a_fold_is_given_and_what_it_answers.rs` and `what_a_fold_says_to_a_person.rs`.//!
@@ -135,13 +129,11 @@ fn needs_fold(
 
 /// What:
 ///  Keep the numbered older copies of an earlier rotating log beside the current ones:
-/// each `<earlier>.<number>` goes to
-///  `<current>.<number>`,
+/// each `<earlier>.<number>` goes to `<current>.<number>`,
 /// or beside it with the suffix when that name is taken.
 /// Why:
 ///   The audit log's older copies name saved files still on disk,
-/// so none is left under a name nothing reads and none replaces
-///  another.
+/// so none is left under a name nothing reads and none replaces another.
 /// Each is one rename that never replaces;
 /// a copy whose both target names are taken stays where it is.
 ///

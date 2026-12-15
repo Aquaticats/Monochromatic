@@ -1,7 +1,6 @@
 //! What:
 //!  Plan step 22's guest measurements in one throwaway guest:
-//!  the add against ordinary Git under the same workload with an interleaved
-//!  control and its stages apart,
+//!  the add against ordinary Git under the same workload with an interleaved control and its stages apart,
 //!  the mount request's wait and the unmount's,
 //!  the sweep's own cost and the lost-event behaviour,
 //!  the sweep's cost past 64 clones,
@@ -25,8 +24,7 @@
 //!  The checkout is the dataset the step 19 design describes,
 //!  made here rather than migrated,
 //!  because the owner's migration has not run:
-//!  every number is the guest's semantics on a file-backed pool and never this
-//!  host's storage.
+//!  every number is the guest's semantics on a file-backed pool and never this host's storage.
 //!  The control for the add is ordinary Git under the same tracked tree,
 //!  interleaved round by round.
 //!
@@ -53,12 +51,10 @@ use super::zfs_sweep_guest::{
 ///  and `Answer` and `LineBound` are what it takes and answers.
 /// Why:
 ///  the bound a site of this file gets is a `Duration` beside the wait,
-///  and the wait's own reading
-///  of a command's line states none,
+///  and the wait's own reading of a command's line states none,
 ///  so the bound is passed whole;
 ///  `main`'s re-export removal names each item at the module that defines it,
-///  so the two names
-///  come from the file that defines them and the wait from the file that holds it.
+///  so the two names come from the file that defines them and the wait from the file that holds it.
 use crate::support_observation_bound::wait_under_bound;
 use crate::support_observation_bound_what_the_wait_answers_with::{
     Answer,
@@ -128,8 +124,7 @@ const REAL_GIT: &str = "/usr/bin/git";
 
 /// How many interleaved rounds each arm runs.
 /// Why:
-///  An odd count gives each arm a median and leaves neither warmed by the
-///  other at the end,
+///  An odd count gives each arm a median and leaves neither warmed by the other at the end,
 /// while keeping the guest's whole arm inside its bound.
 const ROUNDS: usize = 5;
 
@@ -152,8 +147,7 @@ const STOP_WAIT_BOUND: Duration = Duration::from_secs(30);
 ///  every wait of this file has a bound of its own,
 ///  and the add it times,
 ///  or a `systemctl` the guest's manager holds answering,
-///  would otherwise hold a whole guest
-///  run and give the measurement no verdict;
+///  would otherwise hold a whole guest run and give the measurement no verdict;
 ///  the value is the crate's own wall clock for one command the harness runs,
 ///  `supervisor_limits::SHARED.backstop` (`binary_supervisor_limits.rs`,
 ///  ten minutes),
@@ -180,13 +174,11 @@ const COMMAND_CEILING: Duration = crate::supervisor_limits::SHARED.backstop;
 ///  read from the process's own record so the child stays unreaped for the wait that follows.
 /// Why:
 ///  the arm watches the add's own binding record and mounts its clone while the add runs,
-///  so it looks at the add on
-///  every turn of its poll,
+///  so it looks at the add on every turn of its poll,
 ///  and `Child::try_wait` reaps the add on the turn it ended,
 ///  which leaves the bounded wait beside it with no process whose start time it can read.
 ///  `/proc/<pid>/stat`'s third field is the process's state,
-///  and `Z` (a zombie) or `X` (gone) is a process that has
-///  ended and is not yet reaped.
+///  and `Z` (a zombie) or `X` (gone) is a process that has ended and is not yet reaped.
 ///  A record that is not there is an ending too:
 ///  the process left and nothing of it is left to wait for.
 ///
@@ -230,8 +222,7 @@ fn the_child_has_ended_without_reaping(child: &Child) -> bool {
 ///  which is the add's own process number,
 ///  so a round that reaches the ceiling ends with what the add started.
 ///  `refuse_a_second_ending` is the crate's own reading of the answer,
-///  so a round that reached the ceiling is a
-///  named failure instead of a measurement.
+///  so a round that reached the ceiling is a named failure instead of a measurement.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -411,8 +402,7 @@ impl Fixture {
     }
 
     /// The home folder each arm runs with,
-    /// outside the checkout so the source
-    /// stays clean.
+    /// outside the checkout so the source stays clean.
     fn home_folder(&self) -> PathBuf {
         return PathBuf::from("/root/step22-home");
     }
@@ -426,8 +416,7 @@ impl Fixture {
     /// Copy the tracked workload into the checkout.
     /// Why:
     ///  Both arms must fill the same tracked tree,
-    ///  and the wrapper's own sources are the one real tree the driver already
-    ///  pushed into the guest,
+    ///  and the wrapper's own sources are the one real tree the driver already pushed into the guest,
     ///  so the fill is timed on files a person's checkout really holds.
     fn copy_the_workload(&self) {
         let from: PathBuf = self.workload();
@@ -471,8 +460,7 @@ impl Fixture {
     }
 
     /// The readiness report the add's preflight requires,
-    /// written as the boot
-    /// unit would.
+    /// written as the boot unit would.
     fn publish_the_readiness(&self) {
         let file: ReadinessFile = ReadinessFile::live();
         file.prepare().expect("the readiness directory");
@@ -808,8 +796,7 @@ impl Fixture {
     }
 
     /// One clone of a fresh checkout snapshot,
-    /// asking to be mounted at a slot
-    /// Git registered.
+    /// asking to be mounted at a slot Git registered.
     pub(super) fn make_a_clone_asking(
         &self,
         name: &str,
@@ -854,8 +841,7 @@ impl Fixture {
     }
 
     /// Take one of the arm's own clones away,
-    /// with the checkout snapshot it was
-    /// cloned from,
+    /// with the checkout snapshot it was cloned from,
     /// without touching a record the arm still reads.
     pub(super) fn forget(
         &self,
@@ -890,8 +876,7 @@ impl Fixture {
 ///  mounted at the configured path and private,
 ///  and the clone container beside it as a legacy dataset.
 /// Why:
-///  The plan's storage half has not run and the owner's migration has not
-///  either,
+///  The plan's storage half has not run and the owner's migration has not either,
 ///  so the guest makes the checkout dataset the step 19 design describes rather
 ///  than finding one.
 fn make_the_designs_layout(
@@ -1086,8 +1071,7 @@ fn command(
 ///  Copy one folder tree's files and folders,
 ///  leaving the `uses/` links out.
 /// Why:
-///  Every source folder in this crate holds a `uses/` folder of links to the
-///  folders its code uses,
+///  Every source folder in this crate holds a `uses/` folder of links to the folders its code uses,
 ///  and a copy that followed them walked the same subtree again and again:
 ///  the first run's workload read 133,102 files from 3,327,
 ///  filled a pool with 758 MiB,
@@ -1181,14 +1165,12 @@ fn report_pairs(
 /// What:
 ///  The add against ordinary Git,
 ///  interleaved round by round,
-///  with the binding
-///  record's phases timed so the Git fill,
+///  with the binding record's phases timed so the Git fill,
 ///  the snapshot,
 ///  the clone,
 ///  the mount wait and the fill's own work are separate.
 /// Why:
-///  The plan's acceptance text asks for exactly those stages apart under one
-///  workload with an interleaved control,
+///  The plan's acceptance text asks for exactly those stages apart under one workload with an interleaved control,
 ///  because a single total would hide which stage a step changes.
 fn add_rounds(fixture: &Fixture) {
     let mut controls: Vec<Duration> = Vec::new();
@@ -1259,11 +1241,9 @@ fn add_rounds(fixture: &Fixture) {
 /// What:
 ///  The discard the route's fill pays and the ordinary Git arm has no stage for:
 ///  deleting the copied Git administration,
-///  at the bytes and file count the
-///  route's own copy holds.
+///  at the bytes and file count the route's own copy holds.
 /// Why:
-///  The acceptance text asks for the disposal to be reported as a contribution
-///  against the control's total,
+///  The acceptance text asks for the disposal to be reported as a contribution against the control's total,
 ///  and the route leaves no trash behind to time,
 ///  so the arm deletes a copy of the same administration and times it.
 fn discard_arm(fixture: &Fixture) {
@@ -1293,15 +1273,11 @@ fn discard_arm(fixture: &Fixture) {
 
 /// What:
 ///  The sweep's own cost with one clone and with sixteen,
-///  and what a lost event
-///  leaves:
-///  a request no waiter and no handler sees stays unmounted until a
-///  trigger fires.
+///  and what a lost event leaves:
+///  a request no waiter and no handler sees stays unmounted until a trigger fires.
 /// Why:
-///  The design says a bound on how many sweeps may run in a period needs the
-///  sweep's measured cost first,
-///  and the lost-event behaviour decides whether that bound is even the right
-///  shape.
+///  The design says a bound on how many sweeps may run in a period needs the sweep's measured cost first,
+///  and the lost-event behaviour decides whether that bound is even the right shape.
 fn sweep_cost_arm(fixture: &Fixture) {
     fixture.make_a_clone_asking("sweep-one", "aa");
     let one: super::zfs_sweep_guest::Run = sweep();
@@ -1355,8 +1331,7 @@ fn sweep_cost_arm(fixture: &Fixture) {
 ///  and how many it attached.
 /// Why:
 ///  The cost is what the sweep pays per run,
-///  and a period a heartbeat uses must
-///  exceed it,
+///  and a period a heartbeat uses must exceed it,
 ///  so the arm reads it at two sizes.
 fn sweep_over(
     fixture: &Fixture,
@@ -1411,8 +1386,7 @@ fn sweep_over(
 ///  how long `umount` takes with no holder (the floor),
 ///  how long it refuses with a holder (the path a deadline must not paper over),
 ///  and how long the holder takes to leave after its signal,
-///  which is the
-///  forced arm's `T_wait`.
+///  which is the forced arm's `T_wait`.
 /// Why:
 ///  Step 9's unmount deadline must cover the verified unmount,
 ///  and step 17's `T_wait` value is the time a holder really takes to leave.
@@ -1587,8 +1561,7 @@ fn unmount_arm(fixture: &Fixture) {
 
 /// What:
 ///  `T_stop`:
-///  how long a transient unit takes to leave its cgroup after its
-///  manager is asked to stop it.
+///  how long a transient unit takes to leave its cgroup after its manager is asked to stop it.
 /// Why:
 ///  The forced arm gives a locked unit `T_stop` to leave before it names it,
 ///  and the design has no provisional value at all.
@@ -1653,14 +1626,12 @@ fn stop_wait_arm() {
 ///  removal and the guard's current scope free:
 ///  the checkout dataset's own bytes,
 ///  what its snapshot pins,
-///  what the clone
-///  holds,
+///  what the clone holds,
 ///  and what destroying first the clone and then the snapshot gives back.
 /// Why:
 ///  The design asks what expiration,
 ///  removal and the current guard can free,
-///  and the guard prunes only `<dataset>@autosnap_*` of its one configured
-///  dataset,
+///  and the guard prunes only `<dataset>@autosnap_*` of its one configured dataset,
 ///  so a descendant's hourly and a clone's pinned origin are outside its reach
 ///  and their measured sizes say what that leaves.
 fn retention_arm(fixture: &Fixture) {
@@ -1722,13 +1693,11 @@ fn retention_arm(fixture: &Fixture) {
 
 /// What:
 ///  The largest snapshot-destroy request the binding sends,
-///  in names and in
-///  bytes of encoded input,
+///  in names and in bytes of encoded input,
 ///  at three sizes.
 /// Why:
 ///  The design's split needs the largest encoded input one request may carry,
-///  and this arm reads it as the request's own bytes rather than estimating
-///  it.
+///  and this arm reads it as the request's own bytes rather than estimating it.
 fn request_budget_arm(fixture: &Fixture) {
     let device: ZfsDevice = ZfsDevice::open().expect("the guest permits the device");
     let dataset: String = format!("{}/step22-batch", fixture.pool);

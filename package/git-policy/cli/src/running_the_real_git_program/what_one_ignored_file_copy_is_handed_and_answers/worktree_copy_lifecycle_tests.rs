@@ -443,14 +443,12 @@ fn creation_from(
 /// What:
 ///  A snapshot's trash is handed over inside the add,
 /// is still standing when the add ends,
-/// and a record under the repository's common
-///  directory names it,
+/// and a record under the repository's common directory names it,
 /// so the service empties it after the command returns.
 /// Why:
 ///   Whether the add waits for hundreds of thousands of deletions is the whole point of the change
 /// (`doc/planning/cli-git-worktree-add-cost-of-its-trash.md`);
-/// the record is what makes the trash
-///  the service's work,
+/// the record is what makes the trash the service's work,
 /// and the trash that still stands is the proof that nothing deleted it here.
 /// The body runs in a child of this test binary that hands the route a runtime directory of the fixture's own
 ///  and no session bus,
@@ -1511,8 +1509,7 @@ fn a_settlement_whose_control_checks_no_crash_keeps_its_writes_in_the_page_cache
 /// Gotcha:
 ///  The switch belongs to the whole process,
 ///  so every caller runs its body in a child of its own
-///  (`testing/process_wide_state_child_test_support.rs`)
-///  and the switch refuses anywhere else (issue 6498):
+///  (`testing/process_wide_state_child_test_support.rs`) and the switch refuses anywhere else (issue 6498):
 ///  a control that skipped the syncs of the shared process turned every later control's sync into a no-op.
 fn keep_the_durability_writes_in_the_page_cache() {
     crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::a_record_made_durable_with_a_sync::syncs_test_support::skip_the_durability_syncs_here();
@@ -2832,8 +2829,7 @@ fn a_destination_registered_before_is_not_copied_into_again() {
 
 /// A Git that failed after registering the worktree leaves it unfilled and keeps the record that says so:
 /// only a Git that returned success registered the worktree this command asked for,
-/// and a later command reports the
-///  unfilled one instead of treating it as whole.
+/// and a later command reports the unfilled one instead of treating it as whole.
 #[cfg(unix)]
 #[test]
 fn a_creation_that_failed_after_registering_keeps_the_record_and_copies_nothing() {
@@ -2884,8 +2880,7 @@ fn a_creation_that_failed_after_registering_keeps_the_record_and_copies_nothing(
 const RULES_PATH: &str = ".cache/forbidden-strings.rules.txt";
 
 /// A main checkout whose ignored state has the shapes the rule must tell apart,
-/// returned with its canonical root and common
-/// directory:
+/// returned with its canonical root and common directory:
 /// installed dependencies with a pnpm-style link and a hard-linked store file,
 /// build output with a cache inside it,
 /// caches,
@@ -3245,8 +3240,7 @@ fn main_checkout_source_ignores_commands_that_create_no_worktree() {
 }
 
 /// A destination Git made whose registration does not name it back gets no copy,
-/// and the command says so instead of
-/// succeeding in silence.
+/// and the command says so instead of succeeding in silence.
 #[cfg(unix)]
 #[test]
 fn a_made_destination_whose_registration_cannot_be_confirmed_is_told() {
@@ -3429,10 +3423,8 @@ fn a_worktree_add_between_paths_that_are_not_text_copies_the_ignored_state() {
 ///  An add the ladder does not serve writes the record of its steps and says it is still running.
 /// Why:
 ///   The record and the notice were started only when the ladder had a plan,
-/// so an add handed to plain
-///  Git left nothing behind and said nothing while it ran;
-/// the review of release 0.6.1-alpha.12 measured
-///  13 seconds,
+/// so an add handed to plain Git left nothing behind and said nothing while it ran;
+/// the review of release 0.6.1-alpha.12 measured 13 seconds,
 /// and a first add of 64.8 seconds,
 /// of silence.
 ///

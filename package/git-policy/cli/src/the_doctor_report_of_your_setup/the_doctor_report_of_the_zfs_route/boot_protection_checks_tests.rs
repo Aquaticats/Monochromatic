@@ -2,12 +2,10 @@
 //!  Controls of the checkout's boot protection:
 //!  the protected entry passes,
 //!  each unprotected reason answers its own field with the verdict's repair,
-//!  and a read nobody could make or a filesystem without the attribute stays
-//!  unknown.
+//!  and a read nobody could make or a filesystem without the attribute stays unknown.
 //! Why:
 //!  the three answers decide whether an automated attach may act at all,
-//!  so a reason that read as a pass would attach a clone onto a mount another
-//!  process can rename,
+//!  so a reason that read as a pass would attach a clone onto a mount another process can rename,
 //!  and each reason's field is what sends a person to one call
 //!  (`AGENTS.md` rules PKG and TCV).
 //!

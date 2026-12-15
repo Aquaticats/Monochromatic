@@ -374,8 +374,7 @@ fn a_directory_change_and_its_directory_leave_the_prefix() {
 
 /// What:
 ///  The words for `--` say it is the separator its own options use,
-/// not a
-///  global option,
+/// not a global option,
 ///  and a global this build does not read keeps the words for that.
 /// Why:
 ///  The refusal used to call `--` a global option this wrapper does not read,

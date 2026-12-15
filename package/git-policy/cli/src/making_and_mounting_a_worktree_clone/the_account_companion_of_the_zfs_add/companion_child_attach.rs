@@ -3,8 +3,7 @@
 //!  the mount facts read back after it,
 //!  and the second child that moves the mount and unmounts it.
 //! Why:
-//!  The design attaches a second tmpfs through a file-system context and lands
-//!  it on the descriptor the walk proved,
+//!  The design attaches a second tmpfs through a file-system context and lands it on the descriptor the walk proved,
 //!  then reads the kernel's own table to prove the mount is where it says
 //!  (`doc/planning/cli-git-zfs-start-probe-design.md`,
 //!  "The account companion",
@@ -53,12 +52,10 @@ use super::companion_steps::CompanionStep;
 use std::os::fd::RawFd;
 
 /// What:
-///  Attach a second tmpfs onto the held slot and prove it from the kernel's
-///  table.
+///  Attach a second tmpfs onto the held slot and prove it from the kernel's table.
 /// Why:
 ///  This is the arm whose descriptor calls the design's gate names,
-///  and a mount that is not in the table where the descriptor put it is a
-///  failure rather than a pass.
+///  and a mount that is not in the table where the descriptor put it is a failure rather than a pass.
 ///
 /// # Errors
 /// A descriptor call refused,
@@ -95,8 +92,7 @@ pub fn attach(
 ///  and wait for it.
 /// Why:
 ///  The mount is moved and unmounted by a process of its own,
-///  and the outer deadline's group kill reaches it because it keeps the
-///  group it was forked in.
+///  and the outer deadline's group kill reaches it because it keeps the group it was forked in.
 ///
 /// # Errors
 /// The fork refused,
@@ -130,8 +126,7 @@ pub fn move_and_unmount(
 ///  and require the table to name it no more.
 /// Why:
 ///  The unmount must not answer `EBUSY`,
-///  and the table read is what proves the mount is gone rather than detached
-///  from this path only.
+///  and the table read is what proves the mount is gone rather than detached from this path only.
 fn child_move(
     buffers: &CompanionBuffers,
     mount_id: u64,

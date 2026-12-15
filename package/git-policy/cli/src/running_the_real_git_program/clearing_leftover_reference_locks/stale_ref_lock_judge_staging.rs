@@ -58,8 +58,7 @@ impl Judge {
     ///  which has no lock beside it:
     ///  old enough,
     ///  on a local disk,
-    ///  and
-    ///   open in no process.
+    ///  and open in no process.
     /// Why:
     ///  The caller has checked that the lock is absent,
     ///  and this is what is left to prove before the half-written write may be removed:

@@ -9,10 +9,8 @@
 //! `git for-each-ref` answers that,
 //! and it is the whole repository's answer:
 //! 199 KiB for this repository's 1,982 packed and 40 loose refs,
-//! and as a child of a commit it took 3.8 to 26.4 seconds on 2026-11-12 while
-//!  the same command alone took 4 to 5 ms.
-//! The package's own reader of Git's ref files answers the same question without
-//!  starting anything,
+//! and as a child of a commit it took 3.8 to 26.4 seconds on 2026-11-12 while the same command alone took 4 to 5 ms.
+//! The package's own reader of Git's ref files answers the same question without starting anything,
 //! and every layout it cannot prove (a reftable store,
 //! an unknown object format,
 //! a ref name it declines,
@@ -119,8 +117,7 @@ pub const PER_WORKTREE_NAMESPACES: &[&str] = &["refs/bisect", "refs/worktree", "
 ///  the two Git directories of a worktree,
 ///  the ref backend and the width of an object name.
 /// Why:
-///   The shared refs live in the common directory and the per-worktree namespaces in the worktree's
-/// own,
+///   The shared refs live in the common directory and the per-worktree namespaces in the worktree's own,
 ///  so one snapshot needs both paths beside the backend that decides whether files or tables hold them.
 ///
 /// In TS you'd write (pseudocode):
@@ -401,8 +398,7 @@ fn find_by_name(
 ///  and from one Git child otherwise.
 /// Why:
 ///   The answer is the snapshot the shadow's ref store is written from;
-/// who answers it decides whether a commit starts Git over every ref of the
-///  repository at all.
+/// who answers it decides whether a commit starts Git over every ref of the repository at all.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

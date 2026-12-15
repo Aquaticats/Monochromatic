@@ -5,17 +5,14 @@
 //!  Repositories share nothing:
 //! each has its own work directory,
 //! its own claims and its own pushes,
-//! so one repository's slow
-//!  push or review never needs to hold up another's.
+//! so one repository's slow push or review never needs to hold up another's.
 //! The round's task hands each repository to a lane of tasks on the runtime and takes the answers
 //!  back in the order the repositories were named (`parallel_runner_on_the_runtime_awaiting.rs`),
-//! so the retry list is the one a drain of one after
-//!  another gives,
+//! so the retry list is the one a drain of one after another gives,
 //! and no worker waits on Git or on storage while an item runs.
 //! No lock is taken (`service_lock_inventory_tests.rs`):
 //! the handlers are shared read-only,
-//! every claim is made
-//!  by an atomic rename as before,
+//! every claim is made by an atomic rename as before,
 //! and the directories of one repository (a main checkout and its linked worktrees) share a lane
 //!  and are drained one after another there,
 //! because they share a work directory and its upkeep.
@@ -112,13 +109,11 @@ impl Assignment {
 /// What:
 ///  What a round gives back:
 /// when to look again at the directories that have a claim another instance holds,
-/// and the changes the
-///  workers ask of the retry plan.
+/// and the changes the workers ask of the retry plan.
 /// Why:
 ///   The waits keep the order the directories were named;
 /// the changes are in that order too,
-/// so applying them in sequence gives
-///  the plan a drain of one directory after another would.
+/// so applying them in sequence gives the plan a drain of one directory after another would.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -189,8 +184,7 @@ fn lane_key(directory: &Path) -> PathBuf {
 /// which is storage,
 /// and the round is awaited by a task of the runtime:
 ///  a filesystem that stopped answering would hold a worker the runtime needs,
-/// and a timer cannot end a read on that worker (finding 5
-///  of the review of `b3d00b3be4`).
+/// and a timer cannot end a read on that worker (finding 5 of the review of `b3d00b3be4`).
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -265,12 +259,10 @@ fn lanes_of(keys: &[PathBuf]) -> Vec<Vec<usize>> {
 /// What:
 ///  The drain of one directory:
 /// the records of the directory itself and those of the common directory of a bare repository,
-/// awaited
-///  by whoever asks for them.
+/// awaited by whoever asks for them.
 /// Why:
 ///   The lane of the round and the control that drains the same directories one after another
-/// (`service_round_tests.rs`)
-/// both run this one body,
+/// (`service_round_tests.rs`) both run this one body,
 /// so a difference between them is the runner's and never the drain's.
 /// It claims the pushes alone (`PUSH_KINDS`):
 /// the kinds that can take minutes are claimed by the slow lane,
@@ -324,8 +316,7 @@ async fn drain_one<H: WorkHandlers + Sync>(
 ///   Every step the drain runs reads its child through the runtime,
 /// so a lane is a task:
 /// a job of the blocking pool cannot await anything,
-/// and the faces that
-///  enter the runtime refuse a call from inside it.
+/// and the faces that enter the runtime refuse a call from inside it.
 /// The handlers are shared by the lanes as one reference,
 /// which a task may carry because the handlers are `Sync`.
 ///
@@ -407,20 +398,17 @@ impl OrderedEvents<(Option<Duration>, Vec<RetryChange>)> for CollectWaitsAndChan
 /// repositories side by side as lanes of tasks,
 /// and give,
 /// for each directory that has a claim another instance holds,
-/// how
-///  long until that claim's lease runs out,
+/// how long until that claim's lease runs out,
 /// and the changes the workers ask of the retry plan,
 /// both in the order the directories were named.
 /// Also,
 /// when a lane stopped before its last directory,
 /// why,
-/// because a
-///  caller that is told nothing reads the silence as a refresh that covered every directory.
+/// because a caller that is told nothing reads the silence as a refresh that covered every directory.
 /// Why:
 ///   See the module description.
 /// A lane that ends early runs no item after the one it stopped in,
-/// and the claims those items hold keep their
-///  lease,
+/// and the claims those items hold keep their lease,
 /// so the next round of the work loop finds them again.
 ///
 /// In TS you'd write (pseudocode):
@@ -492,11 +480,9 @@ pub async fn drain_directories_awaiting<H: WorkHandlers + Sync + Send + 'static>
 /// Why:
 ///   The service's work loop runs on its own thread and keeps this face;
 /// the body is the awaited one,
-/// so a round cannot
-///  drain differently depending on which face asked it.
+/// so a round cannot drain differently depending on which face asked it.
 /// A round that stopped before its last directory says so in the service log,
-/// and every
-///  directory it did drain answers as the awaited face reported it.
+/// and every directory it did drain answers as the awaited face reported it.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

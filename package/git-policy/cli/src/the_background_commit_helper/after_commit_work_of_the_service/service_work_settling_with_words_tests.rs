@@ -204,8 +204,7 @@ fn the_last_retryable_failure_names_the_end_of_the_record() {
 /// which a later round takes back with one more try.
 /// Why:
 ///  `Verdict::Retry` says the failure may pass,
-/// so settling it where a failure the service gave up on goes ends every attempt that would
-///  have succeeded:
+/// so settling it where a failure the service gave up on goes ends every attempt that would have succeeded:
 /// nothing scans `failed`,
 /// and an id that reached it can never be queued again,
 /// which leaves the directory the record names on the disk for ever.
@@ -819,8 +818,7 @@ impl RelinkScene {
 ///  and that pass settles the record with the words the first wrote.
 /// Why:
 ///   The recovery promises that a kill after the notice is recovered once more,
-///  which replaces the notice instead of
-///   losing it.
+///  which replaces the notice instead of losing it.
 ///   A reason taken back at the first telling makes that promise false:
 ///   the second pass words a notice that no tool ever answered,
 ///   it cannot replace the first words while they stand,

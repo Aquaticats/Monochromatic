@@ -5,8 +5,7 @@
 //! Why:
 //!  the refusals are the only thing standing between a checkout path a person
 //!  mistyped and a boot unit that runs another command,
-//!  and each one is asserted on its own branch so a missing check is a failing
-//!  control rather than a unit nobody read.
+//!  and each one is asserted on its own branch so a missing check is a failing control rather than a unit nobody read.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -37,8 +36,7 @@ fn facts() -> CheckoutBootFacts {
 /// which every control of this folder builds from instead of spelling them.
 ///
 /// Why:
-///  the four other controls of the folder each need a pair that differs from
-///  the route's,
+///  the four other controls of the folder each need a pair that differs from the route's,
 /// and a second spelling of the shape drifts from this one.
 pub(crate) fn facts_of(
     checkout: &str,

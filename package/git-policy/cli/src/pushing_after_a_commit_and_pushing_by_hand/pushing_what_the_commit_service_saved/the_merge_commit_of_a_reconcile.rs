@@ -4,8 +4,7 @@
 //!  word-level second pass for conflicts) and committed without a worktree or an index.
 //! Why:
 //!  The worktree and its index stay untouched while merging,
-//! so another consumer's uncommitted files cannot block or be
-//!  hurt by it.
+//! so another consumer's uncommitted files cannot block or be hurt by it.
 //! The loop that calls this is in `auto_push_reconcile.rs`.
 //!
 //! In TS you'd write (pseudocode):
@@ -77,8 +76,7 @@ pub(crate) struct PushRunner<'a> {
 /// the stop of the service and `STOP_GRACE` are the ones the push and its queries use,
 /// so a stuck command ends and is named like a stopped query;
 ///  a driver that keeps working without returning is ended by the total ceiling alone,
-/// because it shows progress in every sample the
-///  stall window looks at.
+/// because it shows progress in every sample the stall window looks at.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -153,8 +151,7 @@ pub(crate) struct CommittedMerge {
 /// and the merge is committed only when every conflicted file resolved;
 ///  the commit message then lists every merged part,
 /// so the history keeps what was combined.
-/// The attributes of the local
-///  tip apply,
+/// The attributes of the local tip apply,
 /// because no worktree is read.
 ///
 /// Why a control still calls it:
@@ -376,8 +373,7 @@ pub async fn common_dir_of_awaiting(git: &PushGit) -> Result<PathBuf, SingleFlig
 ///  Whether `commit.gpgsign` asks for signed commits.
 /// Why:
 ///   `git commit-tree` signs only when given `-S` and never reads `commit.gpgsign`,
-/// so the merge would be the one
-///  unsigned commit of a signed branch,
+/// so the merge would be the one unsigned commit of a signed branch,
 /// which a remote that requires verified signatures rejects.
 ///   An unset key is `git config` exit `1`;
 /// any other failure is reported like every failed command.

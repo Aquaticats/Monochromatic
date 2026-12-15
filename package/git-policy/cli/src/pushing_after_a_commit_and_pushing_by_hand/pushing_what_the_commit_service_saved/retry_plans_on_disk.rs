@@ -1,8 +1,7 @@
 //! What:
 //!  The retry plan on disk:
 //! one small file per branch whose push waits for a new try,
-//! in a directory of the service instance's own
-//!  journal,
+//! in a directory of the service instance's own journal,
 //! written when a try is planned,
 //! removed when the plan ends,
 //! and read when a service starts.
@@ -10,17 +9,13 @@
 //!  A service that is stopped (a release,
 //! a restart of the unit,
 //! a crash) must not forget the pushes it keeps trying:
-//! the defect
-//!  the retry mends is a stopped push that is never tried again,
+//! the defect the retry mends is a stopped push that is never tried again,
 //! and a restart that forgot the plan would bring it back.
-//! The
-//!  person's failure record cannot carry the plan:
+//! The person's failure record cannot carry the plan:
 //! the person's next command shows it and removes it.
-//! The journal is the
-//!  instance's own and survives a restart (`%S/monochromatic-git-policy-cli/service/%i`),
+//! The journal is the instance's own and survives a restart (`%S/monochromatic-git-policy-cli/service/%i`),
 //! and one instance is the only writer of its plan,
-//! so no lock
-//!  is taken.
+//! so no lock is taken.
 //! A plan is replaced by publishing the new file whole before the old one is removed,
 //! so a kill leaves one of them,
 //!  never none;

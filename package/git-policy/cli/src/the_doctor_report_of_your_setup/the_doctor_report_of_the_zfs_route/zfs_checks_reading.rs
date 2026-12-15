@@ -8,8 +8,7 @@
 //!  a dataset that is gone is a finding,
 //!  a dataset this account may not read is unknown,
 //!  and only the facts let a property be judged,
-//!  so the rule that reads the kernel's error number lives here rather than
-//!  at each call.
+//!  so the rule that reads the kernel's error number lives here rather than at each call.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -55,12 +54,10 @@ pub enum Reading<T> {
 }
 
 /// What:
-///  Whether a failed dataset read means the dataset is gone or that it could
-///  not be read.
+///  Whether a failed dataset read means the dataset is gone or that it could not be read.
 /// Why:
 ///  The kernel's `ENOENT` is the one answer that proves absence,
-///  and a read with no error number proves nothing about the dataset either
-///  way,
+///  and a read with no error number proves nothing about the dataset either way,
 ///  so the rule lives here rather than at each call.
 ///
 /// In TS you'd write (pseudocode):

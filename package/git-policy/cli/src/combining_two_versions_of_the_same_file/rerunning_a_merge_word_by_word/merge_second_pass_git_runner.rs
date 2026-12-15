@@ -61,8 +61,7 @@ pub trait GitRunner: Send + Sync {
     /// Start Git with `arguments`,
     /// `input` on standard input and `index_file` as the index when given,
     /// and await its end.
-    /// `Err` means Git could
-    /// not be started;
+    /// `Err` means Git could not be started;
     /// an exit status other than 0 is a reply.
     ///
     /// In TS you'd write (pseudocode):
@@ -147,14 +146,11 @@ impl GitRunner for ContextRunner<'_> {
 /// because `git check-attr` and `git checkout-index` read the paths
 ///  they are given relative to the directory they run in;
 /// `-C` and `--git-dir` would move them again.
-/// The settings that change
-///  what a checkout writes (`core.autocrlf`,
+/// The settings that change what a checkout writes (`core.autocrlf`,
 /// filters) still apply,
 /// and so does every way the invocation names an attribute tree:
-/// leaving one
-///  out made the pass read attributes from another source than the person chose,
-/// and merge a file their rules
-///  exclude.
+/// leaving one out made the pass read attributes from another source than the person chose,
+/// and merge a file their rules exclude.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

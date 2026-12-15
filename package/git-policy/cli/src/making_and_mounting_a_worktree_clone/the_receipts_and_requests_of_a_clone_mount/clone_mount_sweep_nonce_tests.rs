@@ -3,12 +3,10 @@
 //!  the read value,
 //!  an inherited value,
 //!  a malformed one,
-//!  and the fact that an intent's text in this property is still not an
-//!  instruction.
+//!  and the fact that an intent's text in this property is still not an instruction.
 //! Why:
 //!  The account owns this property and may write anything,
-//!  so the handler must be able to show that no value of it becomes a mount
-//!  request
+//!  so the handler must be able to show that no value of it becomes a mount request
 //!  (`doc/planning/cli-git-zfs-worktree-design-proposal.md`,
 //!  "Requests,
 //! results and ordering").
@@ -101,8 +99,7 @@ fn an_intent_text_in_the_nudge_property_is_refused() {
 }
 
 /// A short value,
-/// an empty value and a value over the nonce's length are each
-/// refused before any digit is read.
+/// an empty value and a value over the nonce's length are each refused before any digit is read.
 #[test]
 fn every_other_length_is_refused() {
     for length in [

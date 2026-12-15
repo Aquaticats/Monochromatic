@@ -103,12 +103,10 @@ fn excluded_roots_are_omitted_with_descendants() {
 /// Why:
 ///   Git's listing and the walk are two moments,
 /// and a live checkout removes its ignored entries in between:
-/// the copy
-///  contract says such an entry has nothing left to copy and leaves the manifest
+/// the copy contract says such an entry has nothing left to copy and leaves the manifest
 ///  (`package/git-policy/cli/SPEC.md`,
 /// "Linked-worktree ignored-state synchronization"),
-/// so an entry that went away
-///  is no reason to end an add Git already made.
+/// so an entry that went away is no reason to end an add Git already made.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

@@ -1,13 +1,11 @@
 //! What:
 //!  Rung 1 of the cheap-worktree ladder through the built executable:
-//! `git worktree add` from a clean subvolume worktree
-//!  is served by a snapshot,
+//! `git worktree add` from a clean subvolume worktree is served by a snapshot,
 //! and every worktree it makes equals what Git's own checkout makes.
 //! Why:
 //!  The snapshot carries the source's ignored state,
 //! which Git's checkout from a main checkout never does,
-//! so that is the
-//!  sign a snapshot served the command;
+//! so that is the sign a snapshot served the command;
 //! the contents,
 //! the status of the new worktree,
 //! Git's words,
@@ -132,8 +130,7 @@ pub(super) fn commit_all(
 
 /// A main checkout that is a subvolume with two commits:
 /// the first holds `old.txt` and an older `shared.txt`,
-/// the
-///  second changes `shared.txt`,
+/// the second changes `shared.txt`,
 /// adds `new/added.txt`,
 /// and deletes `old.txt`.
 /// `ignored/pkg/index.js` is ignored state.
@@ -196,8 +193,7 @@ pub(super) fn tracked_content(
 
 /// A worktree added from the clean subvolume main checkout is a snapshot:
 /// it carries the ignored state,
-/// equals the
-///  control Git made,
+/// equals the control Git made,
 /// is clean on its first status,
 /// and the caller sees Git's own words.
 #[test]
@@ -330,8 +326,7 @@ pub(super) fn add_pair(
 
 /// A target commit older than the source's applies the difference (a changed file,
 /// an added one,
-/// a deleted one) and
-///  equals the control.
+/// a deleted one) and equals the control.
 #[test]
 fn an_older_target_commit_gets_the_difference_applied() {
     let fixture: Fixture = fixture("snapshot-older");
@@ -486,8 +481,7 @@ fn quiet_silences_the_checkout_line() {
 
 /// No hook runs on any rung through the wrapper,
 /// which switches hooks off for every Git start;
-/// real Git started directly
-///  runs the same hook,
+/// real Git started directly runs the same hook,
 /// which is the positive control that the hook below would have been noticed.
 #[test]
 fn no_post_checkout_hook_runs_through_the_wrapper() {
@@ -597,8 +591,7 @@ fn a_snapshot_worktree_is_a_source_in_turn() {
 }
 
 /// A destination inside the source (an ignored `.claude-wt` directory) gets no copy of itself,
-/// and the source stays
-///  clean;
+/// and the source stays clean;
 /// a nested worktree that is an ordinary directory is set aside in the snapshot of the main checkout.
 #[test]
 fn a_destination_inside_the_source_is_not_carried_into_itself() {
@@ -699,11 +692,9 @@ fn a_destination_inside_the_source_is_not_carried_into_itself() {
 
 /// A snapshot of the main checkout leaves out what the rule names:
 /// the ordinary nested worktree (its pointer unlinked),
-/// the
-///  caches and the run records are set aside under an ignored path and emptied;
+/// the caches and the run records are set aside under an ignored path and emptied;
 /// what a new worktree needs stays,
-/// and both
-///  worktrees are clean.
+/// and both worktrees are clean.
 #[test]
 fn a_snapshot_of_main_sets_aside_what_the_rule_leaves_out() {
     let fixture: Fixture = fixture("snapshot-trash");

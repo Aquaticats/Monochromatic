@@ -158,8 +158,7 @@ pub struct LeftOut {
 /// Why:
 ///   Only three kinds can be copied;
 /// anything else is left out of the walk before it is opened,
-/// because a
-///  socket,
+/// because a socket,
 /// a named pipe and a device node belong to one running system and mean nothing in another worktree.
 ///
 /// In TS you'd write (pseudocode):
@@ -201,8 +200,7 @@ pub fn retained_mode(metadata: &std::fs::Metadata) -> u32 {
 ///  The permission bits of one entry on a platform without Unix mode bits.
 /// Why:
 ///   The copy is Unix-only in this lane;
-/// the zero mode keeps non-Unix builds compiling
-///  without claiming the mode parity the incumbent provides there.
+/// the zero mode keeps non-Unix builds compiling without claiming the mode parity the incumbent provides there.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -299,8 +297,7 @@ pub fn collect_entry_manifest(
 /// with the entries it left out and why.
 /// Why:
 ///   A copy from a main checkout leaves out caches and other checkouts,
-/// and never fails over an entry the user cannot
-///  read or one no worktree can hold;
+/// and never fails over an entry the user cannot read or one no worktree can hold;
 /// the caller reports those so the person sees what the new worktree lacks.
 ///
 /// In TS you'd write (pseudocode):

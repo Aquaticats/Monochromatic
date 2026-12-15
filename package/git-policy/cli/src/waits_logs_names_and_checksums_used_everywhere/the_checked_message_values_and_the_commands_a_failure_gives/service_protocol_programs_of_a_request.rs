@@ -89,8 +89,7 @@ pub const FROM_THE_REQUEST: &str = "MONOCHROMATIC_PUSH_PROGRAMS_OF_THE_REQUEST";
 ///  so its refusals can say the list is the service's own.
 /// Why:
 ///   A service that restarted has none of the settings of the command that asked for the push,
-/// and the refusal must not
-///  let the person believe their own shell was searched.
+/// and the refusal must not let the person believe their own shell was searched.
 pub const FROM_THE_SERVICE: &str = "MONOCHROMATIC_PUSH_PROGRAMS_OF_THE_SERVICE";
 
 /// What:
@@ -140,11 +139,9 @@ pub struct PushPrograms {
 /// Why:
 ///   One of the values can be a whole command line with a password in it,
 /// and a panic,
-/// an assertion or a debug print
-///  would otherwise write it wherever that output goes;
+/// an assertion or a debug print would otherwise write it wherever that output goes;
 /// the names say which variables travel,
-/// which is all a reader needs to
-///  recognize a list (`service_review_key.rs` redacts its credential the same way).
+/// which is all a reader needs to recognize a list (`service_review_key.rs` redacts its credential the same way).
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

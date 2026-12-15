@@ -36,13 +36,11 @@ use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs
 use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::lock_state_words::the_lines;
 
 /// What:
-///  One managed clone slot's name and the lock state step 13's classification
-///  answered for it.
+///  One managed clone slot's name and the lock state step 13's classification answered for it.
 /// Why:
 ///  The sentence names the slot,
 ///  and the state decides which sentence it is,
-///  so both travel in one value a control writes and no control reads a
-///  repository.
+///  so both travel in one value a control writes and no control reads a repository.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -67,8 +65,7 @@ pub struct ManagedLockFacts {
 ///  and as a finding naming what a person must look at everywhere else.
 /// Why:
 ///  The design answers "the exact words" for each state,
-///  so the words are `lock_state_words`' own and this check only joins them
-///  in the order a person reads them:
+///  so the words are `lock_state_words`' own and this check only joins them in the order a person reads them:
 ///  the lock's line,
 ///  then the missing pointer's.
 ///  A lock the add wrote whole is the state the route intends and passes;
@@ -77,8 +74,7 @@ pub struct ManagedLockFacts {
 ///  a lost lock,
 ///  a registration that is gone,
 ///  unexplained,
-///  half made or another worktree's
-///  are each a state a person reads and acts on,
+///  half made or another worktree's are each a state a person reads and acts on,
 ///  so each is a finding whose field says which half of the pair to look at.
 ///  Nothing is written or removed here,
 ///  and none of these answers changes `doctor`'s exit status.

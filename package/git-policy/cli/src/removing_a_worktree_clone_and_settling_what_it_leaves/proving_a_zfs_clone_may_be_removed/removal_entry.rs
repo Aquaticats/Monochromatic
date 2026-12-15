@@ -15,8 +15,7 @@
 //!  The design orders these steps and gives each of them its moment:
 //!  the first write sits after the unmount and the proof,
 //!  because a plan written earlier would name an unmount that never happened,
-//!  and the refusal before the first delete is what keeps every snapshot and bookmark when
-//!  anything is unproved
+//!  and the refusal before the first delete is what keeps every snapshot and bookmark when anything is unproved
 //!  (`doc/planning/cli-git-zfs-removal-destruction-plan-record-design.md`,
 //!  section 3's list and "The removal intent";
 //!  `doc/planning/cli-git-zfs-worktree-design-proposal.md`,
@@ -27,8 +26,7 @@
 //!  and this entry stops at the plan and the list of names.
 //!  A removal that finds a plan already standing for its clone stops and names it,
 //!  because adopting a kept plan,
-//!  re-proving it and carrying its loss forward is
-//!  `removal_resume::adopt_the_removal`'s own path.
+//!  re-proving it and carrying its loss forward is `removal_resume::adopt_the_removal`'s own path.
 //!  A two-force removal ask its forced arm at two positions here,
 //!  and the order of the two is the round's own subject:
 //!  the read of this account's holders and every refusal it makes come first,
@@ -58,10 +56,8 @@
 //!  so the destroy is what the owner answered on 2026-11-28 it is
 //!  (`doc/decision/owner-answers-of-2026-11-28-guests-swap-drives-removal-and-releases.md`).
 //!  The first write,
-//!  the intent and the unmount are what the removal a person's
-//!  `git worktree remove` runs:
-//!  `removal_command_path::complete_the_bound_clones_removal` hands this entry the
-//!  live reads,
+//!  the intent and the unmount are what the removal a person's `git worktree remove` runs:
+//!  `removal_command_path::complete_the_bound_clones_removal` hands this entry the live reads,
 //!  the live unmount request,
 //!  the live clock and the force count.
 //!  The three process facts the plan records are `removal_clock.rs`,
@@ -279,8 +275,7 @@ pub fn enter_the_removal(
 ///  The same entry over the force a person's command carried,
 ///  and the acts its resume already made because of one.
 /// Why:
-///  Two forces delete a person's lock and pass a clone the wrapper cannot
-///  prove,
+///  Two forces delete a person's lock and pass a clone the wrapper cannot prove,
 ///  so the entry has to know the count and the acts before it began,
 ///  and a control hands both in.
 ///
@@ -481,8 +476,7 @@ pub(super) fn prepare_the_removal(
 /// Why:
 ///  The add's record,
 ///  the pool,
-///  the force count and the acts a force already made are read by every one of
-///  them,
+///  the force count and the acts a force already made are read by every one of them,
 ///  and one value keeps a caller from pairing a scripted pool with a live force.
 ///
 /// In TS you'd write (pseudocode):
@@ -514,8 +508,7 @@ pub(super) struct ThePreparedInputs<'a> {
 ///  a lock two forces delete,
 ///  whose line the report prints,
 ///  and a proof that cannot prove the clone,
-///  which two forces replace with the
-///  pool's own answer and one force or none refuses.
+///  which two forces replace with the pool's own answer and one force or none refuses.
 ///
 /// # Throws
 /// The check that refused,

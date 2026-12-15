@@ -3,8 +3,7 @@
 //!       incumbent parser disagreed with Git.
 //! Why:
 //!  A divergence from the incumbent is only justified by what the binary does;
-//!  each
-//!      control runs the command in a disposable repository and checks the parser's facts
+//!  each control runs the command in a disposable repository and checks the parser's facts
 //!      against the observed effect.
 //!
 //! In TS you'd write (pseudocode):
@@ -57,8 +56,7 @@ fn region(values: &[&str]) -> CommitRegion {
 }
 
 /// The copied table lists exactly the long options,
-///  required values and negations the
-/// binary reports.
+///  required values and negations the binary reports.
 #[test]
 fn table_matches_git_commit_completion_helper() {
     let (directory, root): (PathBuf, PathBuf) = repository_with_tracked_file("commit-table");

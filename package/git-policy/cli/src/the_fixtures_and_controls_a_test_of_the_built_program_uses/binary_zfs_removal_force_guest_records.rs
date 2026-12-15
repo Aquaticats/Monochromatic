@@ -6,8 +6,7 @@
 //! Why:
 //!  A removal refuses a slot whose origin-side inventory cannot be read,
 //!  and the state the project decided to refuse is a plan nothing can read,
-//!  so both are records of this crate's own grammar written where the reader
-//!  derives their names,
+//!  so both are records of this crate's own grammar written where the reader derives their names,
 //!  and a control that hand-wrote either would prove nothing about the reader.
 //!
 //! In TS you'd write (pseudocode):
@@ -48,13 +47,11 @@ use std::path::{
 
 /// What:
 ///  The origin-side inventory the add records for one slot:
-///  the checkout's snapshots at or below the origin snapshot's group and every
-///  bookmark it holds.
+///  the checkout's snapshots at or below the origin snapshot's group and every bookmark it holds.
 /// Why:
 ///  A removal refuses a slot whose origin-side inventory cannot be read,
 ///  and the clone's proof compares the live objects with this set,
-///  so the fixture must be the add's own record rather than a hand-written
-///  list.
+///  so the fixture must be the add's own record rather than a hand-written list.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -139,8 +136,7 @@ pub(super) fn the_record_home(common: &Path) -> PathBuf {
 }
 
 /// What:
-///  Write one unreadable destruction plan where a removal's plan for this clone
-///  would stand,
+///  Write one unreadable destruction plan where a removal's plan for this clone would stand,
 ///  in the folder and at the name the reader derives.
 /// Why:
 ///  The state the project decided to refuse is a plan whose file cannot be read,

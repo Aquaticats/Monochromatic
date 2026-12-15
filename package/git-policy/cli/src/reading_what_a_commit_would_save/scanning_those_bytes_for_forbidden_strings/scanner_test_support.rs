@@ -3,10 +3,8 @@
 //! Why:
 //!  Loading runtime rules reads the home directory and writes a per-user rule cache.
 //!      A control must never touch the real ones,
-//!  and changing this process's
-//!      environment would race the other test threads.
-//!  Each such control therefore
-//!      re-runs itself in a child process whose home and cache are a disposable fixture.
+//!  and changing this process's environment would race the other test threads.
+//!  Each such control therefore re-runs itself in a child process whose home and cache are a disposable fixture.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -32,14 +30,11 @@ const ISOLATED_FIXTURE_VARIABLE: &str = "CLI_GIT_NATIVE_SCANNER_FIXTURE";
 ///  Run a control's body in a child process with a disposable home and rule cache.
 ///       `fn(&Path)` is a plain function taking the fixture directory.
 /// Why:
-///   In the parent this starts the same test binary filtered to exactly this
-///       control;
+///   In the parent this starts the same test binary filtered to exactly this control;
 ///  in that child the variable is set,
 ///  so the body runs there.
-///  The
-///       parent requires that exactly one test ran and passed,
-///  which also catches a
-///       mistyped control name.
+///  The parent requires that exactly one test ran and passed,
+///  which also catches a mistyped control name.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -80,8 +75,7 @@ pub(crate) fn run_isolated(
 ///  assembled at run time.
 /// Why:
 ///   This repository's own commit policy scans these sources;
-///  a token that only
-///       exists once the control runs can never be reported in the source itself.
+///  a token that only exists once the control runs can never be reported in the source itself.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

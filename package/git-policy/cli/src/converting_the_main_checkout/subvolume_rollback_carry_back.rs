@@ -88,11 +88,9 @@ pub(super) fn carry_back_left_out(
 ///  Carry into the checkout what was written to the old tree after the catch-up finished.
 /// Why:
 ///   A process that kept a descriptor in the old tree can write there until it is stopped,
-/// and the catch-up that was
-///  recorded as done cannot see those writes.
+/// and the catch-up that was recorded as done cannot see those writes.
 /// The pass is update-only:
-/// it copies a file that is newer than the
-///  checkout's,
+/// it copies a file that is newer than the checkout's,
 /// and a file the checkout lacks only when it is no older than the catch-up (older ones were deleted from
 ///  the checkout on purpose).
 /// A journal without the catch-up's time carries only the newer files.

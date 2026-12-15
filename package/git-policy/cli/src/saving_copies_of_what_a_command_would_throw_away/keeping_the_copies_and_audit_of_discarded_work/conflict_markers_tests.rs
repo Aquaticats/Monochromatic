@@ -49,8 +49,7 @@ fn opening_and_closing_lines_of_the_given_size_are_markers() {
 
 /// A run of `=` alone underlines a heading and is no sign of a conflict,
 /// a marker needs white space after it,
-/// and a last line
-///  without a line feed is too short to be one,
+/// and a last line without a line feed is too short to be one,
 /// as in Git.
 #[test]
 fn equals_signs_alone_and_unterminated_lines_are_not_markers() {

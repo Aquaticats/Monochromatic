@@ -155,8 +155,7 @@ pub(super) fn plan_service_with(
 ///  One of the two ZFS route words' answers as the action this process ends in.
 /// Why:
 ///  The commands answer with a status and the text each stream carries,
-///  and the process's own exit is what the grammar builds from any other
-///  command's answer too.
+///  and the process's own exit is what the grammar builds from any other command's answer too.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

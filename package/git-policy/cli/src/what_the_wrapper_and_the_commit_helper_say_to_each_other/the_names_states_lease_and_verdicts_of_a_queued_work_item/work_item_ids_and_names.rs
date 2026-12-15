@@ -25,18 +25,15 @@ pub(crate) const WORKTREE_REMOVAL_REFERENCE: &str = "refs/worktree/cli-git-servi
 /// 64 hexadecimal digits of a SHA-256 name.
 /// With the longest kind,
 /// a generation,
-/// a reading that
-/// fills every field and the suffix of a recovery's temporary file,
+/// a reading that fills every field and the suffix of a recovery's temporary file,
 /// such an id still makes a name of at most 223 bytes,
-/// under
-/// the 255 a file name may have;
+/// under the 255 a file name may have;
 /// a longer id could make a claim's name fit and the name of its temporary file not.
 pub(crate) const MAX_OBJECT_NAME_LENGTH: usize = 64;
 
 /// Whether `object_name` is what follows the kind in an id:
 /// 1 to `MAX_OBJECT_NAME_LENGTH` ASCII letters and digits,
-/// so it
-/// holds no separator of a claim's name and no character a file name treats specially.
+/// so it holds no separator of a claim's name and no character a file name treats specially.
 pub(crate) fn is_object_name(object_name: &str) -> bool {
     return !object_name.is_empty()
         && object_name.len() <= MAX_OBJECT_NAME_LENGTH
@@ -88,12 +85,10 @@ const BRANCH_DIGEST_LENGTH: usize = 16;
 /// Why:
 ///   A record's id is its file name and its idempotency key,
 /// so it must hold every choice it stands for:
-/// the same commit on two branches is two pushes to two
-///  remotes,
+/// the same commit on two branches is two pushes to two remotes,
 /// and a subvolume id is unique on one filesystem only,
 /// so two removals on two filesystems can carry one id.
-/// Only ASCII
-///  letters and digits may join the id,
+/// Only ASCII letters and digits may join the id,
 /// because the id is part of a claim's name.
 ///
 /// In TS you'd write (pseudocode):
@@ -155,8 +150,7 @@ fn is_lowercase_hexadecimal_digit(byte: &u8) -> bool {
 /// Why:
 ///   A push's id carries the branch its record is for,
 /// and a subvolume delete's carries the directory that held the subvolume,
-/// each separated
-///  from the object by a hyphen;
+/// each separated from the object by a hyphen;
 /// every other kind's suffix is the object name alone.
 ///
 /// In TS you'd write (pseudocode):
@@ -172,10 +166,8 @@ fn carries_a_digest(kind: &WorkKind) -> bool {
 /// which makes every name built from the id fit in a file name.
 /// Why:
 ///   A push's suffix carries the branch its record is for and a delete's the directory that held the subvolume,
-/// so the check
-///  must read the object name and the digest separately;
-/// a record an earlier release named by the kind and the object alone keeps
-///  its name.
+/// so the check must read the object name and the digest separately;
+/// a record an earlier release named by the kind and the object alone keeps its name.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

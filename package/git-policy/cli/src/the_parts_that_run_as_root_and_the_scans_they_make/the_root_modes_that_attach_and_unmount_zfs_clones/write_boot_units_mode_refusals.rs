@@ -4,8 +4,7 @@
 //!  and the sentence a person reads for each.
 //! Why:
 //!  The run writes root-owned unit files systemd reads at every boot,
-//!  so every way it can stop has to name what it left untouched and what to do
-//!  next,
+//!  so every way it can stop has to name what it left untouched and what to do next,
 //!  and a refusal that stopped because a file another writer left differs must
 //!  read differently from one that stopped because the plan refused a value:
 //!  the first is repaired by re-running with `--replace`,
@@ -66,8 +65,7 @@ pub enum WriteBootUnitsFailure {
     },
     /// The plan refused a value one of its texts would carry.
     Plan(UnitTextRefusal),
-    /// The plan names a file outside the folder systemd reads this route's
-    /// units from.
+    /// The plan names a file outside the folder systemd reads this route's units from.
     OutsideTheUnitFolder {
         /// The path the plan named.
         path: PathBuf,

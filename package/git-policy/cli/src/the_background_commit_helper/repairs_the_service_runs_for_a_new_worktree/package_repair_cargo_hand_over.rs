@@ -48,8 +48,7 @@ fn queues_states(common: &Path) -> String {
 }
 
 /// What:
-///  One handed-over workspace's contribution to the count of ones whose own copied build state the
-/// add moved aside.
+///  One handed-over workspace's contribution to the count of ones whose own copied build state the add moved aside.
 /// Why:
 ///   That count is what separates the line about a clean of state the worktree no longer holds from
 /// the line about a clone of the source's build directory.
@@ -65,8 +64,7 @@ fn moved_aside(entry: &PrewarmEntry) -> usize {
 /// so a wake that cannot reach it leaves the work named rather than lost,
 /// and the add never fails for it:
 /// the worktree is correct without the filling and only its first build is slower.
-/// The writing of a record and the wake that may wait for a service to start are storage and socket
-///  work,
+/// The writing of a record and the wake that may wait for a service to start are storage and socket work,
 /// so they run as a job of the blocking pool and never on the task that polls the three repairs.
 ///
 /// In TS you'd write (pseudocode):

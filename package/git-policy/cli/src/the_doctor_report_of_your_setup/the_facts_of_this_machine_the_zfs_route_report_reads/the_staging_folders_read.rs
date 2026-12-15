@@ -4,8 +4,7 @@
 //!  its mode,
 //!  whether its name is one a removal derives and whether it is empty.
 //! Why:
-//!  A removal moves a clone to a staging folder under `~/.cache` and unmounts
-//!  it from there,
+//!  A removal moves a clone to a staging folder under `~/.cache` and unmounts it from there,
 //!  so a folder another account could write,
 //!  one holding content,
 //!  or one whose name no removal derives is a state a person must see
@@ -16,10 +15,8 @@
 //!  The account is trusted with its own cache by the accepted threat model,
 //!  so these are reports rather than refusals,
 //!  and the folder's own descriptor is not held across the listing:
-//!  a folder an account makes while the listing runs costs the report one
-//!  entry and never a mount.
-//!  A cache that could not be listed leaves the check unable to say a staging
-//!  folder is absent,
+//!  a folder an account makes while the listing runs costs the report one entry and never a mount.
+//!  A cache that could not be listed leaves the check unable to say a staging folder is absent,
 //!  so the cache's own look carries that answer.
 //!
 //! In TS you'd write (pseudocode):
@@ -153,8 +150,7 @@ pub(crate) fn the_staging_facts(
 /// What:
 ///  Every name under the cache that begins with the staging prefix.
 /// Why:
-///  A folder whose name carries no prefix is the account's own and none of the
-///  route's business,
+///  A folder whose name carries no prefix is the account's own and none of the route's business,
 ///  and the prefix is the one word every writer of a staging folder uses.
 ///  A cache that is not there holds none.
 ///
@@ -299,8 +295,7 @@ fn the_staged_folder(
 ///  The design calls a folder holding content the account's substitution,
 ///  which only a report can surface,
 ///  and a folder a look could not list is not an empty one,
-///  so the answer is false where the listing refused and the folder's own look
-///  says why.
+///  so the answer is false where the listing refused and the folder's own look says why.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

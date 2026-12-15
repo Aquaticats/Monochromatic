@@ -111,8 +111,7 @@ fn the_line_names_the_program_the_kernel_holds_when_it_is_not_the_step() {
 ///  The program the kernel holds is shown between backticks,
 ///  and its name is a name another program chose (`/proc/<pid>/stat`).
 /// Why:
-///  A name holding a backtick would end the backticks that show it and speak the rest of the
-///  line as its own,
+///  A name holding a backtick would end the backticks that show it and speak the rest of the line as its own,
 ///  and one holding an escape or a line break would move the cursor or start a line.
 ///
 /// In TS you'd write (pseudocode):

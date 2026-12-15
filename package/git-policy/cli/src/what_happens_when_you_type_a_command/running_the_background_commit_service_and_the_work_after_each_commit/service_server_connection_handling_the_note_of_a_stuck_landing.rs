@@ -40,8 +40,7 @@ pub(crate) fn note_read_point(request: Option<&str>) -> String {
 /// What:
 ///  The note for a connection's beat:
 /// what the landing thread is stuck in when it is inside a write that is never ended,
-/// said again
-///  only when the words change (they name whole minutes).
+/// said again only when the words change (they name whole minutes).
 /// Why:
 ///   A client queued behind a write that never returns is told why it waits,
 /// and the words become the blocker its error names.

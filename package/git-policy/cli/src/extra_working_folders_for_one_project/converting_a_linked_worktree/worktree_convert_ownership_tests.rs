@@ -1,7 +1,6 @@
 //! Controls for who owns a conversion and how long Git's `index.lock` is held:
 //! no kernel lock file,
-//! one live owner per worktree
-//!  named in the skip,
+//! one live owner per worktree named in the skip,
 //! and the index lock held only from the proving pass to the end of the index rewrite.
 
 use super::*;
@@ -138,8 +137,7 @@ fn a_second_conversion_while_one_runs_is_skipped_naming_the_owner() {
 }
 
 /// Git's `index.lock` is absent while the first copy runs and after the refresh,
-/// and present from the proving pass to the
-///  refresh,
+/// and present from the proving pass to the refresh,
 /// which is the only span in which a Git writer could invalidate the proof or the rewrite.
 #[test]
 fn the_index_lock_is_held_only_from_the_proving_pass_to_the_end_of_the_refresh() {
@@ -176,8 +174,7 @@ fn the_index_lock_is_held_only_from_the_proving_pass_to_the_end_of_the_refresh()
 }
 
 /// What a conversion that release 0.5.20 or older left behind looked like:
-/// the kernel lock file in the administrative
-///  directory and Git's `index.lock` with the journal's token,
+/// the kernel lock file in the administrative directory and Git's `index.lock` with the journal's token,
 /// taken at the start and kept to the end.
 fn leave_as_release_0_5_20_did(worktree: &Path) {
     let admin: PathBuf = admin_of(worktree);
@@ -261,8 +258,7 @@ fn a_conversion_an_older_release_left_unfinished_is_finished() {
 }
 
 /// A command of an older release that still holds the kernel lock owns the conversion:
-/// this release starts nothing and writes
-///  nothing,
+/// this release starts nothing and writes nothing,
 /// and converts once the older command has ended.
 /// The body runs in a child of its own,
 /// because the lock it takes is a fact of the whole process:
@@ -477,8 +473,7 @@ fn a_resumed_conversion_takes_the_index_lock_before_the_rewrite() {
 
 /// A migration of the main checkout that is running owns every worktree in it:
 /// a conversion refuses the worktree,
-/// names the
-///  migration's process,
+/// names the migration's process,
 /// and writes nothing.
 #[test]
 fn a_conversion_is_refused_while_the_main_checkout_is_being_migrated() {

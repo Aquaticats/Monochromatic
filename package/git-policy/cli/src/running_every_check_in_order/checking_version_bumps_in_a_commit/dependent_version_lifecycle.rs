@@ -1,22 +1,17 @@
 //! What:
 //! The dependent-version planner's view of a prepared candidate state:
-//! every tracked
-//!       file of the private index,
-//! its bytes with this invocation's corrections laid over
-//!       them,
+//! every tracked file of the private index,
+//! its bytes with this invocation's corrections laid over them,
 //! and the `HEAD` commit's copy of a file.
 //! Why:
 //! The planner reads workspace manifests,
-//! the registry configuration and source files
-//!      wherever they are,
+//! the registry configuration and source files wherever they are,
 //! not only the candidates;
-//! the installed wrapper's policy reads
-//!      them as tracked files of the candidate state (`trackedFiles`,
+//! the installed wrapper's policy reads them as tracked files of the candidate state (`trackedFiles`,
 //! `bytes`,
 //! `headBytes`).
 //!      Everything goes through the store the candidates were prepared in,
-//! so a direct fix's
-//!      later pass reads what its earlier passes corrected.
+//! so a direct fix's later pass reads what its earlier passes corrected.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -82,14 +77,12 @@ const UNTRACKED_REASON: &str = "is not a tracked file of the candidate state";
 
 /// What:
 /// The candidate state as the planner reads it.
-/// `'a` names how long the borrows of
-///       the store,
+/// `'a` names how long the borrows of the store,
 /// the corrections and the candidate paths last.
 /// Why:
 ///  Both listings are read once,
 /// when first needed,
-/// and kept as versions of the
-///       store's current generation,
+/// and kept as versions of the store's current generation,
 /// whose bytes the store reads.
 ///
 /// In TS you'd write (pseudocode):
@@ -182,8 +175,7 @@ pub fn tracked_mode(mode: CandidateMode) -> TrackedMode {
 /// mode and object.
 /// Why:
 ///  A derived version only carries what the store needs to read bytes;
-/// the change
-///       kind is not read.
+/// the change kind is not read.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -219,10 +211,8 @@ impl LifecycleWorkspace<'_> {
     /// listed on first use.
     /// Why:
     ///  `:/` selects the whole index from any directory.
-    /// An unmerged entry has no
-    ///       single content,
-    /// and a listing without one of the candidates is not the
-    ///       candidate state,
+    /// An unmerged entry has no single content,
+    /// and a listing without one of the candidates is not the candidate state,
     /// so either refuses the plan.
     ///
     /// In TS you'd write (pseudocode):
@@ -263,8 +253,7 @@ impl LifecycleWorkspace<'_> {
     /// What:
     /// The `HEAD` commit's files as a version,
     /// listed on first use;
-    /// empty before the
-    ///       first commit.
+    /// empty before the first commit.
     /// Why:
     ///  One listing answers every `HEAD` read of the invocation.
     ///

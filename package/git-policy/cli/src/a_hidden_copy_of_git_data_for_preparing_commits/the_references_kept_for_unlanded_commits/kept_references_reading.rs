@@ -15,24 +15,21 @@
 //! when the pass has to weigh a set of them,
 //! the same `rev-list` for that set,
 //!  and a `cat-file` that sums the objects it names.
-//!  The measurement the limits rest on was taken with these commands
-//!  against this repository on 2026-11-12,
+//!  The measurement the limits rest on was taken with these commands against this repository on 2026-11-12,
 //!  read-only:
 //!  `git for-each-ref refs/cli-git/ --format='%(refname) %(objectname) %(creatordate:iso-strict)'`
 //!  printed five references,
 //! all of them `refs/cli-git/kept/<number>`,
 //!  written between 2026-11-07T13:01:46-05:00 and 2026-11-07T13:48:16-05:00,
 //!  and nothing else lived under `refs/cli-git/`;
-//!  `git rev-list --count <commit> --not --branches --remotes --tags`
-//!  answered one for each of them,
+//!  `git rev-list --count <commit> --not --branches --remotes --tags` answered one for each of them,
 //!  so none had reached a branch;
 //!  and the reading below named 27 objects only they reach
 //!  (5 commits,
 //! 13 trees,
 //! 9 blobs),
 //!  7,573 bytes on disk and 258,055 bytes before compression.
-//!  The commands and their output are in
-//!  `doc/troubleshooting/cli-git-kept-references-are-pruned-by-size-and-age.md`.
+//!  The commands and their output are in `doc/troubleshooting/cli-git-kept-references-are-pruned-by-size-and-age.md`.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -300,8 +297,7 @@ async fn objects_only_these_reach(
 ///  a private fetch,
 ///  a stash) are left out of the question on purpose:
 ///  each of them goes away by itself,
-/// and a reference removed as "reached" because of one
-///  would lose the commit when that holder goes.
+/// and a reference removed as "reached" because of one would lose the commit when that holder goes.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

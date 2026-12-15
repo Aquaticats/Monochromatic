@@ -5,8 +5,7 @@
 //! Why:
 //!  Each form has its own rejection text and its own dirty question,
 //!  so the decision and the texts both name this closed set.
-//!  It sits in a file of its own because the decision and the texts
-//!  named each other while one of them held it:
+//!  It sits in a file of its own because the decision and the texts named each other while one of them held it:
 //!  the decision uses the texts,
 //!  and the texts use this set only.
 //!
@@ -100,10 +99,8 @@ impl GuardedCommand {
     ///  `[T; N]` is a fixed-size array.
     /// Why:
     ///   A control that lists the forms itself drifts from the enum;
-    /// one that walks this list
-    ///  reaches a new form as soon as it is added here,
-    /// and the coverage test in `rule_linked_worktree_tests`
-    ///  fails while it is missing.
+    /// one that walks this list reaches a new form as soon as it is added here,
+    /// and the coverage test in `rule_linked_worktree_tests` fails while it is missing.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts

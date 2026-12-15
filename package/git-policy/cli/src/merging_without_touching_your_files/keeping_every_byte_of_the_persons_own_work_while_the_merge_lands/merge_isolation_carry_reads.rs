@@ -92,8 +92,7 @@ pub(crate) fn path_argument(path: &[u8]) -> OsString {
 /// the bytes a checkout writes for it.
 /// Why:
 ///  A file's bytes in the worktree are not the object's bytes when a filter applies,
-/// so a content the person reads
-///  is made the way Git makes it.
+/// so a content the person reads is made the way Git makes it.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -160,8 +159,7 @@ pub(crate) async fn raw_bytes_awaiting(
 /// as the index prints it.
 /// Why:
 ///   Every judgement is made against the entry that is there now,
-/// and an entry the capture or the change explains is
-///  not someone else's.
+/// and an entry the capture or the change explains is not someone else's.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -208,8 +206,7 @@ pub(crate) async fn index_entry_awaiting(
 /// Why:
 ///   The clear and the carry both read them,
 /// and they are Git's own raw difference between the two commits,
-/// so
-///  a path the merge renames is told from one it changes.
+/// so a path the merge renames is told from one it changes.
 ///  A synchronous caller takes one entry of the runtime for the read;
 ///  a caller that is itself a task uses `changes_between_awaiting`.
 ///

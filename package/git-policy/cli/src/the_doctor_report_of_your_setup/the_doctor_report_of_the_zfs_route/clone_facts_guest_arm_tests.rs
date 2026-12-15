@@ -23,12 +23,10 @@
 //!  The stopped removal's plan is published by the removal's own writer
 //!  ([`super::super::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::plan_publication`]),
 //!  as the guide requires,
-//!  and the intent beside it is the property the
-//!  removal writes,
+//!  and the intent beside it is the property the removal writes,
 //!  so the arm reads a state the route makes and not one typed by hand.
 //!  The arm also proves the gatherer writes nothing:
-//!  every record and the plan's bytes are read before and after a gather and
-//!  asserted equal.
+//!  every record and the plan's bytes are read before and after a gather and asserted equal.
 //!  It prints `SKIPPED` where its own variable names no guest,
 //!  and every claim is a marker line its driver requires,
 //!  so a section that silently stopped running fails the run.
@@ -317,8 +315,7 @@ fn a_guid(value: u64) -> DatasetGuid {
 /// Why:
 ///  The gatherer reads the clone,
 ///  its origin and its registration from these bytes,
-///  so a slot without them answers unknown instead of the state the arm means
-///  to show.
+///  so a slot without them answers unknown instead of the state the arm means to show.
 fn write_the_record(
     fixture: &LivePoolFixture,
     slot: &str,
@@ -481,8 +478,7 @@ fn write_a_complete_registration(
 ///  The six states the plan names,
 ///  each made by the command that makes it on a person's machine.
 /// Why:
-///  A state typed into a record would prove the arm's own text and not the
-///  route,
+///  A state typed into a record would prove the arm's own text and not the route,
 ///  so every one of them is a mount,
 ///  a property,
 ///  a plan the removal's writer publishes,
@@ -588,8 +584,7 @@ fn stop_the_removal(
 ///  One task in a mount namespace of its own holding one clone,
 ///  which is the holder a removal elsewhere must see.
 /// Why:
-///  A mount a second namespace holds is the state the design's holder scan
-///  names by namespace and representative task,
+///  A mount a second namespace holds is the state the design's holder scan names by namespace and representative task,
 ///  and the arm owns the child that holds it so it can end it on every path.
 fn hold_the_clone(
     fixture: &LivePoolFixture,

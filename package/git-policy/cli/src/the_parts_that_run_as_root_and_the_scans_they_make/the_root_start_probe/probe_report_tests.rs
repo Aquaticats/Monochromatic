@@ -30,8 +30,7 @@ use super::{
 
 /// Every worker step passed,
 /// the holder's two lines arrived,
-/// and the verdict
-///  is a pass.
+/// and the verdict is a pass.
 fn a_passing_report() -> ProbeReport {
     let mut report: ProbeReport = ProbeReport::new();
     for &step in ProbeStep::WORKER_ORDER {

@@ -59,8 +59,7 @@ pub(crate) fn mount_row(
     );
 }
 
-/// A mount table with the checkout mounted at its path and the container
-/// unmounted.
+/// A mount table with the checkout mounted at its path and the container unmounted.
 pub(crate) fn healthy_mount_text() -> String {
     return [
         mount_row(1, 0, "/", "/", "zfs", "zpcachyos/ROOT/cos/root", ""),

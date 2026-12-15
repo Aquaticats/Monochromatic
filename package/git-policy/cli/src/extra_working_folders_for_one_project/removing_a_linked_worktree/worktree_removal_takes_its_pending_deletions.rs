@@ -12,8 +12,7 @@
 //!  when a nested worktree was removed and the removal of the outer one,
 //!  minutes later,
 //!  found `cli-git-deleting-000000000001f5f7` below its own root.
-//! The destroy of the outer subvolume cannot go through a
-//!  tree that holds another subvolume (`ENOTEMPTY`),
+//! The destroy of the outer subvolume cannot go through a tree that holds another subvolume (`ENOTEMPTY`),
 //! so the outer removal refused,
 //!  and the person was told to delete this program's own leftover with the btrfs tool.
 //!  What stands at such a name is not the person's:
@@ -73,11 +72,9 @@ const IDENTIFIER_DIGITS: usize = 16;
 /// Why:
 ///   Three answers need three next steps:
 /// the removal goes on,
-/// it refuses while nothing has
-///  happened,
+/// it refuses while nothing has happened,
 /// or the tree proves nothing and the removal is Git's,
-/// which is what it was before the proof
-///  existed.
+/// which is what it was before the proof existed.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -162,19 +159,15 @@ fn the_subvolume_is_the_one_its_name_spells(path: &Path) -> bool {
 ///  or the reason a leftover could not be moved.
 /// Why:
 ///   A nested worktree's removal leaves its subvolume inside the outer worktree,
-/// and the outer removal
-///  cannot destroy a tree that holds it;
+/// and the outer removal cannot destroy a tree that holds it;
 /// the leftover is this program's own,
-/// so it goes to the service like the
-///  worktree's own subvolume does,
+/// so it goes to the service like the worktree's own subvolume does,
 /// and the person is never told to delete it by hand
 /// (a reported case,
 ///  2026-11-11T22:31:17-05:00).
 ///  The look that answers the second question widens nothing,
-/// because a volume another process put there stays where it
-///  stands and keeps the mode it had:
-/// a look that chmod'd the directories on the way to it would change state the removal must not
-///  touch.
+/// because a volume another process put there stays where it stands and keeps the mode it had:
+/// a look that chmod'd the directories on the way to it would change state the removal must not touch.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -184,8 +177,7 @@ fn the_subvolume_is_the_one_its_name_spells(path: &Path) -> bool {
 /// # Errors
 ///
 /// The words for a leftover that cannot be recorded or moved,
-/// which is the reason the removal refuses while
-///  nothing of the worktree has changed.
+/// which is the reason the removal refuses while nothing of the worktree has changed.
 pub(crate) fn take_the_pending_deletions_below(
     common_dir: &Path,
     held: &Held,

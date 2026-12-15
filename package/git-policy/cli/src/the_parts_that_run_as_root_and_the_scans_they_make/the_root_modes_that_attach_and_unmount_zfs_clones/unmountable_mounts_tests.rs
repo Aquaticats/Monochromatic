@@ -9,8 +9,7 @@
 //!  and a name that is no slot are all left alone.
 //! Why:
 //!  The pass unmounts only the mounts the route could have made this boot,
-//!  so a row this decision takes is a kernel call the pass may make and a row
-//!  it leaves is one nothing may touch
+//!  so a row this decision takes is a kernel call the pass may make and a row it leaves is one nothing may touch
 //!  (`doc/planning/cli-git-zfs-worktree-design-proposal.md`,
 //!  "Boot and shutdown unit").
 //!  The rows are values,

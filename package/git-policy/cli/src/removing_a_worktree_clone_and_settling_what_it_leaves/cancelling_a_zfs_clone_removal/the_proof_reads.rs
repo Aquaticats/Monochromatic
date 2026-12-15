@@ -11,8 +11,7 @@
 //!  and the two small decisions those reads need.
 //! Why:
 //!  The command acts only on what it can prove,
-//!  and a person who typed another slot's name must not be told a removal was
-//!  reversed
+//!  and a person who typed another slot's name must not be told a removal was reversed
 //!  (`doc/planning/cli-git-zfs-cancelled-or-interrupted-removal-and-cancel-command-design.md`,
 //!  its "The proof" section).
 //!  A damaged pointer,
@@ -164,8 +163,7 @@ pub(crate) fn read_the_plan(
 /// What:
 ///  The clone's own request and the at-least-one-removal-record rule.
 /// Why:
-///  A local `mount` request beside no plan and no staged record is a pending add and not a
-///  removal,
+///  A local `mount` request beside no plan and no staged record is a pending add and not a removal,
 ///  and a slot with no removal record at all is a mistyped name rather than a state.
 ///
 /// # Errors

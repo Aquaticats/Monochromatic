@@ -5,10 +5,8 @@
 //!  the dataset a path is on,
 //!  the sibling container and the probe dataset under the pool.
 //! Why:
-//!  A name that matches none or several must refuse and list what the table
-//!  held,
-//!  because a root program that picked one of several would act on a name the
-//!  account can arrange
+//!  A name that matches none or several must refuse and list what the table held,
+//!  because a root program that picked one of several would act on a name the account can arrange
 //!  (`doc/planning/cli-git-zfs-worktree-implementation-plan.md`,
 //!  step 8,
 //!  "Where the checkout and the datasets are found").
@@ -287,8 +285,7 @@ fn a_clone_row_in_the_container_the_file_names_is_ignored() {
 
 /// A snapshot's automounted directory is a row whose source carries `@name`,
 /// so its last name component is never the checkout's leaf,
-/// which is what keeps the route from taking 300 account-triggered rows for
-/// checkouts.
+/// which is what keeps the route from taking 300 account-triggered rows for checkouts.
 #[test]
 fn an_automounted_snapshot_row_is_no_instance_of_the_checkout() {
     let snapshot_source: String = format!("{CHECKOUT_DATASET}@account-origin");
@@ -451,8 +448,7 @@ fn the_checkout_dataset_at_a_path_of_another_leaf_name_is_refused() {
     );
 }
 
-/// A checkout path on a mount that is no dataset is refused with the
-/// filesystem the table showed.
+/// A checkout path on a mount that is no dataset is refused with the filesystem the table showed.
 #[test]
 fn the_checkout_dataset_at_a_path_on_no_dataset_names_the_filesystem() {
     let rows: Vec<String> = vec![row(40, 1, "/", CHECKOUT, "tmpfs", "tmpfs")];
@@ -486,8 +482,7 @@ fn the_container_is_the_sibling_of_the_checkout_dataset() {
     );
 }
 
-/// The probe dataset is the design's own path under the pool that holds the
-/// checkout,
+/// The probe dataset is the design's own path under the pool that holds the checkout,
 /// which is the checkout dataset's first component.
 #[test]
 fn the_probe_dataset_is_under_the_pools_nosnap_container() {
@@ -511,8 +506,7 @@ fn the_probe_dataset_is_under_the_pools_nosnap_container() {
     );
 }
 
-/// The instances of one dataset are the rows of its own root and never a bind
-/// mount of a subtree.
+/// The instances of one dataset are the rows of its own root and never a bind mount of a subtree.
 #[test]
 fn the_instances_of_one_dataset_are_the_rows_of_its_own_root() {
     let text: String = [

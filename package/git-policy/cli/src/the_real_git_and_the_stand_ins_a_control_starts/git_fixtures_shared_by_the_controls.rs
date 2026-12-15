@@ -25,12 +25,10 @@ pub(crate) const REAL_GIT: &str = "/usr/bin/git";
 
 /// What:
 ///  Shows each notice to a buffer and answers the words it wrote,
-/// as a command's standard error would have received them
-///  without the newline the show adds.
+/// as a command's standard error would have received them without the newline the show adds.
 /// Why:
 ///   A record goes only once its words are written out,
-/// so a control reads them through the step the person's terminal
-///  receives them by,
+/// so a control reads them through the step the person's terminal receives them by,
 /// and a record whose words could not be written stays as it is.
 ///
 /// In TS you'd write (pseudocode):

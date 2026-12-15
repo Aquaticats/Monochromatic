@@ -9,8 +9,7 @@
 //!  and a record that cannot be read is said rather than guessed at.
 //!  A kill between the end of a batch and the removal of its record leaves one whose intent is gone,
 //!  and the branch says whether the commit is on it:
-//!  a comparison that read only the commit the batch started with would say for ever that it ended
-//!  without landing
+//!  a comparison that read only the commit the batch started with would say for ever that it ended without landing
 //!  (`held_commit_settle_carrying_the_change.rs`).
 //!  These reads sit in a file of their own because the settlement was over the limit the repository linter
 //!  enforces (`monochromatic-lint.config.jsonc`,

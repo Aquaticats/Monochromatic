@@ -1,11 +1,9 @@
 //! What:
 //!  The owner record of one commit-transaction directory (`owner.json`,
-//!  schema version 2)
-//!       and the liveness rule that decides whether recovery may touch the transaction.
+//!  schema version 2) and the liveness rule that decides whether recovery may touch the transaction.
 //! Why:
 //!  The owner record is written before the directory is published,
-//!  so recovery can skip a
-//!      live owner's transaction at every phase.
+//!  so recovery can skip a live owner's transaction at every phase.
 //!  The record is read by a later run of this wrapper,
 //!  so its schema version is exact:
 //!  a record of another version is refused rather than misread.
@@ -119,8 +117,7 @@ pub enum OwnerLivenessError {
     /// The record names another PID namespace and is neither alive nor dead:
     /// its measured age is past the patience,
     /// or its own time cannot be trusted.
-    /// The text is the error to
-    ///  stop with (`pid_namespace.rs`,
+    /// The text is the error to stop with (`pid_namespace.rs`,
     /// `RefusedForeignRecord`).
     ForeignRecordRefused(String),
 }
@@ -176,14 +173,12 @@ pub fn encode_transaction_owner(owner: &TransactionOwner) -> String {
 ///  Parse owner record bytes,
 ///  or nothing when they are not a valid record.
 /// Why:
-///   The incumbent's `parseTransactionOwner` decodes with a fatal UTF-8 decoder and accepts
-///       schema version 2,
+///   The incumbent's `parseTransactionOwner` decodes with a fatal UTF-8 decoder and accepts schema version 2,
 ///  text `transactionId` (possibly empty,
 ///  which the directory-name check
 ///       then rejects),
 ///  a safe-integer PID of at least 1,
-///  a non-empty identity and text
-///       `createdAt`.
+///  a non-empty identity and text `createdAt`.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -271,8 +266,7 @@ pub fn classify_transaction_owner(
 /// trusting its PID only inside the PID namespace that wrote it.
 /// Why:
 ///   An owner of another namespace has a PID this process cannot interpret (issues 1781 and 1784),
-/// so it counts as
-///  alive until its record file `owner_path` outlives the patience;
+/// so it counts as alive until its record file `owner_path` outlives the patience;
 /// the same rule serves recovery,
 /// the lease check
 ///  and the reservation queue.
@@ -369,8 +363,7 @@ impl Verdict {
 /// Why:
 ///   A record an earlier release wrote states none of this,
 /// and reads as undecided with no holder,
-/// which is exactly
-///  what its silence means.
+/// which is exactly what its silence means.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -409,8 +402,7 @@ impl Holding {
 /// Why:
 ///   The hold is written before the answer reaches the command,
 /// so only the command itself can say who will decide the checks;
-/// a
-///  reading that fails leaves the field empty,
+/// a reading that fails leaves the field empty,
 /// which never releases a record and never hides it.
 ///
 /// In TS you'd write (pseudocode):
@@ -474,8 +466,7 @@ pub fn holding_in(text: &str) -> Holding {
 /// Why:
 ///   The number is part of the text,
 /// and a text this release cannot read names no command,
-/// which the words say instead of
-///  inventing one.
+/// which the words say instead of inventing one.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -499,14 +490,11 @@ pub fn pid_of(holder: &str) -> Option<i64> {
 ///   Only a proof settles a record:
 /// a text this release cannot read,
 /// a `/proc` that refuses an answer,
-/// and a process of another boot
-///  number all keep the record as it is.
+/// and a process of another boot number all keep the record as it is.
 /// A process of an earlier boot cannot be running now;
-/// a PID that names a process
-///  with another birth identity was reused;
+/// a PID that names a process with another birth identity was reused;
 /// and a PID that names no process is the command's own end,
-/// whether
-///  it finished,
+/// whether it finished,
 /// crashed or was killed.
 ///
 /// In TS you'd write (pseudocode):

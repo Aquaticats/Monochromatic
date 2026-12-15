@@ -422,8 +422,7 @@ fn a_plan_whose_head_is_gone_and_whose_clone_is_gone_takes_the_head_gone_path() 
     }
 }
 
-/// A recorded name that answers another clone's GUID is a reused name and the
-/// removal refuses it.
+/// A recorded name that answers another clone's GUID is a reused name and the removal refuses it.
 #[test]
 fn a_clone_name_that_answers_another_guid_is_refused_as_reused() {
     let (fixture, pool) = a_written_plan("resume-reused-name");
@@ -454,8 +453,7 @@ fn a_clone_name_that_answers_another_guid_is_refused_as_reused() {
 ///  names the plan and the failed read,
 ///  and names the settling command for every head word but `gone`.
 /// Why:
-///  The design's cell for an unreadable or partial listing commits to exactly
-///  those three things
+///  The design's cell for an unreadable or partial listing commits to exactly those three things
 ///  (`doc/planning/cli-git-zfs-removal-destruction-plan-record-design.md`,
 ///  "Which resume path a removal takes").
 #[test]
@@ -496,8 +494,7 @@ fn a_pool_that_cannot_prove_the_absence_names_the_plan_and_the_settling_command(
     assert!(said.contains("changes nothing"), "{said}");
 }
 
-/// The same refusal for a plan whose head is `gone` names the finish pass and
-/// not the settling command,
+/// The same refusal for a plan whose head is `gone` names the finish pass and not the settling command,
 /// which refuses such a plan.
 #[test]
 fn a_pool_that_cannot_prove_the_absence_of_a_gone_head_names_the_finish_pass() {

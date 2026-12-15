@@ -223,8 +223,7 @@ pub fn records_of(git_dir: &Path) -> Vec<Owed> {
 /// It holds nothing,
 /// and a command that meets one removes it:
 /// the rename to it is what says the obligation ended,
-/// so a kill between the installation of the index and the
-///  rename leaves a record that is still owed,
+/// so a kill between the installation of the index and the rename leaves a record that is still owed,
 /// never one that is owed and already settled.
 pub const SETTLED_EXTENSION: &str = "settled";
 

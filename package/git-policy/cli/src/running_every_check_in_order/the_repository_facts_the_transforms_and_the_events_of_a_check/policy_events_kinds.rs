@@ -10,8 +10,7 @@
 //! Why:
 //!  The closed set of events and the fields each carries is one subject,
 //!  and every reader in the wrapper matches on one of these variants;
-//!  the renderer beside this file
-//!       owns the field order of the lines they become.
+//!  the renderer beside this file owns the field order of the lines they become.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -36,13 +35,11 @@ pub const WARN_UNSAFE_CODE: &str = "warn-unsafe";
 /// What:
 ///  A byte range inside a candidate.
 ///  A `struct` is a record with named fields;
-///  `u64`
-///       is an unsigned 64-bit integer (siblings `u32`,
+///  `u64` is an unsigned 64-bit integer (siblings `u32`,
 ///  `usize`).
 /// Why:
 ///   Content policies point at the exact bytes of a finding.
-///  `u64` holds any file
-///       offset on every platform,
+///  `u64` holds any file offset on every platform,
 ///  where `usize` would be 32 bits on a 32-bit system.
 ///
 /// In TS you'd write (pseudocode):
@@ -59,17 +56,13 @@ pub struct FindingLocation {
 
 /// What:
 ///  One policy finding as it is reported.
-///  `String` is owned UTF-8 text (sibling `&str`
-///       borrows);
+///  `String` is owned UTF-8 text (sibling `&str` borrows);
 ///  `Option<T>` is "a value or nothing";
-///  `&'static str` is text baked into
-///       the program.
+///  `&'static str` is text baked into the program.
 /// Why:
-///   The record owns its message and path because events outlive the check that made
-///       them.
+///   The record owns its message and path because events outlive the check that made them.
 ///  The code is compiled-in text,
-///  so a shipped policy cannot emit an empty or
-///       misspelled code at run time.
+///  so a shipped policy cannot emit an empty or misspelled code at run time.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -107,8 +100,7 @@ pub struct FindingEvent {
 ///  Which hint follows an engine failure's message.
 /// Why:
 ///   The code's hint is a guess that holds for most failures of that code;
-/// a failure that knows its cause chooses its own
-///  hint,
+/// a failure that knows its cause chooses its own hint,
 /// or none,
 /// so the hint is never one that is untrue for the case.
 ///
@@ -129,11 +121,9 @@ pub enum EngineFailureHint {
 ///  The hint of a read the wrapper ended at its bound.
 /// Why:
 ///   The code's own hint speaks of content that is not in this clone and of `git fetch`,
-///  which answers a
-///       missing object and nothing about a Git that stopped answering;
+///  which answers a missing object and nothing about a Git that stopped answering;
 ///  here nothing changed,
-///  so the remedy is
-///       one more run.
+///  so the remedy is one more run.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -142,14 +132,12 @@ pub enum EngineFailureHint {
 pub const STOPPED_READ_HINT: &str = "Hint: the wrapper ended a Git read that showed no sign of work, so no policy decided anything; the index, the worktree and the staged changes are as they were, so run the command again. If it stops again, check what that Git process waits for with `ps`, and raise the window with CLI_GIT_CHILD_WAIT_SECONDS.";
 
 /// What:
-///  The hint of a check that left some work alone rather than overwrite changes it
-///       did not write.
+///  The hint of a check that left some work alone rather than overwrite changes it did not write.
 /// Why:
 ///   The code's own hint speaks of a policy that could not read its input,
 ///  and of retrying;
 ///  here the check finished and the command goes on,
-///  so the remedy is to commit the file the
-///       message names or to restore it,
+///  so the remedy is to commit the file the message names or to restore it,
 ///  and nothing is lost meanwhile.
 ///
 /// In TS you'd write (pseudocode):
@@ -159,14 +147,11 @@ pub const STOPPED_READ_HINT: &str = "Hint: the wrapper ended a Git read that sho
 pub const LEFT_ALONE_HINT: &str = "Hint: this command is not stopped and nothing was discarded. The message names a file a policy left as it is, because changing it would overwrite the changes it holds; commit that file too, or restore it to match HEAD with `git restore --staged --worktree -- <path>`, and write the command again.";
 
 /// What:
-///  The hint of a note whose dependent was left out because a repository read the check
-///       needed failed.
+///  The hint of a note whose dependent was left out because a repository read the check needed failed.
 /// Why:
 ///   Nothing of the person's was held or overwritten:
-///  the commit keeps that
-///       dependent at its version because Git could not answer,
-///  so the remedy is to make the
-///       read answer and to write the command again,
+///  the commit keeps that dependent at its version because Git could not answer,
+///  so the remedy is to make the read answer and to write the command again,
 ///  never to commit a file or to restore one.
 ///
 /// In TS you'd write (pseudocode):
@@ -179,11 +164,9 @@ pub const UNPROVEN_RIPPLE_HINT: &str = "Hint: this command is not stopped and no
 
 /// What:
 ///  Every event a policy pass can produce.
-///  An `enum` is a closed set of named
-///       alternatives;
+///  An `enum` is a closed set of named alternatives;
 ///  each variant carries its own fields.
-///  `Vec<EventPath>` is an owned
-///       list of pathnames in their event form.
+///  `Vec<EventPath>` is an owned list of pathnames in their event form.
 /// Why:
 ///   One list of events is rendered in order,
 ///  whatever mixture of kinds it holds.
@@ -266,8 +249,7 @@ pub enum PolicyEvent {
 ///  `&PolicyEvent` borrows the event read-only.
 /// Why:
 ///   An error finding and a fixed-transform rejection keep Git from running;
-///  a
-///       warning finding and a configuration warning do not.
+///  a warning finding and a configuration warning do not.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

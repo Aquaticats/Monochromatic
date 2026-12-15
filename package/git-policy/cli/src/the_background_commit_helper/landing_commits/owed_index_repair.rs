@@ -1,26 +1,20 @@
 //! What:
 //!  What a commit does about the index entries a landed batch still owes:
 //! it records nothing about a path that still holds exactly the content the landing replaced,
-//! and nothing
-//!  about a path whose index entry moved after the commit copied it.
+//! and nothing about a path whose index entry moved after the commit copied it.
 //! Why:
 //!   A batch's branch moves before its index is installed,
 //! so the worktree's index can describe the branch before a landing,
-//! and a
-//!  commit of that index would record the landed commit's own paths as their old content,
+//! and a commit of that index would record the landed commit's own paths as their old content,
 //! or as a staged deletion.
 //! The question is not who owns an entry but what the commit is about to record:
-//! the record names a path
-//!  with the entry the landing replaced and the entry it landed,
-//! and a path is left out exactly while the commit's own
-//!  index still holds the entry the landing replaced.
+//! the record names a path with the entry the landing replaced and the entry it landed,
+//! and a path is left out exactly while the commit's own index still holds the entry the landing replaced.
 //! That asks about content,
 //! so an amend,
 //! a `reset --hard`,
-//! an attach from a
-//!  detached head and an alternate index need no rule of their own.
-//! The price is that a person's deliberate restoration of that same
-//!  content is left out too,
+//! an attach from a detached head and an alternate index need no rule of their own.
+//! The price is that a person's deliberate restoration of that same content is left out too,
 //! with the notice that names the path and both ways on,
 //! and their staging stays in the live index.
 //! A path whose live entry moved after the commit copied the index is left out as well:
@@ -34,8 +28,7 @@
 //!   It may change only a path a record names,
 //! and only while every fact it has about that path agrees that the index still holds the content the
 //! landing replaced:
-//! the commit's own index holds exactly the entry the landing's
-//!  old tree held there,
+//! the commit's own index holds exactly the entry the landing's old tree held there,
 //! the worktree does not match that entry (so the staging is not the person's own doing),
 //! and the commit did not select the path by name.
 //! On no evidence it changes nothing,
@@ -115,22 +108,17 @@ fn names_of(
 /// The live index is never written,
 ///  so nothing that may be a program's staging is replaced,
 /// and nothing here removes a record,
-/// so no other command's
-///  snapshot is left unprotected.
-/// A path is left out while the commit's own index still holds the entry the landing
-///  replaced,
+/// so no other command's snapshot is left unprotected.
+/// A path is left out while the commit's own index still holds the entry the landing replaced,
 /// or while its live entry moved after the copy:
 /// one can be the landing's leftover,
-/// the other is someone
-///  else's newer intent,
+/// the other is someone else's newer intent,
 /// and in both cases what the commit would record there is not the person's.
-/// The paths are set to the
-///  head rather than to the landed commit,
+/// The paths are set to the head rather than to the landed commit,
 /// so the commit records nothing about them whatever the branch has done since.
 /// An explicit-path commit names its own selection,
 /// which is the person's statement,
-/// so nothing is
-///  taken from it and the notice alone is given.
+/// so nothing is taken from it and the notice alone is given.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -166,8 +154,7 @@ pub fn exclude_what_a_landed_commit_left(
 /// Why:
 ///   The notice of a repair names the paths it left out;
 /// when the reason is a record that cannot be read,
-/// the person
-///  must be told that too,
+/// the person must be told that too,
 /// and the reason is only known here.
 ///
 /// In TS you'd write (pseudocode):
@@ -371,8 +358,7 @@ pub fn exclude_with_note(
 /// Why:
 ///   A commit whose content differs from the index must say why,
 /// and name both ways on:
-/// catching the index up with the
-///  branch,
+/// catching the index up with the branch,
 /// and taking the worktree's content for those paths.
 ///
 /// In TS you'd write (pseudocode):

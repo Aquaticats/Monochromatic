@@ -4,22 +4,18 @@
 //!  or one whose head word and attempt lines the control names,
 //!  published by the removal's own writer.
 //! Why:
-//!  A control that writes a plan by hand writes a plan the design's grammar may
-//!  refuse,
+//!  A control that writes a plan by hand writes a plan the design's grammar may refuse,
 //!  and a refused plan says nothing to the reader the control meant to feed:
 //!  the slot-state guest arm planted the header and the clone's two fields alone,
 //!  the add's reader refused it for the `head=` line it never carried,
 //!  and every assertion after that plan went unread (issue 6595).
-//!  `DestructionPlan::encode` and `PlanFolder::publish` are what a removal writes
-//!  its own record with,
-//!  and `publish` reads the record back through the grammar's parser before it
-//!  lands,
+//!  `DestructionPlan::encode` and `PlanFolder::publish` are what a removal writes its own record with,
+//!  and `publish` reads the record back through the grammar's parser before it lands,
 //!  so a plan planted this way is one the grammar accepts
 //!  (`doc/planning/cli-git-zfs-removal-destruction-plan-record-design.md`,
 //!  "The grammar").
 //! Gotcha:
-//!  The library's unit tests and the `native_binary` crate both include this file
-//!  by `#[path]`,
+//!  The library's unit tests and the `native_binary` crate both include this file by `#[path]`,
 //!  and each has the mount and removal modules at its root.
 //!  The binary tests import the two library modules privately so these paths work in both targets.
 //!
@@ -63,8 +59,7 @@ const THE_PROCESS_THAT_WROTE_IT: &str = "48213:linux:9481733";
 /// Why:
 ///  The identity belongs to a registration a fixture may never make,
 ///  so this is the design's example value,
-///  and `publish` refuses the record when the grammar's `ObjectId::decode`
-///  cannot read it.
+///  and `publish` refuses the record when the grammar's `ObjectId::decode` cannot read it.
 const THE_REGISTRATION_IDENTITY: &str = "2049:131081:1763750412:987654321";
 
 /// The unmount nonce a planted plan records,
@@ -143,8 +138,7 @@ impl ACloneAPlanNames {
     ///  The slot this clone's path ends in,
     ///  which is the name the plan's registration bytes and its target path hold.
     /// Why:
-    ///  The design puts the clone's dataset under the container and the slot under
-    ///  the worktrees folder,
+    ///  The design puts the clone's dataset under the container and the slot under the worktrees folder,
     ///  so the last component of the one name is the last component of the other.
     fn slot(&self) -> &str {
         return self
@@ -206,8 +200,7 @@ pub struct APlanAControlPlants {
 impl APlanAControlPlants {
     /// What:
     ///  The plan a removal's first write leaves:
-    ///  the head still present and one line for every snapshot of an empty
-    ///  history,
+    ///  the head still present and one line for every snapshot of an empty history,
     ///  which is the state a removal that destroyed nothing records.
     /// Why:
     ///  This is the state the design's own first write gives

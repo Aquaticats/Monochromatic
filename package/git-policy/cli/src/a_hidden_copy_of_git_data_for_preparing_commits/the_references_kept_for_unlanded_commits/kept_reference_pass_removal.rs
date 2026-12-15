@@ -1,14 +1,11 @@
 //! What:
 //!  The conditional removal of one kept reference,
-//!  and Git's words when the reference did not name the commit the pass
-//!  listed.
+//!  and Git's words when the reference did not name the commit the pass listed.
 //! Why:
-//!  A reference another command wrote between the listing and this removal
-//!  names a commit this pass never judged,
+//!  A reference another command wrote between the listing and this removal names a commit this pass never judged,
 //!  and that commit may be the only one its name holds,
 //!  so the old value is the condition of the removal,
-//!  which is what the owner's rule "never discard user data" comes to on a
-//!  reference two passes may both have listed.
+//!  which is what the owner's rule "never discard user data" comes to on a reference two passes may both have listed.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -28,8 +25,7 @@ use std::path::Path;
 ///  Remove one kept reference only while it still names the commit the pass listed,
 ///  and answer Git's words when it did not.
 /// Why:
-///  A reference another command wrote between the listing and this removal names a commit this pass
-///  never judged,
+///  A reference another command wrote between the listing and this removal names a commit this pass never judged,
 ///  and that commit may be the only one its name holds,
 ///  so the old value is the condition of the removal
 ///  (the owner's rule "never discard user data").

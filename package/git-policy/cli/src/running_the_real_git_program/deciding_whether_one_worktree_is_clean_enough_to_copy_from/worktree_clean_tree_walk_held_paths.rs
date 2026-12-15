@@ -51,8 +51,7 @@ pub(crate) fn directory_of<'chain>(
 /// Why:
 ///   The paths of an index come in order,
 /// so most of them share their parent with the one before;
-/// one `openat2` chain per
-///  directory instead of per file is what the walk costs,
+/// one `openat2` chain per directory instead of per file is what the walk costs,
 /// and each file is still reached through handles that follow no link.
 ///
 /// In TS you'd write (pseudocode):
@@ -121,8 +120,7 @@ impl<'a> StatCursor<'a> {
 /// or nothing.
 /// Why:
 ///   The index of a snapshot takes the stat fields of the snapshot's own files;
-/// reading them by a path with several
-///  components would follow a link substituted below the root.
+/// reading them by a path with several components would follow a link substituted below the root.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

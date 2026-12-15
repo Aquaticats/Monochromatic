@@ -29,12 +29,10 @@ use std::path::{
 ///  Where recovery runs Git:
 /// the real Git and its environment,
 /// the directory every command starts in,
-/// and the
-///  repository's common Git directory.
+/// and the repository's common Git directory.
 /// Why:
 ///   Recovery of a merge runs from the process directory with the invocation's global options,
-/// whichever worktree the
-///  record belongs to.
+/// whichever worktree the record belongs to.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

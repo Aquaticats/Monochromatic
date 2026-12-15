@@ -7,8 +7,7 @@
 //! and that figure names no part of it:
 //! Git and the signing program run in one process tree with no sub-step figure.
 //!  So a commit whose step ran 36,651 ms under a 3,006 ms ceiling on 2026-11-08 (release 0.6.1-alpha.4,
-//! landed)
-//! could not be explained,
+//! landed) could not be explained,
 //! and neither could the 171,383 and 26,256 ms steps of the day before,
 //! which the record's own steps only place on a retry.
 //!  The owner's answer (2026-11-08,

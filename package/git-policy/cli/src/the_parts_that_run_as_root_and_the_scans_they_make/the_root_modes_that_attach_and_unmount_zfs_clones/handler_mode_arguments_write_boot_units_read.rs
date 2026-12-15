@@ -4,13 +4,10 @@
 //!  read one invocation at a time.
 //! Why:
 //!  The words a mode takes are read in the file that names them,
-//!  and the four modes beside it already fill
-//!  `handler_mode_arguments_option_reads.rs` to the file-size limit,
-//!  so this mode's reading stands in a file of its own rather than in the
-//!  file every other mode shares.
+//!  and the four modes beside it already fill `handler_mode_arguments_option_reads.rs` to the file-size limit,
+//!  so this mode's reading stands in a file of its own rather than in the file every other mode shares.
 //!  A flag is a choice rather than a value,
-//!  and a word the mode does not take
-//!  is refused rather than read as one.
+//!  and a word the mode does not take is refused rather than read as one.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -34,8 +31,7 @@ use std::path::PathBuf;
 ///  and `--print` and `--replace` are the person's choices rather than values,
 ///  so the checkout must be a path and is taken once,
 ///  a repeated option would leave which one was meant,
-///  and a word the mode does not take is refused rather than read as that
-///  choice.
+///  and a word the mode does not take is refused rather than read as that choice.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

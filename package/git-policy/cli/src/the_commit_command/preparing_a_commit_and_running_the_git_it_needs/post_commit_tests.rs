@@ -194,12 +194,10 @@ fn a_blocked_landed_commit_ends_with_an_explicit_commit_landed_event() {
 /// in one line.
 /// Why:
 ///   The next push of the branch stops before that commit and every command says why,
-/// so the words of the verdict are what
-///  the person reads instead of a backup that did not happen;
+/// so the words of the verdict are what the person reads instead of a backup that did not happen;
 /// a policy id alone,
 /// or a message with a line break in it,
-/// would
-///  leave them guessing or split one notice into two lines.
+/// would leave them guessing or split one notice into two lines.
 #[test]
 fn a_blocked_gate_words_its_reason_as_one_line() {
     let (root, landed) = landed_repository("pc-reason", "no final newline");
@@ -316,8 +314,7 @@ fn an_engine_failure_retains_the_commit_and_reports_the_failure() {
 /// and one that belongs to a policy names the policy first.
 /// Why:
 ///   The verdict is what the person reads for a push that did not happen,
-/// so an empty policy name would read as a
-///  refusal by nothing.
+/// so an empty policy name would read as a refusal by nothing.
 #[test]
 fn a_reason_names_the_policy_that_failed_and_nothing_when_none_did() {
     let without_policy = [PolicyEvent::EngineFailure {
@@ -418,8 +415,7 @@ fn landed_needle() -> (PathBuf, String) {
 
 /// The configuration's rules file reaches the post-commit scanner:
 /// with the built-in rules off,
-/// the file is the
-/// only rule,
+/// the file is the only rule,
 /// and the landed token is found in it.
 #[test]
 fn the_configured_rules_file_reaches_the_post_commit_scanner() {
@@ -499,8 +495,7 @@ fn with_markdown() -> PolicyConfig {
 /// A landed Markdown file is checked in-process after landing:
 /// nothing is looked up on the invocation's PATH,
 /// and the landed bytes' stale object URL comes back as the policy's finding,
-/// which only a run of the linter
-/// can produce.
+/// which only a run of the linter can produce.
 #[test]
 fn a_landed_markdown_file_is_checked_in_process() {
     let stale: String = format!(
@@ -536,12 +531,10 @@ fn a_landed_markdown_file_is_checked_in_process() {
 }
 
 /// The policy's options reach the post-commit policy:
-/// an exclude pattern that does not compile leaves the landed
-/// file unchecked and blocks the backup,
+/// an exclude pattern that does not compile leaves the landed file unchecked and blocks the backup,
 /// naming the post-commit trigger;
 /// the same file,
-/// once the configuration
-/// excludes it with a valid pattern,
+/// once the configuration excludes it with a valid pattern,
 /// is not checked and passes.
 #[test]
 fn the_markdown_options_reach_the_post_commit_policy() {

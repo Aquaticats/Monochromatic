@@ -139,8 +139,7 @@ use std::path::Path;
 /// and report how that ended.
 /// Why:
 ///   The registration is emptied through its held descriptor and removed from the held `worktrees` directory by name,
-/// which
-///  succeeds only for an empty directory;
+/// which succeeds only for an empty directory;
 /// a registration that another process replaced is therefore never touched.
 ///
 /// In TS you'd write (pseudocode):

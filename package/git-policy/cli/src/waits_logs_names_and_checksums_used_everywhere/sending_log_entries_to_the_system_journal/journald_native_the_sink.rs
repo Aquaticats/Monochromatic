@@ -54,11 +54,9 @@ use std::sync::atomic::{
 /// names another socket to send entries to,
 /// as a path or,
 /// after an `@`,
-/// as an abstract name (a fixture path
-/// can be longer than a socket path may be).
+/// as an abstract name (a fixture path can be longer than a socket path may be).
 /// Detection by `$JOURNAL_STREAM` still applies,
-/// so a test points the
-/// variable at the file it gave the process as standard error.
+/// so a test points the variable at the file it gave the process as standard error.
 pub const TEST_SOCKET_VARIABLE: &str = "CLI_GIT_TEST_ONLY_JOURNAL_SOCKET";
 
 /// The variable the service manager sets to the device and inode of the stream it connected to the journal.
@@ -98,15 +96,11 @@ pub struct Sink {
     /// Lock kept:
     /// every thread of the service logs,
     /// the journal's stream is a byte stream that may take a line in parts,
-    /// and
-    /// two lines must never run together,
-    /// so the unfinished rest of a line and the write that finishes it are one critical
-    /// section.
+    /// and two lines must never run together,
+    /// so the unfinished rest of a line and the write that finishes it are one critical section.
     /// The section is one non-blocking write of what fits (the stream is never waited for),
-    /// so a thread that finds
-    /// the lock held waits for one system call and never for the journal.
-    /// A design without the lock needs a thread and a
-    /// queue for every entry,
+    /// so a thread that finds the lock held waits for one system call and never for the journal.
+    /// A design without the lock needs a thread and a queue for every entry,
     /// or a rule that drops an entry whenever another thread is mid-line;
     /// both give up the guarantee
     /// that an entry is lost only when the stream is full.
@@ -140,8 +134,7 @@ impl Sink {
     /// Why:
     ///   The native socket is used only when standard error is the journal;
     /// a terminal,
-    /// a file or a pipe keeps its plain
-    ///  lines,
+    /// a file or a pipe keeps its plain lines,
     /// and a service run by hand reads as before.
     ///
     /// In TS you'd write (pseudocode):
@@ -214,8 +207,7 @@ impl Sink {
     ///  The sink of this process:
     ///  the environment's `$JOURNAL_STREAM`,
     ///  the real standard error,
-    ///  and the real socket or the
-    ///  test-only one,
+    ///  and the real socket or the test-only one,
     ///  with the journal asked for by one look at its socket where standard error is not its stream.
     /// Why:
     ///   A service the wrapper starts writes its output to a file of its own,
@@ -281,20 +273,16 @@ impl Sink {
     ///  Sends one entry,
     /// and gives where it went:
     /// a datagram when the sink is native and the socket takes it,
-    /// otherwise
-    ///  `line` on `stderr`,
+    /// otherwise `line` on `stderr`,
     /// otherwise nowhere.
     /// Why:
     ///   A journal that is restarting,
     /// absent or full is no reason for the service to wait or to lose the entry,
-    /// and standard
-    ///  error that has no room is no reason to wait either:
+    /// and standard error that has no room is no reason to wait either:
     /// that entry is dropped and counted,
-    /// and the next one that gets
-    ///  through says how many were.
+    /// and the next one that gets through says how many were.
     /// On the journal's stream a `<priority>` prefix keeps the level,
-    /// and a line taken in part is
-    ///  finished before another starts,
+    /// and a line taken in part is finished before another starts,
     /// so two lines never run together.
     ///  A sink that keeps a plain copy beside its datagram (`also_plain`) writes it only after the journal has the entry,
     ///  so a file that takes nothing costs the journal nothing;
@@ -344,8 +332,7 @@ impl Sink {
     ///
     /// Two threads can each have said the same count (one on the native path,
     /// one on the stream),
-    /// so the second
-    /// subtraction must find less than it expects and stop at zero instead of wrapping.
+    /// so the second subtraction must find less than it expects and stop at zero instead of wrapping.
     pub(crate) fn forgive(
         &self,
         count: u64,
@@ -364,16 +351,14 @@ impl Sink {
     /// What:
     ///  Writes the line to `stderr` without waiting:
     /// finishes what an earlier line left unwritten first,
-    /// says how many
-    ///  entries were dropped before this one,
+    /// says how many entries were dropped before this one,
     /// and keeps the rest of a line the stream takes only in part.
     /// Why:
     ///   Only the journal's stream needs this care;
     /// any other standard error gets its plain line as it always did.
     /// Entries
     ///  that find no room are counted (`lost`) and reported with the next that gets through,
-    /// because a dropped entry nobody
-    ///  hears of is a gap nobody can explain.
+    /// because a dropped entry nobody hears of is a gap nobody can explain.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts

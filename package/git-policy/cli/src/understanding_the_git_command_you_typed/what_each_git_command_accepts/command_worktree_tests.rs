@@ -2,8 +2,7 @@
 //!  Which `git worktree` invocations create or move a worktree,
 //!  with a real-Git control.
 //! Why:
-//!  The refusal of ignored-state synchronization that is not ported yet hangs on this
-//!      one fact;
+//!  The refusal of ignored-state synchronization that is not ported yet hangs on this one fact;
 //!  reading `add` where Git reads something else would forward a creation.
 //!
 //! In TS you'd write (pseudocode):

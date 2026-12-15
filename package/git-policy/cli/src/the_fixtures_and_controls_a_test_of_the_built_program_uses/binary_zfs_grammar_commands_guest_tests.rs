@@ -5,11 +5,9 @@
 //!  and the settling command's refusals and its two settlements.
 //! Why:
 //!  Both commands read `/dev/zfs` and this process's mount table,
-//!  so no control on a person's machine may run them against a pool it did not
-//!  build,
+//!  so no control on a person's machine may run them against a pool it did not build,
 //!  and the words are the grammar's,
-//!  so only a run through the wrapper shows what a person is told and what status
-//!  they read
+//!  so only a run through the wrapper shows what a person is told and what status they read
 //!  (`doc/planning/cli-git-zfs-worktree-implementation-plan.md`,
 //!  "Step 17").
 //!  The states are the ones the two commands' own arms make:
@@ -19,8 +17,7 @@
 //!  and a slot a checkout has begun in.
 //!  The handler answers the reversing request on its own sweep,
 //!  which the arm starts as the wrapper waits for the receipt,
-//!  so the mount the cancellation asks for is made by the shipped handler and
-//!  not by a script.
+//!  so the mount the cancellation asks for is made by the shipped handler and not by a script.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -136,8 +133,7 @@ fn shown(path: &Path) -> &str {
 /// Why:
 ///  The two words are the grammar's,
 ///  so what a person reads and the status they get are what this arm proves,
-///  and a wrapper that inherited a runtime directory could reach a service
-///  manager the arm never meant to use.
+///  and a wrapper that inherited a runtime directory could reach a service manager the arm never meant to use.
 fn the_wrapper() -> Command {
     let bin: PathBuf = PathBuf::from("/root/grammar-bin");
     std::fs::create_dir_all(bin.as_path()).expect("the wrapper's bin folder");
@@ -206,8 +202,7 @@ fn text_of(output: &Output) -> String {
 /// Why:
 ///  Both commands read a slot below `.claude/worktrees`,
 ///  the records under the common directory and the pool,
-///  and the state they act on is the add's own output rather than a record this
-///  arm wrote.
+///  and the state they act on is the add's own output rather than a record this arm wrote.
 struct TheFixture {
     /// The checkout the design's layout mounts.
     checkout: PathBuf,
@@ -224,15 +219,12 @@ impl TheFixture {
     ///  Build the layout,
     ///  the registration and the clone,
     ///  attach the clone at its slot,
-    ///  make the add's own exchange of the clone's copied administration for the
-    ///  registration pointer,
+    ///  make the add's own exchange of the clone's copied administration for the registration pointer,
     ///  and publish the add's records of it.
     /// Why:
     ///  The mount and the records are what both commands prove,
-    ///  and the slot's underlay identity is read before the mount because the
-    ///  record holds it.
-    ///  A slot whose clone is mounted shows the clone's copy of the checkout's
-    ///  `.git` until the exchange runs,
+    ///  and the slot's underlay identity is read before the mount because the record holds it.
+    ///  A slot whose clone is mounted shows the clone's copy of the checkout's `.git` until the exchange runs,
     ///  so a command that reads the slot's pointer would meet a directory rather
     ///  than the registration the add installed.
     fn build(
@@ -387,12 +379,10 @@ impl RemovalUnmount for ADoneUnmount {
 /// What:
 ///  The staging folder this arm's entry is given:
 ///  there is none,
-///  because this arm asks no handler to bind a folder and its subject is the
-///  record a kill leaves.
+///  because this arm asks no handler to bind a folder and its subject is the record a kill leaves.
 /// Why:
 ///  The removal's order makes that folder before it asks for an unmount,
-///  and the library's test fixtures are compiled into that crate's own test
-///  target and not into this one,
+///  and the library's test fixtures are compiled into that crate's own test target and not into this one,
 ///  so the arm states the answer it owes here.
 ///
 /// In TS you'd write (pseudocode):
@@ -549,8 +539,7 @@ fn the_request(fixture: &TheFixture) -> String {
 ///  is not a removal,
 ///  and a person who names it must not be told one was reversed:
 ///  the word proves the records it already reads,
-///  answers its own sentence about this slot rather than the namespace's usage
-///  text,
+///  answers its own sentence about this slot rather than the namespace's usage text,
 ///  and ends in the caller's status.
 ///  The slot is the one this fixture bound and mounted,
 ///  because a name no folder answers is a damaged pointer rather than a slot
@@ -599,8 +588,7 @@ fn the_cancel_word_refuses_a_slot_no_removal_has_touched() {
 ///  The command removes evidence,
 ///  so a run that printed it removed nothing while the pool still held the
 ///  clone would be the worst answer it can give,
-///  and the refusal beside the settlement shows the report is about the state
-///  it read.
+///  and the refusal beside the settlement shows the report is about the state it read.
 #[test]
 fn the_settling_word_settles_a_slot_whose_clone_is_gone() {
     if !in_the_guest() {

@@ -44,11 +44,9 @@ use std::ffi::OsString;
 
 /// What:
 ///  How the lifecycle of one wrapped command ended.
-///  An `enum` is a closed set of named
-///       alternatives;
+///  An `enum` is a closed set of named alternatives;
 ///  each carries the values its ending needs.
-///  `#[derive(...)]` asks the
-///       compiler to generate copying,
+///  `#[derive(...)]` asks the compiler to generate copying,
 ///  debug printing and `==`.
 /// Why:
 ///   The caller either becomes Git with these arguments or exits with this code;
@@ -87,8 +85,7 @@ pub enum WrappedOutcome {
 ///  then the notice.
 ///       `String` is the owned event text;
 ///  `&Unported` borrows the reason;
-///  `&str` borrows
-///       the command word.
+///  `&str` borrows the command word.
 /// Why:
 ///   Every refusal exits 2,
 ///  whether it was found before or inside the policy pass.
@@ -114,19 +111,15 @@ pub(super) fn refused(
 
 /// What:
 ///  The ending of a stage that did not let the command proceed,
-///  or nothing when it
-///       did.
+///  or nothing when it did.
 ///  `&[PolicyEvent]` borrows every event so far;
-///  `Option<WrappedOutcome>` is "an
-///       ending or nothing".
+///  `Option<WrappedOutcome>` is "an ending or nothing".
 /// Why:
 ///   The pre-forward pass and the push gate end the same way:
-///  an unavailable stage is
-///       a refusal,
+///  an unavailable stage is a refusal,
 ///  a failed one exits 2,
 ///  and an error finding exits 1,
-///  each after the
-///       events gathered so far.
+///  each after the events gathered so far.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

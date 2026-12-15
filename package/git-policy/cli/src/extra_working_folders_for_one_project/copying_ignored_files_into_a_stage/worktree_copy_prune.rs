@@ -9,18 +9,14 @@
 //! so builds and installed dependencies are copied,
 //!  but a cache is rebuilt by its tool,
 //! a log of an earlier run is no input,
-//! another command's stage container holds
-//!  another worktree's ignored state (credentials included),
-//! and another checkout's files would make the
-//!  new worktree a second claimant of that checkout's administrative state.
+//! another command's stage container holds another worktree's ignored state (credentials included),
+//! and another checkout's files would make the new worktree a second claimant of that checkout's administrative state.
 //!  The rule is a handful of directory names rather than a list of paths,
 //! so a reader can predict it
 //!  (`doc/planning/cli-git-main-worktree-ignored-copy.md` measures the set it leaves out).
 //! A folder that held nothing but a container is no state either:
-//! the tree walk of a conversion
-//!  leaves it out whole and the comparison that follows does not demand it,
-//! so the converted worktree gains no empty
-//!  folder nothing names.
+//! the tree walk of a conversion leaves it out whole and the comparison that follows does not demand it,
+//! so the converted worktree gains no empty folder nothing names.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -134,8 +130,7 @@ pub enum Prune {
 /// What:
 ///  Whether one component's bytes are one of these names.
 /// Why:
-///   The stage prefix and the leave-out rule compare a path's own bytes with a short list of
-/// names,
+///   The stage prefix and the leave-out rule compare a path's own bytes with a short list of names,
 /// so one loop answers for every list.
 ///
 /// In TS you'd write (pseudocode):
@@ -179,15 +174,12 @@ fn names_checkout_marker(child_names: &[Vec<u8>]) -> bool {
 ///   A worktree keeps the trash parent out of every commit,
 /// so a person may keep files the repository ignores there;
 ///  only a directory named the way the wrapper names a trash is a trash,
-/// and the person's own directories below the parent are state of the
-///  source.
+/// and the person's own directories below the parent are state of the source.
 /// A copy that took the whole parent for trash dropped those files from the new worktree,
-/// and a snapshot took
-///  them into this add's trash,
+/// and a snapshot took them into this add's trash,
 /// where the service deleted them.
 /// The path is anchored at the source root,
-/// so a directory
-///  of that name deeper down is not what the wrapper leaves out.
+/// so a directory of that name deeper down is not what the wrapper leaves out.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -242,18 +234,15 @@ pub fn names_a_private_stage(relative_path: &[u8]) -> bool {
 /// so the folders
 ///  that held nothing else are no state of the tree either:
 /// a copy leaves them out and a comparison must not demand them.
-///  A folder that a command emptied by removing only its container is the one case the two callers
-///  answer differently:
+///  A folder that a command emptied by removing only its container is the one case the two callers answer differently:
 /// a copy that made a destination folder and finds its source empty has nothing to hand over,
 ///  while a folder the installed worktree does not hold at all was left out of the copy because it
 ///  held only containers then,
 /// so what arrived in it since is what the comparison has to judge.
 ///  Everything else is state,
 /// so a folder holding one other entry is state,
-/// and a name that begins the stage prefix
-///  without being a directory is not a container and is state too.
-/// A folder this
-///  user cannot list is not proven to hold nothing but a container,
+/// and a name that begins the stage prefix without being a directory is not a container and is state too.
+/// A folder this user cannot list is not proven to hold nothing but a container,
 /// so it counts as state as well.
 ///
 /// In TS you'd write (pseudocode):
@@ -358,8 +347,7 @@ impl Prune {
     ///   The decision uses directory names only,
     /// so it is the same for a root Git listed and a child the walk found.
     /// A stage container is left out by every rule,
-    /// because it belongs to the one add or copy that is
-    ///  filling it and holds another worktree's ignored state.
+    /// because it belongs to the one add or copy that is filling it and holds another worktree's ignored state.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts

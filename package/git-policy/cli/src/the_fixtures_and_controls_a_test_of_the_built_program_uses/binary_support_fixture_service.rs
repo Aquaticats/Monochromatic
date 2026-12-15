@@ -116,11 +116,9 @@ impl Drop for FixtureService {
 /// the tracer in front of it,
 /// if any,
 /// and the Git it started.
-/// A tracer that is
-///  killed does not take the traced program with it,
+/// A tracer that is killed does not take the traced program with it,
 /// so ending only the child would leave a service running.
-/// The child is asked
-///  to end first,
+/// The child is asked to end first,
 /// because a tracer that is killed outright loses the part of its log it has not written yet,
 /// and a control reads
 ///  that log;
@@ -248,8 +246,7 @@ pub(crate) const SERVICE_LOG_END_BOUND: std::time::Duration = std::time::Duratio
 ///  and answers whether they all did.
 /// Why:
 ///  A copy runs on a thread of its own,
-///  so `SERVICE_LOG_FILE` holds what a service wrote only once that thread has
-/// written it;
+///  so `SERVICE_LOG_FILE` holds what a service wrote only once that thread has written it;
 /// a read that decides anything calls this first,
 /// which is the event and not a sleep of a guessed length.
 /// The services whose streams are waited for must have ended:

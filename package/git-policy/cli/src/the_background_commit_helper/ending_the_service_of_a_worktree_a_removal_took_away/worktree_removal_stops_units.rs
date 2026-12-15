@@ -12,8 +12,7 @@
 //! a removal that Git refused leaves the worktree and its units alone.
 //! Both removals the wrapper serves (the subvolume destroy and Git's own removal run as a child)
 //! end in `ForwardedRun::Ran(0)`,
-//! and a bound slot's removal answers in Git's place with the status a finished
-//! removal ends in (`REMOVED_EXIT_CODE`),
+//! and a bound slot's removal answers in Git's place with the status a finished removal ends in (`REMOVED_EXIT_CODE`),
 //! so one hook covers all three,
 //! and `worktree_copy_forward`'s own reading of a removal that ended well decides
 //! when it runs;
@@ -78,8 +77,7 @@ pub struct WorktreeAboutToGo {
     /// which the removal deletes.
     pub git_dir: PathBuf,
     /// The Git common directory of the worktree,
-    /// which holds the shadow pool its commits were served from and
-    ///  survives the removal.
+    /// which holds the shadow pool its commits were served from and survives the removal.
     pub common_dir: PathBuf,
 }
 

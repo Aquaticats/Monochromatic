@@ -3,12 +3,9 @@
 //! Why:
 //!  The fill touches the clone,
 //!  the registration and the records,
-//!  and each of
-//!  them is named once by the caller that proved it,
-//!  so one value carries every input and a reader of any step sees what it may
-//!  read without opening the fill itself.
-//!  `add_fill.rs` runs the steps in order and would go over the file-size limit
-//!  carrying the two types,
+//!  and each of them is named once by the caller that proved it,
+//!  so one value carries every input and a reader of any step sees what it may read without opening the fill itself.
+//!  `add_fill.rs` runs the steps in order and would go over the file-size limit carrying the two types,
 //!  the restore is `add_fill_restore.rs`'s,
 //!  the leave-out is `add_fill_leave_outs.rs`'s,
 //!  and the check is `add_fill_check.rs`'s.
@@ -32,8 +29,7 @@ use std::path::Path;
 /// Why:
 ///  The fill touches the clone,
 ///  the registration and the records,
-///  and each of
-///  them is named once by the caller that proved it.
+///  and each of them is named once by the caller that proved it.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -83,8 +79,7 @@ pub struct FillInput<'a> {
 /// What:
 ///  What a filled clone hands back.
 /// Why:
-///  The trash the leave-out made and the exchange extended is the disposal's
-///  work,
+///  The trash the leave-out made and the exchange extended is the disposal's work,
 ///  and the add hands it over after the fill.
 ///
 /// In TS you'd write (pseudocode):

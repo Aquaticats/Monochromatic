@@ -47,8 +47,7 @@ pub(crate) const THE_BITS_A_CHECKOUT_CREATES_EXECUTABLE_WITH: u32 = 0o777;
 ///  The mode Git records for what stands at a worktree path.
 /// Why:
 ///   A link's bytes are its target text and Git records no mode of the file it points at,
-/// so the kind is read before
-///  the bytes.
+/// so the kind is read before the bytes.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -94,8 +93,7 @@ pub(crate) fn may_run(mode: &str) -> bool {
 ///  with the failure the attempt made.
 /// Why:
 ///   A file whose bits could not be set is not the entry the write promised,
-/// so the attempt fails and is reported rather than
-///  placed.
+/// so the attempt fails and is reported rather than placed.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -134,8 +132,7 @@ pub(crate) fn set_mode(
 ///  A path the merge writes nothing at and the person's own entry stands at keeps their bits,
 ///  which the entry it replaces does not hold:
 ///  Git records the executable bit alone,
-///  so a `chmod 0600` on a tracked `0644` file is nowhere in the index and a write of Git's own mode
-///  would widen it
+///  so a `chmod 0600` on a tracked `0644` file is nowhere in the index and a write of Git's own mode would widen it
 ///  (`SPEC.md`,
 ///  "Carry edits forward").
 /// What:
@@ -144,11 +141,9 @@ pub(crate) fn set_mode(
 ///  and the permission bits a person set on it when they have any.
 /// Why:
 ///  The bytes of an entry are written where nothing else writes before they take a path,
-/// so a kill leaves either
-///  what was there or the whole entry;
+/// so a kill leaves either what was there or the whole entry;
 /// a copy kept beside a path is written the same way,
-/// and both go through
-///  one step so a link is made in both cases and never followed.
+/// and both go through one step so a link is made in both cases and never followed.
 ///  A file is created with the mode Git's own checkout creates it with and the file system narrows it,
 ///  so a merge writes `0644` under the usual umask,
 ///  `0600` under a private one,

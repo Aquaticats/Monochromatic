@@ -16,8 +16,7 @@
 //! so the wait is for the note alone,
 //! and a store that has not answered within `ceiling`
 //! (`wait_ceilings.rs`,
-//! `LANDING_WATCH_NOTE_CEILING`)
-//! costs the note and never the commit:
+//! `LANDING_WATCH_NOTE_CEILING`) costs the note and never the commit:
 //! the thread is left behind and ends when the kernel lets the call go,
 //! and nothing here reads whether it wrote.
 //!   What the note is for happens without it:
@@ -104,8 +103,7 @@ static A_NOTE_WRITE_IS_OUTSTANDING: AtomicBool = AtomicBool::new(false);
 ///   The place is built by the frame that took it and carried into the job,
 /// so its `Drop` runs in both shapes of "no write":
 /// when the job's body ends,
-/// and when the system refused the thread and the closure holding it is dropped
-/// without ever running.
+/// and when the system refused the thread and the closure holding it is dropped without ever running.
 /// A place built inside the body would survive a refused start,
 /// and a process whose first note write was refused would then never write a note again
 /// (the review of `4307d45a89`,

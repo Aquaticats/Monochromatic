@@ -267,8 +267,7 @@ fn both_private_indexes_hold_the_bytes_of_one_read_of_the_real_index() {
 ///  a copy written from a later read would record them under this commit,
 ///  and the landing would compare the person's index against a state their commit never saw.
 ///  The control proves the staging really happened,
-/// so the two copies being free of it is an answer and not an empty
-///  question.
+/// so the two copies being free of it is an answer and not an empty question.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -460,12 +459,10 @@ fn index_without_staging_matches_the_real_index() {
 /// so its private index is the person's own index and not the worktree.
 /// Why:
 ///  The patch and interactive selections are index commits that name every path they may touch,
-/// and the answers the person
-///  gave supply the staged content;
+/// and the answers the person gave supply the staged content;
 ///  staging those paths from the worktree here would publish the worktree's version of each of them.
 ///  Every control of this module passed with the guard that skips this staging planted out,
-/// because the only index
-///  commit any control built named no paths,
+/// because the only index commit any control built named no paths,
 /// where the step it skips stages nothing anyway
 ///  (`index_without_staging_matches_the_real_index`).
 ///
@@ -845,8 +842,7 @@ fn selection_base_is_the_recorded_base() {
 }
 
 /// The incumbent's committed tree when one file is selected,
-/// recorded by the incumbent driver
-/// `native-interop/capture-differential.mjs` (deleted;
+/// recorded by the incumbent driver `native-interop/capture-differential.mjs` (deleted;
 /// readable at commit `5d61d7b442`).
 const INCUMBENT_ONE_FILE_TREE: &str = "4f40a1ec2c64780454051d9d363c6870a6ef2f6e";
 /// The incumbent's committed tree when both changed files are selected.

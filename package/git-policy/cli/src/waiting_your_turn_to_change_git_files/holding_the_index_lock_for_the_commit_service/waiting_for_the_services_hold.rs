@@ -1,18 +1,14 @@
 //! What:
 //!  The wait of a wrapped command that writes the index for the commit service's own hold on the index:
 //! event-driven,
-//! with a
-//!  notice that names what is waited for,
+//! with a notice that names what is waited for,
 //! and over as soon as the hold is released.
 //! Why:
 //!  The service holds Git's `index.lock` while it lands a commit and marks it as its own.
-//! A wrapped `git add` run by another
-//!  process in the same worktree during that time must not fail,
-//! and must not be told the hold belongs to a program
-//!  nobody can prove alive:
+//! A wrapped `git add` run by another process in the same worktree during that time must not fail,
+//! and must not be told the hold belongs to a program nobody can prove alive:
 //! the hold is the product's own and ends by itself.
-//! A lock without the service's mark is a
-//!  foreign program's and keeps the behavior of native Git.
+//! A lock without the service's mark is a foreign program's and keeps the behavior of native Git.
 //! The wait blocks on an inotify watch set before the first look,
 //!  so a release between the look and the wait is not missed.
 //! A service the mark proves to run is waited for until the lock goes or `SERVICE_HOLD_CEILING` passes
@@ -81,15 +77,12 @@ const EMPTY_PAUSE: Duration = Duration::from_millis(2);
 /// longest 119,721 ms,
 /// 99th percentile 65,787 ms,
 /// median 34 ms).
-/// A hold of that age is a live service on a slow
-///  disk,
+/// A hold of that age is a live service on a slow disk,
 /// so the age is the longest measured hold with a quarter more,
 /// 150 seconds;
-/// the earlier 60 seconds took those live
-///  holds for leftovers.
+/// the earlier 60 seconds took those live holds for leftovers.
 /// A wrong call only lets the forwarded command run into Git's own refusal,
-/// which is run again while
-///  the service has the index (`service_hold_retry.rs`).
+/// which is run again while the service has the index (`service_hold_retry.rs`).
 pub const UNASKABLE_HOLD_AGE: Duration = Duration::from_secs(150);
 
 /// Who holds the index.
@@ -166,8 +159,7 @@ fn holder_of(lock: &Path) -> Holder {
 ///
 /// The lock is opened by `open_plain_file`,
 /// which opens without blocking and refuses everything that is not a plain file:
-/// a named pipe this
-///  look would wait on for ever is a foreign program's at once,
+/// a named pipe this look would wait on for ever is a foreign program's at once,
 /// as a lock of any other shape it cannot read is
 /// (`doc/troubleshooting/a-fifo-where-a-file-is-expected-ends-no-command.md`).
 fn holder_after_pauses(
@@ -276,11 +268,9 @@ fn gave_up_line(
 /// telling `out` what it waits for.
 /// Why:
 ///   Returns at once when nobody holds the index or a foreign program does,
-/// so a command pays one file read when there is
-///  nothing to wait for.
+/// so a command pays one file read when there is nothing to wait for.
 /// The first line comes after the grace every wait notice has,
-/// so a landing that ends at once prints
-///  nothing.
+/// so a landing that ends at once prints nothing.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

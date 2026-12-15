@@ -3,8 +3,7 @@
 //!  invalidation and listing failures.
 //! Why:
 //!  A landed commit is judged by what it changed,
-//!  a fix or replay must retire earlier
-//!      listings,
+//!  a fix or replay must retire earlier listings,
 //!  and a listing that cannot be trusted must fail instead of shrinking.
 //!
 //! In TS you'd write (pseudocode):

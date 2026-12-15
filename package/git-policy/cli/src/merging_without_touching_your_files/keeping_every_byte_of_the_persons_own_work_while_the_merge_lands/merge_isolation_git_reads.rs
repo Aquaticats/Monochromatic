@@ -220,15 +220,13 @@ pub fn unsaved_paths(session: &Session) -> Result<Vec<Vec<u8>>, Bail> {
 ///  (`handle_fetch_head`,
 /// `builtin/merge.c`);
 /// this completes the merge only for exactly one such head and leaves several,
-/// or
-///  none,
+/// or none,
 /// to native Git,
 /// which words that refusal itself.
 ///  The file is read as a plain one and to a bound:
 /// a named pipe at `FETCH_HEAD` is a file native Git reports on,
 ///  not a read that waits for a writer that may never come,
-/// and this repository's own `FETCH_HEAD` was 183,958 bytes on 2026-11-25
-/// inside `SMALL_FILE_LIMIT`.
+/// and this repository's own `FETCH_HEAD` was 183,958 bytes on 2026-11-25 inside `SMALL_FILE_LIMIT`.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

@@ -477,8 +477,7 @@ fn no_message_leaks_an_implementation_term() {
 /// and nothing about whether the landing has begun.
 /// Why:
 ///   The landing may be waiting behind another program's `index.lock` while the client is told this,
-/// so every claim about
-///  the landing would be a claim the client cannot make.
+/// so every claim about the landing would be a claim the client cannot make.
 #[test]
 fn the_unplaced_notice_says_what_the_client_knows_and_no_more() {
     let waited: String = unplaced_notice(Duration::from_secs(12));

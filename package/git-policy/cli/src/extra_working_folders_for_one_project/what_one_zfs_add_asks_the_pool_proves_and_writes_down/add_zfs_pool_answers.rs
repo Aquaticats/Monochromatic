@@ -3,17 +3,14 @@
 //!  read back and refused:
 //!  one dataset's identity,
 //!  one clone's identity with the properties its reply carried,
-//!  the sentence for a
-//!  clone whose mountpoint moved,
+//!  the sentence for a clone whose mountpoint moved,
 //!  and the shapes a reply must not hold.
 //! Why:
 //!  A write's outcome is unknown the moment the kernel refuses it,
-//!  so no request
-//!  is sent twice and each answer is read back before its identity is recorded
+//!  so no request is sent twice and each answer is read back before its identity is recorded
 //!  (`doc/planning/cli-git-zfs-add-binding-record-design.md`,
 //!  A8 and A9).
-//!  `add_zfs.rs` sends the requests and would go over the file-size limit
-//!  carrying the reading of their answers,
+//!  `add_zfs.rs` sends the requests and would go over the file-size limit carrying the reading of their answers,
 //!  and `add_zfs_inventories.rs` lists what an origin and a clone hold,
 //!  so this file is every answer read back and every refusal of its shape.
 //!
@@ -100,8 +97,7 @@ pub(crate) fn read_identity(
 }
 
 /// What:
-///  A clone's identity and its properties from the one reply that follows the
-///  clone request.
+///  A clone's identity and its properties from the one reply that follows the clone request.
 /// Why:
 ///  The record needs the identity and the add's report needs the properties,
 ///  and the kernel gave both in this reply,
@@ -129,8 +125,7 @@ pub(super) fn read_the_clone(
 }
 
 /// What:
-///  The sentence for a clone whose `mountpoint` is not `legacy` inherited from
-///  the container,
+///  The sentence for a clone whose `mountpoint` is not `legacy` inherited from the container,
 ///  or nothing when it is.
 /// Why:
 ///  The design has the add report such a clone and destroy nothing

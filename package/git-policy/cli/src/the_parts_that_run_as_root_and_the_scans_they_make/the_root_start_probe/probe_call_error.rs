@@ -4,11 +4,9 @@
 //! Why:
 //!   An arm's outcome is a call and an errno,
 //!  and the record carries the errno's name,
-//!  so the two travel together from the syscall to the status line and the
-//!  record.
+//!  so the two travel together from the syscall to the status line and the record.
 //!  A number this build names nowhere stays a number:
-//!  inventing a word for it would make the record read as if the call answered
-//!  something it did not.
+//!  inventing a word for it would make the record read as if the call answered something it did not.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -24,8 +22,7 @@ use crate::the_programs_a_machine_start_runs_and_the_dataset_it_reads::the_errno
 /// Why:
 ///   The record names the arm,
 ///  the step and the errno,
-///  so the call and its number travel together from the syscall to the status
-///  line.
+///  so the call and its number travel together from the syscall to the status line.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

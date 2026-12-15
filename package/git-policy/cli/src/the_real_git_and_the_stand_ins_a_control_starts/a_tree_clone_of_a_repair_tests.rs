@@ -170,8 +170,7 @@ fn a_missing_source_is_an_error() {
 /// its mode and,
 /// for a readable file,
 /// its bytes;
-/// the source must come out of a
-///  clone exactly as it went in.
+/// the source must come out of a clone exactly as it went in.
 fn describe(root: &Path) -> Vec<(PathBuf, u32, Option<Vec<u8>>)> {
     let mut found: Vec<(PathBuf, u32, Option<Vec<u8>>)> = Vec::new();
     let mut pending: Vec<PathBuf> = vec![root.to_path_buf()];
@@ -201,8 +200,7 @@ fn describe(root: &Path) -> Vec<(PathBuf, u32, Option<Vec<u8>>)> {
 
 /// A file a test left with no read permission stops nothing:
 /// every other file is cloned,
-/// the unreadable one is named as left
-///  out and is not in the destination,
+/// the unreadable one is named as left out and is not in the destination,
 /// and the source is exactly as it was.
 #[test]
 fn an_unreadable_file_is_left_out_and_everything_else_is_cloned() {
@@ -302,8 +300,7 @@ fn the_clone_threshold_is_the_measured_break_even() {
 }
 
 /// Where the system starts no thread the clone is made by the calling thread and equals the serial one.
-/// The body runs in a child that
-/// is refused every thread.
+/// The body runs in a child that is refused every thread.
 #[test]
 fn a_parallel_clone_where_no_thread_can_start_is_made_in_turn() {
     monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::no_threads_child_test_support::run_the_body_where_no_thread_can_start(

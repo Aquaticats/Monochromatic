@@ -7,18 +7,14 @@
 //! 2026-11-03:
 //! "Force at leaving,
 //! else background":
-//! no forced write while the person
-//!  waits,
+//! no forced write while the person waits,
 //! so a power cut loses that attempt exactly as it does with native Git (staged changes and files are intact,
-//! the
-//!  commit is run again),
+//! the commit is run again),
 //! and whatever the command already promised when it left (an error,
 //! a withdrawal,
-//! a hand-over) was
-//!  forced to disk first.
+//! a hand-over) was forced to disk first.
 //! A landing that publishes a commit therefore only queues the syncs of its records (the intent,
-//! the
-//!  lock marker,
+//! the lock marker,
 //! the completion record,
 //! the done mark and the directory syncs);
 //! one background task makes them in batches (each batch one job of the runtime's blocking pool),
@@ -27,8 +23,7 @@
 //! A queue no background task takes is nobody's wait either:
 //! the records reach the disk with the operating system's own write-back,
 //!  which a machine crash loses as it loses any write the page cache held,
-//! and a forced write on the commit's thread would be the whole
-//!  device's wait on the person's path.
+//! and a forced write on the commit's thread would be the whole device's wait on the person's path.
 //! A service's way out waits for that queue neither,
 //!  not even for the batches of the landings it already answered:
 //! the client that asked it to retire gives it `RETIREMENT_WAIT` and then goes on without it,
@@ -41,8 +36,7 @@
 //! Git's own object,
 //! reference
 //!  and index writes follow `core.fsync` as they do for native Git:
-//! the in-process index writer flushes only when
-//!  `core.fsync` names the index (`ConfigSnapshot::hardens_index`).
+//! the in-process index writer flushes only when `core.fsync` names the index (`ConfigSnapshot::hardens_index`).
 //!  Nothing here changes what a killed process leaves:
 //! the page cache keeps every write whether or not it was synced.
 //!
@@ -104,8 +98,7 @@ fn start_deferring(
 ///  Records one sync of the landing this code runs in,
 /// as its answer states it.
 /// Why:
-///   A landing that made more syncs and one that made the same syncs on a stalling device look alike
-///  in the phases;
+///   A landing that made more syncs and one that made the same syncs on a stalling device look alike in the phases;
 /// the record says how many there were and how long each took.
 ///
 /// In TS you'd write (pseudocode):
@@ -182,8 +175,7 @@ fn force(batch: Vec<Pending>) {
 impl Deferral {
     /// Ends the deferral.
     /// A landing that published a commit hands its queue to the background task and returns at once;
-    /// a
-    ///  landing that published nothing (a withdrawal,
+    /// a landing that published nothing (a withdrawal,
     /// an error,
     /// a commit sent back) syncs its records before it returns.
     pub fn settle(
@@ -368,8 +360,7 @@ pub fn flush_directory(
 /// Flushes the index file the landing writes,
 /// when the index is hardened:
 /// `core.fsync` names it,
-/// as native Git's index write
-///  is hardened then.
+/// as native Git's index write is hardened then.
 /// Otherwise the index is written as native Git writes it,
 /// unflushed.
 /// It is made now,

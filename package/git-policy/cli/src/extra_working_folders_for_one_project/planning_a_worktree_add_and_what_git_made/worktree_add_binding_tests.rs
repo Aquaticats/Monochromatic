@@ -30,8 +30,7 @@ use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::wor
 /// An ordinary repository with a worktree registered without a checkout beside it:
 /// the repository,
 /// the destination,
-/// and the
-///  administrative directory.
+/// and the administrative directory.
 fn registered(root: &Path) -> (PathBuf, PathBuf, PathBuf) {
     let repo: PathBuf = std::fs::canonicalize(repository(root, "repo")).expect("canonical");
     tracked(repo.as_path(), "file.txt", b"content\n");
@@ -55,11 +54,9 @@ fn registered(root: &Path) -> (PathBuf, PathBuf, PathBuf) {
 
 /// A pair the repository does not confirm is not bound:
 /// a pointer outside this repository's worktrees,
-/// one that names another
-///  worktree's registration (an edited pointer),
+/// one that names another worktree's registration (an edited pointer),
 /// a registration that names another place,
-/// and a destination reached through a
-///  link.
+/// and a destination reached through a link.
 #[test]
 fn a_pair_the_repository_does_not_confirm_is_not_bound() {
     let root: PathBuf = fixture("rollback-unconfirmed");
@@ -208,8 +205,7 @@ fn a_binding_holds_until_an_object_it_names_changes() {
 /// A destination that was moved away,
 /// with another worktree made at its path,
 /// is not the bound one:
-/// the verification names
-///  it,
+/// the verification names it,
 /// and the replacement is untouched.
 #[test]
 fn a_destination_moved_and_replaced_no_longer_verifies() {
@@ -345,8 +341,7 @@ fn a_record_round_trips_and_a_forged_one_is_nothing() {
 }
 
 /// A pointer that reaches the registration through a link is refused at the binding,
-/// with a message that names the pointer and
-///  the remedy:
+/// with a message that names the pointer and the remedy:
 /// Git resolves the same text again at every use,
 /// and the link can be retargeted to another registration.
 #[test]
@@ -423,8 +418,7 @@ fn a_relative_pointer_without_links_is_bound() {
 
 /// The verification resolves the pointer again:
 /// a binding whose pointer text goes through a link fails even when the bytes,
-/// the
-///  identities and the back-link all still hold.
+/// the identities and the back-link all still hold.
 #[test]
 fn verification_resolves_the_pointer_again() {
     let root: PathBuf = fixture("binding-verify-alias");
@@ -445,8 +439,7 @@ fn verification_resolves_the_pointer_again() {
 }
 
 /// A worktree Git registered with relative paths (`--relative-paths`,
-/// or `worktree.useRelativePaths`) is bound and stays
-///  verified:
+/// or `worktree.useRelativePaths`) is bound and stays verified:
 /// the registration's `gitdir` file names the destination relative to the registration,
 /// and the pair is the same.
 #[test]

@@ -3,8 +3,7 @@
 //! missing,
 //! not executable,
 //! succeeded,
-//! failed with
-//!  its output,
+//! failed with its output,
 //! stopped at the limit,
 //! run in the named directory with the added variables.
 
@@ -500,12 +499,10 @@ fn is_gone_soon(pid: i32) -> bool {
 /// 2026-11-04,
 /// "Silence plus a ceiling (Recommended)":
 /// a tool that keeps printing is ended at the ceiling,
-/// with its whole
-/// process group.
+/// with its whole process group.
 /// The fixture starts two helpers,
 /// one that prints and one that has its output redirected away,
-/// and the control
-/// records each by the number the shell gives the background job (`$!`),
+/// and the control records each by the number the shell gives the background job (`$!`),
 /// which names the helper and not the shell that started it
 /// (sol-2:
 /// `$$` in a subshell is the parent's number),
@@ -572,8 +569,7 @@ fn a_program_that_keeps_working_is_ended_at_its_ceiling_with_its_whole_process_g
 /// The leader exits and a helper it started keeps the tool's output open (sol-2,
 /// A):
 /// the run ends with the leader's status,
-/// and does
-/// not wait for the helper to close what it inherited.
+/// and does not wait for the helper to close what it inherited.
 /// The control has a deadline of its own around the run.
 #[test]
 fn a_helper_that_keeps_the_output_open_after_the_leader_exits_does_not_hold_the_run() {
@@ -632,8 +628,7 @@ fn a_helper_that_keeps_the_output_open_after_the_leader_exits_does_not_hold_the_
 }
 
 /// The leader exits and a helper it started keeps writing to the tool's output (sol-1 and sol-2 round 2):
-/// the run ends with the
-/// leader's status and a finite snapshot,
+/// the run ends with the leader's status and a finite snapshot,
 /// and the helper is left running.
 /// The control has a deadline of its own around the run.
 #[test]
@@ -688,8 +683,7 @@ fn a_helper_that_keeps_writing_after_the_leader_exits_does_not_hold_the_run() {
 
 /// The ceiling ends the run even when a helper left the tool's process group while it holds the output (sol-2,
 /// A):
-/// the stop of the
-/// group does not reach it,
+/// the stop of the group does not reach it,
 /// and the run must not wait for it either.
 #[test]
 fn a_helper_outside_the_process_group_that_holds_the_output_does_not_hold_the_ceiling() {
@@ -816,8 +810,7 @@ fn a_leader_that_ends_is_reaped_within_the_budget() {
 /// the person is told the start of its output is left out (sol-1 round 3,
 /// P2 E:
 /// the notes of the snapshot were dropped).
-/// A tool that succeeds with output that could not be taken whole says so in
-/// `notes`,
+/// A tool that succeeds with output that could not be taken whole says so in `notes`,
 /// which a parser of that output must look at.
 #[test]
 fn output_past_the_snapshot_is_disclosed_to_the_person() {
@@ -890,8 +883,7 @@ fn output_past_the_snapshot_is_disclosed_to_the_person() {
 /// The tool says
 /// when it has written,
 /// and the control checks that before it checks that the pages were released,
-/// so a tool that had not run yet
-/// cannot make the emptiness hold by itself.
+/// so a tool that had not run yet cannot make the emptiness hold by itself.
 #[test]
 fn a_stopped_tool_is_reaped_through_the_budgeted_reaper_after_its_output_is_released() {
     let root: PathBuf = fixture("runs-stop-reaper");
@@ -959,12 +951,10 @@ fn a_stopped_tool_is_reaped_through_the_budgeted_reaper_after_its_output_is_rele
 
 /// A failure to wait for the tool is a stop like any other:
 /// the process group is stopped,
-/// the pages are released and the leader goes
-/// to the reaper (sol-1 round 4:
+/// the pages are released and the leader goes to the reaper (sol-1 round 4:
 /// the wait error returned before any of that,
 /// and a descendant holding the files kept the pages).
-/// The
-/// seam makes the wait fail once the tool says it has written.
+/// The seam makes the wait fail once the tool says it has written.
 #[test]
 fn a_wait_that_fails_stops_the_tool_and_releases_its_output() {
     let root: PathBuf = fixture("runs-wait-error");
@@ -1101,14 +1091,12 @@ fn the_reaping_of_a_leader_that_does_not_end_lets_other_tasks_run() {
 /// and what ends it.
 /// Why:
 ///  An add whose `pnpm` never ended printed its last line at two seconds and then nothing for 613 s,
-/// though the quiet window that
-///  ends such a tool and the ceiling above it were both running
+/// though the quiet window that ends such a tool and the ceiling above it were both running
 /// (`wait_ceilings.rs`,
 /// `REPAIR_TOOL_NOTICE_AFTER`):
 /// a wait nobody can see is indistinguishable from a hang.
 /// The line is said once,
-/// because a line every few seconds buries the output a person
-///  reads for everything else.
+/// because a line every few seconds buries the output a person reads for everything else.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -1164,8 +1152,7 @@ fn a_tool_that_outlasts_the_notice_bound_says_once_what_it_waits_for() {
 /// Why:
 ///   Every add starts several tools,
 /// and a line for each of them would bury the one line that says what became of the add;
-/// a tool that works quickly
-///  is what the person expects and needs no telling.
+/// a tool that works quickly is what the person expects and needs no telling.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -1340,8 +1327,7 @@ fn a_start_that_gives_no_answer_ends_the_run_at_its_bound_and_stops_the_child_it
 ///  (`wait_ceilings.rs`,
 ///  `REPAIR_TOOL_START_CEILING`).
 ///  A tool that runs anyway has already opened,
-///  truncated or replaced its files in the new worktree by the time any kill
-///  reaches it,
+///  truncated or replaced its files in the new worktree by the time any kill reaches it,
 ///  and a kill after its first write cannot restore a truncated lockfile or a half-written install.
 ///  The fixture's first action is that write,
 ///  which is the moment the promise is broken.
@@ -1450,8 +1436,7 @@ fn read_a_pid_within(path: &Path) -> i32 {
 ///  a failed hand-over.
 ///  Whatever way that value is dropped,
 /// the group must end,
-/// because pnpm and Cargo start helpers that open and rewrite
-///  files of the new worktree themselves.
+/// because pnpm and Cargo start helpers that open and rewrite files of the new worktree themselves.
 ///  The fixture starts a helper of its own,
 /// so the control sees the group end and not only its leader.
 ///
@@ -1494,8 +1479,7 @@ fn a_child_the_run_never_took_is_stopped_with_the_group_it_leads() {
 ///  and the answer says it was stopped instead of promising that nothing ran.
 /// Why:
 ///  The one thing a start cannot promise after it lets the child go is that nothing of the tool ran,
-/// because the tool
-///  owns its own `exec` from that moment:
+/// because the tool owns its own `exec` from that moment:
 /// it can be slow in the kernel,
 /// and it can write before any stop lands.
 ///  A stop is still what ends it,
@@ -1614,11 +1598,9 @@ fn is_collected_soon(pid: i32) -> bool {
 /// the answer then said that nothing of the tool ran,
 ///  and the tool wrote its marker a second later with no owner.
 ///  Whoever gives up on a start still owns whatever that start produces,
-/// so the child is held behind the gate until the run
-///  decides,
+/// so the child is held behind the gate until the run decides,
 /// the job's value owns the child whenever the run stops waiting for it,
-/// and the one answer that cannot promise the tool never
-///  ran says it was stopped instead.
+/// and the one answer that cannot promise the tool never ran says it was stopped instead.
 ///  The tool's own first write takes time of its own,
 /// and the bound that ends the start must not race it:
 /// a gate on four CPUs held the tool's `/bin/sh` past the 50 ms bound,

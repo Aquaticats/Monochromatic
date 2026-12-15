@@ -1,8 +1,7 @@
 //! What:
 //!  Pure decision of the linked-worktree-only policy:
 //!  commands that can discard uncommitted state never run in the main worktree,
-//! and in a linked worktree
-//!      run only while it holds nothing that form would destroy,
+//! and in a linked worktree run only while it holds nothing that form would destroy,
 //!      an ignored file being nothing a clean is refused over
 //!      (`dirty_question` says when that is).
 //! Why:
@@ -28,12 +27,10 @@
 
 /// What:
 ///  `use` brings names from sibling files into this file;
-///  `super::` means "the parent
-///       module",
+///  `super::` means "the parent module",
 ///  where every sibling file of this crate is declared.
 /// Why:
-///   Whether a clean deletes and whether a reset rewrites files come from Git's own
-///       option tables of those commands.
+///   Whether a clean deletes and whether a reset rewrites files come from Git's own option tables of those commands.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -79,8 +76,7 @@ use crate::running_the_real_git_program::the_git_repository_and_worktree_one_com
 use crate::understanding_the_git_command_you_typed::what_each_git_command_accepts::global_arguments::command_tokens;
 /// What:
 ///  `OsString` is owned operating-system text of raw bytes.
-///  Sibling the reader might
-///       expect:
+///  Sibling the reader might expect:
 ///  `String`,
 ///  which must be valid UTF-8.
 /// Why:
@@ -94,8 +90,7 @@ use std::ffi::OsString;
 
 /// What:
 ///  The finding code of a linked-worktree rejection.
-///  `&str` is borrowed text baked
-///       into the program.
+///  `&str` is borrowed text baked into the program.
 /// Why:
 ///   Callers identify the finding by this stable code.
 ///
@@ -113,9 +108,7 @@ use crate::rules_about_what_a_command_may_do::rules_about_where_a_command_may_ru
 ///   The owner decided these two run exactly as Git runs them and leave one audit line:
 ///  `git worktree remove`
 ///       ("This one is pretty intentional because agents are just as likely to run a rm rf,
-///  so preventing
-///       git worktree remove buys us nothing") and
-///       `git branch -D` from the main worktree ("Allow,
+///  so preventing git worktree remove buys us nothing") and `git branch -D` from the main worktree ("Allow,
 ///  add audit line").
 ///  A refusal here would only move the same loss to `rm -rf` or `update-ref -d`.
 ///
@@ -163,8 +156,7 @@ pub enum LinkedWorktreeDecision {
     /// and the caller records what it takes.
     Audited(AuditedCommand),
     /// The form changes remote settings every worktree of the repository shares,
-    ///  which only a linked
-    ///  worktree is refused for;
+    ///  which only a linked worktree is refused for;
     ///  the change names the file the command named for it,
     ///  when it named one.
     SharedRemote(SharedRemoteChange),
@@ -177,10 +169,8 @@ pub enum LinkedWorktreeDecision {
 ///   Almost every form destroys state of the worktree it runs in,
 /// and a status answers that;
 ///  `git stash drop` and `git stash clear` delete an entry of `refs/stash`,
-///  which every worktree of
-///  the repository shares,
-/// so the running worktree's cleanliness says nothing about them and the
-///  repository's stash is asked instead.
+///  which every worktree of the repository shares,
+/// so the running worktree's cleanliness says nothing about them and the repository's stash is asked instead.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -200,8 +190,7 @@ pub enum DirtyQuestion {
 
 /// What:
 ///  Which question a guarded form's answer needs,
-///  or nothing when the form loses nothing this policy protects in a linked
-///       worktree.
+///  or nothing when the form loses nothing this policy protects in a linked worktree.
 /// Why:
 ///   Each form reads the object it can destroy;
 ///  asking the wrong one rejects a harmless command or misses the loss.
@@ -465,8 +454,7 @@ fn guarded_decision(
 /// What:
 ///  Decide from the argument list.
 ///  `&[OsString]` borrows the arguments,
-///  already free
-///       of wrapper controls.
+///  already free of wrapper controls.
 /// Why:
 ///   A command that is not guarded,
 ///  or that Git itself refuses,
@@ -488,16 +476,13 @@ pub fn decide_linked_worktree(arguments: &[OsString]) -> LinkedWorktreeDecision 
 
 /// What:
 ///  Decide from one subcommand word and the tokens after it.
-///  `&[u8]` borrows the word and
-///  `&[OsString]` its region.
+///  `&[u8]` borrows the word and `&[OsString]` its region.
 /// Why:
 ///   The word on a command line is not always the word Git runs:
 /// an alias expands to another command,
-/// and
-///  the caller that resolved it decides on the same tables this way.
+/// and the caller that resolved it decides on the same tables this way.
 ///  A region Git refuses is the refusal,
-///  and Git then
-///       discards nothing.
+///  and Git then discards nothing.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

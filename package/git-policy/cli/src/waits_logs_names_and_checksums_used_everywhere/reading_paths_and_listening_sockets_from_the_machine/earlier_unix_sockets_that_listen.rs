@@ -2,31 +2,26 @@
 //!  Whether a socket of an earlier release's unit listens,
 //!  and whether a socket of a given name listens,
 //! read from the table of unix sockets (`/proc/net/unix`):
-//! the table's
-//!  lines,
+//! the table's lines,
 //! the flag that says a socket listens,
 //! the path a line ends with,
 //!  and the whole name a line holds.
 //! Why:
 //!  A socket unit's file stays behind when the unit stops (measured with a throwaway socket unit),
-//! so the file says nothing
-//!  about whether a connection would start the earlier helper;
-//! the table lists the sockets that exist now and flags the
-//!  ones that listen (`__SO_ACCEPTCON`,
+//! so the file says nothing about whether a connection would start the earlier helper;
+//! the table lists the sockets that exist now and flags the ones that listen (`__SO_ACCEPTCON`,
 //! `1 << 16`,
 //! Linux `include/linux/net.h`;
 //! `net/unix/af_unix.c`,
 //! `unix_seq_show`,
 //! prints it
 //!  when `sk_state == TCP_LISTEN`).
-//! Provisioning reads it to know whether the earlier socket of a worktree still needs to be
-//!  stopped,
+//! Provisioning reads it to know whether the earlier socket of a worktree still needs to be stopped,
 //! and the look that guards an adoption of the earlier journals reads it for the same reason.
 //! A service whose address is an abstract name has no file to look at,
 //!  so provisioning and the route read the same table to see one
 //!  (`service_address_of_a_worktree.rs`).
-//! A table that cannot
-//!  be read leaves the question open and is told apart from a table without a listener.
+//! A table that cannot be read leaves the question open and is told apart from a table without a listener.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -115,8 +110,7 @@ fn holds_the_path_column(
 ///  or nothing when the line has fewer columns than a socket with a name.
 /// Why:
 ///   Two questions read this table — whether one named socket listens,
-///  and which names a prefix holds that listen — and both
-/// have to read a line the same way,
+///  and which names a prefix holds that listen — and both have to read a line the same way,
 ///  a flags column that is not hexadecimal counting as listening so a line the reader cannot understand never hides one.
 /// The columns are walked where they are and nothing is allocated per line,
 /// because a scan of this table sits on a commit's waiting path under an abstract address,
@@ -179,8 +173,7 @@ fn is_listening_socket_matching(
 ///   The table is read,
 /// never the file system,
 /// and nothing connects to a socket,
-/// because a connection to an earlier unit's
-///  socket starts its helper,
+/// because a connection to an earlier unit's socket starts its helper,
 /// and a connection to an abstract name starts a service on a commit's build.
 /// It is read in one piece and walked where it lies,
 /// so a machine with thousands of listening sockets costs one read and no allocation per line.

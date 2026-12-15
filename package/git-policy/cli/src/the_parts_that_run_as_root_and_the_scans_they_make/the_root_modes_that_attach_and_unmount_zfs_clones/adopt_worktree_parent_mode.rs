@@ -7,8 +7,7 @@
 //!  the fresh canonical lookup,
 //!  and the one store write the decision leads to.
 //! Why:
-//!  Only an administrator may record a replacement parent folder after a checkout restore or a
-//!  controlled recreation,
+//!  Only an administrator may record a replacement parent folder after a checkout restore or a controlled recreation,
 //!  and only once every binding is reconciled and a fresh lookup agrees
 //!  (`doc/planning/cli-git-zfs-worktree-design-proposal.md`,
 //!  "Descriptor mount and unmount",
@@ -365,8 +364,7 @@ fn recorded_line(
 ///  and the fresh canonical lookup.
 ///  Nothing is recorded until all of them agree,
 ///  so a refusal leaves the record exactly as it was;
-///  the one write that can come first is the removal of a killed writer's
-///  staging names,
+///  the one write that can come first is the removal of a killed writer's staging names,
 ///  which the listing this pass reads does.
 ///
 /// In TS you'd write (pseudocode):

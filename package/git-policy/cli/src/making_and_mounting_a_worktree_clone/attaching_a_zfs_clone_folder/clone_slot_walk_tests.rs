@@ -215,8 +215,7 @@ fn a_slot_with_no_record_is_held_only_by_the_first_observation_walk() {
 ///  The first-observation walk still refuses a parent that is not the recorded one,
 ///  and names no slot it reached.
 /// Why:
-///  A record taken through a parent nobody compared is what the publication
-///  exists to prevent,
+///  A record taken through a parent nobody compared is what the publication exists to prevent,
 ///  and this walk is the one that could take it.
 #[test]
 fn the_first_observation_walk_still_compares_the_parent() {
@@ -236,13 +235,11 @@ fn the_first_observation_walk_still_compares_the_parent() {
 }
 
 /// What:
-///  The parent refusal's way forward runs the adoption after the root-owned
-///  file's path,
+///  The parent refusal's way forward runs the adoption after the root-owned file's path,
 ///  and says who installs that file and when.
 /// Why:
 ///  A refusal is the first thing a person meets,
-///  and pointing at "the installed ZED event's file" sends them to a path no
-///  release installs;
+///  and pointing at "the installed ZED event's file" sends them to a path no release installs;
 ///  the answer that fixed the usage fixed this sentence the same way
 ///  (`doc/decision/cli-git-alpha-46-release-pass-four-answers.md`,
 ///  "How the root modes' usage reads").
@@ -920,8 +917,7 @@ fn the_route_holds_a_slot_whose_store_root_wrote() {
 ///  `RESOLVE_NO_XDEV` refuses a mount point but not a subvolume,
 ///  and a nested subvolume at the slot is a folder on another device that no other check of the walk sees:
 ///  without the device compare it was accepted,
-///  and the post-attach check would then report every correct
-///  attach on it misplaced.
+///  and the post-attach check would then report every correct attach on it misplaced.
 ///  A subvolume needs a btrfs fixture root,
 ///  so the gate's tmpfs root acknowledges the control did not run and the host's btrfs task covers it.
 #[test]

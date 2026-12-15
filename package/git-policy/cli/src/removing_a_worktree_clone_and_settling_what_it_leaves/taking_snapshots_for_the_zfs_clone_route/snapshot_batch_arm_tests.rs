@@ -1,21 +1,15 @@
 //! What:
 //!  Step 16's guest arms of the snapshot batch,
-//! run inside the throwaway `mvm` guest the recipe in
-//!  `package/zfs/request-to-openzfs-kernel-device/e2e/` makes:
-//!  a verified set
-//!  destroyed in one request,
-//! a set whose one held snapshot the kernel names while
-//!  every name stays,
+//! run inside the throwaway `mvm` guest the recipe in `package/zfs/request-to-openzfs-kernel-device/e2e/` makes:
+//!  a verified set destroyed in one request,
+//! a set whose one held snapshot the kernel names while every name stays,
 //! and a set split across requests by the caller's budget.
 //! Why:
 //!  The request,
-//!  its per-name answer and the split are the kernel's own
-//!  behaviour,
+//!  its per-name answer and the split are the kernel's own behaviour,
 //! so a host run proves only the code around them;
-//! these arms destroy real
-//!  snapshots of a real clone on a file-backed pool inside a guest,
-//! and the guest is
-//!  destroyed by the recipe that made it
+//! these arms destroy real snapshots of a real clone on a file-backed pool inside a guest,
+//! and the guest is destroyed by the recipe that made it
 //! (`doc/planning/cli-git-zfs-worktree-implementation-plan.md`,
 //!  step 16,
 //!  "VM measurements" items 14,
@@ -23,8 +17,7 @@
 //!  OpenZFS 2.4.4 checks for holds across the whole request.
 //!  OpenZFS 2.4.5 may already have destroyed the names before a held snapshot.
 //!  The arm checks the reply separately from the remaining live names.
-//!  A run outside the
-//!  guest prints `SKIP` and returns,
+//!  A run outside the guest prints `SKIP` and returns,
 //! which the recipe refuses to count as a pass.
 //!
 //! In TS you'd write (pseudocode):
@@ -60,8 +53,7 @@ const GUEST_VARIABLE: &str = "MONOCHROMATIC_ZFS_SNAPSHOT_BATCH_GUEST";
 /// The variable that names the recipe's pool.
 const POOL_VARIABLE: &str = "MONOCHROMATIC_ZFS_SNAPSHOT_BATCH_POOL";
 
-/// The variable that names the directory holding the guest's `zfs` and
-/// `zpool`.
+/// The variable that names the directory holding the guest's `zfs` and `zpool`.
 const SBIN_VARIABLE: &str = "MONOCHROMATIC_ZFS_SNAPSHOT_BATCH_SBIN";
 
 /// The tag one arm holds a snapshot with.
@@ -85,14 +77,12 @@ struct Guest {
 /// What:
 ///  The run's guest,
 /// its pool and its OpenZFS userspace,
-/// or `None` on a run that is not
-///  inside the guest.
+/// or `None` on a run that is not inside the guest.
 /// Why:
 ///  These arms destroy snapshots,
 /// so a run anywhere else must return rather
 ///  than touch a machine nobody offered;
-/// the `SKIP` line is what the recipe fails
-///  on.
+/// the `SKIP` line is what the recipe fails on.
 fn in_the_guest(test: &str) -> Option<Guest> {
     let Some(named) = std::env::var_os(GUEST_VARIABLE) else {
         println!("SKIP {test}: {GUEST_VARIABLE} is unset, so this is not the recipe's guest");
@@ -131,8 +121,7 @@ impl Guest {
     ///
     /// When the program fails,
     /// with its standard error in the message,
-    /// because a
-    ///  fixture step that did not happen would make the assertions meaningless.
+    /// because a fixture step that did not happen would make the assertions meaningless.
     fn program(
         &self,
         program: &str,
@@ -186,11 +175,9 @@ impl Guest {
     ///  One arm's own clone of the recipe's base snapshot.
     /// Why:
     ///  Each arm destroys its own snapshot set,
-    /// so an arm never reads another's
-    ///  leftovers;
+    /// so an arm never reads another's leftovers;
     /// a clone an interrupted run left is cleared first,
-    /// which includes
-    ///  releasing a hold the interrupted arm took.
+    /// which includes releasing a hold the interrupted arm took.
     fn make_clone(
         &self,
         arm: &str,

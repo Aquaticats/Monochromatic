@@ -5,8 +5,7 @@
 //! or be on a list that only shrinks,
 //! each entry naming the class whose reason keeps it.
 //! Why:
-//!  Quoting settles which words reach the program and not what the program does with a word that begins with a
-//!  dash:
+//!  Quoting settles which words reach the program and not what the program does with a word that begins with a dash:
 //! `git worktree remove --force -rf` is read by Git as the options `-f` and `-f`,
 //! where `git worktree remove --force -- -rf` names the worktree `-rf`,
 //! and a worktree folder may be called `-rf`
@@ -14,13 +13,11 @@
 //! measured in `package/fix-packages-after-copying-a-folder/core-rust/src/repairing_installed_packages/quoting_bytes_for_a_shell_command_tests.rs`).
 //!  A round that quoted 66 printed commands left that half open,
 //! and no guard rechecked the class,
-//! so the same
-//!  shape came back in four sentences and could have come back in any new one.
+//! so the same shape came back in four sentences and could have come back in any new one.
 //!  The two builders are the whole answer:
 //! `operand_after_the_end_of_options` writes the mark a program honours
 //!  and then the quoted value,
-//! and `operand_under_a_dot_slash` writes a relative path whose first bytes are a
-//!  folder,
+//! and `operand_under_a_dot_slash` writes a relative path whose first bytes are a folder,
 //! for the program whose own option reader refuses the mark.
 //!
 //! Scope:
@@ -43,8 +40,7 @@
 //!  the name a segment's own statement bound to one of them,
 //!  written among the arguments of one `format!`;
 //!  a value with the mark already in front of it,
-//!  which is a `--` word the segment writes itself or a builder
-//!  earlier in the same segment,
+//!  which is a `--` word the segment writes itself or a builder earlier in the same segment,
 //!  since the mark ends the options for every word after it;
 //!  a place the ledger names,
 //!  under one of the classes below:
@@ -733,8 +729,7 @@ fn the_arguments_bind(
 
 /// What:
 ///  `Placeholder` is one `{name}` or `{}` of a printed command's text:
-///  its name (none for a positional one)
-///  and the bytes of the segment before it,
+///  its name (none for a positional one) and the bytes of the segment before it,
 ///  which say whether a mark already stands there.
 /// Why:
 ///  The guard asks two questions of each placeholder and one of the text before it.
@@ -890,8 +885,7 @@ fn the_segments_a_line_prints(line: &str) -> Vec<&str> {
 
 /// What:
 ///  `the_program_a_segment_starts(segment)` is the first word of the segment,
-///  or nothing when that word is no
-///  program of `PROGRAMS`.
+///  or nothing when that word is no program of `PROGRAMS`.
 /// Why:
 ///  A segment that begins with a word a person does not run is prose in backticks.
 fn the_program_a_segment_starts(segment: &str) -> Option<&str> {

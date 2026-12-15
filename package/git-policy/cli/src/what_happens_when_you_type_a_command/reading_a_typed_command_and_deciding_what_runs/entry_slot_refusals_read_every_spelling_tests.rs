@@ -4,21 +4,18 @@
 //!  `-c`,
 //!  `--no-optional-locks`,
 //!  `--git-dir`,
-//!  `-C <the Git directory>` and
-//!  `-C <the repository>`,
+//!  `-C <the Git directory>` and `-C <the repository>`,
 //!  and a removal or a move behind a global option this build does not read is
 //!  refused in a repository that holds slot records.
 //! Why:
 //!  `SPEC.md` promises that every spelling Git accepts is read for the worktree
 //!  a `git worktree remove` or `git worktree move` names,
 //!  `-f -f` included,
-//!  and a global option that changes nothing about where the operand lies must
-//!  not hide it from the refusal.
+//!  and a global option that changes nothing about where the operand lies must not hide it from the refusal.
 //!  Every control here starts at a command line,
 //!  goes through the planning the executable runs and the served run it ends in,
 //!  and ends at the report a person reads,
-//!  so no control can pass while the planner and the run disagree about which
-//!  worktree the command named.
+//!  so no control can pass while the planner and the run disagree about which worktree the command named.
 //!  A control selects its fixture repository with `-C`,
 //!  because this crate's controls never change their own process's directory.
 //!
@@ -150,8 +147,7 @@ fn text(values: &[&str]) -> Vec<OsString> {
 
 /// One command line started in a fixture repository:
 /// `-C <repository>` and then the words,
-/// which is how a control points a command at its own repository without
-/// changing this process's directory.
+/// which is how a control points a command at its own repository without changing this process's directory.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -235,8 +231,7 @@ fn stopped(action: Action) -> (i32, String) {
 const NO_POOL_WAS_ASKED: &str = "this control reads no pool";
 
 /// One mount table in which nothing stands at any slot,
-/// so the refusal decides the slot's state without reading this machine's
-/// mounts.
+/// so the refusal decides the slot's state without reading this machine's mounts.
 fn nothing_is_mounted() -> ScriptedMountTable {
     return ScriptedMountTable::holding(&[row(1, 0, "/", "/", "zfs", "tank/ROOT")]);
 }
@@ -336,12 +331,10 @@ fn the_refusals_report(run: ForwardedRun) -> String {
 ///  its registration and its pointer all stand afterwards.
 /// Why:
 ///  This is the alpha.47 pass's High finding:
-///  the refusal read its operand through a reading that only served `-C` and a
-///  short list of neutral options,
+///  the refusal read its operand through a reading that only served `-C` and a short list of neutral options,
 ///  so `-c`,
 ///  `--no-optional-locks`,
-///  `--git-dir` and `-C <the Git directory>`
-///  sent the removal to Git,
+///  `--git-dir` and `-C <the Git directory>` sent the removal to Git,
 ///  whose `-f -f` deleted the registration and the slot's underlay pointer
 ///  while the record stood at `phase=filled`.
 #[test]
@@ -504,26 +497,21 @@ fn a_bound_slots_removal_is_refused_behind_every_global_option() {
 }
 
 /// What:
-///  A registered slot whose folder a person moved aside reaches the step that
-///  answers for a bound slot,
+///  A registered slot whose folder a person moved aside reaches the step that answers for a bound slot,
 ///  in every spelling the command may carry,
 ///  and Git does not run:
 ///  a spelling carrying no force meets the refusal of a clone unmounted from its slot,
 ///  and a spelling carrying a force reaches the step's own proof of the pool.
 /// Why:
 ///  Git's own removal deletes the registration,
-///  and the clone and the binding record that name it would then stand behind
-///  nothing;
-///  Git's list holds the registration's path whether or not a folder stands
-///  there,
+///  and the clone and the binding record that name it would then stand behind nothing;
+///  Git's list holds the registration's path whether or not a folder stands there,
 ///  so the removal Git would run is that slot's removal
 ///  (`SPEC.md`,
-///  "Removal of a ZFS worktree clone" and
-///  "Unmounted,
+///  "Removal of a ZFS worktree clone" and "Unmounted,
 /// pruned and moved ZFS worktree clones").
 ///  The record proves a whole worktree,
-///  so the slot's state is the known unmounted clone and the wrapper's own
-///  removal is what answers;
+///  so the slot's state is the known unmounted clone and the wrapper's own removal is what answers;
 ///  nothing reads whether such a clone's worktree holds changes,
 ///  so a removal carrying no force refuses,
 ///  and names the one force that passes it
@@ -658,8 +646,7 @@ fn a_bound_slots_removal_whose_folder_is_gone_reaches_the_step_that_answers_for_
 const A_GLOBAL_OPTION_THIS_BUILD_DOES_NOT_READ: &str = "--no-such-global-option-yet";
 
 /// What:
-///  A bound slot's removal behind a global option this build does not read is
-///  refused,
+///  A bound slot's removal behind a global option this build does not read is refused,
 ///  and the sentence names that option and the spellings the wrapper reads.
 /// Why:
 ///  The alpha.47 pass's finding:
@@ -725,8 +712,7 @@ fn a_bound_slots_removal_behind_a_global_option_this_build_does_not_read_is_refu
 ///  A removal behind a global option this build does not read,
 ///  with a `-C` after it,
 ///  is refused even in a repository with no slot records,
-///  and the sentence says the wrapper cannot tell which repository the command
-///  names.
+///  and the sentence says the wrapper cannot tell which repository the command names.
 /// Why:
 ///  The owner's answer of 2026-11-26:
 ///  `git --future-option=x -C checkouts/repo worktree remove -f -f slot-one`
@@ -808,8 +794,7 @@ fn a_move_behind_an_unread_global_that_names_the_repository_is_refused() {
 }
 
 /// What:
-///  A bound slot's move behind a global option this build does not read is
-///  refused,
+///  A bound slot's move behind a global option this build does not read is refused,
 ///  and the sentence names that option and the spellings the wrapper reads.
 /// Why:
 ///  Both words are fixed by the same answer:
@@ -893,8 +878,7 @@ fn a_command_behind_a_global_option_this_build_does_not_read_is_git_s_own_withou
 }
 
 /// What:
-///  A removal of a bound slot whose binding record cannot be read is refused
-///  through the planner and the served run,
+///  A removal of a bound slot whose binding record cannot be read is refused through the planner and the served run,
 ///  naming the record and what to repair.
 /// Why:
 ///  The alpha.47 pass's finding 12:
@@ -905,8 +889,7 @@ fn a_command_behind_a_global_option_this_build_does_not_read_is_git_s_own_withou
 ///  The repair is asserted in the sentence's own words,
 ///  read from the constant that sentence prints,
 ///  because the record's own refusal is quoted inside that sentence as well and
-///  a phrase typed here twice was satisfied by the quotation rather than by the
-///  removal's advice (issue 6904).
+///  a phrase typed here twice was satisfied by the quotation rather than by the removal's advice (issue 6904).
 #[test]
 fn a_bound_slots_removal_with_a_record_that_cannot_be_read_is_refused() {
     let answer: AnUnreadableRecordsRemoval =
@@ -1069,8 +1052,7 @@ fn the_unreadable_records_mode_is_the_one_the_crate_states_under_a_group_write_m
 ///  naming that mount,
 ///  and no pool is read.
 /// Why:
-///  The owner's answer of 2026-11-26 refuses the removal where no record proves
-///  what a slot holds:
+///  The owner's answer of 2026-11-26 refuses the removal where no record proves what a slot holds:
 ///  Git's own removal would delete the registration and the underlay folder while
 ///  the mount at the slot may hold a managed clone's files.
 #[test]
@@ -1127,8 +1109,7 @@ fn a_removal_of_a_slot_with_a_mount_and_no_record_is_refused() {
 ///  naming both paths.
 /// Why:
 ///  The owner's answer of 2026-11-26 refuses a removal no record proves,
-///  and a record keyed by this name for another path proves nothing about the
-///  worktree the command names.
+///  and a record keyed by this name for another path proves nothing about the worktree the command names.
 #[test]
 fn a_removal_whose_record_names_another_path_is_refused() {
     let bound: RegisteredSlot = a_registered_slot("entry-slot-record-of-another-path");
@@ -1231,8 +1212,7 @@ fn a_removal_at_an_unreadable_mount_table_is_refused() {
 ///  A bound slot's move is refused behind a `-c` option.
 /// Why:
 ///  The move refusal read its source through the same gated reading,
-///  so `git -c core.x=y worktree move -f -f one ../moved` moved the slot while
-///  its record kept naming the old path.
+///  so `git -c core.x=y worktree move -f -f one ../moved` moved the slot while its record kept naming the old path.
 #[test]
 fn a_bound_slots_move_is_refused_behind_a_config_option() {
     let bound: RegisteredSlot = a_registered_slot("entry-slot-move-spellings");
@@ -1271,8 +1251,7 @@ fn a_bound_slots_move_is_refused_behind_a_config_option() {
 }
 
 /// What:
-///  A prune started inside the repository's Git directory restores a deleted
-///  pointer before Git runs,
+///  A prune started inside the repository's Git directory restores a deleted pointer before Git runs,
 ///  so Git keeps the managed registration.
 /// Why:
 ///  The alpha.47 pass's run u1:
@@ -1326,14 +1305,12 @@ fn a_prune_started_in_the_git_directory_restores_the_pointer() {
 }
 
 /// What:
-///  The repair report reaches a command line started inside the repository's Git
-///  directory,
+///  The repair report reaches a command line started inside the repository's Git directory,
 ///  and one naming no path prints nothing.
 /// Why:
 ///  The slot glue a command meets reads the move,
 ///  the repair and the prune words in one place,
-///  so a change that drops the repair report from that place would leave every
-///  control of the report itself green.
+///  so a change that drops the repair report from that place would leave every control of the report itself green.
 #[test]
 fn a_repair_report_reaches_the_command_line() {
     let bound: RegisteredSlot = a_registered_slot("entry-slot-repair-report");
@@ -1374,15 +1351,13 @@ fn a_repair_report_reaches_the_command_line() {
 }
 
 /// What:
-///  A command started inside a Git directory whose repository holds no record
-///  is forwarded unchanged,
+///  A command started inside a Git directory whose repository holds no record is forwarded unchanged,
 ///  and one whose records name no slot it removes is carried out by Git.
 /// Why:
 ///  Every forwarded command meets the slot glue,
 ///  and the ordinary removal in such a directory must still be Git's own,
 ///  with no refusal and no report;
-///  the run that carries a named removal out forwards it once the refusal
-///  answered nothing,
+///  the run that carries a named removal out forwards it once the refusal answered nothing,
 ///  which is what the second half shows by taking the worktree away.
 #[test]
 fn a_removal_that_names_no_bound_slot_is_git_s_own() {
@@ -1456,8 +1431,7 @@ fn a_removal_that_names_no_bound_slot_is_git_s_own() {
 }
 
 /// The command line as the wrapper resolved it,
-/// with `subcommand_index` at the `worktree` word the global options stand in
-/// front of.
+/// with `subcommand_index` at the `worktree` word the global options stand in front of.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -1480,11 +1454,9 @@ fn move_command(words: &[&str]) -> ResolvedCommand {
 }
 
 /// What:
-///  The move refusal reads the slot behind a global option that changes nothing
-///  about where the operand lies.
+///  The move refusal reads the slot behind a global option that changes nothing about where the operand lies.
 /// Why:
-///  A `-c` or `--no-optional-locks` option must not hide the slot from the
-///  refusal,
+///  A `-c` or `--no-optional-locks` option must not hide the slot from the refusal,
 ///  and the move glue is where that reading lives.
 #[test]
 fn the_move_refusal_reads_the_slot_behind_a_global_option() {
@@ -1530,11 +1502,9 @@ fn the_move_refusal_reads_the_slot_behind_a_global_option() {
 ///  and the same command is refused once one record is filed in it.
 /// Why:
 ///  The unknown-global refusal protects a slot that has a record,
-/// and `SPEC.md`
-///  says it applies "while the repository holds slot records":
+/// and `SPEC.md` says it applies "while the repository holds slot records":
 ///  a folder that holds none endangers no slot,
-/// so the command is Git's own
-///  there,
+/// so the command is Git's own there,
 /// and the second arm proves the folder alone was not what refused it.
 #[test]
 fn a_record_folder_that_holds_no_record_refuses_nothing_behind_an_unread_global() {
@@ -1593,11 +1563,9 @@ fn a_record_folder_that_holds_no_record_refuses_nothing_behind_an_unread_global(
 ///  not as a global option this wrapper does not read.
 /// Why:
 ///  `--` is the separator a command's own options use before their operands,
-///  and Git 2.56.1 answers it with `unknown option: --` before its command
-///  word (`/usr/bin/git -- worktree list`,
+///  and Git 2.56.1 answers it with `unknown option: --` before its command word (`/usr/bin/git -- worktree list`,
 /// exit 129),
-/// so calling it a global
-///  option named something else.
+/// so calling it a global option named something else.
 #[test]
 fn a_double_dash_before_the_command_word_is_refused_as_the_separator_git_refuses() {
     let bound: RegisteredSlot = a_registered_slot("entry-slot-double-dash");
@@ -1659,18 +1627,15 @@ fn a_bound_slot_for_a_shell_alias(name: &str) -> RegisteredSlot {
 }
 
 /// What:
-///  A bound slot's removal is refused behind every shell-alias spelling the
-///  release pass named:
+///  A bound slot's removal is refused behind every shell-alias spelling the release pass named:
 ///  on the command line,
 /// in a configuration file,
 /// with a bare `!git`,
-/// and
-///  through a plain alias that chains to a shell alias.
+/// and through a plain alias that chains to a shell alias.
 /// Why:
 ///  The pass's Medium 1:
 ///  `git -c 'alias.x=!git worktree remove' x -f -f <slot>` deleted the
-///  registration in alpha.47 and alpha.48 while the plain-alias spelling was
-///  refused,
+///  registration in alpha.47 and alpha.48 while the plain-alias spelling was refused,
 /// because the planner read the alias's own name as the command word.
 ///  The direct spelling's refusal is beside the alias spellings as the control
 ///  that the refusal itself is what the fixture produces.
@@ -1846,8 +1811,7 @@ fn a_bound_slots_removal_is_refused_behind_every_shell_alias() {
 ///  The move is the other command the owner's answer names,
 /// and a shell alias
 ///  that read its own name left the slot to Git,
-/// which renamed it while the
-///  record kept the old path.
+/// which renamed it while the record kept the old path.
 #[test]
 fn a_bound_slots_move_is_refused_behind_every_shell_alias() {
     let bound: RegisteredSlot = a_bound_slot_for_a_shell_alias("entry-slot-move-shell-aliases");
@@ -2120,8 +2084,7 @@ fn a_prune_behind_every_shell_alias_restores_the_pointer() {
 ///  The three slot commands behind a shell alias held in `GIT_CONFIG_*`
 ///  reach the same refusal and the same pass as the direct spellings.
 /// Why:
-///  The release pass's `alias-env-shell` deleted the registration while
-///  `alias-env-plain` was refused;
+///  The release pass's `alias-env-shell` deleted the registration while `alias-env-plain` was refused;
 ///  `GIT_CONFIG_*` is one environment of the whole process,
 ///  so this control runs its body in a child whose environment holds the three
 ///  aliases and nothing of this run's other tests.
@@ -2226,13 +2189,10 @@ fn a_bound_slots_slot_commands_behind_an_alias_in_the_environment_are_refused() 
 ///  as the guard and `SPEC.md` leave it.
 /// Why:
 ///  `!sh -c '...'` quotes the command,
-/// so no reading of the alias value can
-///  know what the shell runs;
+/// so no reading of the alias value can know what the shell runs;
 ///  the release pass measured that it deletes the slot,
-/// and the proposal under
-///  `doc/planning/` asks the owner whether that should change.
-///  This control pins the boundary the release keeps so a later change is a
-///  decision and not an accident.
+/// and the proposal under `doc/planning/` asks the owner whether that should change.
+///  This control pins the boundary the release keeps so a later change is a decision and not an accident.
 #[test]
 fn a_shell_alias_the_wrapper_cannot_read_is_left_to_git() {
     let bound: RegisteredSlot = a_bound_slot_for_a_shell_alias("entry-slot-shell-alias-unread");
@@ -2269,8 +2229,7 @@ const ALIAS_PRUNES: &str = "alias.prwt=!git worktree prune";
 ///  One `rev-parse` answer as the top of the working tree and the prefix Git ran in.
 /// Why:
 ///  A shell alias's shell prints those two lines from where Git put it,
-///  so a control reads the directory from Git rather than from a second reading of
-///  Git's rules.
+///  so a control reads the directory from Git rather than from a second reading of Git's rules.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -2303,15 +2262,12 @@ fn a_subdirectory_of(repository: &Path) -> PathBuf {
 
 /// What:
 ///  Real Git runs the shell of a `!` alias at the top of the working tree,
-///  both for a caller below the top and for a caller outside the repository who
-///  named a directory inside it with `-C`.
+///  both for a caller below the top and for a caller outside the repository who named a directory inside it with `-C`.
 /// Why:
-///  The controls after this one say the slot refusals read a shell alias's
-///  operand from that directory;
+///  The controls after this one say the slot refusals read a shell alias's operand from that directory;
 ///  this control measures the directory with Git's own answer,
 ///  so no refusal rests on a second reading of Git's rules.
-///  A repository Git found by walking up to it is the case that changes
-///  directory
+///  A repository Git found by walking up to it is the case that changes directory
 ///  (`SPEC.md`,
 ///  the guard's passage),
 ///  and both spellings here are that case.
@@ -2358,23 +2314,19 @@ fn a_shell_alias_runs_at_the_top_of_the_working_tree() {
 }
 
 /// What:
-///  A bound slot's removal is refused behind a shell alias whose operand is not
-///  the end of the slot's registered path,
+///  A bound slot's removal is refused behind a shell alias whose operand is not the end of the slot's registered path,
 ///  read from the top of the working tree where Git runs the alias's command,
-///  and the direct spelling of that same operand from that same directory is
-///  refused beside it.
+///  and the direct spelling of that same operand from that same directory is refused beside it.
 /// Why:
 ///  alpha.49's finding M1:
 ///  `git -C repo -c 'alias.rmwt=!git worktree remove --force' rmwt ../one`,
 ///  typed outside the repository,
 ///  removed a bound slot's registration with no refusal,
 ///  because the command inside the alias's shell was read with the caller's `-C`
-///  dropped and its operand looked for under the directory the wrapper was
-///  started in,
+///  dropped and its operand looked for under the directory the wrapper was started in,
 ///  while Git looked for it under the top.
 ///  Every operand here is a path rather than the slot's last name,
-///  so the registry's own match reads none of them and the start directory alone
-///  decides which worktree is named.
+///  so the registry's own match reads none of them and the start directory alone decides which worktree is named.
 ///  The caller stands outside the fixture and names where it stands with `-C`,
 ///  because a control never moves its own process,
 ///  and because the wrapper's own `require-root` policy refuses a command whose
@@ -2445,8 +2397,7 @@ fn a_bound_slots_removal_reads_its_operand_where_git_runs_the_alias() {
 ///  A command whose directory is below the top of its repository is refused by
 ///  the wrapper's own `require-root` policy,
 ///  before the slot refusals read anything,
-///  so a control cannot show the subdirectory spelling of a shell alias's
-///  operand.
+///  so a control cannot show the subdirectory spelling of a shell alias's operand.
 /// Why:
 ///  This names the limit of the control above rather than leaving a reader to
 ///  think the subdirectory spelling was measured and refused by the slot rule:
@@ -2479,12 +2430,10 @@ fn a_command_below_the_top_is_refused_before_the_slot_reading() {
 }
 
 /// What:
-///  One way a command typed below the top of its repository gets past the
-///  wrapper's own `require-root` rule.
+///  One way a command typed below the top of its repository gets past the wrapper's own `require-root` rule.
 /// Why:
 ///  The rule refuses such a command before any slot refusal runs,
-///  so a control of the slot refusal below the top has to put the rule out of
-///  the way first,
+///  so a control of the slot refusal below the top has to put the rule out of the way first,
 ///  and each way it is out of the way is a spelling of its own:
 ///  the settings key at `off`,
 ///  the settings key at `warn`
@@ -2547,8 +2496,7 @@ impl PastTheRootRule {
 ///  and the subdirectory a control types the command in.
 /// Why:
 ///  The command is typed in a directory below the top rather than at it,
-///  because that is the case the root rule refuses and the alias's directory
-///  differs from the caller's;
+///  because that is the case the root rule refuses and the alias's directory differs from the caller's;
 ///  the settings file goes at the repository's top,
 ///  where the loader finds it.
 fn a_bound_slot_watched_from_below(
@@ -2572,13 +2520,10 @@ fn a_bound_slot_watched_from_below(
 /// Why:
 ///  A control never changes this process's directory,
 ///  and every fact the policies read is a Git query run in this process's own
-///  directory with the caller's globals replayed (`git_facts` takes no
-///  directory),
-///  so `-C <the directory below the top>` is the one spelling that puts the
-///  whole planning in the fixture.
+///  directory with the caller's globals replayed (`git_facts` takes no directory),
+///  so `-C <the directory below the top>` is the one spelling that puts the whole planning in the fixture.
 ///  The flag is a global option,
-///  so it stands before the alias word as the
-///  caller's own options do;
+///  so it stands before the alias word as the caller's own options do;
 ///  the settings ways write no word at all.
 fn typed_below_the_top(
     sub: &Path,
@@ -2597,8 +2542,7 @@ fn typed_below_the_top(
 /// Why:
 ///  A control that asserts what another part prints reads it from that part,
 ///  never from a copy written by hand:
-///  `resolve_require_root` makes the finding's message and
-///  `render_policy_events` makes the line,
+///  `resolve_require_root` makes the finding's message and `render_policy_events` makes the line,
 ///  so this control cannot pass on a wording the rule no longer uses.
 ///  At `off` and behind the flag the engine never asks the rule,
 ///  so the rule says nothing at all.
@@ -2648,13 +2592,11 @@ fn the_root_rules_words(
 /// Why:
 ///  The root rule refuses this command before any slot refusal runs
 ///  (`a_command_below_the_top_is_refused_before_the_slot_reading`),
-///  so the slot refusal below the top has no control while the rule is at the
-///  severity that refuses.
+///  so the slot refusal below the top has no control while the rule is at the severity that refuses.
 ///  The operand is `../one`,
 ///  which names the slot only from the top of the working tree,
 ///  where Git runs the alias's shell;
-///  read from the directory the person typed it in it names
-///  `<repository>/one`,
+///  read from the directory the person typed it in it names `<repository>/one`,
 ///  which is no worktree and holds no record,
 ///  so a planning handed the typed directory settles no removal at all.
 ///  The words carry no force,
@@ -2739,8 +2681,7 @@ fn below_the_top_behind_a_shell_alias_a_removal_is_refused_with_the_root_rule_at
     );
 }
 
-/// A bound slot's removal below the top is refused behind the wrapper's own
-/// flag,
+/// A bound slot's removal below the top is refused behind the wrapper's own flag,
 /// which says nothing before the refusal.
 #[test]
 fn below_the_top_behind_a_shell_alias_a_removal_is_refused_behind_the_wrappers_flag() {
@@ -2755,11 +2696,9 @@ fn below_the_top_behind_a_shell_alias_a_removal_is_refused_behind_the_wrappers_f
 ///  when `rule` lets the command past the wrapper's root rule,
 ///  and the refusal is the sentence the producer writes for the slot itself.
 /// Why:
-///  The move's source operand is resolved against the directory Git runs the
-///  command in,
+///  The move's source operand is resolved against the directory Git runs the command in,
 ///  which for a shell alias is the top of the working tree;
-///  the refusal sentence names the slot and the clone its record binds and
-///  never the source path,
+///  the refusal sentence names the slot and the clone its record binds and never the source path,
 ///  so the control builds the sentence the producer makes for the slot and
 ///  requires the planner's refusal to end with it.
 ///  A planning handed the typed directory resolves `<repository>/one`,
@@ -2896,8 +2835,7 @@ fn below_the_top_behind_a_shell_alias_a_prune_is_refused_with_the_root_rule_at_w
 ///  (`worktree_remove_registry::path_git_picks_for_operand` first,
 ///  then `start.join(operand)`),
 ///  so the move has the removal's gap and the removal's answer:
-///  an operand that is not the end of the registered path is read from the
-///  directory Git runs the command in,
+///  an operand that is not the end of the registered path is read from the directory Git runs the command in,
 ///  which for a `!` alias is the top of the working tree.
 ///
 /// In TS you'd write (pseudocode):
@@ -2950,8 +2888,7 @@ fn a_bound_slots_move_reads_its_operand_where_git_runs_the_alias() {
 ///  and the prune's pass reads only the command word and the common directory
 ///  (`entry_zfs_slot_commands::before_a_prune`).
 ///  The reader the three share is the same,
-///  so this control shows that fixing the two operand rules changes nothing about
-///  the third.
+///  so this control shows that fixing the two operand rules changes nothing about the third.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -2977,8 +2914,7 @@ fn a_prune_behind_a_shell_alias_restores_the_pointer() {
 }
 
 /// What:
-///  A bound slot's removal behind a chain of aliases one link longer than the
-///  reading follows is left to Git,
+///  A bound slot's removal behind a chain of aliases one link longer than the reading follows is left to Git,
 ///  exactly as an alias whose value the wrapper cannot read is,
 ///  and no refusal is read from the words the reading stopped on.
 /// Why:
@@ -2988,8 +2924,7 @@ fn a_prune_behind_a_shell_alias_restores_the_pointer() {
 ///  and what the wrapper does with a command it cannot read is the open choice of
 ///  `doc/planning/cli-git-slot-refusals-and-shell-aliases-they-cannot-read.md`,
 ///  whose option C is to leave it to Git.
-///  This control pins that a shape left unread reaches Git unchanged and gains no
-///  refusal of its own.
+///  This control pins that a shape left unread reaches Git unchanged and gains no refusal of its own.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -3017,18 +2952,14 @@ fn a_removal_behind_a_chain_past_the_reading_is_left_to_git() {
 
 /// What:
 ///  A bare `!git worktree remove`,
-/// `move` and `prune` whose caller's words name another
-///  repository read that repository's records,
+/// `move` and `prune` whose caller's words name another repository read that repository's records,
 ///  not the ones beside the caller.
 /// Why:
 ///  The alpha.50 review's M1 argued by the same construction that the slot refusals take the
-///  records from `common_dir` of the caller's location while the operand is read with the nested
-///  `-C`:
-///  a caller in a repository that holds no record could let a bound slot in another repository be
-///  removed,
+///  records from `common_dir` of the caller's location while the operand is read with the nested `-C`:
+///  a caller in a repository that holds no record could let a bound slot in another repository be removed,
 ///  and a caller beside a record could refuse a worktree no record binds.
-///  The caller's repository holds a plain registered worktree named `one` and no
-///  binding record;
+///  The caller's repository holds a plain registered worktree named `one` and no binding record;
 ///  the repository its words name holds the bound slot of that same name.
 ///  Before the change the planning read the caller's common directory for every arm,
 ///  so the removal was forwarded and the prune restored nothing.
@@ -3160,8 +3091,7 @@ fn a_git_that_never_answers_where_an_alias_runs(root: &Path) {
 }
 
 /// What:
-///  A bound slot's removal behind a `!` alias whose shell's directory Git never answered is
-///  refused,
+///  A bound slot's removal behind a `!` alias whose shell's directory Git never answered is refused,
 ///  with words that say what could not be read.
 /// Why:
 ///  The alpha.50 review's L2:
@@ -3174,8 +3104,7 @@ fn a_git_that_never_answers_where_an_alias_runs(root: &Path) {
 ///  and this pick is the coordinating session's reading of them,
 /// open to the owner's veto.
 ///  The child bound is a fact of the whole process,
-/// so this control runs its body in a child whose
-///  environment sets it,
+/// so this control runs its body in a child whose environment sets it,
 /// and the stand-in's own sleep ends by itself if the wrapper ever fails to.
 #[test]
 fn a_slot_command_the_wrapper_could_not_place_is_refused_at_the_command() {
@@ -3232,8 +3161,7 @@ fn a_slot_command_the_wrapper_could_not_place_is_refused_at_the_command() {
 /// Why:
 ///  Issue 6625 names a bare repository as a shape no control stood in.
 ///  Its records live in the bare repository's own directory,
-///  which Git names as that repository's common directory although no worktree
-///  of it is named that way.
+///  which Git names as that repository's common directory although no worktree of it is named that way.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -3300,10 +3228,8 @@ fn a_bare_slot_bound_to_a_clone(name: &str) -> RegisteredSlot {
 ///  One fixture whose bound slot stands in a shape no worktree names,
 ///  as the fixture maker that builds it.
 /// Why:
-///  The Git directory of a repository and a bare repository differ only in which
-///  directory holds the records,
-///  so one control body serves both and each maker says how its repository is
-///  made.
+///  The Git directory of a repository and a bare repository differ only in which directory holds the records,
+///  so one control body serves both and each maker says how its repository is made.
 type ASlotApartFromATop = fn(&str) -> RegisteredSlot;
 
 /// What:
@@ -3333,8 +3259,7 @@ enum TypedApartFromATop {
 ///  and the `-c` value that names the command for the alias spelling.
 ///  `command` and `operands` borrow the command's words and the words after it.
 /// Why:
-///  The two spellings must name the same worktree from the directory Git runs the
-///  command in,
+///  The two spellings must name the same worktree from the directory Git runs the command in,
 ///  so only the directory reading can change which worktree is named.
 ///  A `!` alias's value already holds the command
 ///  (`alias.rmwt=!git worktree remove`),
@@ -3372,8 +3297,7 @@ fn typed_apart_from_a_top(
 ///  one `..` for each folder `typed_in` stands below `root`,
 /// then the slot's name.
 /// Why:
-///  A relative operand is what makes the start directory decide which worktree is
-///  named,
+///  A relative operand is what makes the start directory decide which worktree is named,
 ///  and a path that ends in `../one` is no suffix of the slot's registered path,
 ///  so Git's own match by the last components of a registered path picks nothing
 ///  and the directory alone decides.
@@ -3436,8 +3360,7 @@ fn the_refusal_of_the_removal(
 ///  The refusal one removal typed at the top of the slot's own worktree gets,
 ///  which is the answer every spelling below must reach.
 /// Why:
-///  A shape's refusal is the same refusal only when the same words come out of
-///  it,
+///  A shape's refusal is the same refusal only when the same words come out of it,
 ///  so the control reads the words rather than a sentence of its own.
 ///
 /// In TS you'd write (pseudocode):
@@ -3472,18 +3395,15 @@ fn the_stop_of_the_move(
 
 /// What:
 ///  A bound slot's removal typed in a Git directory or in a bare repository is
-///  refused with the words the same removal gets at the top of the slot's own
-///  worktree.
+///  refused with the words the same removal gets at the top of the slot's own worktree.
 /// Why:
 ///  Issue 6625:
 /// no control stood in either shape,
-///  and the plant that reddened the controls below the top of a worktree changes
-///  nothing here,
+///  and the plant that reddened the controls below the top of a worktree changes nothing here,
 ///  because the reading those shapes need is the records' own directory rather
 ///  than a top of a working tree.
 ///  Every operand here is a path rather than the slot's last name,
-///  so the registry's own match reads none of them and the directory alone
-///  decides which worktree is named.
+///  so the registry's own match reads none of them and the directory alone decides which worktree is named.
 fn a_removals_refusal_is_reached_apart_from_a_top(
     name: &str,
     make: ASlotApartFromATop,
@@ -3519,13 +3439,10 @@ fn a_removals_refusal_is_reached_apart_from_a_top(
 
 /// What:
 ///  A bound slot's move typed in a Git directory or in a bare repository is
-///  refused with the words the same move gets at the top of the slot's own
-///  worktree.
+///  refused with the words the same move gets at the top of the slot's own worktree.
 /// Why:
-///  The move's source operand is resolved against the directory Git runs the
-///  command in,
-///  so the two shapes reach the refusal only when the records' directory and the
-///  source's directory are both read.
+///  The move's source operand is resolved against the directory Git runs the command in,
+///  so the two shapes reach the refusal only when the records' directory and the source's directory are both read.
 fn a_moves_refusal_is_reached_apart_from_a_top(
     name: &str,
     make: ASlotApartFromATop,
@@ -3592,22 +3509,18 @@ fn a_link_stands_where_the_pointer_was(bound: &RegisteredSlot) {
 }
 
 /// What:
-///  A bound slot's prune typed in a Git directory or in a bare repository is
-///  refused,
+///  A bound slot's prune typed in a Git directory or in a bare repository is refused,
 ///  with the pass's own report,
 ///  and nothing was written.
 /// Why:
-///  The prune's pass reads the records of the repository the command names and
-///  no operand,
+///  The prune's pass reads the records of the repository the command names and no operand,
 ///  so a prune typed in either shape reads that repository's records.
-///  The same prune typed at the top of the slot's own worktree cannot stand
-///  beside these two as a comparison:
+///  The same prune typed at the top of the slot's own worktree cannot stand beside these two as a comparison:
 ///  a pointer that no longer resolves to its registration is exactly what makes
 ///  the slot's own directory stop being a worktree,
 ///  so the top of that worktree cannot be stood in while the plant is in place
 ///  (measured 2026-11-27:
-///  `-C <slot> worktree prune` with a link at the pointer resolves no repository
-///  at all and is forwarded).
+///  `-C <slot> worktree prune` with a link at the pointer resolves no repository at all and is forwarded).
 ///  Both spellings in the shape must therefore agree with each other.
 fn a_prunes_refusal_is_reached_apart_from_a_top(
     name: &str,

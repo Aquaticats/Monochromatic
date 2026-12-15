@@ -144,8 +144,7 @@ fn the_words_are_the_ones_a_shell_makes() {
 /// a control operator or a comment is not split at all.
 /// Why:
 ///   Guessing it would give the editor other arguments than Git gives it,
-/// and such a merge stays native Git's
-///  whole instead.
+/// and such a merge stays native Git's whole instead.
 #[test]
 fn a_line_that_needs_a_shell_is_not_guessed() {
     for line in [

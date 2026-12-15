@@ -1,8 +1,7 @@
 //! What:
 //!  The whole content of an index file the in-process index update changes:
 //! every entry with its stat data and flags,
-//! and the
-//!  extensions Git keeps (`TREE`,
+//! and the extensions Git keeps (`TREE`,
 //! `REUC`,
 //! `UNTR`,
 //! `FSMN`),
@@ -12,13 +11,11 @@
 //!  `repo_read_index.rs` keeps only path,
 //! mode,
 //! object name and stage,
-//! which is enough to list an index but not to write
-//!  one back.
+//! which is enough to list an index but not to write one back.
 //! The reader here returns `None` for a split index,
 //! a sparse index,
 //! a required extension it does not know,
-//! a
-//!  reserved flag bit or a size that does not add up,
+//! a reserved flag bit or a size that does not add up,
 //! so Git answers those.
 //! `index_full_write.rs` writes it.
 //!
@@ -197,8 +194,7 @@ fn read_entry(
 /// The index of `bytes`,
 /// or `None` when it is outside the plain layouts listed above.
 /// The checksum is not verified;
-/// Git
-/// does,
+/// Git does,
 /// and writers install a finished file by rename.
 pub fn parse_full_index(
     bytes: &[u8],

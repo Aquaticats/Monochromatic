@@ -3,12 +3,10 @@
 //! so the code that says its lines never waits for the reader of them.
 //! Why:
 //!  A stream whose reader has stopped draining waits in the kernel until it resumes,
-//! and the command's own thread must go on
-//!  reading the service's answer,
+//! and the command's own thread must go on reading the service's answer,
 //! withdrawing a request that reached its ceiling and keeping its scratch directory fresh.
 //!  A reader that is not taking lines may not hold any of that,
-//! so a line is handed to the writer thread and dropped when the line before it is
-//!  still being written;
+//! so a line is handed to the writer thread and dropped when the line before it is still being written;
 //!  the same bargain a program makes for one warning line,
 //!  whose bound that program passes in:
 //!  this file names no program's ceiling and keeps none of its own,
@@ -40,23 +38,19 @@ const WRITER_THREAD_NAME: &str = "notice-lines";
 ///  How many lines may be waiting for the writer before a further line is dropped.
 /// Why:
 ///   Every line of a wait is advisory beside the command's own result,
-/// and a reader that has stopped draining must cost the
-///  command nothing,
+/// and a reader that has stopped draining must cost the command nothing,
 /// so the queue is short.
 ///  Measured:
 /// this repository's commit timing log (both generations,
 /// 640 records that state it,
-/// 2026-11-09)
-///  holds no more than one waiting notice for any commit (0 in 634 records,
+/// 2026-11-09) holds no more than one waiting notice for any commit (0 in 634 records,
 /// 1 in 6),
-/// and writing one line to a pipe whose
-///  reader drains it took 0.006 ms at the median and 3.6 ms at the slowest of 200,
+/// and writing one line to a pipe whose reader drains it took 0.006 ms at the median and 3.6 ms at the slowest of 200,
 ///  the measurement the program's ceiling for one warning line rests on
 ///  (`waits_logs_names_and_checksums_used_everywhere/how_long_the_program_waits_for_git_steps/longest_waits.rs`,
 /// measured on this host,
 /// 2026-11-09),
-/// so four lines are 14.4 ms of the
-///  writer's work at its slowest measured pace.
+/// so four lines are 14.4 ms of the writer's work at its slowest measured pace.
 pub const LINES_WAITING_FOR_THE_WRITER: usize = 4;
 
 /// What:
@@ -64,8 +58,7 @@ pub const LINES_WAITING_FOR_THE_WRITER: usize = 4;
 /// and which drops a line rather than hold the writer.
 /// Why:
 ///  The command's thread says its lines between two reads of the service's answer,
-/// and a reader that stopped
-///  draining must not be able to stop that reading.
+/// and a reader that stopped draining must not be able to stop that reading.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -94,8 +87,7 @@ impl NoticeStreamThatDoesNotHoldItsWriter {
     /// Why:
     ///   The thread owns the sink,
     /// so a line still waiting when the command ends is the thread's to finish or to leave,
-    /// and the
-    ///  command is never the one waiting for a reader.
+    /// and the command is never the one waiting for a reader.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -147,8 +139,7 @@ impl NoticeStreamThatDoesNotHoldItsWriter {
     /// and waits for its last word no longer than the bound the caller stated.
     /// Why:
     ///   A command that exits before the writer reached the reader loses the last lines,
-    /// and a reader that stopped draining
-    ///  must not become a wait with no end,
+    /// and a reader that stopped draining must not become a wait with no end,
     /// so the wait is the ceiling of an optional warning line and no more.
     ///
     /// In TS you'd write (pseudocode):
@@ -207,8 +198,7 @@ impl NoticeStreamThatDoesNotHoldItsWriter {
 /// Why:
 ///   The thread is the only writer of the sink,
 /// so two lines never interleave;
-/// a stream that refuses a line ends the
-///  thread,
+/// a stream that refuses a line ends the thread,
 /// because every later line would be refused too.
 ///
 /// In TS you'd write (pseudocode):

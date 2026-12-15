@@ -2,15 +2,13 @@
 //!  `git monochromatic-git-policy-cli service settle-earlier-batches`:
 //! finishes,
 //! when the person asks,
-//! the batches that the
-//!  commit service of an earlier release left open for the worktree,
+//! the batches that the commit service of an earlier release left open for the worktree,
 //! and the note `doctor` adds about them.
 //! Why:
 //!  The owner's rule is "never discard user data",
 //! and the owner picked "Off,
 //! settle on request" (2026-11-07):
-//! the service
-//!  never settles those batches by itself,
+//! the service never settles those batches by itself,
 //! because nothing excludes an earlier-release wrapper that starts the earlier helper
 //!  meanwhile (`earlier_service_journal_adopted.rs`).
 //! This command is the one way in.
@@ -20,8 +18,7 @@
 //!  and no earlier helper runs,
 //! says the condition it is safe under before it acts,
 //! and runs the finish-only recovery.
-//! It is
-//!  not on the commit path,
+//! It is not on the commit path,
 //! so a commit never waits for it or fails for it.
 //! It lives under `service` and not under `fix`
 //!  because `fix` applies policies over files and demands a file scope,
@@ -150,8 +147,7 @@ fn git_context_of(
 /// Why:
 ///   Every refusal changes nothing and says what to do.
 /// The condition is written before the recovery starts,
-/// and only when
-///  the look passed,
+/// and only when the look passed,
 /// so a held-back run does not claim to be acting.
 ///
 /// In TS you'd write (pseudocode):
@@ -243,15 +239,13 @@ pub(crate) fn settle_earlier_batches_action(
 /// What:
 ///  The note `doctor` adds:
 /// how many batches the earlier release's service left open for this worktree,
-/// and the command that
-///  settles them.
+/// and the command that settles them.
 /// Empty when none are left,
 /// or when the worktree or the state folder is not known.
 /// Why:
 ///   The person learns about leftover batches without reading journals.
 /// The count is read without changing a file,
-/// and it may
-///  include a batch that is finished already (its intent is still on disk until the recovery sees it).
+/// and it may include a batch that is finished already (its intent is still on disk until the recovery sees it).
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

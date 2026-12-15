@@ -1,14 +1,12 @@
 //! What:
 //!  The search of PATH for the real Git a start runs:
-//!  the ordered candidates every PATH directory and every conventional
-//!  location contribute,
+//!  the ordered candidates every PATH directory and every conventional location contribute,
 //!  and the first candidate that is not this wrapper.
 //! Why:
 //!  The wrapper is installed as `git` ahead of real Git,
 //!  so forwarding needs a search that skips itself and counts what it skipped;
 //!  the candidates it weighs,
-//!  the lookup rules it follows and the verdict it hands back
-//!  are the file before this one,
+//!  the lookup rules it follows and the verdict it hands back are the file before this one,
 //!  and nothing of this file is named there.
 //!
 //! In TS you'd write (pseudocode):
@@ -33,8 +31,7 @@ use crate::running_the_real_git_program::deciding_whether_one_path_entry_is_the_
     classify_candidate,
 };
 /// What:
-///  `OsString` is owned operating-system text of raw OS bytes (siblings `&str`/`String`
-///       must be UTF-8).
+///  `OsString` is owned operating-system text of raw OS bytes (siblings `&str`/`String` must be UTF-8).
 /// Why:
 ///   An executable name is joined onto a directory that need not be UTF-8.
 ///
@@ -51,8 +48,7 @@ use std::path::PathBuf;
 ///  de-duplicated list of absolute candidates.
 /// Why:
 ///   Every PATH directory contributes each executable name in order;
-///  conventional
-///       locations that PATH exposes are promoted to the front in their PATH spelling.
+///  conventional locations that PATH exposes are promoted to the front in their PATH spelling.
 ///       Relative PATH entries are resolved against the current directory,
 ///  as a shell does.
 ///
@@ -98,8 +94,7 @@ pub fn candidate_sequence(inputs: &ResolutionInputs) -> Vec<PathBuf> {
 /// Why:
 ///   Wrappers are skipped and counted,
 ///  unusable entries are skipped,
-///  and the
-///       first remaining candidate in priority order is forwarded to.
+///  and the first remaining candidate in priority order is forwarded to.
 ///  This is the search of `PATH` alone;
 ///  every start of Git goes through `resolve_real_git`,
 ///  which adds the recorded fallback.

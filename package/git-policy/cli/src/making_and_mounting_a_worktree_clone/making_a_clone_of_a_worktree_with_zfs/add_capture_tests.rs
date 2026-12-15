@@ -27,8 +27,7 @@ use std::path::{
 /// A repository with a regular file,
 /// an executable,
 /// a link,
-/// and a tracked file
-/// the checkout deleted.
+/// and a tracked file the checkout deleted.
 fn a_repository(name: &str) -> PathBuf {
     let root: PathBuf = fixture(name);
     git(
@@ -132,8 +131,7 @@ fn the_capture_reads_every_tracked_kind() {
 }
 
 /// The capture of one fixture,
-/// with the index file's modification time moved to
-/// `seconds` so C4's set is decided by state and never by a wait.
+/// with the index file's modification time moved to `seconds` so C4's set is decided by state and never by a wait.
 fn capture_with_the_index_at(
     root: &Path,
     seconds: i64,

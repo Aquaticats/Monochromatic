@@ -1,6 +1,5 @@
 //! What:
-//!  The reads that tell whether a locked holder runs in a service unit of this
-//!  account's own user manager,
+//!  The reads that tell whether a locked holder runs in a service unit of this account's own user manager,
 //!  and so whether the forced removal may stop that unit and go on.
 //! Why:
 //!  The owner's answer of 2026-11-23 stops such a unit through that manager
@@ -20,8 +19,7 @@
 //!  has no manager to stop it through and stays refused,
 //!  so this module answers why instead of guessing.
 //!  The reads are values,
-//!  which is what lets a control show every refusal without a manager and
-//!  without a lock.
+//!  which is what lets a control show every refusal without a manager and without a lock.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -42,12 +40,10 @@
 pub const UNIFIED_HIERARCHY_PREFIX: &str = "0::";
 
 /// What:
-///  The start of the one segment of that line that names an account's user
-///  manager:
+///  The start of the one segment of that line that names an account's user manager:
 ///  `user@` followed by the account's number and `.service`.
 /// Why:
-///  Only a unit inside that segment is one this account's own user manager
-///  runs,
+///  Only a unit inside that segment is one this account's own user manager runs,
 ///  and a holder of another account or of the system manager is not this case.
 ///
 /// In TS you'd write (pseudocode):
@@ -59,8 +55,7 @@ pub const ACCOUNT_MANAGER_SEGMENT: &str = "user@";
 /// What:
 ///  The suffix a segment must end with to be a service unit.
 /// Why:
-///  A `session-<n>.scope` is the person's own shell or a group of its
-///  processes,
+///  A `session-<n>.scope` is the person's own shell or a group of its processes,
 ///  and a scope is never stopped,
 ///  because a scope's stop ends whatever its creator put in it.
 ///
@@ -71,8 +66,7 @@ pub const ACCOUNT_MANAGER_SEGMENT: &str = "user@";
 pub const SERVICE_UNIT_SUFFIX: &str = ".service";
 
 /// What:
-///  Why a locked holder is not a service unit this account's own user manager
-///  may stop.
+///  Why a locked holder is not a service unit this account's own user manager may stop.
 /// Why:
 ///  Each answer names a different next act for the person:
 ///  a holder of another manager is left alone,
@@ -122,11 +116,9 @@ impl NotTheAccountsUnit {
 ///  the control-group path the task's line named,
 ///  and the task the reads were made of.
 /// Why:
-///  The stop names the unit to the manager and the journal line names the
-///  unit,
+///  The stop names the unit to the manager and the journal line names the unit,
 ///  its control group and the namespace that goes with it,
-///  so the three travel together and a caller cannot pair one holder's
-///  namespace with another's unit.
+///  so the three travel together and a caller cannot pair one holder's namespace with another's unit.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -269,12 +261,10 @@ pub fn the_unit_the_manager_holds(
 }
 
 /// What:
-///  The whole read from a task's control-group line and the manager's answer
-///  to the unit this removal may stop.
+///  The whole read from a task's control-group line and the manager's answer to the unit this removal may stop.
 /// Why:
 ///  The preflight makes one decision per locked holder,
-///  and one call answering the unit or the reason keeps the two reads in the
-///  design's order.
+///  and one call answering the unit or the reason keeps the two reads in the design's order.
 ///
 /// # Errors
 /// The line names no unit of this account's own manager,

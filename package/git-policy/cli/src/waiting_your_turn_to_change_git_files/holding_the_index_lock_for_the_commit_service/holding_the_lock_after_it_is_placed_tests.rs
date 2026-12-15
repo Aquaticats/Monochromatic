@@ -37,8 +37,7 @@ fn index_with(
 /// A copy that holds the live index's own bytes is not installed:
 /// the live file stays the same file,
 /// so its access list,
-/// which a
-///  copy made in another directory does not inherit,
+/// which a copy made in another directory does not inherit,
 /// is never replaced,
 /// and no rename is spent on a no-op.
 #[test]
@@ -88,8 +87,7 @@ fn a_copy_with_a_skipped_checksum_is_compared_in_full() {
 
 /// A changed copy is flushed to the disk before it becomes the index,
 /// whichever way it was made,
-/// and the directory and the
-///  completion record follow.
+/// and the directory and the completion record follow.
 #[test]
 fn a_changed_copy_is_synced_before_it_is_installed() {
     let (root, index) = index_with("hold-sync-order", b"entries of the index", &[7; 20]);
@@ -157,8 +155,7 @@ fn a_failed_sync_of_the_copy_installs_nothing() {
 /// The bytes of a POSIX ACL (`system.posix_acl_access`) that gives user 4242 read access beside the owner's read and write and
 ///  the group's read;
 /// the same layout `subvolume_sync_tests.rs` uses,
-/// set through the extended attribute so the gate image needs
-///  no `setfacl`.
+/// set through the extended attribute so the gate image needs no `setfacl`.
 fn acl_with_named_user() -> Vec<u8> {
     let mut bytes: Vec<u8> = 2u32.to_le_bytes().to_vec();
     for (tag, bits, id) in [
@@ -230,12 +227,10 @@ fn access_list(path: &Path) -> Option<Vec<u8>> {
 
 /// A live index whose access list names another user,
 /// replaced by a copy made in a private directory,
-/// would get the list the
-///  directory gives its files.
+/// would get the list the directory gives its files.
 /// An unchanged copy replaces nothing,
 /// so the list the live file has is the list it keeps.
-/// The file
-///  system that refuses the attribute skips the control with a loud line,
+/// The file system that refuses the attribute skips the control with a loud line,
 /// as the extended attribute control of the copy does.
 #[test]
 fn an_unchanged_copy_keeps_the_access_list_of_the_live_file() {

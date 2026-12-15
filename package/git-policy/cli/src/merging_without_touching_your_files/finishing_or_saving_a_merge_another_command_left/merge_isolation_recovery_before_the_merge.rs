@@ -46,8 +46,7 @@ use std::path::{
 /// before this merge reads the checkout.
 /// Why:
 ///   A merge killed between Git's checkout update and the branch move leaves the checkout half done,
-/// and the
-///  checks that follow would read it as another session's staged work.
+/// and the checks that follow would read it as another session's staged work.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

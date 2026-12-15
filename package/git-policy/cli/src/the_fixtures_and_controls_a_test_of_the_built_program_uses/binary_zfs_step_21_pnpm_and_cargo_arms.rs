@@ -8,14 +8,11 @@
 //!  with "the same-dataset control ... using the same lockfile and home store"
 //!  (`doc/planning/cli-git-zfs-worktree-implementation-plan.md`,
 //!  step 21).
-//!  The control of each arm is the same tool doing the same work on the same
-//!  bytes,
+//!  The control of each arm is the same tool doing the same work on the same bytes,
 //!  on the checkout's own dataset,
-//!  so a ratio says what the mounted clone costs and never what the tool's own
-//!  work costs.
+//!  so a ratio says what the mounted clone costs and never what the tool's own work costs.
 //!  The state each arm needs is `binary_zfs_step_21_dependency_fixtures.rs`'s,
-//!  the reading of the repair's line is
-//!  `binary_zfs_step_21_repair_readings.rs`'s,
+//!  the reading of the repair's line is `binary_zfs_step_21_repair_readings.rs`'s,
 //!  and the launcher arm beside them is `binary_zfs_step_21_launcher_arm.rs`'s.
 //!
 //! In TS you'd write (pseudocode):
@@ -56,10 +53,8 @@ use std::time::Instant;
 /// What:
 ///  Refuse an arm whose add the ZFS clone route did not serve.
 /// Why:
-///  The route answers every add it does not serve with a silence and Git's own
-///  checkout,
-///  so an arm that read an add on the ladder would measure a copy on the
-///  checkout's dataset instead of a clone.
+///  The route answers every add it does not serve with a silence and Git's own checkout,
+///  so an arm that read an add on the ladder would measure a copy on the checkout's dataset instead of a clone.
 ///  The registration the route makes is locked and its clone dataset stands,
 ///  which is what this reads.
 ///
@@ -130,13 +125,11 @@ fn pnpm_in_a_control_folder(
 }
 
 /// What:
-///  Add a worktree of the node project and read the time the repair credits
-///  pnpm with,
+///  Add a worktree of the node project and read the time the repair credits pnpm with,
 ///  then resolve one dependency through the clone's own `node_modules`.
 /// Why:
 ///  The install is the add's own,
-///  so the arm times it from the repair's line instead of from a second run of
-///  the command.
+///  so the arm times it from the repair's line instead of from a second run of the command.
 ///  A resolution through the clone is what a relink that never ran fails at.
 ///
 /// In TS you'd write (pseudocode):
@@ -169,10 +162,8 @@ fn pnpm_after_an_add(
 ///  one home store and one lockfile prepared once,
 ///  then interleaved rounds of the control and the add.
 /// Why:
-///  The plan asks for the offline frozen-lockfile install after an add beside a
-///  same-dataset control,
-///  and the rounds alternate which arm goes first so neither is warmed by the
-///  other.
+///  The plan asks for the offline frozen-lockfile install after an add beside a same-dataset control,
+///  and the rounds alternate which arm goes first so neither is warmed by the other.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -242,12 +233,10 @@ fn cargo_in_a_control_folder(
 }
 
 /// What:
-///  Add a worktree of the Cargo workspace and read the time the repair credits
-///  its clean with,
+///  Add a worktree of the Cargo workspace and read the time the repair credits its clean with,
 ///  then check the lock the clean displaced.
 /// Why:
-///  The clone's Git directory lies on the checkout's dataset while the worktree
-///  lies on its own,
+///  The clone's Git directory lies on the checkout's dataset while the worktree lies on its own,
 ///  so the exchange that would put the checked-out lock back cannot happen and
 ///  its bytes are written over the lock instead;
 ///  the arm says so from the two devices and from the copy the repair kept.

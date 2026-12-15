@@ -2,8 +2,7 @@
 //! Controls for the tree-record parser.
 //! Why:
 //! A record misread would compare a manifest with the wrong `HEAD` bytes,
-//! or admit a
-//!      file a direct fix did not select although `HEAD` holds something else.
+//! or admit a file a direct fix did not select although `HEAD` holds something else.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts

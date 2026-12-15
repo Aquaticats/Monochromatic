@@ -6,8 +6,7 @@
 //! Why:
 //!  Each arm's subject is what the shipped repair does to one kind of state,
 //!  so the state is made in one place and the arms,
-//!  which are `binary_zfs_step_21_pnpm_and_cargo_arms.rs`'s and
-//!  `binary_zfs_step_21_launcher_arm.rs`'s,
+//!  which are `binary_zfs_step_21_pnpm_and_cargo_arms.rs`'s and `binary_zfs_step_21_launcher_arm.rs`'s,
 //!  only run the adds and read what came of them.
 //!
 //! In TS you'd write (pseudocode):
@@ -40,8 +39,7 @@ pub(super) const CARGO: &str = "/root/.cargo/bin/cargo";
 /// so both arms of a round start from the same bytes.
 pub(super) const PRISTINE_MODULES: &str = "/root/step21-node-modules.tar";
 
-/// Where the fixture writes the argument lines of every stand-in `chromapm`
-/// start.
+/// Where the fixture writes the argument lines of every stand-in `chromapm` start.
 pub(super) const CHROMAPM_START_LOG: &str = "/root/step21-chromapm-start.log";
 
 /// The folder a lock of another checkout hangs under,
@@ -112,8 +110,7 @@ pub(super) const LAUNCHER: &str = "own";
 /// prints the summary line a real install prints,
 /// and writes the record of the name its own lock declares.
 /// It is a stand-in,
-/// and nothing here claims what a real `chromapm` does beyond that summary
-/// line,
+/// and nothing here claims what a real `chromapm` does beyond that summary line,
 /// which is the one the program's own report builds
 /// (`package/chromapm/cli/src/toolchain/sync_report_text.rs`,
 /// the format string `chromapm install: {} installed, {} unchanged, {} failed`).
@@ -336,8 +333,7 @@ pub(super) fn the_node_project(fixture: &Fixture) {
 ///  a built build directory the clone's snapshot carries,
 ///  and a lock the manifest no longer matches.
 /// Why:
-///  `cargo clean` rewrites a lock that disagrees with its manifest unless it is
-///  given `--locked`,
+///  `cargo clean` rewrites a lock that disagrees with its manifest unless it is given `--locked`,
 ///  and the add's own clean is not,
 ///  so every round has a lock for the repair to put back.
 ///
@@ -400,10 +396,8 @@ pub(super) fn without_the_sibling(text: &str) -> String {
 ///  a record naming another checkout's lock,
 ///  and the worktree's own stand-in `chromapm`.
 /// Why:
-///  The repair rewrites the links of a worktree whose records name another
-///  lock,
-///  and the program is the one the worktree's own link names when the search
-///  path holds none.
+///  The repair rewrites the links of a worktree whose records name another lock,
+///  and the program is the one the worktree's own link names when the search path holds none.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

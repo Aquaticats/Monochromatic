@@ -6,8 +6,7 @@
 //!  the clone's own mount intent,
 //!  and whether the Git registration the record names still stands.
 //! Why:
-//!  The design tells a known unmounted clone from a pending add or removal by
-//!  reading exactly these sources
+//!  The design tells a known unmounted clone from a pending add or removal by reading exactly these sources
 //!  (`doc/planning/cli-git-zfs-worktree-design-proposal.md`,
 //!  "Unmounted,
 //! pruned or moved worktrees";
@@ -17,8 +16,7 @@
 //!  classification name the state it cannot prove instead of guessing.
 //!  The record's own reader makes the account,
 //!  mode and size checks,
-//!  and the add's own read of the plan folder answers whether a removal names
-//!  this clone,
+//!  and the add's own read of the plan folder answers whether a removal names this clone,
 //!  so this module decides neither question a second time.
 //!
 //! In TS you'd write (pseudocode):
@@ -78,8 +76,7 @@ pub enum BindingReading {
 ///  Read the binding record filed under one slot's name.
 /// Why:
 ///  The record's reader already tells a missing file from a file it refuses,
-///  and this call keeps that distinction in the shape the classification
-///  reads.
+///  and this call keeps that distinction in the shape the classification reads.
 ///
 /// # Errors
 /// None:
@@ -108,10 +105,8 @@ pub fn read_binding_reading(
 ///  Whether a removal's destruction plan names the clone one record describes.
 /// Why:
 ///  A plan may stand beside a binding of any phase,
-///  and a removal that was killed leaves its plan as the only witness of what
-///  it already destroyed,
-///  so a standing plan makes the slot a pending removal whatever the binding
-///  says.
+///  and a removal that was killed leaves its plan as the only witness of what it already destroyed,
+///  so a standing plan makes the slot a pending removal whatever the binding says.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -248,8 +243,7 @@ pub fn intent_facts_of(reading: &IntentReading) -> IntentFacts {
 ///  Every reading one slot's state is decided from,
 ///  and the two paths those readings are about.
 /// Why:
-///  One value carries the sources so the classification and the report read
-///  the same facts,
+///  One value carries the sources so the classification and the report read the same facts,
 ///  and a caller cannot hand one of them a fresher record than the other.
 ///
 /// In TS you'd write (pseudocode):

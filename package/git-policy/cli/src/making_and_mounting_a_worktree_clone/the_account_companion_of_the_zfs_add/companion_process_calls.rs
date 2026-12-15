@@ -9,18 +9,15 @@
 //! Why:
 //!  The parent is the add's own process,
 //!  which is not a thread the runtime polls,
-//!  and its whole wait is one `poll` on the child's pid descriptor bounded by
-//!  the companion's deadline
+//!  and its whole wait is one `poll` on the child's pid descriptor bounded by the companion's deadline
 //!  (`doc/planning/cli-git-zfs-start-probe-design.md`,
 //!  "The account companion",
 //! "Its deadline").
-//!  A child a signal cannot end is handed to the crate's reaper for a child the
-//!  starter holds only as a number,
+//!  A child a signal cannot end is handed to the crate's reaper for a child the starter holds only as a number,
 //!  rather than waited on here
 //!  (`process/stuck_children_reaped_when_the_kernel_lets_go.rs`,
 //!  `reap_soon_pid`),
-//!  which is that file's rule for a command's child applied
-//!  to the raw pid this module forked.
+//!  which is that file's rule for a command's child applied to the raw pid this module forked.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts

@@ -78,8 +78,7 @@ fn program(path: &Path) -> PathBuf {
 ///  read from whether the printed marker appears.
 /// Why:
 ///  The control answers the same question the search answers,
-///  so a wrong reading fails against Git and not
-///  against another reading of the same rules.
+///  so a wrong reading fails against Git and not against another reading of the same rules.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -98,8 +97,7 @@ fn git_runs_external(
 ///  read from whether the printed marker appears.
 /// Why:
 ///  A global such as `--exec-path=` decides the search as much as the environment does,
-///  so a control of that reading compares
-///  the same invocation Git receives.
+///  so a control of that reading compares the same invocation Git receives.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -311,8 +309,7 @@ fn a_relative_exec_path_is_searched_where_git_searches_it() {
 ///  and `locate_in_PATH` joins each entry to the file as it stands
 ///  (`run-command.c:203` to `:218`),
 ///  so a program only the caller's own directory holds is one Git never runs,
-///  and
-///  a reading that resolved the entry against the caller's directory found it and left the alias to Git.
+///  and a reading that resolved the entry against the caller's directory found it and left the alias to Git.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -459,8 +456,7 @@ fn git_reports_the_exec_path_the_search_uses() {
 /// and what it printed.
 /// Why:
 ///  `alias_run_directory` decides the directory from those answers,
-///  so a control holds the wrapper's answer against Git's own answer in the
-///  same place,
+///  so a control holds the wrapper's answer against Git's own answer in the same place,
 ///  never against a second reading of Git's rules.
 ///
 /// In TS you'd write (pseudocode):
@@ -494,8 +490,7 @@ struct AnswersInOnePlace {
 ///  Git runs an alias value through a shell only when the value holds one of the
 ///  bytes `prepare_shell_cmd` lists (`run-command.c:293` to `run-command.c:305`),
 ///  and a space is one of them,
-///  so a value of `!pwd` alone would be exec'd as a program instead of run by a
-///  shell.
+///  so a value of `!pwd` alone would be exec'd as a program instead of run by a shell.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -508,8 +503,7 @@ const ALIAS_PRINTS_ITS_DIRECTORY: &str = "alias.where=!pwd -P";
 ///  whether Git succeeded,
 ///  and what it printed without the line breaks each answer ends with.
 /// Why:
-///  A reader that looked at only one of the two could take a failure's empty
-///  answer for an empty path,
+///  A reader that looked at only one of the two could take a failure's empty answer for an empty path,
 ///  which is the difference between a bare repository and the top of a worktree.
 ///
 /// In TS you'd write (pseudocode):
@@ -536,8 +530,7 @@ fn the_answer_one_question_got(
 /// What:
 ///  Git's own answers about one place a command can be typed.
 /// Why:
-///  One helper keeps every control of these shapes asking Git the same questions
-///  in the same way.
+///  One helper keeps every control of these shapes asking Git the same questions in the same way.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -580,10 +573,8 @@ fn answers_in(directory: &Path) -> AnswersInOnePlace {
 ///  read from Git's own answer there.
 ///  `&Path` borrows the place the command would be typed in.
 /// Why:
-///  `--git-dir` answers `.` where the command stands in the Git directory and a
-///  full path where it stands below it,
-///  so a control compares the directory each answer names rather than the bytes
-///  Git chose,
+///  `--git-dir` answers `.` where the command stands in the Git directory and a full path where it stands below it,
+///  so a control compares the directory each answer names rather than the bytes Git chose,
 ///  and the answer still has to name the repository the shape belongs to.
 ///
 /// In TS you'd write (pseudocode):
@@ -607,8 +598,7 @@ fn the_git_directory_named_at(place: &Path) -> PathBuf {
 ///  Seven places a command can be typed,
 /// and the fixture they are made in.
 /// Why:
-///  The two shapes issue 6625 named sit beside the shapes a control already
-///  stood in,
+///  The two shapes issue 6625 named sit beside the shapes a control already stood in,
 ///  so one fixture answers whichever of them a reading gets wrong.
 ///
 /// In TS you'd write (pseudocode):
@@ -637,8 +627,7 @@ struct ShapesAPlaceCanBeTyped {
 ///  The fixture the record above describes.
 /// Why:
 ///  Every control of these shapes starts from the same seven places,
-///  and a folder inside a Git directory is a place Git answers about
-///  differently from the directory itself.
+///  and a folder inside a Git directory is a place Git answers about differently from the directory itself.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -687,10 +676,8 @@ fn shapes_a_place_can_be_typed(name: &str) -> ShapesAPlaceCanBeTyped {
 ///  the reading names a top only where Git's discovery walked up to a worktree,
 ///  and Git names no top at all in the last four shapes,
 ///  so the reading answers the directory the command's options left it in.
-///  That sentence was never run in exactly the Git directory and the bare
-///  repository,
-///  and the comparison here is Git's own printed directory rather than another
-///  reading of Git's rules.
+///  That sentence was never run in exactly the Git directory and the bare repository,
+///  and the comparison here is Git's own printed directory rather than another reading of Git's rules.
 ///  Measured on 2026-11-27 with Git 2.56.1.
 ///
 /// In TS you'd write (pseudocode):
@@ -727,14 +714,12 @@ fn a_shell_alias_runs_where_the_reader_answers_in_a_git_directory_and_a_bare_rep
 ///  What Git answers in each of those places:
 ///  a worktree names its top,
 ///  and neither a Git directory nor a bare repository names one.
-///  A bare repository answers `true` to `--is-bare-repository` where a worktree
-///  answers `false`,
+///  A bare repository answers `true` to `--is-bare-repository` where a worktree answers `false`,
 ///  which is the other difference these two shapes carry.
 /// Why:
 ///  The reading's failure branch is the leaf the two shapes of issue 6625 take,
 ///  so the answers it fails on are pinned once,
-/// beside the control that reads
-///  them:
+/// beside the control that reads them:
 ///  the failing question prints `fatal: this operation must be run in a work
 ///  tree` and the reading keeps only the status and the printed paths.
 ///  Measured on 2026-11-27 with Git 2.56.1.
@@ -890,8 +875,7 @@ fn the_git_dir_the_shell_was_given(place: &Path) -> String {
 ///  Why:
 ///  Issue 6641's second class:
 /// from a linked worktree Git exports `GIT_DIR`,
-///  so the nested `git -C <elsewhere>` writes the caller's index over
-///  another directory's files,
+///  so the nested `git -C <elsewhere>` writes the caller's index over another directory's files,
 ///  while in a plain main checkout it exports nothing and the nested Git finds the repository itself.
 ///  A reading that exported the directory in the main checkout too would judge a nested `-C` into a subdirectory
 ///  with the wrong worktree,
@@ -910,8 +894,7 @@ fn the_git_dir_the_shell_was_given(place: &Path) -> String {
 /// Why:
 ///  The alpha.52 read's finding M1:
 ///  with `core.worktree` set,
-///  Git stores the Git directory it found and exports it to a `!` alias's shell
-///  in a plain main checkout too,
+///  Git stores the Git directory it found and exports it to a `!` alias's shell in a plain main checkout too,
 ///  from a subdirectory as an absolute path that a nested `-C` cannot move,
 ///  so the nested Git writes this checkout's index and `HEAD` over another directory's files.
 ///  The reading decided by comparing `<top>/.git` with `--absolute-git-dir`,
@@ -937,8 +920,7 @@ fn a_main_checkout_naming_its_own_work_tree(name: &str) -> PathBuf {
 }
 
 /// What:
-///  The reading of the Git directory a `!` alias's shell is given agrees with what Git gives it
-///  at one place,
+///  The reading of the Git directory a `!` alias's shell is given agrees with what Git gives it at one place,
 ///  both on whether it gives one at all and on which directory it names.
 /// Why:
 ///  One comparison serves every shape the control holds,

@@ -1,15 +1,12 @@
 //! Controls for where the automatic push stops when a post-commit gate kept one of a branch's commits local.
 //! Every case below runs real Git in a disposable repository with a bare remote,
-//! because the questions this module asks are
-//!  Git's own:
+//! because the questions this module asks are Git's own:
 //! which commits a branch holds,
 //! which of them the branch's upstream already holds,
-//! and what one push
-//!  actually delivers.
+//! and what one push actually delivers.
 //! The verdicts are the ones a real gate wrote,
 //! read back from the queue's own `blocked` state,
-//! so a case here fails when
-//!  the record,
+//! so a case here fails when the record,
 //!  the question or the refspec is wrong.
 
 use super::*;
@@ -324,8 +321,7 @@ fn await_push(
 /// Why:
 ///   This is the whole promise of the owner's answer:
 /// the blocked commit stays local,
-/// every older commit still reaches
-///  GitHub,
+/// every older commit still reaches GitHub,
 /// and no later commit drags the blocked one along.
 #[test]
 fn a_verdict_stops_the_push_before_the_blocked_commit() {
@@ -379,8 +375,7 @@ fn a_verdict_stops_the_push_before_the_blocked_commit() {
 ///  With no verdict the same push publishes the whole branch.
 /// Why:
 ///   The stop above is worth nothing unless the same repository sends everything when nothing holds it back;
-/// this is
-///  the positive control that the difference is the verdict and not the fixture.
+/// this is the positive control that the difference is the verdict and not the fixture.
 #[test]
 fn without_a_verdict_the_same_branch_is_pushed_whole() {
     let world: World = world("held-back-none");
@@ -401,8 +396,7 @@ fn without_a_verdict_the_same_branch_is_pushed_whole() {
 /// the branch's way out no longer runs through it.
 /// Why:
 ///   The owner's answer says the push resumes once the commit is off the branch's way out,
-/// and the branch must resume by
-///  itself rather than wait for the verdict to be removed by hand.
+/// and the branch must resume by itself rather than wait for the verdict to be removed by hand.
 #[test]
 fn a_verdict_off_the_branchs_way_out_holds_nothing_back() {
     let world: World = world("held-back-amended-away");
@@ -431,8 +425,7 @@ fn a_verdict_off_the_branchs_way_out_holds_nothing_back() {
 /// Why:
 ///   A person's own `git push` is unchanged and may publish that commit deliberately;
 /// once it is on the remote,
-/// nothing of it
-///  remains to withhold,
+/// nothing of it remains to withhold,
 /// and a push that kept stopping would leave the branch permanently short.
 #[test]
 fn a_verdict_whose_commit_the_remote_holds_holds_nothing_back() {
@@ -483,8 +476,7 @@ fn a_verdict_on_another_branch_holds_nothing_back() {
 /// Why:
 ///   Every command says which commit holds the branch back,
 /// and the line must never outlive the state it describes:
-/// a
-///  line that still claimed a block after the commit was replaced would be read as a push that is not happening.
+/// a line that still claimed a block after the commit was replaced would be read as a push that is not happening.
 #[test]
 fn the_line_names_the_branch_the_commit_and_its_verdict() {
     let world: World = world("held-back-line");
@@ -607,8 +599,7 @@ fn an_unanswerable_question_sends_nothing() {
 /// not only the first.
 /// Why:
 ///   Two verdicts on one branch are two commits that stay local,
-/// and a line that named one of them would read as though the other
-///  went out.
+/// and a line that named one of them would read as though the other went out.
 #[test]
 fn several_verdicts_are_all_named() {
     let first: String = String::from("1").repeat(40);
@@ -669,8 +660,7 @@ fn a_verdict_with_no_words_is_named_with_its_own_sentence() {
 /// for the controls of the decision alone.
 /// Why:
 ///   A Git that cannot relate two commits it holds is not a state a fixture can be put in safely,
-/// so the questions are answered here
-///  instead.
+/// so the questions are answered here instead.
 struct Unanswered;
 
 impl BranchHistory for Unanswered {
@@ -913,8 +903,7 @@ fn an_older_passed_record_does_not_publish_a_newer_undecided_commit() {
 /// `the_background_commit_helper/after_commit_work_of_the_service/service_work_handlers_replanning_and_acceptance.rs`),
 /// so the control reads that commit there and not the older `Done`.
 ///  The stand-in below lands the commit and puts its live record back at the push's first question about the upstream,
-/// which is after
-///  the service read the worktree.
+/// which is after the service read the worktree.
 #[test]
 #[cfg(unix)]
 fn a_commit_that_lands_after_the_verdicts_were_read_is_not_published() {

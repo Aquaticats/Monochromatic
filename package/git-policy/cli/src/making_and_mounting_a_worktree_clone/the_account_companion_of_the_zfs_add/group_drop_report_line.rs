@@ -11,13 +11,11 @@
 //!  "The account companion's group drop on Ubuntu 24.04").
 //!  An add that skips prints one line of its own and goes ahead
 //!  (`making_and_mounting_a_worktree_clone/the_account_companion_of_the_zfs_add/companion_lines.rs`),
-//!  so a host that lost the companion's check could pass for a host that passed
-//!  it;
+//!  so a host that lost the companion's check could pass for a host that passed it;
 //!  this report is where a person learns otherwise without running an add.
 //!  It prints only for the skip.
 //!  A host that wrote the `deny` needs no report,
-//!  and a host that answered anywhere else has that answer in the add's own
-//!  line,
+//!  and a host that answered anywhere else has that answer in the add's own line,
 //!  so `doctor` neither repeats it nor predicts it.
 //!  Every sentence of it is about a managed ZFS add,
 //!  so `doctor` asks for it only where the checkout stands on a ZFS dataset,
@@ -153,8 +151,7 @@ pub fn group_drop_report() -> String {
 
 /// What:
 ///  The words one answer prints,
-///  which are none for every answer but the skip and a probe that could not be
-///  read.
+///  which are none for every answer but the skip and a probe that could not be read.
 /// Why:
 ///  The wording is one function of the answer and the settings,
 ///  so a control holds each of the four answers without this host's own.
@@ -183,8 +180,7 @@ pub fn report_of(
 
 /// The value the AppArmor restriction reads where the measured Ubuntu cause stands.
 /// Why:
-///  The cause and the remedy that turns it off are the troubleshooting record's
-///  measured ones for that setting,
+///  The cause and the remedy that turns it off are the troubleshooting record's measured ones for that setting,
 ///  so both are printed only where the setting the report prints reads this.
 pub(super) const RESTRICTION_ON: &str = "1";
 
@@ -204,8 +200,7 @@ const THE_UBUNTU_REMEDY: &str = "nothing needs doing, because every managed ZFS 
 /// The first part of the cause a host whose restriction reads anything else prints.
 /// Why:
 ///  Such a host's own second line contradicts the Ubuntu cause,
-///  so the cause names what the open asks for and the value this host answered
-///  instead.
+///  so the cause names what the open asks for and the value this host answered instead.
 const ANOTHER_CAUSE: &str = "the open asks the kernel for CAP_SYS_ADMIN inside the new user namespace, and this host's `kernel.apparmor_restrict_unprivileged_userns` reads";
 
 /// The rest of that cause,
@@ -231,11 +226,9 @@ const NOTHING_NEEDS_DOING: &str = "nothing needs doing, because every managed ZF
 ///  The remedies are the troubleshooting record's measured ones,
 ///  and the sentence about doing nothing is the shipped skip itself,
 ///  so both are facts and neither is a guess.
-///  The Ubuntu cause was measured on a host whose
-///  `kernel.apparmor_restrict_unprivileged_userns` reads `1`,
+///  The Ubuntu cause was measured on a host whose `kernel.apparmor_restrict_unprivileged_userns` reads `1`,
 ///  which is the setting the report prints on its own second line,
-///  so the cause and the remedy that turns it off are printed only where that
-///  setting says the same
+///  so the cause and the remedy that turns it off are printed only where that setting says the same
 ///  (the alpha.47 release pass's Low 9).
 ///
 /// In TS you'd write (pseudocode):
@@ -322,8 +315,7 @@ fn read_settings() -> HostSettings {
 ///  A kernel without the switch prints the word rather than an empty field,
 ///  which a person would read as a value.
 ///  The read is made here rather than through `crate::waits_logs_names_and_checksums_used_everywhere::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::plain_file`,
-///  because this folder may not use another one without joining a loop its
-///  allow list tolerates:
+///  because this folder may not use another one without joining a loop its allow list tolerates:
 ///  each path is a `/proc/sys` entry the kernel answers at once,
 ///  which can be no pipe and no mount,
 ///  and the read takes a fixed buffer,

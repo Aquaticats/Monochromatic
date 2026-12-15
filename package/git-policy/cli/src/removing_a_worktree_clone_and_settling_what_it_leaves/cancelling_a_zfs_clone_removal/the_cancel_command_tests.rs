@@ -530,8 +530,7 @@ const THE_SECOND_CLONES_GUID: u64 = 9_876_543_210_987_654_321;
 ///  and acts on nothing.
 /// Why:
 ///  The claim was taken by the GUID the first proof read,
-///  so a record naming another clone under that claim is the disagreement the comparison
-///  exists for:
+///  so a record naming another clone under that claim is the disagreement the comparison exists for:
 ///  a second act rewrote the slot's records while the first command's claim stood,
 ///  and acting on them would reverse a removal the claim does not cover.
 ///  Plant q04 of the alpha.47 release pass dropped that comparison and every test of

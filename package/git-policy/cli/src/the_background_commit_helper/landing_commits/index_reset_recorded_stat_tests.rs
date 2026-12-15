@@ -1,11 +1,9 @@
 //! Controls for the stat data the landing records on the entries its in-process reset writes:
 //! a path whose worktree file still holds the committed bytes records the file's stat data,
-//! a path edited after
-//!  its capture records none,
+//! a path edited after its capture records none,
 //! a path as new as the index records none,
 //! and a path older than the index records its stat data,
-//! and the commit that follows a landing asks for no refresh for the paths
-//!  the previous commit landed.
+//! and the commit that follows a landing asks for no refresh for the paths the previous commit landed.
 
 use super::*;
 use crate::reading_what_a_commit_would_save::building_the_private_index_keeping_the_timing_figures_and_making_the_message::commit_index_stat_staleness::stale_stat_data;
@@ -101,8 +99,7 @@ fn real_index(repo: &Path) -> PathBuf {
 
 /// What:
 ///  Whether a commit that stages `named` from the worktree needs Git's stat refresh,
-/// asked as the client asks it before it
-///  prepares a commit.
+/// asked as the client asks it before it prepares a commit.
 /// Why:
 ///   This is the cost the recording exists to remove:
 /// a stale entry costs one Git start and one hash of its file.
@@ -342,8 +339,7 @@ fn a_file_older_than_the_index_records_its_stat_data() {
 
 /// A file newer than the index file records nothing,
 /// so a same-size edit is still seen,
-/// while the same file two minutes older records
-///  its stat data.
+/// while the same file two minutes older records its stat data.
 #[test]
 fn a_file_newer_than_the_index_records_nothing() {
     let scene: Scene = captures_a_two("index-reset-recorded-stat-newer");

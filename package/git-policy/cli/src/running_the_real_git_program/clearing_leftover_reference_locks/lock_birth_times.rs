@@ -9,8 +9,7 @@
 //!  or record it in ticks of a second or two,
 //!  and then two files written moments apart carry the same time:
 //!  the order of the two births is not proven,
-//!  and an equal or missing time must never be read as "the PID file is older" or as "it is newer"
-//!  (`AGENTS.md`,
+//!  and an equal or missing time must never be read as "the PID file is older" or as "it is newer" (`AGENTS.md`,
 //! rule `NHP`:
 //! unusual file systems are normal).
 //!  One function reads a birth time,

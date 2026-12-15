@@ -5,8 +5,7 @@
 //!  and writing the corrected bytes into a journal inside the Git directory.
 //! Why:
 //!  Nothing in the worktree changes until every file is prepared,
-//!  so a file that changed under the fix stops the whole install before any file
-//!       is replaced,
+//!  so a file that changed under the fix stops the whole install before any file is replaced,
 //!  and a kill leaves a record of what to do.
 //!
 //! In TS you'd write (pseudocode):
@@ -54,8 +53,7 @@ use std::rc::Rc;
 ///  or nothing where the platform cannot report it.
 /// Why:
 ///   The sweep removes a journal only on a proof about its writer,
-///  and a writer nothing can name is never
-///       taken for dead.
+///  and a writer nothing can name is never taken for dead.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -70,13 +68,11 @@ fn writer_token() -> Option<String> {
 /// What:
 ///  Prepare every replacement:
 ///  check the file still holds the bytes the fix read,
-///       record what the
-///       file was,
+///       record what the file was,
 ///  and write the corrected bytes into the journal inside the Git directory.
 /// Why:
 ///   Nothing in the worktree changes until every file is prepared,
-///  and every change is recorded before
-///       it is made,
+///  and every change is recorded before it is made,
 ///  so a file that changed under the fix stops it before any file is replaced and a
 ///       kill leaves a record of what to do.
 ///

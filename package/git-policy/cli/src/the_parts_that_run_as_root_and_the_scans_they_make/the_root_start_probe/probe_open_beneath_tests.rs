@@ -5,8 +5,7 @@
 //!  and a symbolic link refuses `ELOOP`.
 //! Why:
 //!  The escape control asserts the kernel's `EXDEV`,
-//!  which the wrapper's walker never reaches because it refuses `..` as a
-//!  name first.
+//!  which the wrapper's walker never reaches because it refuses `..` as a name first.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts

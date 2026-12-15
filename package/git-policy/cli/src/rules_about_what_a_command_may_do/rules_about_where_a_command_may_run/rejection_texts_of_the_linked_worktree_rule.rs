@@ -2,19 +2,15 @@
 //!  The rejection texts of the linked-worktree policy:
 //! outside any worktree,
 //! in the main worktree,
-//! and in a
-//!  worktree that holds uncommitted state.
+//! and in a worktree that holds uncommitted state.
 //! Why:
 //!  Each text names the command,
 //! says what it could destroy,
 //! guesses what the person was trying to do,
-//! and names a
-//!  sanctioned way to do that without losing work;
+//! and names a sanctioned way to do that without losing work;
 //! the deliberate way to discard anyway comes last.
-//! Every
-//!  alternative named here is run through the built executable by `binary_discard_tests.rs`,
-//! and the README lists
-//!  each form with the same alternatives.
+//! Every alternative named here is run through the built executable by `binary_discard_tests.rs`,
+//! and the README lists each form with the same alternatives.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -343,10 +339,8 @@ pub fn main_worktree_message(command: GuardedCommand) -> String {
 ///  `&str` borrows the two facts and `&Path` the directory the variable named.
 /// Why:
 ///   The exemption is chosen by the invocation's own environment,
-///  so a variable that happens to name the
-///       repository exempts it and nothing measured or saved anything;
-///  a person who is told that before Git runs can
-///       stop the command or unset the variable.
+///  so a variable that happens to name the repository exempts it and nothing measured or saved anything;
+///  a person who is told that before Git runs can stop the command or unset the variable.
 ///  The sentence names both paths the exemption asks for,
 ///  so a worktree added outside that directory reads as the person's own work.
 ///
@@ -372,8 +366,7 @@ pub fn exemption_notice(
 /// Why:
 ///   The entry belongs to the repository,
 /// not to the worktree the command runs in,
-///  so the text says where
-///       the stash lives and what keeps the work.
+///  so the text says where the stash lives and what keeps the work.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -389,17 +382,14 @@ pub fn repository_stash_message(command: GuardedCommand) -> String {
 
 /// What:
 ///  The rejection text for a forced checkout,
-/// a forced switch or a hard reset whose target tree tracks a path the
-///  worktree has ignored.
+/// a forced switch or a hard reset whose target tree tracks a path the worktree has ignored.
 ///  `&[String]` borrows the shared paths;
 ///  `Option<&OsStr>` is the revision the command named.
 /// Why:
 ///   The tracked state of the worktree is clean,
 /// so the usual text would say it is dirty;
-///  this one names
-///       the ignored files the command would replace with the tree's content,
-///  which is where a person
-///       keeps their environment and their local secrets.
+///  this one names the ignored files the command would replace with the tree's content,
+///  which is where a person keeps their environment and their local secrets.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

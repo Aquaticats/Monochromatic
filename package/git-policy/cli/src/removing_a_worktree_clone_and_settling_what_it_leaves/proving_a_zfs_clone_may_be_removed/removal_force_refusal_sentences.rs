@@ -7,18 +7,15 @@
 //!  a lock this add did not write,
 //!  and a bookmark that no live snapshot and no plan line explains.
 //! Why:
-//!  The owner's answers of 2026-11-28 made the force count decide five of this
-//!  removal's refusals,
+//!  The owner's answers of 2026-11-28 made the force count decide five of this removal's refusals,
 //!  and the record of the same day's bookmark rule adds the sixth:
 //!  one force refuses at a bookmark nothing explains and two forces pass it.
 //!  Each sentence has to say which count passes it,
 //!  and which command a person runs,
-//!  so they are written together rather than scattered among the stops no force
-//!  changes
+//!  so they are written together rather than scattered among the stops no force changes
 //!  (`doc/decision/owner-answers-of-2026-11-28-guests-swap-drives-removal-and-releases.md`,
 //!  "One force refuses at a bookmark nothing explains").
-//!  `removal_stop_sentences.rs` asks this file first and prints its own arms for
-//!  the stops a force does not reach.
+//!  `removal_stop_sentences.rs` asks this file first and prints its own arms for the stops a force does not reach.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts

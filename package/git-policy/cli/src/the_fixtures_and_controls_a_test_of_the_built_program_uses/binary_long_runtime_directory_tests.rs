@@ -162,8 +162,7 @@ fn edited(name: &str) -> (Fixture, PathBuf) {
 /// and the service is started at whatever address the wrapper's own function gives that directory,
 /// which is the address the commit computes for itself.
 /// The service is left in the fixture,
-///  so it runs until the control ends and the assertion that its address really
-///  answers is made while it does.
+///  so it runs until the control ends and the assertion that its address really answers is made while it does.
 fn commit_through(
     fixture: &Fixture,
     repo: &Path,

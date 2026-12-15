@@ -1,60 +1,47 @@
 //! What:
 //!  A read-only comparison of the old tree of a conversion with the installed one:
-//! the first entry of the old tree that the
-//!  installed tree does not hold in the same form,
+//! the first entry of the old tree that the installed tree does not hold in the same form,
 //! or that this command does not delete.
 //! Why:
 //!  The old tree is deleted only after the installed copy is known to hold everything in it.
-//! The comparison changes neither
-//!  tree and copies nothing:
+//! The comparison changes neither tree and copies nothing:
 //! a difference keeps the old tree and says which entry differs,
-//! and whoever knows which version is
-//!  wanted settles it.
+//! and whoever knows which version is wanted settles it.
 //! An entry on another device (a nested subvolume or a mount point) is reported the same way,
-//! because
-//!  deleting it is not this command's to do.
+//! because deleting it is not this command's to do.
 //! A file's type and size,
 //! a link's target and,
 //!  for every entry,
 //! the permission bits,
 //! the owner,
-//! the group and the carried extended attributes are
-//!  compared,
+//! the group and the carried extended attributes are compared,
 //!
 //!  The old tree's own top directory is compared like any entry,
 //! and so is a named pipe or a socket,
-//! whose kind decides
-//!  only that nothing else is compared;
+//! whose kind decides only that nothing else is compared;
 //! a change of the permission bits,
 //! the owner,
-//! the group or a carried extended attribute
-//!  touches neither the size nor the modification time,
+//! the group or a carried extended attribute touches neither the size nor the modification time,
 //! so every entry is compared by those as well;
 //! and a regular file
 //!  whose size and modification time agree is compared by its contents,
 //! whatever its change time,
-//! because an edit can
-//!  keep the length and put the modification time back before the proving pass.
+//! because an edit can keep the length and put the modification time back before the proving pass.
 //! The report names the files that changed
 //!  after the copy was proved,
-//! which tells a person settling which version is wanted whether the copy or the edit came
-//!  first.
+//! which tells a person settling which version is wanted whether the copy or the edit came first.
 //! Another command's stage container is not the old tree's state and is not demanded:
-//! no copy carries
-//!  one,
+//! no copy carries one,
 //! and a folder that held nothing else is no state of it either,
-//! because the copy left it out of the
-//!  installed worktree for that same reason.
+//! because the copy left it out of the installed worktree for that same reason.
 //! A container is a directory,
 //! so an old-tree entry of another kind whose name merely begins
 //!  the stage prefix is the person's own file and is compared like any other entry.
-//! A container another command is still
-//!  filling is not covered by this comparison:
+//! A container another command is still filling is not covered by this comparison:
 //! the removal phase keeps the old tree before it asks,
 //!  and the swap phase refuses to exchange the worktree
 //!  (`worktree_convert_filled_stages.rs`).
-//! The
-//!  extended attributes are two `llistxattr` calls per entry on most filesystems and the rest comes from
+//! The extended attributes are two `llistxattr` calls per entry on most filesystems and the rest comes from
 //!  the metadata already read.
 //!
 //! In TS you'd write (pseudocode):
@@ -85,8 +72,7 @@ use std::path::{
 /// which tells a person settling which version is wanted whether the copy or the edit came first.
 /// No decision is made from the change time;
 /// every regular file is compared by its contents,
-/// because an edit can keep the length and put the modification time back before
-///  the proving pass,
+/// because an edit can keep the length and put the modification time back before the proving pass,
 /// so no metadata difference is left for the removal to see.
 ///
 /// In TS you'd write (pseudocode):
@@ -120,14 +106,11 @@ fn changed_since(
 /// Why:
 ///   The bytes are compared in bounded chunks,
 /// through the plain-file open on both sides,
-/// so memory
-///  does not grow with the file and a name swapped for a pipe or a link cannot make the read wait or
+/// so memory does not grow with the file and a name swapped for a pipe or a link cannot make the read wait or
 ///  follow it.
 ///  The read is bounded by the lengths the two sides have when they are opened,
-/// and a side that ended early or grew
-///  past its own is a difference;
-/// a file another program keeps extending would otherwise hold the end of the comparison away for
-///  good.
+/// and a side that ended early or grew past its own is a difference;
+/// a file another program keeps extending would otherwise hold the end of the comparison away for good.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -189,16 +172,13 @@ fn contents_differ(
 ///  The first attribute of the old tree's entry that the installed entry does not carry:
 /// the permission bits,
 ///  the owner or the group,
-/// or one of the carried extended attributes (user attributes and POSIX
-///  ACLs).
+/// or one of the carried extended attributes (user attributes and POSIX ACLs).
 /// Why:
 ///   A change of one of these changes neither the size nor the modification time,
-/// so nothing else in this comparison can
-///  see it;
+/// so nothing else in this comparison can see it;
 /// a mode,
 /// an owner or an attribute set last in the window before the removal is a person's work,
-/// and deleting the
-///  tree that holds it would discard it.
+/// and deleting the tree that holds it would discard it.
 /// The extended attributes are judged by the call the copy itself uses,
 /// so the comparison
 ///  and the copy agree on what "carried" means;
@@ -235,8 +215,7 @@ fn attribute_difference(
 ///   A socket or a device node is left out of every copy by design,
 /// so the only way to finish a conversion
 ///  whose old tree still holds one is to delete it there;
-/// a person told to "settle which version is wanted
-///  by hand" has no version to choose and no path to act on.
+/// a person told to "settle which version is wanted by hand" has no version to choose and no path to act on.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -270,8 +249,7 @@ fn missing_entry(
 /// modification time,
 /// permission bits,
 /// owner,
-/// group and carried
-///  extended attributes are,
+/// group and carried extended attributes are,
 /// a link when its target and those attributes are;
 /// the installed tree may hold more
 ///  than the old one,
@@ -290,8 +268,7 @@ pub fn first_difference(
 
 /// What:
 ///  The first way the old tree at `old` is not held by the installed tree at `installed`,
-/// for a conversion whose
-///  proving pass finished at `synced_ms`.
+/// for a conversion whose proving pass finished at `synced_ms`.
 /// Why:
 ///   See the module description.
 /// A regular file whose size and modification time agree is compared by contents,

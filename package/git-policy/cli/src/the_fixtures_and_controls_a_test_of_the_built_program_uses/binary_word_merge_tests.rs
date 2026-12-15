@@ -2,19 +2,16 @@
 //!  The word-level second merge pass through the built executable:
 //! after a merge,
 //! rebase,
-//! cherry-pick or revert that
-//!  Git stops with a conflict,
+//! cherry-pick or revert that Git stops with a conflict,
 //! the files whose every conflicted region resolves by word are written and staged,
-//! each
-//!  merged part is listed on standard error and in the journal,
+//! each merged part is listed on standard error and in the journal,
 //! and everything else stays as Git left it.
 //! Why:
 //!  The owner decided on 2026-11-03 that the wrapper re-merges only the conflicted parts word by word,
 //! accepts a file only
 //!  when every part resolves,
 //! and lists each part (`doc/planning/cli-git-merge-auto-resolution.md`).
-//! A person's own
-//!  edits of a conflicted file,
+//! A person's own edits of a conflicted file,
 //! and every file that does not resolve,
 //! must be left exactly as Git wrote them.
 //!
@@ -608,8 +605,7 @@ fn a_hand_edited_conflicted_file_is_left_alone() {
 }
 
 /// A merge run in a checkout whose index holds another session's staged work is completed by the wrapper;
-/// a conflict the
-/// word pass resolves ends in a merge commit,
+/// a conflict the word pass resolves ends in a merge commit,
 /// and the staged work stays staged.
 #[test]
 fn an_isolated_merge_with_an_adjacent_edit_is_completed_and_listed() {
@@ -842,8 +838,7 @@ fn an_isolated_merge_with_one_unresolvable_file_among_resolvable_ones_is_refused
 /// Why:
 ///   The worktree copy is Git's marker file,
 /// and its last matching line is the second side's rule;
-/// reading it would let a
-///  rule the resolved file does not carry decide the merge
+/// reading it would let a rule the resolved file does not carry decide the merge
 /// (cross-vendor review of this branch,
 /// finding 2).
 /// A rule file that conflicts is the same unknown as the one a merge from objects refuses,
@@ -940,8 +935,7 @@ fn a_gitattributes_the_merge_left_conflicted_names_no_rule_for_the_worktree_pass
 /// cross-vendor review round 2,
 /// finding 2 for the letters).
 /// The pass named the merge's own tree over it,
-/// and the merge was committed although a rule the
-///  person asked for forbids it.
+/// and the merge was committed although a rule the person asked for forbids it.
 fn a_command_line_tree_governs_the_isolated_merge(
     naming: &[&str],
     variable: Option<(&str, &str)>,
@@ -1056,10 +1050,8 @@ fn a_configuration_option_in_any_letter_case_names_the_tree_of_an_isolated_merge
 /// in both of its forms.
 /// Why:
 ///   Git reads `--config-env=attr.tree=<variable>` as the same configuration value a `-c` gives,
-/// and the pass read only
-///  separate `-c` arguments,
-/// so it named the tree the merge produced over the person's and word-merged a file their rule
-///  excludes
+/// and the pass read only separate `-c` arguments,
+/// so it named the tree the merge produced over the person's and word-merged a file their rule excludes
 /// (cross-vendor review round 3,
 /// finding 3).
 #[test]

@@ -38,12 +38,10 @@ fn words(typed: &[&str]) -> Vec<OsString> {
 }
 
 /// What:
-///  That the slot alone answers the caller's status with the sentence that names
-///  the two flags,
+///  That the slot alone answers the caller's status with the sentence that names the two flags,
 ///  and reaches no place.
 /// Why:
-///  A person who read half the design's line learns the rest of it from the
-///  refusal,
+///  A person who read half the design's line learns the rest of it from the refusal,
 ///  and a refusal that needed a repository would refuse them twice.
 ///
 /// In TS you'd write (pseudocode):
@@ -114,8 +112,7 @@ fn a_pasted_placeholder_answers_the_callers_status() {
 ///  so it answers the usage refusal rather than a help text.
 /// Why:
 ///  The command's grammar is one operand and two flags,
-///  and a help text of its own would be a second grammar to keep in step with
-///  the line every refusal prints.
+///  and a help text of its own would be a second grammar to keep in step with the line every refusal prints.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -146,13 +143,10 @@ fn help_is_no_option_of_this_command() {
 }
 
 /// What:
-///  That a place which cannot be read answers with the machine's status and its
-///  own sentence.
+///  That a place which cannot be read answers with the machine's status and its own sentence.
 /// Why:
-///  A person who typed the command correctly and stood in the wrong folder reads
-///  why,
-///  and a place no command could name is the machine's condition rather than
-///  their mistake.
+///  A person who typed the command correctly and stood in the wrong folder reads why,
+///  and a place no command could name is the machine's condition rather than their mistake.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

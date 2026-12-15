@@ -6,8 +6,7 @@
 //! Why:
 //!   The unit writes the folder,
 //! the sweep of removed worktrees reads it back,
-//! and a client whose answer was lost looks in it for the
-//!  commit its request made,
+//! and a client whose answer was lost looks in it for the commit its request made,
 //! so its one shape lives here instead of in each of them.
 //!
 //! In TS you'd write (pseudocode):

@@ -9,8 +9,7 @@
 //!  and what the request records of the session leader and the ancestors.
 //! Why:
 //!  Every claim this module makes about a process is one the kernel answers,
-//!  and the round's worst defect after a signal sent to the wrong process is a child that outlives
-//!  its control,
+//!  and the round's worst defect after a signal sent to the wrong process is a child that outlives its control,
 //!  so each control below holds the child through the number its own fork answered,
 //!  waits for it,
 //!  and ends it before it returns however the control ends (`OwnedDetachedChild`).
@@ -153,8 +152,7 @@ fn a_boot() -> String {
 ///  built by hand so a control's plan and request are the same values at every run.
 /// Why:
 ///  The one read that cannot be made after the command exits is the command's own start time,
-///  so the request carries an identity a control states rather than one a live machine happens to
-///  answer.
+///  so the request carries an identity a control states rather than one a live machine happens to answer.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -236,8 +234,7 @@ impl TheForcedActsTraceOwned {
 ///  planted in the control's own folder.
 /// Why:
 ///  The child takes the claim over before it acts,
-///  so a control whose subject is anything the child does afterwards needs a claim for the child to
-///  write over,
+///  so a control whose subject is anything the child does afterwards needs a claim for the child to write over,
 ///  and the record it plants is the one `take_claim` writes rather than a text written by hand.
 ///
 /// In TS you'd write (pseudocode):
@@ -283,11 +280,9 @@ fn a_progress_file(directory: &Path) -> ProgressFile {
 ///  the number the control's own `fork` answered,
 ///  which names that child and the group it leads from the fork until the child is reaped.
 /// Why:
-///  A control that returned with the child still running would leave a process of the test binary's
-///  own act behind,
+///  A control that returned with the child still running would leave a process of the test binary's own act behind,
 ///  and a number taken from anywhere but its own fork could name another process:
-///  the kernel cannot give this number to another process while this one is the child's parent and
-///  is alive,
+///  the kernel cannot give this number to another process while this one is the child's parent and is alive,
 ///  and the child's own `setsid` makes the group number this same number,
 ///  so neither can move to a stranger before the reap.
 ///  The guard ends the group and reaps the child on the way out of the control,

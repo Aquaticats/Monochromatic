@@ -5,8 +5,7 @@
 //! Why:
 //!  The current directory belongs to the whole process,
 //!  and a test runner runs a crate's tests as threads of one process,
-//!  so a library read of it answers with whatever directory another test
-//!  happens to have moved the process to,
+//!  so a library read of it answers with whatever directory another test happens to have moved the process to,
 //!  or with one that test has already deleted.
 //!  One read where the command starts makes that answer an input,
 //!  so a caller that starts somewhere else says so

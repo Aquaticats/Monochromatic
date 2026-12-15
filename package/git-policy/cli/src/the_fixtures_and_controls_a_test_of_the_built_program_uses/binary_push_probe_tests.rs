@@ -1,6 +1,5 @@
 //! Binary-level controls for the manual-push probe through the whole wrapper:
-//! the policies see a push however the caller
-//! spells it (`-q`,
+//! the policies see a push however the caller spells it (`-q`,
 //! `--quiet`),
 //! and the options that set an upstream publish as they do in plain Git.
 

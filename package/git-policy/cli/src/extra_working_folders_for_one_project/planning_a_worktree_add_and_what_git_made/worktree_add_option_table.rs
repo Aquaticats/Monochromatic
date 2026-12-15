@@ -71,8 +71,7 @@ pub(crate) struct AddOption {
 
 /// The options of `git worktree add` in the order of `add` in `builtin/worktree.c` (Git 2.56.0,
 /// lines 821 to 862),
-/// the one
-/// table every reading of the command line uses.
+/// the one table every reading of the command line uses.
 /// `git worktree add -h` lists these,
 /// and a control compares the two,
 /// so the table cannot drift from Git unnoticed.
@@ -141,8 +140,7 @@ pub(crate) const ADD_OPTIONS: &[AddOption] = &[
 
 /// The option a long argument names and how,
 /// resolved exactly as `parse_long_opt` of Git 2.56.0 does (`parse-options.c`,
-/// lines
-/// 520 to 593).
+/// lines 520 to 593).
 pub(crate) struct LongOption<'a> {
     /// The option the text names,
     /// by its full name or by a unique prefix.
@@ -158,20 +156,17 @@ pub(crate) struct LongOption<'a> {
 ///  Resolves the text after `--` to one option,
 /// or to nothing where Git has none:
 /// an exact name wins at once,
-/// whatever
-///  prefixes were seen before;
+/// whatever prefixes were seen before;
 /// otherwise one unique prefix is the option;
 /// two prefixes are Git's "ambiguous option" error.
 /// Why:
 ///   The ignored-state copy needs the operands of an add,
 /// and an abbreviated option decides which tokens are operands.
 ///  `--no-` negates and `--no-no-` is accepted by no option here.
-/// Git also reads an argument that is a prefix of `no-` as an
-///  abbreviation of every option's negation;
+/// Git also reads an argument that is a prefix of `no-` as an abbreviation of every option's negation;
 /// here that changes nothing,
 /// because no option begins with `n`,
-/// and the text
-///  `no-` itself already fits every option.
+/// and the text `no-` itself already fits every option.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -185,8 +180,7 @@ pub(crate) fn resolve_long(arg: &str) -> Option<LongOption<'_>> {
 ///  `resolve_long` over a given table of options.
 /// Why:
 ///   The real table has no option whose name is a prefix of another's,
-/// so the rule that an exact name wins can only be
-///  shown with a table that has one.
+/// so the rule that an exact name wins can only be shown with a table that has one.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -259,8 +253,7 @@ pub(crate) fn resolve_in<'a>(
 /// Why:
 ///   `do_get_value` (`parse-options.c`,
 /// line 136) refuses a value on a negated form and on a flag,
-/// and an option that needs a
-///  value and has none;
+/// and an option that needs a value and has none;
 /// refusing here keeps Git's error the only word on a form Git rejects.
 ///
 /// In TS you'd write (pseudocode):

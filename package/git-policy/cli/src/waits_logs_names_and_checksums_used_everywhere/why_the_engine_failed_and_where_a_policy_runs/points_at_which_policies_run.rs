@@ -1,12 +1,10 @@
 //! What:
 //!  The lifecycle points at which policies run,
-//!  which shipped policy runs at which
-//!       point,
+//!  which shipped policy runs at which point,
 //!  and which points this executable can serve.
 //! Why:
 //!  A policy runs only for the triggers it declares.
-//!  A trigger whose lifecycle is not
-//!      ported must be answered as "unavailable",
+//!  A trigger whose lifecycle is not ported must be answered as "unavailable",
 //!  never as an empty result that would read
 //!      as "checked and clean".
 //!
@@ -17,8 +15,7 @@
 
 /// What:
 ///  `use` brings a name from a sibling file into this file;
-///  `super::` means "the
-///       parent module",
+///  `super::` means "the parent module",
 ///  where every sibling file of this crate is declared.
 /// Why:
 ///   The trigger table is keyed by the registry's typed policy identity.
@@ -34,8 +31,7 @@ use crate::understanding_the_git_command_you_typed::the_control_words_policy_nam
 ///  An `enum` is a closed set of named alternatives.
 ///       `#[derive(...)]` asks the compiler to generate copying (`Clone`,
 ///  `Copy`),
-///  debug
-///       printing (`Debug`) and `==` (`Eq`,
+///  debug printing (`Debug`) and `==` (`Eq`,
 ///  `PartialEq`).
 /// Why:
 ///   The set is fixed by the event format,
@@ -111,8 +107,7 @@ const EVERY_TRIGGER: &[Trigger] = &[
 ///  copied from the incumbent definitions.
 /// Why:
 ///   The engine skips a policy at every other lifecycle point,
-///  exactly as the
-///       incumbent's stage did.
+///  exactly as the incumbent's stage did.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -174,11 +169,9 @@ pub fn policy_runs_on(
 /// Why:
 ///  Every lifecycle is ported:
 /// the exhaustive match below answers true for each variant,
-/// and a new
-///  variant fails to compile until it is answered here.
+/// and a new variant fails to compile until it is answered here.
 ///  The engine still checks this before running a lifecycle,
-/// so a future unported variant gets a typed
-///  "unavailable" instead of running zero policies and looking clean.
+/// so a future unported variant gets a typed "unavailable" instead of running zero policies and looking clean.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

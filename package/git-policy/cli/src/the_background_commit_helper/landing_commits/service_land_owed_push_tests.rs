@@ -1,8 +1,7 @@
 //! Controls for what the service leaves for itself when a commit lands:
 //! the push record,
 //! written before the client is answered,
-//! so a wrapper killed between the answer and its hand-off
-//!  loses no push.
+//! so a wrapper killed between the answer and its hand-off loses no push.
 
 use super::tests::{
     World,
@@ -412,8 +411,7 @@ fn a_batchs_hold_names_the_command_that_will_decide_the_checks() {
 /// Why:
 ///   The values live in this service's memory alone,
 /// one of them can hold a password,
-/// and a push record the batch
-///  gave back can no longer run (`push_record_waiting_for_its_programs`).
+/// and a push record the batch gave back can no longer run (`push_record_waiting_for_its_programs`).
 /// Every path that drops a batch goes through here.
 ///
 /// In TS you'd write (pseudocode):

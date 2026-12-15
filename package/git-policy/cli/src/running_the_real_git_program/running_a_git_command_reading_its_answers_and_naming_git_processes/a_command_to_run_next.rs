@@ -4,8 +4,7 @@
 //! Why:
 //!  A part of the program that used to plan and run another invocation itself
 //!  (the push of an integrated race,
-//!  the finish of a stopped operation)
-//!  now answers with this value,
+//!  the finish of a stopped operation) now answers with this value,
 //!  and the top level plans and runs it,
 //!  so the program's one loop is the only place that runs a command
 //!  (`doc/planning/cli-git-source-layout.md`,

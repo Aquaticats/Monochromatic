@@ -1,8 +1,7 @@
 //! Controls for the Git LFS upload decision:
 //! which configurations count as LFS,
 //! the switch-off reading,
-//! the skip
-//! variable,
+//! the skip variable,
 //! the `PATH` lookup and the explanation texts.
 
 use super::*;
@@ -201,8 +200,7 @@ fn the_callers_switch_off_is_read_from_the_last_setting() {
 /// and the last setting decides whichever spelling the caller used.
 /// Why:
 ///   Reading `-c` alone ran the upload the caller had disabled:
-/// a failing upload stopped a push real Git would have
-///  published,
+/// a failing upload stopped a push real Git would have published,
 /// and a successful one sent the objects the caller had switched off.
 #[test]
 fn the_switch_the_environment_names_is_read_as_the_callers_own() {
@@ -787,8 +785,7 @@ fn a_push_refused_for_an_unknown_host_key_reads_while_the_remote_url_names_a_cer
 //endregion
 
 /// A relative `PATH` entry is resolved where the lookup happens,
-/// so the file found is the file that runs even when the
-///  child starts in another directory (`-C`).
+/// so the file found is the file that runs even when the child starts in another directory (`-C`).
 #[test]
 fn a_relative_path_entry_is_found_as_an_absolute_file() {
     let root = fixture("lfs-relative-path");

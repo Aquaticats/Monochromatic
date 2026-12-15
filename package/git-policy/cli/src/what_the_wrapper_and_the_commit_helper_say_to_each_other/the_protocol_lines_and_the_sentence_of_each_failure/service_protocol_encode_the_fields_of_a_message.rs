@@ -177,8 +177,7 @@ pub(crate) fn object(entries: Vec<(&str, Value)>) -> String {
 /// Why:
 ///   The names travel as pairs rather than as an object's keys,
 /// so their order is the order the push's overlay adds them in,
-/// and a name cannot be lost to a
-///  duplicate key;
+/// and a name cannot be lost to a duplicate key;
 /// `transport` is the flag alone,
 /// never a value.
 ///

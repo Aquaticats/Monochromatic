@@ -418,8 +418,7 @@ fn the_runner_waits_for_a_slow_job_and_contains_a_panic() {
 /// Owner,
 /// 2026-11-04,
 /// "Silence plus a ceiling (Recommended)":
-/// a job that is still running when the ceiling passes is not waited for
-/// any longer,
+/// a job that is still running when the ceiling passes is not waited for any longer,
 /// though it is working;
 /// the runner answers while the job still runs.
 ///
@@ -509,8 +508,7 @@ fn a_repeated_item_asks_nothing_and_a_missing_log_is_created() {
 /// A job the runner stopped waiting for is outstanding until it ends,
 /// and no second job starts behind it (sol-2,
 /// B):
-/// the second is
-/// refused without a thread,
+/// the second is refused without a thread,
 /// and the runner takes work again once the first has ended.
 #[test]
 fn no_second_job_starts_while_a_job_the_runner_stopped_waiting_for_is_still_running() {
@@ -559,8 +557,7 @@ fn no_second_job_starts_while_a_job_the_runner_stopped_waiting_for_is_still_runn
 
 /// A job that ends just as the runner gives up is not left counted as outstanding:
 /// whichever side is first,
-/// the count returns to
-/// zero and the runner takes work.
+/// the count returns to zero and the runner takes work.
 #[test]
 fn a_job_that_ends_as_the_runner_gives_up_leaves_nothing_outstanding() {
     static OWN: Containment = Containment::new();
@@ -587,12 +584,10 @@ fn a_job_that_ends_as_the_runner_gives_up_leaves_nothing_outstanding() {
 
 /// A review that panics after the runner stopped waiting for it is no longer outstanding (sol-2 round 2,
 /// P1):
-/// the accounting is
-/// released by a guard that runs on unwinding,
+/// the accounting is released by a guard that runs on unwinding,
 /// so later reviews are not refused for ever.
 /// The control times out,
-/// lets the worker
-/// panic,
+/// lets the worker panic,
 /// sees zero outstanding,
 /// and starts a new review.
 #[test]
@@ -635,8 +630,7 @@ const A_BARRIER_IS_MET_WITHIN: Duration = Duration::from_secs(30);
 
 /// Two callers that arrive together are never both admitted (sol-2 round 2,
 /// P2):
-/// each job counts how many jobs run at once while it
-/// does,
+/// each job counts how many jobs run at once while it does,
 /// so the control sees a second admission whichever way the threads are scheduled,
 /// and the count never passes one.
 #[test]
@@ -695,17 +689,14 @@ fn two_callers_that_arrive_together_are_never_admitted_at_once() {
 
 /// A worker that released the runner and stalls before it sends its value (sol-1 round 3,
 /// P1 D):
-/// the caller's wait for the value is
-/// bounded,
+/// the caller's wait for the value is bounded,
 /// so the call returns,
 /// as a ceiling,
 /// and the next job runs.
 /// The job returns at once and the ceiling is long beside it,
-/// so the
-/// worker has released the runner (and stands at the gate,
+/// so the worker has released the runner (and stands at the gate,
 /// withholding the send) before the caller's wait runs out:
-/// the caller meets a
-/// runner that is idle,
+/// the caller meets a runner that is idle,
 /// which is the schedule of the review,
 /// every time.
 /// The control has a deadline of its own around the call.
@@ -899,8 +890,7 @@ fn a_review_whose_append_was_cut_short_is_reviewed_again() {
 /// a panic,
 /// a ceiling and a closed runner are the same outcomes whichever way the wait is made,
 /// and the wait is a task's.
-/// The positive control is
-/// the synchronous wait being refused where the awaited one answers.
+/// The positive control is the synchronous wait being refused where the awaited one answers.
 #[test]
 fn the_awaited_runner_answers_what_the_synchronous_one_answers() {
     static OWN: Containment = Containment::new();

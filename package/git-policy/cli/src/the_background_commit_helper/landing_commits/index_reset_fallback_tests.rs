@@ -1,8 +1,7 @@
 //! Controls for the forms the in-process reset leaves to Git:
 //! it returns `false`,
 //! leaves the index file as it was,
-//! and the
-//! landing's follow-up then runs `git reset --no-refresh` on the same file.
+//! and the landing's follow-up then runs `git reset --no-refresh` on the same file.
 
 use super::*;
 use crate::the_background_commit_helper::landing_commits::index_reset_file::support::git_starts::{
@@ -376,8 +375,7 @@ fn a_damaged_or_missing_index_and_the_off_switch_are_left_to_git() {
 }
 
 /// Another run's temporary file is not this run's to remove or publish:
-/// a file already at the name an earlier version used for
-/// every run stays untouched,
+/// a file already at the name an earlier version used for every run stays untouched,
 /// and the target still gets the complete result.
 #[test]
 fn another_runs_temporary_file_is_left_alone() {
@@ -446,12 +444,10 @@ fn git_refuses_the_protected_names_the_update_declines() {
 
 /// Names Git refuses by their NTFS short forms,
 /// among them the hashed short name of `.gitmodules` as a link,
-/// are in no index
-/// real `git reset --no-refresh` writes:
+/// are in no index real `git reset --no-refresh` writes:
 /// it fails and leaves the index file as it was,
 /// and so does the update's decline;
-/// an
-/// ordinary link name in the same position is taken by both and gives equal files.
+/// an ordinary link name in the same position is taken by both and gives equal files.
 #[test]
 fn ntfs_short_names_are_refused_by_git_and_declined_by_the_update() {
     use crate::the_background_commit_helper::landing_commits::index_reset_file::support::git_starts::git_reset_status;

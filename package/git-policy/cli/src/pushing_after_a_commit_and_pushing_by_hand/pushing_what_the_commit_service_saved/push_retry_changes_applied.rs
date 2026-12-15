@@ -148,10 +148,8 @@ impl PushRetries {
     /// the file of a plan is published before the notice that promises the try,
     /// and the file of a branch that needs no try goes with the record that says so.
     /// So this applies the same changes to the list and touches no file:
-    ///  a change replayed here late
-    /// cannot take away a plan a later round wrote,
-    /// and a change that never reached a thread here
-    ///  leaves the journal holding what the worker itself wrote.
+    ///  a change replayed here late cannot take away a plan a later round wrote,
+    /// and a change that never reached a thread here leaves the journal holding what the worker itself wrote.
     ///  A forget that rests on a reading of the filesystem,
     /// the proof that a repository is gone,
     /// is applied only while that directory is still missing:
@@ -161,8 +159,7 @@ impl PushRetries {
     ///  because the round took it out of this list before it drained the directory:
     /// without that,
     ///  the running service keeps no plan and no wake for a repository that is there again,
-    /// and the promised
-    ///  push waits for a service restart.
+    /// and the promised push waits for a service restart.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts

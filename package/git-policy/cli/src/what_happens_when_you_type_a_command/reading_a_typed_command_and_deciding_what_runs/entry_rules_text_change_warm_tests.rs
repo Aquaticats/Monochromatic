@@ -1,5 +1,4 @@
-//! Controls for marking the forbidden-strings rules text before and after a command that moves the
-//! worktree:
+//! Controls for marking the forbidden-strings rules text before and after a command that moves the worktree:
 //! the digest of a plain rules file,
 //! the file behind a link of the person's own,
 //! the named pipe that ends the command instead of holding it,
@@ -28,8 +27,7 @@ fn config_naming(
 ///  A rules file that is a plain file is marked.
 /// Why:
 ///   The control the named pipe is measured against:
-/// a mark that never happens would make the other controls pass
-/// without proving anything.
+/// a mark that never happens would make the other controls pass without proving anything.
 #[test]
 fn a_plain_rules_file_is_marked() {
     let root: PathBuf = fixture("rules-text-plain");
@@ -54,8 +52,7 @@ fn a_plain_rules_file_is_marked() {
 /// Why:
 ///   A configuration names the path a person means,
 /// which may be kept behind a link;
-/// following it must not turn a plain file
-///  into an unmarked one,
+/// following it must not turn a plain file into an unmarked one,
 /// and the pipe the link reaches must not be waited on.
 #[test]
 fn a_rules_file_behind_a_link_is_marked_and_a_link_to_a_named_pipe_is_refused_at_once() {
@@ -112,8 +109,7 @@ fn a_rules_file_behind_a_link_is_marked_and_a_link_to_a_named_pipe_is_refused_at
 ///  and what follows.
 /// Why:
 ///  Opening a named pipe for reading waits for a writer that may never come,
-/// so this mark held
-/// `git checkout`,
+/// so this mark held `git checkout`,
 /// `git merge`,
 /// `git pull`,
 /// `git switch`,
@@ -159,8 +155,7 @@ fn a_rules_file_that_is_a_named_pipe_is_refused_at_once_and_the_line_names_it() 
 ///  An absent rules file is still told from an empty one,
 /// and a selection that cannot be made marks nothing without a line.
 /// Why:
-///   The digest of a missing file must not change just because the file may not be read through a
-///  pipe:
+///   The digest of a missing file must not change just because the file may not be read through a pipe:
 /// the default rules file is usually absent.
 #[test]
 fn an_absent_rules_file_is_still_a_mark_of_its_own() {

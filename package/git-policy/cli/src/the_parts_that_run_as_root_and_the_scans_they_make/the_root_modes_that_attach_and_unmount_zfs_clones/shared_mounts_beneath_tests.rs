@@ -6,8 +6,7 @@
 //!  a child found by its place rather than by its path,
 //!  and a path written in the kernel's own spelling.
 //! Why:
-//!  The project decided the repair changes the checkout's own mount and no
-//!  mount beneath it,
+//!  The project decided the repair changes the checkout's own mount and no mount beneath it,
 //!  and reports a shared mount it finds beneath,
 //!  so the count must be exact and the paths must not break the record's lines
 //!  (`doc/decision/cli-git-zfs-checkout-propagation-repair.md`,

@@ -1,14 +1,12 @@
 //! What:
 //!  The choice the in-process index reset records and the trait behind it:
 //! the worktree's stat data where a caller can prove the file holds the entry's bytes,
-//! or the all-zero value
-//!  `git reset --no-refresh` writes.
+//! or the all-zero value `git reset --no-refresh` writes.
 //! Why:
 //!   `index_reset.rs` is built wherever `unix` holds and the proof that reads the worktree is built on Linux
 //! (`index_reset_worktree_stat.rs`),
 //! so the type the reset takes and the trait it calls live here,
-//! where a Unix build that is not
-//!  Linux still compiles and simply has no source to name.
+//! where a Unix build that is not Linux still compiles and simply has no source to name.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -24,8 +22,7 @@ use crate::reading_what_git_saved_on_disk::reading_and_writing_the_index_file_of
 /// the worktree's own where the caller can prove the file holds the entry's bytes.
 /// Why:
 ///   The reset holds the choice and the proof holds the reading,
-/// so this trait names the one method between them and no closure
-///  carries either side's state.
+/// so this trait names the one method between them and no closure carries either side's state.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -49,8 +46,7 @@ pub trait WorktreeStatSource {
 ///   `git reset --no-refresh` writes every entry it makes with all-zero stat data,
 /// and a landing that leaves the worktree's stat data
 ///  instead saves the next commit a refresh (`index_reset_worktree_stat.rs`);
-/// a caller that can prove no file holds the committed bytes
-///  still writes the zero value,
+/// a caller that can prove no file holds the committed bytes still writes the zero value,
 /// so this is a choice the caller states.
 ///
 /// In TS you'd write (pseudocode):

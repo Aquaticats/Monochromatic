@@ -1,11 +1,9 @@
 //! Controls for the awaited Git steps of a landing:
 //! they run what the synchronous steps run,
-//! choose the requests the synchronous ones
-//!  choose,
+//! choose the requests the synchronous ones choose,
 //! keep the side reference the synchronous ones keep,
 //! and do all of it inside the runtime,
-//! where the
-//!  synchronous faces cannot start Git at all.
+//! where the synchronous faces cannot start Git at all.
 
 use super::*;
 use crate::waits_logs_names_and_checksums_used_everywhere::the_checked_message_values_and_the_commands_a_failure_gives::service_protocol_messages_and_name_checks::CommitRequest;
@@ -27,8 +25,7 @@ use std::path::PathBuf;
 /// Why:
 ///  The fold the two faces share reads the base,
 /// the captured stamp and the paths of a request,
-/// so a control
-///  makes those itself and needs no preparation.
+/// so a control makes those itself and needs no preparation.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -77,8 +74,7 @@ fn a_request(
 ///  so a control compares them without asking which is which.
 /// Why:
 ///  The two faces run one command for one person,
-/// so a difference here is a step that reads or writes another
-///  repository once the landing is a task.
+/// so a difference here is a step that reads or writes another repository once the landing is a task.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -103,12 +99,10 @@ fn both_run(
 /// What:
 ///  The awaited steps run what the synchronous steps run,
 ///  and they run it inside the runtime,
-///  where the synchronous
-///  steps cannot start Git at all.
+///  where the synchronous steps cannot start Git at all.
 /// Why:
 ///  A step that ran nothing would read an empty answer as an answer,
-/// and one that ran another command would read
-///  another repository's names;
+/// and one that ran another command would read another repository's names;
 /// the text and the bytes are the two readings a landing makes of a step.
 ///
 /// In TS you'd write (pseudocode):
@@ -216,13 +210,11 @@ fn a_step_git_cannot_run_is_the_answer_both_faces_give() {
 
 /// What:
 ///  The requests one batch lands are the ones both faces choose,
-///  for a request whose paths changed since its
-///  base,
+///  for a request whose paths changed since its base,
 ///  one that an earlier member overlaps and one that captured the worktree later.
 /// Why:
 ///  A request left in or out decides what lands together,
-/// so a face that folded the listing differently would land
-///  one request against another's work.
+/// so a face that folded the listing differently would land one request against another's work.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

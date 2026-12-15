@@ -5,10 +5,8 @@
 //!  and `.parent` and every slot record keep their bytes.
 //! Why:
 //!  The removal is the step's only write,
-//!  and a store the adoption also writes is the one place a wrong removal
-//!  would destroy a record the route depends on,
-//!  so the control plants both forms beside a record and a stranger's name and
-//!  reads every byte of the survivors.
+//!  and a store the adoption also writes is the one place a wrong removal would destroy a record the route depends on,
+//!  so the control plants both forms beside a record and a stranger's name and reads every byte of the survivors.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -149,8 +147,7 @@ fn the_parent_record_and_every_slot_record_keep_their_bytes() {
     );
 }
 
-/// A store holding no staging form answers nothing removed and leaves every
-/// file where it was.
+/// A store holding no staging form answers nothing removed and leaves every file where it was.
 #[test]
 fn a_store_without_staging_forms_loses_nothing() {
     let root: PathBuf =

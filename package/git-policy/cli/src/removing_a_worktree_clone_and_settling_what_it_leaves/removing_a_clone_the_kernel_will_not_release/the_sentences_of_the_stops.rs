@@ -186,8 +186,7 @@ pub(super) fn the_stop_that_could_not_be_followed(slot: &str) -> String {
 ///  not be read where the stop names the unit.
 /// Why:
 ///  The stop names the unit from that line,
-///  so a line this account cannot read stops the removal before it stops
-///  anything,
+///  so a line this account cannot read stops the removal before it stops anything,
 ///  and the sentence names the file,
 ///  the answer and the state it leaves.
 ///
@@ -214,12 +213,10 @@ pub(super) fn the_line_that_cannot_be_read(
 }
 
 /// What:
-///  The sentence a person reads when a locked holder's line no longer names a unit
-///  of this account's own user manager.
+///  The sentence a person reads when a locked holder's line no longer names a unit of this account's own user manager.
 /// Why:
 ///  The act stops a unit of that manager and no other,
-///  so a task that has left one is a state the removal refuses rather than
-///  guesses at,
+///  so a task that has left one is a state the removal refuses rather than guesses at,
 ///  and the sentence names the read's own reason.
 ///
 /// In TS you'd write (pseudocode):
@@ -245,8 +242,7 @@ pub(super) fn the_unit_that_is_no_longer_ours(
 ///  The sentence a person reads when no session bus of this account answered.
 /// Why:
 ///  The stop is made through the person's own manager and through nothing else,
-///  so a session with no bus is a refusal that says what stands rather than a
-///  signal this act would send instead.
+///  so a session with no bus is a refusal that says what stands rather than a signal this act would send instead.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -263,12 +259,10 @@ pub(super) fn the_bus_that_is_not_there(slot: &str) -> AHolderItCannotEnd {
 }
 
 /// What:
-///  The sentence a person reads when a unit's tasks outlived the stage that ended
-///  them.
+///  The sentence a person reads when a unit's tasks outlived the stage that ended them.
 /// Why:
 ///  The unit still holds the clone,
-///  so the removal stops rather than destroying the clone's history behind a
-///  holder it could not end,
+///  so the removal stops rather than destroying the clone's history behind a holder it could not end,
 ///  and the sentence names each task and what the stage found.
 ///
 /// In TS you'd write (pseudocode):

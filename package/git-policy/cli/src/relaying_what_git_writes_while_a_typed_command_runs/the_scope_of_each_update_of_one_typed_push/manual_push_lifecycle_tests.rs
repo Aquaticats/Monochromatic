@@ -190,8 +190,7 @@ fn a_commit_another_branch_of_the_destination_holds_is_not_scanned_again() {
 /// Why:
 ///  `AGENTS.md` `RG2`:
 /// a push can publish thousands of commits,
-///  and asking every earlier collected name whether the candidate repeats itself
-///  is quadratic in them.
+///  and asking every earlier collected name whether the candidate repeats itself is quadratic in them.
 ///  The seam counts the collected names a question looks at,
 ///  which is one per name when a set answers and every earlier name when a scan does
 ///  (`foundation/collected_elements_looked_at_tests.rs` proves the count separates the two).

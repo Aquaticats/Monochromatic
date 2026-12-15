@@ -2548,8 +2548,7 @@ fn an_unreadable_obligation_keeps_a_landed_deletion_out() {
 /// Why:
 ///  This write is on the commit's own path,
 /// after the warnings,
-/// so a lock a warning worker kept would hold the commit
-///  here forever;
+/// so a lock a warning worker kept would hold the commit here forever;
 /// the notice is given to the descriptor with a ceiling instead,
 /// and the commit goes on whatever happens.
 #[cfg(unix)]

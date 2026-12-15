@@ -151,8 +151,7 @@ pub(crate) fn intent_property_with_values(
 ///  and nothing beside it.
 /// Why:
 ///   The kernel takes a property list,
-///  and keeping the payload here means every writer sends the same keys and
-///  no path,
+///  and keeping the payload here means every writer sends the same keys and no path,
 ///  dataset name or flag travels with a request.
 ///  It is the list above with no values,
 ///  so the two spellings cannot drift.
@@ -187,8 +186,7 @@ pub fn nudge_property(nonce: &RequestNonce) -> NvList {
 ///  the device opened once behind the gate,
 ///  and the clone every write names.
 /// Why:
-///  The wrapper's first request route must run the gate before the device is
-///  opened,
+///  The wrapper's first request route must run the gate before the device is opened,
 ///  and the clone is named once so a write can never land on another dataset.
 ///
 /// In TS you'd write (pseudocode):

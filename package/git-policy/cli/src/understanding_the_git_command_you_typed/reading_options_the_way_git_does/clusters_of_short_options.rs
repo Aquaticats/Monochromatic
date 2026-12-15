@@ -153,8 +153,7 @@ fn unknown_letter(
 /// Why:
 ///   A value-taking letter ends the cluster:
 ///  the rest of the token,
-///  or else the next
-///       token,
+///  or else the next token,
 ///  is its value.
 ///  Only the second case makes the caller pass over a token.
 ///

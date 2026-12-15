@@ -59,8 +59,7 @@ impl Arm {
     /// What:
     ///  Mount this arm's cache dataset at the account's cache and pin it.
     /// Why:
-    ///  The handler's unmount turn opens the account's cache and checks it
-    ///  against the pin before either `umount2`,
+    ///  The handler's unmount turn opens the account's cache and checks it against the pin before either `umount2`,
     ///  so every arm whose removal asks the handler for an unmount needs a
     ///  pinned cache and not only the arm about a staged clone.
     ///
@@ -94,19 +93,14 @@ impl Arm {
     }
 
     /// What:
-    ///  Run one arm's clone attached at its slot and leave the slot what a
-    ///  real add leaves there,
+    ///  Run one arm's clone attached at its slot and leave the slot what a real add leaves there,
     ///  which is the state every removal that reaches a pool starts from.
     /// Why:
     ///  The handler is what unmounts a clone,
-    ///  and its sweep publishes the slot's identity record on the first
-    ///  observation,
-    ///  so an arm that never ran it would meet a handler that refuses the slot it
-    ///  was never told about.
-    ///  The add exchanges the clone's copied Git administration for the saved
-    ///  pointer after the mount,
-    ///  so the slot must hold that pointer before an arm
-    ///  reads an index or leaves a change:
+    ///  and its sweep publishes the slot's identity record on the first observation,
+    ///  so an arm that never ran it would meet a handler that refuses the slot it was never told about.
+    ///  The add exchanges the clone's copied Git administration for the saved pointer after the mount,
+    ///  so the slot must hold that pointer before an arm reads an index or leaves a change:
     ///  with the copy still there a command at the slot writes the copy's index
     ///  and every reading about the slot's changes describes the copy
     ///  (issue 6674).
@@ -242,8 +236,7 @@ impl Arm {
     ///  in the pool's own order and without the dataset's name,
     ///  and nothing when the pool no longer answers for the clone at all.
     /// Why:
-    ///  The report a removal prints is compared with the pool's list and not
-    ///  with a list the arm wrote,
+    ///  The report a removal prints is compared with the pool's list and not with a list the arm wrote,
     ///  so the arm holds the answer the pool gave at that moment.
     ///  An arm that reads the list after its clone was destroyed asks about a dataset the pool does not hold,
     ///  and a dataset that is gone holds no snapshot:

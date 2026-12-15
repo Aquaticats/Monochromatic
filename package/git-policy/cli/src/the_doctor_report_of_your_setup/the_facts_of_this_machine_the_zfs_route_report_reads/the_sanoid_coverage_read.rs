@@ -1,10 +1,8 @@
 //! What:
-//!  Compare the machine's Sanoid file with its measured pool and the
-//!  filesystem holding the pnpm store.
+//!  Compare the machine's Sanoid file with its measured pool and the filesystem holding the pnpm store.
 //! Why:
 //!  A snapshot rule covers a dataset by name.
-//!  A different filesystem mounted inside home or a store reached through
-//!  a link can put the files outside that rule.
+//!  A different filesystem mounted inside home or a store reached through a link can put the files outside that rule.
 //!  Only a complete walk and a matching mount can establish coverage.
 //!
 //! In TS you'd write (pseudocode):
@@ -46,8 +44,7 @@ use std::path::PathBuf;
 const STORE_FROM_HOME: &str = ".local/share/pnpm/store";
 
 /// What:
-///  Read the configuration and compare it with the inventory gathered for
-///  this report.
+///  Read the configuration and compare it with the inventory gathered for this report.
 /// Why:
 ///  An absent file and an unreadable pool need different repairs.
 ///  Neither warrants a correction based on a guessed dataset.
@@ -115,8 +112,7 @@ fn the_coverage_facts(
 ///  mountpoint and the caller's visible mount name the same filesystem.
 /// Why:
 ///  A symlink,
-///  a bind or a mount over another mount can make a path
-///  appear covered even when its data lives elsewhere.
+///  a bind or a mount over another mount can make a path appear covered even when its data lives elsewhere.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

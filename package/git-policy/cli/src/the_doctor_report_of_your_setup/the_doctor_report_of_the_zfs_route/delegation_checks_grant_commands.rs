@@ -2,8 +2,7 @@
 //!  The dataset one place names,
 //!  the inheritance one place requires,
 //!  how a required permission was met,
-//!  and the `zfs allow` and `zfs unallow` commands that put a grant where the
-//!  design puts it or take a wider one away.
+//!  and the `zfs allow` and `zfs unallow` commands that put a grant where the design puts it or take a wider one away.
 //! Why:
 //!  A permission that reaches the account through an ancestor's descendant
 //!  grant is effective but not the decided shape,
@@ -74,8 +73,7 @@ fn place_inheritance(place: GrantPlace) -> Inheritance {
 ///  which tells a decided grant from a wider one that happens to reach it.
 /// Why:
 ///  The design fixes the scope as well as the permission,
-///  so "effective but granted on an ancestor" is a finding about the scope
-///  rather than a pass.
+///  so "effective but granted on an ancestor" is a finding about the scope rather than a pass.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -117,8 +115,7 @@ pub(super) enum Satisfaction<'a> {
     Missing,
 }
 
-/// The `zfs allow` command that gives one required permission in the decided
-/// shape.
+/// The `zfs allow` command that gives one required permission in the decided shape.
 pub fn allow_command(
     required: &RequiredGrant,
     facts: &DelegationFacts,
@@ -152,8 +149,7 @@ fn scope_flag(inheritance: Inheritance) -> &'static str {
 ///  a creation-time permission comes off with `-c`,
 ///  a permission set's member with `-s`,
 ///  and a user's,
-///  a group's or everyone's with the scope and holder they were
-///  granted with
+///  a group's or everyone's with the scope and holder they were granted with
 ///  (OpenZFS `zfs-2.4.4`,
 ///  `man/man8/zfs-allow.8`,
 ///  "zfs unallow").

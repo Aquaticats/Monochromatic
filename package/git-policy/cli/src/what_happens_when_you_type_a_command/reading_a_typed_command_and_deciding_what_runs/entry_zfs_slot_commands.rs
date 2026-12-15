@@ -4,8 +4,7 @@
 //!  the pass a prune runs over the wrapper's own records,
 //!  and the repair report a repair command prints before Git starts.
 //! Why:
-//!  The design refuses `git worktree move` for a bound slot whether the clone is
-//!  mounted or not,
+//!  The design refuses `git worktree move` for a bound slot whether the clone is mounted or not,
 //!  and its commands report the slot,
 //!  its dataset and the one next safe action rather than acting on absent files
 //!  (`doc/planning/cli-git-zfs-worktree-design-proposal.md`,
@@ -95,8 +94,7 @@ pub(super) fn worktree_subcommand(command: &ResolvedCommand) -> Option<&[u8]> {
 /// Why:
 ///  A dry run must not write,
 ///  so the pass that restores a pointer stays out of it;
-///  Git accepts abbreviations of `--dry-run` and `--no-dry-run` and the short
-///  `-n`,
+///  Git accepts abbreviations of `--dry-run` and `--no-dry-run` and the short `-n`,
 ///  and only its parser decides which of them stands last
 ///  (`the_link_between_a_worktree_and_its_git_registration::the_pointer_a_prune_keeps::prune_removes_nothing`).
 ///
@@ -109,8 +107,7 @@ fn prune_removes_nothing(command: &ResolvedCommand) -> bool {
 }
 
 /// What:
-///  The two `git worktree` words this file refuses when a global option the
-///  wrapper does not read stands before them.
+///  The two `git worktree` words this file refuses when a global option the wrapper does not read stands before them.
 /// Why:
 ///  A removal deletes a bound slot's registration and underlay pointer,
 ///  and a move leaves the record and the registration naming different paths,
@@ -162,15 +159,13 @@ fn slot_command_word(bytes: &[u8]) -> Option<SlotCommandWord> {
 }
 
 /// What:
-///  One `git worktree remove` or `git worktree move` behind a global option this
-///  build does not read,
+///  One `git worktree remove` or `git worktree move` behind a global option this build does not read,
 ///  with that option,
 ///  and with the token after it that names the repository when one does.
 /// Why:
 ///  The refusal names the option that stopped the reading,
 ///  and `-C`,
-///  `--git-dir` or `--work-tree` after it names a repository the
-///  wrapper never read,
+///  `--git-dir` or `--work-tree` after it names a repository the wrapper never read,
 ///  so nothing proves which repository the command names.
 ///
 /// In TS you'd write (pseudocode):
@@ -191,18 +186,15 @@ struct UnreadGlobal<'a> {
 ///  Whether one token of the unread region names the repository Git runs in.
 /// Why:
 ///  Git reads these globals before any command,
-///  so one of them after the option the scan could not read names a repository
-///  the wrapper never read,
+///  so one of them after the option the scan could not read names a repository the wrapper never read,
 ///  and the set is the separated spellings `global_arguments_the_option_tables::VALUE_OPTIONS`
 ///  holds plus their attached `=` forms.
 ///
 /// What:
-///  The command one line would run behind a global option this build does not
-///  read,
+///  The command one line would run behind a global option this build does not read,
 ///  or nothing when the reading reached the command word.
 /// Why:
-///  A global option a newer Git adds stops the boundary scan before the
-///  command word,
+///  A global option a newer Git adds stops the boundary scan before the command word,
 ///  so the resolved command names no subcommand,
 ///  and the words after that option are what says which command would run.
 ///  The scan is the wrapper's copy of Git 2.56's global table
@@ -256,8 +248,7 @@ fn unread_global_of(command: &ResolvedCommand) -> Option<UnreadGlobal<'_>> {
 ///  behind a global option the wrapper does not read.
 /// Why:
 ///  The planner asks before it lets a command with no index write through,
-///  because that is the plain forward a command the boundary scan cannot place
-///  would otherwise take.
+///  because that is the plain forward a command the boundary scan cannot place would otherwise take.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -271,8 +262,7 @@ pub fn is_a_slot_command_behind_an_unread_global(command: &ResolvedCommand) -> b
 ///  The sentence one refusal of a removal or a move behind a global option this
 ///  build does not read prints in a repository that holds slot records.
 /// Why:
-///  It names the option it could not read and the two spellings the wrapper
-///  reads,
+///  It names the option it could not read and the two spellings the wrapper reads,
 ///  so a person has a command that runs instead of a refusal
 ///  (`doc/decision/cli-git-alpha-47-release-pass-two-removal-answers.md`).
 fn unread_global_sentence(
@@ -294,8 +284,7 @@ fn unread_global_sentence(
 /// Why:
 ///  The reading stops at that option,
 ///  so `-C`,
-///  `--git-dir` or `--work-tree` after it names a repository the
-///  wrapper never read,
+///  `--git-dir` or `--work-tree` after it names a repository the wrapper never read,
 ///  and nothing proves whether that repository holds slot records:
 ///  the owner's answer of 2026-11-26 refuses that spelling too
 ///  (`doc/decision/cli-git-alpha-47-release-pass-two-removal-answers.md`).
@@ -345,14 +334,11 @@ pub(super) fn refusal_action(
 }
 
 /// What:
-///  The refusal of one `git worktree remove` or `git worktree move` behind a
-///  global option this build does not read,
-///  in a repository that holds slot records or where the words name a repository
-///  the wrapper never read.
+///  The refusal of one `git worktree remove` or `git worktree move` behind a global option this build does not read,
+///  in a repository that holds slot records or where the words name a repository the wrapper never read.
 /// Why:
 ///  The owner's answer of 2026-11-26:
-///  a repository that holds slot records refuses the command rather than leave
-///  it to Git,
+///  a repository that holds slot records refuses the command rather than leave it to Git,
 ///  whose removal would delete a bound slot's registration and underlay pointer
 ///  and whose move would leave the record naming the old path;
 ///  and a spelling whose repository the wrapper cannot name is refused as well,
@@ -400,8 +386,7 @@ pub fn unread_global_refusal_of(
 ///  so the wrapper is the whole protection for the other.
 ///  Every forwarded command asks,
 ///  so the move word is read before the working directory is.
-///  The start directory is read over Git's whole global table rather than the
-///  ladder's short list,
+///  The start directory is read over Git's whole global table rather than the ladder's short list,
 ///  because a person's `-c` or `--no-optional-locks` does not change where the
 ///  operand lies and must not hide it from the refusal
 ///  (`SPEC.md`,
@@ -552,18 +537,14 @@ pub fn before_a_repair(
 }
 
 /// What:
-///  Every ending and notice one forwarded command's words ask of the slots a
-///  binding record names,
+///  Every ending and notice one forwarded command's words ask of the slots a binding record names,
 ///  over one common directory:
 ///  the move refusal,
 ///  the repair report and the prune pass.
 /// Why:
-///  A command that stands in a worktree reaches these through the worktree the
-///  identity names,
-///  and a command that stands in a Git directory has no worktree while Git
-///  still names its repository,
-///  so both callers name the common directory once and this file runs the
-///  checks in one order.
+///  A command that stands in a worktree reaches these through the worktree the identity names,
+///  and a command that stands in a Git directory has no worktree while Git still names its repository,
+///  so both callers name the common directory once and this file runs the checks in one order.
 ///  The removal's refusal is not here because it reads the pool,
 ///  which only the run that would have carried the removal out may do
 ///  (`removal_refusal_of`).

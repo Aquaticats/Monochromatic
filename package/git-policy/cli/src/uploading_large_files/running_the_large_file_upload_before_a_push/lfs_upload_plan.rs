@@ -1,24 +1,17 @@
 //! What:
 //!  What the Git LFS upload before a push sends:
-//! the destinations `git lfs push` takes and the refs whose objects it
-//!  uploads,
+//! the destinations `git lfs push` takes and the refs whose objects it uploads,
 //! with `--all` wherever a remote-tracking ref of this clone may not describe the destination,
-//! so that it
-//!  cannot hide an object the destination lacks,
+//! so that it cannot hide an object the destination lacks,
 //! and in git-lfs's bounded form (no `--all`) everywhere else.
-//! A tracking ref
-//!  describes the destination only where the destination itself reports it at the same commit,
-//! which is asked of
-//!  the destination rather than assumed (`lfs_destination_confirms_tracking_refs`),
-//! and each confirmed ref is a place the scan may
-//!  stop at,
+//! A tracking ref describes the destination only where the destination itself reports it at the same commit,
+//! which is asked of the destination rather than assumed (`lfs_destination_confirms_tracking_refs`),
+//! and each confirmed ref is a place the scan may stop at,
 //! so one stale tracking ref drops only itself.
 //! Why:
 //!  `git lfs push` takes refs and no ref-update lines,
-//! so the plan is read from the push's own arguments with the same
-//!  option table as the rest of the wrapper,
-//! and from the configuration Git itself would read for the parts the
-//!  arguments leave out (the default remote,
+//! so the plan is read from the push's own arguments with the same option table as the rest of the wrapper,
+//! and from the configuration Git itself would read for the parts the arguments leave out (the default remote,
 //! `remote.<name>.push`,
 //! `remote.<name>.mirror`,
 //! the push URLs,
@@ -29,8 +22,7 @@
 //!  (`*` crosses `/`).
 //! The plan fails closed:
 //! a query that fails is an error the caller turns into a refusal,
-//! never
-//!  into "nothing to upload".
+//! never into "nothing to upload".
 //! Only a mirror push uploads every ref.
 //! What the destination of an upload is,
 //! and the server it is connected to,
@@ -102,19 +94,14 @@ use crate::uploading_large_files::reading_what_a_push_would_upload::lfs_upload_r
 /// with patterns,
 /// `--all`,
 /// `--tags`,
-/// the matching
-///  refspec `:` and the configured `remote.<name>.push` expanded to the refs they stand for;
-/// a bare push uploads what the
-///  remote's configuration names,
+/// the matching refspec `:` and the configured `remote.<name>.push` expanded to the refs they stand for;
+/// a bare push uploads what the remote's configuration names,
 /// else the branch Git would send (`HEAD` when it is not a branch);
-/// a mirror push uploads
-///  everything.
+/// a mirror push uploads everything.
 /// A remote with several push URLs is uploaded to once per URL.
-/// `directory` is where relative paths are
-///  resolved;
+/// `directory` is where relative paths are resolved;
 /// `settings` is the configuration the plan reads;
-/// `known_destination` is the destination's branches when this
-///  invocation already read them,
+/// `known_destination` is the destination's branches when this invocation already read them,
 /// so the question costs no connection of its own.
 ///
 /// In TS you'd write (pseudocode):

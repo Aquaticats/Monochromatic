@@ -2,11 +2,9 @@
 //!  Text operations with the exact semantics of the JavaScript built-ins the incumbent
 //!       applies to strings it shares with the native wrapper.
 //! Why:
-//!  Durable strings such as process birth identities are produced by `.trim()` in the
-//!      incumbent;
+//!  Durable strings such as process birth identities are produced by `.trim()` in the incumbent;
 //!  the native wrapper must produce byte-identical strings,
-//!  and Rust's
-//!      `str::trim` uses a different whitespace set (it trims U+0085 and keeps U+FEFF).
+//!  and Rust's `str::trim` uses a different whitespace set (it trims U+0085 and keeps U+FEFF).
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -96,8 +94,7 @@ pub fn trim_javascript_end(text: &str) -> &str {
 ///   Leading zeros read as `Number` reads them;
 ///  an empty text,
 ///  a zero,
-///  a non-digit or a
-///       value beyond 2^53 - 1 is no number.
+///  a non-digit or a value beyond 2^53 - 1 is no number.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

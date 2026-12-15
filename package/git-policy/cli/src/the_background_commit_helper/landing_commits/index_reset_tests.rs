@@ -145,8 +145,7 @@ fn a_reset_entry_has_no_stat_data_and_the_others_keep_theirs() {
 }
 
 /// A caller that proves a file holds the entry's bytes names the stat data the entry gets,
-/// and a path it proves nothing for keeps
-/// the all-zero value.
+/// and a path it proves nothing for keeps the all-zero value.
 #[test]
 fn a_recorded_stat_data_source_fills_in_the_entries_it_proves() {
     struct PlainFiles;
@@ -221,8 +220,7 @@ fn an_equal_entry_changes_nothing() {
 /// the extension is kept,
 /// replaced and added entries are dirty,
 /// removed ones leave the bitmap,
-/// gitlinks
-/// are always dirty,
+/// gitlinks are always dirty,
 /// and replacing an entry clears the untracked cache of its directory.
 #[test]
 fn with_the_monitor_on_new_entries_are_dirty_and_replacing_clears_the_untracked_cache() {
@@ -333,8 +331,7 @@ fn without_the_monitor_only_adding_and_removing_clear_the_untracked_cache() {
 /// Forms the update leaves to Git return `None`:
 /// a monitor with no extension,
 /// an untracked cache Git would add,
-/// a bitmap
-/// longer than the entries,
+/// a bitmap longer than the entries,
 /// a file where the index has a directory,
 /// a name Git refuses,
 /// and a racily clean entry.
@@ -454,8 +451,7 @@ fn forms_that_depend_on_more_than_the_tree_and_the_index_are_declined() {
 
 /// Executable bits are kept,
 /// other file modes become plain files,
-/// and a directory mode in a tree becomes a gitlink as
-/// `create_ce_mode` makes it.
+/// and a directory mode in a tree becomes a gitlink as `create_ce_mode` makes it.
 #[test]
 fn modes_are_made_as_create_ce_mode_makes_them() {
     assert_eq!(index_mode(0o100_755), 0o100_755);
@@ -469,11 +465,9 @@ fn modes_are_made_as_create_ce_mode_makes_them() {
 /// Names Git refuses under `core.protectNTFS` and `core.protectHFS`,
 /// and their aliases,
 /// are declined:
-/// the stream and
-/// trailing-character spellings of `.git` and of a link named `.gitmodules`,
+/// the stream and trailing-character spellings of `.git` and of a link named `.gitmodules`,
 /// the short names,
-/// the backslash spellings and the
-/// ignorable characters of a case-folding disk.
+/// the backslash spellings and the ignorable characters of a case-folding disk.
 #[test]
 fn names_that_git_refuses_under_the_protection_settings_are_declined() {
     let link: u32 = 0o120_000;

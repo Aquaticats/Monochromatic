@@ -35,8 +35,7 @@ pub struct UploadPlan {
     /// The destinations `git lfs push` is run for,
     /// one run each:
     /// the remote name,
-    /// or one URL per push URL when the
-    ///  remote has several (each may keep its objects in its own place).
+    /// or one URL per push URL when the remote has several (each may keep its objects in its own place).
     pub remotes: Vec<OsString>,
     /// The refs whose objects are uploaded;
     /// empty with `everything`.
@@ -58,13 +57,11 @@ pub struct UploadPlan {
     /// an empty list reads the whole pushed history.
     /// Empty for a destination that was not asked,
     /// for one that confirmed none of them,
-    /// and for a
-    ///  mirror push.
+    /// and for a mirror push.
     pub confirmed_tracking_refs: Vec<String>,
     /// The exact objects to upload (`git-lfs push --object-id`),
     /// when the wrapper found them itself;
-    /// `None` leaves the
-    ///  scan to `git-lfs` with the refs.
+    /// `None` leaves the scan to `git-lfs` with the refs.
     pub objects: Option<Vec<String>>,
     /// The server the upload is connected to,
     /// as its host and port with any userinfo left out,
@@ -83,8 +80,7 @@ impl UploadPlan {
     /// one run that scans the refs,
     /// or,
     /// with named objects,
-    /// one
-    ///  `push --object-id <destination> <oid>...` run per [`OBJECTS_PER_RUN`] objects.
+    /// one `push --object-id <destination> <oid>...` run per [`OBJECTS_PER_RUN`] objects.
     pub fn runs(
         &self,
         remote: &OsStr,
@@ -111,8 +107,7 @@ impl UploadPlan {
     /// the destination,
     /// then the refs.
     ///  `--all` with refs uploads every object reachable from them,
-    /// so objects that remote-tracking refs of this clone
-    ///  mention are not skipped;
+    /// so objects that remote-tracking refs of this clone mention are not skipped;
     /// without it `git-lfs` skips them,
     /// and a push that adds no object sends no batch request.
     pub fn arguments(

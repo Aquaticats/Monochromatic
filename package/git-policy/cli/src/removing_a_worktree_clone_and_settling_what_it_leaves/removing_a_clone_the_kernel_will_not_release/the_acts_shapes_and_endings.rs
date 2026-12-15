@@ -86,16 +86,13 @@ use crate::removing_a_worktree_clone_and_settling_what_it_leaves::removing_a_clo
 ///  and a holder that outlasted `SIGKILL` or could not be proved stops the act
 ///  with the word the design gives it rather than going on.
 ///  A holder the never-end set's own half holds refuses the whole act,
-///  and the one half that is a route is the requester's own unit read by the
-///  child the command detached:
+///  and the one half that is a route is the requester's own unit read by the child the command detached:
 ///  the child sits in neither the recorded session nor the recorded ancestry,
 ///  so it may end the task the command could not.
 ///  Each ending leaves two lines:
 ///  the sentence a person reads,
-///  which names the process by its number and its
-///  command word,
-///  the namespace it stood in and the read that showed it held
-///  the clone,
+///  which names the process by its number and its command word,
+///  the namespace it stood in and the read that showed it held the clone,
 ///  and the `blocker-ended` line,
 ///  which the report prints or the child's lines file carries,
 ///  and which is also the one entry the account's journal keeps of that ending,
@@ -134,10 +131,8 @@ pub(super) fn end_here(
 ///  The same act,
 ///  with the answers a locked holder's stop is built from stated by the caller.
 /// Why:
-///  A control may ask no service manager anything and a test build answers neither
-///  of this session's two places,
-///  so a control that shows what the act does with a locked unit states the stop's
-///  own six answers,
+///  A control may ask no service manager anything and a test build answers neither of this session's two places,
+///  so a control that shows what the act does with a locked unit states the stop's own six answers,
 ///  and the release passes the ones its own manager answers.
 ///
 /// In TS you'd write (pseudocode):

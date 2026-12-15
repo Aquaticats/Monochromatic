@@ -3,8 +3,7 @@
 //! one start per executable identity,
 //!  a replaced executable is asked again,
 //! and a path outside `/etc` is the file the readers look at.
-//!  Every control that copies or rewrites a fixture Git hands its body to
-//!  `run_the_body_in_a_child_of_its_own`,
+//!  Every control that copies or rewrites a fixture Git hands its body to `run_the_body_in_a_child_of_its_own`,
 //!  so it is the only test of the process that writes that file:
 //!  the copy is opened for writing in the process that makes it,
 //!  a `fork` by another thread of a threaded run duplicates that descriptor into a child
@@ -98,8 +97,7 @@ fn the_learned_path_equals_what_git_prints_and_is_asked_once() {
 
 /// A replaced executable has another identity,
 /// so its path is asked again,
-/// and a Git whose prefix is not `/usr` is
-///  believed:
+/// and a Git whose prefix is not `/usr` is believed:
 /// the path is whatever that executable says,
 /// not `/etc/gitconfig`.
 #[test]
@@ -536,8 +534,7 @@ fn the_content_decision_that_is_handed_nothing_starts_no_git() {
 }
 
 /// A system file outside `/etc` that carries a decisive key makes the readers decline;
-/// the same repository with a clean
-///  file there is answered,
+/// the same repository with a clean file there is answered,
 /// so the file that is read is the one the scope names.
 #[test]
 fn a_system_file_outside_etc_is_the_one_the_readers_check() {

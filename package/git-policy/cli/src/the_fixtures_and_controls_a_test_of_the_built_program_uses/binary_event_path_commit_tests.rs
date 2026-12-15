@@ -320,8 +320,7 @@ fn a_commit_correction_of_a_name_that_is_not_utf8_reports_the_exact_bytes() {
 }
 
 /// A selection made with `--include` applies no correction,
-/// so a finding at `error` severity blocks the commit and
-///  names the exact bytes,
+/// so a finding at `error` severity blocks the commit and names the exact bytes,
 /// and nothing lands.
 #[test]
 fn a_blocking_commit_finding_names_the_exact_bytes() {
@@ -734,8 +733,7 @@ const UNUSABLE_ENDPOINT: &[u8] = b"[lfs]\n\turl = not a url\n";
 
 /// A Markdown file the linter could not check,
 /// named by bytes that are not UTF-8,
-/// stops `git add` and a commit
-///  with an engine failure that carries the exact bytes,
+/// stops `git add` and a commit with an engine failure that carries the exact bytes,
 /// and nothing is staged or landed.
 #[test]
 fn an_unchecked_markdown_name_that_is_not_utf8_is_reported_with_its_exact_bytes() {

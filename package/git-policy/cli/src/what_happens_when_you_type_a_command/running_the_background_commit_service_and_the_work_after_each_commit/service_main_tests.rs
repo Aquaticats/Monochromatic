@@ -78,8 +78,7 @@ fn the_current_service_words_start_with_the_new_command_word() {
 /// Anything else is the wrapper:
 /// another word,
 /// a word out of place,
-/// the words behind a global option of Git (which the
-///  management grammar refuses without starting anything),
+/// the words behind a global option of Git (which the management grammar refuses without starting anything),
 /// a shorter list,
 /// or different case.
 #[test]
@@ -133,8 +132,7 @@ fn an_option_that_is_not_text_is_refused() {
 ///  `&str` is borrowed text and `&[&str]` a slice of it,
 ///  which never carries a hand-counted length.
 /// Why:
-///  One list read by one pass over the sources keeps the words and the files that may say them beside
-///  each other;
+///  One list read by one pass over the sources keeps the words and the files that may say them beside each other;
 ///  a slice rather than an array means adding a word edits no count.
 ///
 /// In TS you'd write (pseudocode):
@@ -165,8 +163,7 @@ const SERVICE_MODE_WORDS: &[(&str, &[&str])] = &[
 ];
 
 /// The process setup of the service is taken in its mode and nowhere else:
-/// the wrapper's own start never installs the
-///  service's signal lines,
+/// the wrapper's own start never installs the service's signal lines,
 /// never marks itself the service,
 /// and the words that select the mode are used by the dispatch alone.
 #[test]

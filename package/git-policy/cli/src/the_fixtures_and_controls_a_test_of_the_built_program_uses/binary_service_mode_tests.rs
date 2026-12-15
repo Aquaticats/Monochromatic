@@ -1,18 +1,15 @@
 //! What:
 //!  The built executable's service mode (`monochromatic-git-policy-cli monochromatic-git-policy-cli service run`):
-//! the invariants that the service is a mode of
-//!  the wrapper and not a second program.
+//! the invariants that the service is a mode of the wrapper and not a second program.
 //! Why:
 //!  The release ships one executable,
 //! `monochromatic-git-policy-cli`,
 //! and the commit service is a mode of it rather than a program of its own,
 //! so a person's `git monochromatic-git-policy-cli service run` reaches the same code the service manager starts.
 //!  A start with no socket from the manager and no named address must be refused and leave no server and no directory;
-//! a
-//!  `--git` that is the wrapper itself must be refused (owner:
+//! a `--git` that is the wrapper itself must be refused (owner:
 //! "We should never invoke ourselves recursively.");
-//! the words
-//!  count only first,
+//! the words count only first,
 //! so a global option of Git in front never selects the mode.
 //!
 //! In TS you'd write (pseudocode):
@@ -111,8 +108,7 @@ fn finished(mut child: Child) -> Output {
 
 /// A person types `git monochromatic-git-policy-cli service run`:
 /// the manager passed no socket and no address is named,
-/// so the start is refused with
-///  the reason and the way forward,
+/// so the start is refused with the reason and the way forward,
 /// exits without listening,
 /// and creates nothing,
 /// not even the journal directory.
@@ -173,8 +169,7 @@ fn a_start_with_no_socket_and_no_address_is_refused_and_creates_nothing() {
 
 /// The words select the mode only first:
 /// behind a global option of Git they are an unknown management command,
-/// which the
-///  wrapper refuses with its usage,
+/// which the wrapper refuses with its usage,
 /// and no server starts and no socket appears.
 #[test]
 fn the_words_behind_a_global_option_start_no_server() {
@@ -245,8 +240,7 @@ fn run_with_git(
 /// A `--git` that is the wrapper (the built file,
 /// the fixture's hard link of it,
 /// the `git` link to it,
-/// or a byte copy) is
-///  refused at once with the way out,
+/// or a byte copy) is refused at once with the way out,
 /// and nothing listens.
 #[test]
 fn a_git_that_is_the_wrapper_is_refused() {

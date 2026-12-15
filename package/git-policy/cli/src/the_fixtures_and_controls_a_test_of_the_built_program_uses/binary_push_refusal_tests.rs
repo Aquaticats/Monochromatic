@@ -1,25 +1,21 @@
 //! Binary-level controls for a push that Git itself refuses:
 //! the wrapper reports Git's refusal and exit status,
-//! and never
-//! an engine failure of its own with a hint about missing content.
+//! and never an engine failure of its own with a hint about missing content.
 //!
 //! What:
 //!  Each case runs a push that Git's dry run refuses before it transfers anything,
-//! once with plain Git and once through the
-//!  wrapper with a manual-push policy configured,
+//! once with plain Git and once through the wrapper with a manual-push policy configured,
 //! and requires the same exit status and Git's message.
 //! Why:
 //!  The wrapper asks Git for the push's updates with `push --dry-run --porcelain` before any policy reads content.
-//! When
-//!  Git refuses the push there (a branch to delete that the remote does not have,
+//! When Git refuses the push there (a branch to delete that the remote does not have,
 //! a refspec that names nothing,
 //! a remote
 //!  that does not exist,
 //! an option Git does not know),
 //! nothing could be published,
 //! and Git's own words are the answer.
-//! A
-//!  wrapper failure that said the content was unavailable,
+//! A wrapper failure that said the content was unavailable,
 //! with a hint to fetch history,
 //! named a cause that was not the case.
 

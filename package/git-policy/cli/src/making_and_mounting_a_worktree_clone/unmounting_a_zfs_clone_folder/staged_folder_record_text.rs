@@ -9,8 +9,7 @@
 //!  (`doc/planning/cli-git-zfs-staging-under-cache-design.md`,
 //!  "The staged-folder record").
 //!  The shape sits apart from the file that holds it,
-//!  so a reader of the write and the bounded read does not read the parse as
-//!  well.
+//!  so a reader of the write and the bounded read does not read the parse as well.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts

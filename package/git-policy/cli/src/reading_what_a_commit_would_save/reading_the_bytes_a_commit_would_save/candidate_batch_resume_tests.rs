@@ -4,10 +4,8 @@
 //!  A pipe stays ended once it ends,
 //!  but the reply reader accepts any buffered source,
 //!      and a file that is still being written does not.
-//!  Without the explicit check that
-//!      all declared content bytes arrived,
-//!  such a source could have its later bytes
-//!      read as the closing line feed,
+//!  Without the explicit check that all declared content bytes arrived,
+//!  such a source could have its later bytes read as the closing line feed,
 //!  and shortened content would be accepted.
 //!
 //! In TS you'd write (pseudocode):

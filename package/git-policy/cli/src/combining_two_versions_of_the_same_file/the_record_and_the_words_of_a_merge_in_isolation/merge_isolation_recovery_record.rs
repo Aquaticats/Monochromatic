@@ -8,8 +8,7 @@
 //! Why:
 //!  The recovery of an interrupted merge,
 //!  the settling of a merge whose branch moved,
-//!  the take of a worktree file and the copy a merge kept beside a path
-//!  all answer with these,
+//!  the take of a worktree file and the copy a merge kept beside a path all answer with these,
 //!  so they live in one file that names none of them
 //!  (`AGENTS.md` rule LYF:
 //! a folder's files never use each other in a loop).
@@ -63,14 +62,12 @@ pub enum MergeRecoveryAction {
     IndexHeld(IndexHeldAt),
     /// The branch advanced after the merge was saved on a side ref,
     /// so that merge could not be made again on the new head and cannot land as it was saved;
-    /// the record went and the
-    ///  side ref keeps the merge commit,
+    /// the record went and the side ref keeps the merge commit,
     /// which the line names.
     SavedBranchMoved,
     /// A merge that was saved on a side ref could not be finished now;
     /// nothing of it is in the checkout,
-    /// so the command goes
-    ///  on and the line says where the merge is and what blocked it.
+    /// so the command goes on and the line says where the merge is and what blocked it.
     DeferredRefused,
     /// What:
     ///  The merge saved beside an open merge was made again on the head that merge concluded at,
@@ -117,8 +114,7 @@ pub struct IndexHeldAt {
 ///  so the merge is partly installed.
 /// Why:
 ///   The branch write and the record's removal come after the index and the files,
-/// and a failure there leaves a
-///  merge a command must not read past.
+/// and a failure there leaves a merge a command must not read past.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -154,10 +150,8 @@ pub fn untouched(error: RecoveryError) -> MergeRefusal {
 ///  and whether anything of it is already in the index or the worktree.
 /// Why:
 ///   A merge that was saved on a side ref with nothing installed may be left for a later command,
-/// while one whose index
-///  has been written or whose file has been moved aside must stop the command:
-/// a read-only command that went on
-///  would read a half-applied merge as another session's work
+/// while one whose index has been written or whose file has been moved aside must stop the command:
+/// a read-only command that went on would read a half-applied merge as another session's work
 ///  (a cross-vendor review of the third round,
 /// finding 5).
 ///

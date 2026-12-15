@@ -1,19 +1,16 @@
 //! What:
 //!  The drains of one directory and of the common directory of a bare repository,
 //! awaited by a caller that is itself a task of the runtime:
-//! the claims whose holder
-//!  stopped are taken back,
+//! the claims whose holder stopped are taken back,
 //! the pushes due again are tried,
 //! the pending records are drained,
 //!  and the wait for another instance's claim is given back.
 //! Why:
 //!  The round of the service's work is tasks (`service_round.rs`),
-//! and a task cannot enter the runtime a synchronous face
-//!  enters:
+//! and a task cannot enter the runtime a synchronous face enters:
 //! a push reads its child through the runtime and refuses a call from inside it
 //! (`lazy_runtime::run_on_runtime`),
-//! so the
-//!  drain of a directory has a face a task may call,
+//! so the drain of a directory has a face a task may call,
 //! and the face outside the runtime keeps the name and signature its callers have.
 //! Every storage step is a job of the pool with the claim set carried with it
 //!  (`service_work_storage_awaited.rs`),
@@ -56,13 +53,11 @@ use std::time::Duration;
 ///  Drain one directory of the kinds `kinds` names for a service round,
 /// awaited by a caller that is itself a task of the runtime:
 /// the pushes due again come with the request,
-/// and the changes the
-///  drain asks of the retry plan are given back with the wait,
+/// and the changes the drain asks of the retry plan are given back with the wait,
 /// for the service loop to apply.
 /// Why:
 ///   A directory that cannot be reached runs nothing and keeps its push plans,
-/// and the wait for another instance's claim is
-///  read after the drain,
+/// and the wait for another instance's claim is read after the drain,
 /// as the synchronous face does.
 /// The kinds are the caller's:
 /// the round that answers a wake claims the pushes alone (`PUSH_KINDS`),
@@ -171,8 +166,7 @@ pub async fn drain_planned_with_awaiting<H: WorkHandlers + Sync + ?Sized>(
 /// which is the repository a missing Git directory may belong to.
 /// Why:
 ///   A worktree that is still there is a repository whose own Git directory moved or is away,
-/// and the proof reads that
-///  difference (`unreachable_git_dir_proven_gone.rs`).
+/// and the proof reads that difference (`unreachable_git_dir_proven_gone.rs`).
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -192,14 +186,12 @@ fn worktree_named_by(
 
 /// What:
 ///  The records the releases before one service per worktree left in the common directory of a bare repository,
-/// drained
-///  from the instance of a linked worktree,
+/// drained from the instance of a linked worktree,
 /// awaited by a caller that is itself a task of the runtime.
 /// Why:
 ///   Nothing for a repository with a main worktree,
 /// for a main worktree and for a directory with no `commondir`,
-/// which
-///  is the synchronous face's answer,
+/// which is the synchronous face's answer,
 /// and its lease is the caller's.
 ///
 /// In TS you'd write (pseudocode):

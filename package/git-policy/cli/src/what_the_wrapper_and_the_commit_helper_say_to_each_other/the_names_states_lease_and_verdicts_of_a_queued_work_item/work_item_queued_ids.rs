@@ -6,15 +6,12 @@
 //! from one listing of each.
 //! Why:
 //!  A producer asks whether the work it is about to write is already on its way,
-//! and a consumer asks whether a
-//!  name a record would act on is already being taken away;
+//! and a consumer asks whether a name a record would act on is already being taken away;
 //! a record in `done` or `failed` is one nothing scans,
-//! so it owes
-//!  no work and is no part of the answer.
+//! so it owes no work and is no part of the answer.
 //! The file sits beside `work_item.rs`,
 //! which re-exports it,
-//! so the record's own
-//!  file stays within the line limit.
+//! so the record's own file stays within the line limit.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -38,8 +35,7 @@ use std::path::Path;
 /// Why:
 ///   A record in `done` or `failed` owes no work,
 /// so a caller asking what is on its way must not count one,
-/// and a
-///  caller asking whether a name is on its way out must see the record a retry returned to `pending` as well
+/// and a caller asking whether a name is on its way out must see the record a retry returned to `pending` as well
 ///  as the one a round is running.
 ///
 /// In TS you'd write (pseudocode):

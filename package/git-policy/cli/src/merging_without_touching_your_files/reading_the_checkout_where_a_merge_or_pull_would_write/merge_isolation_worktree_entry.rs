@@ -72,8 +72,7 @@ pub(crate) enum WorktreeEntry {
 ///  The kinds of worktree entry that hold no bytes a merge can carry.
 /// Why:
 ///   The merges of this package answer a directory and a named pipe with two different gates,
-/// so the read
-///  names which of the two it met,
+/// so the read names which of the two it met,
 /// and neither is left for the other to guess.
 ///
 /// In TS you'd write (pseudocode):

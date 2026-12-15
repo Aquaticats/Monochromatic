@@ -3,8 +3,7 @@
 //! the tree from `git merge-tree --write-tree` of the prepared change onto the landed tip.
 //! Why:
 //!  A commit that lost the race to another is prepared again over the tip the service names;
-//! the merge says whether the two
-//!  changes meet cleanly and,
+//! the merge says whether the two changes meet cleanly and,
 //! when they do not,
 //! which paths conflict,
 //! in byte order.

@@ -7,8 +7,7 @@
 //!  and the step that was in flight when it ended.
 //! Why:
 //!  Each ending has its own words,
-//!  and a host refusal is told apart from a failure by the call and the errno
-//!  the design names,
+//!  and a host refusal is told apart from a failure by the call and the errno the design names,
 //!  so the deciding lives apart from the run that produced the records
 //!  (`crate::making_and_mounting_a_worktree_clone::the_account_companion_of_the_zfs_add::companion_parent_run`).
 //!
@@ -44,10 +43,8 @@ use super::companion_steps::{
 ///  The verdict of one ended run.
 /// Why:
 ///  A signal death,
-/// a missing record and a failed step each have their own
-///  words,
-///  and a host refusal on the skip's list is told apart from a failure by the
-///  call and the errno the design names.
+/// a missing record and a failed step each have their own words,
+///  and a host refusal on the skip's list is told apart from a failure by the call and the errno the design names.
 pub(super) fn the_verdict(
     decoded: Decoded,
     ended: Exit,

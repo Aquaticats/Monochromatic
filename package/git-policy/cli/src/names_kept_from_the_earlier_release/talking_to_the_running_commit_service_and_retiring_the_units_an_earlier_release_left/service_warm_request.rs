@@ -4,8 +4,7 @@
 //! Why:
 //!  A checkout,
 //! merge or pull that changes the rules text leaves the next commit to compile it,
-//! 1.7 s of processor time and about
-//! 20 s on a fresh cache under load.
+//! 1.7 s of processor time and about 20 s on a fresh cache under load.
 //! The service compiles on its own time (`the_background_commit_helper/landing_commits/service_rules_precompile.rs`),
 //! but this request must never start a service of its own:
 //! the client writes no unit,
@@ -77,8 +76,7 @@ use std::path::{
 /// Whether a process of the table is the commit service of `instance`:
 /// its start arguments hold `service`,
 /// `run`,
-/// and
-///  `--instance` followed by the instance.
+/// and `--instance` followed by the instance.
 fn is_service_of(
     arguments: &[&[u8]],
     instance: &str,
@@ -214,8 +212,7 @@ use super::service_warm_request_control_window as the_controls_window;
 
 /// What:
 ///  Asks the commit service of the worktree whose own Git directory is `git_dir` to compile the rules of `repository`,
-/// when that
-///  service runs;
+/// when that service runs;
 /// returns whether the request was sent.
 /// Why:
 ///   Nothing is waited for beyond the two ceilings:

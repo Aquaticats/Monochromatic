@@ -1,7 +1,6 @@
 //! What:
 //!  Run one job on a thread of its own and wait for it until it ends,
-//! or until the thread has shown no sign of work for a
-//!  window,
+//! or until the thread has shown no sign of work for a window,
 //! so a job that panics or never ends costs the caller one failed result,
 //! not the process.
 //! Why:
@@ -32,24 +31,20 @@
 //!  Silence ends the wait (owner,
 //! 2026-11-03:
 //! "Stop only on no progress";
-//! pick 9 of
-//!  `doc/planning/cli-git-shipped-limits-audit.md`,
-//! the coordinator's under the owner's delegation and open to the owner's
-//!  veto).
+//! pick 9 of `doc/planning/cli-git-shipped-limits-audit.md`,
+//! the coordinator's under the owner's delegation and open to the owner's veto).
 //! The signs of work are those the push reads,
 //! taken from the job thread's own files under `/proc/self/task/`
 //!  (`thread_quiet.rs`):
 //! the bytes it read and wrote,
 //! its processor time,
 //! its state.
-//! The longest quiet gap of every run is kept
-//!  in the ledger under `monochromatic-lint` (`quiet_ledger.rs`).
+//! The longest quiet gap of every run is kept in the ledger under `monochromatic-lint` (`quiet_ledger.rs`).
 //! Where `/proc` cannot be read only the ceiling ends the wait.
 //!  The ceiling (`wait_ceilings.rs`,
 //! `LINT_CEILING`) abandons a job that keeps showing work (owner,
 //! 2026-11-04,
-//! "Silence plus a
-//!  ceiling (Recommended)"),
+//! "Silence plus a ceiling (Recommended)"),
 //! the same way:
 //! the wrapper stops waiting and the thread ends with the process.
 //!
@@ -265,8 +260,7 @@ fn write_on_a_thread(
 ///  and the sink with it,
 ///  so every later candidate of the same linter would print no notice at all.
 ///  The wait lasts one poll and no longer:
-///  a stream that never takes the line must not hold the answer the
-///       person asked for.
+///  a stream that never takes the line must not hold the answer the person asked for.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -289,8 +283,7 @@ fn collect_returned_sink(
 ///  Wait for the job's thread to report,
 ///  printing notices at the cadence,
 ///  until the thread has shown no sign of work for the window or the ceiling is reached.
-///  `cadence` times the notices and
-///  `&mut NoticeSink` lends the sink the next notice is written from,
+///  `cadence` times the notices and `&mut NoticeSink` lends the sink the next notice is written from,
 ///  and takes back the one a finished write returns.
 /// Why:
 ///  The wait sleeps on the channel,
@@ -400,8 +393,7 @@ fn wait_for<T>(
 ///  Exempt from a citation under `LQM` (class:
 /// poll):
 /// it sets how often a condition is looked at again,
-/// so it adds at
-///  most one poll interval to a wait that already exists.
+/// so it adds at most one poll interval to a wait that already exists.
 /// Classed once in `doc/planning/cli-git-shipped-limits-audit.md`,
 ///  "Exempt limits";
 /// the coordinator's pick under the owner's delegation,

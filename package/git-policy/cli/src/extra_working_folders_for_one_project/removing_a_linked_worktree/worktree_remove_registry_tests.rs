@@ -1,7 +1,6 @@
 //! Controls for the registration lookup of a worktree removal:
 //! Git's match by last components,
-//! the scope of the
-//!  registration to the invoking repository,
+//! the scope of the registration to the invoking repository,
 //! and the pointers that must name each other.
 
 use super::*;
@@ -42,8 +41,7 @@ fn a_name_that_differs_only_by_case_picks_no_worktree() {
 }
 
 /// A linked worktree is found in the repository that registered it and in no other;
-/// a pointer pair that disagrees is not
-///  a registration.
+/// a pointer pair that disagrees is not a registration.
 #[test]
 fn a_registration_belongs_to_the_invoking_repository_and_the_pointers_agree() {
     let root: PathBuf = fixture("registry-scope");
@@ -142,8 +140,7 @@ fn a_registration_spelled_through_a_link_belongs_to_the_same_worktree() {
 
 /// A second registration that ends in the operand,
 /// ignoring ASCII case,
-/// is another worktree to Git
-/// even when it names the same directory through a symbolic link:
+/// is another worktree to Git even when it names the same directory through a symbolic link:
 /// Git counts registrations,
 /// not directories,
 /// so a name it finds ambiguous is left to Git and never removes the directory.
@@ -175,8 +172,7 @@ fn a_second_registration_naming_the_same_directory_is_refused() {
 }
 
 /// A name that Git would match to a different registered worktree is refused with both paths named;
-/// a name that matches
-///  only the target is accepted.
+/// a name that matches only the target is accepted.
 #[test]
 fn a_name_that_matches_another_registered_worktree_is_refused() {
     let root: PathBuf = fixture("registry-suffix");

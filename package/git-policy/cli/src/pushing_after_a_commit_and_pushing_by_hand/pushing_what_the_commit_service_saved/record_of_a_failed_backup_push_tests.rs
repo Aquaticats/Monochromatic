@@ -128,8 +128,7 @@ fn the_text_names_the_branch_the_commit_the_reason_and_the_remedy() {
 /// A skipped push is worded as not made,
 /// with the service's own reason,
 /// and never as a refusal by the remote;
-/// it is shown
-///  once and a later successful push of the branch removes it with the failures.
+/// it is shown once and a later successful push of the branch removes it with the failures.
 #[test]
 fn a_skipped_push_is_worded_as_not_made_and_cleared_by_a_later_push() {
     let directory: PathBuf = fixture("notice-skipped");
@@ -169,8 +168,7 @@ fn a_skipped_push_is_worded_as_not_made_and_cleared_by_a_later_push() {
 }
 
 /// A successful push removes the records written before it began and keeps one written after:
-/// that one is about a commit the
-///  push could not have carried.
+/// that one is about a commit the push could not have carried.
 #[test]
 fn a_successful_push_keeps_a_record_written_after_it_began() {
     let directory: PathBuf = fixture("notice-cutoff");
@@ -228,8 +226,7 @@ fn an_empty_reason_is_said_plainly() {
 }
 
 /// A remote URL's user name and password never reach the text,
-/// including in a line that names the Git LFS endpoint
-///  setting;
+/// including in a line that names the Git LFS endpoint setting;
 /// the line itself stays,
 /// with its host.
 #[test]
@@ -350,8 +347,7 @@ fn control_characters_are_dropped_and_long_output_is_cut() {
 
 /// The record name belongs to its branch;
 /// one branch's name is never the start of another's,
-/// and a very long branch
-///  name still makes a file name the file system accepts.
+/// and a very long branch name still makes a file name the file system accepts.
 #[test]
 fn record_names_separate_branches_and_stay_valid_file_names() {
     let short: String = record_name("refs/heads/a", COMMIT);
@@ -527,8 +523,7 @@ fn a_record_is_worded_with_the_askers_abbreviation() {
 
 /// A record is for the worktree that has its branch checked out;
 /// another worktree leaves it,
-/// and when no worktree has the
-///  branch any command takes it.
+/// and when no worktree has the branch any command takes it.
 #[test]
 fn a_record_waits_for_the_worktree_that_has_its_branch() {
     let root: PathBuf = fixture("push-failure-worktrees");
@@ -637,8 +632,7 @@ fn a_record_of_an_earlier_release_is_shown_as_it_was_written() {
 
 /// Found by the audit of the names the rename changed:
 /// the three magic first lines of the records name a format,
-/// and the records
-///  an earlier release wrote carry its spelling.
+/// and the records an earlier release wrote carry its spelling.
 /// They are read as the records they are (worded for the asking worktree,
 /// held
 ///  for the worktree that has the branch),
@@ -865,8 +859,7 @@ fn two_commands_that_read_a_record_show_it_once() {
 /// Why:
 ///   The claim is this command's own name,
 /// so removing it cannot delete a record the service wrote meanwhile;
-/// the
-///  service's statement is a different file.
+/// the service's statement is a different file.
 #[test]
 fn a_record_written_in_the_instant_before_removal_stays() {
     let root: PathBuf = fixture("push-failure-written-then-removed");
@@ -972,10 +965,8 @@ fn a_claim_left_by_a_command_that_is_gone_is_taken_over() {
 /// when both are statements about the same branch and commit.
 /// Why:
 ///   One name for every claim of a command made the take-over compute the name the first claim already holds,
-/// and the
-///  rename replaced the newer statement with the older one on disk;
-/// a command killed before it printed would leave only
-///  the obsolete words for the next command to find.
+/// and the rename replaced the newer statement with the older one on disk;
+/// a command killed before it printed would leave only the obsolete words for the next command to find.
 #[test]
 fn taking_over_an_abandoned_claim_keeps_the_record_it_claimed_first() {
     let root: PathBuf = fixture("push-failure-claim-takeover");
@@ -1051,8 +1042,7 @@ fn taking_over_an_abandoned_claim_keeps_the_record_it_claimed_first() {
 ///  A notice given back after its words could not be written never replaces a newer record of the same name.
 /// Why:
 ///   `rename` replaces its destination,
-/// so giving the older claim back over a terminal failure's record deleted that
-///  record,
+/// so giving the older claim back over a terminal failure's record deleted that record,
 /// and the next command read the obsolete statement that promised a retry.
 #[test]
 fn a_notice_given_back_keeps_a_newer_record_of_the_same_name() {
@@ -1093,8 +1083,7 @@ fn a_notice_given_back_keeps_a_newer_record_of_the_same_name() {
 ///  A notice whose words cannot be written out stays for the next command.
 /// Why:
 ///   A record removed before its words reach the person is gone with nothing shown,
-/// and the next command cannot
-///  find it;
+/// and the next command cannot find it;
 /// a standard error that nobody reads is what that looks like.
 #[test]
 fn a_notice_whose_words_cannot_be_written_stays() {
@@ -1152,8 +1141,7 @@ impl std::io::Write for ClosedTerminal {
 /// so the person sees both statements.
 /// Why:
 ///   A retryable failure's record is replaced by the terminal failure's of the same branch and commit;
-/// a reader that
-///  removed the pathname would delete the words nobody has read,
+/// a reader that removed the pathname would delete the words nobody has read,
 /// and the promise it replaced would be the last thing shown.
 #[test]
 fn a_newer_record_at_the_same_name_survives_the_older_reader() {
@@ -1213,8 +1201,7 @@ const A_REMOTE_SPEAKING_OF_DELIVERY: &str = "git push delivered every reference 
 ///   A remote's hook controls what the push's output carries,
 /// so a hook that prints the sentence the wrapper uses for a proven delivery
 ///  could make the notice say the commit is on the remote and nothing is left to deliver,
-/// although the remote refused the
-///  update.
+/// although the remote refused the update.
 /// The sentence is therefore no input to the wording:
 /// what the push came to decides it.
 #[test]
@@ -1242,8 +1229,7 @@ fn a_remote_that_prints_the_delivery_sentence_is_not_a_delivery() {
 ///  never as one that failed to deliver.
 /// Why:
 ///   A stop or a failure that can pass proves nothing about the remote,
-/// and saying the commit exists only on this
-///  computer would be false when it landed;
+/// and saying the commit exists only on this computer would be false when it landed;
 /// the service keeps trying the push,
 /// so the text says that and no more.
 #[test]
@@ -1308,8 +1294,7 @@ fn a_push_that_did_not_finish_is_worded_as_one_whose_delivery_is_not_known() {
 /// Why:
 ///   The record is written by one process and shown by another,
 /// so the kind has to survive the file;
-/// a record whose
-///  text holds the delivery sentence but whose kind is a refusal keeps the refusal's wording.
+/// a record whose text holds the delivery sentence but whose kind is a refusal keeps the refusal's wording.
 #[test]
 fn the_record_keeps_what_the_push_came_to() {
     let root: PathBuf = fixture("notice-outcome");

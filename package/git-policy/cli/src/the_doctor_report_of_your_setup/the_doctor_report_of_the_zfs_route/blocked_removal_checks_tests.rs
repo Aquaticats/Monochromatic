@@ -15,12 +15,10 @@
 //!  the holders and the one thing that may end them,
 //!  including a process from the caller's own session,
 //!  so each arm is shown with the words it must print.
-//!  A person whose removal was killed with only an intent standing needs
-//!  their folder back to read it,
+//!  A person whose removal was killed with only an intent standing needs their folder back to read it,
 //!  so the line names the guarded cancel command before it names a removal
 //!  that destroys,
-//!  and the command it prints has to be one a shell hands the program as the
-//!  slot it is.
+//!  and the command it prints has to be one a shell hands the program as the slot it is.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -129,8 +127,7 @@ fn nothing_pending_passes() {
 }
 
 /// A plan whose first write recorded no snapshot line still stands,
-/// so a holder blocks it and the line never calls it an intent with nothing
-/// behind it.
+/// so a holder blocks it and the line never calls it an intent with nothing behind it.
 #[test]
 fn a_plan_with_no_snapshot_line_still_stands() {
     let mut held: BlockedRemovalFacts = facts(Vec::new(), one_holder());
@@ -230,8 +227,7 @@ fn an_intent_with_no_plan_names_the_way_back_before_the_destruction() {
 }
 
 /// A slot a shell would split,
-/// expand or read as an option reaches the cancel
-/// command as the one name it is,
+/// expand or read as an option reaches the cancel command as the one name it is,
 /// after the mark that ends the command's options.
 #[test]
 fn a_slot_a_shell_would_split_or_read_as_an_option_reaches_the_way_back_as_one_word() {

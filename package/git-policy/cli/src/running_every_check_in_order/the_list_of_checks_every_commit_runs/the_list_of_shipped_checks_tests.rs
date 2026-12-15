@@ -3,11 +3,9 @@
 //!  and which facts it asked for.
 //! Why:
 //!  A check that asks Git for nothing must start no process;
-//!  a check whose fact could
-//!      not be read must fail,
+//!  a check whose fact could not be read must fail,
 //!  not pass;
-//!  and a content policy must never look clean where
-//!      candidates exist but cannot be read.
+//!  and a content policy must never look clean where candidates exist but cannot be read.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -704,13 +702,10 @@ fn unprepared() -> PolicyOutcome {
 }
 
 /// Content policies report nothing without candidates;
-///  with candidates the ported ones
-/// read them and the unported one refuses without reading.
-///  The dependent-version policy
-/// reads nothing for `git add`,
+///  with candidates the ported ones read them and the unported one refuses without reading.
+///  The dependent-version policy reads nothing for `git add`,
 ///  the one forwarded command with candidates,
-///  as the installed
-/// wrapper's policy plans only for a forwarded `commit`.
+///  as the installed wrapper's policy plans only for a forwarded `commit`.
 #[test]
 fn content_policies_follow_the_lifecycle_content() {
     for policy in [
@@ -772,8 +767,7 @@ fn content_policies_follow_the_lifecycle_content() {
 
 /// linked-worktree-only:
 ///  a form that overwrites is rejected in the main worktree without asking for the status,
-/// and in a linked worktree
-///  only when the status shows uncommitted state.
+/// and in a linked worktree only when the status shows uncommitted state.
 ///  The one exception is a `git checkout` that overwrites,
 ///  which asks the widest status first,
 ///  and has its own control
@@ -1136,8 +1130,7 @@ fn a_stash_drop_asks_the_repository_not_the_worktree() {
 
 /// linked-worktree-only:
 ///  a form that only moves `HEAD` is rejected in any worktree only while the status shows uncommitted state,
-/// and
-///  never outside a worktree.
+/// and never outside a worktree.
 #[test]
 fn head_moves_are_rejected_only_while_dirty() {
     for values in [vec!["checkout", "topic"], vec!["switch", "topic"]] {
@@ -1470,8 +1463,7 @@ fn a_clean_with_a_second_force_asks_what_git_would_delete() {
 }
 
 /// linked-worktree-only:
-///  a command that changes the remote settings every worktree shares is refused in a linked
-///  worktree,
+///  a command that changes the remote settings every worktree shares is refused in a linked worktree,
 ///  names the main checkout and the file the worktrees share,
 ///  and runs as before everywhere else.
 #[test]
@@ -1600,8 +1592,7 @@ fn linked_worktree_refuses_the_shared_remote_settings_only_in_a_linked_worktree(
 
 /// What:
 ///  linked-worktree-only:
-///  a clean with a second force whose own dry run failed for a reason that is not Git's refusal of that
-///  region stops,
+///  a clean with a second force whose own dry run failed for a reason that is not Git's refusal of that region stops,
 ///  and is never run as though Git had refused the clean.
 /// Why:
 ///   Git refuses exactly one clean region itself,

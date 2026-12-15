@@ -1,19 +1,16 @@
 //! What:
-//!  The guest arm's phase for a locked holder that is a service unit of the
-//!  guest account's own user manager:
+//!  The guest arm's phase for a locked holder that is a service unit of the guest account's own user manager:
 //!  the kernel's two refusals before the stop,
 //!  the manager's stop,
 //!  and the removal's own calls after it.
 //! Why:
-//!  The owner's answer of 2026-11-23 stops that unit through the person's own
-//!  manager and lets the removal go on,
+//!  The owner's answer of 2026-11-23 stops that unit through the person's own manager and lets the removal go on,
 //!  and no arm had watched that stop
 //!  (`doc/decision/cli-git-zfs-step-17-forced-and-cancelled-removal-designs-accepted.md`,
 //!  "A locked holder whose copy is locked (V10)").
 //!  The unit's own namespace is a copy of the guest's root namespace,
 //!  so the clone is mounted there and not in this phase's private one:
-//!  a unit the manager starts descends from process 1 and can never see a mount
-//!  this phase made for itself.
+//!  a unit the manager starts descends from process 1 and can never see a mount this phase made for itself.
 //!  Everything else is the route's own code:
 //!  `read_the_owner`,
 //!  `the_unit_of_the_accounts_manager`,
@@ -95,8 +92,7 @@ const THE_RESERVED_NAME: &str = ".git-worktree-clone-removal-0";
 ///  One command run inside the guest's root mount namespace,
 ///  which is the namespace the account's own user manager descends from.
 /// Why:
-///  A mount this phase made for itself is invisible to a unit the manager
-///  starts,
+///  A mount this phase made for itself is invisible to a unit the manager starts,
 ///  so the clone is mounted where the manager's tree can copy it.
 ///
 /// In TS you'd write (pseudocode):
@@ -235,8 +231,7 @@ fn start_the_unit(fixture: &Fixture) -> i32 {
 ///  The act's own view of the copy in the unit's namespace,
 ///  from the descriptor this value owns.
 /// Why:
-///  The two stages take the copy by the descriptor and the dataset it must
-///  match,
+///  The two stages take the copy by the descriptor and the dataset it must match,
 ///  so one value holds both and a caller cannot pair two namespaces.
 ///
 /// In TS you'd write (pseudocode):
@@ -274,8 +269,7 @@ impl TheUnitsCopy {
 ///  What one way of the act answered for this copy,
 ///  its word and the words that go with it.
 /// Why:
-///  A locked namespace can refuse a way at its structural stage rather than at
-///  its unmount,
+///  A locked namespace can refuse a way at its structural stage rather than at its unmount,
 ///  and the phase line has to say which stage refused and why.
 ///
 /// In TS you'd write (pseudocode):

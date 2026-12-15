@@ -136,8 +136,7 @@ pub(crate) fn answering(
 ///   A task of the runtime cannot enter it to wait for a child
 /// (`transaction_git_awaiting.rs`),
 ///  and a side reference is written from the landing once the landing is a task;
-/// the three answers and the sentence kept for a step that was ended
-///  are the synchronous face's,
+/// the three answers and the sentence kept for a step that was ended are the synchronous face's,
 /// so a commit one face keeps is kept by the other.
 ///
 /// In TS you'd write (pseudocode):

@@ -69,10 +69,8 @@ pub const SETGROUPS_DENY: &[u8] = b"deny";
 ///  the step whose call answers an errno the harness chose,
 ///  and that errno.
 /// Why:
-///  M11's `fsmount` and second-mapping-write fixtures need a seam the kernel's
-///  syscall filters cannot give,
-///  because a filter names a system call and cannot single out one `write` of
-///  three.
+///  M11's `fsmount` and second-mapping-write fixtures need a seam the kernel's syscall filters cannot give,
+///  because a filter names a system call and cannot single out one `write` of three.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -202,8 +200,7 @@ fn word(text: &str) -> CString {
 ///  made before the fork.
 /// Why:
 ///  The mapping lines name this process's effective ids,
-///  which are read before the `unshare` because the ids read after it are the
-///  overflow ids the kernel refuses.
+///  which are read before the `unshare` because the ids read after it are the overflow ids the kernel refuses.
 ///
 /// # Errors
 /// The scratch path holds a NUL byte,

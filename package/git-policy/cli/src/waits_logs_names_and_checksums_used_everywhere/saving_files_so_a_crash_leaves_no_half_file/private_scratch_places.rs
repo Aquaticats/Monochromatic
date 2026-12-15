@@ -1,14 +1,12 @@
 //! What:
 //!  Where the wrapper keeps short-lived private files:
-//!  the per-user scratch directory (a folder under the state directory) for work that has no repository
-//!       in hand,
+//!  the per-user scratch directory (a folder under the state directory) for work that has no repository in hand,
 //!  and the repository scratch directory (a folder inside the common Git directory) for work inside one;
 //!  the folder an earlier release made under its own name is swept by the same rules.
 //!  Every one of those names is the program's and arrives from it (`ScratchPlaceNames`),
 //!  so this file spells none of them and can stand beside another program.
 //!  Both are checked as private (a real directory of this user,
-//! mode `0700`) and swept of entries
-//!       older than a day each time they are prepared,
+//! mode `0700`) and swept of entries older than a day each time they are prepared,
 //!  except for a commit's own tree:
 //! a commit makes its tree and collects nothing,
 //! and the resident service collects beside its landing loop
@@ -248,13 +246,10 @@ pub fn scratch_file(
 /// whatever offset the writer last left.
 /// Why:
 ///   The callers give clones of the file to a child as its standard error,
-/// and the child and any helper it starts share one
-///  offset:
+/// and the child and any helper it starts share one offset:
 /// a write at a position another process has moved past overwrites that process's line (measured:
-/// a leader's line
-///  was lost in 5 of 150 runs of a leader and a helper writing to one shared file at a 20% CPU quota,
-/// and in none of 300 runs in
-///  append mode,
+/// a leader's line was lost in 5 of 150 runs of a leader and a helper writing to one shared file at a 20% CPU quota,
+/// and in none of 300 runs in append mode,
 /// `process/output_capture.rs`).
 /// The mode belongs to the open file,
 /// so every clone has it.
@@ -518,8 +513,7 @@ fn proved_or_made_private(directory: &Path) -> std::io::Result<()> {
 ///   A process killed between making a scratch file and removing it leaves the file behind,
 ///  and nothing else would ever collect it.
 ///  The work is housekeeping no command reads,
-/// so it is a job of its own that a command may run
-///  off its own path
+/// so it is a job of its own that a command may run off its own path
 ///  (`service_repository_scratch_sweep.rs`).
 ///  A directory that is not there collects nothing and is no failure.
 ///
@@ -547,26 +541,21 @@ pub fn sweep_repository_scratch(
 ///  Sweep the repository scratch folder an earlier release made,
 ///  whose name the caller passes in,
 ///  by the rules of this release's own:
-/// it must be a
-///  real directory of this user (a looser mode is tightened),
+/// it must be a real directory of this user (a looser mode is tightened),
 /// entries older than `SCRATCH_STALE_AFTER` go,
-/// and everything else
-///  stays,
+/// and everything else stays,
 /// including entries dated in the future and the folder itself.
 /// Nothing is made under the earlier name,
 /// and a folder
 ///  that fails the check is left alone and logged,
-/// because the command that asked for scratch must not fail over a folder it
-///  does not use.
+/// because the command that asked for scratch must not fail over a folder it does not use.
 /// Why:
 ///   The folder is in the Git directory the repository scratch is in,
-/// the earlier release's commands wrote there and
-///  nothing else would ever collect what a killed one left (owner,
+/// the earlier release's commands wrote there and nothing else would ever collect what a killed one left (owner,
 /// 2026-11-07,
 /// "Pair the names":
 /// one set of rules,
-/// and nothing
-///  deleted that those rules would keep).
+/// and nothing deleted that those rules would keep).
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

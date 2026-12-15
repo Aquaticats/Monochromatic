@@ -37,8 +37,7 @@ use crate::merging_without_touching_your_files::finishing_or_saving_a_merge_anot
 /// recovery stops with an error that names the record,
 /// the owner,
 /// the namespace,
-/// the age and
-/// the `rm`,
+/// the age and the `rm`,
 /// and changes nothing:
 /// the record stays,
 /// the branch stays,
@@ -97,8 +96,7 @@ fn an_old_record_of_another_namespace_is_refused_and_named_and_nothing_changes()
 /// Records `[dead A, expired-foreign B]`:
 /// recovery refuses before it settles A (sol-1 round 3,
 /// P1 C:
-/// the refusal said nothing was
-/// changed after the first record had been settled).
+/// the refusal said nothing was changed after the first record had been settled).
 #[test]
 fn an_old_record_of_another_namespace_after_a_dead_one_stops_recovery_before_the_dead_one_is_settled()
  {

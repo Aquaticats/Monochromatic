@@ -1,14 +1,11 @@
 //! What:
 //!  Git commands run against a transaction's shadow repository,
-//!  and its location and
-//!       removal.
+//!  and its location and removal.
 //! Why:
 //!  The shadow lives at `<git-common-dir>/monochromatic-git-policy-cli/shadow/<transaction-id>`,
-//!  derived from the
-//!      transaction ID so recovery finds it before `prepared.json` exists.
+//!  derived from the transaction ID so recovery finds it before `prepared.json` exists.
 //!  monochromatic-git-policy-cli's own shadow
-//!      commands remove every variable that would redirect Git elsewhere and point hooks at an
-//!      absent directory,
+//!      commands remove every variable that would redirect Git elsewhere and point hooks at an absent directory,
 //!  so no hook observes private shadow writes.
 //!
 //! In TS you'd write (pseudocode):
@@ -94,8 +91,7 @@ pub fn git_dir_option(shadow: &Path) -> OsString {
 /// What:
 ///  A request running `arguments` against the shadow:
 ///  `--git-dir=<shadow>`,
-///  hooks pointed
-///       at an absent directory,
+///  hooks pointed at an absent directory,
 ///  redirecting variables removed,
 ///  in `cwd`.
 /// Why:

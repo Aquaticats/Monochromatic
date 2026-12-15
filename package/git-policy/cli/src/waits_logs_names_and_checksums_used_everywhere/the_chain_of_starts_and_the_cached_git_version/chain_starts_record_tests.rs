@@ -6,11 +6,9 @@
 //! Why:
 //!  A record is inherited through a descriptor table,
 //! which a control cannot arrange for another process,
-//! so the lookup is
-//!  shown against a table it fabricates,
+//! so the lookup is shown against a table it fabricates,
 //! and the record itself against a descriptor it makes;
-//! the binary control of the
-//!  launcher that execs the wrapper shows the inheritance.
+//! the binary control of the launcher that execs the wrapper shows the inheritance.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -45,8 +43,7 @@ fn fixture(name: &str) -> PathBuf {
 ///  and an empty one holds neither.
 /// Why:
 ///   The guard reads the marker exactly as it reads one from an environment,
-/// and the message names the file that
-///  marker's start chose;
+/// and the message names the file that marker's start chose;
 /// a record nothing wrote is what a chain's first start finds.
 ///
 /// In TS you'd write (pseudocode):
@@ -140,8 +137,7 @@ fn a_made_record_names_no_start_above() {
 ///  that holds none.
 /// Why:
 ///   The number belongs to the process that made it,
-/// so a table of descriptors is read and the record is found by what
-///  it is.
+/// so a table of descriptors is read and the record is found by what it is.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -178,8 +174,7 @@ fn the_lookup_finds_the_record_by_the_name_it_carries() {
 
 /// What:
 ///  The name the record's memory file carries is the one a descriptor table shows,
-/// so a descriptor of another program is never
-///  taken for a record.
+/// so a descriptor of another program is never taken for a record.
 /// Why:
 ///   A lookup that matched a prefix would take a file the person's own program opened for a chain record.
 ///
@@ -210,22 +205,18 @@ const FIRST_RECORD_DESCRIPTOR: i32 = 3;
 
 /// What:
 ///  The record's own descriptor is never the one a child reads as its standard input,
-///  even when standard
-///  input was closed before the wrapper started.
+///  even when standard input was closed before the wrapper started.
 /// Why:
 ///  `memfd_create` takes the lowest free descriptor,
 /// which is `0` when standard input is closed;
-/// the wrapper then writes
-///  its marker into it and a child that inherits standard input reads the marker,
-/// its padding and the path of the chosen Git as
-///  its input (`git hash-object --stdin 0<&-` hashed them),
+/// the wrapper then writes its marker into it and a child that inherits standard input reads the marker,
+/// its padding and the path of the chosen Git as its input (`git hash-object --stdin 0<&-` hashed them),
 /// so the invocation supplied bytes the person never gave
 ///  (`doc/planning/cli-git-entry-and-service-lifecycle-route-findings-on-main.md`,
 /// finding 4 of the round-3 review).
 /// A descriptor the wrapper makes must never land on `0`,
 /// `1` or `2`,
-/// and the child closes its standard
-///  input because only a process without it can take that number.
+/// and the child closes its standard input because only a process without it can take that number.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

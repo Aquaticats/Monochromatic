@@ -747,12 +747,10 @@ fn releasing_an_add_claim_removes_the_destination_record() {
 /// A process killed between Git and the swap,
 /// before the add was bound,
 /// leaves a claim,
-/// a stage and a destination nothing
-///  proves to be the add's:
+/// a stage and a destination nothing proves to be the add's:
 /// recovery changes nothing,
 /// tells the person about the stage and how to see and remove the destination,
-/// and keeps
-///  the stage's claim while the stage stands so the next command names it again.
+/// and keeps the stage's claim while the stage stands so the next command names it again.
 #[test]
 fn an_unbound_add_deletes_nothing_and_is_reported() {
     let (root, common, destination) = scene("claim-add-interrupted");
@@ -856,19 +854,15 @@ fn killed_add(
 
 /// What:
 ///  An add killed before its binding was recorded deletes nothing,
-/// and its record stays while the worktree it
-///  created is not proven whole.
+/// and its record stays while the worktree it created is not proven whole.
 ///  Once the checkout is whole,
 /// the copy that never finished is named once and the record goes.
 /// Why:
 ///   Real Git's `--no-checkout` registers the destination before the wrapper writes the binding,
-/// so the kill
-///  between them leaves a planned record and a pointer,
-/// and the pointer is what names the registration the
-///  proof reads.
+/// so the kill between them leaves a planned record and a pointer,
+/// and the pointer is what names the registration the proof reads.
 /// The stage is gone and the record alone names the worktree,
-/// so one report and a forgetting would leave
-///  a registered,
+/// so one report and a forgetting would leave a registered,
 /// `.git`-only worktree that nothing ever mentions again.
 /// A checkout that is whole proves only Git's own work:
 /// the record exists because the source's ignored state was owed,
@@ -939,10 +933,8 @@ fn an_add_killed_before_its_binding_is_recorded_is_named_until_it_is_finished() 
 
 /// An add killed after it was bound and before it completed leaves a registered worktree:
 /// recovery changes nothing,
-/// says
-///  what is incomplete and the commands that finish or remove it,
-/// and keeps its records until that worktree is whole or
-///  gone,
+/// says what is incomplete and the commands that finish or remove it,
+/// and keeps its records until that worktree is whole or gone,
 /// so the next command says the same.
 #[test]
 fn an_add_killed_after_binding_is_reported_and_nothing_is_changed() {
@@ -980,8 +972,7 @@ fn an_add_killed_after_binding_is_reported_and_nothing_is_changed() {
 }
 
 /// A bound destination that another process replaced with a worktree of its own is left whole with its registration;
-/// the
-///  report names the path,
+/// the report names the path,
 /// and nothing is deleted or unregistered.
 #[test]
 fn a_replaced_destination_is_left_whole_and_reported() {
@@ -1027,17 +1018,14 @@ fn a_replaced_destination_is_left_whole_and_reported() {
 
 /// What:
 ///  An interrupted add that is not proven whole is named by every command that runs the recovery,
-///  and its
-///  records stay,
+///  and its records stay,
 /// until the worktree is finished or removed.
 /// Why:
 ///   A person's `git status`,
 /// `git commit` or `git log` in the main checkout never reaches the recovery,
-/// and an
-///  agent reads only its own command's output,
+/// and an agent reads only its own command's output,
 /// so one line about one command's standard error is lost work:
-///  the
-///  worktree looks ordinary in `git worktree list` and holds only `.git`,
+///  the worktree looks ordinary in `git worktree list` and holds only `.git`,
 /// and the stage beside it stays.
 ///   A worktree that is whole,
 /// or gone,
@@ -1119,16 +1107,13 @@ fn an_interrupted_add_that_is_removed_stops_being_reported() {
 
 /// What:
 ///  A kill inside the index install leaves the new worktree's `index.lock`,
-/// and the report names it with the one
-///  step that makes the rest work.
+/// and the report names it with the one step that makes the rest work.
 /// Why:
 ///   `git -C <destination> reset --no-enforce-worktree --hard --no-recurse-submodules` cannot start while that lock stands (Git answers
 /// `fatal: Unable to create '.../index.lock': File exists`),
-/// so a report that offers only that command offers a
-///  remedy that cannot run;
+/// so a report that offers only that command offers a remedy that cannot run;
 /// and `git status` in the worktree still works,
-/// so the worktree looks usable while every
-///  write to it fails.
+/// so the worktree looks usable while every write to it fails.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -1218,8 +1203,7 @@ fn an_add_marked_complete_is_kept_by_recovery() {
 
 /// A lookup that fails other than by absence is not "complete" and not "incomplete":
 /// the record stays,
-/// the report says that
-///  the state is unknown,
+/// the report says that the state is unknown,
 /// and nothing is changed.
 #[test]
 fn a_lookup_that_fails_keeps_the_record_and_says_the_state_is_unknown() {
@@ -1264,8 +1248,7 @@ fn a_lookup_that_fails_keeps_the_record_and_says_the_state_is_unknown() {
 /// A stage that the claim of a worktree add names is reported and never removed while no record proves the object
 /// its creation made,
 /// whatever stands at the name,
-/// and
-///  its claim stays so the next command reports it again.
+/// and its claim stays so the next command reports it again.
 /// What:
 ///  A stage of an add whose maker is gone,
 ///  holding an entry a person wrote into it.
@@ -1316,8 +1299,7 @@ fn a_stage_whose_maker_is_gone_is_removed_though_a_stranger_wrote_in_it() {
 
 /// A release that stops after its first step has removed the record and kept the marker,
 /// never the other way round:
-/// a
-///  marker standing in for one that cannot be removed makes the second step fail.
+/// a marker standing in for one that cannot be removed makes the second step fail.
 #[test]
 fn releasing_an_add_removes_the_record_before_the_marker() {
     let (root, common, destination) = scene("claim-add-release-order");
@@ -1349,8 +1331,7 @@ fn unfinished_record_and_marker_writes_are_removed() {
 
 /// A claim that is gone by the time it is read (its owner released it,
 /// or another command reaped it) is skipped,
-/// while a
-/// claim that is there and names no stage container is still refused.
+/// while a claim that is there and names no stage container is still refused.
 #[test]
 fn a_claim_that_vanished_is_skipped_and_a_malformed_one_names_no_folder() {
     let (root, common, _destination) = scene("claim-vanished");
@@ -1382,8 +1363,7 @@ fn a_claim_that_vanished_is_skipped_and_a_malformed_one_names_no_folder() {
 }
 
 /// A marker published after a subvolume was swapped into place is atomic and flushes nothing,
-/// where the durable marker flushes
-///  its file and the directory that holds it.
+/// where the durable marker flushes its file and the directory that holds it.
 #[test]
 fn an_unsynced_marker_is_published_whole_and_flushes_nothing() {
     let (root, common, destination) = scene("claim-unsynced-marker");
@@ -1721,18 +1701,15 @@ fn an_expired_foreign_temporary_stops_the_sweep_before_any_temporary_is_removed(
 
 /// What:
 ///  A worktree whose commit has an empty tree is whole once its checkout wrote the empty index,
-/// so the report of
-///  the unfinished checkout stops,
+/// so the report of the unfinished checkout stops,
 /// the copy that never recorded its completion is named once,
 /// and the records go.
 /// Why:
 ///   Nothing beside Git's pointer is written by a checkout of an empty tree,
-/// so a proof that asked for a file
-///  beside the pointer could never be satisfied:
+/// so a proof that asked for a file beside the pointer could never be satisfied:
 /// the report would name the same worktree in every command for ever,
 ///  and the remedy it prints could not end it.
-/// The index's entry count is what tells a tree with nothing to write
-///  from a checkout that never ran.
+/// The index's entry count is what tells a tree with nothing to write from a checkout that never ran.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -1850,15 +1827,12 @@ fn awkward_components() -> Vec<OsString> {
 /// What:
 ///  The commands a report of an interrupted add prints,
 /// as the shell would read them,
-/// naming exactly the
-///  destination and the lock file.
+/// naming exactly the destination and the lock file.
 /// Why:
 ///   `git -C <path> reset --no-enforce-worktree --hard --no-recurse-submodules` and `rm <lock>` act on whatever path the shell read,
-/// so the text has
-///  to name one place under a shell,
+/// so the text has to name one place under a shell,
 /// whatever the directory is called.
-/// A report that prints the path the way JSON does leaves
-///  `$` and a backquote to the shell.
+/// A report that prints the path the way JSON does leaves `$` and a backquote to the shell.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -1933,8 +1907,7 @@ fn word_between<'a>(
 /// byte for byte.
 /// Why:
 ///   A quoted word is right when a real shell hands the shell's own reader the same bytes;
-/// nothing
-///  else proves it.
+/// nothing else proves it.
 fn shell_reads(word: &str) -> Vec<u8> {
     // What: `Command::new` builds the shell that prints the word, which is the reader the claim is about.
     // Why:  a quoted word is right when a real shell hands the word to `printf` as the same bytes.
@@ -1967,8 +1940,7 @@ fn shell_reads(word: &str) -> Vec<u8> {
 ///   The lock path is printed for the person to run,
 /// and a repository may live at a path holding `$bucket`:
 ///  with the name quoted the way JSON quotes it,
-/// the shell expands it and `rm` clears another repository's lock while the
-///  named one stays.
+/// the shell expands it and `rm` clears another repository's lock while the named one stays.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -2027,19 +1999,16 @@ fn the_lock_removal_instruction_clears_only_the_lock_it_names() {
 /// What:
 ///  The registration a destination's pointer names is read the way Git reads it,
 /// on bytes,
-/// so a
-///  path holding a newline is whole and a remedy never names another repository.
+/// so a path holding a newline is whole and a remedy never names another repository.
 /// Why:
 ///   Git reads the rest of the file after `gitdir: `,
 /// removing only the newlines at its end
 ///  (`read_gitfile_gently`,
 /// `setup.c`).
 /// A reader that takes the first line truncates such a path,
-/// and the truncated name
-///  can be a directory that exists,
+/// and the truncated name can be a directory that exists,
 /// another repository's,
-/// so the lock-removal step printed for the person would clear
-///  the wrong lock.
+/// so the lock-removal step printed for the person would clear the wrong lock.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -2070,24 +2039,18 @@ fn a_registration_named_across_a_newline_is_read_as_git_reads_it() {
 
 /// What:
 ///  A checkout that another process restored only partly is settled as whole,
-/// and this is the limit named in `SPEC.md`
-///  rather than a mechanism.
+/// and this is the limit named in `SPEC.md` rather than a mechanism.
 /// Why:
 ///   The proof is what the two directories say:
 /// an index,
 /// no `index.lock`,
-/// and a file beside Git's
-///  pointer.
-/// A separate process that runs `git read-tree HEAD` in the destination installs the index without
-///  writing the files,
-/// and one that then copies `a.txt` and stops leaves the destination looking whole although
-///  `b.txt` was never written.
+/// and a file beside Git's pointer.
+/// A separate process that runs `git read-tree HEAD` in the destination installs the index without writing the files,
+/// and one that then copies `a.txt` and stops leaves the destination looking whole although `b.txt` was never written.
 /// Closing that window needs to know another process's progress,
-/// which no reading of the
-///  destination can tell,
+/// which no reading of the destination can tell,
 /// so the sequence is written down where the proof is described and the record goes:
-/// the
-///  person who ran the partial restoration is the one who knows it was partial.
+/// the person who ran the partial restoration is the one who knows it was partial.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -2381,8 +2344,7 @@ use crate::extra_working_folders_for_one_project::copying_ignored_files_around_o
 ///  a command killed while its Git is still making the destination leaves a record whose destination is absent,
 /// and settling it there would drop the only sign that the worktree Git then finishes was owed a copy.
 ///  This is the reading the fault-trace sweeps of `git worktree add` need:
-/// the kill stops the wrapper and leaves its Git
-///  running.
+/// the kill stops the wrapper and leaves its Git running.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -2457,8 +2419,7 @@ fn a_record_whose_named_git_still_runs_is_kept_while_its_destination_is_absent()
 /// so a command killed in between leaves a record that names no process
 ///  while its Git may still be at work;
 /// nothing proves that Git gone,
-/// so the record is kept for a while and then
-///  settles,
+/// so the record is kept for a while and then settles,
 /// because a record nothing will ever settle must not stay for ever.
 ///
 /// In TS you'd write (pseudocode):
@@ -2503,17 +2464,14 @@ fn a_record_that_names_no_git_is_kept_while_young_and_settles_after_the_grace() 
 
 /// What:
 ///  A destination whose pointer cannot be examined keeps the record and says the state is unknown,
-/// instead of
-///  reading the refusal as "no pointer" and dropping what names a registered checkout.
+/// instead of reading the refusal as "no pointer" and dropping what names a registered checkout.
 /// Why:
 ///   Recovery decides from `destination/.git` whether a planned add left anything,
-/// and the lookup fails for two
-///  different reasons:
+/// and the lookup fails for two different reasons:
 /// the pointer is not there,
 /// which is an answer,
 /// or the directory cannot be searched,
-/// which is
-///  no answer at all.
+/// which is no answer at all.
 /// `Path::exists()` maps both to false,
 /// so a permission the person or another process holds for a
 ///  moment deleted the record and the claim of a worktree that is still registered,
@@ -2598,8 +2556,7 @@ fn make_removable(container: &Path) {
 /// Why:
 ///   The reaping reads a record,
 /// never the process that made the folder;
-/// writing the record here keeps the control about the
-///  reaping and the shape of the record,
+/// writing the record here keeps the control about the reaping and the shape of the record,
 /// and the writer is controlled on its own.
 ///
 /// In TS you'd write (pseudocode):
@@ -2634,8 +2591,7 @@ fn made_record_by_hand(
 /// Why:
 ///   This is the shape `s14_snapshot_add_kill.ts` found:
 /// a claim,
-/// a destination record and a stage holding a
-///  copy of the checkout's state,
+/// a destination record and a stage holding a copy of the checkout's state,
 /// with the process that made it gone.
 ///
 /// In TS you'd write (pseudocode):
@@ -3193,8 +3149,7 @@ fn a_stage_name_no_claim_reserves_gets_no_record() {
 ///  credentials and `.git` included,
 /// and the claim and the record of its object are the only things that name it.
 ///  `s14_snapshot_add_kill.ts` of the worktree-lifecycle audit found two of ten kills leaving it,
-/// holding a hundred
-///  megabytes of credentials and a copy of `.git`.
+/// holding a hundred megabytes of credentials and a copy of `.git`.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -3422,18 +3377,14 @@ fn the_record_of_a_binding_is_published_without_flushing() {
 /// A reaping that removed nothing flushes nothing,
 /// and one that removed a dead owner's stage flushes nothing either.
 ///
-/// A flush of the journal root is a commit of the whole filesystem on the path of every command of the
-/// repository,
+/// A flush of the journal root is a commit of the whole filesystem on the path of every command of the repository,
 /// and what the removals settle is the wrapper's own bookkeeping of a command that died:
 /// its absence costs a repeated notice and never a byte of a person's.
 /// `SPEC.md`,
-/// "Local durability follows
-/// what the remote already holds",
+/// "Local durability follows what the remote already holds",
 /// states it for every removal the recovery makes,
-/// and an add that found other
-/// adds' live claims paid a filesystem commit for no removal at all before:
-/// measured 2026-11-11 as 4,617 ms of
-/// one add and 4,619,
+/// and an add that found other adds' live claims paid a filesystem commit for no removal at all before:
+/// measured 2026-11-11 as 4,617 ms of one add and 4,619,
 /// 13,792 and 13,886 ms of three others,
 /// out of the `recover` step of five concurrent adds.
 #[test]
@@ -3538,12 +3489,10 @@ fn registered_worktree(
 ///
 /// The sweep settles it
 /// (`worktree_copy_swapped_add_settlement.rs`):
-/// the identity the add's record holds for the directory Git made is the rule
-/// `settle_displaced` applies,
+/// the identity the add's record holds for the directory Git made is the rule `settle_displaced` applies,
 /// so Git's pointer goes and the empty folder with it;
 /// and the add's record settles,
-/// because the object the record of the stage's
-/// creation made is the one standing at the destination.
+/// because the object the record of the stage's creation made is the one standing at the destination.
 /// Nothing tells the person to remove a stage they cannot account
 /// for,
 /// and nothing says a whole worktree is missing files.
@@ -3777,8 +3726,7 @@ fn an_entry_whose_name_the_worktree_holds_keeps_the_folder_and_is_named() {
 ///
 /// This is the second notice of the same kill point:
 /// the record still names the copy the add owed,
-/// but the snapshot that
-/// was swapped in carries the ignored state,
+/// but the snapshot that was swapped in carries the ignored state,
 /// so nothing is missing and nothing is owed.
 #[test]
 fn a_destination_that_holds_the_adds_snapshot_is_not_said_to_be_missing_its_files() {
@@ -3956,8 +3904,7 @@ fn a_record_with_a_repeated_or_unknown_line_proves_nothing() {
 /// Why:
 ///   This is the state the kill matrix found at point 13
 /// (`snapshot_stage_window.sh`),
-/// and nothing but the shape of
-///  the folder and the instant the record holds can prove the wrapper made it.
+/// and nothing but the shape of the folder and the instant the record holds can prove the wrapper made it.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -4031,8 +3978,7 @@ fn killed_snapshot_add_before_its_record(
 /// the next command,
 /// not kept for ever,
 /// because the record names the source it was taken from and the transaction it had to follow,
-/// and the filesystem says this snapshot was
-///  made after it.
+/// and the filesystem says this snapshot was made after it.
 /// Why the control reads this way:
 ///  the owner answered the choice between naming such a snapshot and never removing it and keeping the automatic removal
 ///  with "Keep removing,

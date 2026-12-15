@@ -10,11 +10,9 @@
 //! and past it up to the top
 //!  when the cache lists whole untracked directories;
 //! an in-process index update must clear exactly those,
-//! creating the
-//!  directories along the path that the cache did not know,
+//! creating the directories along the path that the cache did not know,
 //! as `lookup_untracked` does.
-//! Reading and writing the extension
-//!  are in `index_untracked_io.rs`.
+//! Reading and writing the extension are in `index_untracked_io.rs`.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts

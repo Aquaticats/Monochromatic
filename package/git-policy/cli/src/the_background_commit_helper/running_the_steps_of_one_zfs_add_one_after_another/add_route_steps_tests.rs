@@ -52,18 +52,15 @@ fn the_stop_switch_names_the_steps_the_guest_arms_kill_at() {
 }
 
 /// What:
-///  The clone step reports a clone whose `mountpoint` is not the container's
-///  `legacy`,
+///  The clone step reports a clone whose `mountpoint` is not the container's `legacy`,
 ///  every time the clone answers,
 ///  before it publishes the clone's inventory.
 /// Why:
 ///  The report is the add's half of the design's two checks,
-///  and a step that skipped it would record and mount a clone the handler's
-///  sweep refuses
+///  and a step that skipped it would record and mount a clone the handler's sweep refuses
 ///  (`doc/decision/cli-git-zfs-clone-inherits-legacy-from-the-container.md`).
 ///  The step opens the kernel's device,
-///  so the shape a release file must have is
-///  read from the source,
+///  so the shape a release file must have is read from the source,
 ///  as the preflight's own controls do.
 ///
 /// In TS you'd write (pseudocode):
@@ -105,12 +102,10 @@ fn the_clone_step_reports_the_clones_mountpoint_before_it_publishes_the_inventor
 }
 
 /// What:
-///  The mount step files the clone's unanswered request before the durable
-///  intent,
+///  The mount step files the clone's unanswered request before the durable intent,
 ///  and removes it once the wait is answered.
 /// Why:
-///  The entry is the trigger a later command reads when the intent's event was
-///  lost,
+///  The entry is the trigger a later command reads when the intent's event was lost,
 ///  so a wait killed before its deadline must leave it behind,
 ///  and an answered request must leave the repository the one `stat` case
 ///  again (the design's V15 and its "one file per clone").

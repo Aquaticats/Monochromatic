@@ -2,8 +2,7 @@
 //!  Refusals of an ordinary filesystem and unusable mount namespace inodes.
 //! Why:
 //!  A staged unmount may resume only in the recorded namespace.
-//!  Accepting a
-//!  mount ID or an arbitrary file system ID could match the wrong record.
+//!  Accepting a mount ID or an arbitrary file system ID could match the wrong record.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts

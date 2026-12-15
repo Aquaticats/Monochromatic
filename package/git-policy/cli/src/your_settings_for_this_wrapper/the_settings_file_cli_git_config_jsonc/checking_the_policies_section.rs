@@ -2,8 +2,7 @@
 //!  Validation of the `policies` section and of each policy's options.
 //! Why:
 //!  Only shipped policy IDs,
-//!  the three severities and each policy's declared
-//!      option keys are settings;
+//!  the three severities and each policy's declared option keys are settings;
 //!  everything else is reported with its key.
 //!
 //! In TS you'd write (pseudocode):
@@ -16,8 +15,7 @@
 /// Why:
 ///   The section reader combines the error type,
 ///  typed settings,
-///  shared value
-///       readers and the compiled-in registry.
+///  shared value readers and the compiled-in registry.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -228,8 +226,7 @@ fn rules_file_entry(
 /// What:
 ///  Read the `rulesFile` option:
 ///  one path string (the form before lists existed,
-/// one required file)
-///       or a non-empty array of path strings and `{"path", "optional"}` objects.
+/// one required file) or a non-empty array of path strings and `{"path", "optional"}` objects.
 /// Why:
 ///   Several files let a committed shared file and a gitignored local file feed one rule set,
 ///  and `optional` lets the local file be missing on a fresh clone.
@@ -292,8 +289,7 @@ fn rules_files(
 ///  Validate the options object of `security/forbidden-strings`.
 /// Why:
 ///   The scanner is linked into monochromatic-git-policy-cli;
-///  an `executable` path would let repository
-///       data choose a program to run,
+///  an `executable` path would let repository data choose a program to run,
 ///  which this configuration format forbids.
 ///
 /// In TS you'd write (pseudocode):
@@ -376,13 +372,10 @@ fn apply_options(
 ///  Validate one policy's setting and write it into the accumulated settings.
 /// Why:
 ///   A setting is a severity word,
-///  or `[severity, options]` for the policies that
-///       declare options,
+///  or `[severity, options]` for the policies that declare options,
 ///  or their options object alone,
-///  which names the policy at its
-///       incumbent default severity.
-///  Mutating one accumulated record keeps each
-///       policy's row and option record together.
+///  which names the policy at its incumbent default severity.
+///  Mutating one accumulated record keeps each policy's row and option record together.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -453,8 +446,7 @@ fn apply_setting(
 ///  Validate the whole `policies` object.
 /// Why:
 ///   Unknown IDs are errors,
-///  so a typo cannot silently leave a policy at its
-///       default;
+///  so a typo cannot silently leave a policy at its default;
 ///  unmentioned policies keep their registry defaults.
 ///
 /// In TS you'd write (pseudocode):

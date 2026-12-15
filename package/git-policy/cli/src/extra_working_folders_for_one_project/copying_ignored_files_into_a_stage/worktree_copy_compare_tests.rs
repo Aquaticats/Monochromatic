@@ -404,8 +404,7 @@ fn final_check(
 
 /// A file whose source stamp is unchanged is proved by the stamp:
 /// its bytes are not read again,
-/// so a stage that differs in
-/// content (which a clone cannot) passes,
+/// so a stage that differs in content (which a clone cannot) passes,
 /// while the same pair without a stamp fails by bytes.
 #[cfg(unix)]
 #[test]
@@ -518,8 +517,7 @@ fn a_replaced_source_file_fails_the_final_check() {
 }
 
 /// Where the system starts no thread the two manifest walks run one after the other and the final check still passes.
-/// The body runs in
-/// a child that is refused every thread.
+/// The body runs in a child that is refused every thread.
 #[test]
 fn the_final_check_where_no_thread_can_start_walks_in_turn() {
     monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::no_threads_child_test_support::run_the_body_where_no_thread_can_start(
@@ -535,8 +533,7 @@ fn the_final_check_where_no_thread_can_start_walks_in_turn() {
 ///  Put a named pipe at `path`.
 /// Why:
 ///   A dev server in an ignored directory leaves one while an add compares the same directory,
-/// and a
-///  comparison must not wait for a writer of it.
+/// and a comparison must not wait for a writer of it.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -560,8 +557,7 @@ fn make_pipe(path: &Path) {
 
 /// What:
 ///  A source file a named pipe replaced after the walk differs from the staged file,
-/// and the comparison answers
-///  instead of waiting for a writer that never comes.
+/// and the comparison answers instead of waiting for a writer that never comes.
 /// Why:
 ///   The comparison opens the source's entry to compare its bytes,
 /// and opening a pipe for reading waits

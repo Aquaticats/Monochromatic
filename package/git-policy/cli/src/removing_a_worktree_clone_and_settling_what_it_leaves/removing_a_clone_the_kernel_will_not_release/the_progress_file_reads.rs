@@ -8,8 +8,7 @@
 //!  The wrapper asks whether the act lives,
 //!  and a file for another request,
 //!  another mode or another owner is never read as its own,
-//!  so every fact the answer rests on is checked here before the counter is
-//!  compared
+//!  so every fact the answer rests on is checked here before the counter is compared
 //!  (`doc/planning/cli-git-zfs-forced-removal-holders-ended-and-caller-spared-design.md`,
 //!  "The act's liveness",
 //!  L21).
@@ -168,8 +167,7 @@ impl ProgressFile {
     }
 
     /// What:
-    ///  Whether a counter that has not moved for this long reads as a dead
-    ///  handler.
+    ///  Whether a counter that has not moved for this long reads as a dead handler.
     /// Why:
     ///  The design fixes the give-up window as whole heartbeat periods,
     ///  and the wrapper's own wait compares nothing else.

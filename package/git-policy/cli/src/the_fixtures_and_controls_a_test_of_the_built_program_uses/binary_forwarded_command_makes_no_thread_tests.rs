@@ -1,20 +1,16 @@
 //! What:
 //!  Controls that a forwarded Git command makes no `clone`,
 //! `clone3`,
-//! `fork` or `vfork` call of its own before real Git
-//!  replaces the wrapper.
+//! `fork` or `vfork` call of its own before real Git replaces the wrapper.
 //! Why:
 //!  The wrapper is moving onto tokio (`doc/planning/git-policy-cli-full-tokio.md`,
 //! step T2).
-//! The owner's rule is that a
-//!  forwarded command pays for nothing it does not use:
+//! The owner's rule is that a forwarded command pays for nothing it does not use:
 //! a runtime,
 //! and above all its worker threads,
-//! is built only by
-//!  code that needs it,
+//! is built only by code that needs it,
 //! never in `main`.
-//! A snapshot of `/proc/<pid>/status` cannot show that a thread was never
-//!  started,
+//! A snapshot of `/proc/<pid>/status` cannot show that a thread was never started,
 //! so these controls read the system calls of the whole run under `strace`.
 //!
 //! In TS you'd write (pseudocode):
@@ -183,8 +179,7 @@ const TRACE_WITH_WRAPPER_THREADS: &str = "\
 /// What:
 ///  The counter attributes a spawn to the program of the process that made it:
 /// two by the wrapper,
-/// none by the
-///  harness's `timeout` and none by Git.
+/// none by the harness's `timeout` and none by Git.
 /// Why:
 ///  A control that cannot count a wrapper thread would pass whatever the wrapper does (the guard must be shown to fail).
 #[test]

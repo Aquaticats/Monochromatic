@@ -38,8 +38,7 @@ use std::path::PathBuf;
 /// Why:
 ///   The replayed commit carries the person's own message,
 /// which is not changed;
-/// the parts are told next to the commit's other
-///  events,
+/// the parts are told next to the commit's other events,
 /// and the journal gets one entry per file at the same time.
 ///
 /// In TS you'd write (pseudocode):

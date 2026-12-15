@@ -10,8 +10,7 @@
 //!  because the per-test bounds already end their own commands,
 //!  and a control that starts a command of its own shape registers it with `watch` instead.
 //!  The question is asked twice:
-//!  of a command line read from `/proc` (a child between `fork` and `exec` still shows its
-//!  parent's line),
+//!  of a command line read from `/proc` (a child between `fork` and `exec` still shows its parent's line),
 //!  and of a `Command` before it is started.
 //!
 //! In TS you'd write (pseudocode):

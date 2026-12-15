@@ -1,7 +1,6 @@
 //! What:
 //!  Rung 2 of the cheap-worktree ladder through the built executable:
-//! `git worktree add` from a clean worktree that is no
-//!  subvolume is served by clones of its tracked files,
+//! `git worktree add` from a clean worktree that is no subvolume is served by clones of its tracked files,
 //! and the result equals what Git's own checkout makes.
 //! Why:
 //!  A clone shares data blocks with the source,
@@ -10,8 +9,7 @@
 //!  that clones served the command;
 //! contents,
 //! status,
-//! words and the ignored-state copy are compared with a control that
-//!  real Git made from the same commit.
+//! words and the ignored-state copy are compared with a control that real Git made from the same commit.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -92,8 +90,7 @@ fn ordinary_repository(fixture: &Fixture) -> PathBuf {
 /// A clean worktree that is no subvolume is cloned:
 /// the data blocks are shared,
 /// the content equals the control,
-/// the first
-///  status is clean,
+/// the first status is clean,
 /// and the caller sees Git's own words.
 #[test]
 fn a_clean_ordinary_main_checkout_is_cloned_and_equals_gits_own_checkout() {

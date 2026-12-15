@@ -1,20 +1,15 @@
 //! What:
-//!  The bounded loop that repeats a whole policy pass after corrections changed the
-//!       candidate content,
+//!  The bounded loop that repeats a whole policy pass after corrections changed the candidate content,
 //!  until the content is stable or the loop gives up.
 //! Why:
 //!  A correction by one policy can create a finding for another,
-//!  so every changed
-//!      state restarts the complete order.
+//!  so every changed state restarts the complete order.
 //!  The loop must end:
-//!  at most eight passes may
-//!      change the content,
+//!  at most eight passes may change the content,
 //!  and returning to an earlier state is a cycle.
-//!  This module owns
-//!      only that control flow;
+//!  This module owns only that control flow;
 //!  running policies,
-//!  applying corrections and storing exact
-//!      states stay behind a small interface,
+//!  applying corrections and storing exact states stay behind a small interface,
 //!  so the loop is testable without Git.
 //!
 //! In TS you'd write (pseudocode):
@@ -24,13 +19,11 @@
 
 /// What:
 ///  The most passes that may change candidate content.
-///  `usize` is the unsigned
-///       integer of list positions and counts (siblings `u32`,
+///  `usize` is the unsigned integer of list positions and counts (siblings `u32`,
 ///  `u64`).
 /// Why:
 ///   The incumbent stops after eight changed passes;
-///  `usize` is the type the snapshot
-///       numbers below are counted in.
+///  `usize` is the type the snapshot numbers below are counted in.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -47,8 +40,7 @@ pub const FIX_CYCLE_MESSAGE: &str = "Policy patches repeated an exact prior cand
 
 /// What:
 ///  What one whole policy pass over the current state ended in.
-///  An `enum` is a closed
-///       set of named alternatives.
+///  An `enum` is a closed set of named alternatives.
 ///  `#[derive(...)]` asks the compiler to generate copying,
 ///       debug printing and `==`.
 /// Why:
@@ -71,16 +63,13 @@ pub enum PassResult {
 
 /// What:
 ///  The work the loop drives.
-///  A `trait` is a named set of methods a type promises to
-///       provide,
+///  A `trait` is a named set of methods a type promises to provide,
 ///  like a TS `interface`;
 ///  `&mut self` lends the implementer for writing.
 /// Why:
 ///   Exact candidate states can be large,
-///  so the implementer stores them (the
-///       incumbent used private files) and answers equality by snapshot number;
-///  the loop
-///       never holds content.
+///  so the implementer stores them (the incumbent used private files) and answers equality by snapshot number;
+///  the loop never holds content.
 /// Gotcha:
 ///  Snapshot 0 is the state before the first pass and must exist before the loop starts.
 ///
@@ -139,17 +128,13 @@ pub enum Convergence {
 
 /// What:
 ///  The ending forced by the state just stored under `snapshot`,
-///  or nothing when it
-///       differs from every earlier state.
-///  `&mut dyn FixPasses` lends "any implementer" for
-///       writing (`dyn` means the concrete type is chosen at run time,
-///  like a TS interface
-///       value);
+///  or nothing when it differs from every earlier state.
+///  `&mut dyn FixPasses` lends "any implementer" for writing (`dyn` means the concrete type is chosen at run time,
+///  like a TS interface value);
 ///  `Option<Convergence>` is "an ending or nothing".
 /// Why:
 ///   Which earlier state the new one equals decides the ending:
-///  the preceding state
-///       means "nothing changed",
+///  the preceding state means "nothing changed",
 ///  an older one means the corrections are going in circles.
 ///
 /// In TS you'd write (pseudocode):
@@ -183,10 +168,8 @@ fn repeated_state_ending(
 /// Why:
 ///   The bound is structural:
 ///  the `for` loop runs at most eight times,
-///  each round
-///       ending or storing exactly one new state,
-///  and one last pass may only confirm
-///       stability.
+///  each round ending or storing exactly one new state,
+///  and one last pass may only confirm stability.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

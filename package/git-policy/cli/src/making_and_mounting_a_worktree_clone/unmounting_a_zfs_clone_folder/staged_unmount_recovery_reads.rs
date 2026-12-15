@@ -76,8 +76,7 @@ pub(super) fn reading_words(reading: &RecordReading) -> String {
 ///  One mount in words,
 ///  as the handler's log and a refusal say it.
 /// Why:
-///  A person compares the mount a name lands on with the clone's dataset and the
-///  bind's source,
+///  A person compares the mount a name lands on with the clone's dataset and the bind's source,
 ///  and the number and the root are what tell two mounts of one dataset apart.
 pub(super) fn mount_words(facts: &MountFacts) -> String {
     return format!(
@@ -96,12 +95,10 @@ pub(super) fn mount_words(facts: &MountFacts) -> String {
 ///  and the kernel hands out the lowest free number,
 ///  so the largest number at a path is not the mount on top.
 ///  A clone moved onto the bind carries the number it was given at its slot,
-///  and a row read ordered by number answered the bind while the clone stood on
-///  it (issue 6673,
+///  and a row read ordered by number answered the bind while the clone stood on it (issue 6673,
 /// guest arm 1:
 ///  `id 310 parent 322` was the clone and `id 322 parent 72` the bind).
-///  The kernel's own resolution is the answer this route's two unmount calls also
-///  take,
+///  The kernel's own resolution is the answer this route's two unmount calls also take,
 ///  so one read decides the branch and the calls act on the same mount.
 ///  The descriptor is dropped at once:
 ///  a descriptor on the clone's mount holds it busy.
@@ -128,18 +125,15 @@ pub(super) fn the_mount_at_the_name(
 
 /// What:
 ///  The answer a record this boot cannot act on leaves,
-///  which refuses when something stands on the folder and says nothing when
-///  nothing does.
+///  which refuses when something stands on the folder and says nothing when nothing does.
 /// Why:
 ///  The design finishes a staged unmount only from a current record,
-///  and a mount standing on the folder is a staged state whatever the record
-///  says,
+///  and a mount standing on the folder is a staged state whatever the record says,
 ///  so the next turn's own read of the folder by name would refuse there with the
 ///  folder's step and never name the reader that answered instead.
 ///  A refusal here carries the reader's own step word,
 ///  which is what the receipt a person reads names,
-///  and a folder nothing stands on is nothing staged and leaves the turn as it
-///  was.
+///  and a folder nothing stands on is nothing staged and leaves the turn as it was.
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// const outcome = nothingToFinish(reading, folderPath, sweep, name);
@@ -188,10 +182,8 @@ pub(super) fn nothing_to_finish(
 ///  Whether nothing stands on the folder any more,
 ///  which is what every `Finished` and `BindRemoved` answer owes.
 /// Why:
-///  An answer that says the clone and the bind are gone lets the next turn
-///  open the folder by name and bind it again,
-///  and a mount that stayed there is opened across nothing and refuses `EXDEV`
-///  at the folder's own step,
+///  An answer that says the clone and the bind are gone lets the next turn open the folder by name and bind it again,
+///  and a mount that stayed there is opened across nothing and refuses `EXDEV` at the folder's own step,
 ///  which is the receipt issue 6673 is about.
 ///  So the same kernel read that chose the branch is made again after the call,
 ///  and a mount that stayed is named.

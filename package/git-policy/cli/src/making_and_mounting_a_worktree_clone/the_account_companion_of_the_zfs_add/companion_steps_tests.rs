@@ -77,10 +77,8 @@ fn the_first_mapping_write_skips_and_the_second_does_not() {
 }
 
 /// What:
-///  The open of `/proc/self/setgroups` for its `deny` write is a skip when the
-///  host answers `EACCES`,
-///  which `proc_setgroups_open` gives when the capability it asks for inside the
-///  new user namespace is denied,
+///  The open of `/proc/self/setgroups` for its `deny` write is a skip when the host answers `EACCES`,
+///  which `proc_setgroups_open` gives when the capability it asks for inside the new user namespace is denied,
 ///  and no other answer of that open or of the write is.
 #[test]
 fn the_setgroups_open_skips_only_its_eacces() {
@@ -133,8 +131,7 @@ fn the_setgroups_open_skips_only_its_eacces() {
 
 /// What:
 ///  The mount namespace,
-/// the propagation and the scratch mount are skips for
-///  the answers the design names,
+/// the propagation and the scratch mount are skips for the answers the design names,
 ///  and the setgroups write never is.
 #[test]
 fn the_mount_namespace_and_the_scratch_mount_skip_their_named_answers() {

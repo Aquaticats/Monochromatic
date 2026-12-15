@@ -28,8 +28,7 @@ use crate::asking_the_commit_service_to_save_a_commit::sending_a_commit_request_
 ///  An unanswered result is not proof that nothing took the request:
 ///  a withdrawal the service did not confirm,
 ///  a silence and a broken connection can all leave a branch write running,
-///  and removing the tree here would take the private index and the conclusion copies
-///  from under that landing.
+///  and removing the tree here would take the private index and the conclusion copies from under that landing.
 ///  Such a tree waits for the service,
 ///  and when no service ever collected it,
 ///  for the age sweep of the repository scratch directory.

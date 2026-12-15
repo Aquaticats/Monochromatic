@@ -8,12 +8,10 @@
 //! Why:
 //!  A pass that unmounts at shutdown runs where a mode runs,
 //!  as root and in the host mount namespace,
-//!  and every place it names is the installed one the boot unit's own
-//!  `ExecStart` read
+//!  and every place it names is the installed one the boot unit's own `ExecStart` read
 //!  (`doc/planning/cli-git-zfs-worktree-design-proposal.md`,
 //!  "Boot and shutdown unit").
-//!  They travel as one value so a control hands in folders of its own and
-//!  never reads or writes `/run`,
+//!  They travel as one value so a control hands in folders of its own and never reads or writes `/run`,
 //!  `/var/lib`,
 //!  `/etc` or this machine's `/proc`
 //! (`package/git-policy/cli/doc/how-to-write-this-packages-code-and-tests.md`,
@@ -56,8 +54,7 @@ pub(crate) const SELF_TASK: &str = "/proc/self";
 /// Why:
 ///   The places are what a control replaces,
 ///  and the calls are what a control scripts,
-///  so the two are separate values and a reader sees which of the two a
-///  particular test changed.
+///  so the two are separate values and a reader sees which of the two a particular test changed.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -113,8 +110,7 @@ impl ShutdownUnmountPlaces {
     ///  without the line's newline.
     /// Why:
     ///   The readiness record names the boot it belongs to,
-    /// so the pass has to know which boot it is before it can tell this boot's
-    ///  record from an earlier one's
+    /// so the pass has to know which boot it is before it can tell this boot's record from an earlier one's
     /// (`crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::clone_mount_readiness_admission`).
     ///
     /// In TS you'd write (pseudocode):
@@ -149,8 +145,7 @@ impl ShutdownUnmountPlaces {
     ///  The record's directory,
     ///  which the withdrawal proves before it removes a name.
     /// Why:
-    ///   The directory's owner and mode are what make a name under it the
-    ///  route's,
+    ///   The directory's owner and mode are what make a name under it the route's,
     ///  so the pass names it rather than the record's own file.
     ///
     /// In TS you'd write (pseudocode):

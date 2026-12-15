@@ -3,8 +3,7 @@
 //!  the owner's two time bounds,
 //!  and the mount unit name a checkout path escapes to.
 //! Why:
-//!   A setup run writes files under fixed names and an `ExecStart` line names a
-//!  mode word,
+//!   A setup run writes files under fixed names and an `ExecStart` line names a mode word,
 //!  so a name typed in two places drifts silently:
 //!  the provider drop-in asks gate `X` to reconcile,
 //!  a unit carries `ExecReload` and a reader asks `doctor` about gate `Y`,
@@ -16,8 +15,7 @@
 //! whole" and "The stop-failure drop-in the unit needs beside it").
 //!  The mount unit name is derived the way the design derives it,
 //!  by `systemd-escape --suffix=mount`,
-//!  because a drop-in on a unit systemd learned from the mount table is read
-//!  only under that name.
+//!  because a drop-in on a unit systemd learned from the mount table is read only under that name.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -61,8 +59,7 @@ pub const SHUTDOWN_UNMOUNT_MODE_WORD: &str = "shutdown-unmount";
 /// which plan step 22 replaces with a measured ceiling.
 /// Value:
 ///  `5min`,
-/// as `doc/decision/cli-git-zfs-step-19-boot-mount-provider-and-ordering-choices.md`
-///  records it.
+/// as `doc/decision/cli-git-zfs-step-19-boot-mount-provider-and-ordering-choices.md` records it.
 pub const GATE_START_BOUND: &str = "5min";
 
 /// The owner's stop bound (V8b),
@@ -79,10 +76,8 @@ pub const STOP_FAILURE_MODE_WORD: &str = "terminate";
 /// The stop-failure drop-in's file name.
 /// Why:
 ///  systemd parses drop-ins in file-name order,
-/// and Fedora's own
-///  `service.d/10-timeout-abort.conf` sets the aborting mode,
-/// so this name must
-///  sort after it.
+/// and Fedora's own `service.d/10-timeout-abort.conf` sets the aborting mode,
+/// so this name must sort after it.
 pub const STOP_FAILURE_DROP_IN_NAME: &str = "zz-checkout-stop-failure-mode.conf";
 
 /// The provider drop-in's file name.
@@ -112,17 +107,14 @@ pub const NESTED_UNIT_NAME_SUFFIX: &str = "-mount.service";
 ///  (`doc/planning/git-policy-cli-program-rename.md`).
 /// Why here:
 ///  the words a unit line spells are this folder's to write,
-///  and a use of the folder that owns the mode grammar would close a loop the
-///  layout rule reports,
-///  so the pair stands here and a control beside this file holds it equal to
-///  the words the dispatch answers.
+///  and a use of the folder that owns the mode grammar would close a loop the layout rule reports,
+///  so the pair stands here and a control beside this file holds it equal to the words the dispatch answers.
 pub const PROGRAM_WORD: &str = "monochromatic-git-policy-cli";
 
 /// The group word between the program's word and a mode word.
 /// Value:
 ///  `zfs-root`,
-/// from the root-modes record's
-///  choice 2.
+/// from the root-modes record's choice 2.
 pub const ROOT_GROUP_WORD: &str = "zfs-root";
 
 /// The words every unit line spells before a mode word,
@@ -140,8 +132,7 @@ pub fn root_words() -> String {
 ///
 /// Why:
 ///  every unit of this route lives in the same folder,
-/// so only its name is
-///  spelled beside the text.
+/// so only its name is spelled beside the text.
 pub fn unit_path(name: &str) -> PathBuf {
     return Path::new(SYSTEM_UNIT_DIRECTORY).join(name);
 }
@@ -150,8 +141,7 @@ pub fn unit_path(name: &str) -> PathBuf {
 ///
 /// Why:
 ///  a drop-in is read only from `<unit>.d/<name>`,
-/// so the folder and the name
-///  travel together.
+/// so the folder and the name travel together.
 pub fn drop_in_path(
     unit: &str,
     name: &str,
@@ -180,19 +170,15 @@ pub fn nested_unit_name(slug: &str) -> String {
 ///  The unit name a checkout path escapes to,
 ///  as `systemd-escape --suffix=mount --path <path>` prints it.
 /// Why:
-///  a drop-in on the mount unit is read only under the name systemd gives that
-///  unit,
+///  a drop-in on the mount unit is read only under the name systemd gives that unit,
 /// and this host's mount units are learned from the mount table,
 ///  so the spelled name is the only handle:
 ///  `home-user-Monochromatic.mount` for this route's checkout,
-///  and `srv-zfs\x2dstep\x2d19\x2dfixture-home.mount` in a guest whose path
-///  carries dashes.
+///  and `srv-zfs\x2dstep\x2d19\x2dfixture-home.mount` in a guest whose path carries dashes.
 ///  Every byte outside `[A-Za-z0-9:_.]` is escaped as `\xNN`,
-/// a `/` becomes
-///  `-`,
+/// a `/` becomes `-`,
 /// leading and trailing slashes are dropped,
-/// and the root path alone
-///  escapes to `-`.
+/// and the root path alone escapes to `-`.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -290,8 +276,7 @@ fn escaped_name_of(bytes: &[u8]) -> String {
 ///
 /// Why:
 ///  one byte rule serves every path component,
-/// so a second spelling of it cannot
-///  disagree with the first.
+/// so a second spelling of it cannot disagree with the first.
 fn push_one_escaped(
     escaped: &mut String,
     byte: u8,
@@ -311,10 +296,8 @@ fn push_one_escaped(
 ///  a dataset name or a path with no whitespace,
 ///  no quote and no backslash.
 /// Why:
-///  systemd splits a command line on whitespace and honours quotes and a
-///  trailing backslash,
-/// so a value carrying one would change what the line runs
-///  rather than what it names.
+///  systemd splits a command line on whitespace and honours quotes and a trailing backslash,
+/// so a value carrying one would change what the line runs rather than what it names.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -357,10 +340,8 @@ pub fn is_one_unit_name(text: &str) -> bool {
 ///
 /// Why:
 ///  a unit file is text,
-/// and a path the kernel holds can carry bytes text
-///  cannot,
-/// so the caller refuses such a path rather than writing a line that
-///  names another one.
+/// and a path the kernel holds can carry bytes text cannot,
+/// so the caller refuses such a path rather than writing a line that names another one.
 pub fn path_as_one_word(path: &Path) -> Option<&str> {
     let text: &str = path.to_str()?;
     if !is_one_word(text) {

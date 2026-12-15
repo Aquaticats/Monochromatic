@@ -17,8 +17,7 @@
 //! So this file is the same runner with the entering taken out:
 //!  the pipes are registered on the runtime the caller already runs on,
 //! the child is started by the awaiting retry,
-//! and its end is
-//!  awaited through its pidfd.
+//! and its end is awaited through its pidfd.
 //! The synchronous face (`transaction_git.rs`) stays for the callers that have not been converted and for the ones
 //! that must not be,
 //!  such as a reply to a client of the service,
@@ -85,8 +84,7 @@ use std::time::Duration;
 /// Why:
 ///   The asynchronous face of `transaction_git::run_git`,
 /// for a caller that is a task:
-/// a step that is ended at its ceiling has
-///  its pipes read on the runtime,
+/// a step that is ended at its ceiling has its pipes read on the runtime,
 /// and the child's end is awaited through its pidfd.
 ///  The in-process answer and the timing marks are the synchronous face's,
 /// so the two cannot differ in what they record.
@@ -199,8 +197,7 @@ impl RefusableAwaitingStart<GitOutput> for RefusableGitRun<'_> {
 /// Why:
 ///   The command and its input file are built for each run,
 /// so every run starts from the request alone,
-/// as in the
-///  synchronous face.
+/// as in the synchronous face.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -222,15 +219,13 @@ async fn run_git_once_awaiting(
 }
 
 /// What:
-///  `run_git_once_awaiting` where a step that shows no sign of work for the quiet window is ended and run
-///  once more,
+///  `run_git_once_awaiting` where a step that shows no sign of work for the quiet window is ended and run once more,
 /// and one that may not be run twice is only waited for.
 /// Why:
 ///   The synchronous face's `run_git_once_with`:
 /// the owner's rule "End Git,
 /// hold hooks (Recommended)" is the same,
-/// and
-///  the redo is limited to the steps that are safe to run twice (`may_be_rerun`).
+/// and the redo is limited to the steps that are safe to run twice (`may_be_rerun`).
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -261,8 +256,7 @@ async fn run_git_once_with_awaiting<Terms: WatchTermsSource + Sync>(
 /// awaiting its end on the runtime.
 /// Why:
 ///   The synchronous face's `run_git_watched` with the awaited watched run in place of the blocking one;
-/// the
-///  step's ledger entry,
+/// the step's ledger entry,
 /// the step file the clients read and the bound are the same,
 /// so the two faces record the same steps.
 ///
@@ -350,8 +344,7 @@ async fn run_git_watched_awaiting(
 /// Why:
 ///   The asynchronous face of `transaction_git::run_git_checked`,
 /// worded by the same `checked_from`,
-/// so a task and a
-///  synchronous caller word a failure the same.
+/// so a task and a synchronous caller word a failure the same.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

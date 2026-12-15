@@ -66,8 +66,7 @@ fn side(oid: &str) -> Option<Side> {
 /// Why:
 ///  A layer the person did not change is the merge's,
 /// and one the merge did not change is theirs;
-/// reading
-///  nothing is what keeps a merge of a thousand paths cheap.
+/// reading nothing is what keeps a merge of a thousand paths cheap.
 #[test]
 fn agreeing_sides_need_no_object_read() {
     let base: Option<Side> = side(&"a".repeat(40));
@@ -188,8 +187,7 @@ fn a_mode_changed_alone_at_a_path_the_merge_deletes_is_the_merges_to_delete() {
 /// Why:
 ///  A mode is one bit,
 /// so a person's `chmod` and the merge's are never both new;
-/// taking the changed side is what
-///  keeps an executable bit either side set.
+/// taking the changed side is what keeps an executable bit either side set.
 #[test]
 fn a_mode_one_side_changed_is_that_sides() {
     let base: Option<Side> = Some(Side {
@@ -215,8 +213,7 @@ fn a_mode_one_side_changed_is_that_sides() {
 /// as Git's own markers do.
 /// Why:
 ///   The owner's answer for a merge over the person's edits is "Carry edits forward",
-/// and a conflict the word
-///  pass cannot settle keeps both sides in the file with the command exiting 0.
+/// and a conflict the word pass cannot settle keeps both sides in the file with the command exiting 0.
 #[test]
 fn a_text_both_sides_changed_is_merged_or_kept_between_markers() {
     let (root, repo, runner) = place("carry-layers-text");
@@ -278,8 +275,7 @@ fn a_text_both_sides_changed_is_merged_or_kept_between_markers() {
 /// Why:
 ///   A binary file has no markers to hold two sides in,
 /// and the merge's version is in the commit,
-/// so the person's
-///  own copy beside it loses nothing.
+/// so the person's own copy beside it loses nothing.
 #[test]
 fn a_binary_both_sides_changed_is_kept_and_named() {
     let (root, repo, runner) = place("carry-layers-binary");
@@ -316,13 +312,11 @@ fn link(oid: &str) -> Option<Side> {
 ///  with the person's own mode.
 /// Why:
 ///   The word pass reads bytes as text and writes what it makes with one mode;
-/// with the merge's mode a person's
-///  edited file was written as a link whose target was their bytes
+/// with the merge's mode a person's edited file was written as a link whose target was their bytes
 /// (a cross-vendor review,
 /// round 133,
 /// its second finding),
-/// so
-///  the file they had was gone.
+/// so the file they had was gone.
 #[test]
 fn a_merge_side_link_keeps_the_persons_regular_file_and_its_mode() {
     let (root, repo, runner) = place("carry-layers-merge-link");
@@ -389,8 +383,7 @@ fn a_link_whose_target_equals_the_old_bytes_keeps_the_persons_link() {
 ///  so the target became marker text and no longer identified anything
 /// (a cross-vendor review,
 /// round 133,
-/// its fourth
-///  finding).
+/// its fourth finding).
 #[test]
 fn two_added_links_keep_the_persons_link() {
     let (root, repo, runner) = place("carry-layers-two-links");

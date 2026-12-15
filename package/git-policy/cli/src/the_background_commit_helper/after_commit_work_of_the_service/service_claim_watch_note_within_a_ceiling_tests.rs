@@ -150,8 +150,7 @@ fn a_second_note_is_not_handed_over_while_the_first_has_not_ended() {
 /// Why:
 ///  A place built inside the job would survive a refused start and no landing of that process would
 ///  ever write a note again:
-/// a service killed before the work loop's own write then leaves a repository
-///  a restart never looks at,
+/// a service killed before the work loop's own write then leaves a repository a restart never looks at,
 /// which is the unbounded wait the note exists to prevent
 ///  (the review of `4307d45a89`,
 /// finding 1).

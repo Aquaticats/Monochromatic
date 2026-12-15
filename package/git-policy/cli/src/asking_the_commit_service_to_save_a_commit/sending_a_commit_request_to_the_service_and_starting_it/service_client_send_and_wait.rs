@@ -79,11 +79,9 @@ pub fn submit(
 /// Why:
 ///   The wrapper's timing record states the tries,
 /// the retires and the releases of the reach,
-/// the queue positions the service
-///  reported and the time between the request being written and the answer;
+/// the queue positions the service reported and the time between the request being written and the answer;
 /// the trace is filled as the send proceeds,
-/// so a
-///  send that fails still reports what it did.
+/// so a send that fails still reports what it did.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -121,14 +119,12 @@ pub fn submit_traced(
 /// The sends and the waits of `submit_traced`.
 ///
 /// The wait for the answer lasts as long as the service keeps sending,
-/// and ends when the service goes
-///  silent for the silence bound or at `ANSWER_CEILING` (twenty minutes,
+/// and ends when the service goes silent for the silence bound or at `ANSWER_CEILING` (twenty minutes,
 /// `wait_ceilings.rs`),
 /// where the request is withdrawn.
 /// The request is then sent again with the same identity,
 /// so nothing lands twice,
-/// and the
-///  command ends when every try has met silence or a closed connection.
+/// and the command ends when every try has met silence or a closed connection.
 fn submit_loop(
     config: &ClientConfig,
     request: &CommitRequest,

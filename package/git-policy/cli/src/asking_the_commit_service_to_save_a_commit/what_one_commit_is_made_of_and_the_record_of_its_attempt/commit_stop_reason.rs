@@ -5,8 +5,7 @@
 //! the fixed transform that rejected the command,
 //! the engine failure the wrapper raised,
 //! the Git step that failed and the status it exited with,
-//! or real Git
-//!  declining the command in its own words.
+//! or real Git declining the command in its own words.
 //! Why:
 //!   A record that states only where the time went cannot say why a commit stopped,
 //!  so a policy that correctly refused content read exactly like a machine failure the owner's rules forbid
@@ -93,8 +92,7 @@ pub const KIND_CLIENT_FAILURE: &str = "client-failure";
 /// no transform and no engine failure explains the stop.
 /// Why:
 ///   The routes that stop a commit with words the wrapper did not name (a Git failure that noted no step,
-/// a run of events that explains nothing) report
-///  no step and no finding,
+/// a run of events that explains nothing) report no step and no finding,
 ///  so their records say this rather than nothing:
 /// it is where the owner's rule looks for a defect,
 ///  "If we can't figure it out,

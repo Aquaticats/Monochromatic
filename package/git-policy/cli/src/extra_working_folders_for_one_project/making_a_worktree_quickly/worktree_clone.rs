@@ -1,24 +1,19 @@
 //! What:
 //!  Rung 2 of the cheap-worktree ladder:
-//! each tracked file of the clean source is cloned (`FICLONE`) into the new worktree
-//!  with the source's mode and times,
+//! each tracked file of the clean source is cloned (`FICLONE`) into the new worktree with the source's mode and times,
 //! and the source's index is installed with fresh stat fields
 //!  for the paths the rung's fence may carry.
 //! Why:
 //!  A clone shares every data block with the source on btrfs,
 //! on XFS with reflink and inside an overlay,
-//! which the
-//!  snapshot rung cannot reach (overlayfs and XFS have reflink but no subvolumes).
-//! It takes no less time than Git's checkout
-//!  on btrfs (`doc/planning/cli-git-btrfs-worktree.md`,
+//! which the snapshot rung cannot reach (overlayfs and XFS have reflink but no subvolumes).
+//! It takes no less time than Git's checkout on btrfs (`doc/planning/cli-git-btrfs-worktree.md`,
 //! option B),
 //! so it saves disk,
 //! not time,
-//! and it is the accelerated
-//!  rung where a snapshot is impossible.
+//! and it is the accelerated rung where a snapshot is impossible.
 //! The wrapper's own index writer is `rewrite_index_stat_with`:
-//! with each file's
-//!  size and modification time kept,
+//! with each file's size and modification time kept,
 //! only the inode,
 //! change time and device of every entry change.
 //! A path the conversion fence leaves to Git is written with no stat data at all
@@ -26,18 +21,14 @@
 //! and the index keeps a name of its own until Git has written those paths
 //! (`PendingIndex::publish`),
 //!  so no worktree index exists while a converted path still carries the source's bytes.
-//! The first failure ends
-//!  the rung with its reason,
+//! The first failure ends the rung with its reason,
 //! the entries this run created stay (a name cannot be checked and unlinked in one step),
-//! and
-//!  Git's own checkout completes the worktree and overwrites the tracked ones.
+//! and Git's own checkout completes the worktree and overwrites the tracked ones.
 //!  Every source file is opened below a held handle of the source root without following a link,
-//! and its descriptor's
-//!  metadata,
+//! and its descriptor's metadata,
 //! not a path,
 //! is compared with the frozen index entry before and after the clone;
-//! every destination entry is
-//!  created below a held handle of the destination.
+//! every destination entry is created below a held handle of the destination.
 //! A directory swapped for a link while the run goes on is an error,
 //!  never a detour.
 //! The rung is split across siblings because this file is over the line limit:
@@ -87,8 +78,7 @@ use std::sync::Arc;
 /// Why:
 ///   A later step that fails (the tree difference) reports them;
 /// Git's own checkout then overwrites the tracked ones,
-/// and the
-///  rest stay as untracked files for the person to remove.
+/// and the rest stay as untracked files for the person to remove.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -124,8 +114,7 @@ impl Cloned {
 /// Why:
 ///   The index install is a step of its own,
 /// so the fence beside the clone can answer between the copy and the install,
-/// and a path Git
-///  still has to write is written with no stat data and published only after Git writes it
+/// and a path Git still has to write is written with no stat data and published only after Git writes it
 /// (`worktree_clone_index`).
 ///
 /// In TS you'd write (pseudocode):
@@ -186,8 +175,7 @@ fn joined_names(names: &[OsString]) -> String {
 /// Why:
 ///   The tracked ones are overwritten by the checkout that completes the worktree;
 /// any other stays as an untracked file,
-/// and
-///  the person is told where to look.
+/// and the person is told where to look.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -323,13 +311,11 @@ where
 /// What:
 ///  Clone every tracked file of the frozen index into the held `destination`.
 /// On an error nothing is removed:
-/// the entries this run created stay and
-///  are counted in the reason.
+/// the entries this run created stay and are counted in the reason.
 /// Why:
 ///   The bytes come first and the index install is a step of its own,
 /// so the conversion fence can read its inputs and decide while these files are copied,
-/// and no
-///  index exists until every path has its bytes.
+/// and no index exists until every path has its bytes.
 /// The destination may hold files of other writers,
 /// and they are not this run's to remove.
 ///
@@ -409,14 +395,12 @@ where
 
 /// What:
 ///  Clone every tracked file of the frozen index into the held `destination`,
-/// and install that index in the held `admin`
-///  with the stat fields of every file and link made.
+/// and install that index in the held `admin` with the stat fields of every file and link made.
 /// Why:
 ///   This is option A′ of the conversion fence's report
 /// (`doc/planning/cli-git-clone-rung-conversion-fence.md`):
 /// the fence was decided before the clone,
-/// so every copied path is proven to hold its blob and
-///  the installed index may vouch for all of them.
+/// so every copied path is proven to hold its blob and the installed index may vouch for all of them.
 /// It is kept only for a measurement build (`measurement-routes`);
 /// the shipped shape
 ///  is `clone_tracked_bytes` and the install under a name of its own around a fence that runs beside the copy.

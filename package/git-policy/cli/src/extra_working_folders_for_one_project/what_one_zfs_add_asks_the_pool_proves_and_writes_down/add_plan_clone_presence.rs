@@ -4,8 +4,7 @@
 //!  whether its recorded name is free,
 //!  and what the pool said instead when it could not prove either.
 //! Why:
-//!  The command a person reads beside a standing plan follows from the plan's
-//!  head word and this answer together
+//!  The command a person reads beside a standing plan follows from the plan's head word and this answer together
 //!  (`doc/decision/cli-git-zfs-step-10-reach-plan-text-grants-and-migration-timing.md`,
 //!  choice 2C),
 //!  and the proof of one clone's absence must be the removal's own,

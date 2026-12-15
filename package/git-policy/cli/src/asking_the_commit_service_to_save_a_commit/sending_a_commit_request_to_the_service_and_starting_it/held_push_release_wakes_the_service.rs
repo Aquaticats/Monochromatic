@@ -5,20 +5,15 @@
 //! Why:
 //!  A held record is promoted only by the command that landed the commit,
 //! and that command woke the service itself.
-//! A
-//!  command that settles a record from the verdict a dead command left is not the command that landed the
-//!  commit,
+//! A command that settles a record from the verdict a dead command left is not the command that landed the commit,
 //! so nothing else would tell the service the push is now runnable,
-//! and the branch's backup would wait for the
-//!  next commit,
+//! and the branch's backup would wait for the next commit,
 //! which may never come
 //! (`doc/handover/questions-for-the-owner.md`,
-//! "A commit whose command died before its checks ran now
-//!  stays local").
+//! "A commit whose command died before its checks ran now stays local").
 //! The wake is best effort:
 //! a machine with no service to reach leaves the record in `pending`,
-//! where the next service to
-//!  look makes it
+//! where the next service to look makes it
 //! (`service_claim_watch.rs`),
 //! and the line the command printed says exactly that.
 //! The seam is injected so a control never reaches a service or the session bus,
@@ -57,8 +52,7 @@ use std::path::Path;
 /// Why:
 ///   The step reaches a socket,
 /// a service manager and the session bus,
-/// and a control of the held line must do none of
-///  those.
+/// and a control of the held line must do none of those.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -76,8 +70,7 @@ pub trait WakeTheService {
     ///  so the service gives up the programs and transport settings it holds against them.
     /// Why:
     ///   A record a command settles here is one the service learns nothing about from the queue,
-    /// and the values it
-    ///  was given live in the service's memory alone (`push_record_waiting_for_its_programs`).
+    /// and the values it was given live in the service's memory alone (`push_record_waiting_for_its_programs`).
     /// Best effort,
     /// as the wake is.
     fn forget_programs(
@@ -93,8 +86,7 @@ pub trait WakeTheService {
 /// Why:
 ///   A released push is handed over exactly as a landed commit's push is,
 /// so both find the service the same way,
-/// and the
-///  command that printed the queued line has done its part even when the wake fails.
+/// and the command that printed the queued line has done its part even when the wake fails.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

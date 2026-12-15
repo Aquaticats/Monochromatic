@@ -5,8 +5,7 @@
 //!  and the locked test is the two inodes' difference.
 //! Why:
 //!  The read decides whether a holder's copy is refused before any signal,
-//!  and a control that cannot show it naming our own namespace as unlocked
-//!  cannot show it either.
+//!  and a control that cannot show it naming our own namespace as unlocked cannot show it either.
 //!  These controls mount nothing and open no device.
 //!
 //! In TS you'd write (pseudocode):

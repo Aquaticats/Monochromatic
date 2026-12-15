@@ -3,8 +3,7 @@
 //! or the reason it cannot.
 //! Why:
 //!  The isolated merge reproduces what native Git writes only for options whose effect is known exactly:
-//! the
-//!  message,
+//! the message,
 //! the fast-forward choice,
 //! signing and the unrelated-histories switch.
 //!  Any other option (a strategy,
@@ -12,8 +11,7 @@
 //! `--no-commit`,
 //! `--ff-only`,
 //! `--edit`,
-//! an abbreviation Git would
-//!  accept) is not guessed:
+//! an abbreviation Git would accept) is not guessed:
 //! the command is forwarded to native Git unchanged,
 //! with the refusal it may give.
 //!
@@ -156,8 +154,7 @@ fn append_message(
 ///  Whether an option is accepted and has no effect on the merge commit.
 /// Why:
 ///   These options change only what Git prints or which hooks it runs;
-/// the isolated merge runs no hook of the
-///  merge commit and prints its own result,
+/// the isolated merge runs no hook of the merge commit and prints its own result,
 /// so they need no handling.
 ///
 /// In TS you'd write (pseudocode):
@@ -184,8 +181,7 @@ fn is_ignorable(text: &str) -> bool {
 /// or say why they are not one.
 /// Why:
 ///   Only exact spellings are read;
-/// Git accepts unambiguous abbreviations and attached values in forms this reader
-///  does not model,
+/// Git accepts unambiguous abbreviations and attached values in forms this reader does not model,
 /// and a form it does not model must reach native Git instead of being guessed.
 ///
 /// In TS you'd write (pseudocode):

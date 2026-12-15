@@ -4,8 +4,7 @@
 //! `recovering`,
 //! `done`,
 //! `failed`),
-//! the names of the claim files
-//!  inside them (id,
+//! the names of the claim files inside them (id,
 //! generation,
 //! reading),
 //! the listing of a folder oldest first,
@@ -116,10 +115,8 @@ pub fn id_of_entry(name: &str) -> &str {
 ///  The name of the file that holds the claim of `id` of the generation `token` as of the reading `stamp`.
 /// Why:
 ///   The generation is unique to one acquisition and the reading says when the holder last proved it was alive,
-/// so the name
-///  alone tells every other instance whose claim this is and whether it ran out,
-/// and a rename of exactly that name is the only
-///  way to take it:
+/// so the name alone tells every other instance whose claim this is and whether it ran out,
+/// and a rename of exactly that name is the only way to take it:
 /// a holder that renews changes the name,
 /// so a take made from an older look finds nothing to take.
 ///

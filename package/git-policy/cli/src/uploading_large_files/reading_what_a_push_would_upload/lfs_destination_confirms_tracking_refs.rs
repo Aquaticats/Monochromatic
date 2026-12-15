@@ -1,22 +1,19 @@
 //! What:
 //!  Whether this clone's tracking refs for a remote describe the server a push goes to,
-//! decided from what that server
-//!  itself reports about its branches,
+//! decided from what that server itself reports about its branches,
 //! ref by ref.
 //! Why:
 //!  `refs/remotes/<remote>/*` are what a fetch wrote down about the URL the remote had when that fetch ran.
 //!  `git remote set-url`,
 //! a remote removed and added again under the same name,
 //! a moved `url.<base>.insteadOf`
-//!  rewrite and a server swapped underneath a name all leave those refs describing a server this push does
-//!  not go to,
+//!  rewrite and a server swapped underneath a name all leave those refs describing a server this push does not go to,
 //! and an upload that stops where those refs reach then leaves pointer files on the destination with no
 //!  content behind them while the push reports success.
 //! So the plan asks the destination for its branch heads
 //! (`git ls-remote --heads <remote>`,
 //!  which resolves the URL this push resolves,
-//! rewrites included)
-//! and keeps each tracking ref as evidence only when the
+//! rewrites included) and keeps each tracking ref as evidence only when the
 //!  destination reports the same branch at the same commit.
 //! A branch the destination moved on or no longer has is then no evidence,
 //!  and only that ref is dropped:
@@ -24,13 +21,10 @@
 //!  and one such ref must not make every push read the whole history.
 //! A destination that cannot be asked,
 //! a local listing this cannot read,
-//!  and a clone whose tracking refs the destination confirms none of
-//! leave nothing to stop at,
-//! and the whole
-//!  pushed history is read instead,
+//!  and a clone whose tracking refs the destination confirms none of leave nothing to stop at,
+//! and the whole pushed history is read instead,
 //! which is slower and can leave out nothing the destination might lack.
-//! A
-//!  clone that holds no tracking refs for the remote has nothing to skip,
+//! A clone that holds no tracking refs for the remote has nothing to skip,
 //! so it asks nothing.
 //!
 //! In TS you'd write (pseudocode):
@@ -57,17 +51,14 @@ const TAG: &str = "monochromatic-git-policy-cli lfs-destination";
 ///  The `for-each-ref` format the tracking refs are read in:
 /// the commit,
 /// the ref a symbolic ref points at,
-/// and
-///  the ref name.
+/// and the ref name.
 /// Why:
 ///   `refs/remotes/<remote>/HEAD` is a symbolic ref that holds no belief about the destination of its own,
 ///  and a tab separates the three without the spaces a ref name may hold.
-/// The empty field of a ref that is not
-///  symbolic sits between two filled ones,
+/// The empty field of a ref that is not symbolic sits between two filled ones,
 /// because every caller of a Git query trims the answer's ends,
 ///  which would eat a trailing or leading tab.
-/// A line in any other shape is refused rather than read as a ref with no
-///  commit.
+/// A line in any other shape is refused rather than read as a ref with no commit.
 const TRACKING_FORMAT: &str = "--format=%(objectname)%09%(symref)%09%(refname)";
 
 /// One of this clone's tracking refs:
@@ -96,8 +87,7 @@ fn is_filled(field: &str) -> bool {
 ///  or nothing when a line is not the shape the format asks for.
 /// Why:
 ///   A symbolic ref and a name outside `refs/remotes/<remote>/` are no evidence about the destination,
-/// and a
-///  listing read as "no tracking refs" would trust everything:
+/// and a listing read as "no tracking refs" would trust everything:
 /// an answer this cannot read is refused instead,
 ///  so the caller reads the whole pushed history.
 ///
@@ -145,8 +135,7 @@ fn tracking_refs(
 ///   The manual-push discovery of a typed push already confirms the push's own updates with one
 ///  `git ls-remote --refs` against the destination,
 ///  in the one connection that read makes;
-/// asking that
-///  question again from the upload plan would add a connection to every typed push.
+/// asking that question again from the upload plan would add a connection to every typed push.
 ///  The remote name is carried so a plan for another remote cannot read these answers.
 ///
 /// In TS you'd write (pseudocode):
@@ -170,8 +159,7 @@ impl DestinationHeads {
     /// Why:
     ///   An answer that cannot be read is no evidence,
     /// so the plan asks its own question instead of trusting it;
-    /// a line without an object name and a ref name is refused for the same reason a
-    ///  tracking ref listing is.
+    /// a line without an object name and a ref name is refused for the same reason a tracking ref listing is.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -206,8 +194,7 @@ impl DestinationHeads {
 /// or nothing when a line is not one.
 /// Why:
 ///   A listing this cannot read is no evidence about the destination,
-/// and the caller then reads the whole
-///  pushed history rather than trusting a part of it;
+/// and the caller then reads the whole pushed history rather than trusting a part of it;
 /// one map answers every tracking ref in one lookup,
 ///  whatever the destination reports.
 ///
@@ -237,8 +224,7 @@ fn destination_heads(reported: &str) -> Option<HashMap<String, String>> {
 ///  while an unconfirmed ref says nothing about the server this push goes to and is dropped
 ///  instead of dropping every ref with it.
 ///  Whether every ref is confirmed decides the form `git-lfs` scans in,
-/// because its own skip list matches a
-///  cached ref by branch name alone (`calcSkippedRefs`).
+/// because its own skip list matches a cached ref by branch name alone (`calcSkippedRefs`).
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -259,10 +245,8 @@ impl ConfirmedTrackingRefs {
     ///  and what it keeps when it cannot ask.
     /// Why:
     ///   A destination that was not asked leaves no place to stop at,
-    /// so the upload reads the whole pushed
-    ///  history rather than trusting a ref the server was never asked about;
-    /// a caller that holds the destination's answer of
-    ///  this push builds the value from it instead.
+    /// so the upload reads the whole pushed history rather than trusting a ref the server was never asked about;
+    /// a caller that holds the destination's answer of this push builds the value from it instead.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -293,8 +277,7 @@ impl ConfirmedTrackingRefs {
 ///  that could be confirmed.
 /// Why:
 ///   A destination nobody could ask leaves nothing to stop at,
-/// so the upload reads the whole pushed
-///  history;
+/// so the upload reads the whole pushed history;
 /// a clone with no tracking refs has nothing to skip either,
 /// and `git-lfs` scans the refs itself,
 ///  so its bounded form is the right one.
@@ -314,10 +297,8 @@ fn unconfirmed(every: bool) -> ConfirmedTrackingRefs {
 ///  The tracking refs the destination reports at the commit this clone holds.
 /// Why:
 ///   Equality is the one check that needs nothing from the clone but the ref itself:
-/// a destination that
-///  reports the same commit has that commit and everything behind it,
-/// and one that reports another commit or no
-///  branch at all leaves this ref unable to say what the destination holds.
+/// a destination that reports the same commit has that commit and everything behind it,
+/// and one that reports another commit or no branch at all leaves this ref unable to say what the destination holds.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -344,8 +325,7 @@ fn confirmed_tracking_refs(
 /// and the line it is recorded on.
 /// Why:
 ///   Both faces of the plan decide here,
-/// so a synchronous push and the service's landing round cannot
-///  differ in what they trust.
+/// so a synchronous push and the service's landing round cannot differ in what they trust.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -398,8 +378,7 @@ fn evidence_holds(
 
 /// What:
 ///  The tracking refs of `remote` from one `for-each-ref`,
-/// or nothing when Git cannot list them or the listing is not
-///  the shape asked for.
+/// or nothing when Git cannot list them or the listing is not the shape asked for.
 /// Why:
 ///   A listing that cannot be read is no evidence,
 /// and the caller then sends everything;
@@ -481,8 +460,7 @@ async fn read_tracking_refs_awaiting(
 /// Why:
 ///   `--heads` is the whole question:
 /// a branch is where a fetch of `refs/heads/*` puts a tracking ref,
-/// and nothing else is
-///  read as a branch.
+/// and nothing else is read as a branch.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -531,13 +509,10 @@ async fn read_destination_heads_awaiting(
 ///  and whether it confirms every one.
 /// Why:
 ///   The confirmed refs are the only places the upload may stop,
-/// so an upload keeps every ref the destination
-///  reports and drops only the others;
-/// an empty answer leaves nothing to stop at and the whole pushed history is
-///  read;
+/// so an upload keeps every ref the destination reports and drops only the others;
+/// an empty answer leaves nothing to stop at and the whole pushed history is read;
 /// asking costs one local listing and one connection to the destination,
-/// and none at all when the
-///  clone holds no tracking refs or the caller already holds the destination's branches.
+/// and none at all when the clone holds no tracking refs or the caller already holds the destination's branches.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -565,8 +540,7 @@ pub fn tracking_refs_confirmed_by(
 
 /// The same question,
 /// awaited by a caller that is itself a task of the runtime,
-/// with the answers and the decision of the
-///  synchronous face.
+/// with the answers and the decision of the synchronous face.
 pub async fn tracking_refs_confirmed_by_awaiting(
     remote: &str,
     known: Option<&DestinationHeads>,

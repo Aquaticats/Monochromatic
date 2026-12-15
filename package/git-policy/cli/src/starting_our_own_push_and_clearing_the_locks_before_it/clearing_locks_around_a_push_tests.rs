@@ -2,8 +2,7 @@
 //!  Controls for the wrapper's own fetch and push starting after the stale reference locks of their repository are cleared.
 //! Why:
 //!  The locks are made by real Git killed with `SIGKILL`,
-//! and the fetch and push are real Git started through the same runner
-//!  the commit service uses,
+//! and the fetch and push are real Git started through the same runner the commit service uses,
 //! so what the controls show is what the service meets.
 //!
 //! In TS you'd write (pseudocode):
@@ -77,8 +76,7 @@ fn a_push_names_the_lock_of_a_killed_push_it_will_not_clear() {
 /// The same push,
 /// with a judge that never sees a complete process table,
 /// shows Git's refusal (Git exits 0 for it,
-/// the
-/// push having delivered) and says what was found.
+/// the push having delivered) and says what was found.
 #[test]
 fn a_failed_push_carries_the_notice_of_the_lock_it_could_not_clear() {
     let stage: Stage = crate::running_the_real_git_program::clearing_leftover_reference_locks::stale_ref_lock_stage::stage("push-clearing-unproven", true);

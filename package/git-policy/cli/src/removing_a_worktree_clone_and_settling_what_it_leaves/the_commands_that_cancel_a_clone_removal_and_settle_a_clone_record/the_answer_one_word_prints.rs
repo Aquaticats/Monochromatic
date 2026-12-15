@@ -3,8 +3,7 @@
 //!  the status this process exits with and the text each stream carries.
 //! Why:
 //!  The management grammar turns an answer into the process's own exit,
-//!  and a command that answered with a value of its own would have to know how
-//!  this crate prints one.
+//!  and a command that answered with a value of its own would have to know how this crate prints one.
 //!  Three fields are the whole of what the wrapper's exits carry
 //!  (`what_happens_when_you_type_a_command::reading_a_typed_command_and_deciding_what_runs::the_decision_one_command_ends_in::Action::Exit`),
 //!  so the two commands answer with those three and the grammar writes them
@@ -20,8 +19,7 @@
 ///  its status,
 ///  what standard output carries and what standard error carries.
 /// Why:
-///  A person reading one stream sees a whole report or a whole refusal and
-///  never half of each,
+///  A person reading one stream sees a whole report or a whole refusal and never half of each,
 ///  and a caller that captures one stream reads the same text every run.
 ///
 /// In TS you'd write (pseudocode):
@@ -67,8 +65,7 @@ impl AnAnswer {
     /// Why:
     ///  A refusal and the cancellation's own report sit there:
     ///  the cancel command's module doc says its lines go to standard error,
-    ///  because the stream rule keeps a forwarded command's standard output for
-    ///  Git.
+    ///  because the stream rule keeps a forwarded command's standard output for Git.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -89,8 +86,7 @@ impl AnAnswer {
     ///  The same answer with one line feed after its text,
     ///  which every sentence and every report a person reads ends in.
     /// Why:
-    ///  A stream whose last line carries no line feed runs into the shell's next
-    ///  prompt,
+    ///  A stream whose last line carries no line feed runs into the shell's next prompt,
     ///  and the command's own sentences are written without one.
     ///
     /// In TS you'd write (pseudocode):

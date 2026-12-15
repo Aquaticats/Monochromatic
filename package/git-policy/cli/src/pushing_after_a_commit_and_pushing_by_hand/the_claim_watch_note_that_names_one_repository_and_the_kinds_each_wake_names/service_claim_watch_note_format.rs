@@ -8,8 +8,7 @@
 //!  A note is the one durable word naming the repository whose after-commit work still waits,
 //! so its format,
 //! its length bound,
-//! its spelling and its name answer together
-//!  every question about a note that will not read.
+//! its spelling and its name answer together every question about a note that will not read.
 //! The store that keeps notes is `service_claim_watch.rs`,
 //! which re-exports what this file holds,
 //!  so a caller names that file alone.
@@ -150,8 +149,7 @@ pub(crate) fn encode(git_dir: &Path) -> String {
 /// The file name of the `attempt`th candidate for `git_dir`:
 /// a hash of its bytes,
 /// and the number of the candidate,
-/// which only
-/// differs from zero when another directory's file holds the first name.
+/// which only differs from zero when another directory's file holds the first name.
 pub(crate) fn watch_name(
     git_dir: &Path,
     attempt: u32,

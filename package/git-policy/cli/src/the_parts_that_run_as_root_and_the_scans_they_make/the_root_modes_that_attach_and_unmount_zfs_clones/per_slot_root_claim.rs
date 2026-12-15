@@ -1,15 +1,11 @@
 //! What:
-//!  The per-slot claim every root handler takes before it reads a clone's
-//!  desired state and acts on it:
-//!  a root-owned directory under `/run` that the claim makes itself when a
-//!  fresh boot has none,
+//!  The per-slot claim every root handler takes before it reads a clone's desired state and acts on it:
+//!  a root-owned directory under `/run` that the claim makes itself when a fresh boot has none,
 //!  one numbered claim file per slot,
 //!  and a lock-free claim that never waits.
 //! Why:
-//!  The design lets parallel handlers sweep at once but forbids conflicting
-//!  actions on the same mount,
-//!  so the desired state and identities are rechecked under a per-slot root
-//!  claim
+//!  The design lets parallel handlers sweep at once but forbids conflicting actions on the same mount,
+//!  so the desired state and identities are rechecked under a per-slot root claim
 //!  (`doc/planning/cli-git-zfs-worktree-design-proposal.md`,
 //!  "Requests,
 //! results and ordering").
@@ -20,27 +16,22 @@
 //!  The claim is the repository's own lock-free claim
 //!  (`converting_the_main_checkout/single_owner_claim.rs`,
 //!  `take_claim`):
-//!  a record made whole in a private file and published under the next
-//!  generation number with one exclusive `link`,
+//!  a record made whole in a private file and published under the next generation number with one exclusive `link`,
 //!  so the kernel lets exactly one claimant create it,
 //!  the owner is named by process birth rather than by a reused process id,
 //!  and a killed claimant leaves nothing to clean by hand.
-//!  The directory is proved through its own descriptor before the claim is
-//!  taken,
+//!  The directory is proved through its own descriptor before the claim is taken,
 //!  and the claim's own calls then resolve that path again:
 //!  a descriptor-relative `take_claim` would close that window,
 //!  and the step that first calls this claim owns that extension.
 //!  Rule `NLK` asks for a lock only where one cannot be avoided,
 //!  and this claim does not need one:
-//!  the takeover is the single exclusive creation that a lock would otherwise
-//!  stand in for,
+//!  the takeover is the single exclusive creation that a lock would otherwise stand in for,
 //!  and two claimants cannot both win it.
 //!
 //!  The claims live under `/run` beside the results and the readiness record,
-//!  because a claim means nothing across a boot and every take writes and
-//!  syncs a record:
-//!  a durable folder would pay that sync per sweep and would keep one file for
-//!  every slot ever seen.
+//!  because a claim means nothing across a boot and every take writes and syncs a record:
+//!  a durable folder would pay that sync per sweep and would keep one file for every slot ever seen.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -416,8 +407,7 @@ impl SlotClaimDirectory {
 ///  One handler's proved hold on one slot.
 /// Why:
 ///   The claim lives exactly as long as this value,
-///  so a caller cannot take the claim and then act after dropping it by
-///  accident,
+///  so a caller cannot take the claim and then act after dropping it by accident,
 ///  and the slot's name travels with the hold for a report.
 ///
 /// In TS you'd write (pseudocode):

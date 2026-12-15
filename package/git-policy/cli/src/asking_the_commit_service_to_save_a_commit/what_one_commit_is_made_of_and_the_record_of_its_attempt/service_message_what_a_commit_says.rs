@@ -56,8 +56,7 @@ async fn query_awaiting(
 /// or nothing for a question Git could not answer.
 /// Why:
 ///  Both faces read Git's answer through this one function,
-/// so a name Git does not resolve is no text for
-///  both of them and a failed start names the same step.
+/// so a name Git does not resolve is no text for both of them and a failed start names the same step.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -87,8 +86,7 @@ fn text_answered_by(
 /// Why:
 ///   A revision that looks like an option is refused before Git sees it,
 /// and a commit Git cannot resolve,
-/// a commit
-///  in another encoding or one with no author header gives nothing,
+/// a commit in another encoding or one with no author header gives nothing,
 /// so native `git commit` handles the line.
 ///
 /// In TS you'd write (pseudocode):
@@ -168,8 +166,7 @@ fn the_raw_commit(named: &str) -> Vec<String> {
 /// Why:
 ///  Both faces read the same object through this one function,
 /// so a commit in another encoding,
-/// one with extra
-///  headers and one with no author line give nothing for both of them.
+/// one with extra headers and one with no author line give nothing for both of them.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -192,8 +189,7 @@ fn reused_of(raw: Vec<u8>) -> Option<(String, String)> {
 ///  The subject Git puts after `fixup! ` for the commit `revision` names.
 /// Why:
 ///  A `--fixup` commit's message is that prefix and another commit's subject,
-/// so a commit Git cannot resolve gives
-///  nothing and native `git commit` builds the line.
+/// so a commit Git cannot resolve gives nothing and native `git commit` builds the line.
 /// Both faces ask one question (`the_subject_of`) and read one answer
 ///  (`subject_answered_by`),
 /// so neither can name another commit's subject than the other.

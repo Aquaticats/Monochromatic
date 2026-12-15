@@ -2,17 +2,14 @@
 //!  The history of a log:
 //! every rotation keeps its own generation,
 //! the oldest go first when the bound is passed,
-//! and a killed rotation's file is
-//!  given a number a reader finds;
+//! and a killed rotation's file is given a number a reader finds;
 //! the audit file's pinning of a generation that names a saved copy is
 //!  controlled in `discard_audit_generation_tests.rs`.
 //! Why:
 //!  A log a person needs after two rotations must still hold the lines that the third rotation did not replace,
-//! and the bound
-//!  the owner chose (32 MiB,
+//! and the bound the owner chose (32 MiB,
 //! cited beside `LOG_HISTORY_BYTES`) is what keeps the common Git directory from growing without one.
-//! The tests put files in a disposable
-//!  directory and never touch a real Git directory.
+//! The tests put files in a disposable directory and never touch a real Git directory.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -58,8 +55,7 @@ fn kept_generations() -> u64 {
 
 /// A file of exactly `ROTATE_AT_BYTES` bytes whose lines are `lines` and then filler,
 /// every line ended,
-/// so that the next
-/// append sees a full file.
+/// so that the next append sees a full file.
 fn full_file(lines: &[String]) -> Vec<u8> {
     let mut bytes: Vec<u8> = Vec::new();
     for line in lines {
@@ -106,8 +102,7 @@ fn rotate_once(
 /// for the pass a rotation scheduled to end.
 /// Why:
 ///   The pass runs on a thread of its own so that a command never waits for it;
-/// a control that reads the generations must wait for
-///  it instead of racing it,
+/// a control that reads the generations must wait for it instead of racing it,
 /// and a pass that never ends fails the control here rather than making its assertion flake.
 fn wait_for_the_pass(target: &Path) {
     let deadline: Instant = Instant::now() + Duration::from_secs(120);
@@ -241,12 +236,10 @@ fn over_the_bound_the_oldest_generation_goes() {
 }
 
 /// A writer killed after it took the file off its name leaves the file at a private name with every line,
-/// and readers go by
-/// number:
+/// and readers go by number:
 /// the next retention pass gives the file a generation number,
 /// so its lines are read,
-/// and its bytes count against the
-/// bound like any generation's.
+/// and its bytes count against the bound like any generation's.
 #[test]
 fn a_file_left_by_a_killed_rotation_becomes_a_generation_that_readers_find() {
     let root: PathBuf = fixture("generations-killed");
@@ -302,8 +295,7 @@ fn a_file_left_by_a_killed_rotation_becomes_a_generation_that_readers_find() {
 /// this writer's install finds the name gone,
 /// and the file is in one generation,
 /// once;
-/// no
-/// record is lost and none is doubled.
+/// no record is lost and none is doubled.
 #[test]
 fn a_pass_that_finds_a_live_rotation_between_its_take_and_its_install_neither_loses_nor_doubles_the_file()
  {
@@ -327,8 +319,7 @@ fn a_pass_that_finds_a_live_rotation_between_its_take_and_its_install_neither_lo
 }
 
 /// Two numbers for one file (two passes each gave a private name its number) hold every line twice:
-/// the pass keeps the lowest
-/// number and removes the other name,
+/// the pass keeps the lowest number and removes the other name,
 /// which loses nothing.
 #[test]
 fn two_generation_numbers_for_one_file_are_reduced_to_the_lowest() {

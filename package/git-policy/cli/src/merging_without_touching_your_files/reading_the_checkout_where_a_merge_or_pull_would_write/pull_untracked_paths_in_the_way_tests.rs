@@ -458,8 +458,7 @@ fn an_empty_directory_in_the_way_is_not_named() {
     remove(fixture_root.as_path());
 }
 
-/// A file Git does not track standing where an added path needs a folder
-/// is the entry the reset replaces,
+/// A file Git does not track standing where an added path needs a folder is the entry the reset replaces,
 /// so its bytes are copied and the words name the path that stands there.
 #[test]
 fn a_file_on_the_way_to_an_added_path_is_copied() {
@@ -513,8 +512,7 @@ fn a_file_on_the_way_to_an_added_path_is_copied() {
     remove(fixture_root.as_path());
 }
 
-/// A symbolic link standing where an added path needs a folder
-/// is kept as a link with its own target,
+/// A symbolic link standing where an added path needs a folder is kept as a link with its own target,
 /// which is the only record of that target when it leads nowhere.
 #[test]
 fn a_link_on_the_way_to_an_added_path_is_kept_as_a_link() {
@@ -560,8 +558,7 @@ fn a_link_on_the_way_to_an_added_path_is_kept_as_a_link() {
     remove(fixture_root.as_path());
 }
 
-/// Two added paths below one standing entry
-/// are one line for the person and one copy.
+/// Two added paths below one standing entry are one line for the person and one copy.
 #[test]
 fn one_entry_on_the_way_of_two_added_paths_is_copied_once() {
     let fixture_root: PathBuf = fixture("pull-untracked-parent-twice");

@@ -1,13 +1,11 @@
 //! What:
 //!  The lines a kept copy earns:
 //!  one saying it stays where it is and what ends it,
-//!  with the reason it stays when the file
-//!  at its path holds its bytes but not everything else it holds,
+//!  with the reason it stays when the file at its path holds its bytes but not everything else it holds,
 //!  naming the programs that hold it open when they are what keeps it.
 //! Why:
 //!  A person reading a reason that is not theirs cannot judge whether the copy is theirs to drop,
-//! and the file that
-//!  decides a copy is at its code-line limit,
+//! and the file that decides a copy is at its code-line limit,
 //! so the decision's words live here
 //! (`merge_isolation_kept_copies_decisions.rs`).
 //!
@@ -84,10 +82,8 @@ pub(crate) fn say_the_copy_stays<W: Write + ?Sized>(
 /// and the end a later command performs by itself.
 /// Why:
 ///   The line about a copy that stays said the path held something else,
-/// which is not true when the bytes are
-///  the same and the mode or an open writer is what keeps the copy;
-/// a person reading a reason that is not theirs cannot
-///  judge whether the copy is theirs to drop.
+/// which is not true when the bytes are the same and the mode or an open writer is what keeps the copy;
+/// a person reading a reason that is not theirs cannot judge whether the copy is theirs to drop.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -107,8 +103,7 @@ pub(crate) fn say_the_copy_stays_because<W: Write + ?Sized>(
 ///  Say that a copy stays because a program this command can read holds it open,
 ///  naming each of them by its process number and command.
 /// Why:
-///   A refusal that says only that some program holds the copy leaves the person with no way
-///   to find it:
+///   A refusal that says only that some program holds the copy leaves the person with no way to find it:
 /// the copy goes once that program ends,
 /// and only the program's own name says which one that is
 /// (issue 6542,
@@ -144,11 +139,9 @@ pub(crate) fn say_the_copy_stays_held_open<W: Write + ?Sized>(
 ///  The sentence a copy that stays is named with,
 ///  given what keeps it and what ends it.
 /// Why:
-///   The two lines that say a copy stays where the file at its path holds its bytes differ in the
-///  reason alone,
+///   The two lines that say a copy stays where the file at its path holds its bytes differ in the reason alone,
 /// so the sentences a person reads that name the copy,
-/// its path and the two commands that end it
-/// are written once here.
+/// its path and the two commands that end it are written once here.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

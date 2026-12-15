@@ -1,11 +1,9 @@
 //! What:
 //!  Controls for the record a removal writes before its pass empties a worktree around a volume.
 //! Why:
-//!   The record is the only thing that proves the entries a half-emptied worktree is missing are this
-//!   program's own,
+//!   The record is the only thing that proves the entries a half-emptied worktree is missing are this program's own,
 //! so it must match the registration and the worktree it was written for and nothing else;
-//! a record read for
-//!  another worktree would let a removal finish a tree it never began.
+//! a record read for another worktree would let a removal finish a tree it never began.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -39,8 +37,7 @@ fn identity(path: &Path) -> ObjectId {
 /// Why:
 ///   A path is used again and again,
 ///  so the identities are what tell one worktree from another:
-/// a person who removed this
-///  worktree and added another is two other objects.
+/// a person who removed this worktree and added another is two other objects.
 #[test]
 fn a_record_is_read_only_for_the_removal_that_wrote_it() {
     let root: PathBuf = fixture("around-begun-match");
@@ -109,8 +106,7 @@ fn a_record_is_read_only_for_the_removal_that_wrote_it() {
 ///  and proves nothing.
 /// Why:
 ///   The folder is read by a removal of the same registration id,
-/// and a file of another build or of a person must
-///  never be read as a record of this one.
+/// and a file of another build or of a person must never be read as a record of this one.
 #[test]
 fn a_file_this_build_did_not_write_proves_nothing_and_is_kept() {
     let root: PathBuf = fixture("around-begun-stranger");
@@ -143,8 +139,7 @@ fn a_file_this_build_did_not_write_proves_nothing_and_is_kept() {
 ///  and one whose registration is there is kept.
 /// Why:
 ///   A worktree a person removed with `--force` through Git leaves a record nothing will finish,
-/// and a folder that
-///  grows with every such removal is read by every command.
+/// and a folder that grows with every such removal is read by every command.
 #[test]
 fn a_record_of_a_registration_that_is_gone_is_dropped() {
     let root: PathBuf = fixture("around-begun-prune");

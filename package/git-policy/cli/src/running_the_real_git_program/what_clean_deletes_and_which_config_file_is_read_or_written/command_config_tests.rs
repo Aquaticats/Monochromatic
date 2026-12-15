@@ -1,12 +1,10 @@
 //! What:
 //!  Forms,
 //!  file scopes and option positions of `git config` regions,
-//!  with real Git
-//!       2.56.0 controls for every table and for the positions the incumbent misread.
+//!  with real Git 2.56.0 controls for every table and for the positions the incumbent misread.
 //! Why:
 //!  `--global` after a variable name is a value Git stores in the repository;
-//!  reading
-//!      it as the scope option would exempt a command that needs the repository root.
+//!  reading it as the scope option would exempt a command that needs the repository root.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -356,8 +354,7 @@ fn tables_match_git() {
 
 /// Real Git stores,
 ///  reads and lists exactly where the parser says the scope applies.
-///  The
-/// fixture's per-user file does not exist,
+///  The fixture's per-user file does not exist,
 ///  so a per-user read prints nothing and fails.
 #[test]
 fn scope_positions_match_git() {
@@ -465,8 +462,7 @@ fn reports_the_file_and_the_write_of_a_region() {
     }
 }
 
-/// The path `--file` names is reported for the caller that compares it with the file every
-///  worktree shares,
+/// The path `--file` names is reported for the caller that compares it with the file every worktree shares,
 ///  and `--blob` names no path at all.
 #[test]
 fn reports_the_file_a_region_names() {

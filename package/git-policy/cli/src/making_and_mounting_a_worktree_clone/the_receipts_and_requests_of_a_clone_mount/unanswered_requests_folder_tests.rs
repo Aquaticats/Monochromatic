@@ -6,8 +6,7 @@
 //!  and every file the reader must refuse.
 //! Why:
 //!  A command reads this folder before it runs,
-//!  so a file it believed wrongly is a clone nudged for ever or an entry
-//!  lost,
+//!  so a file it believed wrongly is a clone nudged for ever or an entry lost,
 //!  and a folder it could not leave would make every command pay a listing
 //!  (`doc/planning/cli-git-zfs-lost-last-event-triggers-design.md`,
 //!  "The record:
@@ -165,8 +164,7 @@ fn an_empty_attempt_above_the_readable_one_is_skipped() {
     );
 }
 
-/// A staging name a killed writer left blocks no later writer and is read as
-/// no entry.
+/// A staging name a killed writer left blocks no later writer and is read as no entry.
 #[test]
 fn a_killed_writer_s_staging_name_blocks_nothing() {
     let root: PathBuf = root("requests-staging-left");

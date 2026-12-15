@@ -12,15 +12,13 @@
 //! The landing already knows the commit name,
 //!  its message and the changed names,
 //! so the subject and the names need no start,
-//! the zero-context ranges come out of
-//!  the patch,
+//! the zero-context ranges come out of the patch,
 //! and the file texts come in one batch.
 //! A commit with no code files costs no start at all.
 //! A changed path is carried as the bytes Git printed for it:
 //! a path is not text,
 //! and the name Git is asked about must be the name it reported,
-//! or it answers
-//!  with another file.
+//! or it answers with another file.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -79,8 +77,7 @@ pub const MAX_PATCH_BYTES: usize = 1 << 26;
 /// including files the person never staged and files outside the repository.
 ///
 ///  The bytes are kept as Git wrote them,
-/// because a path Git prints unquoted puts its own bytes in the header and
-///  the section match must see those bytes,
+/// because a path Git prints unquoted puts its own bytes in the header and the section match must see those bytes,
 /// not the replacement characters a decode would leave.
 ///
 /// In TS you'd write (pseudocode):
@@ -125,10 +122,8 @@ fn read_patch(
 /// and the bytes that name it in the request.
 /// Why:
 ///   Git echoes the bytes of a `missing` object's name exactly as the request wrote them,
-/// so a
-///  reply can only be recognised as missing by comparing its own request's bytes,
-/// which must travel with the
-///  request.
+/// so a reply can only be recognised as missing by comparing its own request's bytes,
+/// which must travel with the request.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -149,8 +144,7 @@ pub struct RequestedObject {
 /// a colon and the path's own bytes.
 /// Why:
 ///   One value holds the request and the identity a reply is checked against,
-/// so the request body and the
-///  parser cannot disagree about what was asked.
+/// so the request body and the parser cannot disagree about what was asked.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -197,8 +191,7 @@ fn missing_line(spec: &[u8]) -> Vec<u8> {
 ///  Split `git cat-file --batch` output for the requested objects into texts;
 /// an object Git reports `missing` has none.
 ///  Every byte of the output must belong to one of the requested objects,
-/// so a reply nothing asked for is a
-///  failure,
+/// so a reply nothing asked for is a failure,
 /// not text hung on the last object.
 /// Why:
 ///   A file the commit deleted has no new-side text,
@@ -348,11 +341,9 @@ pub fn read_message(
 /// each object's spec and the NUL byte that ends it.
 /// Why:
 ///   A path may contain a line feed,
-/// which would end the request in the middle of a name and let the rest of the name be read as
-///  another object,
+/// which would end the request in the middle of a name and let the rest of the name be read as another object,
 /// and a NUL byte cannot appear in a path,
-/// so NUL is the only framing no name can
-///  reach into.
+/// so NUL is the only framing no name can reach into.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -376,8 +367,7 @@ fn batch_request(objects: &[RequestedObject]) -> Vec<u8> {
 ///   It is the whole of the review's Git use:
 /// two starts.
 /// A name Git has no object for (a deleted file,
-/// a name this repository's tree does not hold) is
-///  absent from the texts,
+/// a name this repository's tree does not hold) is absent from the texts,
 /// never another object's text.
 ///
 /// In TS you'd write (pseudocode):

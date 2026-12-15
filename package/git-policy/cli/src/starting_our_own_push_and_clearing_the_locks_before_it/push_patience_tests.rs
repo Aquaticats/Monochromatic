@@ -1,17 +1,14 @@
 //! Controls for stopping a push on no progress,
-//! with real Git pushing to a local bare remote whose `pre-receive` hook
-//! shapes the progress:
+//! with real Git pushing to a local bare remote whose `pre-receive` hook shapes the progress:
 //! it sleeps (no data moves),
 //! or it prints a line every moment for a while (data keeps moving).
-//! No load is
-//! generated:
+//! No load is generated:
 //! the hooks sleep between lines.
 //! Why:
 //!  A fixed 30 second deadline stopped slow pushes that were still moving data and let a stuck push take its whole
 //!  deadline.
 //! The stop is now on a stall (no data moved by the push or anything it started,
-//! and no open connection to a
-//!  remote),
+//! and no open connection to a remote),
 //! and no total time ends a push that keeps showing progress.
 //!
 //! In TS you'd write (pseudocode):
@@ -55,8 +52,7 @@ const STALL: Duration = Duration::from_millis(2000);
 
 /// The stall window of the control that keeps moving:
 /// a dozen ticks,
-/// so a loaded host that delays a few lines does not make
-///  the push stall,
+/// so a loaded host that delays a few lines does not make the push stall,
 /// and both phases below run longer than this window.
 const PROGRESS_STALL: Duration = Duration::from_millis(3000);
 
@@ -140,8 +136,7 @@ fn stage(
 }
 
 /// Make the remote's `post-receive` hook hold a thread in disk wait for `hold` after the push was accepted:
-/// the phase after
-///  the hook is shaped exactly,
+/// the phase after the hook is shaped exactly,
 /// where it would otherwise be whatever the disk under the test makes of the ref update.
 fn hold_disk_wait_after_hook(
     stage: &mut Stage,
@@ -199,8 +194,7 @@ fn push_command(stage: &Stage) -> Command {
 /// with its time.
 /// Why the stage's own variables are handed over as well:
 ///   The clock reads the least traffic a connection must carry from the environment the runner is given,
-/// not from
-///  the child's,
+/// not from the child's,
 /// so a control that sets a floor must give it here.
 fn run(
     stage: &Stage,
@@ -218,8 +212,7 @@ fn run(
 }
 
 /// A push that keeps moving data past the stall window,
-/// then waits for its disk past it again (the phase after the hook is shaped
-/// by a probe,
+/// then waits for its disk past it again (the phase after the hook is shaped by a probe,
 /// so it is exact),
 /// is not stopped,
 /// and finishes.
@@ -317,8 +310,7 @@ fn the_patience_of_a_push_comes_from_the_stall_variable() {
 /// byte and uses no processor time,
 /// but is not stalled:
 /// it finishes.
-/// The wait is a thread held in uninterruptible sleep by
-/// the probe,
+/// The wait is a thread held in uninterruptible sleep by the probe,
 /// so its length is exact and nothing depends on the speed of the disk under the test.
 #[test]
 fn a_push_in_disk_wait_longer_than_the_stall_window_is_not_stopped() {
@@ -404,8 +396,7 @@ extern "C" fn sleep_for_the_hold(milliseconds: usize) {
 /// sleep in each of two phases,
 /// create the announcement between them,
 /// and end.
-/// The probe's thread is blocked in `clone` with
-///  `CLONE_VFORK`,
+/// The probe's thread is blocked in `clone` with `CLONE_VFORK`,
 /// which the kernel waits out in uninterruptible sleep (state `D`) without any disk,
 /// byte or processor time.
 ///  The announcement is created in the second phase,
@@ -437,8 +428,7 @@ extern "C" fn hold_in_vfork_child(note: *mut libc::c_void) -> libc::c_int {
 /// no I/O,
 /// no processor time,
 /// no byte moved,
-/// which is
-///  what a wait for a slow disk looks like to `/proc` and what no file system,
+/// which is what a wait for a slow disk looks like to `/proc` and what no file system,
 /// device or FUSE mount is needed to make.
 ///  `announce` is created from inside the hold,
 /// so whoever waits for that file knows the thread is suspended.
@@ -483,12 +473,10 @@ fn hold_in_disk_wait(
 
 /// The process these controls start when they need a tree in disk wait:
 /// this test binary's own probe,
-/// it does nothing unless the
-///  variable names a hold,
+/// it does nothing unless the variable names a hold,
 /// and then holds a thread in uninterruptible sleep for that long and either ends or sleeps on.
 ///  It creates the file `PROBE_ANNOUNCE_VARIABLE` names from inside the hold,
-/// so a control that reads it knows the tree is
-/// suspended rather than still starting up.
+/// so a control that reads it knows the tree is suspended rather than still starting up.
 #[test]
 fn disk_wait_probe() {
     let Some(hold) = std::env::var(PROBE_HOLD_VARIABLE).ok().and_then(|text| {

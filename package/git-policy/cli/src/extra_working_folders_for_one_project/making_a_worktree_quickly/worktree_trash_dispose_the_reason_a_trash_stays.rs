@@ -26,11 +26,9 @@
 /// with the reason it gives for every step it would not take.
 /// Why:
 ///   A directory under the recorded name that the snapshot did not make,
-/// an entry that is no longer the object
-///  the leave-out moved there,
+/// an entry that is no longer the object the leave-out moved there,
 /// and a file somebody put in the trash all stay,
-/// so the reason names what is there and the
-///  service reports what it did not delete.
+/// so the reason names what is there and the service reports what it did not delete.
 /// A step that could not finish leaves what it did not examine where it is,
 ///  and the reason says so.
 ///
@@ -50,10 +48,8 @@ impl TrashLeft {
     ///  A refusal with the reason it gives.
     /// Why:
     ///   Every reason the emptying answers with is the same shape,
-    /// so the service's line and the records cannot disagree
-    ///  about one.
-    /// It is visible to this folder because the steps that word a reason
-    ///  are two files,
+    /// so the service's line and the records cannot disagree about one.
+    /// It is visible to this folder because the steps that word a reason are two files,
     /// `worktree_trash_dispose_after_the_entries.rs`
     /// and `worktree_trash_dispose.rs`.
     ///

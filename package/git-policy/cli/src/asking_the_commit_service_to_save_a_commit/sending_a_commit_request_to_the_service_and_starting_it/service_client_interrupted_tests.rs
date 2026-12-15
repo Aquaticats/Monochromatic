@@ -172,8 +172,7 @@ static THE_STOP_WORD: std::sync::Mutex<()> = std::sync::Mutex::new(());
 ///  `MutexGuard` is the proof the lock is held,
 ///  released when the value drops (sibling:
 ///  `()` alone,
-///  which would release it
-///  at once).
+///  which would release it at once).
 /// Why:
 ///  `stop_requested_for_test` writes one word of the process and `stop()` reads it,
 ///  so two controls running as threads of one process would read each other's stop.

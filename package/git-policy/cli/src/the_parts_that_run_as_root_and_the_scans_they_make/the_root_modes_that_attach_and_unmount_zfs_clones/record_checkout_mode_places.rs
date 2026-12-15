@@ -23,8 +23,7 @@ use std::path::PathBuf;
 ///  Where one `record-checkout` run reads and writes,
 ///  with the installed places by default.
 /// Why:
-///   The release path reads the installed configuration and writes the installed
-///  record,
+///   The release path reads the installed configuration and writes the installed record,
 ///  and a control hands in fixture paths and scripted reads,
 ///  so no control reads this machine's table,
 ///  pool or record.

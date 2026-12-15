@@ -6,8 +6,7 @@
 //! and the owner that took the claim.
 //! Why:
 //!  The claim's writer (`worktree_copy_stage_claim.rs`)
-//! and the sweeps that read it (`worktree_copy_stage_claim_reaping.rs`)
-//! must spell the same lines,
+//! and the sweeps that read it (`worktree_copy_stage_claim_reaping.rs`) must spell the same lines,
 //! and a sweep may act only on a claim this release reads,
 //! so the two field names and the readers of a claim live together here,
 //! below every sweep that asks.
@@ -269,8 +268,7 @@ pub fn claim_file_reading(claim: &Path) -> Result<Option<ClaimFile>, WorktreeCop
 /// Why:
 ///   The container is deleted recursively,
 /// so a claim that names anything else is never acted on;
-/// the owner decides whether
-///  the claim may be reaped at all.
+/// the owner decides whether the claim may be reaped at all.
 /// A claim that vanished while it was read was removed by its owner or by another command.
 /// A claim whose lines are not a record this release writes is settled by the command that found it,
 /// so a sweep that may only act on claims this release reads has nothing there.

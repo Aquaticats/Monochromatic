@@ -6,11 +6,9 @@
 //! deadlock,
 //! wait for a disk,
 //! wait on the test and crawl,
-//! run under the monitor with limits short
-//!  enough to see the verdict.
+//! run under the monitor with limits short enough to see the verdict.
 //! A loop and a deadlock must be ended and reported with the command,
-//! the reason and the tasks of the
-//!  tree;
+//! the reason and the tasks of the tree;
 //! a command that is slow but moving,
 //! waits for the disk,
 //! is held by the test or by a signal,
@@ -173,8 +171,7 @@ fn a_tree_that_stands_still_is_hung_when_the_window_has_passed() {
 /// bytes moved,
 /// the work of waited-for children,
 /// a new process,
-/// a
-/// process replaced by another of the same number,
+/// a process replaced by another of the same number,
 /// a runnable task,
 /// a task waiting for the disk.
 #[test]
@@ -338,8 +335,7 @@ fn a_hold_by_the_test_suspends_the_idle_rule_and_nothing_else() {
 
 /// The processor budget ends a tree that is busy,
 /// however much else moves;
-/// waited-for children moving their time to the
-/// parent do not let it drop below what was seen.
+/// waited-for children moving their time to the parent do not let it drop below what was seen.
 #[test]
 fn the_processor_budget_ends_a_busy_tree_and_never_goes_back() {
     let ticks_per_budget: u64 = CPU_BUDGET.as_millis() as u64 / TICK.as_millis() as u64;
@@ -389,8 +385,7 @@ fn the_processor_budget_ends_a_busy_tree_and_never_goes_back() {
 }
 
 /// The processor budget is not a function of wall time:
-/// a tree that uses the whole budget within one window of wall time is
-/// ended,
+/// a tree that uses the whole budget within one window of wall time is ended,
 /// which the old five-second wall bound would have let finish.
 #[test]
 fn the_processor_budget_ends_a_parallel_tree_inside_the_old_wall_bound() {
@@ -438,8 +433,7 @@ fn the_backstop_ends_a_tree_that_keeps_moving_and_agrees_with_the_timeout_argume
 }
 
 /// The stat line is read from its last closing parenthesis,
-/// so a command name with spaces and parentheses does not move
-/// the fields;
+/// so a command name with spaces and parentheses does not move the fields;
 /// only the bytes counters of `io` are added,
 /// and the counts of calls are no sign of life.
 #[test]
@@ -463,8 +457,7 @@ fn the_readers_take_the_fields_whatever_the_command_is_called() {
 }
 
 /// Only `timeout --signal=KILL <the shared backstop> <program>` is the shared bound;
-/// a commit's longer bound and every other
-/// program are not,
+/// a commit's longer bound and every other program are not,
 /// and a command built by the harness agrees with the reader.
 #[test]
 fn only_the_shared_backstop_makes_a_command_shared() {
@@ -605,8 +598,7 @@ fn end_by_pin(child: &mut Child) {
 
 /// Wait for a child to end by itself or by the monitor,
 /// for at most `patience`;
-/// the figure only keeps a broken monitor
-/// from holding a control,
+/// the figure only keeps a broken monitor from holding a control,
 /// and never decides a verdict.
 fn finish(
     child: &mut Child,
@@ -628,8 +620,7 @@ fn finish(
 /// Wait until `ready` holds,
 /// for at most `patience`,
 /// and say whether it did;
-/// the figure keeps a broken monitor from holding a
-/// control and never decides a verdict.
+/// the figure keeps a broken monitor from holding a control and never decides a verdict.
 fn until(
     patience: Duration,
     ready: impl Fn() -> bool,
@@ -667,8 +658,7 @@ fn looks_for_windows(windows: u32) -> u32 {
 }
 
 /// Two processes that each wait to open the other's pipe for writing never get past it:
-/// the tree is asleep and nothing
-/// moves,
+/// the tree is asleep and nothing moves,
 /// so the monitor ends it and says so,
 /// naming the command and the tasks.
 #[test]
@@ -721,20 +711,15 @@ fn a_loop_is_ended_by_the_processor_budget_and_reported() {
 
 /// A command that keeps moving (it writes and starts a process again and again,
 /// for several windows) is never ended,
-/// and its
-/// kill record stays empty.
+/// and its kill record stays empty.
 /// The window is the monitor's own wall-clock rule and cannot be taken out of this control,
-/// so the control keeps the command
-/// from ever going quiet for a window instead:
+/// so the control keeps the command from ever going quiet for a window instead:
 /// it makes a sign of life every few milliseconds,
-/// and the number of rounds is
-/// derived from the window and the pause,
+/// and the number of rounds is derived from the window and the pause,
 /// each round lasting at least its pause,
-/// so that several windows have passed by the
-/// time the command ends without any clock in the control.
+/// so that several windows have passed by the time the command ends without any clock in the control.
 /// Only a command that shows nothing at all for a whole window,
-/// which
-/// is what the monitor exists to end,
+/// which is what the monitor exists to end,
 /// can fail it.
 #[test]
 fn a_slow_command_that_keeps_moving_is_not_ended() {
@@ -804,8 +789,7 @@ fn a_wait_for_the_disk_longer_than_the_window_is_not_a_hang() {
 ///   The wrapper waits this way for the commit service's answer,
 /// and that answer's latency is the service's own disk work,
 ///  which no look of this tree sees;
-/// on 2026-11-11 six `word_merge` controls failed on the idle rule while their
-///  answers were coming
+/// on 2026-11-11 six `word_merge` controls failed on the idle rule while their answers were coming
 ///  (`doc/troubleshooting/native-binary-tests-hit-the-shared-bound-under-host-load.md`).
 #[test]
 fn a_wait_for_an_answer_over_a_socket_is_not_a_hang() {
@@ -881,8 +865,7 @@ fn make_fifo(path: &std::path::Path) {
 }
 
 /// A command that waits on something the test provides later is not judged idle while the test holds it,
-/// and is when it does
-/// not:
+/// and is when it does not:
 /// the same wait,
 /// once with a hold and once without.
 #[test]
@@ -939,8 +922,7 @@ fn a_wait_on_the_test_is_judged_idle_only_when_the_test_does_not_hold_it() {
 /// A tree stopped from outside (a signal a test sent,
 /// or a tracer) is held,
 /// not idle:
-/// it is not ended however long it stays
-/// stopped,
+/// it is not ended however long it stays stopped,
 /// and it is ended when it is continued and then hangs.
 #[test]
 fn a_tree_stopped_from_outside_is_not_judged_idle() {
@@ -1017,8 +999,7 @@ fn the_states_of_every_task_are_read() {
 
 /// A command that has exited and waits to be reaped is finished:
 /// the monitor drops it and records no kill,
-/// however long the
-/// test takes before it waits.
+/// however long the test takes before it waits.
 #[test]
 fn a_command_that_has_exited_is_finished_and_not_judged_idle() {
     let made: Fixture = fixture("supervisor-zombie");
@@ -1076,8 +1057,7 @@ fn the_work_of_children_that_came_and_went_is_seen() {
 /// The tree is everything below the command,
 /// grandchildren included,
 /// each with its start time;
-/// its state is read from the
-/// tasks,
+/// its state is read from the tasks,
 /// and the description lists them.
 #[test]
 fn the_tree_holds_the_grandchildren_and_describes_each_task() {
@@ -1118,8 +1098,7 @@ fn the_tree_holds_the_grandchildren_and_describes_each_task() {
 
 /// A pin names one process:
 /// it is refused for another start time,
-/// and after the process is gone a signal through it reaches
-/// nothing.
+/// and after the process is gone a signal through it reaches nothing.
 #[test]
 fn a_pin_names_one_process_and_signals_nothing_else() {
     let made: Fixture = fixture("supervisor-pin");
@@ -1161,8 +1140,7 @@ fn a_pin_names_one_process_and_signals_nothing_else() {
 /// Ending a tree ends every member,
 /// grandchildren of grandchildren included,
 /// and the members are found by pins:
-/// the processes
-/// the first look did not hold die too.
+/// the processes the first look did not hold die too.
 #[test]
 fn ending_a_tree_ends_every_member_at_every_depth() {
     let made: Fixture = fixture("supervisor-depth");
@@ -1195,8 +1173,7 @@ fn ending_a_tree_ends_every_member_at_every_depth() {
 }
 
 /// The record of a kill is there before the first signal goes out:
-/// a test that waits for the command sees it end after the
-/// signal,
+/// a test that waits for the command sees it end after the signal,
 /// so it finds the record.
 #[test]
 fn the_record_of_a_kill_is_published_before_the_first_signal() {
@@ -1221,8 +1198,7 @@ fn the_record_of_a_kill_is_published_before_the_first_signal() {
 }
 
 /// A kill is claimed right after the wait,
-/// before the cleanup that can take longer than the grace in which an unclaimed one
-/// aborts the process.
+/// before the cleanup that can take longer than the grace in which an unclaimed one aborts the process.
 #[test]
 fn a_kill_is_claimed_before_the_cleanup_runs() {
     let mut command: Command = Command::new("/bin/cat");
@@ -1250,8 +1226,7 @@ fn a_kill_is_claimed_before_the_cleanup_runs() {
 }
 
 /// A command that writes much while its input is still being sent finishes:
-/// the output is drained from the spawn and the input
-/// goes in on a thread of its own.
+/// the output is drained from the spawn and the input goes in on a thread of its own.
 #[test]
 fn a_command_that_writes_more_than_a_pipe_holds_while_its_input_is_sent_finishes() {
     let mut command: Command = Command::new("/bin/cat");
@@ -1270,8 +1245,7 @@ fn a_command_that_writes_more_than_a_pipe_holds_while_its_input_is_sent_finishes
 }
 
 /// The monitor sees a command that is something else at first and a shared bound after its `exec`:
-/// nothing is remembered
-/// against a process that has not yet become the command.
+/// nothing is remembered against a process that has not yet become the command.
 #[test]
 fn a_command_is_found_after_it_execs_into_the_shared_bound() {
     let made: Fixture = fixture("supervisor-exec");
@@ -1501,8 +1475,7 @@ fn a_kill_a_thread_is_occupied_with_is_not_what_aborts_the_process() {
 const SLOW_ENDING_EXTRA: Duration = Duration::from_millis(500);
 
 /// The time a test has to claim a kill counts from the moment its command is gone,
-/// not from the moment the supervisor began
-/// to end it:
+/// not from the moment the supervisor began to end it:
 /// a tree that is slow to end on a starved host must not leave the test less than the whole grace.
 /// Its own record is the registry's only one,
 /// because the question it asks covers every record there,
@@ -1545,10 +1518,8 @@ fn the_grace_to_claim_a_kill_starts_when_the_ending_is_over() {
 const PROBE_VARIABLE: &str = "SUPERVISOR_UNCLAIMED_EXIT_PROBE";
 
 /// A test that ends a shared command by the supervisor and passes without claiming the kill still fails:
-/// the exit handler ends
-/// the process with a failing status before the grace could pass.
-/// This is the probe a control below runs in a process of its
-/// own;
+/// the exit handler ends the process with a failing status before the grace could pass.
+/// This is the probe a control below runs in a process of its own;
 /// run on its own it does nothing.
 #[test]
 fn unclaimed_exit_probe() {
@@ -1584,8 +1555,7 @@ fn an_unclaimed_kill_fails_the_process_at_its_exit() {
 
 /// Through `observe`,
 /// a command of the shared bound whose tree is hung fails the test with the supervisor's message,
-/// not
-/// with a bare exit status;
+/// not with a bare exit status;
 /// it takes the shared window of five seconds,
 /// so there is one such control.
 #[test]

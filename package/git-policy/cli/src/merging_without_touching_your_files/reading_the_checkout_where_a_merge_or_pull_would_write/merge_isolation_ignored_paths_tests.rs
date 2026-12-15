@@ -19,8 +19,7 @@ use std::path::PathBuf;
 /// and no batch carries more path text than one call may.
 /// Why:
 ///   A merge of many paths must not fail to start Git over its own argument list,
-/// and a path dropped from a batch is a
-///  file the merge would write over.
+/// and a path dropped from a batch is a file the merge would write over.
 #[test]
 fn the_batches_cover_every_path_once_under_the_argument_bound() {
     let per_path: usize = PATH_TEXT_PER_CALL / 4;
@@ -65,8 +64,7 @@ fn the_batches_cover_every_path_once_under_the_argument_bound() {
 ///  A repository where `.gitignore` covers `added.txt` and a whole `build/` directory.
 /// Why:
 ///  The read must answer for a file a rule names and for one below a directory a rule ignores whole,
-/// and it must
-///  leave out a path the index tracks even when a rule covers it.
+/// and it must leave out a path the index tracks even when a rule covers it.
 fn a_repository_with_ignored_paths(name: &str) -> (PathBuf, PathBuf) {
     let parent: PathBuf = fixture(name);
     let repo: PathBuf = repository(parent.as_path(), "repo");
@@ -96,14 +94,12 @@ fn a_repository_with_ignored_paths(name: &str) -> (PathBuf, PathBuf) {
 /// What:
 ///  The ignored untracked files of the paths given are answered,
 /// and a path the index tracks,
-/// a path no rule
-///  covers,
+/// a path no rule covers,
 /// a path that stands outside the list,
 /// and a path that is not there are all left out.
 /// Why:
 ///   Only a path the merge writes and an ignore rule covers holds work the capture must carry;
-/// anything else would be
-///  captured for nothing or,
+/// anything else would be captured for nothing or,
 /// worse,
 /// misread as the person's.
 #[test]

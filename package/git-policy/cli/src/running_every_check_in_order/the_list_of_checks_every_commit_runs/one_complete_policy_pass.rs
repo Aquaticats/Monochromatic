@@ -1,13 +1,11 @@
 //! What:
 //!  One complete policy pass over the shipped policies:
 //!  the built-in policies,
-//!  then
-//!       the fixed argument transforms of a forwarded command,
+//!  then the fixed argument transforms of a forwarded command,
 //!  then the optional policies.
 //! Why:
 //!  Every lifecycle runs the same three stages in the same order,
-//!  and each stage can
-//!      end the pass.
+//!  and each stage can end the pass.
 //!  Keeping the sequence in one place means a wrapped command and a
 //!      direct `git monochromatic-git-policy-cli check` cannot drift apart in what they run or when they stop.
 //!
@@ -18,8 +16,7 @@
 
 /// What:
 ///  `use` brings names from sibling files into this file;
-///  `super::` means "the parent
-///       module",
+///  `super::` means "the parent module",
 ///  where every sibling file of this crate is declared.
 /// Why:
 ///   The pass joins the stage runner,
@@ -53,8 +50,7 @@ use crate::waits_logs_names_and_checksums_used_everywhere::why_the_engine_failed
 use crate::reading_what_a_commit_would_save::the_facts_a_policy_asks_and_the_work_a_command_would_throw_away::the_facts_a_repository_reads::RepositoryFacts;
 /// What:
 ///  `OsString` is owned operating-system text of raw bytes.
-///  Sibling the reader might
-///       expect:
+///  Sibling the reader might expect:
 ///  `String`,
 ///  which must be valid UTF-8.
 /// Why:
@@ -70,16 +66,13 @@ use std::ffi::OsString;
 /// What:
 ///  What one pass produced.
 ///  A `struct` is a record with named fields;
-///  `Vec<T>` is an
-///       owned list.
+///  `Vec<T>` is an owned list.
 ///  `#[derive(...)]` asks the compiler to generate copying,
-///  debug
-///       printing and `==`.
+///  debug printing and `==`.
 /// Why:
 ///   The caller needs the arguments to forward,
 ///  every event in emission order,
-///  and
-///       how the pass ended.
+///  and how the pass ended.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -101,15 +94,12 @@ pub struct PassResult {
 /// What:
 ///  The shipped policies of one kind,
 ///  in registry order.
-///  `optional` selects the
-///       policies that are off unless the configuration lists them;
-///  `Vec<PolicyId>` is the
-///       owned result.
+///  `optional` selects the policies that are off unless the configuration lists them;
+///  `Vec<PolicyId>` is the owned result.
 /// Why:
 ///   The registry is the only list of policies;
 ///  the two stages are its two halves,
-///  so
-///       a policy added there lands in exactly one stage without a second list to update.
+///  so a policy added there lands in exactly one stage without a second list to update.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -129,20 +119,15 @@ pub fn policies_of_kind(optional: bool) -> Vec<PolicyId> {
 
 /// What:
 ///  Run one pass for `request` over `checks`.
-///  `<F: RepositoryFacts>` says the function
-///       works with any one facts provider `F`;
-///  `&mut ShippedChecks<F>` lends the shipped
-///       policies and their provider for writing,
+///  `<F: RepositoryFacts>` says the function works with any one facts provider `F`;
+///  `&mut ShippedChecks<F>` lends the shipped policies and their provider for writing,
 ///  because checks cache repository facts.
 /// Why:
 ///   The order is the installed wrapper's.
-///  Built-in policies read the command before
-///       it is rewritten.
+///  Built-in policies read the command before it is rewritten.
 ///  The fixed transforms run only for a forwarded command.
-///  Optional
-///       policies run last.
-///  A stage that did not complete ends the pass with the
-///       arguments it was given,
+///  Optional policies run last.
+///  A stage that did not complete ends the pass with the arguments it was given,
 ///  and nothing after it runs.
 ///
 /// In TS you'd write (pseudocode):

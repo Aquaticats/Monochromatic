@@ -1,12 +1,10 @@
 //! What:
 //!  `git clean` facts in every spelling Git 2.56.0 accepts,
-//!  with real-Git controls for
-//!       the table,
+//!  with real-Git controls for the table,
 //!  for clustered dry runs and for an interactive dry run.
 //! Why:
 //!  A missed dry-run spelling blocks a harmless listing;
-//!  a dry run read where Git sees
-//!      none lets a deleting clean run in the main worktree.
+//!  a dry run read where Git sees none lets a deleting clean run in the main worktree.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -206,8 +204,7 @@ fn table_and_dry_run_readings_match_git() {
 }
 
 /// The dry-run query is built from the facts and never from the spelled region,
-/// so no interactive menu and
-///  no quiet flag can reach it,
+/// so no interactive menu and no quiet flag can reach it,
 ///  and every exclusion spelling arrives as its own pattern.
 #[test]
 fn the_dry_run_query_carries_the_facts_and_no_menu() {
@@ -537,8 +534,7 @@ fn the_dry_run_sees_the_exclusion_the_status_cannot() {
 ///   A failed dry run of any other region is a reading that answered nothing,
 ///  and the guard must not read it as Git's own refusal of the clean
 ///  (measured with Git 2.56.1:
-///  `git clean -n -f -f -d -x -X` prints
-///  `fatal: options '-x' and '-X' cannot be used together` and exits 128,
+///  `git clean -n -f -f -d -x -X` prints `fatal: options '-x' and '-X' cannot be used together` and exits 128,
 ///  while `git clean -n -f -f -d -X` exits 0).
 #[test]
 fn reports_the_one_region_git_refuses_itself() {

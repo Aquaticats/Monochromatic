@@ -1,40 +1,31 @@
 //! What:
 //!  The linked worktrees of a main checkout,
 //! found from `.git/worktrees/*/gitdir`,
-//! and the stat rewrite applied to the
-//!  index files of the checkout and of those worktrees on disk.
+//! and the stat rewrite applied to the index files of the checkout and of those worktrees on disk.
 //! Why:
 //!  The subvolume migration copies the main checkout and the linked worktrees inside it,
-//! so each of their indexes needs
-//!  the rewrite of `subvolume_index.rs`.
-//! A file in `.git/worktrees/<name>/gitdir` holds the path of the worktree's
-//!  `.git` file,
+//! so each of their indexes needs the rewrite of `subvolume_index.rs`.
+//! A file in `.git/worktrees/<name>/gitdir` holds the path of the worktree's `.git` file,
 //! so the worktree is its parent directory (the same reading the migration script used).
-//! An index is
-//!  replaced through `index.lock` as Git replaces it,
+//! An index is replaced through `index.lock` as Git replaces it,
 //! so a running Git command is never raced:
 //! the lock is taken
 //!  before the index is read,
 //! and when it exists the index is left as copied and the report says so.
-//! The migration
-//!  holds the locks itself while it completes the new checkout,
+//! The migration holds the locks itself while it completes the new checkout,
 //! and its rewrite then runs under them.
 //!
 //! Why the lock stays:
 //!  `index.lock` is Git's protocol for replacing an index;
 //! the rewrite reads the index,
-//! computes new stat fields and renames
-//!  a file over it,
+//! computes new stat fields and renames a file over it,
 //! which is lost if a Git writer replaces the index in between,
 //! and only Git's own lock excludes Git.
-//! The
-//!  rewrite takes it with `O_EXCL`,
+//! The rewrite takes it with `O_EXCL`,
 //! never waits (a lock that exists skips the index and says so),
-//! holds it for one index and
-//!  only from the read to the rename,
+//! holds it for one index and only from the read to the rename,
 //! and gives it back as Git does.
-//! Concurrency among this wrapper's own commands never
-//!  reaches this file:
+//! Concurrency among this wrapper's own commands never reaches this file:
 //! `single_owner_claim.rs` gives one command a checkout or a worktree without a lock.
 //!
 //! In TS you'd write (pseudocode):
@@ -74,13 +65,11 @@ fn do_nothing() {}
 ///  Rewrite one index file in place and report what happened in one line.
 /// Why:
 ///   A missing index is not an error (a worktree never checked out has none);
-/// a held `index.lock` and every declined
-///  shape are reported,
+/// a held `index.lock` and every declined shape are reported,
 /// not hidden,
 /// because the cost is a slow first `git status` there.
 /// The lock comes first,
-/// then
-///  the read,
+/// then the read,
 /// so a Git command that installs a newer index in between is never overwritten with an older one.
 ///
 /// In TS you'd write (pseudocode):
@@ -97,8 +86,7 @@ pub fn refresh_index_file_with(
 
 /// `refresh_index_file_with` with a call at the moment right after the rewrite,
 /// before the lock is looked at again,
-/// where a
-///  control may let another command take the lock name.
+/// where a control may let another command take the lock name.
 pub fn refresh_index_file_seamed(
     index_path: &Path,
     tree: &Path,
@@ -179,8 +167,7 @@ pub fn refresh_index_file_report_seamed(
 /// The read,
 /// rewrite and install of one index while its lock is held;
 /// `lock_file` is the lock when this call made it.
-/// The flag
-///  says whether the new index was published,
+/// The flag says whether the new index was published,
 /// after which the lock name is not this call's any more.
 fn rewrite_under_lock(
     index_path: &Path,

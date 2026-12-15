@@ -44,8 +44,7 @@ use crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the
 ///  Whether the stream took the line a caller handed over.
 /// Why:
 ///   The hand-over answers before the thread has written anything,
-///  so a caller that must know whether its words reached the person
-///  reads this answer instead of the write's own
+///  so a caller that must know whether its words reached the person reads this answer instead of the write's own
 ///  (`Notice::show`).
 ///
 /// In TS you'd write (pseudocode):

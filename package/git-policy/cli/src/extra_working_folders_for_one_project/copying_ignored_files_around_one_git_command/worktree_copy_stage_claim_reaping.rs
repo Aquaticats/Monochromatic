@@ -8,8 +8,7 @@
 //! whoever the claim's owner line names:
 //! the marker of the one command copying into that destination says so,
 //! and a marker whose command died holds nothing.
-//! A
-//!  stage a copy left is a private directory this wrapper made,
+//! A stage a copy left is a private directory this wrapper made,
 //! while a stage an add left is removed only when the record of
 //!  the object its creation made proves that object still stands there and holds nothing the record cannot account for
 //!  (`worktree_copy_stage_made_object.rs`,
@@ -21,8 +20,7 @@
 //! Every arm that removes looks at what stands at the name first:
 //! a link,
 //! a folder of another account and a path that is not its own canonical path are kept and named.
-//! A stage a record does
-//!  not prove is reported and never removed,
+//! A stage a record does not prove is reported and never removed,
 //! and the claim stays so that the next command reports it again;
 //! a stage that cannot be removed is kept and named too,
 //! and the pass goes on.
@@ -111,8 +109,7 @@ fn by_temporary_name(
 /// and changes nothing.
 /// Why:
 ///   A command that refuses an item of another namespace older than the patience must refuse before it changes anything,
-/// so every
-///  owner is judged first,
+/// so every owner is judged first,
 /// once (sol-1 round 3,
 /// P1 C),
 /// and the sweep acts on the verdicts without judging again.
@@ -169,8 +166,7 @@ pub fn judge_stage_owners(common_dir: &Path) -> Result<StageVerdicts, WorktreeCo
 /// and reports every other failure.
 /// Why:
 ///   A root that was never created holds nothing to make durable,
-/// while any other refusal means the durable state is
-///  unknown.
+/// while any other refusal means the durable state is unknown.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -188,8 +184,7 @@ pub fn absent_is_fine(outcome: std::io::Result<()>) -> Result<(), WorktreeCopyEr
 /// What:
 ///  Removes every stage container that a dead owner's claim names and no journal does,
 /// then those claims,
-/// and says what it
-///  removed.
+/// and says what it removed.
 /// Why:
 ///   A claim whose owner still runs belongs to an add or a copy between claiming and journaling,
 /// so it is left whole;
@@ -225,8 +220,7 @@ pub fn reap_abandoned_stages(common_dir: &Path) -> Result<Vec<String>, WorktreeC
 }
 
 /// `reap_abandoned_stages` on verdicts that were made before the command changed anything;
-/// a claim or a temporary that the verdicts
-///  do not name as dead is left whole.
+/// a claim or a temporary that the verdicts do not name as dead is left whole.
 pub fn reap_judged_stages(
     common_dir: &Path,
     verdicts: &StageVerdicts,

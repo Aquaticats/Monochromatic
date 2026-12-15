@@ -1,14 +1,12 @@
 //! What:
 //!  The harness of the controls that start a command,
 //! wait until its standard error shows a line,
-//! and act on the repository
-//!  at that moment (remove a held `index.lock`,
+//! and act on the repository at that moment (remove a held `index.lock`,
 //! move a branch),
 //! shared by the merge and pull controls.
 //! Why:
 //!  A control about a held lock needs the command to be provably waiting before the lock goes,
-//! and a broken wrapper must fail
-//!  the control instead of holding it.
+//! and a broken wrapper must fail the control instead of holding it.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts

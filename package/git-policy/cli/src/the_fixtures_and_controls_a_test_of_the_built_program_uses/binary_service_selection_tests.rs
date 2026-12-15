@@ -1,15 +1,13 @@
 //! What:
 //!  Index commits and `commit -a` landed through the service,
-//! compared with the commit native `git commit` makes from the
-//!  same working state,
+//! compared with the commit native `git commit` makes from the same working state,
 //! including what is left staged,
 //! modified and untracked afterwards.
 //! Why:
 //!  The service takes the whole index (and,
 //! for `-a`,
 //! every tracked change);
-//! it must leave the index and the worktree
-//!  exactly as native Git does,
+//! it must leave the index and the worktree exactly as native Git does,
 //! so the next command of the person sees the same repository.
 
 use super::commit::{

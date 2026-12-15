@@ -7,12 +7,10 @@
 //!  The record is the witness the command removes last,
 //!  so an unreadable one,
 //!  a foreign one,
-//!  one of another account's and one whose fields the grammar refuses
-//!  each stop the run by name and change nothing
+//!  one of another account's and one whose fields the grammar refuses each stop the run by name and change nothing
 //!  (`doc/decision/cli-git-zfs-clone-worktree-records-seven-answers.md`,
 //!  "A record that cannot be read").
-//!  The slot's derived name and the GUID's last digits are what the two flags
-//!  confirm,
+//!  The slot's derived name and the GUID's last digits are what the two flags confirm,
 //!  and both come from the record,
 //!  so a pasted line confirms nothing
 //!  (`doc/planning/cli-git-zfs-add-binding-record-design.md`,

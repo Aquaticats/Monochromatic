@@ -1,9 +1,7 @@
 //! Binary-level experiments for the claim that the post-commit auto-push can hang on the Git LFS upload.
 //! Each control builds the worst shape that the wrapper's own coordination allows and measures it:
-//! an upload that
-//!  slows two worktrees' auto-pushes at once,
-//! and an upload whose helper detaches from the process tree and keeps the
-//!  push's output file open.
+//! an upload that slows two worktrees' auto-pushes at once,
+//! and an upload whose helper detaches from the process tree and keeps the push's output file open.
 //! The verdicts are in `doc/planning/cli-git-no-self-invocation.md`,
 //! section "Hang analysis".
 
@@ -45,8 +43,7 @@ const SHORT_DEADLINE_SECONDS: u64 = 2;
 
 /// How long the stand-in and its detached helper would run if nothing stopped them,
 /// in whole seconds;
-/// far past every
-///  bound the controls assert,
+/// far past every bound the controls assert,
 /// and the control ends the helper itself.
 const HOLD_SECONDS: u64 = 3_000;
 
@@ -147,8 +144,7 @@ fn commit_file(
 /// Two worktrees of one repository commit at the same moment while every upload takes a while,
 /// the second worktree's upload the longer:
 /// both finish,
-/// neither
-///  waits for the other (the upload runs under no lock another wrapper process takes),
+/// neither waits for the other (the upload runs under no lock another wrapper process takes),
 /// and both branches reach the origin.
 ///  The second upload is slowed so that the wait after the first worktree's commit cannot be mistaken for the second's:
 /// the control fails every run on a helper that waits for no worktree whose `.git` is a file.
@@ -238,10 +234,8 @@ fn two_worktrees_committing_at_once_with_a_slow_upload_both_finish_without_waiti
 }
 
 /// An upload helper that detaches from the whole process tree (a new session,
-/// parent gone) and keeps the push's
-///  output file open cannot hold the commit:
-/// the push is stopped at its deadline and the wrapper returns within the
-///  deadline plus the stop grace,
+/// parent gone) and keeps the push's output file open cannot hold the commit:
+/// the push is stopped at its deadline and the wrapper returns within the deadline plus the stop grace,
 /// because it reads a file to its current end and waits on no pipe.
 ///  The detached helper itself is a leak that no tree walk can find;
 /// the control ends it so the test leaves nothing.

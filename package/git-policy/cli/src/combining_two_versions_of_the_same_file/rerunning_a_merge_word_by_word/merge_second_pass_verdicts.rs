@@ -25,32 +25,27 @@ use crate::combining_two_versions_of_the_same_file::rerunning_a_merge_word_by_wo
 };
 use crate::combining_two_versions_of_the_same_file::merging_text_by_line_and_by_word::word_merge::MergedPart;
 /// The number of leading bytes in which Git looks for a NUL byte to call a file binary:
-/// `FIRST_FEW_BYTES` in Git 2.56.0's
-///  `xdiff-interface.c` line 197,
+/// `FIRST_FEW_BYTES` in Git 2.56.0's `xdiff-interface.c` line 197,
 /// used by `buffer_is_binary` and by the merge driver choice in `merge-ll.c` lines 120 to 122.
 const BINARY_PROBE_BYTES: usize = 8000;
 
 /// The size above which Git's own merge treats a file as binary and does not merge it by text:
 /// `MAX_XDIFF_SIZE`,
 /// 1023 MiB,
-/// in
-///  `xdiff-interface.h` line 14,
+/// in `xdiff-interface.h` line 14,
 /// tested in `merge-ll.c` lines 117 to 119.
 const GIT_MAX_XDIFF_SIZE: usize = 1024 * 1024 * 1023;
 
 /// The size above which this pass leaves a file to the person,
 /// although Git would still merge it by text.
-/// Git's value cannot
-///  bound the cost of this pass:
+/// Git's value cannot bound the cost of this pass:
 /// measured on three texts that share no line,
 /// one 1 MiB of lines took 0.08 s and 45 MB,
-/// 8 MiB took
-///  0.73 s and 352 MB,
+/// 8 MiB took 0.73 s and 352 MB,
 /// 32 MiB took 4.12 s and 1320 MB (release build,
 /// Myers diff,
 /// one core),
-/// so a file at Git's limit would take
-///  minutes and tens of gigabytes.
+/// so a file at Git's limit would take minutes and tens of gigabytes.
 /// 8 MiB keeps the worst case under a second.
 const PASS_COST_LIMIT_BYTES: usize = 8 * 1024 * 1024;
 
@@ -66,8 +61,7 @@ pub(super) const LARGEST_BLOB_BYTES: usize = if PASS_COST_LIMIT_BYTES < GIT_MAX_
 /// in the bytes a caller's answer ceiling counts.
 /// Why:
 ///   The pass asks `git cat-file --batch` for the three stages of every candidate and refuses a file past this size,
-/// so an answer larger than one
-///  of these per name asked for is one the pass would refuse after reading it.
+/// so an answer larger than one of these per name asked for is one the pass would refuse after reading it.
 pub const LARGEST_STAGE_BYTES: u64 = LARGEST_BLOB_BYTES as u64;
 
 /// The modes of a plain file,
@@ -152,8 +146,7 @@ pub enum Verdict {
 /// and not larger than the limit.
 /// Why:
 ///   Git's own binary test looks at the first bytes only;
-/// a file it would call binary is never a candidate for a
-///  line-and-word merge.
+/// a file it would call binary is never a candidate for a line-and-word merge.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

@@ -1,7 +1,6 @@
 //! Controls for `service settle-earlier-batches` and the note `doctor` adds about it:
 //! what each answer says,
-//! that the
-//!  condition of the command is said before it acts,
+//! that the condition of the command is said before it acts,
 //! and that nothing is changed while an earlier helper may run or start.
 
 use super::*;
@@ -507,10 +506,8 @@ fn a_program_whose_command_line_is_long_holds_nothing_back() {
 /// Why:
 ///   Such a process cannot be ruled out as the earlier commit service,
 /// so the command refuses;
-/// a refusal that
-///  names neither the process nor the answer leaves the person with "try again in a moment",
-/// which nothing
-///  about that process ever clears.
+/// a refusal that names neither the process nor the answer leaves the person with "try again in a moment",
+/// which nothing about that process ever clears.
 /// The kernel's name of its program is shown,
 /// never a word of its command line,
 /// because any of those can be a secret.
@@ -578,11 +575,9 @@ fn a_process_whose_command_line_cannot_be_read_is_named_with_the_answer_and_the_
 /// nothing is changed and nothing was said
 ///  as if acting.
 /// This worktree's units are named for this worktree's socket and helper;
-/// the single service of the first
-///  releases is named as serving every worktree,
+/// the single service of the first releases is named as serving every worktree,
 /// with the units that exist for it;
-/// a way on never names units that are not the
-///  cause,
+/// a way on never names units that are not the cause,
 /// and the wait for an idle exit is offered only where no socket listens that would start the helper again.
 #[test]
 fn an_earlier_helper_that_may_run_holds_the_command_back_with_the_reason_and_the_way_that_fits() {
@@ -698,8 +693,7 @@ fn an_earlier_helper_that_may_run_holds_the_command_back_with_the_reason_and_the
 /// and the message names
 ///  that program,
 /// so a person with an unrelated tool that happens to take the option can tell what blocks them:
-/// its process
-///  ID,
+/// its process ID,
 /// the program it runs (the executable path of its first word) and the folder that did not resolve with the system's
 ///  reason,
 /// why the program cannot be ruled out,
@@ -713,8 +707,7 @@ fn an_earlier_helper_that_may_run_holds_the_command_back_with_the_reason_and_the
 /// a URL's credentials);
 /// the message says that they are not shown.
 /// A folder the check cannot look up at all holds the command back;
-/// a word that is absolute and names a
-///  folder that is not there holds nothing back,
+/// a word that is absolute and names a folder that is not there holds nothing back,
 /// because such a folder holds no batch of this worktree.
 #[test]
 fn a_program_with_an_unresolvable_journal_is_named_by_program_and_folder_and_shows_no_other_argument()
@@ -890,8 +883,7 @@ fn the_held_message_agrees_in_number_with_the_count_of_open_batches() {
 /// Before it acts,
 /// the command says the condition it is safe under,
 /// in plain words,
-/// and what an earlier-release wrapper does
-///  to it.
+/// and what an earlier-release wrapper does to it.
 /// Here Git gives no answer for the batch,
 /// so the batch is named as one the command could not examine,
 /// stays on disk,
@@ -987,8 +979,7 @@ fn a_condition_that_cannot_be_delivered_stops_the_command_before_it_acts() {
 
 /// The doctor's note counts the open batches of the worktree without changing a file,
 /// names the command,
-/// says it only
-///  reports,
+/// says it only reports,
 /// and is empty when there is nothing to say or nothing to read.
 #[test]
 fn the_doctor_note_counts_the_batches_names_the_command_and_is_empty_otherwise() {

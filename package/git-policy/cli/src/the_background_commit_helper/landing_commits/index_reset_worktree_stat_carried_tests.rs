@@ -1010,8 +1010,7 @@ fn a_landing_whose_staging_index_is_gone_keeps_the_proof() {
 ///  and a proved entry records the stat data the proof read from the same file,
 ///  so the two must agree wherever the files agree;
 ///  two copies of one repository hold their own inodes and change times,
-///  so the comparison blanks those nine fields and requires every other byte of the two installed
-///  indexes to be equal.
+///  so the comparison blanks those nine fields and requires every other byte of the two installed indexes to be equal.
 ///  That is the same reading the controls that compare this update with `git reset --no-refresh` take,
 ///  with the proof standing where Git's own command stands there.
 ///

@@ -5,12 +5,9 @@
 //!  a reply the pool refused,
 //!  and a second reply that failed after the first answered.
 //! Why:
-//!  The delegation check compares the account's grants with the nine the design
-//!  scopes,
-//!  and a read that failed would otherwise report the decided permissions as
-//!  missing,
-//!  so the check must answer unknown instead of a finding about a delegation
-//!  nobody read.
+//!  The delegation check compares the account's grants with the nine the design scopes,
+//!  and a read that failed would otherwise report the decided permissions as missing,
+//!  so the check must answer unknown instead of a finding about a delegation nobody read.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -71,8 +68,7 @@ fn a_grant(carried_by: &str) -> Grant {
 ///  Both datasets' replies arrive in one list,
 ///  and the account and its groups are the ones the kernel reports.
 /// Why:
-///  The check reads every grant of the one list and compares them with the
-///  account's own id,
+///  The check reads every grant of the one list and compares them with the account's own id,
 ///  so a grant left out of the list would pass for a delegation nobody has.
 ///
 /// In TS you'd write (pseudocode):
@@ -110,12 +106,10 @@ fn both_datasets_grants_and_the_account_arrive_together() {
 }
 
 /// What:
-///  A reply the pool refused answers the delegation check an unknown naming
-///  the dataset,
+///  A reply the pool refused answers the delegation check an unknown naming the dataset,
 ///  and a second reply that failed answers a second one.
 /// Why:
-///  A finding about missing grants would send a person to `zfs allow` for a
-///  delegation nobody could read,
+///  A finding about missing grants would send a person to `zfs allow` for a delegation nobody could read,
 ///  and the report must say which dataset answered nothing.
 ///
 /// In TS you'd write (pseudocode):

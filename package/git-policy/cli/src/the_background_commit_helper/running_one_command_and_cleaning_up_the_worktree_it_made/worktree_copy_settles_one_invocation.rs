@@ -155,8 +155,7 @@ fn settle_invocation(
 ///  The part of a forwarded command's settlement that follows the observation of its source:
 /// recovery,
 /// then,
-/// for a creating
-///  command,
+/// for a creating command,
 /// the ladder,
 /// the copy of the ignored state and the repairs.
 /// Why:

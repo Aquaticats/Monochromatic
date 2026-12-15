@@ -6,8 +6,7 @@
 //! Why:
 //!  A caller waits for this record rather than for an installed executable,
 //!  so a record's boot and two states must arrive whole,
-//!  and a folder nobody read must answer unknown rather than a record that
-//!  admits nothing.
+//!  and a folder nobody read must answer unknown rather than a record that admits nothing.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -69,8 +68,7 @@ fn the_reader(name: &str) -> ReadinessFile {
 ///  A record the handler's writer published answers its boot,
 ///  its two states and the word its sweep state is written as.
 /// Why:
-///  The readiness check compares this boot with the record's and both states
-///  with ready,
+///  The readiness check compares this boot with the record's and both states with ready,
 ///  so the three fields are what the report reads.
 ///
 /// In TS you'd write (pseudocode):
@@ -103,8 +101,7 @@ fn a_published_record_answers_its_boot_and_its_states() {
 ///  A folder with no record answers an absence naming the file,
 ///  and a record no reader accepts answers unknown naming the folder.
 /// Why:
-///  A missing record sends a person to the handler's log and an unreadable one
-///  to the folder's owner or mode,
+///  A missing record sends a person to the handler's log and an unreadable one to the folder's owner or mode,
 ///  so the two must not answer one sentence.
 ///
 /// In TS you'd write (pseudocode):

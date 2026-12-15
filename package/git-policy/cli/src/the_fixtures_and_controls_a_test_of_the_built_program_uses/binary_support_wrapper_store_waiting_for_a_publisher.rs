@@ -4,8 +4,7 @@
 //!  the copies in progress it reads,
 //!  and the three ways the wait can end.
 //! Why:
-//!  A wave of controls that start together on a fresh store otherwise writes one copy of the whole executable
-//!  each,
+//!  A wave of controls that start together on a fresh store otherwise writes one copy of the whole executable each,
 //!  and that write-back stalls the bounded commands of the controls around it
 //!  (`doc/troubleshooting/native-binary-tests-hit-the-shared-bound-under-host-load.md`,
 //!  "The first wave on a fresh store");
@@ -29,8 +28,7 @@ pub const PARTIAL_PREFIX: &str = ".partial-";
 /// How long a partial copy may go without being written before a caller stops waiting for it and copies for itself:
 ///  the time a live publisher needs to read its copy back and link it,
 /// plus a stall of the volume.
-/// A partial copy that a
-///  killed run left behind is older than this the next time anyone looks,
+/// A partial copy that a killed run left behind is older than this the next time anyone looks,
 /// so it is never waited for.
 pub const PROGRESS_WINDOW: Duration = Duration::from_secs(10);
 
@@ -59,8 +57,7 @@ pub enum WaitEnd {
 /// what it is,
 /// and a pause of one poll.
 /// The production clock is the system's;
-/// a control
-/// passes one that moves only when the wait pauses,
+/// a control passes one that moves only when the wait pauses,
 /// so the wait's decisions are tested without a wall clock.
 pub trait WaitClock {
     /// The time now.
@@ -97,13 +94,10 @@ impl WaitClock for SystemClock {
 /// Why:
 ///  A partial file's modification time moves with every write,
 /// so a live copy always has a recent one,
-/// and a copy that a
-///  killed run left behind does not.
+/// and a copy that a killed run left behind does not.
 /// A live copy has no second name until it is published,
-/// which keeps a leftover that
-///  aliases a published file (`reserve_partial`) from counting.
-/// A time in the future (a clock that moved back) counts as
-///  recent,
+/// which keeps a leftover that aliases a published file (`reserve_partial`) from counting.
+/// A time in the future (a clock that moved back) counts as recent,
 /// and the wait it causes ends at the cap.
 fn copy_in_progress(
     store: &Path,
@@ -156,16 +150,14 @@ pub fn wait_for_publisher(
 /// What:
 ///  Wait for another caller's copy to be published:
 /// `Published` once `stored` exists,
-/// `NobodyCopying` when no partial copy
-///  was written to within the window,
+/// `NobodyCopying` when no partial copy was written to within the window,
 /// `CapReached` after the cap.
 /// `limits` is the window,
 /// the poll and the cap,
 /// in that order.
 /// Why:
 ///  Copying the build is the only expensive step of a fixture's creation,
-/// and callers that start together on a fresh
-///  store all did it,
+/// and callers that start together on a fresh store all did it,
 /// each writing the whole executable to the volume the bounded commands of the same wave sync to.
 ///  The wait asks only for the stored name and for recent writes,
 /// so it holds nothing another caller needs;
@@ -173,8 +165,7 @@ pub fn wait_for_publisher(
 ///  that gives up simply copies,
 /// as it always did,
 /// and the link of the final name still decides the winner.
-/// Time comes
-///  from `clock`,
+/// Time comes from `clock`,
 /// so the end of the wait is a decision a control reads from the result.
 pub fn wait_for_publisher_on(
     store: &Path,

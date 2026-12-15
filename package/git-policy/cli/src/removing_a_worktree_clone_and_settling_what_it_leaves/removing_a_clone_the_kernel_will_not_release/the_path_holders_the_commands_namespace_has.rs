@@ -1,6 +1,5 @@
 //! What:
-//!  The shapes a path holder of this command's own mount namespace is spoken
-//!  in:
+//!  The shapes a path holder of this command's own mount namespace is spoken in:
 //!  which read showed a process holding the clone,
 //!  the row one holder is answered as,
 //!  what a pass over this account's processes came to,
@@ -11,8 +10,7 @@
 //!  so no namespace scan names it
 //!  (`the_parts_that_run_as_root_and_the_scans_they_make/scanning_for_holders_and_reading_the_answer_back/holder_scan.rs` keeps the reader's own mounts apart for
 //!  that reason),
-//!  and the read that finds it answers rows the act can weigh without learning a
-//!  second vocabulary.
+//!  and the read that finds it answers rows the act can weigh without learning a second vocabulary.
 //!  The design names seven reads:
 //!  a working directory,
 //!  a root,
@@ -27,8 +25,7 @@
 //!  (`the_tasks_a_holder_namespace_has.rs`,
 //!  `HowItHolds`),
 //!  and two are not:
-//!  the enum there has no word for a running program and none for a bound
-//!  socket,
+//!  the enum there has no word for a running program and none for a bound socket,
 //!  and this round may not write that file.
 //!  So the words the read answers in are this file's,
 //!  each of the act's four spelled the same,
@@ -38,8 +35,7 @@
 //!  and the round that prints a line for a running program or a socket is the
 //!  one that decides how the act's table grows a word for it.
 //!  A read that could not be made is a blind spot and travels beside the rows,
-//!  because a process this account may not look into is not a process that holds
-//!  nothing.
+//!  because a process this account may not look into is not a process that holds nothing.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -69,18 +65,15 @@ use std::path::{
 };
 
 /// What:
-///  Which read showed one process of this command's own namespace holding the
-///  clone.
+///  Which read showed one process of this command's own namespace holding the clone.
 /// Why:
 ///  A person reading the removal's line asks why that process was ended,
 ///  so each row names the one read that showed it,
 ///  and the design's seven reads are spelled here:
 ///  four are the act's own words
 ///  (`the_tasks_a_holder_namespace_has.rs`,
-///  `HowItHolds`)
-///  and two are this file's alone,
-///  because the act's enum has no word for a running program and none for a
-///  bound socket.
+///  `HowItHolds`) and two are this file's alone,
+///  because the act's enum has no word for a running program and none for a bound socket.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -109,8 +102,7 @@ impl AReadThatShowsAPathHolder {
     ///  The word a report,
     ///  a journal entry or a control names this read by.
     /// Why:
-    ///  The act's journal field is what a person searches for one kind of
-    ///  holding,
+    ///  The act's journal field is what a person searches for one kind of holding,
     ///  so a kind a later round weighs has to have one stable spelling.
     ///
     /// In TS you'd write (pseudocode):
@@ -131,8 +123,7 @@ impl AReadThatShowsAPathHolder {
     /// What:
     ///  The words a sentence a person reads uses for this read.
     /// Why:
-    ///  A sentence says "holds it in its working directory" and not
-    ///  "holds it in its working-directory",
+    ///  A sentence says "holds it in its working directory" and not "holds it in its working-directory",
     ///  so the words of a line and of a report are not the same text.
     ///
     /// In TS you'd write (pseudocode):
@@ -152,8 +143,7 @@ impl AReadThatShowsAPathHolder {
 }
 
 /// What:
-///  One process of this command's own mount namespace that a read shows holding
-///  the clone.
+///  One process of this command's own mount namespace that a read shows holding the clone.
 /// Why:
 ///  The act names a task by the pair of its number and its start time,
 ///  and a person's line names the process's number,
@@ -186,8 +176,7 @@ pub struct APathHolderTheCommandsNamespaceHas {
 
 impl APathHolderTheCommandsNamespaceHas {
     /// What:
-    ///  The words a sentence a person reads uses for the read that found this
-    ///  holder.
+    ///  The words a sentence a person reads uses for the read that found this holder.
     /// Why:
     ///  The row carries the read,
     ///  and the sentence that names an ending says it,
@@ -210,17 +199,14 @@ impl APathHolderTheCommandsNamespaceHas {
 /// Why:
 ///  A removal that ended a process on the strength of a read that could have
 ///  been wrong is worse than one that refused,
-///  and a process this account may not read is exactly a read that could have
-///  been wrong:
+///  and a process this account may not read is exactly a read that could have been wrong:
 ///  `cwd`,
 ///  `root`,
 ///  `exe`,
-///  `fd` and `ns/mnt` are refused with `EACCES` for a program that hides itself
-///  from every reader
+///  `fd` and `ns/mnt` are refused with `EACCES` for a program that hides itself from every reader
 ///  (`PR_SET_DUMPABLE` 0,
 ///  measured on this host in `extra_working_folders_for_one_project/filling_one_worktree_from_the_whole_source_and_reading_the_worktrees_already_there/worktree_process_inside.rs`),
-///  so such a process travels as a blind spot and never as a process that holds
-///  nothing.
+///  so such a process travels as a blind spot and never as a process that holds nothing.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -243,8 +229,7 @@ pub struct ThePathHoldersTheCommandSees {
 ///  A release reads `/proc` and a control reads a fixture tree,
 ///  so the root travels with the request rather than being a constant,
 ///  and the namespace and the clone's mounts travel too,
-///  because one control asks about several of each and the code must not decide
-///  either from the machine it runs on.
+///  because one control asks about several of each and the code must not decide either from the machine it runs on.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -271,8 +256,7 @@ pub struct TheCommandsOwnNamespace<'a> {
 ///  a process something shows holding the clone,
 ///  a process whose reads name nothing under it,
 ///  and a process that ended while it was read,
-///  because only the first is a process a removal may end and the last is churn
-///  the next pass does not meet.
+///  because only the first is a process a removal may end and the last is churn the next pass does not meet.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -342,14 +326,12 @@ pub(crate) fn the_mount_point_above(
 }
 
 /// What:
-///  The sentence one read of one process answers when this account may not make
-///  it.
+///  The sentence one read of one process answers when this account may not make it.
 /// Why:
 ///  Every such sentence says which process,
 ///  which read,
 ///  and what the kernel refused,
-///  and one shape for all of them is what a refusal later quotes without
-///  learning five.
+///  and one shape for all of them is what a refusal later quotes without learning five.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -376,8 +358,7 @@ fn a_read_that_could_not_be_made(
 ///  The answer is three-way on purpose:
 ///  a process something shows holding the clone is a row a removal may weigh,
 ///  a process whose reads name nothing under it is left alone,
-///  and a process that ended while it was read is churn the next pass does not
-///  meet,
+///  and a process that ended while it was read is churn the next pass does not meet,
 ///  and only the second may carry a blind spot beside it.
 ///
 /// In TS you'd write (pseudocode):

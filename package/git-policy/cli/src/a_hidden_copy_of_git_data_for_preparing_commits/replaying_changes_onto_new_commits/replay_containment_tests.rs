@@ -1,6 +1,5 @@
 //! Controls for the one-sided extension check,
-//! on zero-context hunks built by hand
-//!  over the base lines `a b c d e`.
+//! on zero-context hunks built by hand over the base lines `a b c d e`.
 
 use super::*;
 use crate::a_hidden_copy_of_git_data_for_preparing_commits::replaying_changes_onto_new_commits::replay_patch::PatchLine;
@@ -285,15 +284,13 @@ fn own_lines_between_landed_lines_need_both_ends_anchored() {
 ///  never at every prepared hunk for every landed hunk.
 /// Why:
 ///  `AGENTS.md` `RG2`:
-/// a machine-generated change can fill one path's diff with many disjoint
-///  hunks,
+/// a machine-generated change can fill one path's diff with many disjoint hunks,
 /// so finding each landed hunk's cover by walking the whole prepared list,
 ///  and then grouping the covers by filtering the whole covered list per prepared hunk,
 ///  is quadratic in the two hunk counts.
 ///  The seam counts the collected hunks a question looks at,
 ///  which is one per skipped prepared hunk and one per landed hunk when the walk is ordered
-///  (`foundation/collected_elements_looked_at_tests.rs` shows a walk over the whole list counts
-///  every one of them).
+///  (`foundation/collected_elements_looked_at_tests.rs` shows a walk over the whole list counts every one of them).
 #[test]
 fn a_wide_landed_change_reads_each_hunk_once() {
     let width: usize = 512;

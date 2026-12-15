@@ -1,7 +1,6 @@
 //! What:
 //!  Which registration of the invoking repository a worktree directory belongs to,
-//! and whether Git would pick that same
-//!  worktree for the name the person typed.
+//! and whether Git would pick that same worktree for the name the person typed.
 //! Why:
 //!  Git removes only a worktree that its own list for the repository it runs in contains,
 //! found first by the last
@@ -10,10 +9,8 @@
 //!  `.git` file of a worktree and the `gitdir` file of an administrative directory that name each other prove only that
 //!  the pair is consistent,
 //! not that the repository the command runs in registered it,
-//! and a directory that exists under
-//!  the typed name proves nothing about the worktree Git would remove for that name.
-//! Anything but a registration of the
-//!  invoking repository that Git would also pick is left to Git,
+//! and a directory that exists under the typed name proves nothing about the worktree Git would remove for that name.
+//! Anything but a registration of the invoking repository that Git would also pick is left to Git,
 //! which words its own answer.
 //!
 //! In TS you'd write (pseudocode):
@@ -67,8 +64,7 @@ pub struct Registration {
 ///  Git removes only a worktree its list holds,
 ///  and a path whose folder is gone is only the worktree registered at it:
 ///  a mistyped path or a case variant is Git's own refusal,
-///  and a wrapper that answered for it would read records and mounts over a
-///  command Git refuses itself.
+///  and a wrapper that answered for it would read records and mounts over a command Git refuses itself.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -120,10 +116,8 @@ pub(crate) fn a_registration_names_exactly(
 ///  read the way Git reads it,
 ///  whether or not a folder stands at the slot.
 /// Why:
-///  Git's own list holds a registration's path after the slot's folder is moved
-///  aside or deleted,
-///  and Git's removal would then delete that registration while the binding
-///  record and the clone it names stand
+///  Git's own list holds a registration's path after the slot's folder is moved aside or deleted,
+///  and Git's removal would then delete that registration while the binding record and the clone it names stand
 ///  (`SPEC.md`,
 ///  "Removal of a ZFS worktree clone").
 ///  So the suffix match over the list comes first,
@@ -297,8 +291,7 @@ pub fn registered_worktree(
 
 /// What:
 ///  The registration of `target` in the repository whose common Git directory is `common_dir`,
-/// when it is a linked
-///  worktree of that repository that Git would also pick for `operand`.
+/// when it is a linked worktree of that repository that Git would also pick for `operand`.
 /// Why:
 ///   See the module description.
 /// The error is the reason,

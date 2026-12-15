@@ -1,15 +1,13 @@
 //! What:
 //!  Every command form that can discard uncommitted state,
 //! through the built executable:
-//! rejected in the main
-//!  worktree,
+//! rejected in the main worktree,
 //! rejected in a dirty linked worktree,
 //! allowed in a clean one,
 //! and allowed anywhere with the hatch.
 //! Why:
 //!  The policy exists because such a command once removed staged renames without any record.
-//! The controls also
-//!  prove that each documented way forward (the hatch,
+//! The controls also prove that each documented way forward (the hatch,
 //! a clean linked worktree) really runs the command.
 //!
 //! In TS you'd write (pseudocode):
@@ -675,8 +673,7 @@ fn a_saved_patch_makes_the_hatch_revert_reversible() {
 }
 
 /// Every decision about a discarding form leaves one line in the audit file of the common Git directory:
-/// the
-///  rejection in the main worktree,
+/// the rejection in the main worktree,
 /// the run in a clean linked worktree,
 /// and the run under the hatch.
 #[test]
@@ -829,8 +826,7 @@ fn audit_lines_since(
 /// A `clean` that deletes ignored files runs in a linked worktree,
 /// exits with Git's own status,
 /// and leaves one audit line naming the command and the worktree,
-/// because the owner answered the question about it on 2026-11-10 with
-/// "All four are deleted,
+/// because the owner answered the question about it on 2026-11-10 with "All four are deleted,
 ///  exit 0,
 ///  and the audit log records the command."
 #[test]
@@ -2395,8 +2391,7 @@ fn a_branch_deletion_records_the_branch_its_commit_and_whether_it_was_merged() {
 }
 
 /// An alias is forwarded as the command it expands to,
-/// so the transform that keeps an ignored file sees the
-///  same command the guard decided on.
+/// so the transform that keeps an ignored file sees the same command the guard decided on.
 #[test]
 fn an_alias_reaches_the_transform_that_keeps_ignored_files() {
     let fixture: Fixture = fixture("discard-alias-transform");
@@ -2538,8 +2533,7 @@ fn a_clean_with_an_exclusion_is_measured_with_that_exclusion() {
 
 /// The escape keeps the audit line of a form that is only recorded:
 /// the owner asked for the line,
-///  and the
-///  hatch skips the policy that would otherwise write it.
+///  and the hatch skips the policy that would otherwise write it.
 #[test]
 fn an_escaped_recorded_form_still_leaves_its_audit_line() {
     let fixture: Fixture = fixture("audit-escaped-recorded");
@@ -2739,8 +2733,7 @@ fn a_recorded_form_says_its_line_was_written_before_git_ran() {
 }
 
 /// A deletion of a remote-tracking branch records that reference and its own commit,
-/// not the local branch of
-///  the same name.
+/// not the local branch of the same name.
 #[test]
 fn a_remote_tracking_deletion_records_the_reference_it_deleted() {
     let fixture: Fixture = fixture("audit-branch-delete-remotes");
@@ -2863,8 +2856,7 @@ fn a_remote_tracking_deletion_records_the_reference_it_deleted() {
 }
 
 /// A remote-tracking deletion of the upstream mark records the reference Git expanded it to,
-/// and a fully
-///  qualified operand,
+/// and a fully qualified operand,
 ///  which Git refuses,
 ///  leaves no line.
 #[test]
@@ -2992,8 +2984,7 @@ fn a_remote_tracking_deletion_of_the_upstream_mark_records_what_git_deleted() {
 }
 
 /// A repository whose `tracks` branch holds a file under a directory the ignore rules hide,
-/// and a linked
-///  worktree that holds the person's file where that directory must go.
+/// and a linked worktree that holds the person's file where that directory must go.
 fn repository_whose_target_needs_a_directory(fixture: &Fixture) -> (PathBuf, PathBuf) {
     let repo: PathBuf = repository(fixture, OsStr::new("repo"));
     std::fs::write(repo.join(".gitignore"), b"private\n").expect("ignore file");
@@ -3086,8 +3077,7 @@ fn a_forced_form_keeps_an_ignored_file_where_the_target_needs_a_directory() {
 }
 
 /// A forced switch to the previous branch keeps an ignored file that branch tracks,
-/// in both shorthands Git
-///  reads for it.
+/// in both shorthands Git reads for it.
 #[test]
 fn a_forced_switch_to_the_previous_branch_keeps_an_ignored_file() {
     let fixture: Fixture = fixture("discard-previous-branch");
@@ -3182,8 +3172,7 @@ fn a_forced_switch_to_the_previous_branch_keeps_an_ignored_file() {
 }
 
 /// A deletion that names the previous branch resolves the name Git resolves,
-/// so the line names the branch and
-///  the commit it took.
+/// so the line names the branch and the commit it took.
 #[test]
 fn a_deletion_of_the_previous_branch_records_the_branch_it_named() {
     let fixture: Fixture = fixture("audit-previous-branch");
@@ -3250,8 +3239,7 @@ fn a_deletion_of_the_previous_branch_records_the_branch_it_named() {
 }
 
 /// A removal that names a worktree by its unique suffix counts that worktree,
-/// not a directory of the same
-///  name beside the command.
+/// not a directory of the same name beside the command.
 #[test]
 fn a_removal_by_suffix_counts_the_worktree_git_resolves() {
     let fixture: Fixture = fixture("audit-worktree-suffix");
@@ -3300,8 +3288,7 @@ fn a_removal_by_suffix_counts_the_worktree_git_resolves() {
 }
 
 /// A repository whose `tracks` branch holds a regular file where the ignore rules hide a directory,
-/// and a linked
-///  worktree that keeps the person's files inside that directory.
+/// and a linked worktree that keeps the person's files inside that directory.
 fn repository_whose_target_replaces_a_directory(fixture: &Fixture) -> (PathBuf, PathBuf) {
     let repo: PathBuf = repository(fixture, OsStr::new("repo"));
     std::fs::write(repo.join(".gitignore"), b"private\n").expect("ignore file");
@@ -3398,8 +3385,7 @@ fn a_forced_form_keeps_an_ignored_directory_the_target_replaces_with_a_file() {
 }
 
 /// A branch whose name holds bytes that are not UTF-8 keeps its deletion line,
-/// with the reference and the
-///  commit a reader restores from.
+/// with the reference and the commit a reader restores from.
 #[cfg(unix)]
 #[test]
 fn a_deletion_of_a_branch_name_that_is_not_utf8_records_its_commit() {
@@ -3512,8 +3498,7 @@ fn a_deletion_of_a_branch_name_that_is_not_utf8_records_its_commit() {
 }
 
 /// A worktree path holding a line break is read whole,
-/// so a removal by its unique suffix counts that worktree and
-///  not a directory beside the command.
+/// so a removal by its unique suffix counts that worktree and not a directory beside the command.
 #[test]
 fn a_removal_counts_the_worktree_whose_path_holds_a_line_break() {
     let fixture: Fixture = fixture("audit-worktree-line-break");
@@ -3567,8 +3552,7 @@ fn a_removal_counts_the_worktree_whose_path_holds_a_line_break() {
 
 /// A deletion whose name is no branch writes no line:
 /// `HEAD` is not a branch name to Git,
-///  so the record must not
-///  name the branch it resolves to.
+///  so the record must not name the branch it resolves to.
 #[test]
 fn a_deletion_of_a_revision_that_is_no_branch_leaves_no_line() {
     let fixture: Fixture = fixture("audit-branch-delete-head");

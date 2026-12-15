@@ -30,8 +30,7 @@ pub const START_PROBE_KEY: &str = crate::your_settings_for_this_wrapper::the_set
 /// beside the pool and dataset names the configuration pins.
 pub const DATASET_KEY: &str = crate::your_settings_for_this_wrapper::the_settings_file_cli_git_config_jsonc::handler_configuration_keys::PROBE_DATASET_KEY;
 
-/// The key inside `startProbe` that names the checkout the walk opens
-/// read-only.
+/// The key inside `startProbe` that names the checkout the walk opens read-only.
 pub const CHECKOUT_KEY: &str = crate::your_settings_for_this_wrapper::the_settings_file_cli_git_config_jsonc::handler_configuration_keys::PROBE_CHECKOUT_KEY;
 
 /// What:
@@ -211,8 +210,7 @@ impl SourceRefusal {
 ///  What settles a look-up the probe could not answer,
 ///  in the probe's own words.
 /// Why:
-///  The sweep's remedy names `cloneMounts.checkout` and
-///  `cloneMounts.checkoutDataset`,
+///  The sweep's remedy names `cloneMounts.checkout` and `cloneMounts.checkoutDataset`,
 ///  which the probe does not read,
 ///  so a person who follows it finds the probe still blocked
 ///  (the second pass's finding B2).
@@ -276,8 +274,7 @@ fn probe_checkout_remedy(
 ///  Why the checkout path the probe opens could not be told.
 /// Why:
 ///   The checkout-root step opens one folder read-only,
-///  so a checkout that cannot be told is a step that did not run rather than a
-///  probe failure,
+///  so a checkout that cannot be told is a step that did not run rather than a probe failure,
 ///  and the record's word says which kind of finding stopped it.
 ///
 /// In TS you'd write (pseudocode):

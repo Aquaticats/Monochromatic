@@ -1,15 +1,12 @@
 //! What:
 //!  Controls of the incomplete reads:
 //!  each cause names what could not be read,
-//!  a namespace with no live member says its mounts are unknown and never
-//!  clear,
+//!  a namespace with no live member says its mounts are unknown and never clear,
 //!  the refused links' bound says the true count and how many it leaves out,
 //!  and the two bounds say the scan stopped rather than that it found nothing.
 //! Why:
-//!  A removal reads these causes to report the residual the destroy-anyway
-//!  decision accepts,
-//!  so a cause that could be mistaken for a count would hide exactly what the
-//!  decision has to say out loud.
+//!  A removal reads these causes to report the residual the destroy-anyway decision accepts,
+//!  so a cause that could be mistaken for a count would hide exactly what the decision has to say out loud.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -40,8 +37,7 @@ fn a_namespace_with_no_live_member_is_unknown_and_never_clear() {
 }
 
 /// A task that ended names the task,
-/// and its sentence says the namespace is reported by whichever other task was
-/// read.
+/// and its sentence says the namespace is reported by whichever other task was read.
 #[test]
 fn a_task_that_ended_names_the_task_and_the_retry() {
     let read: IncompleteRead = IncompleteRead::TaskEnded {

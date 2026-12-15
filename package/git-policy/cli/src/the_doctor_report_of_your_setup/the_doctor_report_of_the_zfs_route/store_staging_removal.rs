@@ -1,7 +1,6 @@
 //! What:
 //!  The one removal plan step 18 performs:
-//!  the two known staging forms a killed writer left in the slot identity
-//!  store.
+//!  the two known staging forms a killed writer left in the slot identity store.
 //! Why:
 //!  The project put this removal here while the store's sweep stays unlisted,
 //!  so the adoption is not the only remover
@@ -32,8 +31,7 @@ use crate::making_and_mounting_a_worktree_clone::attaching_a_zfs_clone_folder::{
 /// What:
 ///  Why the store's staging names were not removed.
 /// Why:
-///  The removal has to say whether nothing was there or nothing could be
-///  removed,
+///  The removal has to say whether nothing was there or nothing could be removed,
 ///  and the store's own refusal already names the file and the cause,
 ///  so its words travel rather than a second vocabulary.
 ///

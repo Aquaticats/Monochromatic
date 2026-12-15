@@ -2,27 +2,21 @@
 //!  A named pipe,
 //! a socket,
 //! or a device standing at a path a merge writes or deletes,
-//! and the words that stop the merge before it
-//!  waits on that entry or removes it.
+//! and the words that stop the merge before it waits on that entry or removes it.
 //! Why:
 //!   Such an entry holds no bytes,
 //! so no layer of the carry can hold it,
-//! and the merge's file and the entry cannot both
-//!  stand at one path.
+//! and the merge's file and the entry cannot both stand at one path.
 //!  Reading one is worse than losing it:
 //! opening a named pipe for reading waits until a writer appears,
-//! and
-//!  nothing promises one,
+//! and nothing promises one,
 //! so a merge that read the worktree at such a path would wait without an end while it holds
 //!  the checkout ("nothing should ever wait forever or indefinitely").
-//!  Git's own update of the checkout replaces or removes
-//!  the entry without a copy of it,
-//! so the merge would take away a pipe another process still writes into (the owner's rule
-//!  "never discard user data").
+//!  Git's own update of the checkout replaces or removes the entry without a copy of it,
+//! so the merge would take away a pipe another process still writes into (the owner's rule "never discard user data").
 //!  The merge therefore stops before the first byte is written,
 //! and the line names the paths,
-//!  says
-//! what stands there,
+//!  says what stands there,
 //! that nothing was changed,
 //! and that the entries are still in the person's checkout
 //!  (`SPEC.md`,
@@ -48,11 +42,9 @@ use std::path::{
 /// a socket or a device.
 /// Why:
 ///   These are exactly the paths whose bytes no capture can hold and whose open no command may wait on,
-/// so the merge
-///  stops before Git's update of the checkout meets one.
+/// so the merge stops before Git's update of the checkout meets one.
 ///  A directory is judged by `merge_isolation_a_directory_the_merge_replaces`,
-/// which holds files the
-///  person may have written,
+/// which holds files the person may have written,
 /// and a link is a file of its own with bytes to carry,
 /// so neither is named here.
 ///
@@ -79,8 +71,7 @@ pub fn a_special_file_the_merge_changes(
 /// a socket or a device.
 /// Why:
 ///   The type is read without following a link and without opening the entry,
-/// so a pipe is named
-///  rather than waited on,
+/// so a pipe is named rather than waited on,
 /// and a link to one is a file whose target text is what the carry holds.
 ///  Anything the metadata call cannot read is not named here:
 /// the merge then meets it exactly as native Git does,
@@ -106,8 +97,7 @@ fn holds_no_bytes(location: &Path) -> bool {
 ///   The person must know which paths hold what,
 /// that the merge was not made,
 /// that nothing of theirs was removed,
-/// and
-///  what to do before running the merge again,
+/// and what to do before running the merge again,
 /// because the entry and the merge's path cannot both stand there.
 ///
 /// In TS you'd write (pseudocode):

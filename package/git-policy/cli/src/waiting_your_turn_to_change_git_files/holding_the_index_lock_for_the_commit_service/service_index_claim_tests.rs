@@ -1,7 +1,6 @@
 //! Controls for the claim chain,
 //! which every reclaim of a stale lock goes through on every file system:
-//! exactly one reclaimer
-//!  removes a stale lock,
+//! exactly one reclaimer removes a stale lock,
 //! a live lock is never removed,
 //! and a dead claimer never blocks anyone.
 
@@ -131,8 +130,7 @@ pub(crate) fn names_in(root: &Path) -> Vec<String> {
 /// a stale lock is removed under a claim,
 /// whatever the file system gives,
 /// and nothing is left beside the index.
-/// The
-///  claim stands while the reclaimer holds,
+/// The claim stands while the reclaimer holds,
 /// which shows the `flock` is not what keeps reclaimers apart.
 #[test]
 fn a_stale_lock_is_removed_under_a_claim_and_leaves_nothing() {
@@ -164,8 +162,7 @@ fn a_stale_lock_is_removed_under_a_claim_and_leaves_nothing() {
 /// Allowed:
 /// a `flock` held on the stale lock by another descriptor stops nothing,
 /// because no reclaimer takes the `flock`:
-/// the
-///  claim chain is the one mechanism,
+/// the claim chain is the one mechanism,
 /// so a reclaimer that took a claim and one that took a `flock` can never be mixed.
 #[test]
 fn a_flock_on_the_stale_lock_does_not_stop_the_reclaim() {
@@ -220,8 +217,7 @@ fn a_landing_takes_a_stale_lock_under_a_claim_without_waiting() {
 /// Refused:
 /// while one reclaimer holds the chain,
 /// a second reclaimer of the same stale lock backs off and removes nothing,
-/// so it
-///  cannot remove what a landing placed after the first;
+/// so it cannot remove what a landing placed after the first;
 /// the first still removes the stale lock and clears its claims.
 #[test]
 fn a_second_reclaimer_backs_off_while_the_first_holds() {
@@ -281,8 +277,7 @@ fn a_dead_claimers_claims_are_passed_over_and_cleared() {
 /// a file at a claim's name that holds no whole marker (empty,
 /// cut,
 /// not text) is no running claimer's,
-/// since a placed
-///  claim is whole;
+/// since a placed claim is whole;
 /// it is passed over like a dead claimer's.
 #[test]
 fn a_claim_without_a_whole_marker_is_passed_over() {
@@ -300,8 +295,7 @@ fn a_claim_without_a_whole_marker_is_passed_over() {
 /// a claim whose maker runs is ahead,
 /// so the reclaimer backs off,
 /// removes neither the lock nor that claim,
-/// and leaves
-///  no claim of its own.
+/// and leaves no claim of its own.
 #[test]
 fn a_running_claimer_ahead_makes_the_reclaimer_back_off() {
     let (root, _index, lock) = index_in("claim-live-ahead");
@@ -325,8 +319,7 @@ fn a_running_claimer_ahead_makes_the_reclaimer_back_off() {
 
 /// Refused:
 /// a reclaimer that read the slot below as gone long ago,
-/// and finds when it looks again that another reclaimer placed a
-///  running claim there,
+/// and finds when it looks again that another reclaimer placed a running claim there,
 /// backs off with its own claim removed and the running claim untouched.
 #[test]
 fn a_slot_below_that_turns_live_after_the_reclaimer_looked_makes_it_back_off() {
@@ -433,8 +426,7 @@ fn a_replaced_name_removes_nothing() {
 /// Refused:
 /// a stale lock that cannot be unlinked stays,
 /// the reclaimer removes only its own claim,
-/// and a dead claimer's claim
-///  below stays where it was.
+/// and a dead claimer's claim below stays where it was.
 #[test]
 fn a_removal_that_fails_clears_only_the_own_claim() {
     let (root, _index, lock) = index_in("claim-stuck");
@@ -487,8 +479,7 @@ fn no_claim_can_be_placed_leaves_the_lock_and_says_so() {
 /// Refused:
 /// a claim whose placement is interrupted or finds no memory is a reclaimer that is not to go on now:
 /// it backs off,
-/// leaves
-///  the stale lock,
+/// leaves the stale lock,
 /// and asks again later,
 /// instead of telling the person to remove the lock by hand.
 #[test]
@@ -563,8 +554,7 @@ fn the_claim_name_comes_from_the_marker_and_not_from_the_files_device_and_inode(
 
 /// Allowed:
 /// a claim is readable by every account whatever the umask of its maker,
-/// because a reclaimer that cannot read a claim
-///  takes its maker to run.
+/// because a reclaimer that cannot read a claim takes its maker to run.
 #[test]
 fn a_claim_is_readable_by_other_accounts_whatever_the_makers_umask() {
     let (root, _index, lock) = index_in("claim-mode");
@@ -630,8 +620,7 @@ const CLAIMER_GIVE_UP: std::time::Duration = std::time::Duration::from_secs(120)
 /// The thread that plays another reclaimer:
 /// it places a running claim,
 /// says so,
-/// and keeps it until told to let go (or until
-///  `give_up`,
+/// and keeps it until told to let go (or until `give_up`,
 /// so a failed control cannot hang).
 fn spawn_other_claimer(
     claim: PathBuf,
@@ -656,8 +645,7 @@ fn spawn_other_claimer(
 /// how many attempts fit in the ceiling depends on how long each attempt takes,
 /// and on 2026-11-09 this host stalled one attempt for ten seconds (the same two controls,
 /// alone,
-/// took 0.3 to 19.6 s over
-/// six runs),
+/// took 0.3 to 19.6 s over six runs),
 /// so the count fell to one and the control failed while the landing behaved as designed.
 /// That the wait looks again at the poll pace is what `a_landing_takes_the_stale_lock_when_the_other_reclaimers_claim_is_dropped`
 /// controls,
@@ -818,8 +806,7 @@ const NAME_LIMIT: usize = 255;
 /// Allowed:
 /// the claim file of a real identity (start tick,
 /// boot,
-/// namespace and machine) beside a lock with a long name stays within
-///  the limit of a file name,
+/// namespace and machine) beside a lock with a long name stays within the limit of a file name,
 /// so a claim can be placed beside the lock of an alternate index with a long name.
 #[test]
 fn a_claim_name_for_a_real_identity_fits_beside_a_long_lock_name() {
@@ -868,8 +855,7 @@ fn the_claim_name_of_a_marker_without_a_holder_does_not_depend_on_the_file() {
 /// a claim is placed,
 /// and the stale lock removed,
 /// beside a lock whose own name is far longer than any identity,
-/// because the
-///  claim's name is a fixed-length digest and not the lock's name with the whole identity appended.
+/// because the claim's name is a fixed-length digest and not the lock's name with the whole identity appended.
 #[test]
 fn a_claim_is_placed_beside_a_lock_with_a_very_long_name() {
     monochromatic_starting_and_watching_programs::which_programs_are_running_and_since_when::holder_identity_parts_machine_id_test_support::inject(
@@ -914,8 +900,7 @@ fn a_claim_is_placed_beside_a_lock_with_a_very_long_name() {
 
 /// The length of a lock's name before `.lock`:
 /// the staging file of a lock adds about a hundred bytes to its name,
-/// so this leaves it
-///  within the limit while the earlier claim name (the lock's name,
+/// so this leaves it within the limit while the earlier claim name (the lock's name,
 /// the identity and a slot) is not.
 const LONG_LOCK_NAME: usize = 150;
 
@@ -933,8 +918,7 @@ fn claim_text_of_an_unjudgeable_maker() -> String {
 
 /// Refused and told:
 /// a claim whose maker cannot be judged (another PID namespace) is neither passed over nor removed,
-/// and it is
-///  not passing contention:
+/// and it is not passing contention:
 /// the answer names the claim,
 /// so the person can remove it.
 #[test]
@@ -1008,8 +992,7 @@ fn a_landing_names_the_claim_that_cannot_be_judged() {
 /// a placement whose answer was lost (it took effect,
 /// `EINTR`) and whose claim could not be read back to be recognised
 ///  (`EACCES` at that moment) is not forgotten:
-/// the next attempt of this thread finds its own abandoned claim by its text and
-///  removes it,
+/// the next attempt of this thread finds its own abandoned claim by its text and removes it,
 /// instead of meeting a live-looking claim of its own process for ever.
 #[test]
 fn an_abandoned_claim_of_this_thread_is_resolved_by_its_next_attempt() {
@@ -1058,8 +1041,7 @@ fn an_abandoned_claim_of_this_thread_is_resolved_by_its_next_attempt() {
 
 /// Refused:
 /// a stale lock written in the format of an earlier release is left,
-/// because that release's reclaimers (a `flock`) and
-///  this release's (claims) cannot keep each other apart;
+/// because that release's reclaimers (a `flock`) and this release's (claims) cannot keep each other apart;
 /// the answer carries the file and words that say so.
 #[test]
 fn a_stale_lock_of_an_earlier_releases_format_is_left_and_named() {
@@ -1096,8 +1078,7 @@ fn a_stale_lock_of_an_earlier_releases_format_is_left_and_named() {
 
 /// Refused:
 /// a marker of this release is not one an earlier release's reader reads as a marker at all:
-/// it reads the lock as a lock it
-///  does not know,
+/// it reads the lock as a lock it does not know,
 /// which it leaves,
 /// so an earlier release's reclaimers never act on a lock of this release.
 #[test]

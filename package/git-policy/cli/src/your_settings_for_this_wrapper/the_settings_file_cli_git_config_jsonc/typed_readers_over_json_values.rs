@@ -51,12 +51,10 @@ use std::collections::HashSet;
 ///       The value is JavaScript's `Number.MAX_SAFE_INTEGER` (2^53 - 1).
 /// Why:
 ///   The incumbent accepted only safe integers,
-///  and journals written by either
-///       implementation must agree;
+///  and journals written by either implementation must agree;
 ///  `u64` holds that bound exactly,
 ///  `u32` cannot,
-///  and
-///       `f64` would reintroduce rounding.
+///  and `f64` would reintroduce rounding.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -136,8 +134,7 @@ pub(crate) fn kind_name(value: &JsoncValue) -> &'static str {
 /// Why:
 ///   Null gets its own wording:
 ///  it is valid JSON but never a monochromatic-git-policy-cli setting,
-///  and
-///       the fix (remove the key) differs from a plain type mismatch.
+///  and the fix (remove the key) differs from a plain type mismatch.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -185,8 +182,7 @@ pub(crate) fn wrong_kind(
 ///   JSON allows a key twice,
 ///  and `"hooks"` equals `"hooks"` after decoding;
 ///       two definitions of one setting have no unambiguous meaning.
-///  The returned keys
-///       are parallel to `entries`,
+///  The returned keys are parallel to `entries`,
 ///  so callers index both by position.
 ///
 /// In TS you'd write (pseudocode):
@@ -344,8 +340,7 @@ pub(crate) fn text(
 ///  Require an array of strings at a named key.
 /// Why:
 ///   Rule lists and exclusion patterns never coerce other types into text;
-///  the
-///       failing element's index is part of the reported key.
+///  the failing element's index is part of the reported key.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -380,10 +375,8 @@ pub(crate) fn strings(
 ///   Timeouts and counters are whole numbers;
 ///  `1.5`,
 ///  `-1`,
-///  `"3"` and values past
-///       2^53 - 1 are rejected instead of being rounded.
-///  `1e3` and `2.0` are exact
-///       integers and stay accepted,
+///  `"3"` and values past 2^53 - 1 are rejected instead of being rounded.
+///  `1e3` and `2.0` are exact integers and stay accepted,
 ///  as they were by the incumbent.
 ///
 /// In TS you'd write (pseudocode):

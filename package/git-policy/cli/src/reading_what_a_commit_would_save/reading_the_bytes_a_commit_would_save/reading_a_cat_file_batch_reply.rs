@@ -3,13 +3,10 @@
 //!  with no process involved.
 //! Why:
 //!  Object bytes are untrusted input that may contain anything,
-//!  including text that
-//!      looks like a reply header.
-//!  The reply is therefore framed only by the header's
-//!      declared size,
+//!  including text that looks like a reply header.
+//!  The reply is therefore framed only by the header's declared size,
 //!  never by searching content,
-//!  and every malformed shape is a
-//!      typed failure instead of a guess.
+//!  and every malformed shape is a typed failure instead of a guess.
 //!
 //! Git 2.56.0 (`Documentation/git-cat-file.adoc`,
 //!  "BATCH OUTPUT") prints,
@@ -39,8 +36,7 @@ use crate::reading_what_a_commit_would_save::reading_the_bytes_a_commit_would_sa
 };
 /// What:
 ///  `BufRead` is the trait (interface) of buffered byte sources:
-///  it adds
-///       `.read_until(..)`.
+///  it adds `.read_until(..)`.
 ///  `Read` adds `.take(..)`,
 ///  `.read_to_end(..)` and `.read_exact(..)`.
 /// Why:
@@ -60,8 +56,7 @@ use std::io::{
 ///  never the object.
 /// Why:
 ///  The object's bytes are thrown away,
-///  so this is the whole memory cost of reading one too large
-///  to check;
+///  so this is the whole memory cost of reading one too large to check;
 ///  64 KiB is one page of this host's large pages and a size `read` returns in one call on a pipe.
 ///
 /// In TS you'd write (pseudocode):
@@ -81,8 +76,7 @@ const DISCARD_BUFFER_BYTES: usize = 64 * 1024;
 ///  a type word and a decimal size
 ///       (under 100 bytes).
 ///  Without a bound,
-///  a stream that never sends a line feed
-///       would be buffered without limit.
+///  a stream that never sends a line feed would be buffered without limit.
 ///  `usize` matches `.len()`.
 ///
 /// In TS you'd write (pseudocode):
@@ -120,8 +114,7 @@ pub enum ObjectKind {
 ///       `Vec<u8>` is an owned byte list (sibling `String` would require UTF-8).
 /// Why:
 ///   File content is arbitrary bytes and must be kept exactly;
-///  a missing object is
-///       an ordinary answer the caller decides about.
+///  a missing object is an ordinary answer the caller decides about.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -188,14 +181,12 @@ fn reply_failure(
 ///  without its line feed,
 ///  refusing an overlong one.
 ///       `&mut dyn BufRead` lends any buffered source for reading;
-///  `dyn` means the
-///       concrete type is decided at run time,
+///  `dyn` means the concrete type is decided at run time,
 ///  like a TS interface parameter.
 ///       `Result<T, E>` is "a value or a failure".
 /// Why:
 ///   The header is the only delimiter-searched part of a reply,
-///  so it is the only
-///       part that needs a length bound.
+///  so it is the only part that needs a length bound.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -269,18 +260,15 @@ fn read_header_line(stream: &mut dyn BufRead) -> Result<Vec<u8>, CandidateError>
 ///  `Option<usize>` is "a size or nothing".
 /// Why:
 ///   The size decides how many content bytes are consumed,
-///  so only Git's canonical
-///       form is accepted:
+///  so only Git's canonical form is accepted:
 ///  digits only,
 ///  no sign,
 ///  no leading zero,
 ///  and no overflow.
 ///       The standard parser does the arithmetic,
-///  so no hand-written digit loop can
-///       be off by one;
+///  so no hand-written digit loop can be off by one;
 ///  it alone would also accept a leading `+`,
-///  which the digit
-///       check refuses first.
+///  which the digit check refuses first.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -361,35 +349,27 @@ fn parse_found_header(header: &[u8]) -> Option<(ObjectId, ObjectKind, usize)> {
 ///  in bytes.
 /// Why:
 ///  Reading one staged file whole costs about twice its size:
-///  a 256 MiB file took 546,816 KiB of
-///       resident memory (`/usr/bin/time --verbose`,
+///  a 256 MiB file took 546,816 KiB of resident memory (`/usr/bin/time --verbose`,
 ///  the audit's `fixture-big-blob`),
-///  so an unbounded read lets one
-///       asset in a commit spend the host's memory and get the wrapper killed with no policy
+///  so an unbounded read lets one asset in a commit spend the host's memory and get the wrapper killed with no policy
 ///       message.
 ///  Value:
 ///  32 MiB,
-///  which is 1.57 times the largest file this repository tracks (20,453,084
-///       bytes,
+///  which is 1.57 times the largest file this repository tracks (20,453,084 bytes,
 ///  `package/music-player/design/questions/archive/search-filename-policy-withdrawn.html`,
 ///  counted on 2026-11-09 with `git ls-files -z | xargs -0 du -b`:
-///  15 tracked files
-///       are over 8 MiB,
+///  15 tracked files are over 8 MiB,
 ///  5 over 16 MiB and none over 32 MiB),
-///  so no content this repository commits is
-///       skipped,
+///  so no content this repository commits is skipped,
 ///  and one read costs at most about 67 MiB at the 2.1 times the measurement shows.
-///  A file
-///       above it is consumed and skipped with a named report instead of read.
+///  A file above it is consumed and skipped with a named report instead of read.
 pub const CONTENT_CEILING: usize = 32 * 1024 * 1024;
 
 /// What:
 ///  Read exactly `size` content bytes and the line feed that follows them.
 /// Why:
 ///   `.take(size).read_to_end(..)` grows the buffer only as bytes really arrive,
-///  so
-///       a header that lies about a huge size produces a truncated-reply failure
-///       instead of one huge allocation.
+///  so a header that lies about a huge size produces a truncated-reply failure instead of one huge allocation.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -442,13 +422,10 @@ fn read_content(
 ///       `request` is the exact request line that was sent,
 ///  without its line feed.
 /// Why:
-///   Git echoes the request in a `missing` reply and prints the resolved name in a
-///       found reply.
+///   Git echoes the request in a `missing` reply and prints the resolved name in a found reply.
 ///  When the request is itself a complete object name,
-///  a found reply
-///       naming any other object means requests and replies are out of step,
-///  and its
-///       bytes are refused rather than attributed to the wrong object.
+///  a found reply naming any other object means requests and replies are out of step,
+///  and its bytes are refused rather than attributed to the wrong object.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -467,8 +444,7 @@ pub fn read_batch_reply(
 /// Why:
 ///   A control cannot stage 32 MiB to prove the bound,
 ///  and the seam is the ceiling itself,
-///  never the size
-///       of a file the control writes.
+///  never the size of a file the control writes.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

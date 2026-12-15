@@ -1,21 +1,18 @@
 //! What:
 //!  One throwaway guest's layout for plan step 21's arms:
 //!  the guest variables the driver sets,
-//!  the design's checkout dataset with the delegation the route's preflight
-//!  reads,
+//!  the design's checkout dataset with the delegation the route's preflight reads,
 //!  the clone container beside it,
 //!  and the readings that tell an arm which mount and which dataset it faces.
 //! Why:
 //!  Every arm here prepares dependencies in a worktree the ZFS clone route made,
 //!  and that route serves an add only on the step 19 design's layout,
-//!  so the layout is the design's datasets rather than a folder on the guest's
-//!  root
+//!  so the layout is the design's datasets rather than a folder on the guest's root
 //!  (`doc/planning/cli-git-zfs-worktree-implementation-plan.md`,
 //!  step 19's layout).
 //!  The checkout dataset is made here rather than migrated,
 //!  because the owner's migration has not run,
-//!  so every fact these arms prove is the guest's semantics on a file-backed
-//!  pool and never this host's storage.
+//!  so every fact these arms prove is the guest's semantics on a file-backed pool and never this host's storage.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -77,8 +74,7 @@ pub(super) const ADD_WAIT: Duration = Duration::from_secs(180);
 /// How many interleaved rounds each measured arm runs.
 /// Why:
 ///  An odd count gives each arm a median,
-///  and alternating which arm goes first keeps neither warmed by the other at
-///  the end.
+///  and alternating which arm goes first keeps neither warmed by the other at the end.
 pub(super) const ROUNDS: usize = 3;
 
 /// The desired-state property the add writes its mount request under.

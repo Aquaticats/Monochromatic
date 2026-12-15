@@ -1,7 +1,6 @@
 //! What:
 //!  Plan step 19's shutdown pass,
-//!  driven as root against a real file-backed
-//!  pool in a throwaway guest:
+//!  driven as root against a real file-backed pool in a throwaway guest:
 //!  an idle clone's mount is unmounted,
 //!  a busy clone's mount is kept and its holder is named,
 //!  this boot's readiness is withdrawn before either,
@@ -12,10 +11,8 @@
 //!  this process's mount table,
 //!  the route's recorded `.claude/worktrees` identity and one dataset's GUID,
 //!  and it unmounts a real mount:
-//!  none of that exists on a machine where no pool is imported and no mount may
-//!  be made,
-//!  so the arm runs only where `CLI_GIT_ZFS_SHUTDOWN_UNMOUNT_GUEST` names a
-//!  disposable guest
+//!  none of that exists on a machine where no pool is imported and no mount may be made,
+//!  so the arm runs only where `CLI_GIT_ZFS_SHUTDOWN_UNMOUNT_GUEST` names a disposable guest
 //!  (`package/git-policy/cli/e2e/shutdown-unmount-guest.ts`,
 //!  on OpenZFS 2.4.4 in an `mvm` guest).
 //!  Everywhere else it prints one `SKIPPED` line,
@@ -27,8 +24,7 @@
 //!  are unshown,
 //!  so the mode's own arm is still owed.
 //!  Every claim is a marker line the driver requires,
-//!  so a section that silently stopped running fails the run instead of
-//!  printing less.
+//!  so a section that silently stopped running fails the run instead of printing less.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -198,8 +194,7 @@ fn mounted(clone: &str) -> bool {
 ///  so the kernel answers `EBUSY` to an unmount of it.
 /// Why:
 ///  A busy clone is the arm's second half,
-///  and the only way to make one is a task with something open inside the
-///  mount
+///  and the only way to make one is a task with something open inside the mount
 ///  (`umount(2)`:
 ///  "EBUSY ... a file on the filesystem is open").
 ///
@@ -292,8 +287,7 @@ fn publish_readiness(
 /// Why:
 ///  The pass's claims are about one machine at one moment,
 ///  so the whole scene is built,
-///  read and taken down in one test rather than in arms that would each need
-///  the other's leftover.
+///  read and taken down in one test rather than in arms that would each need the other's leftover.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

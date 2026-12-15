@@ -49,8 +49,7 @@ pub struct MeasuredDataset {
 ///  Every dataset one machine measured.
 /// Why:
 ///  The coverage comparison and the guard's report answer from one reading,
-///  so both speak of the same tree even when a dataset appears after the
-///  other check ran.
+///  so both speak of the same tree even when a dataset appears after the other check ran.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -130,8 +129,7 @@ impl MeasuredTree {
 
     /// Every measured ancestor of one dataset,
     /// the nearest first,
-    /// which is the order sanoid's section reading cares about least but a
-    /// report reads best.
+    /// which is the order sanoid's section reading cares about least but a report reads best.
     pub fn ancestors(
         &self,
         name: &str,
@@ -148,8 +146,7 @@ impl MeasuredTree {
     /// What:
     ///  The dataset whose path mount point is the longest prefix of one path.
     /// Why:
-    ///  The store's place under recursive coverage is decided by which
-    ///  dataset holds its folder,
+    ///  The store's place under recursive coverage is decided by which dataset holds its folder,
     ///  and a dataset mounted at `none` or `legacy` holds no folder at all.
     ///
     /// In TS you'd write (pseudocode):

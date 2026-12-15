@@ -6,8 +6,7 @@
 //! Why:
 //!  Recursive coverage follows dataset ancestry and never a name prefix,
 //!  so `tank/homework` must not count as under `tank/home`,
-//!  and a store held by the wrong dataset is the drift the coverage check
-//!  reports,
+//!  and a store held by the wrong dataset is the drift the coverage check reports,
 //!  which only a tree that answers both correctly can show.
 //!
 //! In TS you'd write (pseudocode):
@@ -136,8 +135,7 @@ fn the_measured_ancestors_come_nearest_first() {
     assert_eq!(npm_ancestors, vec!["tank/nosnap"]);
 }
 
-/// The dataset that holds a path is the one with the longest mount point the
-/// path is under.
+/// The dataset that holds a path is the one with the longest mount point the path is under.
 #[test]
 fn the_holding_dataset_is_the_longest_mount_point_the_path_is_under() {
     let tree: MeasuredTree = a_tree();
@@ -181,8 +179,7 @@ fn the_holding_dataset_is_the_deepest_mount_point_not_the_longest_name() {
     );
 }
 
-/// A dataset mounted at the filesystem root holds every absolute path outside
-/// the more specific mounts.
+/// A dataset mounted at the filesystem root holds every absolute path outside the more specific mounts.
 /// A relative path cannot prove where the store is.
 #[test]
 fn the_root_mount_holds_store_paths_outside_a_deeper_mount() {

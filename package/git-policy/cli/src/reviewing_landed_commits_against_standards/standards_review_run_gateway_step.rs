@@ -41,8 +41,7 @@ use super::which_commits_get_a_review::ReviewInput;
 ///   `ask_gateway` reports every failure (no key,
 /// no reply,
 /// an unreadable reply) the same way,
-/// and a named function
-///  stands where a closure that built this verdict stood.
+/// and a named function stands where a closure that built this verdict stood.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

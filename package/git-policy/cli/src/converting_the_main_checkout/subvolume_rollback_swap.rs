@@ -50,20 +50,16 @@ use std::path::PathBuf;
 ///  The swap of the rollback:
 /// carry back what is newer in the new root,
 /// exchange the trees once,
-/// rename the new
-///  subvolume to its own name,
+/// rename the new subvolume to its own name,
 /// and record it.
 ///  `Ok(Some(refusals))` means nothing was changed.
 /// Why:
 ///   The exchange cannot be repeated:
 /// after it the checkout path holds the original directory,
-/// and a second exchange
-///  would put the new subvolume back and then delete the original.
-/// The journal step `rollback-swap` is recorded before
-///  the call,
+/// and a second exchange would put the new subvolume back and then delete the original.
+/// The journal step `rollback-swap` is recorded before the call,
 /// and a rerun reads the checkout path to learn whether the call took effect:
-/// a subvolume root there means
-///  it did not,
+/// a subvolume root there means it did not,
 /// anything else means it did and only the rename and the record are left.
 ///
 /// In TS you'd write (pseudocode):
@@ -86,15 +82,12 @@ pub(super) fn swap_back(
 /// What:
 ///  `swap_back`,
 /// with a call after the carry-back and before the last look at the two directories,
-/// where a control
-///  moves the checkout aside and puts another directory at its path.
+/// where a control moves the checkout aside and puts another directory at its path.
 /// Why:
 ///   The exchange takes two names,
 /// so nothing binds it to the directories that were checked;
-/// the last look
-///  immediately before it keeps a replacement from being exchanged and deleted,
-/// and a test can only enter that window
-///  through a seam.
+/// the last look immediately before it keeps a replacement from being exchanged and deleted,
+/// and a test can only enter that window through a seam.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

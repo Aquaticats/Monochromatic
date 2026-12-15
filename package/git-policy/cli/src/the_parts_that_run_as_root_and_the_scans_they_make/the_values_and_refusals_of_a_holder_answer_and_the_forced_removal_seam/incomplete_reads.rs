@@ -9,15 +9,12 @@
 //!  a namespace whose every task is chrooted away from the reader's root,
 //!  and the three bounds the scan stops at.
 //! Why:
-//!  A scan reports unreadable and racing entries rather than treating them as
-//!  clear
+//!  A scan reports unreadable and racing entries rather than treating them as clear
 //!  (`doc/planning/cli-git-zfs-worktree-design-proposal.md`,
 //!  "Mounts held by other namespaces").
-//!  The causes are kept apart because each is a different thing for a reader to
-//!  do:
+//!  The causes are kept apart because each is a different thing for a reader to do:
 //!  a task that ended is churn whose namespace another task answered,
-//!  while a namespace with no live member is a namespace whose mounts nobody
-//!  read,
+//!  while a namespace with no live member is a namespace whose mounts nobody read,
 //!  and the destroy-anyway decision accepts that residual rather than hiding it
 //!  (`doc/planning/cli-git-zfs-worktree-design-proposal.md`,
 //!  "Removal when the namespace exclusion cannot be shown").
@@ -109,8 +106,7 @@ pub enum IncompleteRead {
         /// What the read answered.
         reason: String,
     },
-    /// A task's table could not be opened for a reason its ending does not
-    /// explain.
+    /// A task's table could not be opened for a reason its ending does not explain.
     TableUnreadable {
         /// The namespace the task was in.
         namespace: String,
@@ -129,8 +125,7 @@ pub enum IncompleteRead {
         /// What the last read answered.
         reason: String,
     },
-    /// A namespace's tasks disagree about their root and none is at the
-    /// reader's,
+    /// A namespace's tasks disagree about their root and none is at the reader's,
     /// so no table can be shown to be the namespace's own.
     NoTaskAtTheNamespaceRoot {
         /// The namespace.

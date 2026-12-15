@@ -2,8 +2,7 @@
 //!  Controls of the configuration keys the wrapper and the root modes name.
 //! Why:
 //!  A key two readers share is one fact,
-//!  and a control that the two spellings are these constants is what keeps a
-//!  later edit from splitting them.
+//!  and a control that the two spellings are these constants is what keeps a later edit from splitting them.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts

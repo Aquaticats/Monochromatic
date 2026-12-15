@@ -5,15 +5,13 @@
 //!  and the widest value each header field may hold,
 //!  derived from the kernel bounds each one rests on.
 //! Why:
-//!  The record's reader reads in two stages and refuses an oversized file before it reads an
-//!  attempt byte,
+//!  The record's reader reads in two stages and refuses an oversized file before it reads an attempt byte,
 //!  so the bound is what keeps its memory to the record's own length with no count ceiling
 //!  (`doc/planning/cli-git-zfs-removal-destruction-plan-record-design.md`,
 //!  "The size bound and its basis" and facts `F1`,
 //! `F11` and `F14`).
 //!  The per-field widths are this build's own reading of those facts:
-//! they sum below the design's
-//!  10,130,
+//! they sum below the design's 10,130,
 //!  so the design's number stays the reader's cap and every field still has one bound a writer can
 //!  refuse a value past.
 //!  A ZFS name is shorter than 256 bytes,

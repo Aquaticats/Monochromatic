@@ -212,8 +212,7 @@ fn copy_the_source_files(
 /// which is why a stat that vouched for them would have been a lie.
 /// A plant that installs the source's index unchanged
 /// (`seed_without_stat` returning it as it is,
-/// the fence-before-the-clone order)
-/// makes the first assertion fail and names the path,
+/// the fence-before-the-clone order) makes the first assertion fail and names the path,
 ///  the size the entry records and the size Git writes.
 ///
 /// In TS you'd write (pseudocode):

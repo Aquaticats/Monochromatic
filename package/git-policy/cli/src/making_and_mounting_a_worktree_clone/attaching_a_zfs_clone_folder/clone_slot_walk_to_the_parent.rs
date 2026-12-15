@@ -1,16 +1,13 @@
 //! What:
 //!  The walk from the pinned checkout down to its `.claude/worktrees` folder,
-//!  holding a descriptor for the checkout and for that folder through the
-//!  no-crossing chain,
+//!  holding a descriptor for the checkout and for that folder through the no-crossing chain,
 //!  and the administrator's own walk of that folder,
 //!  which reads its identity and compares nothing.
 //! Why:
-//!  Opening one plain component at a time keeps every step on the object the
-//!  walk looked at,
+//!  Opening one plain component at a time keeps every step on the object the walk looked at,
 //!  so the folder a later call acts on is the folder this walk proved,
 //!  and the adoption's walk must read rather than compare,
-//!  because a walk that compared the parent against the store would refuse the
-//!  very replacement it is asked to judge
+//!  because a walk that compared the parent against the store would refuse the very replacement it is asked to judge
 //!  (`doc/planning/cli-git-zfs-worktree-design-proposal.md`,
 //!  "Descriptor mount and unmount",
 //!  "The administrator's adoption").

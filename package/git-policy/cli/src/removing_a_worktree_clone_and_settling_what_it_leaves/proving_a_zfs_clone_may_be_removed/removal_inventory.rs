@@ -8,9 +8,7 @@
 //!  and the snapshots the removal records as its own.
 //! Why:
 //!  The proof's independent check reads all of them,
-//!  because a snapshot-only inventory misses the transferred bookmark
-//!  `[VM item 13]`
-//!  measured,
+//!  because a snapshot-only inventory misses the transferred bookmark `[VM item 13]` measured,
 //!  and a bookmark carries the GUID and birth transaction group of the snapshot it was made from
 //!  (`doc/planning/cli-git-zfs-worktree-design-proposal.md`,
 //!  "Removal and recovery",
@@ -121,8 +119,7 @@ impl LiveInventory {
     ///  Every snapshot of the list,
     ///  as the plan records a name.
     /// Why:
-    ///  A forced removal destroys what the pool lists for the clone and not what a
-    ///  proof of lineage selected,
+    ///  A forced removal destroys what the pool lists for the clone and not what a proof of lineage selected,
     ///  because the owner answered on 2026-11-28 that it "destroys the clone and
     ///  its snapshots from the pool's own list"
     ///  (`doc/decision/owner-answers-of-2026-11-28-guests-swap-drives-removal-and-releases.md`).

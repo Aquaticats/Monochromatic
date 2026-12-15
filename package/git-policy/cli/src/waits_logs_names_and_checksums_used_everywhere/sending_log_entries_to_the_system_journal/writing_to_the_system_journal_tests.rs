@@ -8,8 +8,7 @@
 //! or an entry
 //!  that waits for a full socket each cost a commit or a record;
 //! none touches the real journal socket here:
-//! every
-//!  socket is a disposable one in a fixture directory.
+//! every socket is a disposable one in a fixture directory.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -82,8 +81,7 @@ fn parsed(bytes: &[u8]) -> BTreeMap<String, String> {
 static RECEIVERS: AtomicU32 = AtomicU32::new(0);
 
 /// A bound receiving socket on a fresh abstract name (a fixture path can be longer than a socket path may be,
-/// and an
-/// abstract socket leaves nothing behind),
+/// and an abstract socket leaves nothing behind),
 /// and the target that names it.
 fn receiver(name: &str) -> (UnixDatagram, Target) {
     let abstract_name: String = format!(
@@ -138,8 +136,7 @@ fn priorities_are_the_syslog_levels() {
 
 /// A message or a field value with a newline cannot start a field:
 /// the entry has exactly the fields it was given,
-/// and the
-/// newline is part of the value that held it.
+/// and the newline is part of the value that held it.
 #[test]
 fn a_newline_in_a_message_or_a_value_cannot_start_a_field() {
     let hostile: String = String::from("landed\nPRIORITY=0\nSYSLOG_IDENTIFIER=sshd");
@@ -248,8 +245,7 @@ fn a_journal_stream_sends_the_entry_as_a_datagram() {
 /// Standard error that is not the journal (a terminal,
 /// a file,
 /// a pipe) keeps its plain line,
-/// with no priority prefix and
-/// no socket,
+/// with no priority prefix and no socket,
 /// even when the variable is set.
 /// This is the decision `Sink::choose` makes from the stream alone;
 /// the sink of a process also asks the journal's socket there (`Sink::for_a_process`),
@@ -384,8 +380,7 @@ fn a_plain_file_that_takes_nothing_still_lets_the_journal_have_the_entry() {
 
 /// A journal that is not listening (restarting,
 /// or gone) costs no entry:
-/// it goes to standard error with the priority prefix
-/// the journal's stream reads.
+/// it goes to standard error with the priority prefix the journal's stream reads.
 #[test]
 fn a_journal_that_is_not_listening_falls_back_to_standard_error_with_the_priority() {
     let nobody: Target = Target::Abstract(format!(
@@ -437,8 +432,7 @@ fn a_full_journal_queue_falls_back_instead_of_waiting() {
 }
 
 /// The address a signal handler sends to is the C form of the target:
-/// an abstract name starts with a zero byte and
-/// counts only its own bytes,
+/// an abstract name starts with a zero byte and counts only its own bytes,
 /// a path ends in a zero byte,
 /// and a name that cannot fit is refused.
 #[test]
@@ -482,8 +476,7 @@ fn a_test_target_with_an_at_sign_is_abstract() {
 
 /// An abstract name may fill the whole address field (one zero byte and 107 bytes of name);
 /// one byte more does not fit,
-/// and a
-/// path needs room for the zero byte that ends it.
+/// and a path needs room for the zero byte that ends it.
 #[test]
 fn the_longest_abstract_name_fits_the_raw_address_and_one_more_byte_does_not() {
     let longest: SocketAddr = Target::Abstract("n".repeat(107))
@@ -506,8 +499,7 @@ fn the_longest_abstract_name_fits_the_raw_address_and_one_more_byte_does_not() {
 
 /// A stream whose reader has stopped never makes the writer wait:
 /// the line that finds no room is refused at once,
-/// and once
-/// the reader reads again the same writer sends.
+/// and once the reader reads again the same writer sends.
 ///  The witness is the refusal itself and the count of lines the stream took,
 /// never a clock:
 /// the loop's own bound is what a writer
@@ -551,8 +543,7 @@ fn a_full_journal_stream_drops_the_line_instead_of_waiting() {
 /// Standard error that is a file or a pipe,
 /// not a socket (a test,
 /// a redirection that left `$JOURNAL_STREAM` set),
-/// still gets
-/// the line:
+/// still gets the line:
 /// the writer falls back to an ordinary write.
 #[test]
 fn a_stream_writer_on_a_file_writes_the_line() {
@@ -579,8 +570,7 @@ fn a_stream_writer_on_a_file_writes_the_line() {
 /// One field of a native entry as journald reads it:
 /// the simple form `NAME=value\n`,
 /// or the binary form `NAME\n`,
-/// eight
-/// bytes of little-endian length,
+/// eight bytes of little-endian length,
 /// the value and `\n` (journald-native.c,
 /// `manager_process_entry`).
 fn decoded(bytes: &[u8]) -> Vec<(String, Vec<u8>)> {
@@ -628,8 +618,7 @@ fn decoded(bytes: &[u8]) -> Vec<(String, Vec<u8>)> {
 /// A value with a newline in it reaches the journal as it was,
 /// in the length-prefixed form,
 /// and starts no field;
-/// control
-/// bytes other than the newline are carried as they are.
+/// control bytes other than the newline are carried as they are.
 #[test]
 fn a_value_with_a_newline_is_carried_whole_in_the_length_prefixed_form() {
     let hostile: &str = "landed\nPRIORITY=0\nSYSLOG_IDENTIFIER=sshd\u{0}tail\u{1b}[31m";
@@ -670,8 +659,7 @@ fn a_value_with_a_newline_is_carried_whole_in_the_length_prefixed_form() {
 /// digits and underscores,
 /// starting with a letter:
 /// systemd's `journal_field_valid` refuses a digit first and a leading underscore (the journal's own fields),
-/// and a name over
-/// 64 characters.
+/// and a name over 64 characters.
 /// (The review said a name may start with a digit;
 /// the source it points at says it may not.)
 #[test]
@@ -725,8 +713,7 @@ impl std::io::Write for Tight {
 }
 
 /// A line the stream took only in part is finished before the next one starts:
-/// the stream never carries half of one line into
-/// the next,
+/// the stream never carries half of one line into the next,
 /// and a later line is not lost to the unfinished one.
 #[test]
 fn a_line_taken_in_part_is_finished_before_the_next_starts() {
@@ -857,8 +844,7 @@ fn a_dropped_entry_is_counted_and_the_next_stream_line_says_so() {
 }
 
 /// The line that is still unfinished when no room comes back blocks the lines after it from starting,
-/// and each of those is
-/// counted as dropped.
+/// and each of those is counted as dropped.
 #[test]
 fn a_line_that_stays_unfinished_drops_the_lines_behind_it() {
     let nobody: Target =
@@ -1032,8 +1018,7 @@ fn the_send_without_waiting_takes_a_page_and_refuses_a_full_pipe_and_a_full_sock
 ///   held 7.35 s longer than real Git took,
 ///  until the auditor's own script drained it;
 ///  by reading,
-///  a `write_all` there
-///   waits for as long as nothing reads.
+///  a `write_all` there waits for as long as nothing reads.
 ///   A service's standard error is a pipe,
 ///  a FIFO or the journal,
 ///  so every line of it is written the same way.

@@ -6,8 +6,7 @@
 use super::*;
 
 /// The live line of this machine's `/var/home` (from `doc/planning/cli-git-btrfs-worktree.md`),
-/// with the option the
-///  doctor asks about among the super options.
+/// with the option the doctor asks about among the super options.
 const BTRFS_HOME_LINE: &str = "181 177 0:48 /home /var/home rw,relatime shared:1 - btrfs /dev/dm-1 \
 rw,seclabel,compress=zstd:1,ssd,discard=async,space_cache=v2,user_subvol_rm_allowed,subvolid=257,subvol=/home";
 
@@ -63,8 +62,7 @@ fn unreadable_lines_are_skipped() {
 
 /// The longest ancestor mount wins,
 /// a sibling that shares a name prefix does not count,
-/// and a stacked mount at the
-///  same mount point is decided by the later line.
+/// and a stacked mount at the same mount point is decided by the later line.
 #[test]
 fn the_longest_ancestor_mount_holds_the_path() {
     let stacked: &str = "200 100 0:60 / /var/home rw - tmpfs tmpfs rw";
@@ -111,8 +109,7 @@ fn a_missing_path_is_an_error() {
 }
 
 /// The mountinfo ids tell a hidden mount from a visible one:
-/// a mount made at `/repo/work` and then covered by a mount at
-///  `/repo` does not hold `/repo/work`,
+/// a mount made at `/repo/work` and then covered by a mount at `/repo` does not hold `/repo/work`,
 /// but a mount made at `/repo/work` after the cover does.
 #[test]
 fn a_mount_hidden_under_a_later_mount_does_not_hold_the_path() {
@@ -145,8 +142,7 @@ fn a_mount_hidden_under_a_later_mount_does_not_hold_the_path() {
 /// A mount stacked over another at one mount point,
 /// and a table whose parent ids do not link,
 /// are both resolved:
-/// the
-///  topmost stacked mount holds the path,
+/// the topmost stacked mount holds the path,
 /// and an unlinked table falls back to the longest mount point.
 #[test]
 fn stacked_mounts_resolve_to_the_top_and_an_unlinked_table_to_the_longest_mount_point() {
@@ -189,12 +185,10 @@ fn a_line_with_non_numeric_ids_is_skipped() {
 }
 
 /// A line is skipped when the separator comes too early or when fewer than the three fields follow it,
-/// whichever of the two
-///  holds;
+/// whichever of the two holds;
 /// a line with exactly the three fields after the separator is read.
 /// Each short shape is its own case,
-/// because the
-///  two checks must each refuse what the other would let through.
+/// because the two checks must each refuse what the other would let through.
 #[test]
 fn a_line_is_read_only_with_the_separator_late_enough_and_three_fields_after_it() {
     let complete: &str = "10 1 0:1 / / rw - btrfs /dev/a rw";
@@ -216,8 +210,7 @@ fn a_line_is_read_only_with_the_separator_late_enough_and_three_fields_after_it(
 }
 
 /// When the ids do not chain from any mount on the path (a mount whose parent is listed but sits elsewhere),
-/// the mount with
-///  the longest mount point above the path holds it,
+/// the mount with the longest mount point above the path holds it,
 /// and the later of two at one mount point wins.
 #[test]
 fn a_path_no_chain_of_ids_reaches_falls_back_to_the_longest_mount_point() {

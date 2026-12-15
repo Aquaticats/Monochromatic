@@ -186,8 +186,7 @@ pub(crate) fn blob_sizes(
 /// as the size of every path it lists.
 /// Why:
 ///   One parser for the two places the read runs,
-/// so a size that cannot be listed (a partial clone prints `BAD`)
-///  is missing from the map in both of them,
+/// so a size that cannot be listed (a partial clone prints `BAD`) is missing from the map in both of them,
 /// and a missing size only ever sends a path to Git's writing.
 ///
 /// In TS you'd write (pseudocode):

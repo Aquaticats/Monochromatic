@@ -12,14 +12,12 @@
 //!  (`doc/planning/cli-git-zfs-worktree-design-proposal.md`,
 //!  "What doctor checks and prints";
 //!  `doc/decision/cli-git-zfs-runtime-layout-checker.md`).
-//!  The device's path travels with its state and the pool's name with its
-//!  reading,
+//!  The device's path travels with its state and the pool's name with its reading,
 //!  so a finding names the file and the pool a person opens.
 //!  The layout gate's verdict is the process's own answer,
 //!  taken as it is:
 //!  a refusal at the device step proves nothing about the layout,
-//!  so that one is unknown rather than a second finding about a device the
-//!  device check already names.
+//!  so that one is unknown rather than a second finding about a device the device check already names.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -50,8 +48,7 @@ const DATASET_NAME_SEPARATOR: char = '/';
 /// Why:
 ///  The route needs the account's own access rather than root's,
 ///  so the open is made as this process,
-///  and a look that was refused proves nothing either way and stays its own
-///  state.
+///  and a look that was refused proves nothing either way and stays its own state.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -73,8 +70,7 @@ pub(crate) fn the_device_facts(
 /// Why:
 ///  A dataset's name begins with its pool's,
 ///  and the pool's own statistics are what prove the pool is there,
-///  so the name comes from the layout rather than a second entry a file could
-///  disagree with.
+///  so the name comes from the layout rather than a second entry a file could disagree with.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -96,8 +92,7 @@ pub(crate) fn the_pools_name(checkout_dataset: &str) -> String {
 ///  The pool's facts:
 ///  its name and what a read of the pool itself answered.
 /// Why:
-///  A pool a configuration still names and the kernel no longer has is a
-///  finding naming the pool,
+///  A pool a configuration still names and the kernel no longer has is a finding naming the pool,
 ///  and one this account could not read is unknown,
 ///  so the reading travels with the name rather than a bare boolean.
 ///  Only the pool property identifies the pool.

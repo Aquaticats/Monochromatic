@@ -2,16 +2,13 @@
 //!  The staging folders a removal leaves under the account's cache,
 //!  and the propagation of the private bind each one gets.
 //! Why:
-//!  A removal moves the clone to a staging folder under `~/.cache` and unmounts
-//!  it from there,
+//!  A removal moves the clone to a staging folder under `~/.cache` and unmounts it from there,
 //!  so a folder another account could write,
 //!  one holding content,
 //!  or one whose name no removal derives is a state a person must see,
-//!  and the bind must stay private or a mount made on it reaches another
-//!  namespace
+//!  and the bind must stay private or a mount made on it reaches another namespace
 //!  (`doc/planning/cli-git-zfs-staging-under-cache-design.md`,
-//!  "The staging target and who creates it" and
-//!  "The private bind";
+//!  "The staging target and who creates it" and "The private bind";
 //!  plan step 18,
 //!  "the staging folder and its live bind's propagation").
 //!  The account is trusted with its own cache by the accepted threat model,
@@ -43,8 +40,7 @@ use crate::making_and_mounting_a_worktree_clone::unmounting_a_zfs_clone_folder::
 /// owned by the account.
 pub const STAGING_FOLDER_MODE: u32 = 0o700;
 
-/// The optional fields the kernel writes for a mount shared with another
-/// namespace.
+/// The optional fields the kernel writes for a mount shared with another namespace.
 pub const SHARED_FIELD_PREFIX: &str = "shared:";
 
 /// The optional field the kernel writes for a slave mount.
@@ -53,8 +49,7 @@ pub const MASTER_FIELD_PREFIX: &str = "master:";
 /// What:
 ///  One folder under the cache whose name begins with the staging prefix.
 /// Why:
-///  A name that carries the prefix but no derived component is a folder no
-///  removal made,
+///  A name that carries the prefix but no derived component is a folder no removal made,
 ///  and it must be reported rather than removed,
 ///  so the name's own derivation is part of the fact.
 ///
@@ -101,11 +96,9 @@ pub struct StagingFolderFacts {
 ///  at the design's mode,
 ///  and empty.
 /// Why:
-///  A folder holding content is what the design calls the account's
-///  substitution,
+///  A folder holding content is what the design calls the account's substitution,
 ///  which only a report can surface,
-///  and a folder at another owner or mode was not made by the wrapper this
-///  account runs.
+///  and a folder at another owner or mode was not made by the wrapper this account runs.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -261,8 +254,7 @@ pub struct StagingBind {
 }
 
 /// What:
-///  Every live mount under the cache whose name begins with the staging
-///  prefix.
+///  Every live mount under the cache whose name begins with the staging prefix.
 /// Why:
 ///  A staging bind is the one mount a removal leaves behind when it stops,
 ///  and the clone it carried is a second row on the same folder,

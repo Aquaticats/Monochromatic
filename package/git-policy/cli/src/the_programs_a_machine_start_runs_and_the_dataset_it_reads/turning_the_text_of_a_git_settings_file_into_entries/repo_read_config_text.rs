@@ -1,7 +1,6 @@
 //! What:
 //!  A reader of Git configuration file text that gives the entries in file order,
-//! and gives up on any spelling it
-//!  cannot prove it reads as Git reads it.
+//! and gives up on any spelling it cannot prove it reads as Git reads it.
 //! Why:
 //!  The in-process repository reads (location,
 //! remotes,
@@ -18,11 +17,9 @@
 ///  Exempt from a citation under `LQM` (class:
 /// reader fallback):
 /// a file,
-/// chain or count past this bound makes the reader
-///  decline and real Git answer,
+/// chain or count past this bound makes the reader decline and real Git answer,
 /// so a Git start is added and no result changes.
-/// Classed once in
-///  `doc/planning/cli-git-shipped-limits-audit.md`,
+/// Classed once in `doc/planning/cli-git-shipped-limits-audit.md`,
 /// "Exempt limits";
 /// the coordinator's pick under the owner's delegation,
 ///  open to the owner's veto.
@@ -161,8 +158,7 @@ fn read_header(cursor: &mut Cursor<'_>) -> Option<String> {
 /// quotes,
 /// the escapes `\n \t \b \\ \"`,
 /// a backslash-newline continuation,
-/// and a `#` or `;`
-///  comment that ends the value.
+/// and a `#` or `;` comment that ends the value.
 /// A bad escape or an open quote returns `None`.
 fn read_value(cursor: &mut Cursor<'_>) -> Option<Vec<u8>> {
     // Most values are one unquoted word. Copy its bytes in one pass.

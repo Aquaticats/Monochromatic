@@ -35,11 +35,9 @@ use std::path::{
 ///  Exempt from a citation under `LQM` (class:
 /// reader fallback):
 /// a file,
-/// chain or count past this bound makes the reader
-///  decline and real Git answer,
+/// chain or count past this bound makes the reader decline and real Git answer,
 /// so a Git start is added and no result changes.
-/// Classed once in
-///  `doc/planning/cli-git-shipped-limits-audit.md`,
+/// Classed once in `doc/planning/cli-git-shipped-limits-audit.md`,
 /// "Exempt limits";
 /// the coordinator's pick under the owner's delegation,
 ///  open to the owner's veto.
@@ -53,8 +51,7 @@ const PACKED_REFS_LIMIT: u64 = 64 * 1024 * 1024;
 ///  then `refs/`,
 /// `refs/tags/`,
 /// `refs/heads/`,
-/// `refs/remotes/` and `refs/remotes/<name>/HEAD`
-///  in the common directory.
+/// `refs/remotes/` and `refs/remotes/<name>/HEAD` in the common directory.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -99,8 +96,7 @@ pub(super) fn something_is_at(path: &Path) -> bool {
 ///       `&[u8]` borrows the path bytes.
 /// Why:
 ///   Git itself tests these head files with `lstat`,
-///  so a dangling link counts as
-///       present here too,
+///  so a dangling link counts as present here too,
 ///  and the ref-storage reader already answers the same question one `Path` at a time.
 ///
 /// In TS you'd write (pseudocode):

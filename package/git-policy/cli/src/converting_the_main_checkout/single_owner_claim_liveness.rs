@@ -9,8 +9,7 @@
 //!  because the kernel hands it out again;
 //!  a claim is taken over only when the owner it records is gone with that birth,
 //!  or gave the item back,
-//!  and a command must be able to tell "cannot be decided" from "gone"
-//!  so that a live owner is never taken from.
+//!  and a command must be able to tell "cannot be decided" from "gone" so that a live owner is never taken from.
 //!  This process's own record is made here too,
 //!  so the identity a claim is written with and read by is one pair of calls.
 //!

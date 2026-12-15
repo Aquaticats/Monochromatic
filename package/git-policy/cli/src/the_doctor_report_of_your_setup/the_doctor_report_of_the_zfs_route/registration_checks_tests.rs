@@ -144,8 +144,7 @@ fn a_file_at_the_registration_path_is_a_finding() {
     assert!(detail.contains("a file stands there"), "{detail}");
 }
 
-/// A registration with no `gitdir` is the state a kill inside Git's add
-/// leaves,
+/// A registration with no `gitdir` is the state a kill inside Git's add leaves,
 /// and the finding says so.
 #[test]
 fn a_registration_without_a_gitdir_is_a_finding() {

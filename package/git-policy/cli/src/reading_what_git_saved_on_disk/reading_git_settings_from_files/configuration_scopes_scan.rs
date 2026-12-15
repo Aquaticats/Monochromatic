@@ -1,8 +1,7 @@
 //! What:
 //!  The proof,
 //! from files alone,
-//! that no configuration scope Git reads for repository discovery sets `core.bare` or
-//!  `core.worktree`.
+//! that no configuration scope Git reads for repository discovery sets `core.bare` or `core.worktree`.
 //! Why:
 //!  `git rev-parse` classifies a repository from the discovered directory plus those two keys of any scope;
 //!  the in-process location reader may only answer when none of the files it can see mentions either key,
@@ -61,8 +60,7 @@ const CONTENT_KEYS: &[&str] = &[
 /// (`crate::waits_logs_names_and_checksums_used_everywhere::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::plain_file::read_plain_file_through_links`)
 /// because opening one for reading waits for a writer that may never come.
 ///  `CONFIG_TEXT_LIMIT` is the bound this crate already reads a configuration file to,
-/// and this repository's own
-///  `.git/config` was 164,616 bytes on 2026-11-25.
+/// and this repository's own `.git/config` was 164,616 bytes on 2026-11-25.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -188,8 +186,7 @@ pub fn file_avoids_discovery_keys(
 /// Why:
 ///   `GIT_CONFIG_NOSYSTEM`,
 /// `GIT_CONFIG_SYSTEM` and `GIT_CONFIG_GLOBAL` move or remove the files,
-/// and the XDG file is
-///  read next to `~/.gitconfig` unless `GIT_CONFIG_GLOBAL` replaces both;
+/// and the XDG file is read next to `~/.gitconfig` unless `GIT_CONFIG_GLOBAL` replaces both;
 /// a value type lets a control inject them.
 ///
 /// In TS you'd write (pseudocode):
@@ -312,11 +309,9 @@ impl ScopeEnvironment {
     /// What:
     ///  The facts of an environment as a child would see it:
     /// the process variables with a run's additions over them,
-    /// which
-    ///  include the forward-target variable naming the real Git;
+    /// which include the forward-target variable naming the real Git;
     /// the wrapper's own environment does not carry it,
-    /// so there is
-    ///  deliberately no constructor that reads the process environment alone.
+    /// so there is deliberately no constructor that reads the process environment alone.
     /// Why:
     ///   The system file's path comes in as `system_default`,
     ///  which the caller learned from that Git before it built the scope

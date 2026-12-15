@@ -7,14 +7,11 @@
 //! (the owner's rule "never discard user data";
 //!  `SPEC.md`,
 //! "A merge whose paths hold the person's own work carries it forward",
-//! which names untracked files the
-//!  merge adds without excluding the ignored ones).
+//! which names untracked files the merge adds without excluding the ignored ones).
 //!  The answer comes from `git ls-files --others --ignored --exclude-standard`,
-//! which lists the untracked files an
-//!  ignore rule covers and leaves out every path the index tracks.
+//! which lists the untracked files an ignore rule covers and leaves out every path the index tracks.
 //! `git status --ignored` cannot answer it:
-//! it groups a directory
-//!  the rules ignore whole under the directory's own name,
+//! it groups a directory the rules ignore whole under the directory's own name,
 //! which says nothing about the files the merge writes below it
 //!  (measured against Git 2.56.0).
 //!
@@ -45,10 +42,8 @@ use std::path::Path;
 ///  Measured on this host:
 /// `getconf ARG_MAX` answers 2097152 bytes,
 /// and one path is at most `PATH_MAX`'s 4096,
-/// so this bound
-///  is a sixty-fourth of the total and leaves the rest for the environment and the other arguments,
-/// while a merge
-///  of any size still makes calls whose argument list no operating system refuses.
+/// so this bound is a sixty-fourth of the total and leaves the rest for the environment and the other arguments,
+/// while a merge of any size still makes calls whose argument list no operating system refuses.
 const PATH_TEXT_PER_CALL: usize = 32 * 1024;
 
 /// What:
@@ -56,8 +51,7 @@ const PATH_TEXT_PER_CALL: usize = 32 * 1024;
 /// Why:
 ///   These are the paths whose only copy the merge would write over,
 /// and the list is read from the top of the worktree,
-/// so
-///  every name in it is the name the merge's own path list uses,
+/// so every name in it is the name the merge's own path list uses,
 /// whatever directory the person ran the command in.
 ///  A merge that writes no path asks Git nothing.
 ///
@@ -131,12 +125,10 @@ fn git_start_failure(error: std::io::Error) -> String {
 /// and the batch bounds the argument list a merge of any size builds.
 ///  The names are read from the top of the worktree,
 /// where the invocation's global options do not reach,
-/// as the carry
-///  reads its own paths,
+/// as the carry reads its own paths,
 /// and the pathspecs are the wrapper's own
 /// (`GitRequest::own_pathspecs`),
-/// so no pathspec mode
-///  of the person's changes which paths this read answers for.
+/// so no pathspec mode of the person's changes which paths this read answers for.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -180,12 +172,10 @@ async fn listed_awaiting(
 /// as the half-open ranges of the list they name.
 /// Why:
 ///   A merge can write more paths than one argument list holds,
-/// and a failure to start Git over them would turn the
-///  person's own file back into something the merge overwrites;
+/// and a failure to start Git over them would turn the person's own file back into something the merge overwrites;
 /// the ranges are ordered,
 /// cover the list once,
-/// and
-///  keep every call's path text under `PATH_TEXT_PER_CALL`.
+/// and keep every call's path text under `PATH_TEXT_PER_CALL`.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

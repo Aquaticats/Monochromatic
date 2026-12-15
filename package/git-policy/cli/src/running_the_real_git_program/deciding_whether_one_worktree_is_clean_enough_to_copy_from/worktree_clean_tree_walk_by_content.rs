@@ -70,19 +70,15 @@ pub struct ContentTarget<'a> {
 
 /// What:
 ///  The first reason a tracked file of the worktree differs from its index entry,
-/// deciding by content where the stat data
-///  cannot vouch for the file.
+/// deciding by content where the stat data cannot vouch for the file.
 /// Why:
 ///   Git hashes a racily clean entry and an entry whose stat data is stale;
 /// this does the same in process,
-/// so a clean
-///  worktree that was copied,
+/// so a clean worktree that was copied,
 /// cloned or written in the same second as its index is not refused.
-/// Every file is reached below a
-///  held root with no link followed,
+/// Every file is reached below a held root with no link followed,
 /// so a directory replaced by a link is refused instead of being read through.
-/// A file that
-///  really differs,
+/// A file that really differs,
 /// or one a content conversion could change,
 /// is refused with the reason and the kind that made it.
 ///
@@ -104,16 +100,14 @@ pub fn tree_differs_from_index_by_content(
 
 /// What:
 ///  The first refusal of a tracked file of the worktree against its index entry,
-/// settling by content the entries the
-///  stat data cannot vouch for,
+/// settling by content the entries the stat data cannot vouch for,
 /// and the stat fields of every file,
 /// in one walk.
 /// Why:
 ///   The snapshot rung installs the index it proved,
 /// so the walk that judges the files also returns the stat fields that index carries,
 ///  and a file whose stat data is stale or racy is hashed instead of refused;
-/// the conversion reads its proof through the same
-///  walk.
+/// the conversion reads its proof through the same walk.
 /// A file that really differs,
 /// or one a content conversion could change,
 /// is refused with the reason.
@@ -228,43 +222,31 @@ fn tree_fields_at_index_time(
 
 /// What:
 ///  The tracked paths whose files are not the blobs their entries name,
-/// and those whose files could not be read to
-///  decide,
+/// and those whose files could not be read to decide,
 /// for a restore that must write the commit's bytes where Git's own stat check cannot see the difference.
 /// Why:
-///   A restore makes a snapshot of a checkout with changes the commit's tree with
-/// `git read-tree --reset -u`,
-/// and Git
-///  rewrites only a path it can see changed:
+///   A restore makes a snapshot of a checkout with changes the commit's tree with `git read-tree --reset -u`,
+/// and Git rewrites only a path it can see changed:
 /// an edit of the same size made in the same second as the entry it was
 ///  recorded against keeps every field that check compares,
-/// so the snapshot's bytes would stay and the proof after the
-///  reset would trust the same fields.
+/// so the snapshot's bytes would stay and the proof after the reset would trust the same fields.
 /// The restore removes these paths before the reset,
-/// which then writes the
-///  commit's bytes there.
+/// which then writes the commit's bytes there.
 /// A file whose bytes could not be compared at all is named the same way:
-/// removing it costs a
-///  write of the commit's content and never publishes bytes the entry does not name.
+/// removing it costs a write of the commit's content and never publishes bytes the entry does not name.
 /// A file whose recorded stat data is its own to the nanosecond is not read at all,
-/// even when Git calls
-///  the entry racy:
+/// even when Git calls the entry racy:
 /// such a file is the one instant the index was written at,
 /// so its bytes are the entry's,
-/// and a
-///  checkout whose index is as new as its files costs nothing here.
-/// An entry whose recorded nanosecond count is zero is not such data unless the file's own count is
-///  zero too:
+/// and a checkout whose index is as new as its files costs nothing here.
+/// An entry whose recorded nanosecond count is zero is not such data unless the file's own count is zero too:
 /// zero is what a Git built without nanosecond support wrote for a time it could not express,
-/// and it
-///  matches any present count,
+/// and it matches any present count,
 /// so that entry's file is read like any other unproven one.
 /// A file the worktree does not hold,
-/// or a path whose
-///  directories a link replaced,
+/// or a path whose directories a link replaced,
 /// is left to the reset:
-/// Git writes what is missing and refuses to write through a
-///  link.
+/// Git writes what is missing and refuses to write through a link.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

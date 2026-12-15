@@ -27,10 +27,8 @@
 //!  so this file stops after the head check and says so in its value:
 //!  everything plan step 16 adds after that point
 //!  (`doc/planning/cli-git-zfs-worktree-implementation-plan.md`,
-//! step 16)
-//!  is what makes a removal finish.
-//!  A release command reaches this file through
-//!  `removal_completion::complete_the_removal`,
+//! step 16) is what makes a removal finish.
+//!  A release command reaches this file through `removal_completion::complete_the_removal`,
 //!  whose `destroy_the_removal` is the entry the whole order keeps for a caller
 //!  that wants only the destruction half.
 //!
@@ -339,8 +337,7 @@ pub(super) fn the_snapshots_to_send(plan: &DestructionPlan) -> Vec<String> {
 ///  A refusal at either check keeps the removal pending with its record,
 ///  leaves the clone unmounted,
 ///  and prints the plan's own history,
-///  so the sentence is true at a later chunk and on a resumed removal as well as at the first
-///  request
+///  so the sentence is true at a later chunk and on a resumed removal as well as at the first request
 ///  (`doc/decision/cli-git-zfs-deferred-destroy-refusals-and-the-early-look.md`,
 ///  "What a refusal at the first check leaves").
 ///
@@ -375,8 +372,7 @@ pub(super) fn refuse_a_marked_or_replaced_origin(
 ///  The plan's merge rule reads a name's highest attempt,
 ///  so the answer is one line above the `planned` line the first write made,
 ///  and a name's own tuple travels with it rather than a name the answer carried.
-///  An answer that names an object the plan does not hold stops the removal rather than being
-///  dropped,
+///  An answer that names an object the plan does not hold stops the removal rather than being dropped,
 ///  because a record that lost an answer would say less than the pool does.
 ///
 /// # Throws

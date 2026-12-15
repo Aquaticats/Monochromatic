@@ -13,32 +13,26 @@
 //!  A worker that blocks stops the tasks that would end its wait,
 //!  which is how a wait with a timer in it still outlives the timer.
 //!  The plan's step T13 names three of these guards (no `std::thread`,
-//!  no `std::process::Command` outside the guarded
-//!  start,
+//!  no `std::process::Command` outside the guarded start,
 //!  no `thread::sleep`),
 //!  and the runtime's own rule adds the fourth (a blocking call reachable from a task).
 //!  Each finding is either fixed or named in
 //! `blocking_code_off_the_runtime_rules_tests.rs` with the reason it stays and what removes it,
-//!  so the list shrinks as
-//!  the move lands and a new one fails the suite.
+//!  so the list shrinks as the move lands and a new one fails the suite.
 //!
 //! The scan is textual,
 //! and it says where it is coarse:
 //! it reads one file at a time,
 //!  it follows no call at all,
 //!  not even one to a helper of the same file,
-//!  and a fork of one line across two lines is read
-//!  only where the next line is joined to it.
+//!  and a fork of one line across two lines is read only where the next line is joined to it.
 //!  Everything else the crate can see in one file is covered:
 //!  the file's code lines,
-//!  the
-//!  bodies of functions that build a `Command`,
-//!  and the bodies of `async fn`s outside the closures that hand their work to the
-//!  blocking pool.
+//!  the bodies of functions that build a `Command`,
+//!  and the bodies of `async fn`s outside the closures that hand their work to the blocking pool.
 //!  Comments and the characters inside string,
 //!  character and raw string literals are replaced by spaces before any rule reads a line,
-//!  so a `"{{"` in a format
-//!  text neither opens a block nor hides one,
+//!  so a `"{{"` in a format text neither opens a block nor hides one,
 //!  a storage call a literal or a comment names is never a finding,
 //!  and a file whose braces still do not balance is an error rather than a file the scan skips.
 //!
@@ -87,13 +81,11 @@ type BodyLines = Vec<(usize, String, String)>;
 ///  `struct Function { ... }` is one function of a source file:
 /// its name,
 /// whether it is `async`,
-/// whether its body
-///  builds or names a `Command`,
+/// whether its body builds or names a `Command`,
 /// and the lines of its body that run on the task the runtime polls.
 /// Why:
 ///  The three rules that are not about a whole file need to know which function a line is in,
-/// and an `async fn`
-///  is the smallest unit the compiler lets one task poll.
+/// and an `async fn` is the smallest unit the compiler lets one task poll.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -114,8 +106,7 @@ struct Function {
 
 /// The release source files under `root`,
 /// as `/`-separated paths relative to it:
-/// every file the module tree reaches from a crate root through
-///  declarations that no `cfg(test)` gates.
+/// every file the module tree reaches from a crate root through declarations that no `cfg(test)` gates.
 fn release_sources_in(
     root: &Path,
     roots: &[CrateRoot],
@@ -191,8 +182,7 @@ pub(super) struct ReadCode {
     /// One entry per line of the file:
     /// the line's code,
     /// with a space wherever a comment or a literal put a character.
-    /// The slot glue's order check in `slot_command_reads_its_words_first_tests.rs` reads a function
-    /// body through it,
+    /// The slot glue's order check in `slot_command_reads_its_words_first_tests.rs` reads a function body through it,
     /// so both scans blank a comment or a literal the same way.
     pub(super) masked: Vec<String>,
     /// For each line:
@@ -226,15 +216,13 @@ fn blank(
 /// Why:
 ///  A function's body is found by its braces,
 /// and the crate writes `format!("{{\"schemaVersion\":{SCHEMA_VERSION}")`,
-/// `b"@{"` and
-///  `'\u{8}'`,
+/// `b"@{"` and `'\u{8}'`,
 ///  whose braces close nothing;
 ///  counting them would end a body early or lose the end of the file.
 ///  The same reading decides what a rule may match,
 ///  so the two can never disagree about where a literal ends.
 ///  An unterminated literal or block comment means the file cannot be read,
-/// which is an error and not a file
-///  the scan skips.
+/// which is an error and not a file the scan skips.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -502,8 +490,7 @@ fn opens_a_pool_body(line: &str) -> bool {
 /// Why:
 ///  A rule that asks what runs on a task,
 /// or where a `Command` is built,
-/// needs the body of each function and
-///  nothing of its neighbours;
+/// needs the body of each function and nothing of its neighbours;
 ///  a file whose braces do not balance is an error rather than a file the scan silently skips.
 ///
 /// In TS you'd write (pseudocode):
@@ -728,8 +715,7 @@ fn stale(
 /// No release code starts a thread,
 /// pauses on a blocking clock,
 /// starts a child outside the retried start,
-/// or does blocking
-///  work inside a task,
+/// or does blocking work inside a task,
 /// beyond the listed exceptions.
 #[test]
 fn the_release_code_keeps_blocking_work_off_the_runtime() {
@@ -854,8 +840,7 @@ fn the_scan_reads_the_release_sources_and_their_functions() {
 }
 
 /// The files whose text holds a brace inside a string or a character literal still split into functions,
-/// so the
-/// reader of literals cannot end a body early and the scan cannot fall out of step.
+/// so the reader of literals cannot end a body early and the scan cannot fall out of step.
 #[test]
 fn a_file_with_braces_in_its_literals_still_splits_into_functions() {
     let root = source_root();

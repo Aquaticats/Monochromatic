@@ -1,6 +1,5 @@
 //! What:
-//!  That the word the grammar reads is the subcommand of the invocation the
-//!  add's own records print,
+//!  That the word the grammar reads is the subcommand of the invocation the add's own records print,
 //!  and that it is the word the design names.
 //! Why:
 //!  The word is one constant in two folders,

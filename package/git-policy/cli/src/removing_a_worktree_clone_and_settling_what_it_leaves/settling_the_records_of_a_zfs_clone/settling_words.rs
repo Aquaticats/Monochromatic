@@ -10,8 +10,7 @@
 //!  and a sentence that prints the digits instead of a placeholder would let a
 //!  person confirm without reading anything.
 //!  The program's words are the binding folder's one constant,
-//!  so the line a refusal prints and the command this module parses cannot
-//!  disagree.
+//!  so the line a refusal prints and the command this module parses cannot disagree.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -68,8 +67,7 @@ pub fn the_last_four_digits(guid: DatasetGuid) -> String {
 ///  Whether a value a person typed still carries a printed placeholder.
 /// Why:
 ///  The line a refusal prints names `<slot>` and `<the last four decimal digits of cloneGuid=>`,
-///  so a blind paste of that line arrives here rather than at a comparison that
-///  would report a mere difference.
+///  so a blind paste of that line arrives here rather than at a comparison that would report a mere difference.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

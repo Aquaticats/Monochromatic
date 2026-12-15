@@ -6,8 +6,7 @@
 //!  and a unit the manager brought back each have their tasks ended through the signal stage,
 //!  with the pool read afterwards.
 //! Why:
-//!  The owner's answer ends a unit's processes "only where the stop fails or the
-//!  service comes back"
+//!  The owner's answer ends a unit's processes "only where the stop fails or the service comes back"
 //!  (`doc/decision/owner-answers-of-2026-11-28-guests-swap-drives-removal-and-releases.md`),
 //!  and the design built that mechanism while its fourth question had measured
 //!  the three states only as a stop's verdict

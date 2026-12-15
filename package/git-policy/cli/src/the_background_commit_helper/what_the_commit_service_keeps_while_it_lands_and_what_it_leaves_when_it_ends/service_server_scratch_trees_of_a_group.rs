@@ -87,8 +87,7 @@ pub(crate) fn the_trees_a_group_names(
 /// a branch that moved) has no landing
 ///  that read its tree:
 /// its client reads the change it prepared from that tree to make the commit again,
-/// so the client
-///  releases it beside its own command.
+/// so the client releases it beside its own command.
 ///  Removing it here took that read from under every rebuild,
 /// which failed with a missing private index
 ///  (2026-11-09,

@@ -48,15 +48,12 @@ use std::path::{
 };
 
 /// How old a temporary file must be before a listing treats it as the remains of a killed write and removes it.
-/// A write takes
-///  milliseconds;
+/// A write takes milliseconds;
 /// the grace covers a writer stalled on a slow disk or a loaded host.
 /// Measured:
-/// the longest journal write step of
-///  1,302 landings in the service journal (`journal_ms`,
+/// the longest journal write step of 1,302 landings in the service journal (`journal_ms`,
 /// 2026-11-02T09:01:38Z to 2026-11-03T15:11:58Z) was 40,188 ms,
-/// the 99th
-///  percentile 3,792 ms,
+/// the 99th percentile 3,792 ms,
 /// so ten minutes is fifteen times the longest.
 /// Kept as the coordinator's pick under the owner's delegation,
 /// open to the owner's veto (`doc/planning/cli-git-shipped-limits-audit.md`,
@@ -76,15 +73,13 @@ pub const TEMPORARY_GRACE: std::time::Duration = std::time::Duration::from_secs(
 ///  a client that was stalled for hours
 /// (a host suspended under it,
 /// a command held at a debugger,
-/// an agent's turn that resumed the next day)
-/// outlives any age a service may state,
+/// an agent's turn that resumed the next day) outlives any age a service may state,
 /// and its record stays while fewer than this many batches have landed since it.
 /// It is also what a quiet repository keeps without end,
 /// which bounds the state folder and the read a service makes at its start.
 /// Measured:
 /// in the service journal (1,085 landings of the `cli-git@` units,
-/// 2026-11-02T09:01:38Z to 2026-11-03T15:11:58Z) the busiest
-/// unit landed 4 batches in its busiest 10 seconds,
+/// 2026-11-02T09:01:38Z to 2026-11-03T15:11:58Z) the busiest unit landed 4 batches in its busiest 10 seconds,
 /// 4 in its busiest minute and 15 in its busiest ten minutes,
 /// and 349 in all,
 /// so this many batches are a busy hour of that unit's traffic.
@@ -111,8 +106,7 @@ pub enum Started {
 
 /// The start record of the batch `seq`;
 /// a missing file or damaged text is no record,
-/// and a file that cannot be read now is
-///  unreadable.
+/// and a file that cannot be read now is unreadable.
 pub fn read_start(
     dir: &Path,
     seq: u64,
@@ -153,8 +147,7 @@ pub enum Indexed {
 /// Why:
 ///   Only a missing record means the update was not installed.
 /// A record that is there and cannot be read says nothing,
-/// and a
-///  restart that took it for none would replay the update over whatever was staged since,
+/// and a restart that took it for none would replay the update over whatever was staged since,
 /// so the caller stops on it.
 ///
 /// In TS you'd write (pseudocode):
@@ -179,8 +172,7 @@ pub fn indexed_state(
 /// Why:
 ///  `list_intents` removes only such files;
 /// a younger one may be another instance's write in progress.
-/// A file whose age cannot be
-///  read is not abandoned.
+/// A file whose age cannot be read is not abandoned.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -259,8 +251,7 @@ fn newest_first_key(finished: &(u64, PathBuf)) -> std::cmp::Reverse<u64> {
 /// Why:
 ///   Recovery reads the open ones;
 /// startup reads the done ones for the request identities.
-/// A temporary file younger than the
-///  grace may be another instance's write in progress,
+/// A temporary file younger than the grace may be another instance's write in progress,
 /// so it stays.
 ///
 /// In TS you'd write (pseudocode):
@@ -279,8 +270,7 @@ pub fn list_intents(
 /// Why:
 ///   A journal another service may still be writing (an earlier helper's) is read,
 /// never tidied:
-/// its temporary and claim files
-///  are that service's,
+/// its temporary and claim files are that service's,
 /// however old they look,
 /// and removing one fails its rename or hands its batch number to a second landing.
 ///
@@ -339,8 +329,7 @@ fn list_intents_removing_abandoned(
 /// Why:
 ///   A finished batch's file is only memory of the request identities it landed.
 /// Nothing else removed them,
-/// so a journal grew by
-///  a file per batch for as long as the worktree lived.
+/// so a journal grew by a file per batch for as long as the worktree lived.
 /// Batch numbers increase with time,
 /// so the newest are the largest,
 /// and this rule is load-bearing here:
@@ -394,12 +383,10 @@ pub fn prune_done(
 /// read without removing anything.
 /// Why:
 ///   A client whose answer was lost looks for the commit its own request made,
-/// and that batch is one of the
-///  newest:
+/// and that batch is one of the newest:
 /// the request was sent seconds ago.
 /// Reading only those keeps a look that repeats until its bound cheap,
-///  where reading the journal's
-/// `DONE_RETAINED` records would re-read every one of them at each look.
+///  where reading the journal's `DONE_RETAINED` records would re-read every one of them at each look.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

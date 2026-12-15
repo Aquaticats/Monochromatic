@@ -2,8 +2,7 @@
 //!  The intent of a batch:
 //! the record of what a landing is about to do,
 //! read back from its `key=value` lines,
-//! with the
-//!  parts a reader needs (request identities,
+//! with the parts a reader needs (request identities,
 //! commits,
 //! paths,
 //! index,
@@ -13,10 +12,8 @@
 //!  The journal (`service_journal.rs`) writes,
 //! lists and prunes files of intents;
 //! the text form needs no file,
-//! so it is a file the
-//!  journal uses,
-//!  and a damaged file must be no intent at all
-//!  rather than one read wrongly.
+//! so it is a file the journal uses,
+//!  and a damaged file must be no intent at all rather than one read wrongly.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -100,8 +97,7 @@ pub struct Intent {
     pub index: PathBuf,
     /// The worktree's own Git directory,
     /// which names the instance that serves the batch;
-    /// an intent written before it was
-    ///  recorded reads as the Git directory of its repository's worktree.
+    /// an intent written before it was recorded reads as the Git directory of its repository's worktree.
     pub git_dir: PathBuf,
     /// What:
     ///  The index the batch's commit was staged through,
@@ -153,13 +149,11 @@ pub const NO_HOLDER: &str = "-";
 ///  The worktree's own Git directory,
 /// read from the worktree's `.git` entry:
 /// the entry itself when it is a directory,
-/// the
-///  directory a `gitdir:` file names for a linked worktree,
+/// the directory a `gitdir:` file names for a linked worktree,
 /// and `.git` under the worktree when it cannot be read.
 /// Why:
 ///   An intent written before it recorded its Git directory has only the repository to name the worktree by;
-/// the worktree's
-///  instance is the hash of this directory,
+/// the worktree's instance is the hash of this directory,
 /// so the recovery that finds the intent must resolve it the way a commit does.
 ///
 /// In TS you'd write (pseudocode):

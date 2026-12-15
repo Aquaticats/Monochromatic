@@ -1,12 +1,10 @@
 //! What:
 //!  The complete `git status` option table of Git 2.56.0,
-//!  the machine-readable fact
-//!       read from it,
+//!  the machine-readable fact read from it,
 //!  and the reading of `advice.statusHints` set before the subcommand.
 //! Why:
 //!  The status-hints transform must not override an explicit caller choice,
-//!  and the
-//!      wrapper adds no note to output a program will parse.
+//!  and the wrapper adds no note to output a program will parse.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -18,12 +16,10 @@ use crate::understanding_the_git_command_you_typed::reading_options_the_way_git_
 /// What:
 ///  Bring the tokenizer,
 ///  its table builder,
-///  its questions and the list of global
-///       options that take a separate value into this file.
+///  its questions and the list of global options that take a separate value into this file.
 /// Why:
 ///   The post-subcommand region uses Git's status table;
-///  the pre-subcommand region is
-///       walked with Git's global option arity.
+///  the pre-subcommand region is walked with Git's global option arity.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -61,8 +57,7 @@ pub const NULL: u16 = 4;
 ///       `&[OptionSpec]` is a borrowed table baked into the program.
 /// Why:
 ///   Four rows take an optional value (`PARSE_OPT_OPTARG`),
-///  so a token after them is a
-///       pathspec,
+///  so a token after them is a pathspec,
 ///  not their value.
 ///
 /// In TS you'd write (pseudocode):
@@ -136,8 +131,7 @@ pub struct StatusRegion {
 /// Why:
 ///   `--short`,
 ///  `--porcelain` and `--long` write one shared variable,
-///  so only the last
-///       counts;
+///  so only the last counts;
 ///  `--long` and every negated form select human-readable output.
 ///
 /// In TS you'd write (pseudocode):
@@ -187,8 +181,7 @@ pub fn parse_status_region(
 ///  `&[u8]` borrows the key bytes.
 /// Why:
 ///   Git compares section and variable names without regard to ASCII case,
-///  and the
-///       comparison must not decode bytes that may not be UTF-8.
+///  and the comparison must not decode bytes that may not be UTF-8.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -203,8 +196,7 @@ fn is_advice_key(key: &[u8]) -> bool {
 ///       `Option<usize>` is "an index or nothing".
 /// Why:
 ///   `-c name=value` splits at the first `=` (config.c:495);
-///  `--config-env=name=var`
-///       splits at the last (config.c:511).
+///  `--config-env=name=var` splits at the last (config.c:511).
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -231,8 +223,7 @@ fn equals_index(
 
 /// What:
 ///  Whether one configuration parameter sets `advice.statusHints`.
-///  `parameter` is the
-///       text after `-c` or after `--config-env`.
+///  `parameter` is the text after `-c` or after `--config-env`.
 /// Why:
 ///   A bare `-c advice.statusHints` is Git's boolean-true spelling and is as explicit
 ///       as the valued form;
@@ -255,13 +246,11 @@ fn sets_advice_key(
 }
 
 /// What:
-///  Whether the caller configured `advice.statusHints` in the global options before
-///       the subcommand.
+///  Whether the caller configured `advice.statusHints` in the global options before the subcommand.
 ///  `global_prefix` is exactly those tokens.
 /// Why:
 ///   `git -c advice.statusHints=true status` keeps Git's hints;
-///  the wrapper neither
-///       overrides the choice nor adds its own note.
+///  the wrapper neither overrides the choice nor adds its own note.
 /// Gotcha:
 ///  Divergence from the incumbent:
 ///  `--config-env` sets the same key and counts too.

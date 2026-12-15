@@ -6,8 +6,7 @@
 //! Why:
 //!  The dataset names a root program acts on come from this file,
 //!  so an account that can write it chooses where root acts,
-//!  and a file that does not parse leaves every name to the design's fallback
-//!  without saying so.
+//!  and a file that does not parse leaves every name to the design's fallback without saying so.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -56,8 +55,7 @@ pub struct HandlerConfigurationFacts {
 /// Why:
 ///  The dataset names a root program acts on come from this file,
 ///  so an account that can write it chooses where root acts,
-///  and a file that does not parse leaves every name to the design's fallback
-///  without saying so.
+///  and a file that does not parse leaves every name to the design's fallback without saying so.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

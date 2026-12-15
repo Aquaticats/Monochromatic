@@ -1,13 +1,11 @@
 //! What:
 //!  The tree questions an in-process path reset asks:
 //! a commit's root tree,
-//! the entries of that tree at or below given
-//!  paths,
+//! the entries of that tree at or below given paths,
 //! and the paths that differ between two commits' trees.
 //! Why:
 //!  `reset <commit> -- <paths>` reads only those paths of the commit,
-//!  and the landing's follow-up lists what changed between
-//!  the branch before and after;
+//!  and the landing's follow-up lists what changed between the branch before and after;
 //! walking down the named paths reads a few small trees instead of listing a whole checkout,
 //!  one walk answers every name of a change list from one read of each tree those names need,
 //!  and equal subtrees end the comparison of two trees at once.
@@ -307,8 +305,7 @@ pub fn tree_entries_at(
 
 /// The paths that differ between the trees (`diff-tree -r --name-only --no-renames`),
 /// sorted without repeats;
-/// `None` for the
-/// old tree stands for the empty tree.
+/// `None` for the old tree stands for the empty tree.
 pub fn changed_paths(
     database: &ObjectDatabase,
     old: Option<&[u8]>,

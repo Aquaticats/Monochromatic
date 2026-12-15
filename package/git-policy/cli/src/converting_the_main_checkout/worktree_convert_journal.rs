@@ -34,8 +34,7 @@ use std::path::{
 };
 
 /// The name of the kernel lock file that releases up to 0.5.20 left in the administrative directory;
-/// this release only probes for
-///  it and removes it when nothing holds it.
+/// this release only probes for it and removes it when nothing holds it.
 pub const LOCK_NAME: &str = "cli-git-convert.lock";
 
 /// The prefix of the numbered claim files that give one command at a time the conversion of a worktree.
@@ -43,21 +42,17 @@ pub const CLAIM_PREFIX: &str = "cli-git-convert.owner";
 
 /// What:
 ///  Whether a command of an older release still holds the conversion's kernel lock on `admin`,
-/// retiring the lock file when
-///  none does.
+/// retiring the lock file when none does.
 /// Why:
 ///   Releases up to 0.5.20 serialized conversions with an advisory kernel lock on `cli-git-convert.lock` and left the file
 ///  in place.
 /// This release serializes with a claim file instead and takes no kernel lock,
-/// but an older command may still be
-///  converting the worktree,
+/// but an older command may still be converting the worktree,
 /// and two commands must never convert one worktree at once.
-/// The probe asks without waiting and
-///  gives the lock straight back;
+/// The probe asks without waiting and gives the lock straight back;
 /// a file nobody holds is removed,
 /// so the leftover disappears after the upgrade.
-/// A file that
-///  is absent costs nothing,
+/// A file that is absent costs nothing,
 /// and a file that is not a plain file is left where it is.
 ///
 /// In TS you'd write (pseudocode):

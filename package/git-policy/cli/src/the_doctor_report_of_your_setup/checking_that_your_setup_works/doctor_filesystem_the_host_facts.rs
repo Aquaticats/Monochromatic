@@ -8,8 +8,7 @@
 //! Why:
 //!  One value holds every host fact,
 //!  so the wording beside this file is a pure function of it
-//!  and every case is tested on built facts
-//!  without a file system of its own.
+//!  and every case is tested on built facts without a file system of its own.
 //!  A fact that cannot be read becomes the plain answer,
 //!  and the wording states less.
 //!
@@ -45,8 +44,7 @@ pub const REMOVAL_OPTION: &str = "user_subvol_rm_allowed";
 const OSTREE_BOOTED_PATH: &str = "/run/ostree-booted";
 
 /// Where an ostree or bootc host mounts the filesystem that the kernel command line's `root=` and `rootflags=` name;
-/// `/`
-///  there is a composefs overlay.
+/// `/` there is a composefs overlay.
 const SYSROOT_PATH: &str = "/sysroot";
 
 /// The kernel command line of the running system.
@@ -99,8 +97,7 @@ pub struct FilesystemFacts {
     /// when the mount table could be read.
     pub mount: Option<MountSummary>,
     /// The source of the filesystem the kernel command line's `rootflags=` configures:
-    /// the mount at `/sysroot` on an
-    /// ostree host,
+    /// the mount at `/sysroot` on an ostree host,
     /// else the mount at `/`.
     pub root_source: Option<String>,
     /// Whether the host is an ostree or bootc deployment (`/run/ostree-booted` exists).
@@ -152,8 +149,7 @@ fn command_line_words(command_line: &str) -> Vec<&str> {
 ///  A kernel argument value without the quote that opens it and the quote that closes it.
 /// Why:
 ///   The kernel strips a leading quote from a value and a trailing one when the value had a leading one;
-/// quotes inside a
-///  value stay (they only toggled the splitting).
+/// quotes inside a value stay (they only toggled the splitting).
 /// The option check reads this form.
 ///
 /// In TS you'd write (pseudocode):
@@ -172,12 +168,10 @@ pub fn kernel_value(raw: &str) -> String {
 /// as written there (a quoted value keeps its quotes).
 /// Why:
 ///   The persistent command on an ostree host replaces that exact value,
-/// so it is read from the running system and
-///  never guessed.
+/// so it is read from the running system and never guessed.
 /// The value is everything after the first `=`,
 /// because the value itself contains `=`.
-/// A word quoted as
-///  a whole (`"rootflags=a b"`) is unwrapped first,
+/// A word quoted as a whole (`"rootflags=a b"`) is unwrapped first,
 /// as the kernel does.
 ///
 /// In TS you'd write (pseudocode):

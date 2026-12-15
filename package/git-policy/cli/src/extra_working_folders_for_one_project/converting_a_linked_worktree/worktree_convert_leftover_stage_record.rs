@@ -5,24 +5,18 @@
 //!  so `--abandon` can tell that leftover from a directory someone put there instead.
 //! Why:
 //!  A conversion keeps the original tree at the converting name once the swap happened,
-//! and it destroys the subvolume it
-//!  created there before the swap.
+//! and it destroys the subvolume it created there before the swap.
 //! Both are objects the conversion recorded by identity,
-//! but the journal that records them lives in the
-//!  worktree's registration,
+//! but the journal that records them lives in the worktree's registration,
 //! and the registration goes with the worktree:
-//! a person who removes a worktree after a stop is left with
-//!  a full copy that no journal can name any more.
+//! a person who removes a worktree after a stop is left with a full copy that no journal can name any more.
 //! The name alone proves nothing,
 //! so the two identities are written beside the worktree,
-//! in its
-//!  parent,
+//! in its parent,
 //! where the exchange leaves them:
-//! `--abandon` destroys what is there only while its identity is one of
-//!  the two,
+//! `--abandon` destroys what is there only while its identity is one of the two,
 //! and says what it found otherwise.
-//! The record is written once per conversion and removed when the conversion
-//!  finishes or its leftover is destroyed,
+//! The record is written once per conversion and removed when the conversion finishes or its leftover is destroyed,
 //! so it never names an object a later conversion made.
 //!
 //! In TS you'd write (pseudocode):
@@ -88,8 +82,7 @@ pub fn record_path(worktree: &Path) -> Option<PathBuf> {
 /// Why:
 ///   See the module description.
 /// A record that cannot be written costs only the automatic abandon,
-/// so the conversion goes
-///  on and says so in the diagnostic log.
+/// so the conversion goes on and says so in the diagnostic log.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -159,8 +152,7 @@ pub fn leftover_stage_of(worktree: &Path) -> Option<LeftoverStage> {
 /// a record whose stage is gone is stale,
 ///  and one whose name holds another object is not about that object.
 /// A removal refuses only on this answer,
-/// so a stale record
-///  cannot block it while a real leftover still does.
+/// so a stale record cannot block it while a real leftover still does.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

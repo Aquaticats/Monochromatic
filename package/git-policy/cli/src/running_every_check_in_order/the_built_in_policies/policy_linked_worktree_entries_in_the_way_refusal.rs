@@ -7,8 +7,7 @@
 //!   The status the guard reads asks for tracked changes only,
 //!  so none of these is named by it,
 //!  and a forced form replaces every one of them with no copy left anywhere;
-//!  the owner's answer for a command that could destroy a person's data is a refusal that names
-//!  what it would destroy,
+//!  the owner's answer for a command that could destroy a person's data is a refusal that names what it would destroy,
 //!  with the opt-out that runs it as real Git runs it.
 //!  A tree Git cannot read is a failure and never a clean answer,
 //!  so the form is left unread rather than allowed.

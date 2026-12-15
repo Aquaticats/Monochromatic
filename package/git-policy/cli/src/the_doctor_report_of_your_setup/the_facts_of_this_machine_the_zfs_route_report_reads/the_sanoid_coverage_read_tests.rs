@@ -1,11 +1,9 @@
 //! What:
 //!  Exercise the pool walk,
-//!  the Sanoid file read and the store lookup in
-//!  the same report,
+//!  the Sanoid file read and the store lookup in the same report,
 //!  using only a fixture's files and scripted devices.
 //! Why:
-//!  A comparison of hand-built coverage facts cannot catch the gather
-//!  skipping the file,
+//!  A comparison of hand-built coverage facts cannot catch the gather skipping the file,
 //!  dropping a marker or guessing the store's holder.
 //!
 //! In TS you'd write (pseudocode):
@@ -78,12 +76,10 @@ use std::path::PathBuf;
 
 /// What:
 ///  One checkout,
-///  a separate home dataset with a store and the pool
-///  replies the report's walk needs.
+///  a separate home dataset with a store and the pool replies the report's walk needs.
 /// Why:
 ///  A control can change one of the file,
-///  mount and pool answers without
-///  changing anything a concurrent report reads.
+///  mount and pool answers without changing anything a concurrent report reads.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -177,8 +173,7 @@ impl SnapshotMachine {
     ///  Require an unknown naming the failed measurement,
     ///  with no correction.
     /// Why:
-    ///  A correction based on a guessed holder can tell a person to change
-    ///  the wrong dataset.
+    ///  A correction based on a guessed holder can tell a person to change the wrong dataset.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -206,8 +201,7 @@ impl SnapshotMachine {
 /// What:
 ///  Exercise a healthy machine and remove the very sections it read.
 /// Why:
-///  The transition proves the comparison uses the file and reports the
-///  correction for this path without writing it.
+///  The transition proves the comparison uses the file and reports the correction for this path without writing it.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -254,8 +248,7 @@ fn the_sanoid_file_and_pool_change_the_report_and_leave_the_file_alone() {
 }
 
 /// What:
-///  Refuse to infer a holder from a directory prefix when the visible
-///  mount disagrees,
+///  Refuse to infer a holder from a directory prefix when the visible mount disagrees,
 ///  belongs to another filesystem or was never read.
 /// Why:
 ///  A directory under home need not be part of home's snapshot.

@@ -28,8 +28,7 @@ use std::path::{
 
 /// The folder,
 /// inside the Git directory's data folder,
-/// that holds one numbered folder per
-/// pull whose move could not run.
+/// that holds one numbered folder per pull whose move could not run.
 pub(super) const KEPT_FOLDER_NAME: &str = "pull-kept";
 
 /// How many numbered folders a keep is willing to look at.

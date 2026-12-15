@@ -46,8 +46,7 @@ pub(crate) enum Slot {
     /// A claim whose maker is gone,
     /// or a file that holds no whole marker (a power loss left it,
     /// or a stranger placed it;
-    /// a
-    ///  running claimer's file is placed whole):
+    /// a running claimer's file is placed whole):
     /// passed over,
     /// never removed while the stale file stands.
     Dead,
@@ -55,8 +54,7 @@ pub(crate) enum Slot {
     Live,
     /// A claim whose maker cannot be judged here (another PID namespace,
     /// a `/proc` that does not agree),
-    /// or a claim that cannot be
-    ///  read at all (then without a marker):
+    /// or a claim that cannot be read at all (then without a marker):
     /// neither gone nor proven running,
     /// and not a contention that passes.
     Unjudged(Option<Marked>),
@@ -121,8 +119,7 @@ pub(super) fn look_at(path: &Path) -> Slot {
 /// What reading the claim file at `path` as text gave:
 /// its text,
 /// nothing because there is no such file,
-/// or an error because it
-///  could not be read (then whether it is this attempt's claim is not known).
+/// or an error because it could not be read (then whether it is this attempt's claim is not known).
 pub(super) fn text_of(path: &Path) -> std::io::Result<Option<String>> {
     let file = match std::fs::OpenOptions::new()
         .read(true)

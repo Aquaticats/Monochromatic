@@ -149,8 +149,7 @@ fn a_path_the_merge_deletes_names_its_absence_and_the_command_for_it() {
 
 /// What:
 ///  The same absence for a path the index still holds names `git rm`,
-/// which is the command that reaches an
-///  entry `rm` alone leaves behind.
+/// which is the command that reaches an entry `rm` alone leaves behind.
 #[test]
 fn a_path_the_merge_deletes_that_the_index_holds_names_git_rm() {
     let kept: Kept = kept_path(
@@ -173,11 +172,9 @@ fn a_path_the_merge_deletes_that_the_index_holds_names_git_rm() {
 ///  A path whose name holds a space is one shell word in every command the line prints.
 /// Why:
 ///  The person copies the command out of the line,
-/// and a name a shell splits into three arguments reaches
-///  `rm` as three paths:
+/// and a name a shell splits into three arguments reaches `rm` as three paths:
 /// `rm -- gone with space.txt` deleted unrelated files named `gone`,
-/// `with` and
-///  `space.txt` and left the intended one in place
+/// `with` and `space.txt` and left the intended one in place
 /// (review `merge-notice-for-a-deleted-file` round 133,
 /// finding 1).
 #[test]
@@ -221,8 +218,7 @@ fn a_path_with_a_space_is_quoted_inside_every_command_the_line_prints() {
 
 /// What:
 ///  A path neither side holds is named as nothing on both sides,
-/// because a line this command prints is
-///  true even where no layer could decide it.
+/// because a line this command prints is true even where no layer could decide it.
 #[test]
 fn a_path_neither_side_holds_is_named_as_nothing() {
     let kept: Kept = kept_path(
@@ -241,8 +237,7 @@ fn a_path_neither_side_holds_is_named_as_nothing() {
 ///  What the index holds at a kept path is told from the bytes each command in the line would write.
 /// Why:
 ///  The line may name `git add` only where it replaces nothing of the person's,
-/// and a restore that writes the index
-///  only where the index holds no version of theirs.
+/// and a restore that writes the index only where the index holds no version of theirs.
 #[test]
 fn the_index_layer_is_told_by_the_bytes_a_command_would_write() {
     assert_eq!(
@@ -271,8 +266,7 @@ fn the_index_layer_is_told_by_the_bytes_a_command_would_write() {
 /// Why:
 ///  The capture's ref goes when the merge lands,
 /// so the staged version stands only in the index,
-/// and
-///  following the old line left the index holding the later save
+/// and following the old line left the index holding the later save
 /// (review `merge-notice-for-a-deleted-file` round 133,
 /// finding 2).
 #[test]

@@ -1,8 +1,7 @@
 //! What:
 //!  The work item a relink is queued as:
 //! its object name,
-//! the entry with every relative directory of its search path made absolute against the add's own
-//! directory,
+//! the entry with every relative directory of its search path made absolute against the add's own directory,
 //! and the item the queue stores.
 //! Why:
 //!   A work item's id is its idempotency key,

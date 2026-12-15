@@ -242,8 +242,7 @@ fn the_stamps_of_the_commits_that_changed_a_path_decide_it() {
 ///  `AGENTS.md` `RG2`:
 /// both the shared paths and the history since the base grow with the repository,
 ///  and asking Git for one path at a time walks the whole history once per path,
-///  while every commit of each of those walks is then looked up in the landed list by a walk of its
-///  own.
+///  while every commit of each of those walks is then looked up in the landed list by a walk of its own.
 ///  The seam counts the collected elements a question looks at
 ///  (`foundation/collected_elements_looked_at_tests.rs` proves the count separates a set from a walk):
 ///  one pass over the landed commits,

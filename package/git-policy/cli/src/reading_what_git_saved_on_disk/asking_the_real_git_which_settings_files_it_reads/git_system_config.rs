@@ -7,18 +7,14 @@
 //! and under the prefix
 //!  for any other build,
 //! resolved against the executable's own location in a runtime-prefix build),
-//! so no reader may
-//!  assume `/etc/gitconfig`.
+//! so no reader may assume `/etc/gitconfig`.
 //!  `git var GIT_CONFIG_SYSTEM` prints the path the executable would read,
-//! with the environment's own overrides
-//!  removed from its start,
+//! with the environment's own overrides removed from its start,
 //! so the path is a property of the executable's bytes and location,
-//! which the identity of
-//!  `git_version_cache` captures.
+//! which the identity of `git_version_cache` captures.
 //!  An executable without an identity (a script,
 //! a shim) or an answer that is not an absolute path is unknown,
-//! and
-//!  the readers then leave the question to Git.
+//! and the readers then leave the question to Git.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -124,8 +120,7 @@ pub fn system_config_of(
 /// learned like the system configuration path.
 /// Why:
 ///   `GIT_CONFIG_SYSTEM` moves the configuration file and nothing else:
-/// the attributes file is at `$(prefix)/etc/gitattributes`
-///  of that build,
+/// the attributes file is at `$(prefix)/etc/gitattributes` of that build,
 /// which only the executable itself reports (`git var GIT_ATTR_SYSTEM`).
 ///
 /// In TS you'd write (pseudocode):
@@ -176,8 +171,7 @@ fn learned_path(
 /// Why:
 ///   The wrapper process learns the system configuration path from the real Git named by that variable.
 ///  The environment `entry.rs` builds always carries it,
-/// but a resident process (the service) and callers that hold only a
-///  Git path and a bare overlay do not,
+/// but a resident process (the service) and callers that hold only a Git path and a bare overlay do not,
 /// and without it every read there would decline;
 /// the caller knows the Git it runs.
 ///
@@ -201,8 +195,7 @@ pub fn with_real_git(
 
 /// What:
 ///  The system configuration path the Git a child would run reads,
-/// learned from the forward-target variable the wrapper
-///  puts in every child's environment.
+/// learned from the forward-target variable the wrapper puts in every child's environment.
 /// Why:
 ///   `None` (no variable,
 /// no identity,

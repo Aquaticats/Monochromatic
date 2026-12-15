@@ -7,8 +7,7 @@
 //! so the directory work lives in a file of its own.
 //!  Where a fixture root is,
 //!  how one folder is named and removed,
-//!  and the core-dump limit
-//!  are written once for this target and the library's unit tests in
+//!  and the core-dump limit are written once for this target and the library's unit tests in
 //!  `package/disposable-test-folders/core-rust/src/folders_child_processes_and_sinks_a_test_throws_away/fixture_support_shared_by_both_test_targets.rs`,
 //!  which both include by `#[path]`
 //!  (`doc/debt-ledger-2026-11-25.md`,
@@ -68,13 +67,11 @@ use std::time::Duration;
 ///  and a caller that named one of them through this module goes on working.
 /// What:
 ///  Read the fixture's wrapper once per test process,
-/// so its pages are in the page cache before any bounded command
-///  starts it,
+/// so its pages are in the page cache before any bounded command starts it,
 /// and the wait for a slow disk happens here and not under the 5-second test hang guard.
 /// Why:
 ///  Every fixture's wrapper is a hard link of the built executable,
-/// so all fixtures of all test processes share one
-///  set of cached pages.
+/// so all fixtures of all test processes share one set of cached pages.
 /// Starting an executable that is not cached reads most of the file in its first fault (a 22 MB
 ///  debug build read 16 MiB;
 /// `doc/troubleshooting/native-binary-tests-hit-the-shared-bound-under-host-load.md`).
@@ -97,18 +94,15 @@ pub fn warm_wrapper(linked: &Path) {
 /// What:
 ///  Give a fixture its wrapper path:
 /// a hard link of the built executable;
-/// when the link fails because the fixture is on
-///  another filesystem (`EXDEV`),
+/// when the link fails because the fixture is on another filesystem (`EXDEV`),
 /// a hard link of the one stored copy of the build in `store_root`;
-/// and a data copy
-///  only where neither link works.
+/// and a data copy only where neither link works.
 /// Why:
 ///  The wrapper never reads its own path except to recognise itself by file identity and to find hook entries by
 ///  the name it was started under (`real_git_candidate::same_file`,
 /// `main.rs`),
 /// and no control writes to it,
-/// so a
-///  private copy bought nothing but 22 MB of writes per fixture and a cold first start of a new inode per test.
+/// so a private copy bought nothing but 22 MB of writes per fixture and a cold first start of a new inode per test.
 ///  The fallback follows the link's own failure and not a comparison of device numbers,
 /// which bind mounts defeat.
 ///  The store of a run stands in the run's shared fixture root,
@@ -143,8 +137,7 @@ pub fn link_built_wrapper(
 
 /// Create a fixture in the fixture root:
 ///  `<root>/wrapper/monochromatic-git-policy-cli` (hard link of the built executable,
-///  of the run's one stored copy of
-///  it,
+///  of the run's one stored copy of it,
 ///  or a copy of its bytes,
 ///  as `fixture_in` says) and `<root>/bin/git` (symbolic link to it).
 pub fn fixture(name: &str) -> Fixture {
@@ -261,8 +254,7 @@ pub fn remove(fixture: &Fixture) {
 /// Why:
 ///   The folder the fixture's tree stands in,
 ///  and every folder its sockets stand in,
-///  are the paths a wrapper's sentence can carry without the wrapper having written any part of
-///  them;
+///  are the paths a wrapper's sentence can carry without the wrapper having written any part of them;
 ///  a word inside one of those decided a control on 2026-11-14
 ///  (`package/disposable-test-folders/core-rust/src/folders_child_processes_and_sinks_a_test_throws_away/text_without_the_paths_a_fixture_chose.rs`).
 ///
@@ -304,22 +296,18 @@ const A_FIXTURE_COPY_IS_GIVEN_UP_AT: Duration =
 ///  keeping its mode.
 /// Why:
 ///   A copy made by this process would be open for writing here,
-///  with the same
-///       "Text file busy" window as `executable` describes.
+///  with the same "Text file busy" window as `executable` describes.
 ///  Fixtures reach the wrapper through a hard link (`fixture`),
-/// so this is for controls that need a second file with
-///  the wrapper's bytes and a different identity.
+/// so this is for controls that need a second file with the wrapper's bytes and a different identity.
 ///  The copy is a real data copy (`--reflink=never`):
 /// on btrfs,
 /// which also backs overlay storage,
-/// the default
-///  `cp` clones the extents,
+/// the default `cp` clones the extents,
 /// and the clone has no pages in the page cache,
 /// so the first start of the copy reads
 ///  most of the executable from disk inside the 5-second test hang guard (a 22 MB debug build read 16 MiB in 4 major faults;
 ///  `doc/troubleshooting/native-binary-tests-hit-the-shared-bound-under-host-load.md`).
-/// A data copy leaves the pages
-///  it wrote in the cache,
+/// A data copy leaves the pages it wrote in the cache,
 /// and a slow read of the original happens here,
 ///  where the only bound over it is the crate's ceiling for one plumbing step and not the 5-second test hang guard.
 ///  `cp` waits through `output_of_within_bound` at `A_FIXTURE_COPY_IS_GIVEN_UP_AT`,

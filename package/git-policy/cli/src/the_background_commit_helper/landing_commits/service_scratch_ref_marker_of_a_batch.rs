@@ -1,21 +1,16 @@
 //! What:
 //!  The record a landing writes beside its batch before it puts the batch's commits on a reference,
-//! naming the worktree whose scratch reference the
-//!  landing is about to create,
+//! naming the worktree whose scratch reference the landing is about to create,
 //! and the sweep a restart runs over the records it finds.
 //! Why:
 //!  A landing protects the objects of its batch with `refs/worktree/cli-git-service/<seq>`,
-//! the reference the import moves and the one a
-//!  commit Git built is kept on,
-//! and the branch write
-//!  removes that reference in the same transaction that moves the branch.
+//! the reference the import moves and the one a commit Git built is kept on,
+//! and the branch write removes that reference in the same transaction that moves the branch.
 //! A service killed between the import of the
 //!  objects and the write of its intent leaves the reference behind with nothing that names it:
-//! the intent is what a restart
-//!  reads to decide the batch from the branch,
+//! the intent is what a restart reads to decide the batch from the branch,
 //! and this batch has none.
-//! A service instance is a hash of the
-//!  worktree's own Git directory,
+//! A service instance is a hash of the worktree's own Git directory,
 //! so no path can be turned back out of it,
 //! and the restart cannot look for that reference on its own.
 //! The landing knows the worktree,
@@ -25,8 +20,7 @@
 //! A record that cannot be read,
 //! a keep Git refused and a kept
 //!  reference that names another commit all leave both the reference and this record where they are:
-//! nothing is removed that cannot
-//!  be proven safe,
+//! nothing is removed that cannot be proven safe,
 //! which is the owner's rule "never discard user data".
 //!
 //! In TS you'd write (pseudocode):
@@ -89,8 +83,7 @@ pub(crate) fn record_path(
 /// and the worktree's own Git directory.
 /// Why:
 ///  `clear_after_dropped_batch` needs the repository to ask Git about the reference,
-/// and the Git directory is what
-///  the service instance is a hash of,
+/// and the Git directory is what the service instance is a hash of,
 /// so a journal that several worktrees' services share can be swept for one of them.
 ///
 /// In TS you'd write (pseudocode):
@@ -114,8 +107,7 @@ fn encode(
 /// or nothing when it names none.
 /// Why:
 ///   A record of another version,
-/// one that is not JSON or one without both paths is no proof of where a
-///  reference is,
+/// one that is not JSON or one without both paths is no proof of where a reference is,
 /// and the sweep that reads it removes nothing.
 ///
 /// In TS you'd write (pseudocode):
@@ -138,11 +130,9 @@ fn decode(text: &str) -> Option<(PathBuf, PathBuf)> {
 /// naming the worktree it belongs to.
 /// Why:
 ///   The batch is about to have its commits on `refs/worktree/cli-git-service/<seq>`,
-/// and a kill after that instant leaves the reference
-///  with nothing else that names the worktree it is in.
+/// and a kill after that instant leaves the reference with nothing else that names the worktree it is in.
 /// The record is published whole and never flushed:
-/// a kill leaves it
-///  whole or absent,
+/// a kill leaves it whole or absent,
 /// and a record that a power loss loses leaves the reference where it was,
 /// which is the answer for anything
 ///  that cannot be proven safe.
@@ -181,8 +171,7 @@ that reference with nothing to find it by",
 /// Why:
 ///   A landing that ended settles its own reference:
 /// the branch write removed it,
-/// or the failed landing kept its commit and
-///  removed it.
+/// or the failed landing kept its commit and removed it.
 /// The record is only for a landing that ends without the chance to say what became of the reference.
 ///
 /// In TS you'd write (pseudocode):
@@ -200,14 +189,11 @@ pub(crate) fn forget_scratch_ref(
 ///  Ends the record of batch `seq`'s scratch reference when the landing ends.
 /// Why:
 ///   A landing that landed its commits had the reference removed by the same transaction that moved the branch,
-/// and a
-///  landing that failed keeps the commit and removes the reference itself
+/// and a landing that failed keeps the commit and removes the reference itself
 /// (`service_scratch_ref_of_a_dropped_batch.rs`),
-/// so
-///  the record goes with it.
+/// so the record goes with it.
 /// A failed landing that had to leave the reference where it is keeps the record,
-/// because the next
-///  restart is what tries again.
+/// because the next restart is what tries again.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -282,12 +268,10 @@ fn batch_number_of_record(record: &(u64, PathBuf)) -> u64 {
 ///   This is the one thing that can reach a reference whose batch was killed between its import and its intent:
 ///  the record names the worktree,
 /// which the service instance's hash cannot be turned back into.
-/// A batch with an intent is left to
-///  the intent,
+/// A batch with an intent is left to the intent,
 /// which names its worktree too and is settled from the branch.
 /// A record that cannot be read,
-/// and a
-///  reference whose commit could not be proven safe,
+/// and a reference whose commit could not be proven safe,
 /// both stay,
 /// with the record beside them,
 /// so a later restart tries again

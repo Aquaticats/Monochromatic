@@ -1,7 +1,6 @@
 //! Controls for what is kept of the words of a Git run that carries no `--quiet`:
 //! what counts as words,
-//! what the service's
-//!  entry holds,
+//! what the service's entry holds,
 //! and that a run which said nothing makes no entry.
 //! Why:
 //!  The owner dropped `--quiet` from every run the wrapper and the service start (`doc/planning/cli-git-slow-server-and-inner-quiet.md`),
@@ -34,8 +33,7 @@ fn the_words_of_a_run_are_its_trimmed_streams_in_order() {
 }
 
 /// A run that said something makes one entry at the ordinary level,
-/// naming the command and carrying the words and the field a
-///  reader filters on;
+/// naming the command and carrying the words and the field a reader filters on;
 /// a run that said nothing makes none.
 #[test]
 fn the_service_keeps_the_words_in_one_ordinary_entry() {

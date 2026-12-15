@@ -8,24 +8,19 @@
 //! The pass deletes the worktree's own entries first
 //!  and forgets the worktree in Git after it,
 //! so a command killed in between leaves tracked files deleted,
-//! the volume standing and the
-//!  registration kept.
+//! the volume standing and the registration kept.
 //! The next unforced removal then meets a worktree Git reports as changed,
-//! and without a record nothing can tell those
-//!  deletions from a person's:
+//! and without a record nothing can tell those deletions from a person's:
 //! the refused state would be a dead end that only `--force` opens,
-//! and a state the wrapper itself
-//!  made would be reported as one a person made.
+//! and a state the wrapper itself made would be reported as one a person made.
 //!  The record names the registration and the worktree it was written for,
-//! so a worktree a
-//!  person removed and added again at the same path never matches it.
+//! so a worktree a person removed and added again at the same path never matches it.
 //!  It is published over the name in one rename,
 //! so a pass run again writes the same record rather than failing on the one
 //!  that is already there,
 //! and a kill at any instruction leaves either the record that was there or this complete one.
 //!  It lies in a folder of its own and in a file of this build's shape,
-//! so a release that does not know it reads
-//!  nothing of it and removes nothing because of it.
+//! so a release that does not know it reads nothing of it and removes nothing because of it.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -81,10 +76,8 @@ const TARGET_PREFIX: &str = "targetHex=";
 ///  The identity a record must match for one removal to be taken as a continuation of another.
 /// Why:
 ///   The registration's identity says the pass was proven against the registration standing there now,
-/// and the worktree's says
-///  the tree is the one that pass emptied:
-/// a person who removed the worktree and added another at the same path is
-///  two other objects,
+/// and the worktree's says the tree is the one that pass emptied:
+/// a person who removed the worktree and added another at the same path is two other objects,
 ///  and an earlier record removes nothing of theirs.
 ///
 /// In TS you'd write (pseudocode):
@@ -115,13 +108,10 @@ fn record_path(
 ///  Record that this command is about to empty the worktree `which` names around the volumes it did not make.
 /// Why:
 ///   The record is written before the first entry of the worktree goes,
-/// so a command killed in the pass leaves
-///  the proof that the entries Git then reports missing are this program's own.
-/// A record that cannot be written costs that
-///  proof and nothing else:
+/// so a command killed in the pass leaves the proof that the entries Git then reports missing are this program's own.
+/// A record that cannot be written costs that proof and nothing else:
 /// the removal goes on,
-/// and a command killed in it leaves a state the words of the
-///  refusal name and `--force` finishes.
+/// and a command killed in it leaves a state the words of the refusal name and `--force` finishes.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -175,13 +165,10 @@ pub fn record_around_begun(
 ///  Whether an earlier command's pass emptied this worktree and was cut short before it finished the removal.
 /// Why:
 ///   The answer is what lets the same unforced command finish the removal it began,
-/// and what keeps it from
-///  reading a person's own state as this program's work:
+/// and what keeps it from reading a person's own state as this program's work:
 /// both identities and the path must match,
-/// and the record
-///  must be readable in the shape this build writes.
-/// A record that cannot be read proves nothing and is said in the
-///  diagnostic log,
+/// and the record must be readable in the shape this build writes.
+/// A record that cannot be read proves nothing and is said in the diagnostic log,
 ///  so the refusal a person then reads is one they can act on.
 ///
 /// In TS you'd write (pseudocode):
@@ -217,8 +204,7 @@ pub fn around_begun_by(
 ///  whose removal finished or whose pass never began.
 /// Why:
 ///   A record that outlived its removal would let the next one take a state of its own for a continuation,
-/// so it goes
-///  with the registration it names,
+/// so it goes with the registration it names,
 ///  and the folder goes with the last record.
 ///
 /// In TS you'd write (pseudocode):
@@ -248,11 +234,9 @@ pub fn forget_around_begun(
 /// Why:
 ///   A worktree a person removed with `--force` through Git,
 /// or one `git worktree prune` forgot,
-/// leaves a record
-///  nothing will ever finish,
+/// leaves a record nothing will ever finish,
 /// and a folder that grows with every such removal costs a reader of it every command.
-/// A
-///  registration that is still there keeps its record,
+/// A registration that is still there keeps its record,
 /// because that is what a later removal reads.
 ///  The folder is the one `record_around_begun` stages a record into,
 /// through `replace_private_file_unsynced`,
@@ -292,8 +276,7 @@ pub fn prune_around_begun(common_dir: &Path) {
 ///  and the path the removal was given.
 /// Why:
 ///   The identities say whether this is the removal a later command may finish,
-/// and the path is what a message
-///  names.
+/// and the path is what a message names.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -314,8 +297,7 @@ struct AroundRecord {
 ///  or nothing when it is not one this build wrote.
 /// Why:
 ///   The records folder is read on every command,
-///  so a file
-///  this build cannot read is left for the build that wrote it rather than guessed at.
+///  so a file this build cannot read is left for the build that wrote it rather than guessed at.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

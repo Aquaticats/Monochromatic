@@ -2,12 +2,10 @@
 //!  The objects a batch lands:
 //! the commit Git built,
 //! checked for its parents and its objects,
-//! or the commits `fast-import` makes
-//!  from the changes of the requests.
+//! or the commits `fast-import` makes from the changes of the requests.
 //! Why:
 //!  It is the step of a landing that creates objects and the largest part of `land_batch_body`;
-//! a file of its own keeps that
-//!  function short.
+//! a file of its own keeps that function short.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -54,8 +52,7 @@ use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::log_lines_o
 
 /// What:
 ///  Makes the commits a batch lands:
-/// checks the commit Git built (its parents and its objects) or imports the changes of the
-///  requests as new commits,
+/// checks the commit Git built (its parents and its objects) or imports the changes of the requests as new commits,
 /// and returns the commits made with the new tip.
 /// Why:
 ///  This is the one step of a landing that creates objects,
@@ -401,8 +398,7 @@ fn fresh_marks_file(
 /// and nothing otherwise.
 /// Why:
 ///  `fast-import` exports its marks at the end of the stream and updates the batch's reference last,
-///  so a marks file naming every commit is a batch whose objects the repository holds and whose
-///  reference it refused.
+///  so a marks file naming every commit is a batch whose objects the repository holds and whose reference it refused.
 ///  A marks file naming fewer is an import that stopped inside the batch,
 /// and the commit it names is not the commit the person's requests make together,
 ///  so it is not landed as one.

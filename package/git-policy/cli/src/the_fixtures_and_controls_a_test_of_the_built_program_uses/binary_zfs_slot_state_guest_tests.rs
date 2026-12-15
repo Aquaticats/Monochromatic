@@ -6,21 +6,18 @@
 //!  a record that disagrees with the mount,
 //!  a pending add and a pending removal,
 //!  the wrapper's `git worktree move` refusal beside Git's own answer,
-//!  which is `Device or resource busy` while mounted and success while
-//!  unmounted,
+//!  which is `Device or resource busy` while mounted and success while unmounted,
 //!  and the whole removal of a slot a clone is bound to,
 //!  once by the command and once behind a shell alias,
 //!  with what it destroyed read from the guest's own pool and files.
 //! Why:
 //!  The kernel refuses a move only while the clone is mounted,
-//!  so the unmounted arm is the one that shows why the wrapper needs a refusal
-//!  of its own
+//!  so the unmounted arm is the one that shows why the wrapper needs a refusal of its own
 //!  (`doc/planning/cli-git-zfs-worktree-design-proposal.md`,
 //!  "Unmounted,
 //! pruned or moved worktrees";
 //!  the measurement's item 6).
-//!  The arm runs only where `CLI_GIT_ZFS_SLOT_STATE_GUEST` names a disposable
-//!  guest and prints `SKIP` everywhere else,
+//!  The arm runs only where `CLI_GIT_ZFS_SLOT_STATE_GUEST` names a disposable guest and prints `SKIP` everywhere else,
 //!  so a host run that ran nothing says so.
 //!
 //! In TS you'd write (pseudocode):
@@ -133,8 +130,7 @@ const SLOT_TWO: &str = "two";
 /// The slot the removal step's first scene fills and removes.
 const SLOT_FOR_THE_FIRST_REMOVAL: &str = "removal";
 
-/// The slot the removal step's second scene fills and removes behind a shell
-/// alias.
+/// The slot the removal step's second scene fills and removes behind a shell alias.
 const SLOT_FOR_THE_ALIASED_REMOVAL: &str = "aliased-removal";
 
 /// The nonce the first scene's snapshot,
@@ -197,8 +193,7 @@ const A_SWEEPERS_END_CEILING: Duration =
 /// Why:
 ///  Plan step 12's wiring is the command path itself,
 ///  so the arm proves the refusal,
-///  the restore and the report a person meets rather than the function behind
-///  them.
+///  the restore and the report a person meets rather than the function behind them.
 fn wrapper_git(
     checkout: &Path,
     arguments: &[&str],
@@ -289,8 +284,7 @@ struct AScene {
 /// Why:
 ///  Two scenes are made,
 ///  each under a nonce of its own,
-///  and the facts they share travel as one value so neither call site can pass
-///  them in another order.
+///  and the facts they share travel as one value so neither call site can pass them in another order.
 struct ASceneToMake<'a> {
     /// The checkout the slot is registered in.
     checkout: &'a Path,
@@ -312,8 +306,7 @@ impl ASceneToMake<'_> {
     /// The account's cache folder,
     /// reached from the home of the account that owns the checkout.
     /// Why:
-    ///  The handler reaches the cache from the account's home and never from a
-    ///  variable of this process,
+    ///  The handler reaches the cache from the account's home and never from a variable of this process,
     ///  so the fixture reads it the same way.
     fn the_accounts_cache(&self) -> PathBuf {
         let owner: u32 = std::fs::metadata(self.checkout)
@@ -381,17 +374,13 @@ impl ASceneToMake<'_> {
     }
 
     /// What:
-    ///  Publish the origin-side inventory the add records for this scene's
-    ///  slot:
-    ///  the checkout's snapshots at or below the origin snapshot's transaction
-    ///  group,
+    ///  Publish the origin-side inventory the add records for this scene's slot:
+    ///  the checkout's snapshots at or below the origin snapshot's transaction group,
     ///  and every bookmark it holds,
     ///  through the add's own writer.
     /// Why:
-    ///  The removal's third check compares the clone's live GUIDs with this
-    ///  record,
-    ///  so the scene carries the add's own shape rather than a hand-written
-    ///  list.
+    ///  The removal's third check compares the clone's live GUIDs with this record,
+    ///  so the scene carries the add's own shape rather than a hand-written list.
     ///
     /// # Panics
     /// The pool's listing,
@@ -516,12 +505,10 @@ impl ASceneToMake<'_> {
     ///  One slot registered,
     ///  cloned,
     ///  attached,
-    ///  recorded and unmounted again by
-    ///  the handler,
+    ///  recorded and unmounted again by the handler,
     ///  which is the state the removal step runs on.
     /// Why:
-    ///  The clone is attached by the sweep and unmounted by the handler's own
-    ///  request,
+    ///  The clone is attached by the sweep and unmounted by the handler's own request,
     ///  because a removal asks the handler for an unmount and the handler
     ///  answers that request only for a clone it unmounted itself;
     ///  nothing mounted at the slot is what the class this step is about says.
@@ -653,8 +640,7 @@ impl ASceneToMake<'_> {
 ///  One slot registered,
 ///  cloned,
 ///  attached,
-///  recorded and unmounted again by
-///  the handler,
+///  recorded and unmounted again by the handler,
 ///  which is the state the removal step runs on.
 /// Why:
 ///  The scene is made from the facts of the guest's own pool and checkout,
@@ -665,8 +651,7 @@ fn a_known_unmounted_clone(scene: ASceneToMake<'_>) -> AScene {
 
 impl AScene {
     /// What:
-    ///  Prove one finished removal destroyed what `SPEC.md`'s "Removal of a
-    ///  ZFS worktree clone" says it destroys,
+    ///  Prove one finished removal destroyed what `SPEC.md`'s "Removal of a ZFS worktree clone" says it destroys,
     ///  from the guest's own pool and files after the command.
     /// Why:
     ///  The command's own words are the report,
@@ -819,8 +804,7 @@ struct ARemovalToRun<'a> {
 /// What:
 ///  Run one removal through the built wrapper with a sweeper running beside it.
 /// Why:
-///  The removal files one `unmount` request on the clone and waits for the
-///  handler's receipt,
+///  The removal files one `unmount` request on the clone and waits for the handler's receipt,
 ///  and this arm starts no handler of its own,
 ///  so a sweep loop answers that request and ends with the command.
 ///  The loop is the arm's own child (`spawn_owned`),
@@ -853,8 +837,7 @@ fn the_removal_beside_a_sweeper(removal: ARemovalToRun<'_>) -> Output {
 /// What:
 ///  Plan step 12's arms in the guest.
 /// Why:
-///  Each class the host controls prove on scripted readings is proved once on a
-///  real pool,
+///  Each class the host controls prove on scripted readings is proved once on a real pool,
 ///  and the refusal is shown beside Git's own answer in both arms.
 #[test]
 fn the_slots_class_and_the_move_refusal_on_a_real_pool() {

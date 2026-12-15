@@ -1,11 +1,9 @@
 //! What:
 //!  That a place with no home refuses a command that needs one,
-//!  and that a place whose repository Git cannot answer refuses with Git's own
-//!  reason.
+//!  and that a place whose repository Git cannot answer refuses with Git's own reason.
 //! Why:
 //!  The two refusals are what a person meets before any record is read,
-//!  and a sentence that swallowed the reason would send them to the code to learn
-//!  what Git said.
+//!  and a sentence that swallowed the reason would send them to the code to learn what Git said.
 //!  Neither control starts Git where it can be avoided:
 //!  the second names an executable that is not there,
 //!  which is the one answer the reader reports without a process.
@@ -39,8 +37,7 @@ fn a_place_with_no_home() -> TheRoute {
 
 /// What:
 ///  That the home is given where it is nameable,
-///  and that a place without one refuses by naming the word and the folder it
-///  could not find.
+///  and that a place without one refuses by naming the word and the folder it could not find.
 /// Why:
 ///  A person reads which command wanted the home and why,
 ///  and a command that guessed a home would settle another account's cache.
@@ -79,12 +76,10 @@ fn a_place_with_no_home_refuses_the_command_that_needs_one() {
 }
 
 /// What:
-///  That a repository Git cannot answer refuses with the caller's status and
-///  Git's own reason in the sentence.
+///  That a repository Git cannot answer refuses with the caller's status and Git's own reason in the sentence.
 /// Why:
 ///  The wrapper starts no discovery of its own,
-///  so the reason is the only thing that tells a person whether they typed the
-///  command somewhere Git can answer.
+///  so the reason is the only thing that tells a person whether they typed the command somewhere Git can answer.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

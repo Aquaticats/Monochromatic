@@ -6,14 +6,12 @@
 //!  (`git.c:401` to `git.c:402`),
 //!  so `-c alias.x=!git x -C <another worktree> reset --hard` resets that other worktree.
 //!  The guard read the caller's own directory instead,
-//!  so from a clean linked worktree that spelling reset a dirty main checkout while the direct
-//!  spelling was refused,
+//!  so from a clean linked worktree that spelling reset a dirty main checkout while the direct spelling was refused,
 //!  and from the main checkout it was refused where Git would have reset the clean linked worktree
 //!  (the alpha.50 review's M1).
 //!  Comparing each alias spelling with the direct spelling of the same target keeps a row from passing
 //!  on a reading that differs from Git's own,
-//!  and the two directions are told apart by a direct spelling that is refused in one and runs in the
-//!  other.
+//!  and the two directions are told apart by a direct spelling that is refused in one and runs in the other.
 //!  Two more places the nested Git acts in reach that reading (issue 6641):
 //!  the `--git-dir`,
 //!  `--work-tree` and `-c` a caller types before the alias name,
@@ -282,16 +280,14 @@ fn directly(
 /// Why:
 ///  The alpha.50 review measured the reminder:
 ///  from the main checkout,
-///  `-c alias.x=!git x -C <clean worktree> reset --hard` was refused where Git would have reset the clean
-///  worktree,
+///  `-c alias.x=!git x -C <clean worktree> reset --hard` was refused where Git would have reset the clean worktree,
 ///  because the facts were asked of the caller and never of the words' target.
 ///  From the main checkout Git exports no `GIT_DIR` to the alias's shell,
 ///  so the nested Git finds the repository of the directory the words name and the two spellings act in one state;
 /// a caller in a linked worktree does not,
 ///  and the control below holds that direction.
 ///  The fixture's two worktrees are asserted before the rows read it:
-///  the direct spelling of a hard reset is refused for the dirty main checkout and runs for the
-///  clean linked worktree.
+///  the direct spelling of a hard reset is refused for the dirty main checkout and runs for the clean linked worktree.
 #[test]
 fn a_bare_git_is_judged_for_the_worktree_its_callers_words_name() {
     let fixture_worktrees: TwoWorktrees =
@@ -465,16 +461,14 @@ fn the_same_place_directly(
 
 /// What:
 /// A bare `!git` whose caller typed `--git-dir`,
-///  `--work-tree` or `-c` before the alias name
-///  is refused exactly where the direct spelling of the same words is,
+///  `--work-tree` or `-c` before the alias name is refused exactly where the direct spelling of the same words is,
 ///  in every guarded form,
 ///  both against the dirty main checkout and against the clean linked worktree.
 /// Why:
 ///  The alpha.51 review's H1:
 ///  `git --git-dir=<main>/.git --work-tree=<main> g -C <linked> reset --hard` typed in a linked worktree reset the
 ///  main checkout while alpha.50 refused it,
-///  because the facts were asked with the caller's options and then replaced by the words after the alias name
-///  alone,
+///  because the facts were asked with the caller's options and then replaced by the words after the alias name alone,
 ///  which dropped the options Git exports to the shell.
 ///  The direct spelling of the same words was refused by both releases,
 ///  so this control holds the two spellings to one answer.
@@ -640,8 +634,7 @@ fn the_git_dir_git_gives_a_shell_in(place: &Path) -> String {
 /// Why:
 ///  The alpha.51 review's H2:
 ///  from a linked worktree Git hands the shell `GIT_DIR=<main>/.git/worktrees/<name>`,
-///  so `git g -C <other worktree> reset --hard` writes that other worktree's files with the caller's index and
-///  `HEAD`;
+///  so `git g -C <other worktree> reset --hard` writes that other worktree's files with the caller's index and `HEAD`;
 ///  alpha.51 ran it from a dirty caller and overwrote a file the clean worktree held,
 ///  while alpha.50 refused it because it judged the caller by accident.
 ///  The premise is measured twice by real Git:
@@ -820,8 +813,7 @@ struct ACheckoutNamingItsOwnWorkTree {
 ///  The two places have to differ for the alpha.52 read's M1:
 ///  the checkout is the state the nested Git acts in and the linked worktree is only where the files are,
 ///  and the alias's shell directory is a place inside the checkout,
-///  which is what makes Git
-///  export an absolute Git directory there.
+///  which is what makes Git export an absolute Git directory there.
 fn a_checkout_naming_its_own_work_tree(name: &str) -> ACheckoutNamingItsOwnWorkTree {
     let root: PathBuf = fixture(name);
     let main: PathBuf = repository(root.as_path(), "main");

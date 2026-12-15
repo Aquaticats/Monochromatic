@@ -2,10 +2,8 @@
 //!  Which engine failure code each failure of the candidate and scanner layers carries.
 //! Why:
 //!  An engine failure names its cause.
-//!  `content-unavailable` means candidate bytes or a
-//!      repository fact could not be read;
-//!  `policy-incomplete` means the policy's own
-//!      machinery failed.
+//!  `content-unavailable` means candidate bytes or a repository fact could not be read;
+//!  `policy-incomplete` means the policy's own machinery failed.
 //!  Deciding the code here,
 //!  beside the failures,
 //!  makes every policy
@@ -31,23 +29,18 @@ use forbidden_strings::ScanFinding;
 
 /// What:
 ///  The code of one candidate-layer failure.
-///  `match` lists every cause by name and
-///       has no catch-all arm;
+///  `match` lists every cause by name and has no catch-all arm;
 ///  `A | B` in an arm means "either of these".
 /// Why:
 ///   Every cause but one is something Git could not list or hand over,
-///  or a private
-///       index a prediction needed could not be prepared,
+///  or a private index a prediction needed could not be prepared,
 ///  so the content was unavailable.
 ///  A stale candidate is different:
-///  its content can be read through
-///       a fresh version,
+///  its content can be read through a fresh version,
 ///  and what failed is the calling pass,
-///  which kept a candidate
-///       across an invalidation.
+///  which kept a candidate across an invalidation.
 ///  Without a catch-all arm,
-///  a cause added later does not
-///       compile until someone chooses its code.
+///  a cause added later does not compile until someone chooses its code.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -82,12 +75,10 @@ pub fn candidate_failure_code(failure: CandidateFailure) -> EngineFailureCode {
 ///  The code of one adapter failure.
 /// Why:
 ///   Rules that cannot be loaded,
-///  and a pathname that was read but cannot be handed
-///       to the scanner on this platform,
+///  and a pathname that was read but cannot be handed to the scanner on this platform,
 ///  are both failures of the policy's machinery;
 ///       no repository content was unreadable.
-///  The `match` names both causes so a cause
-///       added later does not compile until someone chooses its code.
+///  The `match` names both causes so a cause added later does not compile until someone chooses its code.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -106,8 +97,7 @@ pub fn scanner_failure_code(failure: ScannerFailure) -> EngineFailureCode {
 ///  `&ScanRunError` borrows the failure read-only.
 /// Why:
 ///   A pass fails in the candidate layer or in the adapter,
-///  and each already has its
-///       code;
+///  and each already has its code;
 ///  the pass reports the code of the failure it wraps.
 ///
 /// In TS you'd write (pseudocode):
@@ -131,8 +121,7 @@ pub fn scan_run_failure_code(error: &ScanRunError) -> EngineFailureCode {
 ///  a matcher
 ///       that failed,
 ///  and a pathname with a line break that it could not inspect.
-///  Neither
-///       says the candidate is clean and neither names a rule,
+///  Neither says the candidate is clean and neither names a rule,
 ///  so each must end the pass
 ///       as an engine failure instead of being printed as a rule violation.
 ///  Both arrive

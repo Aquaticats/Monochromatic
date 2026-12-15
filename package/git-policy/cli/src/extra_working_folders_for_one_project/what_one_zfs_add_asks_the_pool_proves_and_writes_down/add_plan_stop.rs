@@ -10,8 +10,7 @@
 //!  `V24`).
 //!  Two facts decide that command:
 //!  the plan's head word,
-//!  and whether a child of the clone container still carries the clone the
-//!  plan records.
+//!  and whether a child of the clone container still carries the clone the plan records.
 //!  So the stop is built here,
 //!  after the add has opened its device,
 //!  and both of the add's plan reads call this one function,
@@ -58,14 +57,11 @@ use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_
 ///  This is the add's one call for a standing plan,
 ///  made before its first mutation and for nothing else:
 ///  it acts on no plan and removes none,
-///  and the sentence it prints is the command list's own line for the state the
-///  plan and the pool answer
+///  and the sentence it prints is the command list's own line for the state the plan and the pool answer
 ///  (`doc/decision/cli-git-zfs-step-10-reach-plan-text-grants-and-migration-timing.md`,
 ///  choice 2C).
-///  The read stands after the device opens because the presence is a pool
-///  answer,
-///  so a plan that stops the add no longer stops it before the device
-///  opens.
+///  The read stands after the device opens because the presence is a pool answer,
+///  so a plan that stops the add no longer stops it before the device opens.
 ///
 /// # Errors
 /// The plan's stop sentence,
@@ -136,10 +132,8 @@ pub fn refuse_while_a_plan_stands(
 ///  and the cancel command where the plan witnesses nothing destroyed.
 /// Why:
 ///  The plan design decides the command from those two facts,
-///  and the cancel command is the way out for a person who wants the worktree
-///  kept,
-///  so a plan whose tuples are all `planned` and whose head still stands must
-///  name it beside the removal
+///  and the cancel command is the way out for a person who wants the worktree kept,
+///  so a plan whose tuples are all `planned` and whose head still stands must name it beside the removal
 ///  (`doc/planning/cli-git-zfs-add-binding-record-design.md`,
 ///  `V24`).
 ///
@@ -192,13 +186,10 @@ pub fn the_sentence_beside_a_plan(
 ///  its head word is one that left the clone standing,
 ///  and the pool's answer leaves a command for the state at all.
 /// Why:
-///  The plan design names the cancel command where the plan witnesses nothing
-///  destroyed,
-///  and the cancel command's own rule refuses a head word of `gone` or an
-///  outcome it cannot attribute,
+///  The plan design names the cancel command where the plan witnesses nothing destroyed,
+///  and the cancel command's own rule refuses a head word of `gone` or an outcome it cannot attribute,
 ///  so naming it beside those plans would send a person to a refusal.
-///  A recorded name another clone now answers is the same mistake in another
-///  form:
+///  A recorded name another clone now answers is the same mistake in another form:
 ///  the worktree that clone would be kept for is not the dataset the name holds,
 ///  so no clause says the worktree can be kept.
 ///

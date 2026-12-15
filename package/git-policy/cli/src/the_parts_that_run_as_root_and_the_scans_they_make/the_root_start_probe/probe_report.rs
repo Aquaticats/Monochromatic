@@ -13,8 +13,7 @@
 //!  A failed arm stops the probe,
 //!  so every arm after it reads as not run rather than as a pass,
 //!  an arm that could not run blocks the route whatever else passed,
-//!  and a child that ended without a line is an arm failure rather than an
-//!  absence.
+//!  and a child that ended without a line is an arm failure rather than an absence.
 //!  All of that is folding,
 //!  which is kept here so the mode holds no second copy of it.
 //!
@@ -38,8 +37,7 @@ use super::probe_status_line::{
 ///  How a child's pipe ended instead of carrying its next line.
 /// Why:
 ///   A child that died of a signal,
-///  a line of another kind and a pipe that ended with no line are three
-///  different arm failures,
+///  a line of another kind and a pipe that ended with no line are three different arm failures,
 ///  and each must be named rather than folded into the last step that passed.
 ///
 /// In TS you'd write (pseudocode):
@@ -190,8 +188,7 @@ impl ProbeVerdict {
 ///  folded into arm outcomes and one verdict.
 /// Why:
 ///   The mode writes the record from this one value,
-///  so no caller re-derives an arm from the raw lines and disagrees with the
-///  verdict.
+///  so no caller re-derives an arm from the raw lines and disagrees with the verdict.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -292,8 +289,7 @@ impl ProbeReport {
     /// or a step could not run.
     /// Why:
     ///  A worker that wrote either ended on purpose,
-    ///  and a missing teardown line is then its own account rather than a
-    ///  child that died without answering.
+    ///  and a missing teardown line is then its own account rather than a child that died without answering.
     pub fn stopped_on_purpose(&self) -> bool {
         return self.lines().iter().any(|line| {
             return matches!(

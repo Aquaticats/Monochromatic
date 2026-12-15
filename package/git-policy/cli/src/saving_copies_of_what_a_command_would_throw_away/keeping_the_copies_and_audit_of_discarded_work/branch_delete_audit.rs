@@ -7,11 +7,9 @@
 //! Why:
 //!  The owner chose "Allow,
 //! add audit line" for `git branch -D` from the main worktree,
-//!  so the line has to
-//!       carry enough to restore the branch:
+//!  so the line has to carry enough to restore the branch:
 //!  a name plus the commit is exactly `git branch <name> <commit>`.
-//!  The merged answer is one
-//!       `git merge-base --is-ancestor` call,
+//!  The merged answer is one `git merge-base --is-ancestor` call,
 //!  and it tells a reader whether the commit was already safe elsewhere.
 //!
 //! In TS you'd write (pseudocode):
@@ -36,14 +34,12 @@ use std::path::Path;
 /// What:
 ///  The global options a query of this repository carries:
 ///  a `-C` naming the worktree when one is known,
-///  else the
-///       invocation's own options,
+///  else the invocation's own options,
 ///  which already select it.
 /// Why:
 ///   The audit reads the repository the command targets,
 ///  never the directory the wrapper happens to run in,
-///  and
-///       no second `-C` is put in front of one the invocation gave.
+///  and no second `-C` is put in front of one the invocation gave.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -114,8 +110,7 @@ pub fn branch_commit(
 ///  or nothing when Git cannot be asked at all.
 /// Why:
 ///   Every question here is one such run,
-/// and a query that cannot start answers nothing rather than
-///  failing the removal.
+/// and a query that cannot start answers nothing rather than failing the removal.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -143,8 +138,7 @@ fn rev_parse(
 ///  passed byte for byte.
 /// Why:
 ///   A reference name is bytes and not text (Git accepts a branch name that is not UTF-8),
-///  so it reaches
-///  Git unchanged where a text conversion would empty it.
+///  so it reaches Git unchanged where a text conversion would empty it.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -198,14 +192,11 @@ fn commit_of(
 /// or nothing".
 /// Why:
 ///   A name is not always the branch it names:
-///  Git expands `@{-1}` to the branch the worktree visited before the
-///       current one,
+///  Git expands `@{-1}` to the branch the worktree visited before the current one,
 ///  so a record built from the typed name would look for `refs/heads/@{-1}`,
-///  find
-///       nothing and write no line at all,
+///  find nothing and write no line at all,
 ///  which is the line the owner asked for.
-///  The typed reference is asked about
-///  first,
+///  The typed reference is asked about first,
 ///  so a plain name costs the one query it always did.
 ///
 /// In TS you'd write (pseudocode):
@@ -233,13 +224,11 @@ fn deleted_reference(
 ///  or nothing when Git expands it to no branch name there.
 ///  `Option<OsString>` is "the expanded name or nothing".
 /// Why:
-///   `git branch` expands its operand with Git's `copy_branchname` under the kind of the
-///  namespace it deletes from,
+///   `git branch` expands its operand with Git's `copy_branchname` under the kind of the namespace it deletes from,
 ///  and the two kinds differ:
 ///  `INTERPRET_BRANCH_LOCAL` reads `@{-1}` as the branch the worktree visited before and
 ///  refuses a mark that names a remote-tracking reference,
-///  where `INTERPRET_BRANCH_REMOTE` reads the upstream and push marks and reads no
-///       previous branch at all.
+///  where `INTERPRET_BRANCH_REMOTE` reads the upstream and push marks and reads no previous branch at all.
 ///  Each kind is asked through the one plumbing that performs it,
 ///  so a revision that is no branch name (`HEAD`,
 ///  `@`,
@@ -289,8 +278,7 @@ fn expanded_branch_name(
 ///  so this namespace asks `rev-parse --symbolic-full-name`,
 ///  which reads the marks of both kinds.
 ///  Only a reference in the remote-tracking namespace is an answer there,
-///  which is exactly what `branch_interpret_allowed` leaves of a mark for
-///       `INTERPRET_BRANCH_REMOTE`:
+///  which is exactly what `branch_interpret_allowed` leaves of a mark for `INTERPRET_BRANCH_REMOTE`:
 ///  `@{-1}` and `HEAD` resolve to a local branch and are no remote-tracking name.
 ///  A branch mark always spells `@{`,
 ///  so an operand without it is no mark,
@@ -336,8 +324,7 @@ fn expanded_remote_tracking_name(
 ///  Whether two bytes of an operand open a branch mark,
 ///  which Git's own mark reading always spells `@{`.
 /// Why:
-///   A named function keeps the reading of one operand free of a closure that captures
-///  nothing.
+///   A named function keeps the reading of one operand free of a closure that captures nothing.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -391,8 +378,7 @@ fn os_string_of(bytes: &[u8]) -> OsString {
 /// Why:
 ///   A merged branch can be brought back from the branch it is merged into,
 /// and an unmerged one cannot,
-///  so
-///       this is the one word that says how much the deletion costs.
+///  so this is the one word that says how much the deletion costs.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -430,8 +416,7 @@ pub fn merged_into_head(
 /// Why:
 ///   `git branch -D one two` deletes two refs,
 ///  and each needs its own commit if either is to be restored,
-///  so
-///       each gets its own line.
+///  so each gets its own line.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

@@ -9,15 +9,13 @@
 //! Why:
 //!  A wait writes its entry before the durable intent,
 //!  so a wait killed before its deadline leaves a trigger behind,
-//!  and the entry is what a later command reads to learn that a clone
-//!  still waits
+//!  and the entry is what a later command reads to learn that a clone still waits
 //!  (`doc/planning/cli-git-zfs-lost-last-event-triggers-design.md`,
 //!  "The record:
 //! one file per clone").
 //!  Every field is checked and bounded before another is read,
 //!  so a half-written or foreign file is refused rather than believed,
-//!  and the outcome word is what tells a wait nothing has run from an
-//!  attempt the helper recorded.
+//!  and the outcome word is what tells a wait nothing has run from an attempt the helper recorded.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -55,8 +53,7 @@ const ENTRY_FIELDS: usize = 7;
 ///  A wait's entry is `waiting` before any writer claims it,
 ///  `claimed` once a command or a wait took the attempt,
 ///  `nudged` once the helper wrote the property,
-///  and the three refusals and the gone clone are recorded once instead of
-///  being printed by every command
+///  and the three refusals and the gone clone are recorded once instead of being printed by every command
 ///  (`doc/planning/cli-git-zfs-lost-last-event-triggers-design.md`,
 ///  "The record:
 /// one file per clone").
@@ -159,8 +156,7 @@ impl RequestEntry {
 ///  Why a file in the folder is not one entry this route wrote.
 /// Why:
 ///   Each cause names the field and the bound,
-///  so a person reads which byte is wrong rather than only that a file was
-///  refused,
+///  so a person reads which byte is wrong rather than only that a file was refused,
 ///  and none of them is read as a request.
 ///
 /// In TS you'd write (pseudocode):

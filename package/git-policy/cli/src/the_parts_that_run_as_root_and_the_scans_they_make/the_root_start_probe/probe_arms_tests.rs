@@ -6,8 +6,7 @@
 //!  and the steps that refuse a removal are the move,
 //!  the unmount and the scans.
 //! Why:
-//!  The record folds lines by step and the mode names the step in flight by
-//!  the same order,
+//!  The record folds lines by step and the mode names the step in flight by the same order,
 //!  so a duplicated or missing step would misname a time-out.
 //!
 //! In TS you'd write (pseudocode):

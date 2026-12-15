@@ -19,13 +19,11 @@
 //!  a copy still runs there while the owner of any of them is alive,
 //!  and the source was left unfilled only when every one of their owners is dead.
 //!  The owner decides only which sentence the person reads.
-//!  A claim that records no destination (a copy's own) says nothing about the
-//!  source,
+//!  A claim that records no destination (a copy's own) says nothing about the source,
 //!  so it never holds a copy back.
 //!  Claims are read before journals because the copy that owns a stage publishes
 //!  its journal before it releases its claim:
-//!  a reader that finds no claim is then looking at a stage whose journal already
-//!  exists,
+//!  a reader that finds no claim is then looking at a stage whose journal already exists,
 //!  and a reader that finds no journal saw no claim either.
 //!  Nothing waits and nothing is locked:
 //!  a source that is still being filled makes the command copy nothing and say so.
@@ -101,8 +99,7 @@ pub enum UnfinishedCopy {
 ///  so the copy takes nothing from it and the person is told why.
 ///  A dead owner's item counts as well as a live one's:
 /// its install did not finish either,
-///  and a later command that finishes it does not repair the copies already
-/// taken from the partial source.
+///  and a later command that finishes it does not repair the copies already taken from the partial source.
 ///  An owner the platform will not report on counts as alive,
 ///  as it does everywhere else in this folder.
 ///
@@ -113,8 +110,7 @@ pub enum UnfinishedCopy {
 ///
 /// # Errors
 ///  When a journal or a claim cannot be read,
-///  or an item of another process-id namespace is older than the
-///  foreign-owner patience.
+///  or an item of another process-id namespace is older than the foreign-owner patience.
 pub fn source_is_still_being_filled(
     common_dir: &Path,
     source_root: &Path,
@@ -276,8 +272,7 @@ pub fn source_is_still_being_filled_around(
 /// Why:
 ///  Records hold the path as its command line named it,
 /// which a symbolic link,
-/// a trailing separator or a symlinked ancestor can spell differently from the
-///  canonical source root;
+/// a trailing separator or a symlinked ancestor can spell differently from the canonical source root;
 /// a recorded path that no longer exists names no worktree to copy from.
 ///
 /// In TS you'd write (pseudocode):
@@ -323,12 +318,10 @@ pub(crate) fn claim_destination(claim: &Path) -> Option<PathBuf> {
 ///   A worktree without the source's ignored files is told why,
 /// and the command that has the copy made once the other add has finished:
 ///  removing this worktree and running the same add again is the only route the wrapper has,
-/// and `git worktree remove` leaves
-///  a worktree that holds changes alone,
+/// and `git worktree remove` leaves a worktree that holds changes alone,
 /// so nothing the person wrote is discarded.
 ///  A source a copy ended in is settled by the person and not by a command,
-/// so its line says so instead of promising
-///  a command that never comes.
+/// so its line says so instead of promising a command that never comes.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

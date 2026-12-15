@@ -6,8 +6,7 @@
 //!  the bookmarks that go with the head,
 //!  and the sentence that nothing comes back.
 //! Why:
-//!  The project decided the printed report is the only trace that outlives the removal beyond its
-//!  records,
+//!  The project decided the printed report is the only trace that outlives the removal beyond its records,
 //!  so a list that omitted a name would leave a person with no way to ask about it
 //!  (`doc/decision/cli-git-zfs-clone-worktree-records-seven-answers.md`,
 //!  "What trace of a destruction outlives the removal").

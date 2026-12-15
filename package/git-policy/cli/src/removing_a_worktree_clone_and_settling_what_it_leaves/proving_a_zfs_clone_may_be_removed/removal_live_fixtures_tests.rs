@@ -328,8 +328,7 @@ impl LivePoolFixture {
     ///  its origin snapshot and bookmark,
     ///  the clone and its own snapshots.
     /// Why:
-    ///  The checkout's older history and one bookmark are what the lineage proof's origin-side
-    ///  comparison rests on,
+    ///  The checkout's older history and one bookmark are what the lineage proof's origin-side comparison rests on,
     ///  and the own snapshots are the set a removal records and submits.
     ///
     /// In TS you'd write (pseudocode):
@@ -402,8 +401,7 @@ impl LivePoolFixture {
     ///  whatever the arm left.
     /// Why:
     ///  An arm that rebuilds the pool must also rebuild the add's records:
-    ///  a repository left from an earlier arm holds that arm's registration and its destruction
-    ///  plan,
+    ///  a repository left from an earlier arm holds that arm's registration and its destruction plan,
     ///  and a control that counted the plan folder would then count another clone's plan.
     pub(crate) fn teardown(&self) {
         // What: the command that destroys the pool, run under the fixture's command wait.
@@ -707,8 +705,7 @@ pub(crate) fn guid_of(value: u64) -> DatasetGuid {
 ///  and runs one hook after the first request returns,
 ///  so an arm can change the pool in the window between two requests.
 /// Why:
-///  The owed measurement's second half needs the mark set after the batch's request and before
-///  the head check,
+///  The owed measurement's second half needs the mark set after the batch's request and before the head check,
 ///  which is the window the design's pause route reaches in a shipped build;
 ///  this round reaches it from the arm's own answer instead,
 ///  because the pause route is plan step 16's.

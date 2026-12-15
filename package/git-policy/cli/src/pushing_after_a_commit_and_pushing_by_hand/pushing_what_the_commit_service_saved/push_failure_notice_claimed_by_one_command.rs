@@ -1,27 +1,21 @@
 //! What:
 //!  The name one command holds a notice's record under while it shows it,
 //! who may take such a name over,
-//! and how a
-//!  notice goes back to its own name when it could not be shown.
+//! and how a notice goes back to its own name when it could not be shown.
 //! Why:
 //!  A record is shown once,
 //! and two commands that read it before either showed it must not both print it;
-//! the
-//!  rename is the only claim the file system gives atomically,
+//! the rename is the only claim the file system gives atomically,
 //! so the winner is the command whose rename succeeded.
 //!  A command killed while it holds a name leaves it there,
-//! and a later command takes it over once the holder is provably
-//!  gone,
+//! and a later command takes it over once the holder is provably gone,
 //! which is why the name carries the holder's process number and the kernel's start time for it:
-//! a number
-//!  alone is reused.
+//! a number alone is reused.
 //! A name whose holder cannot be judged,
 //! because `/proc` cannot be read or the name cannot be parsed,
-//! is
-//!  taken over:
+//! is taken over:
 //! showing a notice twice costs a repeat,
-//! while never showing it loses the person's only word about a
-//!  commit.
+//! while never showing it loses the person's only word about a commit.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -49,13 +43,10 @@ const FIELD: char = '~';
 ///  The names one command's claims are made from.
 /// Why:
 ///   Two commands of the same process must not take each other's claims,
-/// so the name carries a random part as
-///  well as the process number and its start time;
+/// so the name carries a random part as well as the process number and its start time;
 /// and no two claims of one command share a name either,
-/// because one
-///  command takes a fresh name for every record it claims and every claim it takes over,
-/// so a claim can never be
-///  renamed over another claim of its own.
+/// because one command takes a fresh name for every record it claims and every claim it takes over,
+/// so a claim can never be renamed over another claim of its own.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -78,8 +69,7 @@ impl ClaimToken {
     ///  The names this command's claims are made from.
     /// Why:
     ///   The process number and its start time prove later which process a claim belongs to,
-    /// the random part keeps
-    ///  two commands of one process apart,
+    /// the random part keeps two commands of one process apart,
     /// and the counter keeps two claims of one command apart.
     ///
     /// In TS you'd write (pseudocode):
@@ -115,13 +105,10 @@ impl ClaimToken {
 ///  Moves `from` to `to` only when `to` does not exist.
 /// Why:
 ///   `rename` replaces its destination,
-/// so a claim renamed over a newer record or over another claim would delete a
-///  statement nobody has read;
+/// so a claim renamed over a newer record or over another claim would delete a statement nobody has read;
 /// `renameat2` with `RENAME_NOREPLACE` fails instead.
-/// On a system without it the move is a hard link
-///  followed by the removal of the old name,
-/// which fails on an existing destination and leaves both names only if the process dies
-///  between them,
+/// On a system without it the move is a hard link followed by the removal of the old name,
+/// which fails on an existing destination and leaves both names only if the process dies between them,
 /// which costs a repeat and loses nothing.
 ///
 /// In TS you'd write (pseudocode):
@@ -195,11 +182,9 @@ pub fn record_of_claim(name: &str) -> Option<&str> {
 ///  Whether the command that claims `name` is still the process the name was made for.
 /// Why:
 ///   A claim left by a killed command is the person's only remaining word about the commit,
-/// and a claim of a living
-///  command belongs to that command alone.
+/// and a claim of a living command belongs to that command alone.
 /// The process number and the kernel's start time for it are compared,
-/// and a name whose owner cannot be
-///  judged is gone as far as this command is concerned.
+/// and a name whose owner cannot be judged is gone as far as this command is concerned.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -246,8 +231,7 @@ fn owner_of(name: &str) -> Option<(u32, u64)> {
 /// or answers nothing when another command took it first.
 /// Why:
 ///   Whoever wins the second rename shows the words nobody has read,
-/// and a claim taken over this way keeps the
-///  record it was made from in its own name,
+/// and a claim taken over this way keeps the record it was made from in its own name,
 /// so a later reader still knows which record it is.
 ///
 /// In TS you'd write (pseudocode):

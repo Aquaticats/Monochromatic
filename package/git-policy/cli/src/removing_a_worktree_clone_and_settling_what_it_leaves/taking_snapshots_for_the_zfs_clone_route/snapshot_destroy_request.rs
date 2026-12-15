@@ -3,24 +3,18 @@
 //! its exact encoded input size,
 //! and the proof that it names no `defer` key.
 //! Why:
-//!  The kernel reads a snapshot's deferral from the presence of the `defer`
-//!  key,
+//!  The kernel reads a snapshot's deferral from the presence of the `defer` key,
 //!  never from its value:
 //! the accepted pair is a bare boolean,
-//! the handler asks
-//!  only whether the key exists,
-//! and a deferred destroy would mark a snapshot with
-//!  dependent clones instead of refusing it
-//! (`module/zfs/zfs_ioctl.c:4112` to `:4132` and
-//!  `lib/libzfs_core/libzfs_core.c:475` to `:476`,
+//! the handler asks only whether the key exists,
+//! and a deferred destroy would mark a snapshot with dependent clones instead of refusing it
+//! (`module/zfs/zfs_ioctl.c:4112` to `:4132` and `lib/libzfs_core/libzfs_core.c:475` to `:476`,
 //!  OpenZFS `zfs-2.4.4`;
 //!  `doc/planning/cli-git-zfs-worktree-design-proposal.md`,
 //!  "Removal and recovery",
 //!  step 3).
 //!  The binding's constructor omits the key,
-//! and this file builds every request
-//!  through it so the bytes the planning measures are the bytes the device
-//!  sends.
+//! and this file builds every request through it so the bytes the planning measures are the bytes the device sends.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -97,16 +91,12 @@ pub fn encoded_request_bytes(
 
 /// What:
 ///  Whether the request's input names no `defer` key,
-///  so nothing it carries can be
-///  marked for deferred destruction.
+///  so nothing it carries can be marked for deferred destruction.
 /// Why:
 ///  The kernel reads the key at the input list's top level,
-///  so this decodes the
-///  request's own bytes and compares the pair names it would read.
-///  A request whose input
-///  cannot be decoded answers `false`,
-///  because a guard on the absence of a key must
-///  fail closed.
+///  so this decodes the request's own bytes and compares the pair names it would read.
+///  A request whose input cannot be decoded answers `false`,
+///  because a guard on the absence of a key must fail closed.
 pub fn carries_no_defer(request: &Request) -> bool {
     let Ok(input) = NvList::unpack(request.input_bytes()) else {
         return false;

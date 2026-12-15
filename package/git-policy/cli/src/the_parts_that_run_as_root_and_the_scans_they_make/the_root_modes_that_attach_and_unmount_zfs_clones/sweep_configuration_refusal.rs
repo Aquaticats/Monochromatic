@@ -1,7 +1,6 @@
 //! What:
 //!  Why the sweep has no names to act on,
-//!  with the words a person reads for each cause in
-//!  `sweep_configuration_refusal_words.rs`.
+//!  with the words a person reads for each cause in `sweep_configuration_refusal_words.rs`.
 //! Why:
 //!  A file that cannot be read,
 //!  a file that is not JSONC,

@@ -8,14 +8,12 @@
 //!
 //! Why the source is read through the real check:
 //!  the reasons are asked of the source the preflight proved,
-//!  so a control that built the value by hand would prove nothing about the
-//!  answers the route gets;
+//!  so a control that built the value by hand would prove nothing about the answers the route gets;
 //!  every fixture is a real repository whose Git answers.
 //!
 //! Why the last control is a repository an ignore rule covers:
 //!  the restore carries every ignored path into the new worktree,
-//!  so a repository under an ignored directory is the person's and serves the
-//!  route;
+//!  so a repository under an ignored directory is the person's and serves the route;
 //!  a question that declined it would send an add to the ladder for no reason.
 
 use super::reasons_the_restore_cannot_prove;
@@ -123,8 +121,7 @@ fn an_untracked_repository_is_a_reason() {
 ///  A repository two directories down is a reason all the same,
 ///  named by the untracked directory above it.
 /// Why:
-///   Git's one-force clean reports the repository it skips and keeps the
-///   directory above it,
+///   Git's one-force clean reports the repository it skips and keeps the directory above it,
 ///  and the proof then names that directory as untracked.
 ///
 /// In TS you'd write (pseudocode):
@@ -213,8 +210,7 @@ fn a_directory_where_the_index_records_a_file_is_a_reason() {
 }
 
 /// What:
-///  A checkout whose only fault is an ordinary uncommitted change is asked
-///  nothing and is no reason.
+///  A checkout whose only fault is an ordinary uncommitted change is asked nothing and is no reason.
 /// Why:
 ///  This is the source the fill restores every day,
 ///  and a reason here would send every such add to the ladder.
@@ -279,12 +275,10 @@ fn a_clean_checkout_is_asked_nothing() {
 ///  An untracked path the account cannot remove is no reason.
 /// Why:
 ///  This is the boundary of the two questions:
-///  a clean that cannot unlink a path (`warning: failed to remove ...:
-///  Permission denied`,
+///  a clean that cannot unlink a path (`warning: failed to remove ...: Permission denied`,
 ///  exit 1) is a step failure,
 ///  not a refusal of the proof,
-///  and no read of the source can rule out every such failure (the immutable
-///  bit,
+///  and no read of the source can rule out every such failure (the immutable bit,
 ///  a full disk,
 ///  a filesystem that stops answering).
 ///  The settle of plan step 14 is that class's answer,

@@ -57,14 +57,12 @@ use std::path::{
 
 /// What:
 ///  Synchronizes the worktree this command registered at its destination and writes the summary line for it;
-/// the root of
-///  the created worktree,
+/// the root of the created worktree,
 /// a snapshot's included,
 /// comes back for the package-manager repair.
 /// Why:
 ///   The destination is the one the command line named,
-/// so a worktree another add registered at the same time is never
-///  copied into here;
+/// so a worktree another add registered at the same time is never copied into here;
 /// a failure stops the copy with no summary written.
 ///
 /// In TS you'd write (pseudocode):

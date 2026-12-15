@@ -14,8 +14,7 @@
 //!  and reads its sentence.
 //!  An inotify watch belongs to the directory object it was set on,
 //!  so the arm proves the premise too:
-//!  a watch set before the mount sees nothing written through the slot
-//!  afterwards,
+//!  a watch set before the mount sees nothing written through the slot afterwards,
 //!  while a watch set after the mount sees the same write.
 //!  The comparison before the mount is the arm's own control:
 //!  the same call on the same path answers that the watch still sees the tree
@@ -202,15 +201,12 @@ fn write_through_the_slot(
 
 /// What:
 ///  Add a worktree,
-///  setting one watch and taking one comparison just before the clone is
-///  mounted,
-///  then read what a watch from before the mount sees and what the comparison
-///  says afterwards.
+///  setting one watch and taking one comparison just before the clone is mounted,
+///  then read what a watch from before the mount sees and what the comparison says afterwards.
 /// Why:
 ///  The article under test is the directory object the path names,
 ///  so the arm takes the mount's own moment instead of a later one,
-///  and the watch it holds is the one an editor would have opened on the
-///  registration Git made.
+///  and the watch it holds is the one an editor would have opened on the registration Git made.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

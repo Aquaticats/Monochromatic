@@ -90,19 +90,16 @@ const FOLLOWING_FETCH_BOUND: Duration =
 
 /// The grace after the polite stop request:
 /// the unresponsive holder never answers it,
-/// and the responsive one needs the
-///  host to run its handler,
+/// and the responsive one needs the host to run its handler,
 /// which a loaded gate does not do within a few hundred milliseconds.
 const SHORT_GRACE: Duration = Duration::from_secs(2);
 
 /// The grace of a stop whose holder answers the request:
 /// Git's handler removes the pid file of the lock and then the lock,
-/// 130
-///  microseconds apart on a quiet disk (`strace` of `git update-ref --stdin` told to prepare,
+/// 130 microseconds apart on a quiet disk (`strace` of `git update-ref --stdin` told to prepare,
 /// then sent `SIGTERM`,
 /// 2026-11-07),
-/// and
-///  a kill between the two leaves the lock with no pid file,
+/// and a kill between the two leaves the lock with no pid file,
 /// which the sweep rightly leaves alone as unproven.
 /// A check and a rename
 ///  on this host once took 6.03 s of wall time under load (whether the disk or the scheduler held the thread was not measured) (`doc/planning/git-policy-cli-full-tokio.md`,
@@ -162,15 +159,13 @@ enum Holder {
     /// As `SlowToFinishCleanup`,
     /// held for twice `STOP_GRACE`:
     /// the watched stop's grace is that constant,
-    /// and the kill that follows it falls
-    ///  inside the hold.
+    /// and the kill that follows it falls inside the hold.
     HeldPastTheStopGrace,
 }
 
 /// How long the handler of the slow holder is held before the lock's pid file is removed:
 /// more than twice `SHORT_GRACE`,
-/// so the
-///  kill at the end of the grace always falls inside it.
+/// so the kill at the end of the grace always falls inside it.
 const CLEANUP_HOLD: Duration = Duration::from_secs(5);
 
 /// How long a control holds the run's limit back for the holder's announcement of its lock,
@@ -183,28 +178,22 @@ const CLEANUP_HOLD: Duration = Duration::from_secs(5);
 /// it lies above
 ///  the longest announcement measured here (2.9 s for a `strace`-wrapped Git under eleven controls sharing a tenth of a
 /// processor,
-/// 2026-11-08)
-/// and below the watchdog's 120 s.
+/// 2026-11-08) and below the watchdog's 120 s.
 const ANNOUNCEMENT_HOLD: Duration = STOP_CEILING;
 
 /// What one control watches on disk,
 /// and what its looks saw.
 /// Why:
 ///  The stop's request is decided by the run's limit and its kill by the stop's grace,
-/// and both are elapsed
-///  time;
-/// the holder takes its lock and Git's handler walks between its two unlinks each after a delay the host
-///  sets,
+/// and both are elapsed time;
+/// the holder takes its lock and Git's handler walks between its two unlinks each after a delay the host sets,
 /// never one the control can bound.
 /// Measured here on 2026-11-08:
-/// a `strace`-wrapped Git took
-///  2.9 s to take its lock against the 2.5 s limit,
-/// so the run was stopped before the lock the control was about
-///  to check ever existed.
+/// a `strace`-wrapped Git took 2.9 s to take its lock against the 2.5 s limit,
+/// so the run was stopped before the lock the control was about to check ever existed.
 ///  The control therefore reads Git's own two files,
 /// the lock and the pid file beside it,
-/// never the word of
-///  a shell the stop kills:
+/// never the word of a shell the stop kills:
 /// the pid file is what the stop's own claim reads before it signals (`LockLedger::claiming`).
 struct Watched {
     /// The lock of `HELD_REF`.
@@ -254,11 +243,9 @@ thread_local! {
 /// the lock and the pid file beside it are both there.
 /// Why:
 ///   This is the ordering the stop's own claim reads before it signals,
-/// so a stop asked before it can prove nothing
-///  about a lock that is not there yet.
+/// so a stop asked before it can prove nothing about a lock that is not there yet.
 /// The look is recorded,
-/// so a control can report afterwards that the ordering it
-///  needed happened.
+/// so a control can report afterwards that the ordering it needed happened.
 fn the_holder_holds_its_lock() -> bool {
     return WATCHED.with(|slot| {
         let watching = slot.borrow();
@@ -345,15 +332,11 @@ fn wait_while_git_has_not_finished_its_cleanup(_member: &TreeMember) -> bool {
 /// What a control expects the stop to wait for past its grace.
 /// Why:
 ///  The production rule waits past the grace only while a member is in uninterruptible sleep (`D`),
-/// and a control
-///  cannot make a `D`:
-/// the fixture's `strace` holds the handler in the traced stop (`t`) while it delays the first
-///  `unlink`,
+/// and a control cannot make a `D`:
+/// the fixture's `strace` holds the handler in the traced stop (`t`) while it delays the first `unlink`,
 /// which is what keeps Git's cleanup between its two unlinks (130 µs apart on a quiet disk).
-/// A
-///  control cannot make the production rule see a state it does not look for,
-/// so the slow-cleanup controls wait by
-///  the cut on disk instead,
+/// A control cannot make the production rule see a state it does not look for,
+/// so the slow-cleanup controls wait by the cut on disk instead,
 /// which is the same ordering named by two files rather than by a letter.
 #[derive(Clone, Copy)]
 enum StopRule {
@@ -676,8 +659,7 @@ const SWEEP_WAIT: Duration = Duration::from_secs(20);
 
 /// Each leftover file with its size,
 /// birth and whether a pid file sits beside it,
-/// so a failure on a loaded host says what
-/// was left.
+/// so a failure on a loaded host says what was left.
 fn describe_left(files: &[PathBuf]) -> String {
     let mut lines: Vec<String> = Vec::new();
     for file in files {
@@ -853,15 +835,12 @@ fn bounded_run(
 
 /// What:
 ///  A push-style bounded run stops the holder at its run's limit and leaves no lock,
-/// while `rule` says what the stop
-///  waits for past its grace.
+/// while `rule` says what the stop waits for past its grace.
 /// Why:
 ///   The run's limit is held until a look sees the lock and its pid file,
 /// `the_holder_holds_its_lock`,
-/// so the
-///  stop is asked after the lock is held however slow the host is;
-/// the report then names the ordering the control
-///  needed and did not see,
+/// so the stop is asked after the lock is held however slow the host is;
+/// the report then names the ordering the control needed and did not see,
 /// never a watchdog.
 fn bounded_run_with(
     kind: Holder,
@@ -905,12 +884,10 @@ fn bounded_run_with(
 
 /// What:
 ///  Assert that a look of this control saw Git holding the ref's lock before the stop was asked,
-/// which is what makes
-///  the stop and the cut it makes worth judging.
+/// which is what makes the stop and the cut it makes worth judging.
 /// Why:
 ///   The limit that asks for the stop is held for that very ordering (`ANNOUNCEMENT_HOLD`),
-/// so a failure here says
-///  the hold ran out and names what was on disk,
+/// so a failure here says the hold ran out and names what was on disk,
 /// instead of the misleading "the holder took the lock before it was
 ///  stopped" of a control that bet the holder is quick.
 fn assert_the_holder_held_its_lock(
@@ -932,8 +909,7 @@ fn assert_the_holder_held_its_lock(
 /// a watched step and a push stopped on no progress,
 ///  cannot be stopped while the step is still working,
 /// so their stop is after the lock whatever the host does,
-/// and the word
-///  is enough.
+/// and the word is enough.
 /// A step stopped by a fixed limit is not:
 /// its limit can pass before the holder reaches its lock,
 ///  which is why those controls read Git's own files instead (`the_holder_holds_its_lock`).
@@ -1033,8 +1009,7 @@ fn a_push_stop_of_a_responsive_holder_leaves_no_lock() {
 /// up to its ceiling,
 /// while Git's cleanup has not finished,
 /// so the lock goes with its pid file.
-/// Before the wait the kill at the end of the grace left the
-///  lock without its pid file and the sweep left it alone,
+/// Before the wait the kill at the end of the grace left the lock without its pid file and the sweep left it alone,
 /// because nothing proves its holder gone (the gate of `85e6d2ab99`;
 /// plan,
 ///  "The two gate failures of main at `85e6d2ab99`").
@@ -1057,22 +1032,17 @@ fn a_push_stop_of_a_holder_slow_to_finish_its_cleanup_leaves_no_lock() {
 /// because the pid file it took with it was the only thing that named the holder.
 /// Why:
 ///  Git's handler removes the pid file of a lock and then the lock;
-/// a stop whose kill arrives between the two leaves the lock with
-///  no pid file,
+/// a stop whose kill arrives between the two leaves the lock with no pid file,
 /// and the sweep,
 /// which had only that pid file to name the holder,
 /// left it as unproven (the container gate of 2026-11-07
 ///  left `refs/remotes/origin/main.lock` after 29.9 s while the host was loaded).
-/// The stop that waits while a member cannot be
-///  interrupted only makes the cut rarer.
+/// The stop that waits while a member cannot be interrupted only makes the cut rarer.
 /// The holder here is held at the removal of its lock's pid file by a traced stop,
-/// which the production rule does not
-///  count as a wait,
+/// which the production rule does not count as a wait,
 /// so the production stop kills at its grace;
-/// the control's own rule keeps that stop waiting until
-///  the cut on disk begins,
-/// so the kill falls between the two unlinks however long the host takes to run
-///  Git's handler.
+/// the control's own rule keeps that stop waiting until the cut on disk begins,
+/// so the kill falls between the two unlinks however long the host takes to run Git's handler.
 /// The hold is aimed at that file and ends with its tracer (`held_before_the_pid_file_goes`),
 /// so neither an earlier `unlink` of Git nor the stop's kill of the tracer can spend it.
 /// A number in a pid file is not the wrapper's own observation,
@@ -1114,8 +1084,7 @@ fn a_watched_kill_between_the_pid_file_and_the_lock_leaves_the_lock_it_cannot_pr
 }
 
 /// A member that never leaves the state where a signal cannot act is still ended at the stop's ceiling:
-/// the stop returns about one
-///  ceiling after the request,
+/// the stop returns about one ceiling after the request,
 /// the holder is gone,
 /// and the lock it left stays for the person,
 /// so nothing waits for good.

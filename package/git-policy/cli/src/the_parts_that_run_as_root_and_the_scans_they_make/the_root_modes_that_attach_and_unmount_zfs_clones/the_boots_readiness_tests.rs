@@ -4,12 +4,10 @@
 //!  a boot that published nothing proves nothing,
 //!  a record of another boot proves nothing,
 //!  a pool or a checkout that was not ready proves nothing,
-//!  and a record whose pool or checkout disagrees with the configuration is a
-//!  refusal.
+//!  and a record whose pool or checkout disagrees with the configuration is a refusal.
 //! Why:
 //!  The pass unmounts only what this boot's own record proves,
-//!  so each arm here is a machine whose mounts stay standing and a line a
-//!  person reads
+//!  so each arm here is a machine whose mounts stay standing and a line a person reads
 //!  (`crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::clone_mount_readiness_admission`;
 //!  `doc/planning/cli-git-zfs-worktree-design-proposal.md`,
 //!  "Boot and shutdown unit").

@@ -3,8 +3,7 @@
 //!  a mount the table does not list is named,
 //!  and a path that is not there is refused with the open's errno.
 //! Why:
-//!  The arm must refuse a mount it did not make rather than reading whatever
-//!  is at the path,
+//!  The arm must refuse a mount it did not make rather than reading whatever is at the path,
 //!  and its refusals carry the call's errno to the record.
 //!
 //! In TS you'd write (pseudocode):

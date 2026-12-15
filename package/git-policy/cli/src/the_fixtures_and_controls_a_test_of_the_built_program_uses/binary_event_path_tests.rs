@@ -3,10 +3,8 @@
 //!  through the built executable.
 //! Why:
 //!  `pathBytes` is a promise to the agent or script reading the events:
-//!  the readable
-//!      `path` keeps its replacement characters,
-//!  and the exact name comes back from the
-//!      base64 field,
+//!  the readable `path` keeps its replacement characters,
+//!  and the exact name comes back from the base64 field,
 //!  on wrapper standard error and on `check` and `fix` standard output.
 //!
 //! In TS you'd write (pseudocode):
@@ -65,8 +63,7 @@ fn latin_finding(
 ///  `git monochromatic-git-policy-cli check` and `git monochromatic-git-policy-cli fix` name a Latin-1 file by its
 /// readable text and its exact bytes;
 ///  a UTF-8 file beside it keeps the old shape,
-///  and the
-/// fix summary lists the bytes of both,
+///  and the fix summary lists the bytes of both,
 ///  in Git's byte order.
 #[test]
 fn events_carry_the_exact_bytes_of_a_name_that_is_not_utf8() {

@@ -92,8 +92,7 @@ pub fn resolve_ref_commit(
 /// Why:
 ///   `rev-parse --show-ref-format` prints `reftable` only for a repository whose configuration names
 ///  `extensions.refStorage`,
-/// so a snapshot read without global options that has no such key proves `files`
-///  without starting Git;
+/// so a snapshot read without global options that has no such key proves `files` without starting Git;
 /// any other snapshot,
 /// and a missing one,
 /// asks Git.

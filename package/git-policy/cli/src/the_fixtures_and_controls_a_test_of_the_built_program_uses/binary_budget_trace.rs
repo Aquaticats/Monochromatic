@@ -6,8 +6,7 @@
 //!  so a regression names its cause.
 //!  The method is the one of the scratch scripts that measured the commit:
 //! the trace lists `execve` calls,
-//! the
-//!  `clone`-family calls that give a thread or a new process its parent,
+//! the `clone`-family calls that give a thread or a new process its parent,
 //! and the sync calls;
 //!  a sync call belongs to the program its process last started,
 //! and a thread to the process that made it.
@@ -272,8 +271,7 @@ fn parse_line(
 }
 
 /// The program that thread or process `tid` was running at event `before`,
-/// found by following parents when it has
-///  not started one itself.
+/// found by following parents when it has not started one itself.
 fn program_at<'a>(
     starts: &'a HashMap<u32, Vec<(usize, Program)>>,
     parents: &HashMap<u32, u32>,

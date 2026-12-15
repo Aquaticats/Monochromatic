@@ -8,11 +8,9 @@
 //! The coordinator picked,
 //! under the owner's delegation and open to the owner's veto
 //!  (`doc/planning/cli-git-no-self-invocation.md`,
-//! section "Falling back to the Git the commit service was set up
-//!  with"),
+//! section "Falling back to the Git the commit service was set up with"),
 //! that the wrapper then uses the Git its commit service recorded beside its socket,
-//! with a notice on
-//!  standard error.
+//! with a notice on standard error.
 //! A record is used only when it passes the checks that every `PATH` candidate passes.
 //!
 //! In TS you'd write (pseudocode):

@@ -6,8 +6,7 @@
 //! Why:
 //!  A removal's lineage proof compares the clone's live GUIDs with this record to
 //!  tell the clone's own history from the history it inherited,
-//!  so a fixture that planted the record by hand would pass a proof the add never
-//!  makes,
+//!  so a fixture that planted the record by hand would pass a proof the add never makes,
 //!  and one that wrote no record would leave the proof nothing to compare.
 //!  The clone,
 //!  the registration and the slot are the slot-state fixture's
@@ -49,8 +48,7 @@ const LISTED_PROPERTIES: &str = "name,guid,createtxg";
 /// Why:
 ///  Every entry is read from the pool at the moment the record is written,
 ///  so the record names what the pool holds rather than what a fixture expected,
-///  and a pool that refuses the listing stops the fixture at that listing's own
-///  words.
+///  and a pool that refuses the listing stops the fixture at that listing's own words.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

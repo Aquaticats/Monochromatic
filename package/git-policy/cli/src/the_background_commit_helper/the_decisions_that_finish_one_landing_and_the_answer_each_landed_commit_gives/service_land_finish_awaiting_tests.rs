@@ -1,7 +1,6 @@
 //! Controls for the awaited Git questions a restart decides an open batch with:
 //! they decide what the synchronous questions decide,
-//! for a branch at
-//!  the old value,
+//! for a branch at the old value,
 //! at the new one,
 //! past it,
 //! gone and elsewhere,
@@ -79,18 +78,15 @@ fn both_decisions(
 /// What:
 ///  Both faces decide one open batch the same way,
 ///  and the awaited face decides it inside the runtime,
-/// where the
-///  synchronous face cannot start Git at all.
+/// where the synchronous face cannot start Git at all.
 /// Why:
-///  The decision is the difference between finishing a batch whose commit landed and dropping one that never
-///  did,
+///  The decision is the difference between finishing a batch whose commit landed and dropping one that never did,
 /// so a face that decided differently would forget a record of a commit the person made or keep
 ///  one that will never land.
 /// Every arm is here:
 /// the branch at the new commit,
 /// the branch past it,
-/// at the old
-///  one,
+/// at the old one,
 /// gone,
 /// and moved elsewhere,
 /// because only the first two are decided by the same answer.

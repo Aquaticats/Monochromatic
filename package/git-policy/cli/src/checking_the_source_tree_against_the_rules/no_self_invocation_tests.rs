@@ -3,18 +3,14 @@
 //! a hook command,
 //! a shim,
 //! an `argv[0]` dispatch),
-//! never passes
-//!  management words to a process it starts,
+//! never passes management words to a process it starts,
 //! and never writes shell text or scripts.
-//! This scan reads the source of the
-//!  release code and fails on any line that does,
+//! This scan reads the source of the release code and fails on any line that does,
 //! unless an `ALLOWED` entry justifies it.
-//! Each entry must still match
-//!  something,
+//! Each entry must still match something,
 //! so a cleaned file also shrinks the list.
 //! The scan is textual by design:
-//! the clippy ban on
-//!  `std::env::current_exe` (`clippy.toml`) covers the typed call,
+//! the clippy ban on `std::env::current_exe` (`clippy.toml`) covers the typed call,
 //! and this covers the spellings clippy cannot see.
 //! Explanations come from the parent process that owns a child;
 //! see `doc/planning/cli-git-no-self-invocation.md`.
@@ -53,14 +49,11 @@ type Finding = (String, &'static str, usize);
 /// Why nothing is cut from a line first:
 ///  a forbidden read is usually a string,
 /// as `"/proc/self/cmdline"` is,
-/// so cutting literals would
-///  hide exactly what this scan looks for;
+/// so cutting literals would hide exactly what this scan looks for;
 ///  and cutting comments would let a reader that disagrees with rustc hide a line,
-/// which is what the
-///  sixth revision's lexer did.
+/// which is what the sixth revision's lexer did.
 ///  A comment that spells a needle is therefore a finding,
-/// and each such line is a declared `ALLOWED`
-///  row:
+/// and each such line is a declared `ALLOWED` row:
 /// release code holds one today,
 /// and it is in `main.rs`.
 fn code_lines(source: &str) -> Vec<(usize, String)> {

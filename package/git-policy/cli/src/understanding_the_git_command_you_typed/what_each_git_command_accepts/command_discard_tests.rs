@@ -276,8 +276,7 @@ fn stderr_of(
 }
 
 /// Real Git accepts the shortest abbreviations the readings rely on;
-/// `cherry-pick` and `revert` take `--abort`
-///  only in full,
+/// `cherry-pick` and `revert` take `--abort` only in full,
 /// and reading shorter spellings as aborts only rejects a command Git refuses.
 #[test]
 fn real_git_accepts_the_shortest_abbreviations() {
@@ -344,8 +343,7 @@ fn staged_alone_restores_the_index_only() {
 /// `-s` or `--conflict` is not a flag:
 /// real Git runs `restore --source -W
 ///  --staged -- f` and `restore -sW --staged -- f` as index-only restores (`-W` and `W` are tag names there),
-/// so they are
-///  index-only here,
+/// so they are index-only here,
 /// and a real `-W` beside such a value still makes a worktree restore.
 #[test]
 fn an_option_value_is_not_a_restore_flag() {

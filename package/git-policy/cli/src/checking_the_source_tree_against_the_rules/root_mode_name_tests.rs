@@ -1,6 +1,5 @@
 //! What:
-//!  The pin of the one module allowed to read the name this program was started
-//!  under,
+//!  The pin of the one module allowed to read the name this program was started under,
 //!  and the wiring assertions no text pin can see.
 //! Why:
 //!  Two of the owner's answers meet in one file:
@@ -10,8 +9,7 @@
 //!  `doc/planning/cli-git-zfs-root-modes-in-the-one-wrapper-executable-design.md`,
 //!  "Choice 1:
 //!  what selects a root mode").
-//!  A list of forbidden spellings can only be as complete as the spellings
-//!  someone thought of,
+//!  A list of forbidden spellings can only be as complete as the spellings someone thought of,
 //!  so the module's whole code text is pinned line for line:
 //!  any line added,
 //!  removed,
@@ -54,8 +52,7 @@ const CRATE_ROOT_SOURCE: &str =
 
 /// The paths module,
 /// read as text:
-/// its `ZEDLET_INSTALL_PATH` is one of the two spellings this
-/// guard ties to the pinned start name.
+/// its `ZEDLET_INSTALL_PATH` is one of the two spellings this guard ties to the pinned start name.
 const INSTALL_PATHS_SOURCE: &str = include_str!(
     "../the_parts_that_run_as_root_and_the_scans_they_make/the_root_modes_that_attach_and_unmount_zfs_clones/handler_install_paths.rs"
 );
@@ -65,8 +62,7 @@ const INSTALL_PATHS_SOURCE: &str = include_str!(
 /// comments cut,
 /// blanks trimmed.
 /// A change to any line here is a change to what the module decides,
-/// so the pin and the code
-/// change in one commit.
+/// so the pin and the code change in one commit.
 const NAMES_CODE: &[&str] = &[
     "use std::ffi::{",
     "OsStr,",
@@ -167,13 +163,11 @@ fn the_one_start_name_is_written_in_one_place() {
 
 /// What a declaration of one module in a source stands under:
 /// whether the file declares it exactly once,
-/// and the attribute lines immediately above that
-/// declaration,
+/// and the attribute lines immediately above that declaration,
 /// squeezed.
 /// Why the attributes are read rather than the whole file:
 ///  a `#[path]` beside a declaration makes a different file the compiled module,
-/// so the pin above
-///  would keep passing the old one;
+/// so the pin above would keep passing the old one;
 ///  and the attribute run,
 /// not the file,
 /// is the thing that decides which file a `mod` names,
@@ -268,8 +262,7 @@ fn the_words_first_word_is_the_programs_own_name() {
 /// so an install and the dispatch cannot drift apart.
 /// The path is read as text,
 /// not imported,
-/// because the folder it lives in is a Linux build's and
-/// this guard runs on every developer's machine.
+/// because the folder it lives in is a Linux build's and this guard runs on every developer's machine.
 #[test]
 fn the_installed_zedlet_path_carries_the_one_start_name() {
     // rustfmt puts a value too long for the declaration's line on the next one,

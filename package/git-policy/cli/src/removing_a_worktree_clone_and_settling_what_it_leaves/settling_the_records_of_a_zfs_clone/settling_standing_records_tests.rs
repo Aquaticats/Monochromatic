@@ -262,8 +262,7 @@ fn no_plan_is_no_stop() {
 ///  One published plan made unreadable the way a damaged file is,
 ///  by taking out the one header line its reader needs.
 /// Why:
-///  A control whose subject is a plan nobody can read plants a plan somebody
-///  could first,
+///  A control whose subject is a plan nobody can read plants a plan somebody could first,
 ///  so the state is the reader's and not a file it never saw as a plan.
 ///
 /// In TS you'd write (pseudocode):

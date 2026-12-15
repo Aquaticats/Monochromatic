@@ -49,8 +49,7 @@ fn is_missing_privilege(error: &std::io::Error) -> bool {
 /// Why:
 ///   An entry owned by someone else cannot be changed by this user,
 /// and the report says how many;
-/// a refusal for another
-///  reason (no space for the metadata,
+/// a refusal for another reason (no space for the metadata,
 /// a read-only filesystem) leaves a copy that is not what it is recorded to be.
 ///
 /// In TS you'd write (pseudocode):
@@ -80,8 +79,7 @@ pub(crate) fn settle(
 /// Why:
 ///   Both must agree before the change is skipped:
 /// a copy that differs in only one of them still needs it,
-/// and the pure
-///  comparison is tested on every combination without needing the privilege to make files of other owners.
+/// and the pure comparison is tested on every combination without needing the privilege to make files of other owners.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -97,8 +95,7 @@ pub(super) fn same_owner(
 /// What:
 ///  Set the owner and group of the copy to those of the original when they differ from what the copy has now.
 /// Why:
-///   The copy's owner comes from its creator and its group from the creator's group or the parent's setgid
-///  directory,
+///   The copy's owner comes from its creator and its group from the creator's group or the parent's setgid directory,
 /// so the destination,
 /// not the caller,
 /// is what must be compared with the original.
@@ -210,16 +207,14 @@ fn apply(
 /// extended attributes,
 /// owner,
 /// permission bits and times,
-/// in this
-///  order.
+/// in this order.
 ///  `remove_extras` also removes the carried attributes the source lacks.
 /// Why:
 ///   Setting the owner clears the set-user-ID bits,
 /// so the permission bits come after it;
 /// the times come last,
 ///  because the earlier calls change the change time but not the modification time,
-/// and writing the file's content
-///  must already be finished.
+/// and writing the file's content must already be finished.
 /// The descriptor may be a regular file,
 /// a directory or a named pipe.
 ///

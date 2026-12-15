@@ -1,6 +1,5 @@
 //! Controls for the fold of every kept name that exists under both spellings,
-//! each in its own disposable folders and with a
-//!  process table of its own,
+//! each in its own disposable folders and with a process table of its own,
 //! so no control looks at this machine's processes or touches its Git directories.
 //!
 //! A control that folds twice runs its body in a child of its own:
@@ -492,8 +491,7 @@ fn an_earlier_program_that_runs_holds_the_fold_until_it_stops() {
 /// A socket that listens for the earlier service,
 /// with no process behind it,
 /// does not hold the fold:
-/// such a socket stays for
-///  good and writes nothing.
+/// such a socket stays for good and writes nothing.
 #[test]
 fn a_listening_socket_without_a_process_does_not_hold_the_fold() {
     let world: World = world("socket-only");
@@ -565,8 +563,7 @@ fn a_kill_at_any_step_of_the_whole_fold_then_a_second_fold_gives_the_same_result
 
 /// An earlier program that still has a log open for writing:
 /// that name is left for a later command with no line to the person,
-/// and
-///  the later command,
+/// and the later command,
 /// run once the program has written its last line and closed the log,
 /// folds the line too.
 #[test]

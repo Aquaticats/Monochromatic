@@ -4,12 +4,10 @@
 //!  the pool,
 //!  the checkout and the sweep,
 //!  the words each state is written as,
-//!  and the decision that admits an attach only when this boot's pool and
-//!  checkout are ready.
+//!  and the decision that admits an attach only when this boot's pool and checkout are ready.
 //! Why:
 //!  A key-load event can arrive before the checkout is mounted,
-//!  and with no waiter and no timer the handler must refuse rather than attach
-//!  under an unready provider
+//!  and with no waiter and no timer the handler must refuse rather than attach under an unready provider
 //!  (`doc/planning/cli-git-zfs-worktree-design-proposal.md`,
 //!  "ZED reconciliation and mount safety",
 //!  "Requests,
@@ -82,8 +80,7 @@ pub const MAXIMUM_TIME_BYTES: usize = 35;
 
 /// What:
 ///  The largest readiness record a reader accepts,
-///  from the bound of every field the writer fills and the line each field is
-///  written on.
+///  from the bound of every field the writer fills and the line each field is written on.
 /// Why:
 ///   A file bound typed in beside field bounds can fall below them,
 ///  and then a record the writer can write is one the reader refuses,

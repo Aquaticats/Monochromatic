@@ -1,11 +1,9 @@
 //! What:
-//!  Explicit creation and the remote-guess candidate of `git checkout` and `git switch`
-//!       regions,
+//!  Explicit creation and the remote-guess candidate of `git checkout` and `git switch` regions,
 //!  for every argument shape Git 2.56.0 distinguishes.
 //! Why:
 //!  `git checkout topic` silently creates a branch when one remote has `topic`;
-//!  the
-//!      policy can only probe the remote for the token this parser names.
+//!  the policy can only probe the remote for the token this parser names.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts

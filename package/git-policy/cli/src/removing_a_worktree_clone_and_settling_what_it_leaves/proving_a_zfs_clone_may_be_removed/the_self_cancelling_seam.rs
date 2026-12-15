@@ -1,14 +1,11 @@
 //! What:
-//!  What a removal that stops at a holder asks of the code that restores the
-//!  clone:
+//!  What a removal that stops at a holder asks of the code that restores the clone:
 //!  the stop point,
 //!  the records the removal already proved,
 //!  and the report the person reads.
 //! Why:
-//!  The project's answer of 2026-11-22 makes a holder the scan sees stop the
-//!  destruction,
-//!  and a removal without `--force` cancels itself there and attaches the clone
-//!  again
+//!  The project's answer of 2026-11-22 makes a holder the scan sees stop the destruction,
+//!  and a removal without `--force` cancels itself there and attaches the clone again
 //!  (`doc/decision/cli-git-zfs-forced-removal-authority-and-reach.md`,
 //!  "A removal that meets a holder cancels itself").
 //!  The reversal needs the mount request,
@@ -33,13 +30,10 @@ use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_
 use std::path::Path;
 
 /// What:
-///  The two step words the mount handler files beside an unmount a busy mount
-///  rolled back.
+///  The two step words the mount handler files beside an unmount a busy mount rolled back.
 /// Why:
-///  The handler moves the clone back to its slot and files a `cancelled`
-///  receipt naming one of these two words,
-///  which is how a removal learns that its own unmount is what a holder
-///  blocked rather than a step that refused
+///  The handler moves the clone back to its slot and files a `cancelled` receipt naming one of these two words,
+///  which is how a removal learns that its own unmount is what a holder blocked rather than a step that refused
 ///  (`the_parts_that_run_as_root_and_the_scans_they_make/the_root_modes_that_attach_and_unmount_zfs_clones/sweep_unmount_answers.rs`,
 ///  the `UnmountOutcome::Reattached` arm with `cause: ReattachCause::Busy`,
 ///  which writes `bind-gone` or `bind-present` as the receipt's failed step).
@@ -88,8 +82,7 @@ pub enum TheStopPoint {
     /// The root service's report was missing,
     /// mismatched or named another mount.
     AtTheRootScan,
-    /// The head destroy was refused `dataset is busy` with the clone's own
-    /// snapshot list empty.
+    /// The head destroy was refused `dataset is busy` with the clone's own snapshot list empty.
     AtTheHeadDestroy,
 }
 
@@ -170,8 +163,7 @@ pub struct TheCancelledRemoval {
 ///  with the sentence a person reads instead.
 /// Why:
 ///  A request that could not be written,
-///  an answer that never came and a plan that could not go
-///  leave a state a later command settles,
+///  an answer that never came and a plan that could not go leave a state a later command settles,
 ///  and each says so in its own words.
 ///
 /// In TS you'd write (pseudocode):

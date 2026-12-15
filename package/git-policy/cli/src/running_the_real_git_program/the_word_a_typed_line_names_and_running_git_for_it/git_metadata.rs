@@ -3,8 +3,7 @@
 //! Why:
 //!  Repository facts (top level,
 //!  Git directory) come from Git itself,
-//!  and the
-//!      paths it prints need not be UTF-8.
+//!  and the paths it prints need not be UTF-8.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -42,8 +41,7 @@ use crate::running_the_real_git_program::the_decisions_records_and_answer_of_one
 /// The longest a read of a check runs.
 use crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::longest_waits::PLUMBING_STEP_CEILING;
 /// What:
-///  `OsString` is owned operating-system text of raw OS bytes (sibling `String`
-///       must be UTF-8).
+///  `OsString` is owned operating-system text of raw OS bytes (sibling `String` must be UTF-8).
 /// Why:
 ///   Query arguments include the caller's unchanged global options.
 ///
@@ -64,16 +62,12 @@ use std::time::Duration;
 
 /// The longest one read-only Git query of the check path runs,
 ///  whatever it shows,
-///  before the
-///       wrapper ends it.
+///  before the wrapper ends it.
 ///  It is `PLUMBING_STEP_CEILING` (two minutes):
-///  the longest read step of the service's
-///       landings over 1,651 landings was 9,663 ms,
+///  the longest read step of the service's landings over 1,651 landings was 9,663 ms,
 /// so two minutes is twelve times it,
-///  and the longest
-///       client preparation of the commit timing log was 250,280 ms,
-///  which is the whole of every read
-///       inside it;
+///  and the longest client preparation of the commit timing log was 250,280 ms,
+///  which is the whole of every read inside it;
 ///  the bound is below `ANSWER_CEILING`,
 ///  so the person is told what blocked the check
 ///       before the commit service's own bound would speak.
@@ -87,19 +81,15 @@ pub const READ_CEILING: Duration = PLUMBING_STEP_CEILING;
 /// What:
 ///  The name a read is announced and reported under:
 ///  the Git program and the subcommand it runs,
-///  when
-///       the arguments name one the wrapper can say without a pathname.
+///  when the arguments name one the wrapper can say without a pathname.
 /// Why:
 ///   The person must be able to tell which read blocked,
-///  and a pathname can hold the text a scan
-///       exists to keep out of output,
+///  and a pathname can hold the text a scan exists to keep out of output,
 ///  so only an alphabetic word before `--` is named.
 ///  A global option's value is stepped over and never named,
-///  so a read the wrapper starts as
-///       `git -C <directory> status` is announced as `git status`
+///  so a read the wrapper starts as `git -C <directory> status` is announced as `git status`
 ///  and not as an unnamed query,
-///  which is the read a removal of a linked
-///       worktree waits on.
+///  which is the read a removal of a linked worktree waits on.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -147,8 +137,7 @@ fn read_subject(
 ///  Whether a Git global option takes its value as the next argument.
 /// Why:
 ///   Stepping over the value is what lets the subcommand after `-C <directory>` be named,
-///  and the list is
-///       the one the wrapper already locates command boundaries with,
+///  and the list is the one the wrapper already locates command boundaries with,
 ///  so a new option is not missed here.
 ///
 /// In TS you'd write (pseudocode):
@@ -162,20 +151,16 @@ fn takes_the_next_word(argument: &OsString) -> bool {
 
 /// What:
 ///  The sentence a read that reached `READ_CEILING` is reported with,
-///  and nothing for any other
-///       failure.
+///  and nothing for any other failure.
 /// Why:
 ///   A read the wrapper ended is not a broken installation:
 ///  a `core.fsmonitor` program,
-///  a stalled
-///       mount or a Git waiting on an index showed no end,
+///  a stalled mount or a Git waiting on an index showed no end,
 ///  the wrapper ended it,
 ///  and the index,
-///  the
-///       worktree and the staged changes are as they were,
+///  the worktree and the staged changes are as they were,
 ///  so the person runs the command again.
-///  Every other
-///       failure keeps the wording its caller already has.
+///  Every other failure keeps the wording its caller already has.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -200,8 +185,7 @@ pub fn read_stopped_text(
 /// Why:
 ///   A query must never consume the caller's stdin (which belongs to the
 ///       forwarded command) or write to the caller's streams,
-///  and it must not outlast its
-///       ceiling.
+///  and it must not outlast its ceiling.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -278,11 +262,9 @@ pub fn run_metadata_git_without(
 /// Why:
 ///   A control cannot wait two minutes for a real ceiling,
 ///  and the seam is the ceiling itself,
-///  never a race
-///       between a write and a read.
+///  never a race between a write and a read.
 ///  A caller that sets a ceiling is holding a command of its own to it,
-///  so the read answers or ends at that
-///       ceiling and nothing after it waits out an ending;
+///  so the read answers or ends at that ceiling and nothing after it waits out an ending;
 ///  `ReadEnding::Carried` is what keeps that promise.
 ///
 /// In TS you'd write (pseudocode):
@@ -334,8 +316,7 @@ pub fn run_metadata_git_without_within(
 ///  ended by it for showing no sign of work,
 ///  and ended by it at its ceiling:
 ///  the watch then needs the bound of its own ending
-///  (`child_watch_running_task.rs` and `THE_WATCH_HAS_ITS_ENDING`)
-///  to put the tree away,
+///  (`child_watch_running_task.rs` and `THE_WATCH_HAS_ITS_ENDING`) to put the tree away,
 ///       and a wait that gave up before that would take the ending from a watch still at it.
 ///  A caller that sets its own ceiling is holding a command of its own to it,
 ///  so the read it starts is ended at
@@ -365,8 +346,7 @@ enum ReadEnding {
 /// Why:
 ///   Every read shares the start,
 ///  the subject it is announced under and the step the timing record keeps,
-///  and only the ending
-///       differs between a watched read and one whose caller's ceiling is the whole bound.
+///  and only the ending differs between a watched read and one whose caller's ceiling is the whole bound.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -522,16 +502,14 @@ fn run_a_metadata_read(
 /// What:
 ///  Run a read whose ceiling is the whole bound on it:
 ///  the wait for its answer ends its whole tree at `ceiling` and returns there,
-///  so nothing after that
-///       ceiling waits out an ending.
+///  so nothing after that ceiling waits out an ending.
 /// Why:
 ///   The grace an ending gives a tree to go of its own accord is time the caller of a best-effort read never agreed to;
 ///  a fact read
 ///       before a removal must not hold that removal past the bound its caller set
 ///  (`worktree_audit.rs`,
 ///  `CHANGED_PATHS_CEILING`).
-///  A read-only Git is the one child the wrapper may end
-///       with a kill and no request,
+///  A read-only Git is the one child the wrapper may end with a kill and no request,
 ///  because it writes nothing the person has to be told about,
 ///  and that is the shape
 ///       `pushing_after_a_commit_and_pushing_by_hand/working_out_what_a_typed_push_would_send/one_pushed_ref_and_query_limits.rs` gives a query of its own.
@@ -591,12 +569,10 @@ pub fn strip_git_line(output: &[u8]) -> &[u8] {
 ///  Turn path bytes printed by Git into a path,
 ///  without decoding on Unix.
 ///       `Option<PathBuf>` is "an owned path or nothing".
-///  `#[cfg(unix)]` and
-///       `#[cfg(not(unix))]` each compile one of the two inner blocks.
+///  `#[cfg(unix)]` and `#[cfg(not(unix))]` each compile one of the two inner blocks.
 /// Why:
 ///   Unix paths are arbitrary bytes and must round-trip exactly;
-///  other systems can
-///       only build a path from valid UTF-8.
+///  other systems can only build a path from valid UTF-8.
 ///  An empty value is never a path anywhere.
 ///
 /// In TS you'd write (pseudocode):

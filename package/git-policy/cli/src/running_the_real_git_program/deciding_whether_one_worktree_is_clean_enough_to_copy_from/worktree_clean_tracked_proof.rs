@@ -227,8 +227,7 @@ pub(crate) fn check_tracked(
 ///  The first refusal of a worktree's tracked files against the index it read,
 ///  or nothing when every one of them is the file its entry names.
 /// Why:
-///   A caller that read the same state for its own reason judges it by this one
-///  proof,
+///   A caller that read the same state for its own reason judges it by this one proof,
 ///  so a worktree two callers prove is never proven by two rules.
 ///  The index and the tree of `HEAD` are compared first,
 ///  because a staged change is the state a person ends before they look at a file,
@@ -284,8 +283,7 @@ pub(crate) fn the_tracked_proof_of(
 /// and submodules in the index or in the tree of `HEAD`.
 /// Why:
 ///   The first refusal of the clean check can be an ordinary change that hides one of these further on;
-/// a restore needs all of
-///  the index looked at,
+/// a restore needs all of the index looked at,
 /// not the first offender.
 ///
 /// In TS you'd write (pseudocode):
@@ -403,8 +401,7 @@ pub(crate) fn check_tracked_files_in_a_job(
 /// then the untracked file's.
 /// Why:
 ///   The two checks read different things and their verdicts were always read in this order,
-/// so both faces of the check answer the
-///  same state with the same reason.
+/// so both faces of the check answer the same state with the same reason.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -431,8 +428,7 @@ pub(crate) fn the_clean_verdict(
 /// Why:
 ///   A proof that panicked proves nothing,
 /// and a pool that refused the work says which state it is in;
-/// the check reports
-///  either as a refusal rather than unwinding a caller or claiming a verdict.
+/// the check reports either as a refusal rather than unwinding a caller or claiming a verdict.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

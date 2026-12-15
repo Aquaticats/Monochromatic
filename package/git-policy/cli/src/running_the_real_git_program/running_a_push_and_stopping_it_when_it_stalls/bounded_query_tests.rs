@@ -223,12 +223,10 @@ fn a_query_that_floods_and_ends_is_not_a_success() {
 /// Why:
 ///   The command never got its request,
 /// and the end of a child the kernel will not release is not waited for:
-/// the
-///  stop asks it to end,
+/// the stop asks it to end,
 /// forces the end past the grace,
 /// and hands what it cannot collect to the sweep.
-/// The
-///  fixture takes no polite stop,
+/// The fixture takes no polite stop,
 /// so the grace is what bounds the answer.
 #[cfg(unix)]
 #[test]
@@ -353,10 +351,8 @@ fn a_query_where_nothing_is_measured_ends_at_its_window() {
 ///  The thread that gives a second-pass command its input gives up when the command takes none of it.
 /// Why:
 ///   A command the kernel holds without reading keeps its end of the pipe open,
-/// and a writer that waits in a full pipe would
-///  hold the request and its thread for as long as that lasts;
-/// the bound is the query's own quiet window applied to the
-///  input instead of the output.
+/// and a writer that waits in a full pipe would hold the request and its thread for as long as that lasts;
+/// the bound is the query's own quiet window applied to the input instead of the output.
 #[cfg(unix)]
 #[test]
 fn an_input_writer_gives_up_when_the_command_takes_nothing() {
@@ -408,8 +404,7 @@ fn an_input_writer_gives_up_when_the_command_takes_nothing() {
 /// while it postpones reading its request,
 /// the writer then gives up and closes the input,
 /// and the command answers from the prefix it has;
-/// that answer is not made from the
-///  request the caller wrote.
+/// that answer is not made from the request the caller wrote.
 #[cfg(unix)]
 #[test]
 fn a_request_that_could_not_be_written_whole_is_a_failure() {
@@ -453,8 +448,7 @@ fn a_request_that_could_not_be_written_whole_is_a_failure() {
 
 /// What:
 ///  A command that reads a prefix of its input,
-/// closes its standard input and answers with status zero is not an answer
-///  to the whole request.
+/// closes its standard input and answers with status zero is not an answer to the whole request.
 /// Why:
 ///   The answer was made from the part of the request that arrived.
 /// The input is larger than the pipe holds,
@@ -512,10 +506,8 @@ fn a_command_that_closes_its_input_early_is_not_an_answer() {
 /// Why:
 ///   The write of the bytes and the count the answer reads are two steps,
 /// so a command that read everything,
-/// closed its
-///  input and exited zero can be seen before that count is published;
-/// the answer then has to come from the writer's own
-///  finished result,
+/// closed its input and exited zero can be seen before that count is published;
+/// the answer then has to come from the writer's own finished result,
 /// within a bound,
 /// and not from a count it may not have published yet.
 #[cfg(unix)]
@@ -591,8 +583,7 @@ fn a_request_written_whole_is_not_cut_when_the_writer_publishes_late() {
 /// and the answer comes at that ceiling instead of waiting for the writer.
 /// Why:
 ///   The wait for the writer's own result has a bound of its own,
-/// because a writer that stays blocked must not hold the
-///  answer for as long as the command's window:
+/// because a writer that stays blocked must not hold the answer for as long as the command's window:
 /// the answer is the prefix count it can see,
 /// and the words say so.
 ///  A control that removed the bound would wait for the release below,

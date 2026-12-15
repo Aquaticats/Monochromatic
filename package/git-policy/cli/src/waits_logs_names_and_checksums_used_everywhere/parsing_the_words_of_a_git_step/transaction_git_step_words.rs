@@ -57,8 +57,7 @@ pub(crate) fn subcommand_of(arguments: &[OsString]) -> Option<(usize, String)> {
 /// as text.
 /// Why:
 ///  The rerun and ending rules judge the words of a step,
-/// and arguments that are not valid text are read lossily so a
-///  odd byte never makes a rule panic.
+/// and arguments that are not valid text are read lossily so a odd byte never makes a rule panic.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

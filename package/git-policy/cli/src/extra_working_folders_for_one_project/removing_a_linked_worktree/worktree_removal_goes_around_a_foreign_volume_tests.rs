@@ -3,11 +3,9 @@
 //!  and for the record a later command shows.
 //! Why:
 //!   The removal changed files and forgot a worktree,
-//!  so the report is the only thing that says the path is still taken and what
-//!  frees it;
+//!  so the report is the only thing that says the path is still taken and what frees it;
 //! a report that named the worktree alone would read as a finished job,
-//! and one that named
-//!  `btrfs subvolume delete` would send a person to destroy what a volume holds.
+//! and one that named `btrfs subvolume delete` would send a person to destroy what a volume holds.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -121,8 +119,7 @@ fn the_report_of_a_removal_that_went_around_names_every_one_and_what_frees_the_p
 ///  with `--force` promising what it does.
 /// Why:
 ///   A person who reads "refused" needs the two commands that end the state,
-///  and `--force` through this wrapper keeps the volume while real Git's
-///  would delete what is mounted there.
+///  and `--force` through this wrapper keeps the volume while real Git's would delete what is mounted there.
 #[test]
 fn the_refusal_beside_a_volume_names_both_ways_on() {
     let root: PathBuf = fixture("around-refusal");
@@ -180,10 +177,8 @@ fn the_refusal_beside_a_volume_names_both_ways_on() {
 ///  because moving the volume out cannot finish a tree whose tracked entries are gone.
 /// Why:
 ///   A removal killed in its pass leaves tracked entries deleted and writes a record before it;
-/// a state with the
-///  same shape and no record is nothing this program can prove it made,
-/// and the report that offered "move the
-///  volume out first" sent a person to a step that cannot help.
+/// a state with the same shape and no record is nothing this program can prove it made,
+/// and the report that offered "move the volume out first" sent a person to a step that cannot help.
 #[test]
 fn a_refusal_beside_a_volume_over_missing_entries_names_force_and_no_move() {
     let root: PathBuf = fixture("around-refusal-missing");
@@ -228,8 +223,7 @@ fn a_refusal_beside_a_volume_over_missing_entries_names_force_and_no_move() {
 ///  says that the record exists and that `--force` finishes it.
 /// Why:
 ///   The record is the proof a person's own state never has,
-/// and the report must not read as the one a state
-///  with no record gets.
+/// and the report must not read as the one a state with no record gets.
 #[test]
 fn a_refusal_beside_a_volume_with_a_record_names_the_record() {
     let root: PathBuf = fixture("around-refusal-begun");
@@ -380,8 +374,7 @@ fn the_report_of_a_removal_that_stopped_halfway_says_so() {
 ///  and never reads as a plain removal.
 /// Why:
 ///  The sweep removed a worktree nobody asked it to remove,
-///  and the path it leaves taken is
-///  the person's next step.
+///  and the path it leaves taken is the person's next step.
 #[test]
 fn the_landed_line_names_the_branch_and_what_was_left() {
     let root: PathBuf = fixture("around-landed-line");
@@ -549,8 +542,7 @@ fn a_file_that_is_no_record_is_left_alone() {
 /// Why:
 ///   On that path the pass deleted the entries one by one,
 ///  the empty root went with one `rmdir`,
-///  and
-///  `go_around` writes no hand-over record,
+///  and `go_around` writes no hand-over record,
 ///  so a reader told of a queued service delete looks for one that does not exist;
 ///  and a worktree that is a plain directory would also be told of a subvolume that never was.
 ///
@@ -613,8 +605,7 @@ fn the_report_of_a_volume_gone_during_the_pass_says_what_that_path_did() {
 ///  and `--force` is what goes around the volume now.
 /// Why:
 ///   The words for a tree whose entries are missing told a person their fresh,
-///  clean worktree had been
-///   half emptied by a pass,
+///  clean worktree had been half emptied by a pass,
 /// in the state every person meets a moment after a worktree is added.
 #[test]
 fn a_refusal_beside_a_volume_over_an_unchanged_tree_names_the_proof_and_no_missing_entry() {

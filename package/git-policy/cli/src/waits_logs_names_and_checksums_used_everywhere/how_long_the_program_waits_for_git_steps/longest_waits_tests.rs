@@ -209,8 +209,7 @@ fn a_step_the_kernel_holds_is_waited_for_to_a_bound_far_from_an_ordinary_slow_di
 ///   A control reads the variable to move the notice past its own bound,
 /// and a misspelling must not silence the telling:
 /// a setting that is missing,
-/// is not a
-///  number,
+/// is not a number,
 /// is zero or is a sign leaves the shipped wait.
 #[test]
 fn the_standing_notice_takes_a_positive_setting_and_the_shipped_wait_otherwise() {
@@ -313,16 +312,13 @@ fn the_standing_notice_variable_is_the_one_the_client_reads() {
 /// and a command whose own next step depends on the answer keeps the longer start wait.
 /// Why:
 ///   `git worktree remove` took 11.4 s and `git worktree add` 11 to 17 s with a service that answered nothing,
-/// though the record was
-///  already durable in both cases and 0.13 s and 0.5 s with a service that answered;
-/// a wake that keeps the commit's
-///  start wait pays it for an answer it does not need
+/// though the record was already durable in both cases and 0.13 s and 0.5 s with a service that answered;
+/// a wake that keeps the commit's start wait pays it for an answer it does not need
 /// (`~/.claude/../sonnet-audits/integration-tip-never-stuck/report.md`,
 /// finding 4 of the after-alpha.9 audit).
 /// The control reads the sources,
 /// because the bound is chosen where the config is made,
-/// and a later change back to the commit's wait
-///  would meet nothing else.
+/// and a later change back to the commit's wait would meet nothing else.
 #[test]
 fn a_hand_over_waits_the_greeting_bound_and_never_the_commits_start_wait() {
     assert!(
@@ -412,8 +408,7 @@ fn a_hand_over_waits_the_greeting_bound_and_never_the_commits_start_wait() {
 ///  and the client asks the manager for no restart when nothing greets.
 /// Why:
 ///   A greeting three seconds late was read as a service stopped inside its own process on 2026-11-12,
-/// and the
-///  restart and reload that followed ended a desktop session that had nothing to do with the commit
+/// and the restart and reload that followed ended a desktop session that had nothing to do with the commit
 ///  (`doc/troubleshooting/plasma-session-ended-after-service-manager-timeouts.md`).
 /// The silence
 ///  that is not evidence of a stopped service is no bound at all,
@@ -517,11 +512,9 @@ fn an_add_takes_its_own_snapshot_and_waits_for_none_made_ahead() {
 ///  and the repair's run takes that bound.
 /// Why:
 ///   That line is written by the loop that reads the quiet window and the ceiling,
-/// and a stream whose reader stopped draining
-///  waits in the kernel:
+/// and a stream whose reader stopped draining waits in the kernel:
 /// an unbounded write there held the loop,
-/// so neither bound fired and the tool the repair owns was never
-///  stopped.
+/// so neither bound fired and the tool the repair owns was never stopped.
 /// The bound is the commit warning's,
 /// because it is the same kind of line at the same measured pace.
 #[test]

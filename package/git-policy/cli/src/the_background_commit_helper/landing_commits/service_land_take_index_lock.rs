@@ -42,8 +42,7 @@ use std::time::Instant;
 ///  The refusal is not always another program's lock:
 ///  a repository that turned read-only,
 ///  a permission the process does not have,
-///  a full disk or a stale lock that cannot be removed
-///  all refuse it too,
+///  a full disk or a stale lock that cannot be removed all refuse it too,
 ///  and each of them answers a batch whose commit Git built and no branch names.
 ///  So every refusal keeps the commit and tells the person where it is
 ///  (`keep_an_unlanded_commit`):

@@ -7,12 +7,10 @@
 //!  that lost a race from replacing another writer's history.
 //! Why:
 //!  Three ways a lock-free appender goes wrong each cost lines a person needs:
-//! a second rotation over the
-//!  first one's new file,
+//! a second rotation over the first one's new file,
 //! a torn line that swallows the next record,
 //! and an error that drops a record.
-//! The tests put files in
-//!  a disposable directory and never touch a real Git directory.
+//! The tests put files in a disposable directory and never touch a real Git directory.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -124,8 +122,7 @@ fn the_size_limit_is_positive() {
 }
 
 /// A write a full disk or a signal cut short leaves a last line without its newline;
-/// the next record starts on a line of its
-/// own,
+/// the next record starts on a line of its own,
 /// so the torn line is lost alone and the record after it still parses.
 #[test]
 fn a_torn_last_line_does_not_swallow_the_next_record() {
@@ -151,8 +148,7 @@ fn a_torn_last_line_does_not_swallow_the_next_record() {
 }
 
 /// A writer that saw a full file but lost the race to another writer's rotation must not take the new,
-/// small file in place of
-/// the history that writer already kept.
+/// small file in place of the history that writer already kept.
 #[test]
 fn a_second_rotation_does_not_replace_the_history_with_the_new_file() {
     let root: PathBuf = fixture("appender-rotate-race");
@@ -205,8 +201,7 @@ fn a_second_rotation_does_not_replace_the_history_with_the_new_file() {
 
 /// A writer that saw a full file and passed its check,
 /// but whose file another writer rotated before it moved anything,
-/// must
-/// not take the other writer's new file:
+/// must not take the other writer's new file:
 /// the history stays in its generation and the new file stays where it is.
 #[test]
 fn a_rotation_that_loses_the_race_after_its_check_leaves_the_history_and_the_new_file() {
@@ -249,8 +244,7 @@ fn a_rotation_that_loses_the_race_after_its_check_leaves_the_history_and_the_new
 
 /// A file another writer rotated away after this writer's check leaves nothing to move,
 /// which is not an error:
-/// an error
-/// would drop the record this writer is about to append.
+/// an error would drop the record this writer is about to append.
 #[test]
 fn a_file_that_vanished_after_the_check_is_not_an_error() {
     let root: PathBuf = fixture("appender-rotate-vanished");

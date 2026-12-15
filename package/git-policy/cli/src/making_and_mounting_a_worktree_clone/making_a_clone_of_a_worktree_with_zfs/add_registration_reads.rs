@@ -9,12 +9,10 @@
 //!  The finder decides from these facts and nothing else,
 //!  so they are read once,
 //!  under the claim,
-//!  and each entry is read through the one reader the lock's own
-//!  classification uses
+//!  and each entry is read through the one reader the lock's own classification uses
 //!  (`doc/planning/cli-git-zfs-add-binding-record-design.md`,
 //!  "A resume after a kill between Git's add and the registered write").
-//!  `add_registration.rs` would go over the file-size limit carrying the reads
-//!  beside the decision it makes from them,
+//!  `add_registration.rs` would go over the file-size limit carrying the reads beside the decision it makes from them,
 //!  `add_registration_lock.rs` settles the lock of the entry it adopts,
 //!  and `add_registration_clearing.rs` clears the entry it refuses.
 //!
@@ -42,8 +40,7 @@ use std::path::{
 ///  Everything the scan reads.
 /// Why:
 ///  The slot and its path are the finder's key,
-///  and the home answers which
-///  other slots own a candidate name.
+///  and the home answers which other slots own a candidate name.
 pub struct ScanInput<'a> {
     /// The repository's common Git directory.
     pub common_dir: &'a Path,

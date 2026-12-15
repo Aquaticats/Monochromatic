@@ -312,8 +312,7 @@ fn a_push_git_refuses_carries_gits_status_and_words() {
 
 /// A failure of the probe's own reading is no refusal by Git:
 /// a Git that fails without a word,
-/// and a report the probe
-///  cannot parse,
+/// and a report the probe cannot parse,
 /// stay failures of the wrapper.
 #[test]
 fn a_failure_without_gits_words_stays_a_failure_of_the_probe() {
@@ -333,8 +332,7 @@ fn a_failure_without_gits_words_stays_a_failure_of_the_probe() {
 
 /// A `--` that is the value of an option is not the terminator,
 /// and `--end-of-options` ends the options as `--` does:
-/// the
-///  probe's own options go before the one Git reads,
+/// the probe's own options go before the one Git reads,
 /// never between an option and its value or among the refs.
 #[test]
 fn probe_arguments_place_their_options_before_the_terminator_git_reads() {
@@ -598,8 +596,7 @@ fn a_destination_that_holds_what_the_push_sends_is_confirmed_as_nothing_to_publi
 
 /// A Git stand-in that answers `ls-remote` as an unreachable remote would,
 /// with a password in the address it names,
-/// and
-///  runs the real Git for every other query.
+/// and runs the real Git for every other query.
 /// Returns its path.
 fn git_that_cannot_list_the_remote(root: &Path) -> PathBuf {
     let stand_in = root.join("git-stand-in");
@@ -917,8 +914,7 @@ fn git_that_lists_every_ref_asked_for(root: &Path) -> PathBuf {
 /// Why:
 ///  `AGENTS.md` `RG2`:
 /// a mirror or `--all` push publishes hundreds of refs,
-///  and asking every earlier listed record whether the candidate is its ref
-///  is quadratic in them.
+///  and asking every earlier listed record whether the candidate is its ref is quadratic in them.
 ///  The seam counts the collected records a question looks at,
 ///  which is one per record and one per update when a map answers
 ///  (`foundation/collected_elements_looked_at_tests.rs` proves the count separates the two).

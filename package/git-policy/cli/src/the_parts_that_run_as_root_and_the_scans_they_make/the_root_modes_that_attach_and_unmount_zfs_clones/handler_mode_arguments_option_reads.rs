@@ -11,8 +11,7 @@
 //! Why:
 //!  Every option is given once and in any order,
 //!  a repeated one would leave which value was meant,
-//!  and a name or a count the kernel would refuse is refused here rather than
-//!  read as another value,
+//!  and a name or a count the kernel would refuse is refused here rather than read as another value,
 //!  so each mode's own words are read in the one function that names them.
 //!
 //! In TS you'd write (pseudocode):
@@ -222,8 +221,7 @@ pub(crate) fn parse_holder_scan(words: &[&str]) -> Result<HolderScanInvocation, 
 ///  Read a record mode's checkout and its optional replacement token,
 ///  each option given once and in any order.
 /// Why:
-///   The checkout is the folder whose dataset the route serves and the token is
-///  the GUID the kernel shows now,
+///   The checkout is the folder whose dataset the route serves and the token is the GUID the kernel shows now,
 ///  so the checkout must be an absolute path and a repeated option would leave
 ///  which one was meant;
 ///  the token is only text here because the mode compares it with the kernel's
@@ -290,8 +288,7 @@ pub(super) fn parse_record_checkout(
 /// What:
 ///  Read a mount mode's dataset.
 /// Why:
-///   The dataset names the work and the record names the checkout it is placed
-///  under,
+///   The dataset names the work and the record names the checkout it is placed under,
 ///  so the mode takes no second option and no path,
 ///  and a name the kernel would refuse is refused here.
 ///

@@ -11,12 +11,9 @@
 //!  (`doc/planning/cli-git-zfs-start-probe-design.md`,
 //!  "The account companion",
 //! "Its skip").
-//!  Everything at or after the walk is an arm failure whichever errno it
-//!  answers,
-//! so a defect in the companion's own code refuses the managed attach
-//!  rather than turning it off in silence.
-//!  The open of `/proc/self/setgroups` for its `deny` write is one of the
-//!  capability checks the skip covers,
+//!  Everything at or after the walk is an arm failure whichever errno it answers,
+//! so a defect in the companion's own code refuses the managed attach rather than turning it off in silence.
+//!  The open of `/proc/self/setgroups` for its `deny` write is one of the capability checks the skip covers,
 //!  since `proc_setgroups_open` asks `CAP_SYS_ADMIN` in the new user namespace
 //!  and Ubuntu 24.04's default AppArmor profile denies every capability there
 //!  (`doc/decision/cli-git-zfs-start-probe.md`,
@@ -138,16 +135,14 @@ impl CompanionStep {
     }
 
     /// Whether the step is one of the setup's calls,
-    /// which are the only calls whose refusal the design lets a host's answer
-    /// turn into a skip.
+    /// which are the only calls whose refusal the design lets a host's answer turn into a skip.
     pub fn is_setup(self) -> bool {
         return (self as u8) <= (CompanionStep::ScratchTmpfs as u8);
     }
 }
 
 /// What:
-///  Whether one failed call means this host refuses the companion its user
-///  namespace,
+///  Whether one failed call means this host refuses the companion its user namespace,
 ///  or refuses a capability or a mount inside it,
 ///  rather than the companion's own defect.
 /// Why:
@@ -155,8 +150,7 @@ impl CompanionStep {
 ///  so a call it does not name,
 ///  an errno it does not name for that call,
 ///  and every answer after the scratch tmpfs is in place are arm failures.
-///  `EINVAL` from `unshare(CLONE_NEWUSER)` is a skip only when this host has no
-///  user-namespace entry at all:
+///  `EINVAL` from `unshare(CLONE_NEWUSER)` is a skip only when this host has no user-namespace entry at all:
 /// with the entry there,
 ///  `EINVAL` is the companion's own malformed request.
 ///  The `setgroups` step's `EACCES` is the skip the owner added on 2026-11-26:

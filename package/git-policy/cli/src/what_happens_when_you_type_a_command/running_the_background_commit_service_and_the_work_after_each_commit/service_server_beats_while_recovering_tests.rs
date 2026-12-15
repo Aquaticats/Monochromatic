@@ -212,10 +212,8 @@ fn greeted(reader: &mut BufReader<UnixStream>) -> bool {
 /// and every client exited 1 after about 5.5 s with
 ///  "The commit service stopped answering ... not known whether the commit was made"
 /// although the commits were in history afterwards.
-/// The heartbeat
-///  every `HEARTBEAT_EVERY` is the proof of life the client's wait rests on,
-/// so the connection that carries it must be accepted before the recovery
-///  runs,
+/// The heartbeat every `HEARTBEAT_EVERY` is the proof of life the client's wait rests on,
+/// so the connection that carries it must be accepted before the recovery runs,
 /// not after it.
 #[test]
 fn a_client_that_connects_while_the_service_recovers_is_greeted_and_beaten() {

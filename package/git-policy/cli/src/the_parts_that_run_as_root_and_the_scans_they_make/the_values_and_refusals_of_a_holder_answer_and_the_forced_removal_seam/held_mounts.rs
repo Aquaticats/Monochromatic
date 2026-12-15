@@ -8,8 +8,7 @@
 //!  A namespace that holds a clone can hold it more than once,
 //!  at a slot and bound somewhere else,
 //!  and the three fields are what tells those mounts apart:
-//!  a bind of the clone's own root and one of a folder inside it name the same
-//!  dataset and the same mount id family,
+//!  a bind of the clone's own root and one of a folder inside it name the same dataset and the same mount id family,
 //!  and only the root and the mount point say which is which
 //!  (`doc/planning/cli-git-zfs-worktree-design-proposal.md`,
 //!  "Mounts held by other namespaces").

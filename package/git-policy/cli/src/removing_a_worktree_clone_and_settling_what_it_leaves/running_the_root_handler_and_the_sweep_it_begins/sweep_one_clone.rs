@@ -24,8 +24,7 @@
 //!  (`doc/planning/cli-git-zfs-worktree-design-proposal.md`,
 //!  "Requests,
 //! results and ordering",
-//!  which says "Recheck desired state and identities under a per-slot root
-//!  claim";
+//!  which says "Recheck desired state and identities under a per-slot root claim";
 //!  `doc/planning/cli-git-zfs-slot-identity-store-per-slot-files-design.md`,
 //!  "The sweep plan step 8").
 //!  A malformed intent is refused before any filesystem operation on its behalf,
@@ -33,26 +32,20 @@
 //!  and a slot another sweep holds is left to that sweep rather than queued.
 //!  A refusal files no receipt,
 //!  except an unavailable key,
-//!  which files a `refused` receipt naming that step so the waiting command
-//!  learns of it at once
+//!  which files a `refused` receipt naming that step so the waiting command learns of it at once
 //!  (`doc/decision/cli-git-zfs-step-8-sweep-choices.md`,
 //!  "Receipts for refusals").
 //!  The holder reads the intent again after it releases the claim,
-//!  so a request that arrived while it held the slot is acted on in a second
-//!  turn rather than lost
+//!  so a request that arrived while it held the slot is acted on in a second turn rather than lost
 //!  (the same decision,
 //!  "A slot whose claim is held").
-//!  A clone whose durable intent is `mount` keeps that intent after it
-//!  attached,
+//!  A clone whose durable intent is `mount` keeps that intent after it attached,
 //!  so the ordinary sweep is one over a clone already mounted at its slot:
-//!  that mount is recognised as this clone's own and the `done` receipt is
-//!  kept,
-//!  instead of the walk refusing the slot and a `refused` receipt overwriting
-//!  it.
+//!  that mount is recognised as this clone's own and the `done` receipt is kept,
+//!  instead of the walk refusing the slot and a `refused` receipt overwriting it.
 //!  Where that read answers nothing and the walk later stops at the slot,
 //!  the attach step asks the same proof and answers the mount it finds,
-//!  so a mount this clone already holds at its slot is answered `done` under
-//!  the request's nonce rather than refused.
+//!  so a mount this clone already holds at its slot is answered `done` under the request's nonce rather than refused.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -114,8 +107,7 @@ use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_th
 /// Why:
 ///  One function is the whole turn so the order cannot differ between the
 ///  sweep a boot runs and the sweep a ZED event starts,
-///  and the holder reads the intent again after it releases the claim at most
-///  once,
+///  and the holder reads the intent again after it releases the claim at most once,
 ///  so a change made during the turn is acted on and a change made during the
 ///  second turn waits for the next trigger rather than looping here.
 ///
@@ -210,11 +202,9 @@ fn sweep_one_clone_once(
 ///  record the outcome,
 ///  and release.
 /// Why:
-///  The claim is what lets parallel sweeps work without acting on the same
-///  mount twice,
+///  The claim is what lets parallel sweeps work without acting on the same mount twice,
 ///  and the desired state and the identities are rechecked under it so a sweep
-///  that waited attaches nothing an intent changed in the meantime asked it not
-///  to.
+///  that waited attaches nothing an intent changed in the meantime asked it not to.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -326,10 +316,8 @@ fn mount_the_clone(
 ///  Turn once more after every release of a claim this turn took,
 ///  when the intent changed while the claim was held.
 /// Why:
-///  The project decided the holder reads the intent again after it releases
-///  the claim,
-///  so a request that arrived during a sweep is acted on rather than left to a
-///  trigger that may not come.
+///  The project decided the holder reads the intent again after it releases the claim,
+///  so a request that arrived during a sweep is acted on rather than left to a trigger that may not come.
 ///  The same rule holds wherever the turn releases a claim it took,
 ///  not only after an attach:
 ///  a standing mount,
@@ -337,8 +325,7 @@ fn mount_the_clone(
 ///  One turn may re-read,
 ///  so a request that keeps changing cannot make the sweep loop.
 ///  A turn whose own answer is a failure keeps that answer,
-///  because a retained mount must reach the run's failure count rather than be
-///  replaced by the second turn's refusal.
+///  because a retained mount must reach the run's failure count rather than be replaced by the second turn's refusal.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

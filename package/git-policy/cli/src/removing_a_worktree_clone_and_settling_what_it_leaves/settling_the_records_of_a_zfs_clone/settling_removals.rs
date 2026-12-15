@@ -8,15 +8,13 @@
 //!  (`doc/planning/cli-git-zfs-add-binding-record-design.md`,
 //!  "The settling command",
 //!  "What it removes").
-//!  The registration goes through step 10's own recipe rather than a second
-//!  removal of the same eight names,
+//!  The registration goes through step 10's own recipe rather than a second removal of the same eight names,
 //!  and the lock is written again with this add's sentence before it,
 //!  because the command holds the slot and has proved the registration
 //!  (the decision of 2026-11-22,
 //! and the lock design's S2).
 //!  A person's own lock refuses:
-//!  `git worktree unlock` is the way forward and no command removes words it did
-//!  not write.
+//!  `git worktree unlock` is the way forward and no command removes words it did not write.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -246,8 +244,7 @@ fn write_the_lock_sentence(
 /// What:
 ///  The recipe's eight removals over the registration this record names.
 /// Why:
-///  Step 10's own order is the only one whose every kill leaves a row the
-///  finder still recognises,
+///  Step 10's own order is the only one whose every kill leaves a row the finder still recognises,
 ///  so a second copy here would be a second grammar.
 ///
 /// # Throws
@@ -352,8 +349,7 @@ fn remove_and_prove(path: &Path) -> Result<(), SettlingStop> {
 ///  The whole order run,
 ///  the claim released last.
 /// Why:
-///  The claim is what keeps a second command out of the slot while the records
-///  go,
+///  The claim is what keeps a second command out of the slot while the records go,
 ///  so it is released only after the last record is proved gone.
 ///
 /// # Throws

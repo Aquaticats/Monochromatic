@@ -1,13 +1,10 @@
 //! What:
 //!  One line of a planted plan's own snapshot:
 //!  the name and GUID a fixture gives it,
-//!  and the line a control records at the attempt and with the outcome it
-//!  names.
+//!  and the line a control records at the attempt and with the outcome it names.
 //! Why:
-//!  A control that says what a plan witnesses needs a line whose outcome left
-//!  `planned`,
-//!  and the grammar refuses a line whose name is not a snapshot of the clone the
-//!  plan records,
+//!  A control that says what a plan witnesses needs a line whose outcome left `planned`,
+//!  and the grammar refuses a line whose name is not a snapshot of the clone the plan records,
 //!  so the name is the planted plan's own dataset and nothing a control spells.
 //!  The binary controls plant a removal's first write and never a history,
 //!  so this file stays out of that crate

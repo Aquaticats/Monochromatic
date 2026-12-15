@@ -1,10 +1,8 @@
 //! What:
 //!  `mono/catalog-specifiers` through the built executable:
-//! a real `git commit` that a listed `error` policy blocks and
-//!  a `warn` policy reports,
+//! a real `git commit` that a listed `error` policy blocks and a `warn` policy reports,
 //! the same commit landing untouched under an older configuration,
-//! and the direct
-//!  `git monochromatic-git-policy-cli check --policy` runs for an off,
+//! and the direct `git monochromatic-git-policy-cli check --policy` runs for an off,
 //! warning and blocking policy.
 //! Why:
 //!  The policy ships switched off,
@@ -97,8 +95,7 @@ fn commit_manifest(
 }
 
 /// A listed `error` policy blocks a real commit that holds a literal version and nothing lands;
-/// the same commit with
-///  the specifier written as `catalog:` lands and prints nothing.
+/// the same commit with the specifier written as `catalog:` lands and prints nothing.
 #[test]
 fn an_error_policy_blocks_a_literal_version_and_lets_a_catalog_one_land() {
     let fixture: Fixture = fixture("catalog-commit-error");
@@ -181,8 +178,7 @@ fn a_warn_policy_reports_and_lets_the_commit_land() {
 
 /// A repository with no configuration,
 /// an empty one,
-/// or one that lists only the older policies commits the same
-///  manifest as it did before the policy shipped:
+/// or one that lists only the older policies commits the same manifest as it did before the policy shipped:
 /// exit 0,
 /// nothing printed,
 /// the manifest in the commit.
@@ -288,8 +284,7 @@ fn a_direct_check_of_the_policy_follows_its_severity() {
 /// current name then earlier),
 /// read by the built executable:
 /// it loads,
-/// the older optional
-///  policies it lists run (a clean check of one exits 0),
+/// the older optional policies it lists run (a clean check of one exits 0),
 /// and selecting the catalog policy does what the file says about it:
 /// listed,
 /// it runs and refuses the literal specifier (exit 1);

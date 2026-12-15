@@ -6,12 +6,9 @@
 //!  its link's repair report when the pointer or the registration needs one,
 //!  and the paths one `git worktree repair` names.
 //! Why:
-//!  The design answers a command that meets an unmounted clone or a pending
-//!  add with the slot,
-//!  its dataset and the one next safe action rather than with a guess between
-//!  them,
-//!  and a damaged link gets the report of what a repair can and cannot restore
-//!  beside it
+//!  The design answers a command that meets an unmounted clone or a pending add with the slot,
+//!  its dataset and the one next safe action rather than with a guess between them,
+//!  and a damaged link gets the report of what a repair can and cannot restore beside it
 //!  (`doc/planning/cli-git-zfs-worktree-design-proposal.md`,
 //!  "Unmounted,
 //! pruned or moved worktrees";
@@ -102,8 +99,7 @@ impl SlotAtTheCommand {
     ///
     /// Why:
     ///  One shape for every command,
-    ///  and the link's lines follow the slot's only when there is something
-    ///  to say about the link.
+    ///  and the link's lines follow the slot's only when there is something to say about the link.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -146,8 +142,7 @@ pub fn the_slot_at(
 /// Why:
 ///  A control may not open this machine's ZFS device,
 ///  and the release path reads the live pair,
-///  so both go through one function and a control proves the command's own
-///  code rather than a copy of it.
+///  so both go through one function and a control proves the command's own code rather than a copy of it.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -177,8 +172,7 @@ pub fn the_slot_at_with(
 
 /// What:
 ///  The link's report for one slot,
-///  and nothing when the record names no registration yet or the pointer is
-///  the add's own.
+///  and nothing when the record names no registration yet or the pointer is the add's own.
 /// Why:
 ///  A slot with no record is not this route's to report on,
 ///  and an intact link has nothing to repair,
@@ -252,13 +246,11 @@ pub fn the_links_report(
 }
 
 /// What:
-///  Whether a record's slot path and the path a command named are one
-///  directory.
+///  Whether a record's slot path and the path a command named are one directory.
 /// Why:
 ///  The record's key is the slot's last name,
 ///  so two worktrees that share it hold one record between them,
-///  and the record's own slot path is what says which of the two it belongs
-///  to.
+///  and the record's own slot path is what says which of the two it belongs to.
 ///  A path through a symbolic link names the same directory as its target,
 ///  and a command may name either form,
 ///  so two forms of one path are compared by what they resolve to.

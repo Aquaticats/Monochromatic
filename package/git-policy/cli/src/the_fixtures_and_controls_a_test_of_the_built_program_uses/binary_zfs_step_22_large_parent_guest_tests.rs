@@ -11,19 +11,16 @@
 //!  16 and 64 clones
 //!  (`doc/planning/cli-git-zfs-step-22-guest-half-measurements.md`)
 //!  and its proposal for the handler's heartbeat period says
-//!  "A parent that holds more clones than 64 would need the period raised with
-//!  the sweep's measured curve",
+//!  "A parent that holds more clones than 64 would need the period raised with the sweep's measured curve",
 //!  with nothing measuring a larger parent.
 //!  So this arm walks the whole line past 64,
 //!  alternating the direction of the counts between rounds,
 //!  and prints every round's own time so a ratio is read against the 64-clone
 //!  sweep of that round rather than against another round's
 //!  (rule `TVC`),
-//!  after the spread of the same count on unchanged input says which
-//!  differences are noise (rule `QNB`).
+//!  after the spread of the same count on unchanged input says which differences are noise (rule `QNB`).
 //!  Every count asserts that the sweep attached every clone it was given,
-//!  so a run that timed a sweep that did nothing fails instead of reporting a
-//!  fast line.
+//!  so a run that timed a sweep that did nothing fails instead of reporting a fast line.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -71,8 +68,7 @@ const PARENT_ROUNDS: usize = 3;
 ///  and the clones taken away again.
 /// Why:
 ///  The spread is measured before any claim is made,
-///  and each round's 64-clone sweep is the control its larger counts are read
-///  against.
+///  and each round's 64-clone sweep is the control its larger counts are read against.
 pub(super) fn large_parent_sweep_arm(fixture: &Fixture) {
     let (spread, standing): (Vec<u128>, usize) = measure_the_spread(fixture);
     let mut present: usize = standing;
@@ -123,8 +119,7 @@ fn round_order(round: usize) -> Vec<usize> {
 ///  sweep them `SPREAD_RUNS` times with the mounts taken down before each run,
 ///  and answer the times and the clones left standing.
 /// Why:
-///  Rule `QNB` asks for the run-to-run spread on unchanged input before any
-///  difference is read as a finding,
+///  Rule `QNB` asks for the run-to-run spread on unchanged input before any difference is read as a finding,
 ///  and taking every mount down again makes each run's input the same one.
 fn measure_the_spread(fixture: &Fixture) -> (Vec<u128>, usize) {
     let mut present: usize = 0;
@@ -145,8 +140,7 @@ fn measure_the_spread(fixture: &Fixture) -> (Vec<u128>, usize) {
 ///  refusing a sweep that attached fewer clones than it was given.
 /// Why:
 ///  The sweep's cost is what it pays to walk the parent and mount each clone,
-///  so a clone already mounted would make the reading a cheaper one than the
-///  line claims.
+///  so a clone already mounted would make the reading a cheaper one than the line claims.
 fn one_sweep(
     fixture: &Fixture,
     count: usize,
@@ -176,13 +170,10 @@ fn one_sweep(
 }
 
 /// What:
-///  Create or take away the arm's own clones until exactly `count` of them
-///  stand.
+///  Create or take away the arm's own clones until exactly `count` of them stand.
 /// Why:
-///  The sweep walks every clone of the checkout's snapshot asking for its
-///  mount,
-///  so a count is measured by holding exactly that many clones rather than by
-///  turning others' requests off.
+///  The sweep walks every clone of the checkout's snapshot asking for its mount,
+///  so a count is measured by holding exactly that many clones rather than by turning others' requests off.
 ///  A clone is taken away with its slot folder left standing,
 ///  because the sweep refuses a folder whose inode changed since it recorded the identity,
 ///  and a later visit to the same count gives that folder its clone back.

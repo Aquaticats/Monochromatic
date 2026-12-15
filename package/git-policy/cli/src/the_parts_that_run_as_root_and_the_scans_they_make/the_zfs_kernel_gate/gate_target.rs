@@ -1,14 +1,11 @@
 //! What:
 //!  The one target the managed route is qualified for,
-//! and the refusal every other
-//!  target gets before anything is read.
+//! and the refusal every other target gets before anything is read.
 //! Why:
 //!  The proof the gate makes is compiled for one architecture,
-//! and the design refuses
-//!  `linux-arm64` until a guest qualifies it;
+//! and the design refuses `linux-arm64` until a guest qualifies it;
 //! BTF records no architecture,
-//! so the
-//!  compiled target is the only evidence there is.
+//! so the compiled target is the only evidence there is.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts

@@ -4,8 +4,7 @@
 //!  that put a conflict back,
 //! the closing words,
 //! and what the pass refuses to replace when another command moved it.
-//! The pass as a whole runs through the built executable in
-//!  `binary_word_merge_tests.rs`.
+//! The pass as a whole runs through the built executable in `binary_word_merge_tests.rs`.
 
 use super::*;
 use crate::combining_two_versions_of_the_same_file::rerunning_a_merge_word_by_word::word_level_second_pass::second_pass;
@@ -571,8 +570,7 @@ fn held_within(
 /// not waited for.
 /// Why:
 ///   `File::open` on a pipe waits for a writer that may never come,
-/// and that wait sits in the middle of a foreground command with no deadline and no way to
-///  end it
+/// and that wait sits in the middle of a foreground command with no deadline and no way to end it
 /// (cross-vendor review round 3,
 /// finding 2).
 #[test]
@@ -676,8 +674,7 @@ fn merged_of(
 /// the pass names the path and leaves the index and the file exactly as that command left them.
 /// Why:
 ///   The owner's rule is that user data is never discarded.
-/// A person who resolves the file and runs `git add` while the pass works
-///  holds a resolution the pass never read,
+/// A person who resolves the file and runs `git add` while the pass works holds a resolution the pass never read,
 /// and staging over it loses that work at exit `0`.
 #[test]
 fn a_resolution_another_command_staged_is_left_alone() {

@@ -1,10 +1,8 @@
 //! What:
-//!  Controls of the paths one root-owned build serves and of the words it
-//!  prints.
+//!  Controls of the paths one root-owned build serves and of the words it prints.
 //! Why:
 //!  The decisions fix the paths and the words,
-//!  and a moved character in either is an install ZED never starts or a
-//!  refusal a person cannot follow,
+//!  and a moved character in either is an install ZED never starts or a refusal a person cannot follow,
 //!  so the strings are held here rather than trusted to a reader
 //!  (`doc/decision/cli-git-zfs-root-modes-the-eleven-choices-of-the-one-program-design.md`,
 //!  choices 2,
@@ -118,8 +116,7 @@ fn the_words_are_the_two_pinned_constants() {
 }
 
 /// The version line is the words and this build's release,
-/// so a check on the first line tells the root modes' answer from the
-/// wrapper's own banner.
+/// so a check on the first line tells the root modes' answer from the wrapper's own banner.
 #[test]
 fn the_version_line_names_the_words_and_the_release() {
     assert_eq!(

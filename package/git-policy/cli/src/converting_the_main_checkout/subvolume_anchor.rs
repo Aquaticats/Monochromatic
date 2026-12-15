@@ -1,20 +1,16 @@
 //! What:
 //!  An open directory used as the fixed point of every operation inside it:
-//! the directory is opened one component at
-//!  a time without following symbolic links,
+//! the directory is opened one component at a time without following symbolic links,
 //! and names inside it are then addressed through its descriptor.
 //! Why:
 //!  The tree passes write into a checkout that other programs may be changing (the catch-up and the carry-back run
 //!  against a tree in use).
 //! A path such as `destination/d/file` is resolved again for every call,
-//! so a directory `d`
-//!  replaced by a symbolic link between two calls would send the write,
-//! the removal or the permission change outside
-//!  the tree.
+//! so a directory `d` replaced by a symbolic link between two calls would send the write,
+//! the removal or the permission change outside the tree.
 //! Opening each directory without following links and addressing its children through
 //!  `/proc/self/fd/<descriptor>/<name>` makes every call land in the directory that was checked,
-//! whatever happens to
-//!  its path afterwards.
+//! whatever happens to its path afterwards.
 //! Only the last component of a child path is still looked up by name,
 //! and the operations on it
 //!  (exclusive create,
@@ -101,13 +97,11 @@ fn open_directory(
 /// What:
 ///  Open the directory `name` inside `parent`,
 /// never following a link,
-/// and make it searchable by its owner when the
-///  mode forbids reading it.
+/// and make it searchable by its owner when the mode forbids reading it.
 /// Why:
 ///   A copied directory can be mode 000 or 555;
 /// the pass has to enter it to fill it.
-/// The owner's bits are changed
-///  through the descriptor of the directory just opened,
+/// The owner's bits are changed through the descriptor of the directory just opened,
 /// so a swapped path cannot redirect the change.
 ///
 /// In TS you'd write (pseudocode):
@@ -148,15 +142,13 @@ impl Anchor {
 
     /// What:
     ///  Open `root` (links in `root` itself are followed,
-    /// because the caller names it) and then each component of
-    ///  `relative` below it without following a link.
+    /// because the caller names it) and then each component of `relative` below it without following a link.
     /// Why:
     ///   A component that is a symbolic link,
     /// a file or gone is an error (`ELOOP`,
     /// `ENOTDIR`,
     /// `ENOENT`),
-    /// so the caller
-    ///  can tell a replaced directory from a failure.
+    /// so the caller can tell a replaced directory from a failure.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts

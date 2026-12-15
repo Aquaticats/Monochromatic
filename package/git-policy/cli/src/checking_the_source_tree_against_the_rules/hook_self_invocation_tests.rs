@@ -2,16 +2,14 @@
 //! and on the wrapper running external hook programs.
 //!
 //! The commit path must write no hook entry that names the wrapper,
-//! point `core.hooksPath` at a directory of its own
-//! making,
+//! point `core.hooksPath` at a directory of its own making,
 //! or start Git's hook runner,
 //! and the executable reads a start name in one comparison,
 //! of the ZED history event's own name,
 //! and nowhere else.
 //! The binary controls (`binary_external_hook_tests.rs`) prove the behavior end to end:
 //! no configured hook runs,
-//! a
-//! declared action does,
+//! a declared action does,
 //! and a wrapper link named like a former entry behaves as `git`.
 //! These controls prove the source shape,
 //! so a reintroduced entry writer,
@@ -40,8 +38,7 @@
 //! with its types written out,
 //! or as the name a rename takes,
 //! so a rename's import (`use std::os::unix::fs::symlink as make_link;`,
-//! and the braced `use std::os::unix::fs::{symlink as make_link};`) and a function taken as a value
-//! are findings too.
+//! and the braced `use std::os::unix::fs::{symlink as make_link};`) and a function taken as a value are findings too.
 //! The deprecated standard-library spelling of a symlink (`std::fs::soft_link`) is one of those names,
 //! so a line that writes it is a finding as well.
 //! A syscall entry is banned as the call that makes it (`libc::syscall`),
@@ -257,8 +254,7 @@ const SCOPE_ANCHORS: &[(&str, &str)] = &[(
 /// What a commit-path source must never contain:
 /// a way to write an entry,
 /// a way to name this executable,
-/// Git's hook
-///  runner,
+/// Git's hook runner,
 /// a hooks path built from a transaction directory,
 /// the former entry vocabulary,
 /// or a rename of the type that starts a program.
@@ -324,8 +320,7 @@ const LINKS_A_FILE_MAY_NOT_MAKE: &[&str] = &[
 ///  each with the one use of its name that file holds.
 /// Why:
 ///  The ban holds over the two folders rather than over ten named files,
-///  so the links those folders make for their own work are recorded where a reader of the ban meets
-///  them,
+///  so the links those folders make for their own work are recorded where a reader of the ban meets them,
 ///  and an entry whose line went fails here instead of excusing a file for ever.
 ///  The line is what an entry names rather than a count:
 ///  a second link added to one of these files is a finding of its own,
@@ -431,8 +426,7 @@ fn commit_path_sources() -> Vec<(String, String)> {
 ///  reworded or re-spelled fails here,
 ///  and the commit that changes it changes this list in the same diff.
 ///  A whole-line comment and a blank line are not code,
-///  so an explanation
-///  re-pins nothing.
+///  so an explanation re-pins nothing.
 #[test]
 fn main_is_the_reviewed_handful_of_statements() {
     assert_whole_line_comments_only("main.rs", MAIN_SOURCE);
@@ -480,8 +474,7 @@ fn lines_the_commit_path_may_not_hold(sources: &[(String, String)]) -> Vec<Holdi
 /// name this executable,
 /// run Git's hook runner or a shell,
 /// make a link,
-/// or build a
-///  hooks path of the transaction,
+/// or build a hooks path of the transaction,
 /// beyond the links `MAY_HOLD` records.
 #[test]
 fn the_commit_path_writes_no_entry_and_runs_no_hook_program() {
@@ -737,8 +730,7 @@ const SPELLINGS_OF_A_START: &[&str] = &[
 /// What:
 ///  The spellings of a start the commit path may still make:
 ///  the type imported under its own name,
-///  and a start named by
-///  the path its caller resolved.
+///  and a start named by the path its caller resolved.
 /// Why:
 ///  `waits_logs_names_and_checksums_used_everywhere/the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run/hooks_off.rs` imports `std::process::Command` and starts Git by a value,
 ///  which names no program the ban is about,

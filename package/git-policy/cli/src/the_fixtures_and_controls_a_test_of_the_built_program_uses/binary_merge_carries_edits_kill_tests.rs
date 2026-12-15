@@ -4,19 +4,16 @@
 //! and what the next command's recovery leaves.
 //! Why:
 //!  The owner's rule is "never discard user data",
-//! and the carry exists because the person's bytes must survive a
-//!  `SIGKILL` at any instant (`SPEC.md`,
+//! and the carry exists because the person's bytes must survive a `SIGKILL` at any instant (`SPEC.md`,
 //! "Merges and commits never fail").
 //! The steps are:
 //! the capture and its record,
-//! the
-//!  clear that hands the paths to Git,
+//! the clear that hands the paths to Git,
 //! the branch move,
 //! and the carry back.
 //! After a kill the next command must
 //!  leave the checkout holding either what it held before the merge or the whole result,
-//! never a half-applied
-//!  one and never a record that stops every later command.
+//! never a half-applied one and never a record that stops every later command.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -424,8 +421,7 @@ fn a_kill_after_the_branch_moved_carries_the_edits() {
 ///  The saved bytes are exactly the merge's own,
 /// so nothing but the entry Git's own update wrote tells the two apart,
 ///  and a recovery makes no reading of its own:
-/// without one the next command merges the older captured layer into a file whose
-///  bytes already accept the merge
+/// without one the next command merges the older captured layer into a file whose bytes already accept the merge
 /// (a cross-vendor review of round two,
 /// its first finding).
 ///
@@ -854,8 +850,7 @@ fn a_path_deleted_while_the_merge_runs_is_named_as_changed() {
 ///  and says so without claiming a file holds their bytes.
 /// Why:
 ///  The restore of a merge that did not land names every path it does not write,
-/// and the person's deletion
-///  is one of them.
+/// and the person's deletion is one of them.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

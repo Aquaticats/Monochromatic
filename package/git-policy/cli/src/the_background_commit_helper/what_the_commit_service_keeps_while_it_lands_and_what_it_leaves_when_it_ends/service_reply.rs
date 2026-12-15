@@ -1,20 +1,16 @@
 //! What:
 //!  The service's side of one waiting client:
 //! the queue of messages the landing thread answers with,
-//! and the loop that writes
-//!  them to the client's connection together with a heartbeat while nothing else is to say.
+//! and the loop that writes them to the client's connection together with a heartbeat while nothing else is to say.
 //! Why:
 //!  A client's wait for an answer ends when the service goes silent (`service_client.rs`),
 //! so what the service sends is the only sign that it is alive and working.
 //! The task that read the request has nothing else to do while the request is queued or landing,
-//! so it writes
-//!  the heartbeats,
+//! so it writes the heartbeats,
 //! and a long batch,
 //! a long queue or a slow disk in front of the landing never reads as a dead service.
-//! The
-//!  landing thread hands its messages to that same task through a channel instead of writing the connection itself,
-//! so the
-//!  connection has one writer,
+//! The landing thread hands its messages to that same task through a channel instead of writing the connection itself,
+//! so the connection has one writer,
 //! a line is written whole,
 //! and no lock guards it.
 //!
@@ -47,8 +43,7 @@ use tokio::time::Instant;
 ///   Dropping it is what answering the request ends with:
 /// the writer sees the channel closed,
 /// writes what is left,
-/// and closes
-///  the connection.
+/// and closes the connection.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -62,8 +57,7 @@ pub struct Reply {
 /// How many requests this process has taken and not yet answered.
 /// Why:
 ///   A landing that holds the index is what the commits behind it wait for,
-/// and a count taken while it holds is
-///  the only thing that says how many did;
+/// and a count taken while it holds is the only thing that says how many did;
 /// the landing records it in the answer it writes.
 static WAITING: AtomicUsize = AtomicUsize::new(0);
 
@@ -116,8 +110,7 @@ impl Reply {
 
     /// What:
     ///  The channel this reply's messages go to,
-    /// for a task that must answer through the connection's one writer
-    ///  without counting as a request of its own.
+    /// for a task that must answer through the connection's one writer without counting as a request of its own.
     /// Why:
     ///   The check that decides whether a request is this instance's answers on the same connection as the landing,
     /// and two writers would interleave their bytes;
@@ -167,14 +160,12 @@ async fn write_line<Stream: AsyncWrite + Unpin>(
 /// What:
 ///  Writes each queued message to the client,
 /// and a heartbeat whenever `every` passes with nothing queued,
-/// until the reply is
-///  dropped or the client is gone.
+/// until the reply is dropped or the client is gone.
 /// Why:
 ///   The heartbeat is the proof of life the client's wait rests on;
 /// the queued messages come first,
 /// in order,
-/// so a beat never
-///  stands between a notice and the answer that follows it.
+/// so a beat never stands between a notice and the answer that follows it.
 /// The writer is a task:
 /// the wait for the next message is an `.await`,
 /// so a connection that waits holds no thread.
@@ -199,8 +190,7 @@ pub async fn write_until_answered<Stream: AsyncWrite + Unpin>(
 ///   The beat asks at most once;
 /// what it asks (the board,
 /// the request's identity,
-/// the last words said) is the state of a small
-///  struct that implements this.
+/// the last words said) is the state of a small struct that implements this.
 ///  The question may wait on storage (the board is files in the journal),
 /// so it is asked with an `.await`.
 ///

@@ -8,8 +8,7 @@
 //!  These four are made in one stretch and read together by every step after it,
 //!  so they stand in one record that the steps below take
 //!  (`service_land_attempt_owed_and_witness.rs` and the three beside it),
-//!  and the seam a control plants after the objects and after the record
-//!  stays in the order it was made in.
+//!  and the seam a control plants after the objects and after the record stays in the order it was made in.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts

@@ -103,15 +103,13 @@ const CONVERSION_KEYS: &[&str] = &[
 /// What:
 ///  The settings of a configuration listing that decide how files are converted:
 /// `filter.*`,
-/// `extensions.*` and the
-///  conversion keys,
+/// `extensions.*` and the conversion keys,
 /// in the order the listing gives them,
 /// duplicates kept.
 /// Why:
 ///   For most keys the last value wins,
 /// so the order is part of the meaning;
-/// two listings with the same values in another
-///  order are different configurations,
+/// two listings with the same values in another order are different configurations,
 /// and a set would call them equal.
 ///
 /// In TS you'd write (pseudocode):
@@ -134,19 +132,16 @@ fn conversion_settings(entries: &[ConfigEntry]) -> Vec<(String, Option<Vec<u8>>)
 /// What:
 ///  Check that the new worktree sees the same conversion settings as the source,
 /// in the same order,
-/// read in the new
-///  worktree's own context.
+/// read in the new worktree's own context.
 /// Why:
 ///   A conditional include (`onbranch`,
 /// `gitdir`,
 /// `hasconfig`) can give the new branch other filters than the source's,
 ///  and then the source's bytes are not what Git's checkout would write.
-/// Git evaluates the conditions for the new
-///  worktree,
+/// Git evaluates the conditions for the new worktree,
 /// so comparing its listing with the source's covers every conditional without parsing one;
 /// the sequence,
-/// not
-///  the set,
+/// not the set,
 /// is compared because the last value of a key wins.
 ///
 /// In TS you'd write (pseudocode):
@@ -291,15 +286,13 @@ fn has_lfs_extension(entries: &[ConfigEntry]) -> bool {
 
 /// What:
 ///  Refuse a conversion that equal settings do not prove equal:
-/// an attribute that selects a filter other than the standard
-///  Git LFS one,
+/// an attribute that selects a filter other than the standard Git LFS one,
 /// an attributes file named by a relative path,
 /// or LFS configured beyond its standard definition.
 /// Why:
 ///   A filter command may behave by branch,
 /// directory or environment,
-/// `core.attributesFile` may mean another file in
-///  another worktree,
+/// `core.attributesFile` may mean another file in another worktree,
 /// and LFS extensions change the pointer a clean produces;
 /// none of that is visible in equal settings.
 ///  The standard LFS filter is a function of the file's content and the same program,
@@ -352,13 +345,11 @@ pub(crate) fn external_conversion_refusal(
 }
 
 /// The text of every attributes file that applies to both worktrees besides the tracked ones:
-/// the repository's
-///  `info/attributes`,
+/// the repository's `info/attributes`,
 /// the file `core.attributesFile` names and the default global file.
 /// What:
 ///  The bytes of every attributes file that applies to both worktrees besides the tracked ones:
-/// the repository's
-///  `info/attributes`,
+/// the repository's `info/attributes`,
 /// the file `core.attributesFile` names and the default global file.
 /// Why:
 ///   The value that names a file is that file's path as bytes,

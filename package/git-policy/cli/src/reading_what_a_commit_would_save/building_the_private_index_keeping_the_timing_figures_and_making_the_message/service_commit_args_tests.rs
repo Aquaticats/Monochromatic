@@ -1,6 +1,5 @@
 //! Controls for which command lines the service covers,
-//! and a differential check of the message clean-up against the
-//!  message real `git commit -m` stores.
+//! and a differential check of the message clean-up against the message real `git commit -m` stores.
 
 use super::*;
 use crate::the_commit_command::preparing_a_commit_and_running_the_git_it_needs::service_commit_args_editor_opening::opens_editor;
@@ -351,8 +350,7 @@ fn an_amend_is_covered_with_a_message_or_no_edit() {
 
 /// A line with a message and nothing that asks for an editor opens none;
 /// every way of asking for one,
-/// and every option this
-///  reading does not know,
+/// and every option this reading does not know,
 /// counts as an editor.
 #[test]
 fn the_editor_is_predicted_from_the_message_source_and_errs_towards_opening() {
@@ -401,8 +399,7 @@ fn the_editor_is_predicted_from_the_message_source_and_errs_towards_opening() {
 
 /// The options that choose what to commit (a selection,
 /// a pathspec file) do not change the message,
-/// so a line that also has
-///  a message is covered,
+/// so a line that also has a message is covered,
 /// and none of them makes the editor open.
 #[test]
 fn selection_options_are_covered_and_open_no_editor() {
@@ -448,8 +445,7 @@ fn selection_options_are_covered_and_open_no_editor() {
 
 /// A commit whose message is fixed is rebuilt from the saved message:
 /// every message source and the editor options go,
-/// the
-///  rest of the line stays,
+/// the rest of the line stays,
 /// and the pathspecs after the separator are untouched.
 #[test]
 fn a_fixed_message_replaces_every_message_option_and_keeps_the_rest() {

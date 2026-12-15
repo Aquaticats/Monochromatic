@@ -5,8 +5,7 @@
 //!  `fsmount` for the mount descriptor with its two enforced attributes,
 //!  and `move_mount` onto the held slot descriptor.
 //! Why:
-//!  The design attaches through descriptors rather than paths and never
-//!  resolves a path inside the account's tree,
+//!  The design attaches through descriptors rather than paths and never resolves a path inside the account's tree,
 //!  so each call takes the descriptor the one before it returned
 //!  (`doc/planning/cli-git-zfs-worktree-design-proposal.md`,
 //!  "Descriptor mount and unmount").

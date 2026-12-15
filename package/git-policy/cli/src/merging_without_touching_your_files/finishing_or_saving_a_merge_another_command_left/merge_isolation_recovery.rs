@@ -70,8 +70,7 @@ use std::path::Path;
 /// Why:
 ///   The merge's own process calls this when Git reported a failure,
 /// and recovery calls it for a dead owner;
-/// both
-///  need the same decision from the same evidence.
+/// both need the same decision from the same evidence.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -345,8 +344,7 @@ pub async fn settle_failed_merge_awaiting<W: std::io::Write + ?Sized>(
 
 /// Recovery of records whose owner is dead,
 /// alive or unreadable,
-/// with its controls in the sibling files
-/// `merge_isolation_recovery_tests.rs` declares and lists.
+/// with its controls in the sibling files `merge_isolation_recovery_tests.rs` declares and lists.
 #[cfg(test)]
 #[path = "merge_isolation_recovery_tests.rs"]
 mod tests;

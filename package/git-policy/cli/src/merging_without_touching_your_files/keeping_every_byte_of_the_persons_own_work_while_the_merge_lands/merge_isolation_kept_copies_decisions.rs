@@ -22,8 +22,7 @@
 //! which is a name an earlier release wrote:
 //! a copy of the branch's own file,
 //!  the merge's own file,
-//! or the person's own captured file is the file the merge judged at that
-//!  path,
+//! or the person's own captured file is the file the merge judged at that path,
 //! and anything else is the person's alone,
 //! so it is never put back on a guess.
 //!  The evidence one decision rests on is `merge_isolation_kept_copies_decisions_evidence.rs`,

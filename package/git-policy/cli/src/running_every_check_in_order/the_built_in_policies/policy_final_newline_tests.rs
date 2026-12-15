@@ -1,11 +1,9 @@
 //! What:
 //!  Controls for the final-newline rule,
-//!  its preserved paths and its check over real
-//!       candidates.
+//!  its preserved paths and its check over real candidates.
 //! Why:
 //!  The rule decides which bytes a fix writes;
-//!  a wrong normalization would rewrite
-//!      binary or fixture files,
+//!  a wrong normalization would rewrite binary or fixture files,
 //!  and a missed candidate kind would let a file through.
 //!
 //! In TS you'd write (pseudocode):
@@ -51,8 +49,7 @@ use std::rc::Rc;
 /// Missing and extra final LF bytes are corrected;
 ///  empty,
 ///  NUL-holding,
-///  non-UTF-8 and
-/// canonical bytes are left alone;
+///  non-UTF-8 and canonical bytes are left alone;
 ///  interior bytes are never touched.
 #[test]
 fn the_rule_requires_exactly_one_final_line_feed() {

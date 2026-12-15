@@ -3,8 +3,7 @@
 //! as one Git query and its reading.
 //! Why:
 //!  A command that can discard uncommitted state is judged by whether any exists:
-//! a clean linked worktree has
-//!  nothing to lose,
+//! a clean linked worktree has nothing to lose,
 //! a dirty one does.
 //! Tracked changes (staged or not) always count;
 //! untracked files count only
@@ -38,14 +37,11 @@ use std::path::Path;
 /// Why:
 ///   A `reset --hard` loses tracked changes only,
 /// a `clean` loses untracked files as well,
-///  and an ignored file
-///  is not counted at all
+///  and an ignored file is not counted at all
 ///  unless the question is whether a worktree holds anything:
-///  the owner decided on 2026-11-10 that an ignored file is not a reason to refuse a clean in
-///  a linked worktree,
+///  the owner decided on 2026-11-10 that an ignored file is not a reason to refuse a clean in a linked worktree,
 ///  so nothing else asks about them.
-///  Asking for the wrong set would reject a harmless command or let a destructive one
-///  through.
+///  Asking for the wrong set would reject a harmless command or let a destructive one through.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -70,10 +66,8 @@ pub enum DirtyScope {
 ///  `Vec<OsString>` is an owned list of byte-preserving text.
 /// Why:
 ///   `--no-optional-locks` keeps a read from writing the index,
-/// and the porcelain form is stable across
-///  Git versions.
-///  A reading that counts untracked files asks for them with
-///  `--untracked-files=normal`,
+/// and the porcelain form is stable across Git versions.
+///  A reading that counts untracked files asks for them with `--untracked-files=normal`,
 /// and the tracked-only reading asks for none.
 ///
 /// In TS you'd write (pseudocode):
@@ -106,15 +100,13 @@ pub fn dirty_query_arguments(
 /// What:
 ///  The pathspec magic that reads a path exactly as it is,
 /// anchored at the top of the worktree,
-/// so no
-///       path in it is read as a glob,
+/// so no path in it is read as a glob,
 ///  as `:(` magic or as relative to the caller's directory.
 /// Why:
 ///   A tree path is data,
 /// not a pattern:
 /// `a*b` names one file,
-/// and a path the
-///  person keeps may hold any byte but NUL.
+/// and a path the person keeps may hold any byte but NUL.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -141,10 +133,8 @@ pub const IGNORED_PATHS_QUERY_BYTES: usize = 128 * 1024;
 ///  How many shared paths a rejection text names before it says how many more there are.
 /// Why:
 ///   The text has to name the affected paths plainly (a person acts on them),
-///  and a worktree that
-///       ignores thousands of entries would turn it into a list nobody reads;
-///  five keeps the sentence
-///  within one screen.
+///  and a worktree that ignores thousands of entries would turn it into a list nobody reads;
+///  five keeps the sentence within one screen.
 pub const SHARED_PATHS_NAMED: usize = 5;
 
 /// What:
@@ -153,10 +143,8 @@ pub const SHARED_PATHS_NAMED: usize = 5;
 ///  `&[Vec<u8>]` borrows the paths as their tree holds them.
 /// Why:
 ///   A form that writes a tree creates the directories that tree needs,
-///  and a worktree that holds a
-///       file where one of those directories must go loses the file whatever it is:
-///  Git removes it to make
-///  the directory,
+///  and a worktree that holds a file where one of those directories must go loses the file whatever it is:
+///  Git removes it to make the directory,
 ///  so the directory itself is a path the worktree may hold as an ignored file.
 ///
 /// In TS you'd write (pseudocode):
@@ -182,8 +170,7 @@ pub fn with_ancestors(paths: &[Vec<u8>]) -> Vec<Vec<u8>> {
 ///  `a/b` below `a` and `ab` not.
 /// Why:
 ///   A tree path below which the worktree holds ignored files is the path a regular file replaces,
-///  and a
-///       name that merely starts the same letters names nothing below it.
+///  and a name that merely starts the same letters names nothing below it.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -200,8 +187,7 @@ fn is_below(
 ///  Whether the query asked about this very path.
 /// Why:
 ///   A path the query asked about is one the worktree may hold as a file,
-/// and a named function keeps the
-///  scan free of a closure that captures nothing but the path.
+/// and a named function keeps the scan free of a closure that captures nothing but the path.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -224,8 +210,7 @@ fn asked_at(
 /// Why:
 ///   Such a tree replaces that directory with the file,
 /// so every file inside it is deleted;
-///  a named
-///  function keeps the scan free of a closure.
+///  a named function keeps the scan free of a closure.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -250,13 +235,10 @@ fn below_a_tracked_path(
 ///  `asked` and `tracked` borrow the paths the query asked about and the tree's own paths.
 /// Why:
 ///   An answer deeper than an asked path means the worktree holds a directory there,
-///  and writing the tree
-///       leaves the files inside it alone
+///  and writing the tree leaves the files inside it alone
 ///  unless the tree holds a regular file at that path,
-///  which replaces the
-///  directory and every file in it.
-///  Dropping those answers would let a `git reset --hard` delete a person's
-///  directory without a guard,
+///  which replaces the directory and every file in it.
+///  Dropping those answers would let a `git reset --hard` delete a person's directory without a guard,
 ///  so only an entry inside a directory the tree also has is left alone.
 ///
 /// In TS you'd write (pseudocode):
@@ -279,21 +261,16 @@ pub fn replaced_answers(
 
 /// What:
 ///  The queries that list which of `paths` the worktree holds as ignored files,
-/// one argument
-///       list per bounded start,
+/// one argument list per bounded start,
 ///  and no query at all for no paths.
 ///  `&[Vec<u8>]` borrows the paths as their tree holds them.
 /// Why:
 ///   Git answers for the named paths alone,
-/// so a worktree with a million ignored files costs what its
-///  tracked files cost and not a walk of everything,
+/// so a worktree with a million ignored files costs what its tracked files cost and not a walk of everything,
 ///  and every path is asked exactly as it is:
-///  the
-///       caller's own `--literal-pathspecs` would turn the magic into a path,
-///  so the query turns that
-///       reading off again,
-///  and `--full-name` answers paths from the top of the worktree whatever the caller's
-///       directory.
+///  the caller's own `--literal-pathspecs` would turn the magic into a path,
+///  so the query turns that reading off again,
+///  and `--full-name` answers paths from the top of the worktree whatever the caller's directory.
 ///  `-z` keeps every answer's bytes exactly as they are.
 ///
 /// In TS you'd write (pseudocode):
@@ -486,24 +463,20 @@ pub fn dirty_from_output(output: &MetadataOutput) -> Result<bool, String> {
 /// the state `git clone --no-checkout` leaves.
 ///  `Option<&Path>` is "a borrowed path or nothing";
 /// the second argument is the value of `GIT_INDEX_FILE`,
-/// injected so tests
-///  never read the process environment.
+/// injected so tests never read the process environment.
 /// Why:
 ///   With no index file Git sees an initial checkout and has nothing of the user's to protect:
 /// `builtin/checkout.c` sets
 ///  `initial_checkout = is_index_unborn(...)` and `is_index_unborn` in `read-cache.c` is `!istate->cache_nr && !istate->timestamp.sec`,
 ///  so `unpack-trees.c` skips the rejection of a staged deletion (`if (oldtree && !o->initial_checkout)`).
-/// `git status` still lists every
-///  committed file as a staged deletion there,
+/// `git status` still lists every committed file as a staged deletion there,
 /// which the guard read as uncommitted work.
 /// The definition stays as narrow as Git's:
-/// an index
-///  file that exists,
+/// an index file that exists,
 /// empty or not,
 /// is never absent,
 /// so a staged deletion of every file still counts;
-/// a `GIT_INDEX_FILE` that names
-///  another index,
+/// a `GIT_INDEX_FILE` that names another index,
 /// an unreadable Git directory and a Git directory that does not exist all answer false and leave the question to `git status`.
 ///
 /// In TS you'd write (pseudocode):

@@ -71,8 +71,7 @@ pub struct PushUpdate {
 ///  the bound `SPEC.md` gives,
 /// four.
 /// The remote side (how many connections a server tolerates) was not measured,
-/// so the value is
-///  the one the SPEC already gave;
+/// so the value is the one the SPEC already gave;
 /// it is the coordinator's pick under the owner's delegation,
 /// open to the owner's veto
 ///  (`doc/planning/cli-git-shipped-limits-audit.md`,
@@ -82,12 +81,10 @@ pub struct PushUpdate {
 pub const MOST_CONCURRENT_REMOTE_QUERIES: usize = 4;
 
 /// The most per-update queries of the local repository that run at once (`git cat-file` and `git rev-list` of each update).
-/// Measured
-///  on 16 branch tips of this repository,
+/// Measured on 16 branch tips of this repository,
 /// medians of three runs in alternating orders,
 /// other sessions running:
-/// `git ls-tree -r`
-///  took 218,
+/// `git ls-tree -r` took 218,
 /// 114,
 /// 80,
 /// 50 and 46 ms at 1,
@@ -97,8 +94,7 @@ pub const MOST_CONCURRENT_REMOTE_QUERIES: usize = 4;
 /// and `git rev-list` of a whole branch 845,
 /// 413,
 /// 231,
-/// 190 and 194
-///  ms,
+/// 190 and 194 ms,
 /// so eight is where the gain stops.
 /// The coordinator's pick under the owner's delegation,
 /// open to the owner's veto
@@ -112,14 +108,11 @@ pub const MOST_CONCURRENT_LOCAL_QUERIES: usize = LOCAL_QUERY_GAIN_STOPS_AT;
 pub const LOCAL_QUERY_GAIN_STOPS_AT: usize = 8;
 
 /// The bytes one query holds at its peak when it lists the whole history of this repository:
-/// the largest resident size of
-///  `git rev-list --all` in three runs (29,164 KiB,
+/// the largest resident size of `git rev-list --all` in three runs (29,164 KiB,
 /// 29,032 KiB and 28,848 KiB,
-/// so 29,863,936 bytes) plus the 1,413,721 bytes of
-///  its output,
+/// so 29,863,936 bytes) plus the 1,413,721 bytes of its output,
 /// which the wrapper reads whole (34,481 commits on 2026-11-03).
-/// `git ls-tree -r` of the main tree peaked at 26,080
-///  KiB with 2,459,743 bytes of output.
+/// `git ls-tree -r` of the main tree peaked at 26,080 KiB with 2,459,743 bytes of output.
 pub const MEASURED_WHOLE_HISTORY_QUERY: u64 = 29_863_936 + 1_413_721;
 
 /// The most bytes one write of the request list hands the kernel,
@@ -191,8 +184,7 @@ const RANGE_QUERY_CEILING: Duration = crate::waits_logs_names_and_checksums_used
 /// because Git reads
 ///  and answers in one loop:
 /// a list larger than a pipe was written before anything was read,
-/// so a full reply pipe
-///  stopped Git reading the list and the write waited for it for good
+/// so a full reply pipe stopped Git reading the list and the write waited for it for good
 /// (`doc/planning/cli-git-process-and-child-lifetime-route-findings-on-main.md`,
 /// finding 9).
 ///  The wait carries `RANGE_QUERY_CEILING`,
@@ -219,10 +211,8 @@ pub fn run_git_bytes(
 /// Why:
 ///  Git reads and answers in one loop,
 /// so neither side can wait for the other;
-/// and the thread that reads the answers owns the
-///  child while it waits,
-/// so the ceiling's kill reaches that child and never a number another thread
-///  could have reaped after it ended.
+/// and the thread that reads the answers owns the child while it waits,
+/// so the ceiling's kill reaches that child and never a number another thread could have reaped after it ended.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -401,8 +391,7 @@ fn run_git_bytes_starting_with(
 /// and says whether all of it went.
 /// Why:
 ///  A `write_all` of a list larger than a pipe waits for the reader,
-/// and a program the query started can hold the read
-///  end of that input without ever reading it,
+/// and a program the query started can hold the read end of that input without ever reading it,
 /// so one blocked call outlived the query by as long as that program lived.
 ///  Waiting for the pipe to take more,
 /// with the query's own ceiling as the deadline,

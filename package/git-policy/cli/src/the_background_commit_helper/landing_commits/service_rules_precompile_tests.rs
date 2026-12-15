@@ -1,10 +1,8 @@
 //! Controls for the service's warm of the compiled forbidden-strings rules:
 //! it publishes what the client would look for,
-//! on the
-//!  first landing of a repository and when a landing changes a rules path,
+//! on the first landing of a repository and when a landing changes a rules path,
 //! remembers the repository for the next start,
-//! and
-//!  does nothing for a landing that changes no rules path.
+//! and does nothing for a landing that changes no rules path.
 #![cfg(unix)]
 
 use super::*;
@@ -143,8 +141,7 @@ fn the_precompile_publishes_the_compiled_rules() {
 /// Body:
 /// the first landing of a repository warms and remembers it;
 /// one that changes no rules path leaves the cache alone;
-/// one that
-///  changes a rules path warms again.
+/// one that changes a rules path warms again.
 /// Why this shape:
 ///  each verdict is the warm job's own answer,
 /// not how long the control waited;
@@ -244,8 +241,7 @@ fn a_restarted_service_warms_the_repository_it_remembers() {
 
 /// A warm is skipped when a limit on the address space leaves less room than a compile needs,
 /// and runs when no limit is set,
-/// when
-///  the room is exactly what it needs,
+/// when the room is exactly what it needs,
 /// or when there is more.
 #[test]
 fn a_warm_is_skipped_only_when_the_address_space_left_is_too_small() {

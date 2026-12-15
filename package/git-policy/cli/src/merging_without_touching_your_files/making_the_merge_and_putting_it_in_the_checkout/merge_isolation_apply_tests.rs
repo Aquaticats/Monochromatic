@@ -39,8 +39,7 @@ use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_
 /// so the line must say that plainly
 ///  (`doc/planning/cli-git-merge-and-repair-route-findings-on-main.md`,
 /// finding 3;
-/// the owner's answer for a live foreign
-///  `index.lock` at `SPEC.md:2187`).
+/// the owner's answer for a live foreign `index.lock` at `SPEC.md:2187`).
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

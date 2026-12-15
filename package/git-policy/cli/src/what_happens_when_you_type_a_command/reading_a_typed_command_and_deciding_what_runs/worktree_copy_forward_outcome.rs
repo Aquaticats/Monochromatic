@@ -65,8 +65,7 @@ pub(crate) fn common_directory(identity: &WorktreeIdentity) -> Option<&Path> {
 /// Why:
 ///   Every query names absolute paths,
 /// so any directory of the repository works;
-/// the worktree root exists whenever
-///  the identity has a worktree,
+/// the worktree root exists whenever the identity has a worktree,
 /// and a bare repository's common directory is itself a repository.
 ///
 /// In TS you'd write (pseudocode):
@@ -99,8 +98,7 @@ pub(super) fn query_directory(identity: &WorktreeIdentity) -> PathBuf {
 /// Why:
 ///   A stopped step is named by the command it ran,
 /// so a person can run it again,
-/// and a word holding
-///  a space,
+/// and a word holding a space,
 /// a `$` or a quote has to reach their shell as one word and no expansion.
 ///
 /// In TS you'd write (pseudocode):
@@ -124,8 +122,7 @@ pub(crate) fn words_of(arguments: &[OsString]) -> String {
 /// Why:
 ///   One start for the plain and the settled runs,
 /// so both report an unstartable Git the same way,
-/// and the caller names whose Git it runs
-///  instead of choosing the options here.
+/// and the caller names whose Git it runs instead of choosing the options here.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

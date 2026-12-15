@@ -138,8 +138,7 @@ pub(crate) fn encode(record: &ClaimRecord) -> String {
 /// Why:
 ///   The two folder spellings,
 /// the released line,
-/// the three owner fields and every refusal between them are the whole of what
-///  this command reads about an owner,
+/// the three owner fields and every refusal between them are the whole of what this command reads about an owner,
 /// so a text that reads differently here is a liveness decision from what no command wrote.
 /// Public so the fuzz sidecar reads generated claims through it.
 pub fn decode(text: &str) -> Option<ClaimRecord> {

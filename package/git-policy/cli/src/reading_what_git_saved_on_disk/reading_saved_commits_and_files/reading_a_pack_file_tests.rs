@@ -129,8 +129,7 @@ fn packed_repository(root: &std::path::Path) -> (std::path::PathBuf, Vec<Vec<u8>
 }
 
 /// A lookup reads the index a constant few times however many objects the pack holds:
-/// one read narrows the search to the
-///  names that share the first byte and one more fetches the offset,
+/// one read narrows the search to the names that share the first byte and one more fetches the offset,
 /// so a name the pack does not hold costs one read.
 #[test]
 fn a_lookup_reads_the_index_a_few_times() {
@@ -181,10 +180,8 @@ fn a_lookup_reads_the_index_a_few_times() {
 
 /// Opening a pack reads its index twice at most,
 /// however many objects it holds:
-/// the header and the table of counts that
-/// follows it are one stretch of the file.
-/// The wrapper opens the object store afresh for each question it answers (a dozen for
-/// one commit,
+/// the header and the table of counts that follows it are one stretch of the file.
+/// The wrapper opens the object store afresh for each question it answers (a dozen for one commit,
 /// over every pack of the repository),
 /// and each open used to read the table in 256 pieces of four bytes.
 #[test]

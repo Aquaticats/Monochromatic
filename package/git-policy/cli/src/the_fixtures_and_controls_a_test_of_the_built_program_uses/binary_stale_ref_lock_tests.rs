@@ -3,17 +3,13 @@
 //! Why:
 //!  The wrapper becomes Git for a plain fetch,
 //! so what the person sees is the wrapper's notice and then Git's own words.
-//! The
-//!  locks come from a real Git killed with `SIGKILL`,
+//! The locks come from a real Git killed with `SIGKILL`,
 //! the command is the built wrapper,
-//! and a lock that a running Git holds
-//!  must survive it.
-//! Where the wrapper runs in the initial PID namespace it can prove a pid file's process gone and removes
-//!  the lock;
+//! and a lock that a running Git holds must survive it.
+//! Where the wrapper runs in the initial PID namespace it can prove a pid file's process gone and removes the lock;
 //! anywhere else (a container) it cannot,
 //! and it describes the lock and leaves it.
-//! Each control pins the branch its
-//!  environment takes,
+//! Each control pins the branch its environment takes,
 //! and the unit controls pin both branches everywhere.
 //!
 //! In TS you'd write (pseudocode):
@@ -106,8 +102,7 @@ const HOLD_HOOK: &str = "#!/bin/sh\nif [ \"$1\" = prepared ] && [ -n \"$STALE_LO
 struct Held {
     /// The Git itself,
     /// and never the `timeout` bound of `direct`:
-    /// a `timeout` killed here leaves the Git behind it
-    ///  holding its locks,
+    /// a `timeout` killed here leaves the Git behind it holding its locks,
     /// and the Git then aborts the transaction when its hook is killed and removes every lock it took,
     /// so the lock this control means to leave is gone (measured in the gate image of 2026-11-23).
     /// `direct_held` is the Git on its own,
@@ -456,8 +451,7 @@ fn a_fetch_after_a_killed_fetch_keeps_the_locks_and_names_them() {
 ///  `git update-ref --stdin` holds `refs/heads/planted.lock` with no descriptor open between its
 ///  `prepare` and its commit,
 ///  a kill leaves it,
-///  and every later fetch failed with "Unable to create ... File exists" until someone removed
-///  the file by hand.
+///  and every later fetch failed with "Unable to create ... File exists" until someone removed the file by hand.
 ///  The two files one Git writes there carry one birth stamp on this volume,
 ///  so the birth order proves nothing and the wrapper's own record is what decides.
 ///  Three kills are stated:

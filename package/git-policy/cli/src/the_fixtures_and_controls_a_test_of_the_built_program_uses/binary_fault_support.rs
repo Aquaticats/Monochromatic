@@ -1,30 +1,25 @@
 //! What:
 //!  The injection and the invariants shared by the fault controls that remain:
 //! standard streams that are closed,
-//! unread or
-//!  full,
+//! unread or full,
 //! and a Git step held past its class bound.
 //! Why:
 //!  Each control runs one explicit-path commit through the built wrapper with a fault injected under `strace --inject` (a
 //!  `ptrace` of the child),
 //! with no privilege and no load:
 //! the call is delayed in its return.
-//! The invariants are the promise
-//!  of the service route:
+//! The invariants are the promise of the service route:
 //! whatever the fault was,
 //! the next ordinary command succeeds without a person repairing anything,
 //!  the commit is either landed with a clean index or not made with its file still staged,
-//! nothing of the wrapper stays
-//!  behind,
+//! nothing of the wrapper stays behind,
 //! and the repository passes `git fsck`.
 //! The sweeps that once failed,
-//! killed or delayed every system call of the
-//!  earlier landing retired with that landing.
+//! killed or delayed every system call of the earlier landing retired with that landing.
 //! A control whose run has no `strace` fails with both ways forward,
 //! or names itself and passes only when the run states that the absence is
 //!  known (`CLI_GIT_STRACE_ABSENT_ACKNOWLEDGED`),
-//! as the budget
-//!  controls do.
+//! as the budget controls do.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -316,8 +311,7 @@ fn names_in_git_directory(repo: &Path) -> String {
 }
 
 /// What:
-///  The text one Git query answers while a control checks that a killed or failed run left the repository
-///  recoverable,
+///  The text one Git query answers while a control checks that a killed or failed run left the repository recoverable,
 ///  under the bound such a query carries.
 /// Why a window of its own:
 ///  a query of this kind walks commits and writes nothing,
@@ -389,11 +383,9 @@ pub(super) fn fsck_after_a_fault(
 /// bounded,
 /// for a writer to end.
 /// The settled runner (`run_commit`) waits,
-/// as every wrapped command of
-///  the fixture does,
+/// as every wrapped command of the fixture does,
 /// for the after-commit work the service claimed;
-/// a service that was killed leaves its claims until their
-///  lease runs out (`service_work.rs`),
+/// a service that was killed leaves its claims until their lease runs out (`service_work.rs`),
 /// so a control that kills the service runs its commands with a runner that does not wait.
 pub(super) fn verify_recovery_with_the_packs_before(
     fixture: &Fixture,

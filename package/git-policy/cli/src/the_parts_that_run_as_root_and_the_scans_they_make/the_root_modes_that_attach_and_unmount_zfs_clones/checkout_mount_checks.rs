@@ -15,10 +15,8 @@
 //!  and "What each check owes the threat model",
 //!  which keeps these on a trusted machine because a boot whose provider
 //!  mounted the wrong thing produces exactly them).
-//!  The table's row is found by the reused number the kernel prints and must
-//!  describe the same mount,
-//!  so a replacement between the descriptor read and the table read sets
-//!  nothing on either instance.
+//!  The table's row is found by the reused number the kernel prints and must describe the same mount,
+//!  so a replacement between the descriptor read and the table read sets nothing on either instance.
 //!  The source is compared where the kernel reports one,
 //!  and from the table's row otherwise:
 //!  `sb_source` arrived in Linux 6.13 and the table has carried the same name
@@ -43,8 +41,7 @@ const ZFS_TYPE: &str = "zfs";
 ///  Why a descriptor's mount is not the checkout's own instance.
 /// Why:
 ///  Each cause is the design's own step word,
-///  so the record's `step` field and the sentence a person reads name the
-///  same check.
+///  so the record's `step` field and the sentence a person reads name the same check.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -65,8 +62,7 @@ pub struct MountRefusal {
 /// Why:
 ///  A fact the answer carries needs no table,
 ///  and a run that refuses here has read nothing else,
-///  so the record says the step that refused and leaves the fields it never
-///  reached as `none`.
+///  so the record says the step that refused and leaves the fields it never reached as `none`.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

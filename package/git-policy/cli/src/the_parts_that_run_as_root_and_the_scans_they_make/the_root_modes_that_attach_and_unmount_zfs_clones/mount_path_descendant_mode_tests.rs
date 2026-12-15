@@ -9,8 +9,7 @@
 //!  No control on this host may mount a ZFS dataset,
 //!  so everything the mode decides before the walk and the mount is held here
 //!  against scripted reads and a fixture record,
-//!  and the walk and the mount are reached only with a plan these controls
-//!  prove.
+//!  and the walk and the mount are reached only with a plan these controls prove.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -618,8 +617,7 @@ fn a_mountpoint_outside_the_checkout_refuses() {
     }
 }
 
-/// A dataset the kernel already has at its own mountpoint answers without
-/// writing anything,
+/// A dataset the kernel already has at its own mountpoint answers without writing anything,
 /// which is what makes an `ExecStart=` re-run harmless.
 #[test]
 fn a_dataset_already_mounted_at_its_own_mountpoint_answers() {
@@ -803,8 +801,7 @@ fn a_mountpoint_that_holds_something_refuses() {
     );
 }
 
-/// Every proof that holds answers a plan whose attributes are the dataset's own
-/// properties,
+/// Every proof that holds answers a plan whose attributes are the dataset's own properties,
 /// so the mount the walk places is the one the kernel's reply resolved.
 #[test]
 fn every_proof_that_holds_answers_a_plan_with_the_datasets_attributes() {
@@ -860,8 +857,7 @@ fn a_read_only_pool_resolves_to_a_read_only_mount() {
     );
 }
 
-/// A dataset whose `atime` is on and `relatime` is off resolves to strict
-/// access times,
+/// A dataset whose `atime` is on and `relatime` is off resolves to strict access times,
 /// which is upstream's own pair.
 #[test]
 fn the_atime_pairs_resolve_to_the_attributes_upstream_derives() {

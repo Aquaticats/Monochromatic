@@ -5,8 +5,7 @@
 //!  each form's name,
 //!  and the one sentence the record rule prints.
 //! Why:
-//!  A message that named a field in the plan grammar's hyphens would send a person to a line
-//!  they cannot find,
+//!  A message that named a field in the plan grammar's hyphens would send a person to a line they cannot find,
 //!  and the record rule is the project's answer of 2026-11-22,
 //!  so both are compared here rather than through a whole message
 //!  (`doc/decision/cli-git-zfs-deferred-destroy-refusals-and-the-early-look.md`).

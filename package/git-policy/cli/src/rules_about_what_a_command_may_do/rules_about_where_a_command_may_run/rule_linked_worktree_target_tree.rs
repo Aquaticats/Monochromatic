@@ -1,8 +1,7 @@
 //! What:
 //!  The tree a guarded form writes into the worktree.
 //! Why:
-//!   Whether an ignored file or an untracked one the worktree holds is replaced depends on the tree the form
-//!  writes,
+//!   Whether an ignored file or an untracked one the worktree holds is replaced depends on the tree the form writes,
 //!  so the question has to carry the revision the command names,
 //!  or nothing when it names none.
 //!  It lives beside `rule_linked_worktree.rs` so that file stays within its line bound
@@ -30,12 +29,10 @@ use std::ffi::OsString;
 
 /// What:
 ///  The tree a guarded form writes into the worktree.
-///  A `struct` is a record with named
-///       fields.
+///  A `struct` is a record with named fields.
 /// Why:
 ///   Whether an ignored file the worktree holds is replaced depends on the tree the form writes,
-///  so
-///       the question has to carry the revision the command names
+///  so the question has to carry the revision the command names
 ///  or nothing when it names none (every form
 ///       that names no tree writes `HEAD`).
 ///
@@ -52,16 +49,13 @@ pub struct TargetTree {
 
 /// What:
 ///  The tree a guarded form writes into the worktree,
-///  when the form replaces an ignored file that
-///       tree tracks whatever `--no-overwrite-ignore` says;
+///  when the form replaces an ignored file that tree tracks whatever `--no-overwrite-ignore` says;
 ///  nothing for every other form.
 ///  `&[OsString]` borrows the tokens after the subcommand.
 /// Why:
 ///   A forced `checkout`,
-///  a forced `switch` and a hard `reset` overwrite an ignored file whose path their target
-///       tree tracks,
-///  and an ignored file is where a person keeps their environment and their local
-///       secrets;
+///  a forced `switch` and a hard `reset` overwrite an ignored file whose path their target tree tracks,
+///  and an ignored file is where a person keeps their environment and their local secrets;
 ///  the token that may name another tree comes from that command's own option table.
 ///
 /// In TS you'd write (pseudocode):

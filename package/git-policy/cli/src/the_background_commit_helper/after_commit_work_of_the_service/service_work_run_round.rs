@@ -6,19 +6,16 @@
 //! Why:
 //!  `service_round.rs` drains the directories of a round;
 //! this file calls it with the work of `service_work.rs`,
-//! so
-//!  the two do not use each other in a circle.
+//! so the two do not use each other in a circle.
 //! Each step here has a face a task of the runtime may ask,
-//! because the loop of the after-commit work is
-//!  a task (`service_server_work_loop_awaiting.rs`):
+//! because the loop of the after-commit work is a task (`service_server_work_loop_awaiting.rs`):
 //! the awaited face awaits the round's lanes,
 //! while the synchronous face is what a thread outside the runtime asks.
 //! Neither face writes the plan's own files:
 //!  the worker that decided a branch's push needs a new try or none wrote or removed that branch's file
 //! itself (`service_work_handlers_replanning_and_acceptance.rs`).
 //! Both faces plan a round,
-//! name its directories and
-//!  read its answer through the same functions,
+//! name its directories and read its answer through the same functions,
 //! so a difference between them is the runner's and never the round's.
 //!
 //! In TS you'd write (pseudocode):
@@ -60,15 +57,12 @@ use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::log_lines_o
 ///  The directories a round drains,
 /// each once,
 /// in the order they were first named,
-/// and the handlers of that round with
-///  the review credentials its wakes carried.
+/// and the handlers of that round with the review credentials its wakes carried.
 /// Why:
 ///   Both faces of a round name their directories and their handlers this way,
-/// and the credential is held only for the reviews of
-///  the round that brought it:
+/// and the credential is held only for the reviews of the round that brought it:
 /// a service that restarts before the round runs has none,
-/// and its reviews record the plain "no
-///  key" outcome.
+/// and its reviews record the plain "no key" outcome.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -96,8 +90,7 @@ fn round_of_wakes(
 /// as the owned value its worker takes.
 /// Why:
 ///   The plan is the caller's and is changed here on the caller's thread only,
-/// so the workers share nothing and no lock is
-///  taken.
+/// so the workers share nothing and no lock is taken.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -126,8 +119,7 @@ fn plan_the_round(
 /// What:
 ///  The directories a round named:
 /// those it drained,
-/// then those a drain planned a push under (the common directory of a bare
-///  repository),
+/// then those a drain planned a push under (the common directory of a bare repository),
 /// so that their wake is not lost.
 ///
 /// In TS you'd write (pseudocode):
@@ -195,23 +187,18 @@ fn asked_of(
 ///  repositories side by side,
 /// and drops the credentials when the round ends.
 /// Gives,
-/// for each repository that has a claim
-///  another instance holds,
+/// for each repository that has a claim another instance holds,
 /// how long until that claim's lease runs out,
 /// in the order the repositories were named.
 /// Why:
 ///   The credential is held only for the reviews of the round that brought it;
-/// a service that restarts before the round
-///  runs has none,
+/// a service that restarts before the round runs has none,
 /// and its reviews record the plain "no key" outcome.
-/// The service looks at such a repository again when the
-///  time is over,
+/// The service looks at such a repository again when the time is over,
 /// because the holder may have died and nothing else would wake the work.
 /// Repositories share nothing,
-/// so the
-///  round drains them side by side (`service_round.rs`);
-/// the credentials are passed to the workers as values in a copy of the
-///  handlers made for this round,
+/// so the round drains them side by side (`service_round.rs`);
+/// the credentials are passed to the workers as values in a copy of the handlers made for this round,
 /// so nothing is shared mutably and no lock is taken.
 ///
 /// In TS you'd write (pseudocode):
@@ -253,8 +240,7 @@ pub fn run_round_on(
 /// Why:
 ///   The loop of the after-commit work is a task,
 /// and a task may not enter the runtime a synchronous face enters;
-/// the plan it
-///  owns travels into the round's awaited face and comes back with it.
+/// the plan it owns travels into the round's awaited face and comes back with it.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -295,16 +281,13 @@ pub async fn run_round_awaiting_on(
 /// hands it to
 ///  that directory's worker as an owned value,
 /// applies the changes the workers ask once they are done,
-/// and gives for each
-///  directory when to look at it again,
+/// and gives for each directory when to look at it again,
 /// whichever is first of its leases and its plan.
 /// Why:
 ///   The plan is owned by the caller and changed here on the caller's thread only,
-/// so the workers share nothing and no lock is
-///  taken.
+/// so the workers share nothing and no lock is taken.
 /// The handlers are shared as one value the round's tasks may carry,
-/// because a task outlives the frame that
-///  starts it.
+/// because a task outlives the frame that starts it.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -347,11 +330,9 @@ pub fn run_planned_round<H: WorkHandlers + Sync + Send + 'static>(
 /// the plan's own files are the workers' own,
 /// written on the thread that decided each change,
 ///  so this task writes no storage and no job of the pool can outlast it with a stale change;
-/// a lane that stopped before its last
-///  directory is said here,
+/// a lane that stopped before its last directory is said here,
 /// as the synchronous face says it,
-/// because a caller told nothing reads the silence as a refresh that
-///  covered every directory.
+/// because a caller told nothing reads the silence as a refresh that covered every directory.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

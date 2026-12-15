@@ -1,8 +1,7 @@
 //! Controls for the decisions of the isolated merge that read a repository:
 //! the settings,
 //! the staged-work check,
-//! and
-//! the first decisions of an attempt.
+//! and the first decisions of an attempt.
 //! Each runs real Git in a disposable repository.
 
 use super::*;
@@ -345,8 +344,7 @@ fn diverged_with_staged_work(name: &str) -> (PathBuf, PathBuf) {
 }
 
 /// A repository where `feature` and `main` have diverged and another session staged `u.txt`,
-/// whose base commit also
-/// holds the `extra` files,
+/// whose base commit also holds the `extra` files,
 /// which the merge does not touch.
 fn diverged_with_files(
     name: &str,
@@ -485,8 +483,7 @@ fn is_completed(outcome: &IsolatedMerge) -> bool {
 
 /// Only a built-in `merge` is completed:
 /// the same words under another command,
-/// or under a name that is not a
-/// built-in,
+/// or under a name that is not a built-in,
 /// are native Git's,
 /// whatever the staged work,
 /// and nothing is written.
@@ -552,8 +549,7 @@ fn only_a_builtin_merge_is_completed() {
 /// A name that is a range,
 /// not one commit,
 /// resolves to more than the two commits the merge needs;
-/// the command is
-/// native Git's,
+/// the command is native Git's,
 /// which refuses it,
 /// and nothing is written.
 #[test]
@@ -585,8 +581,7 @@ fn a_range_in_place_of_a_commit_is_native_gits() {
 
 /// A staged rename lists its original path as a field of its own,
 /// with no status letters,
-/// and a path may begin with
-/// the letters of an unmerged state;
+/// and a path may begin with the letters of an unmerged state;
 /// such a rename is other work to keep,
 /// not a conflict,
 /// and the merge is completed.
@@ -666,8 +661,7 @@ fn a_conflict_after_a_staged_rename_is_still_forwarded() {
 }
 
 /// A branch with no history in common is merged only when `--allow-unrelated-histories` says so;
-/// without it the
-/// command is native Git's,
+/// without it the command is native Git's,
 /// which refuses with its own words.
 #[test]
 fn unrelated_histories_are_merged_only_when_allowed() {
@@ -805,17 +799,14 @@ fn an_attempt_recovers_a_dead_merge_before_it_checks_the_staged_work() {
 
 /// What:
 ///  A merge that opens an editor takes its message from the person's editor,
-/// and every option that settles the question keeps
-///  the merge away from it.
+/// and every option that settles the question keeps the merge away from it.
 /// Why:
 ///   `--no-edit` declines the editor and `-m` gives the message (`prepare_to_commit`,
 /// `builtin/merge.c`);
-/// without
-///  either,
+/// without either,
 /// `GIT_MERGE_AUTOEDIT` or a terminal decides.
 /// The staged work is carried in every case,
-/// which is what native
-///  Git cannot do.
+/// which is what native Git cannot do.
 #[test]
 fn the_editor_decision_follows_no_edit_then_the_environment() {
     let variable = |value: &str, editor: &Path| -> Vec<(OsString, OsString)> {
@@ -891,8 +882,7 @@ fn the_editor_decision_follows_no_edit_then_the_environment() {
 /// the stand-in for Git plays the winner's commit
 /// and the loser's install once,
 /// then reports Git's failure.
-/// The paths go back to the winner's content and the merge is made
-/// again on the winner,
+/// The paths go back to the winner's content and the merge is made again on the winner,
 /// so it lands with the winner as its first parent and nothing half applied.
 #[test]
 fn a_ref_update_that_loses_the_race_inside_gits_fast_forward_is_made_again_on_the_new_head() {
@@ -950,11 +940,9 @@ fn a_ref_update_that_loses_the_race_inside_gits_fast_forward_is_made_again_on_th
 /// Why:
 ///  A pipe holds no bytes,
 /// so no layer of the carry can hold it,
-/// and opening one for reading waits for a writer that
-///  nothing promises:
+/// and opening one for reading waits for a writer that nothing promises:
 /// the merge would wait without an end while it holds the checkout,
-/// and Git's own update of the
-///  checkout would remove the pipe without a copy (owner's rules
+/// and Git's own update of the checkout would remove the pipe without a copy (owner's rules
 /// "nothing should ever wait forever or indefinitely",
 ///  "never discard user data").
 /// The deadline is what turns the wait this control forbids into a failure.
@@ -1125,8 +1113,7 @@ fn a_named_pipe(path: &Path) {
 ///  Git's status reads both marks as "do not compare the worktree copy",
 /// so the edit entered no capture and Git's own
 ///  update of the checkout refused the merge with `merge-isolation/not-applied`
-/// (a cross-vendor audit of
-///  0.6.1-alpha.10).
+/// (a cross-vendor audit of 0.6.1-alpha.10).
 /// The merge is work the wrapper completes over unsaved work,
 /// and the person's bytes are theirs
 ///  (`SPEC.md`,
@@ -1218,22 +1205,17 @@ fn diverged_with_a_hidden_edit(
 ///  stops the merge and stays in the checkout.
 /// Why:
 ///  The marks hide the path from `git status`,
-/// so it reaches the merge through the read of the marks
-///  instead of the paths Git's status lists.
+/// so it reaches the merge through the read of the marks instead of the paths Git's status lists.
 ///  Neither entry holds bytes,
 /// so no layer of the carry can hold it,
 /// and the gate
 ///  that stops the merge for such an entry must run whatever mark the entry carries and whatever kind it is
-/// (owner's
-///  rules "never discard user data",
+/// (owner's rules "never discard user data",
 /// "nothing should ever wait forever or indefinitely").
-///  Git's own aborted merge
-///  restores such a path to the branch's content,
-/// which replaced the pipe with a plain file and reported a clean
-///  status (a cross-vendor review of 0.6.1-alpha.11,
+///  Git's own aborted merge restores such a path to the branch's content,
+/// which replaced the pipe with a plain file and reported a clean status (a cross-vendor review of 0.6.1-alpha.11,
 /// its first finding).
-///  A device is the third such entry and
-///  needs a privileged call to stand at a path,
+///  A device is the third such entry and needs a privileged call to stand at a path,
 /// so it is the one kind no control here plants.
 ///
 /// In TS you'd write (pseudocode):
@@ -1339,8 +1321,7 @@ impl HoldsNoBytes {
     ///   The kind is what the person's program left there,
     /// and the merge must meet the real one.
     ///  A socket is bound through a handle of the directory it stands in:
-    /// the name a program binds is bounded
-    ///  by the address's own limit,
+    /// the name a program binds is bounded by the address's own limit,
     /// and a fixture's path is longer than that.
     ///
     /// In TS you'd write (pseudocode):
@@ -1458,13 +1439,10 @@ fn with_a_marked_special_file_the_merge_changes(
 ///  the merge lands and the person's edit is carried.
 /// Why:
 ///  The marks are read over every path the two branches differ in,
-/// which is a wider set than the paths the
-///  merge writes,
+/// which is a wider set than the paths the merge writes,
 /// so a marked entry the merge never meets must not decide anything about the merge.
-///  A forward
-///  here ran native Git,
-/// which refused the merge for the ordinary edit and restored the marked path to the
-///  branch's content,
+///  A forward here ran native Git,
+/// which refused the merge for the ordinary edit and restored the marked path to the branch's content,
 /// replacing the pipe and reporting a clean status (a cross-vendor review of 0.6.1-alpha.11,
 ///  its first finding,
 /// measured).
@@ -1546,13 +1524,10 @@ fn a_named_pipe_at_a_marked_path_the_merge_does_not_write_stops_nothing() {
 /// Why:
 ///  Git's status hides the deletion,
 /// so the read of the marks is the only place it is seen,
-/// and Git's own
-///  update of the checkout writes the branch's file back,
-/// which undoes the deletion with no word and a clean
-///  status (a cross-vendor review of 0.6.1-alpha.11,
+/// and Git's own update of the checkout writes the branch's file back,
+/// which undoes the deletion with no word and a clean status (a cross-vendor review of 0.6.1-alpha.11,
 /// its first finding).
-///  An `assume-unchanged` entry has
-///  no sparse-checkout reading of a missing file,
+///  An `assume-unchanged` entry has no sparse-checkout reading of a missing file,
 /// so the absence is the person's own work to carry.
 ///
 /// In TS you'd write (pseudocode):
@@ -1602,13 +1577,11 @@ fn a_deletion_an_assume_unchanged_mark_hides_stays_a_deletion() {
 ///  so the merge writes the branch's file there and nothing is carried.
 /// Why:
 ///  `skip-worktree` is the bit a sparse checkout sets for a path it leaves out of the worktree,
-/// so a missing
-///  file there is not a deletion of the person's,
+/// so a missing file there is not a deletion of the person's,
 /// and Git's own update of the checkout writes the file back
 ///  (`SPEC.md`,
 /// "A merge whose paths hold the person's own work carries it forward").
-///  This is the control for
-///  [`a_deletion_an_assume_unchanged_mark_hides_stays_a_deletion`]:
+///  This is the control for [`a_deletion_an_assume_unchanged_mark_hides_stays_a_deletion`]:
 /// both marks hide the path from status and only one of them is a deletion.
 ///
 /// In TS you'd write (pseudocode):
@@ -1717,8 +1690,7 @@ fn git_that_locks_the_first_capture_deletion(parent: &Path) -> PathBuf {
 /// and a person had to clean it up by hand
 ///  (a cross-vendor audit of alpha.12,
 /// "Capture-ref cleanup is never retried after a transient failure").
-///  The record
-///  is what the next command's recovery reads,
+///  The record is what the next command's recovery reads,
 /// so the name is removed once the lock is gone.
 ///
 /// In TS you'd write (pseudocode):
@@ -1791,12 +1763,10 @@ fn a_capture_ref_a_lock_blocked_leaves_the_record_that_retries_it() {
 /// and a merge has an answer that needs no wait:
 ///  its commit is made before the lock is needed,
 /// so it is saved on a side ref and exits 0
-/// (owner's
-///  answer for a live foreign `index.lock`,
+/// (owner's answer for a live foreign `index.lock`,
 /// `SPEC.md`,
 /// "Merges and commits never fail";
-/// a cross-vendor audit of
-///  alpha.12,
+/// a cross-vendor audit of alpha.12,
 /// "A merge waits for another agent's live index holder").
 ///  The holder is a process of this account holding the file open,
 ///  which is the proof the scan makes;

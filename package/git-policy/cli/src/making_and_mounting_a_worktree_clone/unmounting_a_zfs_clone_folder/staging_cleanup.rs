@@ -54,8 +54,7 @@ pub struct CleanupRequest<'a> {
     pub claim_directory: &'a std::fs::File,
     /// The clone's GUID.
     pub guid: DatasetGuid,
-    /// Only the command that just asked for this unmount can settle
-    /// its own claim.
+    /// Only the command that just asked for this unmount can settle its own claim.
     /// A sweep of another command's work requires death.
     pub finish_own_request: bool,
     /// The whole table in this process's namespace or the reason it could not be established.

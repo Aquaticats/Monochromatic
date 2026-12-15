@@ -20,8 +20,7 @@ const PATIENCE: Duration = Duration::from_secs(60);
 /// and an address that is no path never claims to be one.
 /// Why:
 ///   The notice and the failure that end a wait name the address,
-/// which is the one fact that tells two worktrees'
-///  services apart;
+/// which is the one fact that tells two worktrees' services apart;
 /// an abstract name has no file to look at,
 /// so naming it as a path would send the person to a file that does not exist.
 ///

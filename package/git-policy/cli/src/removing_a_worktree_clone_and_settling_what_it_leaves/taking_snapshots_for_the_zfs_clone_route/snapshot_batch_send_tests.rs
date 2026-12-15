@@ -1,24 +1,18 @@
 //! What:
 //!  Controls for one chunk's send:
 //! the empty set makes no call,
-//! the chunk reaches the
-//!  device exactly as the plan gave it,
-//! and the answer comes back as per-name
-//!  outcomes.
+//! the chunk reaches the device exactly as the plan gave it,
+//! and the answer comes back as per-name outcomes.
 //! Why:
 //!  The empty-set skip is the route's rule,
 //! and its control is red without it:
 //!  the recorder would see a call with no names.
 //!  The device is a seam of the piece's own,
-//! so a host run proves the call's
-//!  shape and the answer's reading without a pool.
-//!  The `defer` guard's red run cannot be
-//!  built here,
+//! so a host run proves the call's shape and the answer's reading without a pool.
+//!  The `defer` guard's red run cannot be built here,
 //! because it reads the binding's constructor:
-//! the round's keep
-//!  folder records that run,
-//! where a key added to the constructor made the
-//!  guard refuse before the device.
+//! the round's keep folder records that run,
+//! where a key added to the constructor made the guard refuse before the device.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts

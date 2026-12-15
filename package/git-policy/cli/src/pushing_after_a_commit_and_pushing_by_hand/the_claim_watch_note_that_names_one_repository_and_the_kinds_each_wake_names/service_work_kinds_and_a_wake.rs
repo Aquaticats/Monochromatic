@@ -56,8 +56,7 @@ pub const PUSH_KINDS: &[WorkKind] = &[WorkKind::Push];
 /// the upkeep,
 /// the prewarm of a new worktree's build directories,
 /// the relink of a new worktree's copied package state,
-/// the delete of a
-/// removed worktree's subvolume,
+/// the delete of a removed worktree's subvolume,
 /// the emptying of a trash,
 /// the snapshot made ahead of an add,
 /// and the shadow review.

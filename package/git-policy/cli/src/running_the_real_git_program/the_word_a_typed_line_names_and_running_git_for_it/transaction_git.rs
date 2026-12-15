@@ -2,15 +2,12 @@
 //!  Running real Git for transaction,
 //!  recovery and landing work:
 //!  captured output,
-//!  an
-//!       optional private index and object store,
+//!  an optional private index and object store,
 //!  extra or removed variables,
-//!  and bytes on
-//!       standard input.
+//!  and bytes on standard input.
 //! Why:
 //!  Every transaction step asks Git a question or writes an object;
-//!  one runner keeps every
-//!      such start an argument array (never a shell string) carrying the wrapper's child
+//!  one runner keeps every such start an argument array (never a shell string) carrying the wrapper's child
 //!      environment overlay (lock PID injection),
 //!  as the incumbent's `runTransactionGit` does.
 //!
@@ -79,8 +76,7 @@ use std::time::Duration;
 ///  or why Git could not start".
 /// Why:
 ///   Callers that treat a non-zero exit as an answer (a conflict,
-///  a missing ref) read the
-///       code themselves.
+///  a missing ref) read the code themselves.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -160,8 +156,7 @@ fn run_git_pausing(
 /// and the output Git gave when the system refused it a process.
 /// Why:
 ///   The retry takes its start as a value;
-/// a refusal is told to the retry as `WouldBlock` and the output that carried it is kept
-///  here,
+/// a refusal is told to the retry as `WouldBlock` and the output that carried it is kept here,
 /// so that after the budget the caller can return Git's own last words.
 ///  Both faces start this one value:
 /// the synchronous face below,
@@ -371,8 +366,7 @@ pub(crate) fn terms_for_request(
 /// which is asked
 ///  for again at each start.
 ///  A step that shows no sign of work for the window is ended and run once more;
-/// a step that may not be run twice is only
-///  waited for.
+/// a step that may not be run twice is only waited for.
 /// Why:
 ///   The production entry reads the terms from the environment;
 ///  tests choose short ones and read the notices from a buffer.
@@ -380,13 +374,11 @@ pub(crate) fn terms_for_request(
 /// "End Git,
 /// hold hooks (Recommended)":
 /// a Git child with no progress is ended and its step redone,
-/// and a
-///  person's hook is never ended (none runs below a step the wrapper starts,
+/// and a person's hook is never ended (none runs below a step the wrapper starts,
 /// `hooks_off.rs`).
 /// Redoing is limited to the steps
 ///  that are safe to run twice (`may_be_rerun`);
-/// a step that is quiet again in its redo is reported with the sentence of
-///  `watched_timeout_text`.
+/// a step that is quiet again in its redo is reported with the sentence of `watched_timeout_text`.
 /// That the redo happens once is the coordinator's reading of "redone" (audit,
 /// pick 4),
 /// open to veto.
@@ -515,8 +507,7 @@ fn run_git_watched(
 
 /// What:
 ///  Run one request and require success;
-///  a start failure or a non-zero exit is a
-///       failure naming the command and quoting Git's standard error.
+///  a start failure or a non-zero exit is a failure naming the command and quoting Git's standard error.
 /// Why:
 ///   Most transaction steps cannot continue without Git's answer.
 ///

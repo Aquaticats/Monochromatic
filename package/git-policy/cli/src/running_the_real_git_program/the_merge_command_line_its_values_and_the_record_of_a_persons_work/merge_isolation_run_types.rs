@@ -37,8 +37,7 @@ use std::path::Path;
 pub const TAG: &str = "isolatedMerge";
 
 /// Files and directories of the Git directory that show another operation is in progress;
-/// native Git reports those
-/// itself,
+/// native Git reports those itself,
 /// so the command is forwarded.
 pub const IN_PROGRESS_MARKERS: &[&str] = &[
     "MERGE_HEAD",
@@ -103,16 +102,13 @@ pub enum Bail {
     Done(IsolatedMerge),
     /// The checkout is as it was before the round and the merge is computed again,
     /// for this reason (the branch moved,
-    /// or
-    ///  another program took the index lock in the instant before Git did).
+    /// or another program took the index lock in the instant before Git did).
     Again(String),
 }
 
 /// How many times one merge is computed again on a branch that moved underneath it before the wrapper stops.
-/// Each round
-/// is a whole merge on the newest head;
-/// a branch that moves faster than that for this many rounds in a row is not a
-/// race but a loop,
+/// Each round is a whole merge on the newest head;
+/// a branch that moves faster than that for this many rounds in a row is not a race but a loop,
 /// and the merge is refused with the cause named,
 /// changing nothing.
 pub const MAX_ROUNDS: usize = 20;
@@ -121,10 +117,8 @@ pub const MAX_ROUNDS: usize = 20;
 ///  The status a merge ends with when the branch moved while it was prepared and no command can land it as it was made.
 /// Why:
 ///   Nothing of the merge is in the checkout and no record will finish it,
-///  so a caller that read 0 would name a merge that
-/// never happened (issue 6473);
-///  a branch that moves again later is the same ending as a branch that moved in every round of
-///  `MAX_ROUNDS`,
+///  so a caller that read 0 would name a merge that never happened (issue 6473);
+///  a branch that moves again later is the same ending as a branch that moved in every round of `MAX_ROUNDS`,
 ///  which already refuses with 2.
 ///
 /// In TS you'd write (pseudocode):

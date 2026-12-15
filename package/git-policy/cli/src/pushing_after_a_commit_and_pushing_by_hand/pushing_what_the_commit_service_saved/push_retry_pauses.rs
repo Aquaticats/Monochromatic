@@ -55,8 +55,7 @@ pub fn first_pause_from(value: Option<&std::ffi::OsStr>) -> Duration {
 ///  The pause before try number `attempt` (the first new try is number one):
 /// the first pause,
 /// doubled each time,
-/// never past
-///  the longest.
+/// never past the longest.
 /// Why:
 ///   Short pauses mend a stall quickly;
 /// longer ones keep a host that is offline for an hour from being asked every few seconds.

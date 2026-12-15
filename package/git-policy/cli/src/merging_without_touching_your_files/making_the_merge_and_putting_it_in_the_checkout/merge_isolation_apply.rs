@@ -113,8 +113,7 @@ use std::path::{
 /// and report.
 /// Why:
 ///   Git's fast-forward is the two-way update that keeps every other staged entry and unstaged change,
-/// refuses an
-///  untracked file in the way,
+/// refuses an untracked file in the way,
 /// and moves the branch only after the checkout is updated.
 ///
 /// In TS you'd write (pseudocode):

@@ -3,8 +3,7 @@
 //! the real Git,
 //! its working directory and environment,
 //! the command builder,
-//! the
-//!  deadline-bound read-only query.
+//! the deadline-bound read-only query.
 //! Why:
 //!  The push,
 //! its reconcile and the queries before them all start Git the same way,
@@ -169,8 +168,7 @@ pub async fn git_output_awaiting(
 /// Why:
 ///   Any failed query is a coordination failure,
 /// and it is never read as an answer;
-/// both faces of `git_output`
-///  decide that here.
+/// both faces of `git_output` decide that here.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -237,8 +235,7 @@ pub fn run_query(
 /// awaited by a caller that is itself a task of the runtime.
 /// Why:
 ///   The synchronous face enters the runtime for the child's wait and is refused from inside it,
-/// and the landing round
-///  runs its items as tasks (`foundation/parallel_runner_on_the_runtime_awaiting.rs`).
+/// and the landing round runs its items as tasks (`foundation/parallel_runner_on_the_runtime_awaiting.rs`).
 /// The in-process answer,
 /// the command line,
 /// the quiet window and the grace are the synchronous face's,

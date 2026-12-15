@@ -11,8 +11,7 @@
 //!  and a pool that could not be read.
 //! Why:
 //!  A removal stop sends a person to the clone's own snapshots beside the plan,
-//!  so each disagreement is named in both directions and the inherited history
-//!  is never counted as the clone's own.
+//!  so each disagreement is named in both directions and the inherited history is never counted as the clone's own.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts

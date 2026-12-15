@@ -10,8 +10,7 @@
 //!  and it is given the person's window size for the programs that ask their own standard error's terminal
 //!  (`doc/planning/cli-git-typed-network-command-next-step-at-a-new-host-key-design.md`,
 //!  "What a shipped K,
-//!  K2 or C must get
-//!  right").
+//!  K2 or C must get right").
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -124,8 +123,7 @@ pub(super) fn open_a_terminal_pair() -> io::Result<(OwnedFd, OwnedFd)> {
 ///  a refusal's transcript is plain Git's byte for byte
 ///   (`doc/planning/cli-git-typed-network-command-next-step-at-a-new-host-key-design.md`,
 ///  "What a shipped K,
-///  K2 or C must get
-///   right").
+///  K2 or C must get right").
 ///   A terminal whose settings cannot be read or written keeps them:
 ///  the child's stream is worth more than this byte.
 ///

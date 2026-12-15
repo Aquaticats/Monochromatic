@@ -57,8 +57,7 @@ use std::time::SystemTime;
 ///  The number of manifest entries claimed by one durable intent record and settled by one creation record.
 /// Why:
 ///   Bounds both the number of journal appends and the work an interrupted owner can leave unrecorded.
-/// Measured with
-///  `install_snapshot` and a recorder that appends each batch to a file and syncs it twice,
+/// Measured with `install_snapshot` and a recorder that appends each batch to a file and syncs it twice,
 /// on a tree of 22,717 entries (2026-11-03,
 ///  five runs each in alternating orders,
 /// other sessions running,
@@ -73,12 +72,10 @@ use std::time::SystemTime;
 /// 1,024,
 /// 4,096,
 /// 16,384 and one batch,
-/// so a batch costs about 16 ms of syncs and 4,096 entries add 12
-///  percent to the install and 16,384 add 4 percent.
+/// so a batch costs about 16 ms of syncs and 4,096 entries add 12 percent to the install and 16,384 add 4 percent.
 /// The real journal's append was not run;
 /// its cost per batch may differ.
-/// Kept at
-///  4096 as the coordinator's pick under the owner's delegation,
+/// Kept at 4096 as the coordinator's pick under the owner's delegation,
 /// open to the owner's veto (`doc/planning/cli-git-shipped-limits-audit.md`,
 /// "Picked for these follow-ups",
 /// option A).
@@ -322,16 +319,13 @@ fn install_batch(
 ///  How an installation ended when it did not finish.
 ///  `Step` is a step of this installation failing,
 ///  whose own created paths roll back;
-///  `TheWorktreeIsNotTheOneProven` is the directory it fills being another directory than the one it
-///  started in,
+///  `TheWorktreeIsNotTheOneProven` is the directory it fills being another directory than the one it started in,
 ///  whose created paths must not be removed from it.
 /// Why:
 ///  A rollback removes the paths this installation recorded creating,
-///  and those names were made in the
-///  directory the copy was for:
+///  and those names were made in the directory the copy was for:
 ///  once that directory is gone or replaced,
-///  a removal by the same names reaches another program's
-///  files,
+///  a removal by the same names reaches another program's files,
 ///  so the two endings need two answers.
 ///
 /// In TS you'd write (pseudocode):
@@ -381,8 +375,7 @@ pub struct Installed {
 ///   A failed installation ends with the destination as it was before,
 /// apart from paths the rollback could not prove were its own;
 /// and an installation whose worktree is gone rolls nothing back,
-///  because the names it would remove
-/// belong to whatever stands there now.
+///  because the names it would remove belong to whatever stands there now.
 /// An entry the worktree itself wrote after the moment the copy's claim was written is never written over:
 /// the installation keeps it,
 ///  and the answer names it.

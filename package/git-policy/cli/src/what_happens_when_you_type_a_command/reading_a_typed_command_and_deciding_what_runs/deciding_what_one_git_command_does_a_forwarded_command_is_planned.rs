@@ -127,8 +127,7 @@ fn removal_seen_before_the_audit(
 ///  if it names one.
 ///       `Option<PathBuf>` is "an owned path or nothing".
 /// Why:
-///   The tool caches exempt from linked-worktree enforcement live under the home
-///       directory;
+///   The tool caches exempt from linked-worktree enforcement live under the home directory;
 ///  it comes from the injected environment,
 ///  never from a fixed path.
 ///

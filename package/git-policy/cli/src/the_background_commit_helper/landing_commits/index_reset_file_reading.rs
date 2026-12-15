@@ -5,12 +5,9 @@
 //! Why:
 //!  Git refuses a file whose checksum is wrong,
 //!  and an all-zero checksum is what a skipped hash looks like,
-//!  so the file is compared against the checksum before anything is read from
-//!  it;
-//!  the entries' modification time decides which entries would be racily
-//!  clean;
-//!  and a directory whose worktree copy of `.gitattributes` is missing has its
-//!  attributes read from the index,
+//!  so the file is compared against the checksum before anything is read from it;
+//!  the entries' modification time decides which entries would be racily clean;
+//!  and a directory whose worktree copy of `.gitattributes` is missing has its attributes read from the index,
 //!  which the proof of a file's bytes must know about.
 //!
 //! In TS you'd write (pseudocode):
@@ -100,8 +97,7 @@ fn attribute_directory(path: &[u8]) -> Option<Vec<u8>> {
 /// (`attr.c`,
 /// measured on Git 2.56.0:
 /// `git check-attr` still answers from the index after the worktree's `.gitattributes` is removed),
-/// and a
-///  sparse checkout leaves it outside its cone the same way,
+/// and a sparse checkout leaves it outside its cone the same way,
 /// so the proof must know which directories could supply one through the index.
 ///  The entries before the reset and the tree's entries are both taken,
 /// so a path this reset installs is counted too.

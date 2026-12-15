@@ -3834,8 +3834,7 @@ impl RemovalUnmount for TheUnmountWhoseWaitRunsOnTheRuntime {
 ///  or nothing when the fork wrote no reading at all.
 /// Why:
 ///  The reading is the release's own answer about the moment the fork was made,
-///  so a control that reads it reads the fact rather than a count of threads this process happened to have
-///  around it.
+///  so a control that reads it reads the fact rather than a count of threads this process happened to have around it.
 ///  The first line is the count the reading's own listing held and the rest are the names it read,
 ///  so a file that is missing is told from one that is empty.
 ///
@@ -3872,8 +3871,7 @@ fn the_names_in_a_reading(at: &Path) -> Vec<String> {
 ///  The threads one arm of this control saw,
 ///  before the removal it drove and at the line of that removal's fork.
 /// Why:
-///  The two readings of one arm are what tells the threads the removal added from the threads the process already
-///  had,
+///  The two readings of one arm are what tells the threads the removal added from the threads the process already had,
 ///  which in a control is the test harness's own,
 ///  and the arm that never builds the runtime is the one that proves the probe can see no difference.
 ///

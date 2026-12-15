@@ -1,8 +1,7 @@
 //! What:
 //!  The add's read of the removal's destruction-plan folder:
 //!  it finds the plan that names the clone the add is about to fill,
-//!  and answers what that plan records about its own head destroy and its
-//!  snapshot attempts.
+//!  and answers what that plan records about its own head destroy and its snapshot attempts.
 //! Why:
 //!  An add that closed its binding over a standing plan would leave the plan with no clone,
 //!  no binding and no command,
@@ -68,8 +67,7 @@ const ATTEMPT_FIELD: &str = "tuple=";
 /// `V24`).
 const PLANNED_OUTCOME: &str = "planned";
 
-/// How many whitespace-separated words of an attempt line come before its
-/// outcome:
+/// How many whitespace-separated words of an attempt line come before its outcome:
 /// `tuple=<kind>` then the attempt number,
 /// so the outcome is the third word.
 const ATTEMPT_WORDS_BEFORE_THE_OUTCOME: usize = 2;
@@ -112,10 +110,8 @@ pub fn is_canonical_guid_name(name: &str) -> bool {
 ///  One readable plan that names the clone this add would fill,
 ///  with the parts of its record the add's stop reads.
 /// Why:
-///  The person's next command follows from the plan's head word and the clone
-///  the pool can find,
-///  and the cancel command is named beside it only where the plan witnesses
-///  nothing destroyed,
+///  The person's next command follows from the plan's head word and the clone the pool can find,
+///  and the cancel command is named beside it only where the plan witnesses nothing destroyed,
 ///  so the stop needs the recorded clone's two identities,
 ///  its head word and whether every attempt line still says `planned`
 ///  (`doc/decision/cli-git-zfs-step-10-reach-plan-text-grants-and-migration-timing.md`,
@@ -198,8 +194,7 @@ fn names_the_clone(
 ///  This is the add's only read of another design's folder,
 ///  made to refuse and for nothing else:
 ///  it acts on no plan and removes none,
-///  and it answers the plan rather than a sentence because the command the
-///  person reads needs the pool as well
+///  and it answers the plan rather than a sentence because the command the person reads needs the pool as well
 ///  (`extra_working_folders_for_one_project::what_one_zfs_add_asks_the_pool_proves_and_writes_down::add_plan_stop`).
 ///  A folder that is absent holds no plan,
 ///  and a folder that cannot be listed refuses,
@@ -279,8 +274,7 @@ pub fn the_plan_naming_the_clone(
 ///  The parts of one plan's record the add's stop reads,
 ///  from the bytes already proved to begin with the route's plan header.
 /// Why:
-///  The command a standing plan leaves the person follows from these four
-///  values alone,
+///  The command a standing plan leaves the person follows from these four values alone,
 ///  so the parse stops at them and refuses the lines it cannot read,
 ///  because a plan this add cannot read is one nothing proves harmless.
 ///

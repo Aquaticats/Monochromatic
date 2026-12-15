@@ -31,11 +31,9 @@ use std::fs::File;
 ///
 /// Why:
 /// a directory of mode 555 or 000 cannot be emptied until its owner can write and search it;
-/// the change lands on the
-/// directory that is held,
+/// the change lands on the directory that is held,
 /// whatever its path becomes.
-/// A directory the user does not own keeps its mode and the later
-/// removal reports the operating system's refusal.
+/// A directory the user does not own keeps its mode and the later removal reports the operating system's refusal.
 pub fn widen_directory(directory: &File) -> std::io::Result<()> {
     use std::os::unix::fs::{
         MetadataExt,
@@ -54,14 +52,11 @@ pub fn widen_directory(directory: &File) -> std::io::Result<()> {
 ///  through that handle and never through the name it was opened at.
 /// Why:
 ///   A handle opened without read access (`O_PATH`) cannot be changed with `fchmod`,
-/// and the mode has to be given to the
-///  object that was judged:
+/// and the mode has to be given to the object that was judged:
 /// a name the kernel resolves again may lead to another directory,
-///  and a removal that widened
-/// through the name would change the mode of whatever stands there by then.
+///  and a removal that widened through the name would change the mode of whatever stands there by then.
 ///  A directory this user does not own keeps the mode the kernel gives it,
-/// and the caller reads the refusal where its
-///  own opening fails.
+/// and the caller reads the refusal where its own opening fails.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -83,13 +78,11 @@ pub fn widen_through_a_handle(handle: &File) -> std::io::Result<()> {
 }
 
 /// Open the subdirectory `name` of `parent` as `open_directory_at` does,
-/// giving the owner access to a directory whose mode
-///  forbids opening it.
+/// giving the owner access to a directory whose mode forbids opening it.
 ///
 /// Why:
 /// the retry names the very directory the first open found (a handle that only names it),
-/// so a swapped name cannot
-/// redirect the change of mode.
+/// so a swapped name cannot redirect the change of mode.
 pub fn open_directory_widening(
     parent: &File,
     name: &OsStr,

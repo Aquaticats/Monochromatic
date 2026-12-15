@@ -2,12 +2,10 @@
 //!  The cheap-worktree ladder around one `git worktree add`:
 //! what runs before real Git and after it,
 //! on Linux;
-//! on other
-//!  systems the ladder does nothing and Git's own checkout stands.
+//! on other systems the ladder does nothing and Git's own checkout stands.
 //! Why:
 //!  `doc/planning/cli-git-btrfs-worktree.md` designs the ladder and measures it:
-//! a snapshot of a clean subvolume
-//!  worktree,
+//! a snapshot of a clean subvolume worktree,
 //! then clones of its tracked files,
 //! then Git's own checkout.
 //! The lifecycle of the copy

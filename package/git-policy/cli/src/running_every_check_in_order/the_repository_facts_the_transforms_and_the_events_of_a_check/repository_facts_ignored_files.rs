@@ -3,11 +3,9 @@
 //!  the worktree's ignored files whose paths a revision's tree also tracks.
 //! Why:
 //!   A forced `checkout`,
-//!  a forced `switch` and a hard `reset` replace an ignored file whose path the tree they
-//!       write tracks,
+//!  a forced `switch` and a hard `reset` replace an ignored file whose path the tree they write tracks,
 //!  whatever `--no-overwrite-ignore` says,
-//!  and an ignored file is where a person keeps
-//!       their environment and their local secrets.
+//!  and an ignored file is where a person keeps their environment and their local secrets.
 //!  The query and its reading live beside the provider,
 //!       as `repository_facts_staged_selection.rs` holds the `git add` fact's,
 //!  so the provider's own file stays the interface and the order of its answers.
@@ -38,12 +36,10 @@ use std::ffi::OsStr;
 ///  The worktree's ignored files whose paths the given revision's tree also tracks.
 /// Why:
 ///   The revision the command names is read first,
-///  and every form that names no tree writes `HEAD`'s
-///       content;
+///  and every form that names no tree writes `HEAD`'s content;
 ///  a tree that cannot be read is a failure,
 ///  never an empty answer,
-///  because the refusal it earns
-///       must not read as clean.
+///  because the refusal it earns must not read as clean.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

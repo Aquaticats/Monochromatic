@@ -1,7 +1,6 @@
 //! What:
 //!  A person's commit and its push,
-//! made while the service is inside a batch of housekeeping records it took from this
-//!  repository's own queue:
+//! made while the service is inside a batch of housekeeping records it took from this repository's own queue:
 //! the commit's own wall time and the time until the remote holds it.
 //! Why:
 //!  The rule is that a person's work never waits behind housekeeping,

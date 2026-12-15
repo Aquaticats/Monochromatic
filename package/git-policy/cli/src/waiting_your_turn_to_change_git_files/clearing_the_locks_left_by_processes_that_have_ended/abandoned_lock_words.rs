@@ -45,8 +45,7 @@ use std::path::Path;
 ///  so the person needs no other command to understand what happened.
 ///  A clearance that rests on the record where the lock and its PID file carry one birth stamp says
 ///  so:
-///  a person who could not tell that removal from the removal of a live Git's lock would read it as
-///  a fault.
+///  a person who could not tell that removal from the removal of a live Git's lock would read it as a fault.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

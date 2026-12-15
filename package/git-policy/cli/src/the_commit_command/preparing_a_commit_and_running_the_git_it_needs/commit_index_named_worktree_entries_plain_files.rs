@@ -70,8 +70,7 @@ const EXECUTABLE_BITS: u32 = 0o111;
 ///   A link,
 ///  a directory,
 ///  an executable file,
-///  an absent one and a file past the bound are each a mode or a read only
-///  Git answers,
+///  an absent one and a file past the bound are each a mode or a read only Git answers,
 ///  so each answers with nothing here and costs the start that answered before.
 ///
 /// In TS you'd write (pseudocode):
@@ -131,11 +130,9 @@ fn stat_data_of(metadata: &std::fs::Metadata) -> StatData {
 ///  an executable file or a submodule,
 ///  which Git decides,
 ///  and an entry carrying a mark of its own (assume-valid,
-///  skip-worktree or a merge stage) is one a commit takes
-///  another way.
+///  skip-worktree or a merge stage) is one a commit takes another way.
 ///  The mode and the marks are the entry's own,
-///  so what this writes changes the object and the stat data and nothing
-///  else,
+///  so what this writes changes the object and the stat data and nothing else,
 ///  and a repository whose `core.fileMode` is off keeps the mode its index recorded.
 ///
 /// In TS you'd write (pseudocode):

@@ -2,12 +2,10 @@
 //!  Controls for both private-index candidate sources against real Git 2.56.0.
 //! Why:
 //!  `git add` candidates must be exactly what that command would stage,
-//!  and a direct
-//!      command's candidates exactly the selected worktree files,
+//!  and a direct command's candidates exactly the selected worktree files,
 //!  for every kind of entry,
 //!      while the real index stays byte for byte as it was.
-//!  Staged and worktree bytes are
-//!      swapped between the two sides so a source that read the wrong side would fail.
+//!  Staged and worktree bytes are swapped between the two sides so a source that read the wrong side would fail.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -831,8 +829,7 @@ fn the_argument_chunk_sizes_are_one_value() {
 /// which a copy into that directory could not do,
 /// and the index it read in place is byte for byte as it was.
 /// Why this is the control:
-/// the private copy of a three-megabyte index is what a commit waited 2,288 ms and 4,813 ms on
-/// in two traced commits,
+/// the private copy of a three-megabyte index is what a commit waited 2,288 ms and 4,813 ms on in two traced commits,
 /// and a request that never writes the index has nothing to protect by copying it.
 #[test]
 fn a_listing_request_prepares_without_a_private_copy_of_the_index() {

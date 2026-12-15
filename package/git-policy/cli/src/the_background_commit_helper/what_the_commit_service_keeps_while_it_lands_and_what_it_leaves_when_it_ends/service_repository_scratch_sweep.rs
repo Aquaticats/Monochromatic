@@ -175,8 +175,7 @@ impl Drop for Claimed {
 ///   Every answer the service gives is a commit the person waits for,
 ///  so the collection is started beside the loop and never inside it.
 ///  An empty directory costs one listing,
-///  and what a killed command left is removed by the age rules of
-///  `scratch_location.rs`,
+///  and what a killed command left is removed by the age rules of `scratch_location.rs`,
 ///  which keep a live command's tree however old it is.
 ///
 /// In TS you'd write (pseudocode):
@@ -223,8 +222,7 @@ pub fn start(common_dir: &Path) {
 }
 
 /// The collection,
-/// the directories it holds and the point a control holds it at
-/// are controlled in the test module.
+/// the directories it holds and the point a control holds it at are controlled in the test module.
 #[cfg(test)]
 #[path = "service_repository_scratch_sweep_tests.rs"]
 mod tests;

@@ -5,8 +5,7 @@
 //!  the last word when the act ends,
 //!  and the staging sibling every publish renames over the file.
 //! Why:
-//!  A timer thread advances the counter once per heartbeat period so a long
-//!  preflight,
+//!  A timer thread advances the counter once per heartbeat period so a long preflight,
 //!  wait or unmount does not read as a dead handler,
 //!  the act also advances it at each stage so the wrapper's give-up window
 //!  compares whole periods of a counter a stage may move sooner,
@@ -203,8 +202,7 @@ fn wait_until_the_control_lets_this_go(hold: APublishAControlHolds) {
 impl ProgressFile {
     /// The sibling one publish is staged under before its rename.
     /// Why:
-    ///  The name carries this process's number and a counter of this process's
-    ///  own attempts,
+    ///  The name carries this process's number and a counter of this process's own attempts,
     ///  so two publishes never share a staging name.
     pub(crate) fn staging_name(&self) -> String {
         let attempt: u64 = STAGING_COUNTER.fetch_add(1, Ordering::Relaxed);
@@ -220,8 +218,7 @@ impl ProgressFile {
     /// Why:
     ///  The wrapper's first read must find a counter,
     ///  and the act's own first stage must be there before it reads anything,
-    ///  so one call writes both and hands back the value that keeps the
-    ///  counter moving,
+    ///  so one call writes both and hands back the value that keeps the counter moving,
     ///  which stops when it is dropped.
     ///
     /// # Errors
@@ -610,8 +607,7 @@ impl ProgressFile {
 ///  One progress file being advanced:
 ///  the counter the heartbeat raises and the stage word the act sets.
 /// Why:
-///  A stage that was set and then overwritten by the heartbeat must not lose
-///  its word,
+///  A stage that was set and then overwritten by the heartbeat must not lose its word,
 ///  so the thread reads the act's own stage word rather than a stale copy,
 ///  and dropping this value stops the thread.
 ///
@@ -676,8 +672,7 @@ impl ProgressWriting {
     ///
     /// # Errors
     /// The last write answered an error,
-    /// which the act reports beside its own
-    /// answer.
+    /// which the act reports beside its own answer.
     pub fn finish(self) -> Result<(), ProgressRefusal> {
         let ProgressWriting {
             file,

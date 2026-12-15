@@ -1,14 +1,11 @@
 //! What:
 //!  Branch-worktree decisions,
 //!  the rejection text,
-//!  and the one-query remote guess with
-//!       real Git 2.56.0 controls.
+//!  and the one-query remote guess with real Git 2.56.0 controls.
 //! Why:
-//!  The guess decides whether `git switch <name>` is a harmless switch or a branch
-//!      creation.
+//!  The guess decides whether `git switch <name>` is a harmless switch or a branch creation.
 //!  Its listing is read line by line,
-//!  so a prefix match or a miscounted remote
-//!      would reject a switch to an existing branch or let a creation through.
+//!  so a prefix match or a miscounted remote would reject a switch to an existing branch or let a creation through.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts

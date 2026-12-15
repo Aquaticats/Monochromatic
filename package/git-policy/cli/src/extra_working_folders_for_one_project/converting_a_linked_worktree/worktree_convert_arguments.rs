@@ -143,13 +143,11 @@ pub fn parse_convert_arguments(rest: &[std::ffi::OsString]) -> Result<ConvertArg
 /// What:
 ///  Whether the global options before `monochromatic-git-policy-cli` choose an attribute source:
 /// `--attr-source`,
-/// `-c attr.tree=...` or
-///  `--config-env=attr.tree=...`.
+/// `-c attr.tree=...` or `--config-env=attr.tree=...`.
 /// Why:
 ///   Git would then take its attributes from a tree,
 /// which the conversion's content check does not read,
-/// so the check refuses
-///  to decide by content.
+/// so the check refuses to decide by content.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

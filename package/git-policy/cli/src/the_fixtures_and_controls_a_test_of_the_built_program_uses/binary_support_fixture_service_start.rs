@@ -37,8 +37,7 @@ use std::process::{
 /// with no runtime directory and no session bus inherited from the process that runs the tests.
 /// Why:
 ///   The service is a mode of the wrapper's executable (`service_main.rs`),
-/// so every control that starts one names these words
-///  first and its own options after them.
+/// so every control that starts one names these words first and its own options after them.
 /// A control must never reach the owner's real user manager:
 /// a service that inherited a developer's `XDG_RUNTIME_DIR` and `DBUS_SESSION_BUS_ADDRESS` could make that manager start,
 /// or stop,
@@ -127,8 +126,7 @@ pub static RUNTIME_COUNTER: std::sync::atomic::AtomicUsize = std::sync::atomic::
 /// Why:
 ///  A socket path holds about a hundred bytes,
 /// which the fixture tree's depth does not allow,
-/// so the runtime directory is
-///  in the short agent scratch directory under the home.
+/// so the runtime directory is in the short agent scratch directory under the home.
 /// A control of the address a long runtime directory takes gives its own instead
 ///  (`start_fixture_service_in`).
 /// Each service gets the parent-death signal,
@@ -150,8 +148,7 @@ pub fn start_fixture_service(fixture: &Fixture) -> FixtureService {
 ///  so a test depended on how deep the repository sat;
 /// and it then depended on the length of the home directory as well (2026-11-15),
 ///  so the folder now comes from `socket_folder`,
-/// which asks every place this account offers and names them when none
-///  is short enough.
+/// which asks every place this account offers and names them when none is short enough.
 /// The service's own socket already lives in such a directory,
 /// and this is the one place that makes it.
 ///
@@ -188,14 +185,11 @@ pub fn short_runtime_directory(fixture: &Fixture) -> PathBuf {
 /// Why:
 ///   `PR_SET_PDEATHSIG` is sent when the thread that spawned the child ends,
 /// not when the process does.
-/// Controls start their
-///  services from whichever of their threads gets there first (two worktrees committing at once),
-/// so a child spawned there
-///  died when that thread's closure returned,
+/// Controls start their services from whichever of their threads gets there first (two worktrees committing at once),
+/// so a child spawned there died when that thread's closure returned,
 /// and the other thread's commit found its work claimed by a dead service
 ///  (`doc/troubleshooting/pdeathsig-fires-when-the-parent-thread-ends.md`).
-/// This
-///  thread ends only with the process,
+/// This thread ends only with the process,
 /// which is the moment the signal is meant for.
 ///  The fixture's resident service comes through here,
 ///  and so does every service a control holds across its own threads,
@@ -236,8 +230,7 @@ pub fn spawn_for_the_process_lifetime(command: Command) -> std::io::Result<Child
 ///  with no tracer and no fault.
 /// Why:
 ///   The manager owns the socket and starts the service at the next connection.
-/// A control that kills the service during a
-///  commit relies on that start for the client's resend,
+/// A control that kills the service during a commit relies on that start for the client's resend,
 /// so it calls this while the commit runs.
 pub fn restart_ended_services(fixture: &Fixture) {
     let service = fixture.service.lock().expect("the fixture's service lock");
@@ -252,8 +245,7 @@ pub fn restart_ended_services(fixture: &Fixture) {
 
 /// The runtime directory of the fixture's services,
 /// with a service running for every worktree of the fixture,
-/// so a wrapped
-///  commit takes the route a person's commit takes:
+/// so a wrapped commit takes the route a person's commit takes:
 /// the commit path has no other writer.
 pub fn service_runtime(fixture: &Fixture) -> Option<PathBuf> {
     let mut service = fixture.service.lock().expect("the fixture's service lock");

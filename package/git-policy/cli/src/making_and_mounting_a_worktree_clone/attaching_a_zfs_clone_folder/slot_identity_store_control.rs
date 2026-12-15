@@ -6,8 +6,7 @@
 //!  A record decides which folder a clone may be attached to,
 //!  so a store the attach's account could rewrite would make every recorded identity advisory.
 //!  The folder and every record answer the same two terms,
-//!  and the reader that opens each record and the store that opens the folder
-//!  both ask this one function,
+//!  and the reader that opens each record and the store that opens the folder both ask this one function,
 //!  so the terms and their sentence are written once.
 //!
 //! In TS you'd write (pseudocode):

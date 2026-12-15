@@ -60,29 +60,22 @@ const RUNNING: &str = "active";
 
 /// What:
 ///  Tells the service that work items were written for a repository,
-/// starting it through the operating system when it
-///  is not running,
-/// and returns once the service has taken the message or the silence bound has passed since it was
-///  written.
+/// starting it through the operating system when it is not running,
+/// and returns once the service has taken the message or the silence bound has passed since it was written.
 /// Why:
 ///   The wrapper never starts the service or runs the work itself;
-/// the message is the only thing the service needs to
-///  look at the repository's work directory.
+/// the message is the only thing the service needs to look at the repository's work directory.
 /// The connection closes when the service has read the line,
-/// which is the usual
-///  confirmation that it will act,
+/// which is the usual confirmation that it will act,
 /// and the wait for that close ends at the silence bound whatever the service sends:
 ///  a service that keeps answering resets the silence of every single read,
-/// so a loop that only reads waits for it
-///  without end,
+/// so a loop that only reads waits for it without end,
 /// and the command that woke it waits behind it (owner,
 /// 2026-11-03:
-/// "nothing should ever wait forever or
-///  indefinitely").
+/// "nothing should ever wait forever or indefinitely").
 /// What is lost by reaching the bound is only the confirmation:
 /// the line was written,
-/// and the record
-///  it names is already durable.
+/// and the record it names is already durable.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

@@ -9,14 +9,12 @@
 //!  each step's line,
 //!  and the verdict.
 //! Why:
-//!  `doctor` and the add preflight read this file rather than a second
-//!  observer's answer,
+//!  `doctor` and the add preflight read this file rather than a second observer's answer,
 //!  so its keys are fixed and no value is free text
 //!  (`doc/planning/cli-git-zfs-start-probe-design.md`,
 //!  "The result record and its fingerprint").
 //!  The started record is the same shape with `state started` and no verdict,
-//!  which is how a killed probe leaves a boot whose adds refuse rather than a
-//!  boot that looks unprobed or passed
+//!  which is how a killed probe leaves a boot whose adds refuse rather than a boot that looks unprobed or passed
 //!  (`doc/decision/cli-git-zfs-start-probe.md`,
 //!  Q5).
 //!  `first-attach` is a second file with its own writer,
@@ -52,8 +50,7 @@ pub const ABSENT: &str = "absent";
 ///  Whether the source the record names was there,
 ///  as the attach arm observed it.
 /// Why:
-///   `ENOENT` from the exclusive create is the kernel's only word on a missing
-///  dataset or snapshot,
+///   `ENOENT` from the exclusive create is the kernel's only word on a missing dataset or snapshot,
 ///  and a held source answers `EBUSY`,
 ///  so the record says which of the three it knows instead of guessing.
 ///

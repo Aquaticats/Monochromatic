@@ -7,14 +7,12 @@
 //!  a folder or a slot name.
 //! Why:
 //!  Every sentence a walk prints names the component it stopped at,
-//!  and the same naming is what lets a person find the folder in their own
-//!  checkout,
+//!  and the same naming is what lets a person find the folder in their own checkout,
 //!  so the words live together rather than in each step
 //!  (`doc/planning/cli-git-zfs-worktree-design-proposal.md`,
 //!  "Descriptor mount and unmount").
 //!  The steps that print them are `clone_slot_walk_to_the_parent.rs`,
-//!  `clone_slot_walk_to_the_slot.rs` and
-//!  `clone_slot_walk_after_the_attach.rs`.
+//!  `clone_slot_walk_to_the_slot.rs` and `clone_slot_walk_after_the_attach.rs`.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts

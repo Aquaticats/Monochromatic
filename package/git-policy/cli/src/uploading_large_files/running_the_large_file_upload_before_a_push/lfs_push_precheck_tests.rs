@@ -1,7 +1,6 @@
 //! Controls for the refusal made before a push that carries the upload hook:
 //! when `git-lfs` is missing from `PATH`,
-//! and
-//! the push shapes that never need it.
+//! and the push shapes that never need it.
 
 use super::*;
 use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture;

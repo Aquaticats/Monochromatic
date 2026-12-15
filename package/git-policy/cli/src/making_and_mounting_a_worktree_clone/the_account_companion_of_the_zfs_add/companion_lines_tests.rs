@@ -2,8 +2,7 @@
 //!  a pass prints nothing,
 //!  a skip prints its call,
 //! its errno and the three settings,
-//!  and every refusal prints the design's own sentence and says whether the
-//!  add goes ahead.
+//!  and every refusal prints the design's own sentence and says whether the add goes ahead.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts

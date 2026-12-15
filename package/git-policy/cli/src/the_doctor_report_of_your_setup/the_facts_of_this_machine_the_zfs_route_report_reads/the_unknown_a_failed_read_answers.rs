@@ -36,8 +36,7 @@ use crate::the_doctor_report_of_your_setup::the_doctor_report_of_the_zfs_route::
 ///  The unknown one check answers when the read its facts come from failed.
 /// Why:
 ///  One call per check keeps the reason in one place,
-///  so two checks that read the same list say the same words about why it is
-///  unread,
+///  so two checks that read the same list say the same words about why it is unread,
 ///  and the check keeps its own name in the report.
 ///
 /// In TS you'd write (pseudocode):
@@ -56,8 +55,7 @@ pub(crate) fn the_unknown_of(
 ///  in the order the checks are named.
 /// Why:
 ///  One read feeds several checks,
-///  and each of them answers its own unknown rather than a pass over an empty
-///  list,
+///  and each of them answers its own unknown rather than a pass over an empty list,
 ///  so a caller names the whole set once.
 ///
 /// In TS you'd write (pseudocode):

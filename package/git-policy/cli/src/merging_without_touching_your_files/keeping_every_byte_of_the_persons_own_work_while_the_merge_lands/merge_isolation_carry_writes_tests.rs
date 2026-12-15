@@ -1,5 +1,4 @@
-//! Controls for the words a write step prints when it keeps a copy of the person's file beside
-//! its path:
+//! Controls for the words a write step prints when it keeps a copy of the person's file beside its path:
 //! the two commands that put the copy back and drop it,
 //! and both paths in them.
 
@@ -10,8 +9,7 @@ use super::*;
 /// so a person who copies the line runs it on the files it names.
 /// Why:
 ///  A name with a space printed bare reached `mv` as several arguments,
-/// which moved files the line never named or
-///  refused the line altogether.
+/// which moved files the line never named or refused the line altogether.
 #[test]
 fn the_commands_about_a_kept_copy_quote_both_paths() {
     let commands: String = commands_that_end_the_copy(

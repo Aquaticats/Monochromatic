@@ -115,20 +115,15 @@ pub struct SettleRequest<'a> {
         Option<crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::binding_encoding::FolderIdentity>,
     /// The proof that this slot's clone is gone.
     pub proof: &'a CloneDestructionProof,
-    /// Whether the command carried the force Git asks for before it deletes the
-    /// registration's `modules` folder,
+    /// Whether the command carried the force Git asks for before it deletes the registration's `modules` folder,
     /// where a submodule's own repository stands.
     ///
     /// Why:
-    ///  Git's own removal refuses that folder without a force and deletes it with
-    ///  one,
-    ///  and a resume of a plan made with a force settles under no force of its
-    ///  own,
-    ///  so the count travels to the step that deletes rather than being read again
-    ///  there.
+    ///  Git's own removal refuses that folder without a force and deletes it with one,
+    ///  and a resume of a plan made with a force settles under no force of its own,
+    ///  so the count travels to the step that deletes rather than being read again there.
     ///  It is this crate's to state,
-    ///  because no caller outside it can know the
-    ///  count a command carried.
+    ///  because no caller outside it can know the count a command carried.
     pub(crate) the_submodules_folder: TheSubmodulesFolder,
 }
 

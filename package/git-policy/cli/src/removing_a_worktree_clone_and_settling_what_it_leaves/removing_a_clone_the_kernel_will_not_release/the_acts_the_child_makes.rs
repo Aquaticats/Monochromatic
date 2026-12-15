@@ -106,8 +106,7 @@ pub(crate) const THE_RECORDS_ROOT: &str = "/proc";
 pub(crate) const THE_OUTSIDE_DIRECTORY: &str = "/";
 
 /// What:
-///  The word the child's failure line carries when the slot's claim had already gone to another
-///  command.
+///  The word the child's failure line carries when the slot's claim had already gone to another command.
 /// Why:
 ///  The line's step is read as one word,
 ///  and a person reading the refusal must be able to tell this stop from a call the kernel refused.
@@ -125,8 +124,7 @@ pub(crate) const THE_CLAIM_STEP: &str = "claim";
 ///  The child "rereads the plan it was handed"
 ///  (`doc/planning/cli-git-zfs-two-forces-holders-own-ancestors-service-manager-and-waits-design.md`,
 ///  "Round 7"),
-///  because the parent's copy is a memory the fork copied and the file is what stands after the
-///  parent is gone:
+///  because the parent's copy is a memory the fork copied and the file is what stands after the parent is gone:
 ///  so the request carries where the file is and never its bytes.
 ///
 /// In TS you'd write (pseudocode):
@@ -192,8 +190,7 @@ pub(crate) struct TheHandedRequest<'a> {
 ///  and the plan it reread.
 /// Why:
 ///  The act's caller must not be able to act on the parent's copy of the plan,
-///  and it must not be able to name a requester other than the process that will run until the
-///  act's last step,
+///  and it must not be able to name a requester other than the process that will run until the act's last step,
 ///  so both arrive as values the child made.
 ///
 /// In TS you'd write (pseudocode):
@@ -375,8 +372,7 @@ fn hold_the_child_if_a_control_planted_a_hold_here(after_the_claim: bool) {
 ///  and then the act itself.
 /// Why:
 ///  `setsid` is here and not in the parent because a process group leader cannot make a session,
-///  and the three calls after it are what makes the child independent of the terminal that is
-///  about to die.
+///  and the three calls after it are what makes the child independent of the terminal that is about to die.
 /// Gotcha:
 ///  This function never returns:
 ///  a child that returned would run a second copy of the act's caller,

@@ -79,8 +79,7 @@ fn a_directory_of_another_account_is_refused() {
     assert_eq!(mode, 0o700, "a refused call changed no mode");
 }
 
-/// A link where the directory belongs is refused without changing the folder it
-/// names,
+/// A link where the directory belongs is refused without changing the folder it names,
 /// because the open follows no link.
 #[test]
 fn a_link_where_the_directory_belongs_is_refused() {

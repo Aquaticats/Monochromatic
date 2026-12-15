@@ -2,20 +2,16 @@
 //!  The service's handler for a `review` work item:
 //! read the landed commit,
 //! ask the decision gateway,
-//! and append the
-//!  entry to the repository's live shadow log,
+//! and append the entry to the repository's live shadow log,
 //! every step ending on no progress and none on the clock.
 //! Why:
 //!  This replaces the repository's post-commit hook that ran `mise run shadow-review` (`doc/runbook/standards-review-gate.md`).
 //!  The review shares the after-commit work with pushes and upkeep,
 //! so every step ends by itself:
-//! the gateway call on the
-//!  idle timeouts of its transport,
+//! the gateway call on the idle timeouts of its transport,
 //! the Git reads under the watch of `child_watch.rs`;
-//! the local write of the entry has no
-//!  judge (pick 9 of `doc/planning/cli-git-shipped-limits-audit.md`,
-//! the coordinator's under the owner's delegation and open to
-//!  the owner's veto;
+//! the local write of the entry has no judge (pick 9 of `doc/planning/cli-git-shipped-limits-audit.md`,
+//! the coordinator's under the owner's delegation and open to the owner's veto;
 //! it replaces the 20 second budget around the whole run).
 //! A review that fails leaves its item in
 //!  `failed` as a plain record and the log shows the gateway's failure as an entry;
@@ -72,11 +68,9 @@ use std::time::Duration;
 /// none,
 /// and **unmeasured as a quiet window**.
 /// The figure was the call's total deadline,
-/// "several times the largest
-///  figure on record (1.4 s in `doc/audit/standards-review-gate-shadow.md`)";
+/// "several times the largest figure on record (1.4 s in `doc/audit/standards-review-gate-shadow.md`)";
 /// that is a whole time,
-/// and a whole time is an upper
-///  bound of a quiet gap,
+/// and a whole time is an upper bound of a quiet gap,
 /// not the gap.
 /// The gap of every call is now kept in the ledger (`quiet_ledger.rs`).
 pub const CALL_QUIET_WINDOW: Duration = Duration::from_secs(10);
@@ -84,13 +78,11 @@ pub const CALL_QUIET_WINDOW: Duration = Duration::from_secs(10);
 /// What:
 ///  The options for one item:
 /// the script's environment variables read from the service's environment,
-/// and the call
-///  deadline;
+/// and the call deadline;
 /// the log is the item's repository's live log in its common Git directory.
 /// Why:
 ///   Every worktree of a repository appends to that repository's one log,
-/// and a service that serves several repositories
-///   writes each one's own;
+/// and a service that serves several repositories writes each one's own;
 /// the item names its worktree's Git directory,
 /// and the common one follows from it with no Git start,
 /// through the one reader of a Git directory's `commondir` file,
@@ -125,13 +117,11 @@ fn expose_as_text(held: &ReviewKey) -> String {
 
 /// What:
 ///  The variable lookup the review's options read:
-/// the credential variables answer from the key that came in the wake
-///  message and from nowhere else,
+/// the credential variables answer from the key that came in the wake message and from nowhere else,
 /// and every other variable answers from the service's environment.
 /// Why:
 ///   The credential is never in the service's environment or in a unit file,
-/// so a service that did not receive a key in
-///   the message must record "no key" and not pick up a stray value;
+/// so a service that did not receive a key in the message must record "no key" and not pick up a stray value;
 /// the service's environment carries no secret.
 ///
 /// In TS you'd write (pseudocode):
@@ -247,12 +237,10 @@ fn wall_clock_millis() -> u64 {
 ///  Review one item:
 /// `Done` when an entry was written,
 /// was not needed,
-/// or the worktree does not hold the tracked shadow log that
-///  switches the review on;
+/// or the worktree does not hold the tracked shadow log that switches the review on;
 /// `Failed` with the reason when the commit could not be read,
 /// the log could not be written,
-/// or the
-///  review stopped with an internal error.
+/// or the review stopped with an internal error.
 /// Why:
 ///   The caller settles `Failed` items into `failed`,
 /// so a review that cannot finish is a plain record and never a stuck claim.
@@ -298,11 +286,9 @@ pub fn review_item_within(
 /// Why:
 ///   The look for the repository's shadow log is inside the contained job:
 /// it reads the worktree,
-/// which can stall like any other
-///  read,
+/// which can stall like any other read,
 /// and nothing that can block runs in the after-commit work outside the ceiling (sol-2 round 2).
-/// Controls give each its
-///  own runner,
+/// Controls give each its own runner,
 /// so they do not see one another's reviews.
 ///
 /// In TS you'd write (pseudocode):
@@ -488,8 +474,7 @@ fn verdict_of(
 ///   The earlier review may hold the review log,
 /// and a second one would only queue behind it (sol-2,
 /// B);
-/// this one is refused with
-///  the command that does it when the earlier one has ended,
+/// this one is refused with the command that does it when the earlier one has ended,
 /// and the service starts no further thread meanwhile.
 ///
 /// In TS you'd write (pseudocode):

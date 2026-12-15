@@ -65,8 +65,7 @@ pub fn identity(
 /// which enters the runtime to wait for its child
 ///  (`transaction_git_awaiting.rs`),
 /// and the identities are read from the landing once that landing is a task.
-/// The question and the
-///  reading of the answer are the synchronous face's,
+/// The question and the reading of the answer are the synchronous face's,
 /// so the two cannot differ in what they make of Git's words.
 ///
 /// In TS you'd write (pseudocode):
@@ -88,8 +87,7 @@ pub async fn identity_awaiting(
 ///  The question `identity` asks Git.
 /// Why:
 ///  Both faces ask the one question,
-/// so neither can read another variable or miss an override the other
-///  carries.
+/// so neither can read another variable or miss an override the other carries.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -114,8 +112,7 @@ fn identity_request(
 /// or nothing for a variable Git does not resolve.
 /// Why:
 ///  Both faces read Git's answer through this one function,
-/// so an unusable date and an identity Git
-///  cannot make are the same answer for both of them,
+/// so an unusable date and an identity Git cannot make are the same answer for both of them,
 /// and a failure names the same step.
 ///
 /// In TS you'd write (pseudocode):

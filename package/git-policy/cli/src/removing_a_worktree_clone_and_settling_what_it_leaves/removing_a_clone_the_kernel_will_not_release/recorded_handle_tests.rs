@@ -3,14 +3,11 @@
 //!  the line round-trips,
 //!  a longer handle,
 //!  a bad digit,
-//!  a wrong version and an extra field are each
-//!  refused,
+//!  a wrong version and an extra field are each refused,
 //!  and a folder's mount id and facts come from the kernel's own records.
 //! Why:
-//!  The two calls that take and reopen a handle need a file system that answers
-//!  them and are shown in the guest arm,
-//!  and the record's grammar is what a handler reads before it makes either
-//!  call,
+//!  The two calls that take and reopen a handle need a file system that answers them and are shown in the guest arm,
+//!  and the record's grammar is what a handler reads before it makes either call,
 //!  so it is shown here without a mount.
 //!
 //! In TS you'd write (pseudocode):

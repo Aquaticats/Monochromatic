@@ -4,8 +4,7 @@
 //! the ceiling the filesystem's own metadata work sets,
 //! and the workers a host of a measured size allows.
 //! Why:
-//!  The budget divides the free memory by what one conversion holds and stops at the ceiling measurements
-//!  found,
+//!  The budget divides the free memory by what one conversion holds and stops at the ceiling measurements found,
 //! and the numbers and the measurement behind each live together here so the command's body reads as
 //!  the run it describes.
 //!
@@ -28,10 +27,8 @@ use monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_b
 /// A conversion holds the index entries and the tree-walk state of one worktree and
 ///  streams the file data through the kernel's clone call,
 /// so its peak follows the number of files and not their size:
-/// measured
-///  on 2026-11-03 at 7484 KiB resident for a worktree of 16 thousand files (about 0.45 KiB per file),
-/// which is about 90 MiB at
-///  two hundred thousand files.
+/// measured on 2026-11-03 at 7484 KiB resident for a worktree of 16 thousand files (about 0.45 KiB per file),
+/// which is about 90 MiB at two hundred thousand files.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -44,12 +41,10 @@ pub const CONVERSION_MEMORY: u64 = 128 << 20;
 /// Why:
 ///   The conversions are bound by the filesystem's metadata work,
 /// which stops scaling past a point.
-/// Measured on 2026-11-03 on a
-///  btrfs volume (32 worktrees of about ten thousand files each,
+/// Measured on 2026-11-03 on a btrfs volume (32 worktrees of about ten thousand files each,
 /// 28 threads,
 /// other sessions running,
-/// medians of three or more
-///  runs at 1,
+/// medians of three or more runs at 1,
 /// 2,
 /// 4,
 /// 8,
@@ -62,8 +57,7 @@ pub const CONVERSION_MEMORY: u64 = 128 << 20;
 /// further runs at 12,
 /// 16 and 24 workers:
 /// 11 to 30,
-/// 11
-///  to 16 and 16 to 18 seconds):
+/// 11 to 16 and 16 to 18 seconds):
 /// more than sixteen workers were never faster.
 ///
 /// In TS you'd write (pseudocode):

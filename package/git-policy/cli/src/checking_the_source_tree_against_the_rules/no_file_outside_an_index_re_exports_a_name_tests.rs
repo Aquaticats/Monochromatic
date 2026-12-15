@@ -56,8 +56,7 @@
 //!  Both are refusals of the reading rather than silent skips:
 //!  a module no `mod` declaration reaches fails `classified_sources`,
 //!  and the literal mask is the one the crate's own scan uses,
-//!  so a literal it reads as open
-//!  makes this check an error rather than a pass.
+//!  so a literal it reads as open makes this check an error rather than a pass.
 //!
 //! Anchor.
 //!  The scope must reach the library root's own file and its own words that name the rule

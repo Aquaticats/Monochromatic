@@ -1,19 +1,16 @@
 //! What:
 //!  A `git pull` that merges,
 //! through the built executable:
-//! with another session's staged work in the index it ends as
-//!  native Git's pull ends on a clean copy,
+//! with another session's staged work in the index it ends as native Git's pull ends on a clean copy,
 //! and every pull the wrapper does not complete keeps native Git's own run.
 //! Why:
 //!  Native Git's pull runs `git merge` as a child of Git (`builtin/pull.c`,
 //! `run_merge`),
-//! so the merge never reached the
-//!  wrapper and kept native Git's failures:
+//! so the merge never reached the wrapper and kept native Git's failures:
 //! a staged index,
 //! a held `index.lock`,
 //! a late ref update.
-//! The owner's rules are
-//!  "Auto merging should never fail."
+//! The owner's rules are "Auto merging should never fail."
 //! and "Manual merge should never fail too.",
 //! so the merge phase of a pull goes
 //!  through the same isolated merge as `git merge` (`doc/planning/cli-git-merge-auto-resolution.md`,
@@ -145,8 +142,7 @@ fn commit_shape(
 /// its tree,
 /// how many parents it has,
 /// and its words and names.
-/// Two pulls made
-///  in different seconds make commits that differ in name only.
+/// Two pulls made in different seconds make commits that differ in name only.
 fn head_shape(
     fixture: &Fixture,
     repo: &Path,
@@ -167,8 +163,7 @@ fn head_shape(
 
 /// A pull that merges over another session's staged work is completed,
 /// leaves that work as it was,
-/// and equals native Git's
-///  pull on a clean copy in tree,
+/// and equals native Git's pull on a clean copy in tree,
 /// parents,
 /// message and words.
 #[test]
@@ -274,8 +269,7 @@ fn a_pull_into_a_clean_index_equals_native_gits() {
 /// Why:
 ///   The wrapper read the first of several values and a short list of spellings,
 /// so a valid setting Git reads as false kept the pull native,
-/// where native Git's merge
-///  refused over staged work:
+/// where native Git's merge refused over staged work:
 /// the setting then decided the refusal,
 /// not the person's staged bytes.
 #[test]
@@ -407,8 +401,7 @@ fn a_pull_native_git_refuses_or_the_wrapper_does_not_read_is_native_gits() {
 }
 
 /// A repository whose `main` is one commit behind a bare remote and whose fetch refspec updates the branches,
-/// so a fetch moves
-///  the checked-out branch.
+/// so a fetch moves the checked-out branch.
 fn behind_with_mirror_refspec(fixture: &Fixture) -> PathBuf {
     let repo: PathBuf = repository(fixture, std::ffi::OsStr::new("repo"));
     let remote: PathBuf = fixture.root.join("remote.git");
@@ -518,8 +511,7 @@ fn a_fetch_that_moves_the_checked_out_branch_updates_the_working_tree_as_native_
 }
 
 /// A fetch that moves the checked-out branch while another program holds `index.lock`:
-/// the pull says what it waits for and
-///  takes the working tree along when the lock is gone,
+/// the pull says what it waits for and takes the working tree along when the lock is gone,
 /// where native Git's `read-tree` step would have died on the lock.
 #[test]
 fn a_pull_whose_fetch_moved_the_branch_waits_for_a_held_index_lock() {
@@ -564,8 +556,7 @@ fn sorted_milliseconds(times: &[std::time::Duration]) -> Vec<u128> {
 /// the same pull timed with native Git (twice,
 /// so the spread of one arm shows),
 ///  with the wrapper's split pull,
-/// with a pull the wrapper leaves to native Git (`--autostash`) and with the typed merge of the
-///  fetched branch,
+/// with a pull the wrapper leaves to native Git (`--autostash`) and with the typed merge of the fetched branch,
 /// run in turns on fresh copies of one repository,
 /// each with a remote of its own,
 /// under the load the host has.

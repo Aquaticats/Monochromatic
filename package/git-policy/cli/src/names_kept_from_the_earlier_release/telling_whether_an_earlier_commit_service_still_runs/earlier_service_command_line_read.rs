@@ -1,20 +1,16 @@
 //! What:
 //!  What one process of the process table says about itself:
 //!  the command line the look at an earlier commit service reads,
-//! up to the largest line any program
-//!  can carry,
+//! up to the largest line any program can carry,
 //! and the report of a line that cannot be proved.
 //! Why:
 //!  The look is the whole protection against two services settling one batch
 //! (`earlier_service_process_look.rs`),
-//! and the
-//!  only thing it goes by is the start arguments a process keeps.
+//! and the only thing it goes by is the start arguments a process keeps.
 //! A line that cannot be read is not "no service":
-//!  it is a
-//!  question left open,
+//!  it is a question left open,
 //! so it comes back with the process that raised it and what the kernel answered,
-//! which
-//!  is what a person can act on.
+//! which is what a person can act on.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -39,13 +35,11 @@ const KERNEL_ARGUMENT_SPACE_CEILING_BYTES: u64 = 6 * 1024 * 1024;
 ///  One byte more is read,
 /// to tell a command line that ends at the limit from one that goes on.
 /// Why the limit is that size:
-///   The kernel refuses to start a program whose arguments and environment together are more than
-/// `_STK_LIM / 4 * 3`,
+///   The kernel refuses to start a program whose arguments and environment together are more than `_STK_LIM / 4 * 3`,
 ///  8 MiB / 4 x 3 = 6 MiB,
 /// (`fs/exec.c`,
 /// `bprm_stack_limits`),
-/// and one argument is at most
-///  32 pages,
+/// and one argument is at most 32 pages,
 /// 128 KiB,
 /// (`MAX_ARG_STRLEN` in `include/uapi/linux/binfmts.h`),
 ///  so no command line is longer.
@@ -60,8 +54,7 @@ const KERNEL_ARGUMENT_SPACE_CEILING_BYTES: u64 = 6 * 1024 * 1024;
 ///  A shorter limit does not protect memory:
 /// the buffer grows to what one process carries
 ///  (measured:
-/// `take(6 MiB + 1).read_to_end` of a 12-byte line left the buffer at 44 bytes)
-/// and is dropped
+/// `take(6 MiB + 1).read_to_end` of a 12-byte line left the buffer at 44 bytes) and is dropped
 ///  before the next one is read.
 #[cfg(unix)]
 pub const COMMAND_LINE_BYTES: u64 = KERNEL_ARGUMENT_SPACE_CEILING_BYTES;
@@ -166,8 +159,7 @@ fn unproven_of(
 /// and names the process when it cannot be proved.
 /// Why:
 ///   The limit keeps one process from filling memory;
-/// the extra byte tells a line that ends at the limit from a line that
-///  goes on,
+/// the extra byte tells a line that ends at the limit from a line that goes on,
 /// whose later words were not looked at and may be the service's options.
 ///  The limit is larger than any command line the kernel allows,
 /// so a line that fills it is no ordinary program's and says so.

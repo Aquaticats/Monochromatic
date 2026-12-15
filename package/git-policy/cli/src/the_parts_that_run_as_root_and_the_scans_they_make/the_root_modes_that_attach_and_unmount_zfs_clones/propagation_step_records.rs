@@ -5,15 +5,13 @@
 //!  the sentence a refusal says,
 //!  and the one line a mode says about either.
 //! Why:
-//!  Every outcome shares the fields it fills and every refusal names the
-//!  instance the run reached,
+//!  Every outcome shares the fields it fills and every refusal names the instance the run reached,
 //!  so the records are built in one place and the acts ask for one by name
 //!  (`doc/planning/cli-git-zfs-private-propagation-after-replacement-mount-design.md`,
 //!  "The propagation record",
 //!  and "What a failure reports").
 //!  A refusal files no receipt and still writes the record,
-//!  so the sentence a person reads and the record a reader compares are built
-//!  from the same values.
+//!  so the sentence a person reads and the record a reader compares are built from the same values.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -78,8 +76,7 @@ pub(crate) fn an_answer(
 ///  with `none` for every field the run never reached.
 /// Why:
 ///  A reader must tell "the step never looked" from "nothing was found",
-///  so a refusal writes `unread` for the mounts beneath and `none` for the
-///  fields it did not read,
+///  so a refusal writes `unread` for the mounts beneath and `none` for the fields it did not read,
 ///  and `doctor` prints exactly that.
 ///
 /// In TS you'd write (pseudocode):
@@ -115,8 +112,7 @@ pub(crate) fn a_refusal(
 ///  naming the instance and the set it carried.
 /// Why:
 ///  The facts a run reached are what a person needs to see why it refused,
-///  and the instance's two numbers are what `doctor` compares with the live
-///  mount,
+///  and the instance's two numbers are what `doctor` compares with the live mount,
 ///  so the fields already read are kept.
 ///
 /// In TS you'd write (pseudocode):
@@ -156,8 +152,7 @@ pub(crate) fn a_refusal_with_facts(
 ///  filed with no facts at all.
 /// Why:
 ///  An act that refused before the mount was read has nothing to name,
-///  and the kernel's number and the refusal's own sentence are what a person
-///  acts on.
+///  and the kernel's number and the refusal's own sentence are what a person acts on.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -208,8 +203,7 @@ pub(crate) fn refused_with_facts(
 ///  filed with the facts the run had read.
 /// Why:
 ///  A check refuses after the mount was read,
-///  so its record names the instance and the set and says which check
-///  disagreed.
+///  so its record names the instance and the set and says which check disagreed.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -276,8 +270,7 @@ pub(crate) fn filed(
 /// What:
 ///  The instance and the counts one refusal's sentence names.
 /// Why:
-///  A person reading the line must know which mount the refusal was about and
-///  what stood beneath it,
+///  A person reading the line must know which mount the refusal was about and what stood beneath it,
 ///  and the record holds the same facts.
 ///
 /// In TS you'd write (pseudocode):
@@ -312,8 +305,7 @@ fn where_the_run_stands(record: &PropagationRecord) -> String {
 ///  File one answer and hand the mode its line.
 /// Why:
 ///  Every answer ends here,
-///  so the record is written once and the line is built from the same record
-///  the file holds.
+///  so the record is written once and the line is built from the same record the file holds.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -348,8 +340,7 @@ pub(crate) fn finished(
 ///  so the outcome,
 ///  the instance's two numbers,
 ///  the set before and after,
-///  the cost a set detached and the mounts found beneath are said once in
-///  words rather than looked up in the file.
+///  the cost a set detached and the mounts found beneath are said once in words rather than looked up in the file.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

@@ -1,8 +1,7 @@
 //! What:
 //!  The automatic push of a landed commit's branch as a task of the runtime:
 //! the same plan,
-//! the same refspec and the same
-//!  words as the synchronous push,
+//! the same refspec and the same words as the synchronous push,
 //! awaited rather than waited on,
 //!  and the plain-thread face that enters the runtime for it.
 //! Why:

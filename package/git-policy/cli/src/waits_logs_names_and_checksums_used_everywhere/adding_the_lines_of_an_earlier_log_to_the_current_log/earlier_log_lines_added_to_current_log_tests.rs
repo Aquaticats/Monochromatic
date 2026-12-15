@@ -220,8 +220,7 @@ fn a_kill_at_any_step_then_a_second_fold_loses_and_repeats_no_line() {
 
 /// A program of this release appends to the current log between the kill and the restart:
 /// its line stays,
-/// and the restart adds
-///  the earlier bytes once.
+/// and the restart adds the earlier bytes once.
 #[test]
 fn a_line_appended_between_the_kill_and_the_restart_stays() {
     // What:     the body runs in a child of this test binary that holds this one test, and the parent never runs it.
@@ -324,8 +323,7 @@ const LATE_LINE: &[u8] = b"{\"time\":\"2026-11-07T10:00:00.000Z\",\"from\":\"lat
 
 /// A line that a program writes through a descriptor it opened before the move,
 /// after the fold's last size check,
-/// ends up in the
-///  current log once that program has closed the file:
+/// ends up in the current log once that program has closed the file:
 /// the fold never removes a log a writer still holds open.
 #[test]
 fn a_line_written_after_the_last_size_check_by_a_writer_that_opened_before_the_move_is_not_lost() {
@@ -372,8 +370,7 @@ fn a_line_written_after_the_last_size_check_by_a_writer_that_opened_before_the_m
 
 /// The next append of the current log rotated it after the kill:
 /// the added bytes are in the older copy,
-/// and the restart does not
-///  add them again.
+/// and the restart does not add them again.
 #[test]
 fn bytes_already_added_and_rotated_into_an_older_copy_are_not_added_again() {
     // What:     the body runs in a child of this test binary that holds this one test, and the parent never runs it.
@@ -536,8 +533,7 @@ fn only_a_whole_journal_line_records_a_round() {
 /// A journal only grows:
 /// a record is a new last line,
 /// a line a kill cut short is ended and stays unreadable,
-/// and the new line is
-///  the one a restart reads.
+/// and the new line is the one a restart reads.
 #[cfg(unix)]
 #[test]
 fn a_record_is_a_new_last_line_and_ends_a_line_that_a_kill_cut_short() {
@@ -588,8 +584,7 @@ fn journal_path(root: &Path) -> PathBuf {
 }
 
 /// A writer that opened the earlier log before the fold and still has it open when the fold ends:
-/// the fold leaves the moved log and
-///  the journal,
+/// the fold leaves the moved log and the journal,
 /// the current log holds the lines it had once,
 /// and nothing is reported as folded.
 #[test]
@@ -875,8 +870,7 @@ fn a_moved_log_that_keeps_growing_ends_the_command_at_the_round_bound_and_the_ne
 
 /// A journal left by a finished fold,
 /// then a new earlier log and a kill right after the move:
-/// the next command must not resume
-///  the old record against the new moved log,
+/// the next command must not resume the old record against the new moved log,
 /// which would skip the bytes before it.
 #[test]
 fn a_stale_journal_is_not_resumed_against_a_new_moved_log() {

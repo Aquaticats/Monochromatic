@@ -1,8 +1,7 @@
 //! Several worktrees converted side by side:
 //! they overlap in time,
 //! the report keeps input order,
-//! a failure in one leaves the
-//!  others whole,
+//! a failure in one leaves the others whole,
 //! the budget and `--jobs` bound the overlap,
 //! and the output equals the one-at-a-time output.
 
@@ -260,8 +259,7 @@ fn is_converting_of(
 }
 
 /// The conversions of several worktrees start before any of them has finished the first step:
-/// a point that needs all of them
-///  at once is passed only by parallel work,
+/// a point that needs all of them at once is passed only by parallel work,
 /// and a serial run waits there until its patience ends.
 #[test]
 fn worktrees_are_converted_side_by_side() {
@@ -302,8 +300,7 @@ fn worktrees_are_converted_side_by_side() {
 
 /// The report is the one a run of one worktree after another gives,
 /// whichever worktree finishes first:
-/// the worktree that sorts
-///  first is held back until all the others have finished,
+/// the worktree that sorts first is held back until all the others have finished,
 /// and its lines still come first.
 #[test]
 fn the_report_keeps_input_order_whichever_worktree_finishes_first() {
@@ -412,8 +409,7 @@ fn the_report_keeps_input_order_whichever_worktree_finishes_first() {
 
 /// A creation that fails in the first worktree leaves its journal and no other trace,
 /// converts every other worktree,
-/// and ends the
-///  run with the failure status;
+/// and ends the run with the failure status;
 /// the same command again finishes the first.
 #[test]
 fn a_failed_worktree_does_not_stop_or_corrupt_the_others() {
@@ -749,8 +745,7 @@ fn the_output_equals_the_one_at_a_time_output() {
 
 /// However large the host and however many worktrees,
 /// no more than the measured ceiling are converted at once;
-/// the person's cap
-///  still lowers it.
+/// the person's cap still lowers it.
 #[test]
 fn a_large_host_does_not_pass_the_storage_ceiling() {
     let huge: HostResources = HostResources {
@@ -923,8 +918,7 @@ fn the_conversions_take_places_of_the_processs_bound_on_blocking_jobs() {
 /// not before it.
 /// Why:
 ///  Finding the targets runs Git for `--all` and scans the linked worktrees,
-/// and grouping them into lanes resolves each
-/// path with a synchronous `std::fs::canonicalize`
+/// and grouping them into lanes resolves each path with a synchronous `std::fs::canonicalize`
 /// (`lanes_of`).
 /// On the thread that polls the runtime that work happens before the future's first await,
 ///  where a path whose lookup stalls holds the runtime and no timeout can expire.

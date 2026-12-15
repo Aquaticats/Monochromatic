@@ -2,8 +2,7 @@
 //!  Turn `monochromatic-git-policy-cli.config.jsonc` text into validated typed settings.
 //! Why:
 //!  Every unknown key,
-//!  wrong type or ambiguous duplicate is rejected before any
-//!      policy or transaction reads a setting.
+//!  wrong type or ambiguous duplicate is rejected before any policy or transaction reads a setting.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -15,8 +14,7 @@
 /// Why:
 ///   Parsing combines the error type,
 ///  the policy section reader,
-///  the typed
-///       settings and the shared value readers.
+///  the typed settings and the shared value readers.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -85,8 +83,7 @@ const KEEP_ORPHANED_OWED_INDEX_RECORDS: &str = "keepOrphanedOwedIndexRecords";
 ///  Explain a top-level key the schema does not accept.
 /// Why:
 ///   `plugins` and `trust` existed in the executable TypeScript configuration;
-///  their
-///       authors need the reason and the remedy,
+///  their authors need the reason and the remedy,
 ///  not a bare "unknown key".
 ///
 /// In TS you'd write (pseudocode):
@@ -133,8 +130,7 @@ fn unknown_top_level_key(key: &str) -> ConfigError {
 /// Why:
 ///   `hooks`,
 ///  `indexLock` and `landing` share one shape:
-///  an object whose only
-///       accepted key may be omitted to keep the default.
+///  an object whose only accepted key may be omitted to keep the default.
 ///  All three are retired:
 ///       the value is checked and recorded as present,
 /// and nothing reads it afterwards.
@@ -211,8 +207,7 @@ fn apply_concurrency(
 /// Why:
 ///   This is the only way settings enter the native wrapper:
 ///  data in,
-///  typed
-///       settings or one actionable error out.
+///  typed settings or one actionable error out.
 ///  Nothing in the document is executed,
 ///       imported or resolved as a path.
 ///

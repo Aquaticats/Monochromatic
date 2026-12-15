@@ -8,22 +8,18 @@
 //!  Each writer ran "write,
 //! and only if that worked,
 //! flush" as a chain of `and_then` closures,
-//! which
-//!  `rust/avoidable-closure` reports;
+//! which `rust/avoidable-closure` reports;
 //! one named function per step reads the same everywhere.
 //!  The switch exists because a control that simulates a kill in the process does not lose the page cache,
-//! so the
-//!  flush proves nothing there and costs the disk it shares with every other session:
+//! so the flush proves nothing there and costs the disk it shares with every other session:
 //! measured 2026-11-08,
-//! the same
-//!  control took 35.4 s and 32.2 s with the flushes and 2.1 s and 2.4 s without them
+//! the same control took 35.4 s and 32.2 s with the flushes and 2.1 s and 2.4 s without them
 //!  (`doc/troubleshooting/git-policy-cli-unit-test-watchdog-judges-progress.md`).
 //! A stand-in platform says so itself
 //!  (`Platform::flushes_to_disk`),
 //! and the tests that run against the real platform keep every flush.
 //! The switch is the answer of the platform whose call is running,
-//! installed for that call's
-//!  whole extent and put back when it ends,
+//! installed for that call's whole extent and put back when it ends,
 //! so a call on a platform that flushes keeps its flushes inside a call on one that does not.
 //!
 //! In TS you'd write (pseudocode):
@@ -68,11 +64,9 @@ fn keeping_writes_in_memory() -> bool {
 /// put back when this value goes.
 /// Why:
 ///   A guard puts the answer back however the scope ends,
-/// so a run that panics inside it does not leave the rest of
-///  its thread flushing into the page cache;
+/// so a run that panics inside it does not leave the rest of its thread flushing into the page cache;
 /// every call installs its own platform's answer,
-/// so a call on a platform that flushes
-///  inside a call on one that does not keeps its flushes.
+/// so a call on a platform that flushes inside a call on one that does not keeps its flushes.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -148,8 +142,7 @@ pub fn write_all_then_sync(
 
 /// Flush a directory to disk,
 /// so a rename or a new name inside it survives a crash,
-/// unless the calling thread keeps its
-///  writes in memory.
+/// unless the calling thread keeps its writes in memory.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -300,19 +293,15 @@ pub(crate) fn staging_sibling_beside(
 
 /// What:
 ///  Write `bytes` to `target`,
-/// by writing them into a sibling created exclusively under a name of its own and renaming it over
-///  `target`.
+/// by writing them into a sibling created exclusively under a name of its own and renaming it over `target`.
 /// Why:
 ///   A plain write follows a symbolic link and truncates whatever it points at,
-/// so a link planted at a
-///  list's name would let the command overwrite a file of the person's own.
+/// so a link planted at a list's name would let the command overwrite a file of the person's own.
 /// A rename replaces the link itself,
-/// never its
-///  target,
+/// never its target,
 /// and the exclusive create refuses a name that already exists.
 /// A failure removes what this call made,
-/// so a
-///  failed write leaves neither a half file nor a temporary one.
+/// so a failed write leaves neither a half file nor a temporary one.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

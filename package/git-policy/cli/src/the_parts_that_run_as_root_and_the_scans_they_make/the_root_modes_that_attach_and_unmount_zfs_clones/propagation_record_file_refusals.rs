@@ -3,8 +3,7 @@
 //!  and the sentence a person reads for each refusal.
 //! Why:
 //!  The step reports a refusal it met while filing its answer,
-//!  and `doctor` must say which proof failed rather than read a file it could
-//!  not prove,
+//!  and `doctor` must say which proof failed rather than read a file it could not prove,
 //!  so the causes and their words are one subject
 //!  (`doc/planning/cli-git-zfs-private-propagation-after-replacement-mount-design.md`,
 //!  "What it writes").
@@ -27,8 +26,7 @@ use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_
 ///  Why the record's directory or its file could not be used.
 /// Why:
 ///  The step reports a refusal it met while filing its answer,
-///  and the reader of `doctor` must say which proof failed rather than read a
-///  file it could not prove.
+///  and the reader of `doctor` must say which proof failed rather than read a file it could not prove.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -72,8 +70,7 @@ pub enum PropagationFileRefusal {
     },
     /// The record's bytes are not text.
     NotText,
-    /// The writer built a text its own reader does not read back as the same
-    /// record,
+    /// The writer built a text its own reader does not read back as the same record,
     /// so nothing could ever read it.
     NotWhatWasWritten,
     /// The text is not a record this route wrote.

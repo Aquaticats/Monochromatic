@@ -1,7 +1,6 @@
 //! What:
 //!  `git add` bulk-staging facts in every spelling Git 2.56.0 accepts,
-//!  with real-Git
-//!       controls for the table,
+//!  with real-Git controls for the table,
 //!  for the spellings the incumbent missed and for the selection the policy reads.
 //! Why:
 //!  The add-explicit policy is bypassed by any bulk form the parser does not see,
@@ -358,8 +357,7 @@ fn listed(
 }
 
 /// The copied table matches the binary,
-///  and Git stages everything for the spellings the
-/// incumbent did not recognize.
+///  and Git stages everything for the spellings the incumbent did not recognize.
 #[test]
 fn table_and_bulk_spellings_match_git() {
     let (directory, root): (PathBuf, PathBuf) = repository_with_tracked_file("add-table");

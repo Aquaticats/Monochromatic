@@ -9,8 +9,7 @@
 //!  in-flight slot work and before it unmounts anything
 //!  (`doc/planning/cli-git-zfs-worktree-design-proposal.md`,
 //!  "Boot and shutdown unit":
-//!  "Withdraw readiness and close admission to new ZED attaches before
-//!  draining in-flight slot operations").
+//!  "Withdraw readiness and close admission to new ZED attaches before draining in-flight slot operations").
 //!  Admission reads this record and nothing else
 //!  (`crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::clone_mount_readiness_admission`),
 //!  and no reader admits an attach when no record stands,
@@ -21,8 +20,7 @@
 //!  A record this route's reader refuses is removed too,
 //!  because the name lies in a directory only root may write,
 //!  and an unreadable record already admits nothing:
-//!  refusing here would leave every mount of a machine that is going down
-//!  standing over a cache file.
+//!  refusing here would leave every mount of a machine that is going down standing over a cache file.
 //!  What this call refuses is the directory itself,
 //!  whose owner and mode are what make a name under it the route's:
 //!  a folder another account owns is never the place this record lives.
@@ -56,10 +54,8 @@ use std::path::{
 /// What:
 ///  What stood under the record's name when the withdrawal began.
 /// Why:
-///   A person reading a shutdown pass has to tell a boot that published a
-///  record from one that published none,
-///  and a record the route's reader refuses is a third answer rather than
-///  either of those
+///   A person reading a shutdown pass has to tell a boot that published a record from one that published none,
+///  and a record the route's reader refuses is a third answer rather than either of those
 ///  (`doc/planning/cli-git-zfs-worktree-design-proposal.md`,
 ///  "Requests,
 /// results and ordering").
@@ -90,8 +86,7 @@ pub(crate) enum RecordStood {
 /// Why:
 ///   The pass decides which mounts to unmount from the record it withdrew,
 ///  so the record the removal read travels back with the removal rather than
-///  from a second read that a concurrent publish could have answered
-///  differently.
+///  from a second read that a concurrent publish could have answered differently.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -108,8 +103,7 @@ pub(crate) struct Withdrawal {
 /// What:
 ///  Why a withdrawal changed nothing.
 /// Why:
-///   The record's directory is the one place the route's own root-owned file
-///  lives,
+///   The record's directory is the one place the route's own root-owned file lives,
 ///  so a directory another account owns,
 ///  a mode nobody set,
 ///  or a name that survives the removal is a state a person repairs,
@@ -180,11 +174,9 @@ impl WithdrawRefusal {
 ///  answering what stood there.
 /// Why:
 ///   The removal is relative to the proved directory's descriptor,
-///  so the name that is removed is the one inside the folder this route
-///  proved and never one a replaced path holds;
+///  so the name that is removed is the one inside the folder this route proved and never one a replaced path holds;
 ///  the directory is synced so the absence survives a crash,
-///  and the route's own reader is asked again so the absence is a fact and not
-///  an assumption
+///  and the route's own reader is asked again so the absence is a fact and not an assumption
 ///  (`doc/planning/cli-git-zfs-worktree-design-proposal.md`,
 ///  "Requests,
 /// results and ordering").
@@ -323,8 +315,7 @@ fn refusal_is_about_the_directory(refusal: &ReadinessFileRefusal) -> bool {
 ///  The record's directory opened and proved as the designed root-owned folder.
 /// Why:
 ///   The removal is named relative to this descriptor,
-///  so a path replaced between the proof and the removal cannot make another
-///  folder's file go.
+///  so a path replaced between the proof and the removal cannot make another folder's file go.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

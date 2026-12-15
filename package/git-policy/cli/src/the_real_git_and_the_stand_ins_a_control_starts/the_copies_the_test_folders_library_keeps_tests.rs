@@ -1,11 +1,9 @@
 //! What:
-//!  Holds the three facts the test-folders library keeps as copies of this program's own
-//!  to the values they copy.
+//!  Holds the three facts the test-folders library keeps as copies of this program's own to the values they copy.
 //! Why:
 //!  The library may name no crate of ours,
 //!  so its `run_progress_one_look`,
-//!  `run_progress_readers` and `run_progress_watchdog`
-//!  carry their own reading of a `/proc` `<pid>/stat` line,
+//!  `run_progress_readers` and `run_progress_watchdog` carry their own reading of a `/proc` `<pid>/stat` line,
 //!  their own thread number and their own look interval
 //!  rather than calling `push::push_progress_meter` and `process::thread_quiet`.
 //!  A copy that drifted would make the library's watchdog judge a run

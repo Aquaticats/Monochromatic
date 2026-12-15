@@ -84,8 +84,7 @@ fn nothing_mounted() -> ScriptedMountTable {
 }
 
 /// What:
-///  A pointer an account deleted while the clone is unmounted is written back
-///  from the record,
+///  A pointer an account deleted while the clone is unmounted is written back from the record,
 ///  and the prune goes on with its registration kept.
 /// Why:
 ///  This is the underlay pointer plan step 12 keeps for prune,
@@ -161,8 +160,7 @@ fn an_intact_pointer_prints_nothing() {
 ///  A pointer nothing can compare or write stops the prune,
 ///  and the report names the slot and the link.
 /// Why:
-///  Git's prune would drop the registration and the clone dataset would then
-///  be reachable by nobody,
+///  Git's prune would drop the registration and the clone dataset would then be reachable by nobody,
 ///  so the refusal is what keeps the work,
 ///  and a link at `.git` is never written through.
 #[test]
@@ -318,8 +316,7 @@ fn a_record_naming_another_path_is_not_written() {
 }
 
 /// What:
-///  A record home that holds no binding name prints nothing and refuses
-///  nothing.
+///  A record home that holds no binding name prints nothing and refuses nothing.
 /// Why:
 ///  Every repository's prune runs this pass,
 ///  and a common directory with no wrapper record is the ordinary case.
@@ -364,8 +361,7 @@ impl crate::making_and_mounting_a_worktree_clone::reading_the_datasets_zfs_mount
 }
 
 /// What:
-///  A repository with no record folder is guarded against nothing without
-///  reading the mount table.
+///  A repository with no record folder is guarded against nothing without reading the mount table.
 /// Why:
 ///  Every prune in an ordinary repository is this case,
 ///  and the mount table is a file read per command that no record can need.

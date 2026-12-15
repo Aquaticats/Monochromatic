@@ -4,11 +4,9 @@
 //!  the finding of each match,
 //!  and the record of a candidate whose content a parent commit's tree already holds.
 //! Why:
-//!  A matcher failure and an uninspectable pathname are reported inside an otherwise
-//!       successful scan,
+//!  A matcher failure and an uninspectable pathname are reported inside an otherwise successful scan,
 //!  so they are read before any match is reported;
-//!  and the words of a match are the installed
-//!       wrapper's,
+//!  and the words of a match are the installed wrapper's,
 //!  which never show the matched text.
 //!
 //! In TS you'd write (pseudocode):
@@ -73,11 +71,9 @@ pub(crate) fn failed(
 ///  or nothing when its findings are all matches.
 ///       `&CandidateScan` borrows one candidate's result.
 /// Why:
-///   The scanner reports a failed matcher and an uninspectable pathname inside an
-///       otherwise successful result;
+///   The scanner reports a failed matcher and an uninspectable pathname inside an otherwise successful result;
 ///  either makes the whole scan incomplete,
-///  so it is
-///       found before any match is reported.
+///  so it is found before any match is reported.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -104,8 +100,7 @@ pub(crate) fn incomplete_scan(scan: &CandidateScan) -> Option<PolicyOutcome> {
 /// Why:
 ///   The words,
 ///  the code and the masked path are the installed wrapper's,
-///  so a match
-///       is reported the same way by both wrappers and never shows the matched text.
+///  so a match is reported the same way by both wrappers and never shows the matched text.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

@@ -39,8 +39,7 @@ use std::time::{
 /// if the monitor ended it;
 /// the test that ran the command reports it.
 ///  The record is published before the first signal of the kill,
-/// so a command the monitor ended has its record by the time
-///  the test sees the command end.
+/// so a command the monitor ended has its record by the time the test sees the command end.
 pub fn take_kill(pid: u32) -> Option<String> {
     let ended: i32 = i32::try_from(pid).ok()?;
     return with_registry(|registry| {
@@ -53,8 +52,7 @@ pub fn take_kill(pid: u32) -> Option<String> {
 
 /// Record the kill of the command `pin` names,
 /// and only then end its tree with `end`:
-/// the test that waits for the command
-///  sees it end after the first signal,
+/// the test that waits for the command sees it end after the first signal,
 /// so the record has to be there before.
 pub fn end_command(
     pin: &Pin,

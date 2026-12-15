@@ -2,10 +2,8 @@
 //!  Real Git 2.56.0 controls for the Git behavior the commit-only decision relies on.
 //! Why:
 //!  The decision inserts `-o`,
-//!  refuses a pathless amend over a dirty index and lets a
-//!      pathless commit conclude a merge.
-//!  Each rests on what Git does with the rewritten
-//!      command line,
+//!  refuses a pathless amend over a dirty index and lets a pathless commit conclude a merge.
+//!  Each rests on what Git does with the rewritten command line,
 //!  so the rewritten arguments are run in a disposable repository.
 //!
 //! In TS you'd write (pseudocode):
@@ -81,8 +79,7 @@ fn injected_only_commits_just_the_named_path() {
 }
 
 /// A pathless `-o --amend` reuses `HEAD`'s tree:
-///  the staged change stays staged without any
-/// warning.
+///  the staged change stays staged without any warning.
 ///  This is why the decision refuses the injection while the index differs.
 #[test]
 fn a_pathless_only_amend_ignores_the_staged_change_in_git() {
@@ -121,8 +118,7 @@ fn a_pathless_only_amend_ignores_the_staged_change_in_git() {
 }
 
 /// During a merge Git forbids a partial commit,
-///  so the injected form fails and the
-/// pathless form concludes the merge.
+///  so the injected form fails and the pathless form concludes the merge.
 ///  This is why the decision passes it through.
 #[test]
 fn a_pathless_commit_concludes_a_merge_in_git() {

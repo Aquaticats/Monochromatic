@@ -14,8 +14,7 @@
 //!  the plan and the settled destroyed set
 //!  (`doc/planning/cli-git-zfs-cancelled-or-interrupted-removal-and-cancel-command-design.md`,
 //!  its "The proof" section).
-//!  A control answers the pool reads and the absence probe and leaves the records
-//!  real,
+//!  A control answers the pool reads and the absence probe and leaves the records real,
 //!  so the proof's order is the same code with a scripted pool.
 //!  These are the values alone,
 //!  and the reads that fill or refuse them sit in the file beside this one.

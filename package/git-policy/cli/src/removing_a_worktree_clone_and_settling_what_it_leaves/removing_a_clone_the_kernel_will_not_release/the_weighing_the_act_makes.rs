@@ -12,14 +12,11 @@
 //!  This half runs where the plan is,
 //!  because the act it decides for ends the holders the plan's request names,
 //!  and the plan's nonce is that act's authority to signal a process.
-//!  Everything else the act decides is a read of the holders alone and lives in
-//!  `the_tasks_the_act_weighs.rs`,
+//!  Everything else the act decides is a read of the holders alone and lives in `the_tasks_the_act_weighs.rs`,
 //!  which the removal also asks before it unmounts anything,
 //!  where a refusal leaves the clone at its slot with no plan written.
-//!  A namespace whose copy no task of it is shown to hold refuses here and only
-//!  here:
-//!  before the unmount the removal can still take the clone out of its slot as
-//!  a whole,
+//!  A namespace whose copy no task of it is shown to hold refuses here and only here:
+//!  before the unmount the removal can still take the clone out of its slot as a whole,
 //!  and a refusal there would refuse a removal that is going to work.
 //!  Every sentence this half returns from that read says the state this half leaves:
 //!  a clone already out of its slot with its destruction plan standing,
@@ -84,8 +81,7 @@ use std::path::Path;
 ///  The pair the request names a task by,
 ///  the read that showed it holds the clone,
 ///  the half of the never-end set that spared it,
-///  and whether it is one of the processes the command may not end in place
-///  are all facts of one read of one task,
+///  and whether it is one of the processes the command may not end in place are all facts of one read of one task,
 ///  so the two decisions cannot describe two processes.
 ///
 /// In TS you'd write (pseudocode):
@@ -125,15 +121,12 @@ pub(crate) struct AHolderTheActWeighed {
 /// What:
 ///  What the act's own weighing answered:
 ///  the tasks the act weighed,
-///  with the half of the never-end set that spares
-///  each,
+///  with the half of the never-end set that spares each,
 ///  and the tasks a refused read kept it from weighing.
 /// Why:
-///  A caller that took the first alone would end what it saw and say nothing of
-///  what it could not read,
+///  A caller that took the first alone would end what it saw and say nothing of what it could not read,
 ///  which is the state issue 6821 names;
-///  the two travel together out of one read so no caller can drop the second by
-///  accident.
+///  the two travel together out of one read so no caller can drop the second by accident.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -198,8 +191,7 @@ pub(crate) struct TheActTheArmMakes<'a> {
 ///  the tasks a refused read kept it from weighing,
 ///  or the sentence that stops the act.
 /// Why:
-///  The act compares each holder against the unit the command spares and the
-///  caller it never ends,
+///  The act compares each holder against the unit the command spares and the caller it never ends,
 ///  which the kernel answers before the plan as well as after it,
 ///  so the read half runs twice,
 ///  and this half runs once,

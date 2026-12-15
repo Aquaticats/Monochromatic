@@ -2,8 +2,7 @@
 //!  Which directory a name holds,
 //! by identity,
 //! for the two steps that write into and exchange directories:
-//! the checkout
-//!  `--remove-old` carries into and `--rollback` exchanges,
+//! the checkout `--remove-old` carries into and `--rollback` exchanges,
 //! and the pair the rollback swaps.
 //! Why:
 //!  A name is resolved again by every call,
@@ -11,10 +10,8 @@
 //!  the step after it is about the same object.
 //! This file holds the reader,
 //! the pinned descriptor the carry goes through,
-//! and
-//!  the pair check the rollback takes before and after its exchange,
-//! so the steps read as steps and the identity rule
-//!  is written once.
+//! and the pair check the rollback takes before and after its exchange,
+//! so the steps read as steps and the identity rule is written once.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -55,21 +52,17 @@ pub(crate) fn as_recorded(identity: ObjectId) -> String {
 
 /// What:
 ///  The refusal for a resumed rollback whose old tree's name holds something other than the installed checkout,
-///  or nothing when
-///  it holds that one,
+///  or nothing when it holds that one,
 /// when the rename already happened,
 /// or when the journal records no installed identity.
 /// Why:
 ///   The resumed path renames that object to the new subvolume's name and deletes it,
-/// and a kill between the exchange and
-///  the rename is enough to put the command in that state:
+/// and a kill between the exchange and the rename is enough to put the command in that state:
 /// no second process has to run,
-/// so the object is checked before
-///  anything is renamed.
+/// so the object is checked before anything is renamed.
 /// A name with nothing at it is not a refusal:
 /// there is nothing to rename or delete,
-/// and the run says so
-///  by doing nothing.
+/// and the run says so by doing nothing.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -158,14 +151,10 @@ pub(crate) fn installed_identity_refusal(
 /// Why:
 ///   The exchange and the deletion that follows it take names,
 /// not descriptors,
-/// so what the names hold is read
-///  immediately before and immediately after the exchange:
-/// the checkout must be the installed directory (a record the
-///  migration writes,
-/// compared only when it is there)
-/// and the two names must hold two different directories,
-/// and after the
-///  exchange each must hold what the other held.
+/// so what the names hold is read immediately before and immediately after the exchange:
+/// the checkout must be the installed directory (a record the migration writes,
+/// compared only when it is there) and the two names must hold two different directories,
+/// and after the exchange each must hold what the other held.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -244,12 +233,10 @@ pub(crate) fn recorded_form(identity: &ObjectId) -> String {
 ///   A path is resolved again by every call inside the carry,
 /// so a checkout moved aside and another put at the same
 ///  path between the check and the carry would receive the old tree's newer files.
-/// The directory is opened below its parent without
-///  following a link,
+/// The directory is opened below its parent without following a link,
 /// its identity is read from that descriptor,
 /// and every write of the carry goes through the descriptor,
-/// so
-///  the files land in the directory that was checked whatever happens to its path.
+/// so the files land in the directory that was checked whatever happens to its path.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -274,16 +261,12 @@ pub(crate) struct PinnedRoot {
 /// Why:
 ///   See `PinnedRoot`.
 /// The recorded identity is compared on the descriptor,
-/// so the check and the use are the same
-///  object,
+/// so the check and the use are the same object,
 /// and a journal of an earlier release that records no identity still gets a pinned directory,
-/// its
-///  identity being the one the check after the carry compares against.
-/// A checkout moved aside after this moment receives the files at
-///  the directory it became,
+/// its identity being the one the check after the carry compares against.
+/// A checkout moved aside after this moment receives the files at the directory it became,
 /// which is the directory the migration installed,
-/// and the old tree is kept because its name no
-///  longer leads there.
+/// and the old tree is kept because its name no longer leads there.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -364,14 +347,11 @@ pub(crate) fn pinned_root_moved(
 
 /// What:
 ///  The cause of the refusal for the entries the carry did not put into the checkout,
-/// naming each kind and the paths the list
-///  holds.
+/// naming each kind and the paths the list holds.
 /// Why:
 ///   Two kinds exist and they are kept for different reasons:
-/// an entry absent from the checkout that predates the catch-up
-///  may be a file deleted there on purpose,
-/// and one whose path holds another kind of entry is there because the checkout's
-///  entry may be newer.
+/// an entry absent from the checkout that predates the catch-up may be a file deleted there on purpose,
+/// and one whose path holds another kind of entry is there because the checkout's entry may be newer.
 /// Both leave the old tree's copy as the only one at that path.
 ///
 /// In TS you'd write (pseudocode):

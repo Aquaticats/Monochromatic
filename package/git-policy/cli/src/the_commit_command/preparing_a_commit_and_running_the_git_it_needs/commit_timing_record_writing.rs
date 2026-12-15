@@ -43,8 +43,7 @@ impl CommitTiming {
     /// Why:
     ///   The command's result never depends on the record:
     /// a file that cannot be written is only a debug line.
-    /// The directory
-    ///  is never created,
+    /// The directory is never created,
     /// and nothing is flushed to disk,
     /// so the record costs one `write`.
     ///

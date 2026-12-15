@@ -7,8 +7,7 @@
 //!  and no read before preparation.
 //! Why:
 //!  A second preparation would double the Git work;
-//!  a retried failure could report
-//!      two different answers;
+//!  a retried failure could report two different answers;
 //!  a read before preparation must fail,
 //!  never look clean.
 //!
@@ -168,12 +167,10 @@ fn candidates_are_prepared_once_and_shared() {
 
 /// What:
 ///  A candidate larger than a check reads whole is a skipped check that names the file,
-///  and every
-///       other read failure stays a failed check.
+///  and every other read failure stays a failed check.
 /// Why:
 ///   The two answers differ for the person:
-///  one names the file whose check did not run and lets
-///       the command go on,
+///  one names the file whose check did not run and lets the command go on,
 ///  the other stops it because a file that could not be read was not checked.
 ///
 /// In TS you'd write (pseudocode):
@@ -339,8 +336,7 @@ fn change(
 
 /// Corrections wait until taken,
 ///  apply in order over the first original,
-///  disappear when
-/// they restore it,
+///  disappear when they restore it,
 ///  and are read by every later byte read and listed in byte order.
 #[test]
 fn corrections_overlay_the_prepared_bytes() {

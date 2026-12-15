@@ -1,8 +1,7 @@
 //! What:
 //!  Finishes a settled forward,
 //!  runs Git for an announced query and prints the announcement after its answer,
-//! and writes to the
-//!  standard streams.
+//! and writes to the standard streams.
 //! Why:
 //!  `entry.rs` performs the action it planned;
 //! these are the endings of a settled or announced command,
@@ -115,13 +114,11 @@ pub(crate) fn finish_forwarded(run: ForwardedRun) -> i32 {
 /// What:
 ///  Write text to an output stream,
 ///  ignoring a closed stream.
-///       `&mut dyn Write` lends "any writable stream" (`dyn` means the concrete type is
-///       chosen at run time,
+///       `&mut dyn Write` lends "any writable stream" (`dyn` means the concrete type is chosen at run time,
 ///  like a TS interface value).
 /// Why:
 ///   The exit code already carries the result;
-///  a reader that went away must not
-///       turn a diagnostic into a panic.
+///  a reader that went away must not turn a diagnostic into a panic.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

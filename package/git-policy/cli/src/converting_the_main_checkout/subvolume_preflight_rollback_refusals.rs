@@ -51,16 +51,13 @@ pub fn installed_identity(path: &Path) -> Option<String> {
 /// or nothing when the journal records none or the directory is that one.
 /// Why:
 ///   The deletion of the old tree carries what is newer in the old tree into the checkout before it deletes it,
-/// and the
-///  rollback exchanges the two directories:
+/// and the rollback exchanges the two directories:
 /// either acts on the wrong place when the checkout was moved or replaced by hand
 ///  after the migration,
 /// which writes into a directory the migration never recorded and then deletes the old tree.
-/// A
-///  journal written by an earlier release records no identity,
+/// A journal written by an earlier release records no identity,
 /// and without a record the command cannot tell,
-/// so it
-///  does not refuse on a guess.
+/// so it does not refuse on a guess.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -124,8 +121,7 @@ pub fn rollback_refusals(
 /// Why:
 ///   The old tree is the only copy of the files this user could not read,
 /// and of anything not yet carried over;
-/// it is
-///  deleted only when the person asks,
+/// it is deleted only when the person asks,
 /// after a verified migration.
 ///
 /// In TS you'd write (pseudocode):

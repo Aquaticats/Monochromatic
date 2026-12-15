@@ -68,8 +68,7 @@ use std::path::{
 /// compared with the object the judgement recorded.
 /// Why:
 ///   The identity alone cannot see a write through a descriptor the file already had,
-/// so the bytes of the
-///  entry that was taken aside are read and hashed with the path's own attributes.
+/// so the bytes of the entry that was taken aside are read and hashed with the path's own attributes.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -142,8 +141,7 @@ async fn is_the_judged_entry_awaiting(
 /// Why:
 ///   The bytes are the person's,
 /// and a path freed by the take is the one place they belong;
-/// a path another
-///  write already took keeps both entries,
+/// a path another write already took keeps both entries,
 /// and the one that was put aside is named rather than dropped.
 ///
 /// In TS you'd write (pseudocode):
@@ -179,10 +177,8 @@ async fn put_back_awaiting(
 /// Why:
 ///   The bytes the take holds are the merge's own,
 ///  which the capture keeps,
-///  but a program that already had the file open
-///  can still write into it after the take checked it,
-///  so the private name goes only on the proof nothing can write any
-///  more,
+///  but a program that already had the file open can still write into it after the take checked it,
+///  so the private name goes only on the proof nothing can write any more,
 ///  and a file the proof does not cover is kept and named
 ///  (`merge_isolation_take_asides.rs`).
 ///  A take that holds no identity cannot prove anything about the file,

@@ -1,24 +1,20 @@
 //! What:
 //!  Controls of what a pass of the bound on the folder of saved copies may touch and what it must say:
-//! a link where the folder
-//!  should be,
+//! a link where the folder should be,
 //! a directory replaced between the listing and the removal,
 //! a directory replaced between the two looks the listing takes at it,
 //! a directory a sibling pass is emptying while it is listed,
 //! a directory that gained a file without its change time moving,
 //! a second pass,
 //! names that are no date,
-//! the edge of
-//!  the one-day floor,
+//! the edge of the one-day floor,
 //! sums and differences that overflow,
 //! and every failure that used to read as a success.
 //! Why:
 //!  The copies are the only remaining content of replaced files,
-//! so a pass must never reach a file outside the folder or a
-//!  directory it did not judge,
+//! so a pass must never reach a file outside the folder or a directory it did not judge,
 //! and must never hide that it kept or half-removed something.
-//! Each race is made by a step run at
-//!  the moment a pass is most exposed (`prune_with`),
+//! Each race is made by a step run at the moment a pass is most exposed (`prune_with`),
 //! never by load,
 //! so every control fails or passes the same way each run.
 //!
@@ -222,20 +218,16 @@ fn remove_entries_until_the_change_time_moves(
 /// a whole record,
 /// an empty line,
 /// a whole record,
-/// and a last
-///  line that ends without its newline.
+/// and a last line that ends without its newline.
 /// Reading it gives the two whole records.
 /// Why:
 ///  A writer that looks at the last byte while another writer is half-way through a page-crossing write sees no newline and
 ///  starts its own record on a fresh line,
-/// which leaves an empty line between records (`append_line` states this and says that
-///  readers skip empty lines).
+/// which leaves an empty line between records (`append_line` states this and says that readers skip empty lines).
 /// A record is complete only at its newline,
 /// so a last line without one is not a record yet.
-/// A
-///  reader that parses either fails with "EOF while parsing" on an input that is not an error,
-/// which is how
-///  `passes_emptying_one_directory_together_audit_every_copy_once` failed once in a full host run.
+/// A reader that parses either fails with "EOF while parsing" on an input that is not an error,
+/// which is how `passes_emptying_one_directory_together_audit_every_copy_once` failed once in a full host run.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -263,8 +255,7 @@ fn the_audit_reader_skips_an_empty_line_and_a_last_line_without_its_newline() {
 }
 
 /// A folder of saved copies that is a link to a directory elsewhere is not the wrapper's store:
-/// what the link reaches is
-/// not touched,
+/// what the link reaches is not touched,
 /// and the pass says why it did nothing.
 #[test]
 fn a_folder_that_is_a_link_is_never_followed() {
@@ -338,8 +329,7 @@ fn a_wrapper_directory_that_is_a_link_is_never_followed() {
 }
 
 /// The folder swapped for a link after the listing and before the removal sends nothing outside:
-/// the pass goes on in the
-/// folder it listed.
+/// the pass goes on in the folder it listed.
 #[test]
 fn a_folder_swapped_for_a_link_after_the_listing_reaches_nothing_outside() {
     let root: PathBuf = fixture("prune-link-swap");
@@ -535,8 +525,7 @@ fn a_subdirectory_replaced_by_a_link_is_removed_as_a_link() {
 
 /// A second pass that starts while one is running does not wait and does not give up:
 /// it removes what it judged,
-/// the running
-/// pass then finds the directory gone and says nothing,
+/// the running pass then finds the directory gone and says nothing,
 /// and the directory is audited once (NLK:
 /// no lock covers the folder).
 #[test]
@@ -577,8 +566,7 @@ fn a_second_pass_while_one_runs_does_its_own_work_and_neither_loses_a_record() {
 
 /// A file added to a judged directory after the listing makes it a directory the pass did not judge:
 /// it stays,
-/// with the new
-/// file,
+/// with the new file,
 /// and the pass says why.
 /// (A change time that moved says nothing by itself:
 /// another pass removing files moves it,
@@ -634,8 +622,7 @@ fn a_file_added_after_the_listing_keeps_the_directory() {
 /// a file system whose times advance in one-millisecond steps
 ///  leaves that time where it was when a file lands inside the tick the listing's stamp came from
 ///  (`doc/troubleshooting/openzfs-file-times-advance-in-one-millisecond-steps.md`).
-/// This control hands the removal the identity the
-///  directory has now,
+/// This control hands the removal the identity the directory has now,
 /// change time included,
 /// and a listing that does not name the file,
 ///  so its verdict cannot come from a clock moving between two reads (issue 6544;
@@ -720,8 +707,7 @@ fn a_directory_whose_change_time_did_not_move_is_judged_by_what_it_holds() {
 }
 
 /// Passes that empty one directory together share its files without a lock:
-/// a file is audited by the pass whose removal of it
-/// succeeded,
+/// a file is audited by the pass whose removal of it succeeded,
 /// so every copy is counted once across the passes and none of them reports a failure.
 #[test]
 fn passes_emptying_one_directory_together_audit_every_copy_once() {
@@ -888,8 +874,7 @@ fn a_name_that_is_no_calendar_date_is_not_a_stamp() {
 }
 
 /// A save made at the last millisecond of its named second is a whole second younger than the name says:
-/// the floor and the
-/// age limit count from the end of that second.
+/// the floor and the age limit count from the end of that second.
 #[test]
 fn the_floor_and_the_age_limit_count_from_the_end_of_the_named_second() {
     let stamped: i64 = parse_stamp("2026-11-02T14-01-07").expect("a stamp");

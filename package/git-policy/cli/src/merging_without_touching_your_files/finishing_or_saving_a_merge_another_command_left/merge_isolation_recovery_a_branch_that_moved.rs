@@ -16,8 +16,7 @@
 //!  One that was only recorded has nothing to promise about its commit.
 //!  The record stays until every byte of the person's is in the files,
 //!  so a deletion another command's lock blocked is retried by the next command.
-//!  This is a file of its own so the recovery that decides whether a merge began
-//! stays inside the code-line limit.
+//!  This is a file of its own so the recovery that decides whether a merge began stays inside the code-line limit.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts

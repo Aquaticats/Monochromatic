@@ -31,16 +31,13 @@ use std::ffi::OsString;
 /// What:
 ///  The probe's Git arguments:
 /// the invocation's global options,
-/// the switches that keep every hook and full object
-///  names,
+/// the switches that keep every hook and full object names,
 /// then `push` with `--dry-run --porcelain` placed before any `--` or `--end-of-options` terminator.
 /// Why:
 ///   The `--` terminator is the user's;
 /// the options Git interprets must stay before it.
-/// The probe publishes nothing and
-///  must not run the upload hook of the caller's configuration,
-/// so configured `pre-push` hooks are off and the
-///  traditional hooks directory is one that never exists.
+/// The probe publishes nothing and must not run the upload hook of the caller's configuration,
+/// so configured `pre-push` hooks are off and the traditional hooks directory is one that never exists.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

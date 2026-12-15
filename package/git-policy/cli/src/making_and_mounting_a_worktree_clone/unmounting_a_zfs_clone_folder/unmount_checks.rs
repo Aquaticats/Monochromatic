@@ -9,18 +9,15 @@
 //!  the live dataset GUID,
 //!  and the canonical lookup's second answer.
 //! Why:
-//!  Every one of these is a way a mount at the slot can be another mount than
-//!  the clone this removal is about,
+//!  Every one of these is a way a mount at the slot can be another mount than the clone this removal is about,
 //!  and the design refuses each rather than unmounting what it finds
 //!  (`doc/planning/cli-git-zfs-worktree-design-proposal.md`,
 //!  "Descriptor mount and unmount":
 //!  "Compare mount ID from `fdinfo`,
 //! device and inode from `fstat`,
-//! and the
-//!  expected slot,
+//! and the expected slot,
 //! parent mount ID,
-//! ZFS root and source in the handler's
-//!  `mountinfo`").
+//! ZFS root and source in the handler's `mountinfo`").
 //!  The comparison runs before the bind,
 //!  so a mismatch makes no kernel mount call at all.
 //!

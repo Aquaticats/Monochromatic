@@ -25,8 +25,7 @@
 //!  failed with `the note just written` in a threaded run of `commit::` on 2026-11-26.
 //!  The container gate starts each test in a process of its own,
 //!  so the gate cannot show it.
-//!  A control that starts `run_the_body_in_a_child_of_its_own` first asks its question in a child of the test
-//!  binary,
+//!  A control that starts `run_the_body_in_a_child_of_its_own` first asks its question in a child of the test binary,
 //!  whose ledgers hold nothing but what that control noted
 //!  (`testing/process_wide_state_child_test_support.rs`).
 //!  The scan that splits a source into its controls is

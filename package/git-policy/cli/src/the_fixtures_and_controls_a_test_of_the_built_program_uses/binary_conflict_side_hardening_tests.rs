@@ -1,7 +1,6 @@
 //! What:
 //!  Command lines that look like one conflicted file to the guard and are more to Git:
-//! pathspec modes that
-//!  widen a match,
+//! pathspec modes that widen a match,
 //! a symbolic link or a file where a directory was,
 //! and an option value that reads as an option,
 //! each through the built executable against real Git.
@@ -181,8 +180,7 @@ enum InTheWay {
 
 /// A merge stopped with `dir/file` conflicted,
 /// then `dir` replaced by `in_the_way`;
-/// the thing now at `dir` is returned with
-///  its description,
+/// the thing now at `dir` is returned with its description,
 /// which `assert_in_the_way_kept` compares.
 fn conflicted_below_a_replaced_directory(
     fixture: &Fixture,
@@ -284,8 +282,7 @@ fn assert_in_the_way_kept(
 }
 
 /// A link or a file where a directory was is replaced by a real directory when Git writes `dir/file`;
-/// so the command is
-///  rejected naming the unmerged file,
+/// so the command is rejected naming the unmerged file,
 ///  and everything stays as the person had it.
 #[test]
 fn something_where_a_directory_was_is_never_replaced_unsaved() {
@@ -327,8 +324,7 @@ fn something_where_a_directory_was_is_never_replaced_unsaved() {
 
 /// The same line is rejected as the index-only restore it is,
 /// not as a restore of file content:
-/// the policy's own reading of
-///  `--source -W --staged` takes the `-W` for the worktree option otherwise,
+/// the policy's own reading of `--source -W --staged` takes the `-W` for the worktree option otherwise,
 /// and the rejection names the wrong form.
 #[test]
 fn an_option_value_named_like_the_worktree_option_is_rejected_as_an_index_restore() {

@@ -45,8 +45,7 @@ use std::path::Path;
 /// Why:
 ///   A missing file is an expected answer for optional records;
 ///  a link,
-///  a directory or an
-///       over-long file is unsafe or corrupt state that recovery must name,
+///  a directory or an over-long file is unsafe or corrupt state that recovery must name,
 ///  never follow.
 ///
 /// In TS you'd write (pseudocode):
@@ -74,8 +73,7 @@ pub enum ReadRefusal {
 ///  and without waiting for a writer when the name holds a named pipe.
 /// Why:
 ///   Records are always files the wrappers created;
-///  a link planted at a record path must
-///       be refused,
+///  a link planted at a record path must be refused,
 ///  never read through.
 ///  `O_NONBLOCK` makes the open answer whatever the name holds,
 ///  so the type check that follows refuses a pipe at once instead of waiting inside `open(2)`
@@ -114,8 +112,7 @@ fn open_no_follow(path: &Path) -> std::io::Result<File> {
 ///  and no timer could end it;
 ///  a link planted at a record path must be refused,
 ///  never read through;
-///  and the type of the handle's own metadata is the only answer a swap between the open and the check cannot
-///  change.
+///  and the type of the handle's own metadata is the only answer a swap between the open and the check cannot change.
 ///  A caller that also bounds how much it reads is `read_regular_file`.
 ///
 /// In TS you'd write (pseudocode):
@@ -140,13 +137,11 @@ pub fn open_regular_file(path: &Path) -> Result<File, ReadRefusal> {
 ///  up to `limit` bytes.
 ///       `u64` is an unsigned 64-bit size;
 ///  `Result<Vec<u8>, ReadRefusal>` is "the bytes,
-///  or why
-///       not".
+///  or why not".
 /// Why:
 ///   Recovery reads untrusted state:
 ///  a link or a directory must be named as unsafe,
-///  and a
-///       runaway file must not be read into memory.
+///  and a runaway file must not be read into memory.
 ///  The open is `open_regular_file`'s,
 /// so a named pipe at the record's name is refused instead of waited on.
 ///
@@ -181,11 +176,9 @@ pub fn read_regular_file(
 ///  or another error.
 /// Why:
 ///   `O_NOFOLLOW` on a link fails with `ELOOP` on Linux and macOS;
-///  that is the unsafe-link
-///       answer,
+///  that is the unsafe-link answer,
 ///  not an input-output failure.
-///  A path through a non-directory (`ENOTDIR`) names
-///       no file,
+///  A path through a non-directory (`ENOTDIR`) names no file,
 ///  which the incumbent treats like a missing one.
 ///
 /// In TS you'd write (pseudocode):

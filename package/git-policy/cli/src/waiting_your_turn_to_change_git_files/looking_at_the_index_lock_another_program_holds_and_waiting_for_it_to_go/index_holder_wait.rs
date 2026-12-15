@@ -1,7 +1,6 @@
 //! What:
 //!  The wait of a command that is about to change the checkout for any program's hold on Git's `index.lock`:
-//! the commit
-//!  service's,
+//! the commit service's,
 //! a foreign `git`'s,
 //! or a lock nothing proves held.
 //! Event-driven,
@@ -15,32 +14,25 @@
 //!  finish (`SPEC.md`,
 //! "Merges and commits never fail");
 //!  the line for the second says what is known and how to remove the lock if no program uses the repository.
-//! A PID file naming
-//!  a process that is gone ends the wait at once with a diagnostic.
+//! A PID file naming a process that is gone ends the wait at once with a diagnostic.
 //! Why:
 //!  Native Git never waits for `index.lock`:
 //! a merge that finds it held dies (`Unable to create ... index.lock` or,
-//! from the
-//!  stash that every merge commit takes first,
+//! from the stash that every merge commit takes first,
 //! `could not write index` and `stash failed`).
-//! Other sessions commit into a
-//!  shared checkout all the time,
+//! Other sessions commit into a shared checkout all the time,
 //! so a held lock is ordinary and passes by itself.
-//! This wait is the sibling of the wait for
-//!  the commit service's own hold (`service_index_wait.rs`),
-//! which returns at once for a foreign holder because a plain
-//!  forwarded writer keeps the behavior of native Git;
+//! This wait is the sibling of the wait for the commit service's own hold (`service_index_wait.rs`),
+//! which returns at once for a foreign holder because a plain forwarded writer keeps the behavior of native Git;
 //! a merge is held to the owner's rule that merges never fail
 //!  (`SPEC.md`,
 //! "Merges and commits never fail").
 //! The wait blocks on an inotify watch set before the first look,
-//! so a
-//!  release between the look and the wait is not missed;
+//! so a release between the look and the wait is not missed;
 //! where no watch can be set it looks again after a short pause.
 //!  It never removes a lock.
 //!  A merge that has nothing of itself in the checkout does not wait at all:
-//! one look at the lock decides whether a gone
-//!  process left it,
+//! one look at the lock decides whether a gone process left it,
 //! and the command goes on either way (`look_at_the_index_lock_once`).
 //!  A merge about to apply waits for no holder at all:
 //! one look names the dead owner whose lock it clears and the holder it leaves to the next command
@@ -156,8 +148,7 @@ fn notice(
 /// The first line comes at once for a holder that is already
 ///  known when the wait begins and then every notice interval,
 /// so a queued command can be told from a hung one.
-/// A holder
-///  proven alive and an owner nothing proves alive are waited for until `MERGE_LOCK_CEILING`,
+/// A holder proven alive and an owner nothing proves alive are waited for until `MERGE_LOCK_CEILING`,
 /// not forever,
 /// because the person's own `git commit` with its editor open holds the lock with no proof;
 /// a dead owner ends the wait at once.
@@ -227,8 +218,7 @@ const RECOVERY_NOTICE_ENDING: &str = RECOVERY_UNFINISHED;
 /// before a recovery writes the index to finish an interrupted merge.
 /// Why:
 ///  `git update-index` takes the lock and dies when another program holds it,
-/// so without this wait one held lock made
-///  every command in the worktree exit 2,
+/// so without this wait one held lock made every command in the worktree exit 2,
 /// again and again
 ///  (`doc/planning/cli-git-merge-and-repair-route-findings-on-main.md`,
 /// finding 2).
@@ -237,8 +227,7 @@ const RECOVERY_NOTICE_ENDING: &str = RECOVERY_UNFINISHED;
 ///  recovery writes nothing when the wait ends,
 /// and leaves the record for the next command.
 ///  A lock a gone process left is cleared by recovery on the same proof the merge's own path acts on,
-/// so the line ends
-///  on the same promise.
+/// so the line ends on the same promise.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -272,8 +261,7 @@ pub fn wait_for_index_release_while_finishing_a_merge<W: Write + ?Sized>(
 ///  The ceiling the recovery's wait for the index lock ends at.
 /// Why:
 ///  A control about a holder that keeps the lock has to reach the ceiling,
-/// and waiting the shipping minute for every
-///  such control would add a minute to every test run;
+/// and waiting the shipping minute for every such control would add a minute to every test run;
 /// production reads `MERGE_LOCK_CEILING`.
 ///
 /// In TS you'd write (pseudocode):

@@ -14,8 +14,7 @@
 //!  `systemd-analyze verify` refuses a drop-in path by name
 //!  (`Failed to prepare filename .../checkout.service.d/x.conf: Invalid argument`,
 //!  measured in the step 19 guest of 2026-11-27),
-//!  so the arm verifies the plan's unit files and reads the drop-ins back from
-//!  the manager,
+//!  so the arm verifies the plan's unit files and reads the drop-ins back from the manager,
 //!  and this answer is what keeps the two apart.
 //!
 //! In TS you'd write (pseudocode):
@@ -64,8 +63,7 @@ pub(crate) fn lines_of(
 /// Whether one section carries a line that begins with the given words.
 ///
 /// Why:
-///  a line such as `Last=` names an argument a control does not want to
-///  repeat,
+///  a line such as `Last=` names an argument a control does not want to repeat,
 /// so the assertion reads the beginning and the rest is the text's.
 pub(crate) fn carries(
     text: &str,
@@ -83,10 +81,8 @@ pub(crate) fn carries(
 ///  and never the drop-ins under a `<unit>.d` folder.
 /// Why:
 ///  the verifier's first argument is a unit file,
-/// and a drop-in path answers
-///  `Failed to prepare filename ...: Invalid argument` on every systemd tested,
-///  so an arm that handed it one proved nothing about that file and could not
-///  pass.
+/// and a drop-in path answers `Failed to prepare filename ...: Invalid argument` on every systemd tested,
+///  so an arm that handed it one proved nothing about that file and could not pass.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -104,8 +100,7 @@ pub(crate) fn unit_files_of(plan: &[InstalledUnitFile]) -> Vec<PathBuf> {
 /// which is a file inside a folder named `<unit>.d`.
 ///
 /// Why:
-///  the folder is the one fact that separates a file the manager merges into a
-///  unit from a unit of its own,
+///  the folder is the one fact that separates a file the manager merges into a unit from a unit of its own,
 /// and the install paths are built from it.
 pub(crate) fn is_drop_in(path: &Path) -> bool {
     return path

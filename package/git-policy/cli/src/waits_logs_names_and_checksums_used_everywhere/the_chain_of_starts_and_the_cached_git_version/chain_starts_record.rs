@@ -11,20 +11,16 @@
 //! which no environment clearing touches and which `exec` keeps unless it is close-on-exec,
 //!  so the wrapper's own start is still readable after a launcher has cleared everything.
 //! So every start of real Git writes its marker into the record,
-//! and a wrapper that finds the record naming its own
-//!  process,
+//! and a wrapper that finds the record naming its own process,
 //! or the process that started it,
 //! continues that chain:
 //! a start in its own process is the launcher
 //!  that replaced itself with the wrapper,
-//! and a marker of a read the wrapper made of itself is the branch the query rule
-//!  already refuses.
+//! and a marker of a read the wrapper made of itself is the branch the query rule already refuses.
 //! A record naming any other process is a start that has ended,
-//! so the count starts again at
-//!  one and a long session of one command after another is never refused.
+//! so the count starts again at one and a long session of one command after another is never refused.
 //! The file has no name in any directory:
-//! it is memory the kernel owns and it goes away with the last process that
-//!  holds it,
+//! it is memory the kernel owns and it goes away with the last process that holds it,
 //! so nothing needs a sweep,
 //! and it never grows past one marker and one path.
 //!
@@ -75,8 +71,7 @@ const PADDING: u8 = 0;
 /// Why:
 ///   A wrapper reads the start above it and then writes its own,
 /// so the two have to be separate steps;
-/// the descriptor is
-///  kept open for the life of the process so every child inherits it.
+/// the descriptor is kept open for the life of the process so every child inherits it.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -101,8 +96,7 @@ impl ChainRecord {
     /// Why:
     ///   Nothing is written here:
     /// this start writes its own marker when it starts its Git,
-    /// which is the moment
-    ///  the record is about,
+    /// which is the moment the record is about,
     /// and a start that refuses before then leaves the one above as it was.
     ///
     /// In TS you'd write (pseudocode):
@@ -120,8 +114,7 @@ impl ChainRecord {
     /// the process,
     /// its birth,
     /// the way it started its Git and the count of the chain,
-    /// so the
-    ///  guard reads it exactly as it reads one from an environment.
+    /// so the guard reads it exactly as it reads one from an environment.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -136,8 +129,7 @@ impl ChainRecord {
     /// when it chose one.
     /// Why:
     ///   A refusal names the file a person can remove from `PATH`,
-    /// and the shape a cleared environment comes with has no
-    ///  environment left to read it from.
+    /// and the shape a cleared environment comes with has no environment left to read it from.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -216,8 +208,7 @@ pub fn write_marker_for_controls(
 /// beside the marker of this start.
 /// Why:
 ///   The record is the only place a start that a launcher execs the wrapper out of can leave the file it chose,
-/// so the
-///  refusal a later start writes can name it.
+/// so the refusal a later start writes can name it.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -248,12 +239,10 @@ impl Drop for ChainRecord {
 
 /// What:
 ///  `ChainRecord::for_this_start` with the way the inherited descriptor is found given,
-/// so a control can hand in a descriptor
-///  it made itself.
+/// so a control can hand in a descriptor it made itself.
 /// Why:
 ///   The lookup reads this process's own descriptor table,
-/// which a control of the record cannot arrange for another
-///  process;
+/// which a control of the record cannot arrange for another process;
 /// the rest of the record (reading,
 /// writing,
 /// the two parts) is the same either way.
@@ -284,8 +273,7 @@ pub fn for_this_start_with(inherited: impl Fn() -> Option<i32>) -> Option<ChainR
 /// Why:
 ///   A `memfd` is found by the name it carries,
 /// which `/proc/self/fd` shows as `/memfd:<name>`;
-/// the descriptor
-///  number is the process's own choice,
+/// the descriptor number is the process's own choice,
 /// so it is read from the table and never assumed.
 ///
 /// In TS you'd write (pseudocode):
@@ -311,8 +299,7 @@ fn is_padding(byte: &u8) -> bool {
 ///  `inherited_descriptor` with the descriptor table's directory given.
 /// Why:
 ///   A control fabricates the table as links to the memory file's name,
-/// which is the only part of the lookup that needs a live
-///  process.
+/// which is the only part of the lookup that needs a live process.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -338,8 +325,7 @@ pub fn inherited_descriptor_in(directory: &std::path::Path) -> Option<i32> {
 ///  Whether this descriptor target is the chain record's memory file.
 /// Why:
 ///   The kernel spells a named memory file as `/memfd:<name> (deleted)`,
-/// because a memory file has no name in any
-///  directory;
+/// because a memory file has no name in any directory;
 /// a file the person's program holds has a path of its own.
 ///
 /// In TS you'd write (pseudocode):
@@ -357,11 +343,9 @@ fn carries_record_name(target: &std::path::Path) -> bool {
 /// Why:
 ///   `memfd_create` with no close-on-exec flag is the whole of it:
 /// the file has no directory entry,
-/// so nothing can
-///  find it in a directory,
+/// so nothing can find it in a directory,
 /// and it is freed by the kernel when the last descriptor on it closes.
-/// A kernel without the call reports it and
-///  the command runs as it did before.
+/// A kernel without the call reports it and the command runs as it did before.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -397,18 +381,15 @@ const FIRST_RECORD_DESCRIPTOR: libc::c_int = 3;
 /// moved above the three a child reads as its streams.
 /// Why:
 ///   `memfd_create` takes the lowest free descriptor,
-/// which is `0` when standard input is closed and `1` or `2` when
-///  one of the others is;
+/// which is `0` when standard input is closed and `1` or `2` when one of the others is;
 /// the wrapper writes its marker into the record,
-/// so a child that inherits that stream reads
-///  the marker,
+/// so a child that inherits that stream reads the marker,
 /// its padding and the path of the chosen Git instead of what the person gave it
 ///  (`doc/planning/cli-git-entry-and-service-lifecycle-route-findings-on-main.md`,
 /// finding 4 of the round-3 review).
 /// `F_DUPFD` takes the lowest free descriptor at or above three,
 /// and the one the kernel gave is closed afterwards,
-/// so the record keeps its
-///  contents and the stream stays closed.
+/// so the record keeps its contents and the stream stays closed.
 /// A move the kernel refuses leaves no record,
 /// and the command runs as it did before.
 ///
@@ -449,8 +430,7 @@ fn above_the_standard_streams(descriptor: libc::c_int) -> Option<libc::c_int> {
 /// Why:
 ///   One read of the whole record:
 /// every holder shares one offset,
-/// so the parts are read by position and
-///  never by advancing it.
+/// so the parts are read by position and never by advancing it.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -503,13 +483,10 @@ fn text_of(
 /// Why:
 ///   The two parts are written by different moments of one start,
 /// so each owns its room and neither disturbs the other;
-/// the
-///  NUL ends the text,
+/// the NUL ends the text,
 /// so bytes of a longer text that stood there before are past it and read as nothing;
-/// a
-///  text longer than its room is written short and read back truncated,
-/// which the guard treats as an unknown
-///  marker.
+/// a text longer than its room is written short and read back truncated,
+/// which the guard treats as an unknown marker.
 /// Only the text is written and not the room,
 /// which is what a forwarded command notices.
 ///

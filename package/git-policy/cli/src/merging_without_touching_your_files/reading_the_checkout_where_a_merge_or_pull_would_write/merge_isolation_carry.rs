@@ -64,8 +64,7 @@ use crate::merging_without_touching_your_files::keeping_every_byte_of_the_person
 /// Why:
 ///   These are the bytes written back,
 /// so they are read exactly and never through a filter,
-/// and the permission bits are read beside them because Git records the
-///  executable bit alone:
+/// and the permission bits are read beside them because Git records the executable bit alone:
 /// a capture that kept only that bit gave a `chmod 0600` file back as `0644`
 ///  (a Kimi K3.1 Pro audit of `0.6.1-alpha.12`,
 /// its second finding).
@@ -104,8 +103,7 @@ pub(crate) fn bytes_at(
 /// read once.
 /// Why:
 ///   A path the merge changes and the person has not touched is no work to carry,
-/// so it is left out and the merge
-///  takes it as it always did.
+/// so it is left out and the merge takes it as it always did.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

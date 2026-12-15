@@ -83,11 +83,9 @@ pub fn split_cmdline(text: &str) -> Option<Vec<OsString>> {
 /// or nothing when no state file names one.
 /// Why:
 ///   The words after a finish that did not end the operation must name a command that works for it,
-/// and which operation it is shows
-///  in the state files Git writes:
+/// and which operation it is shows in the state files Git writes:
 /// a `git pull` runs either a merge or a rebase as a child (`builtin/pull.c` lines 525 and 750),
-/// so the
-///  word `pull` alone names no ending command.
+/// so the word `pull` alone names no ending command.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -118,8 +116,7 @@ pub fn ending_command_of(git_dir: &Path) -> Option<&'static str> {
 ///  (`append_conflicts_hint`,
 /// `sequencer.c` lines 722 to 745).
 /// A clean run without an editor keeps the message as prepared,
-/// so the
-///  hint is cut here;
+/// so the hint is cut here;
 /// the comment string is whatever precedes `Conflicts:` on the hint's line.
 ///
 /// In TS you'd write (pseudocode):

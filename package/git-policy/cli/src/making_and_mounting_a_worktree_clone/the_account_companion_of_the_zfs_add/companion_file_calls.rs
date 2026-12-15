@@ -6,8 +6,7 @@
 //! the link and the rename of the refusal tree,
 //!  and the identity of one folder.
 //! Why:
-//!  Every one of these runs in a process that copied only the thread that
-//!  forked it,
+//!  Every one of these runs in a process that copied only the thread that forked it,
 //!  so no call here allocates,
 //! formats text or takes a library lock
 //!  (`doc/planning/cli-git-zfs-start-probe-design.md`,

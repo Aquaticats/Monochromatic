@@ -5,8 +5,7 @@
 //!  and the namespaces the scan of `/proc` names.
 //! Why:
 //!  The mode's holder is the only other process holding the source,
-//!  so the scan taken while it runs must name exactly the worker's and the
-//!  holder's namespaces,
+//!  so the scan taken while it runs must name exactly the worker's and the holder's namespaces,
 //!  and the scan after it must name the worker's alone.
 //!  The arm reports a leaked or a missing namespace by its name,
 //!  rather than a count two mistakes could keep right.
@@ -56,8 +55,7 @@ pub(super) fn own_namespace() -> Result<String, ()> {
         .map_err(|_| ());
 }
 
-/// Scan this PID namespace for the source and require exactly the namespaces
-///  the pass expects,
+/// Scan this PID namespace for the source and require exactly the namespaces the pass expects,
 ///  naming a leaked or missing namespace rather than comparing a count.
 pub(super) fn scan_expecting(
     source: &str,

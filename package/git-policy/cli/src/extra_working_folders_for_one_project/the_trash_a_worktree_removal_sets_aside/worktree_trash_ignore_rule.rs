@@ -2,12 +2,10 @@
 //!  Whether Git ignores the place a snapshot's trash would be made at in one worktree.
 //! Why:
 //!  A trash directory Git does not ignore would list as untracked until it is emptied,
-//! so the leave-out removes in the
-//!  foreground instead when the answer is no or unknown.
+//! so the leave-out removes in the foreground instead when the answer is no or unknown.
 //! The question is one `git check-ignore` run,
 //! bounded by the step terms its class gives it,
-//! and it has two
-//!  faces because two callers ask:
+//! and it has two faces because two callers ask:
 //! the synchronous check of a snapshot's source and the task of the runtime that reads
 //!  it beside that source's other two checks.
 //!
@@ -55,8 +53,7 @@ fn trash_ignore_request(root: &Path) -> GitRequest {
 /// for a caller that is not a task of the runtime.
 /// Why:
 ///   The source check's callers are synchronous,
-/// and a task of the runtime awaits a child rather than entering the runtime to block on
-///  one;
+/// and a task of the runtime awaits a child rather than entering the runtime to block on one;
 /// `trash_location_is_ignored_awaiting` is the face such a caller uses.
 ///
 /// In TS you'd write (pseudocode):
@@ -78,8 +75,7 @@ pub fn trash_location_is_ignored(
 /// Why:
 ///   The source check asks this beside the configuration read and the cleanliness check,
 /// on a task of the runtime,
-/// which
-///  cannot enter that runtime to run a child;
+/// which cannot enter that runtime to run a child;
 /// the run's bound and quiet window are the synchronous face's.
 ///
 /// In TS you'd write (pseudocode):

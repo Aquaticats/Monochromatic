@@ -187,8 +187,7 @@ fn a_write_cut_half_way_leaves_nothing_behind() {
 }
 
 /// A filesystem that cannot sync a directory (procfs answers `EINVAL`) is not a failure of the write:
-/// the entry cannot
-///  be made durable there,
+/// the entry cannot be made durable there,
 /// and every other filesystem call of the commit works.
 #[cfg(target_os = "linux")]
 #[test]
@@ -318,8 +317,7 @@ fn a_file_below_the_limit_is_read_whole() {
     remove(root.as_path());
 }
 
-/// A file whose size reads as zero but which yields more than the limit (as a growing file
-/// would) is still refused:
+/// A file whose size reads as zero but which yields more than the limit (as a growing file would) is still refused:
 ///  the read itself is capped,
 ///  not only the size check.
 #[cfg(target_os = "linux")]

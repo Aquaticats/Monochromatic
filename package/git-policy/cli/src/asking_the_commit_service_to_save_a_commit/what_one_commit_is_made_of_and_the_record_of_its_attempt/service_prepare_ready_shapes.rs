@@ -7,13 +7,11 @@
 //! ready),
 //! the inputs of the native Git run,
 //! the `Ready` record,
-//! and the record that builds a `Ready` for
-//!  the ways out that share their parts.
+//! and the record that builds a `Ready` for the ways out that share their parts.
 //! Why:
 //!  The preparation (`service_prepare.rs`),
 //! the replay of captured changes and the commit loop all speak in these;
-//! they sit in a
-//!  file that uses none of those.
+//! they sit in a file that uses none of those.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -180,8 +178,7 @@ impl Drop for HandedBackTree {
 /// What a preparation came to.
 pub enum Prepared {
     /// The policies stopped the commit,
-    /// or the preparation itself found the commit's ending (a staged deletion that is
-    ///  still on disk,
+    /// or the preparation itself found the commit's ending (a staged deletion that is still on disk,
     /// a normalization that removed every change).
     Ended(TransactionResult),
     /// The change is ready to land.
@@ -230,8 +227,7 @@ pub struct Ready {
     pub base: String,
     /// The changes between the base and the private index,
     /// when the embedded route can carry them;
-    /// nothing when a name is
-    ///  not text,
+    /// nothing when a name is not text,
     /// a mode is not an ordinary file,
     /// a symbolic link or an executable,
     /// or there are too many.
@@ -246,8 +242,7 @@ pub struct Ready {
     pub scratch: Scratch,
     /// Whether only Git can build this commit:
     /// the configuration asks for something the service does not embed,
-    /// or the
-    ///  head,
+    /// or the head,
     /// the branch or the state is not an ordinary one,
     /// or Git alone can say what the line means.
     pub needs_native: bool,
@@ -276,15 +271,13 @@ pub struct Ready {
     pub captured_at: u64,
     /// The paths this commit commits that the unfinished merge or pick left in conflict.
     /// Their worktree bytes,
-    /// conflict markers
-    ///  included,
+    /// conflict markers included,
     /// are what is committed;
     /// the person is warned once the commit has landed (`conflicted_path_warning`).
     pub committed_conflicted: Vec<Vec<u8>>,
     /// The operation a commit of named paths leaves in progress:
     /// the merge,
-    /// the cherry-pick or the revert whose state the commit does not
-    ///  conclude.
+    /// the cherry-pick or the revert whose state the commit does not conclude.
     /// The person is told once the commit has landed.
     pub leaves_open: Option<Conclusion>,
     /// What the merge,
@@ -305,8 +298,7 @@ pub struct Ready {
 /// the pathspecs,
 /// the selection mode,
 /// the private index,
-/// the branch and base the
-///  preparation announced,
+/// the branch and base the preparation announced,
 /// the cleanup of the conclusion state and the stamps.
 /// Why:
 ///  The preparation makes a `Ready` on two of its ways out;

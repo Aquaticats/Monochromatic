@@ -95,8 +95,7 @@ use std::io::Write;
 /// or nothing when the command writes none that the commit service holds.
 /// Why:
 ///   Only a command that writes the worktree's own index competes with the service's landing;
-/// a command outside a
-///  repository,
+/// a command outside a repository,
 /// or one writing another index file,
 /// has nothing to wait for.
 ///

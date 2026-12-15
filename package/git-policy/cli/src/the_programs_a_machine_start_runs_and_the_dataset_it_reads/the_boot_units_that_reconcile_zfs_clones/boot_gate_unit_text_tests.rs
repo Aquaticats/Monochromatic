@@ -10,14 +10,12 @@
 //!  and the values it refuses.
 //! Why:
 //!  the owner's answers of 2026-11-24 are one line each,
-//!  and a text that lost one would boot with a weaker promise than the record
-//!  states:
+//!  and a text that lost one would boot with a weaker promise than the record states:
 //!  `Requires=` on the provider restarts the gate with every attached clone,
 //!  a before-login line holds a login on a hung sweep,
 //!  and a third key line requires a unit no boot installs.
 //!  Each assertion names the section it read,
-//! so a line of another section
-//!  never satisfies it.
+//! so a line of another section never satisfies it.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts

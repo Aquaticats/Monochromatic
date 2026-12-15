@@ -8,11 +8,9 @@
 //!  `handler_mode_arguments.rs` reads these words and answers a word it does
 //!  not know and would go over the file-size limit carrying them too,
 //!  and every one is a spelling a person types or reads,
-//!  so a reader holds the spellings together rather than among the code that
-//!  matches on them.
+//!  so a reader holds the spellings together rather than among the code that matches on them.
 //!  Nothing here reads an argument:
-//!  the usage is printed by the dispatcher and the words are matched by the
-//!  parse.
+//!  the usage is printed by the dispatcher and the words are matched by the parse.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -74,14 +72,11 @@ pub const DATASET_OPTION: &str = "--dataset";
 /// The option that carries the nonce one holder scan answers under.
 pub const NONCE_OPTION: &str = "--nonce";
 
-/// The option that replaces a recorded checkout's GUID with the one the kernel
-/// shows now,
-/// and that a boot-units write answers as the person's ask to write this
-/// build's text over a file another writer left.
+/// The option that replaces a recorded checkout's GUID with the one the kernel shows now,
+/// and that a boot-units write answers as the person's ask to write this build's text over a file another writer left.
 pub const REPLACE_OPTION: &str = "--replace";
 
-/// The option that answers a boot-units write with the plan's texts and writes
-/// nothing.
+/// The option that answers a boot-units write with the plan's texts and writes nothing.
 pub const PRINT_OPTION: &str = "--print";
 
 /// What:
@@ -110,8 +105,7 @@ pub const ROOT_MODE_FILE_PLACEHOLDER: &str = "<file>";
 ///  so each names a mode word and its options and nothing else;
 ///  the sweep has no word there,
 ///  because the words with no mode word after them are refused.
-///  The first line names the file before the words because the words follow
-///  whatever path starts the program,
+///  The first line names the file before the words because the words follow whatever path starts the program,
 ///  so the words alone reach Git as an unknown command.
 ///
 /// In TS you'd write (pseudocode):

@@ -8,14 +8,11 @@
 //!  the mount request and its verification,
 //!  and the fill.
 //! Why:
-//!  Each step reads the state a kill at the step before it leaves and writes
-//!  only the facts it confirmed,
-//!  so a resume continues from the phase the
-//!  record names
+//!  Each step reads the state a kill at the step before it leaves and writes only the facts it confirmed,
+//!  so a resume continues from the phase the record names
 //!  (`doc/planning/cli-git-zfs-add-binding-record-design.md`,
 //!  "The add's writes in one order" and "What the writer confirms before each write").
-//!  The steps live apart from the runner so each is one readable unit and the
-//!  runner only chooses which one runs.
+//!  The steps live apart from the runner so each is one readable unit and the runner only chooses which one runs.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -55,14 +52,12 @@ use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_
 
 /// What:
 ///  Make the clone when it is not there,
-///  adopt it when only its record is
-///  missing,
+///  adopt it when only its record is missing,
 ///  publish its inventory,
 ///  and ask for its mount.
 /// Why:
 ///  A successful clone does not imply a mount,
-///  and the request is what the
-///  handler sweeps for.
+///  and the request is what the handler sweeps for.
 pub fn step_clone(
     steps: &Steps<'_>,
     record: &mut BindingRecord,
@@ -173,18 +168,14 @@ fn the_clone_came_from(
 }
 
 /// What:
-///  Report a clone whose `mountpoint` is not `legacy` inherited from the
-///  container,
+///  Report a clone whose `mountpoint` is not `legacy` inherited from the container,
 ///  and say what the add left.
 /// Why:
-///  A container root changed in the interval between the preflight and the
-///  clone request reaches the clone,
-///  so the add learns it from the clone's own reply rather than from a mount
-///  wait that would time out
+///  A container root changed in the interval between the preflight and the clone request reaches the clone,
+///  so the add learns it from the clone's own reply rather than from a mount wait that would time out
 ///  (`doc/decision/cli-git-zfs-clone-inherits-legacy-from-the-container.md`).
 ///  The add destroys nothing:
-///  a wrong clone stands until the removal's settle
-///  step,
+///  a wrong clone stands until the removal's settle step,
 ///  plan step 14.
 ///
 /// In TS you'd write (pseudocode):
@@ -234,8 +225,7 @@ fn refuse_a_clone_that_is_not_legacy_from_the_container(
 ///  then move to `mounted`.
 /// Why:
 ///  The slot shows the clone only in this command's own namespace,
-///  so the wait
-///  reads the mount table through the slot and not the handler's word.
+///  so the wait reads the mount table through the slot and not the handler's word.
 pub fn step_mount(
     steps: &Steps<'_>,
     record: &mut BindingRecord,
@@ -324,8 +314,7 @@ fn record_mounted(
 ///  Fill the mounted clone and mark the record usable.
 /// Why:
 ///  The phase follows the exchange and its verification,
-///  so a reader never sees
-///  a usable record before the worktree it names is whole.
+///  so a reader never sees a usable record before the worktree it names is whole.
 pub fn step_fill(
     steps: &Steps<'_>,
     record: &mut BindingRecord,

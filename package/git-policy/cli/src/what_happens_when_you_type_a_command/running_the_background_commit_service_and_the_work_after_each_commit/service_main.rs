@@ -5,29 +5,22 @@
 //!  The release ships one program (owner,
 //! 2026-11-04:
 //! "Bazel doesn't need to distribute as 2 bins."),
-//! so the service is a mode
-//!  of the wrapper's executable and not a second one.
-//! The operating system starts it on demand and hands it the listening
-//!  socket (socket activation);
+//! so the service is a mode of the wrapper's executable and not a second one.
+//! The operating system starts it on demand and hands it the listening socket (socket activation);
 //! the wrapper never starts it.
-//! The mode is chosen by the three leading words of the arguments and
-//!  never by the name the program was started as,
+//! The mode is chosen by the three leading words of the arguments and never by the name the program was started as,
 //! so the executable's own path in a unit file names nothing but itself.
 //!  Development and test runs name an address instead.
 //!  Options:
 //! `--journal <directory>` (required),
 //! `--git <path>` (default `/usr/bin/git`),
-//! and one of
-//!  `--abstract <name>` or `--path <socket>`;
+//! and one of `--abstract <name>` or `--path <socket>`;
 //! with neither,
 //! the socket comes from the service manager.
-//! Test runs may also
-//!  give `--idle-seconds <n>` and `--release <text>` (the release announced to clients;
+//! Test runs may also give `--idle-seconds <n>` and `--release <text>` (the release announced to clients;
 //! default this build's).
-//! The unit
-//!  instance of one worktree passes `--instance <name>` (`service_instance.rs`),
-//! and that service refuses messages about
-//!  any other worktree;
+//! The unit instance of one worktree passes `--instance <name>` (`service_instance.rs`),
+//! and that service refuses messages about any other worktree;
 //! without it a development run serves any.
 //! A start that finds its own worktree gone stops its own socket and serves nothing
 //!  (`service_units_of_removed_worktrees.rs`),
@@ -37,8 +30,7 @@
 //!  The service finishes no batch of an earlier release's helper and has no option that does:
 //! the look that would guard it cannot
 //!  exclude a wrapper of the earlier release that starts the helper meanwhile (cross-vendor reviews of 2026-11-07),
-//! so only
-//!  `git monochromatic-git-policy-cli service settle-earlier-batches`,
+//! so only `git monochromatic-git-policy-cli service settle-earlier-batches`,
 //! run by a person,
 //! does it
 //!  (`earlier_service_journal_adopted.rs`).
@@ -83,8 +75,7 @@ use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::log_lines_o
 /// first in the arguments,
 /// that select the service mode.
 /// They sit inside the wrapper's own `monochromatic-git-policy-cli` namespace,
-/// and
-///  `run` is a third word apart from `status`,
+/// and `run` is a third word apart from `status`,
 /// which asks a running service whether it answers.
 pub const SERVICE_WORDS: &[&str] = &[COMMAND_WORD.current, "service", "run"];
 
@@ -96,8 +87,7 @@ pub const EARLIER_SERVICE_WORDS: &[&str] = &[COMMAND_WORD.earlier, "service", "r
 /// A service runs per worktree and lives for hours,
 /// so the budget-sized default (one worker per CPU less a margin:
 /// 25 on a 28-CPU host,
-/// 27 idle threads in all) is a standing
-/// cost of every service.
+/// 27 idle threads in all) is a standing cost of every service.
 /// Measured 2026-11-07 on that host with release binaries that differ only in this constant,
 /// four rounds alternating 2,
 /// 4,
@@ -157,8 +147,7 @@ pub const EXIT_NOTHING_TO_SERVE: i32 = 0;
 /// Why:
 ///   The decision reads the words only,
 /// before anything else of the process is set up,
-/// so the wrapper's own start never runs
-///  the service's setup and the service's start never runs the wrapper's.
+/// so the wrapper's own start never runs the service's setup and the service's start never runs the wrapper's.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -245,11 +234,9 @@ fn option(
 /// a link to it,
 /// a copy of it or the executable itself named as Git makes the service start
 ///  the wrapper for every Git step (a unit written by an earlier release can hold such a path),
-/// and the executable is now
-///  the service's own program,
+/// and the executable is now the service's own program,
 /// so its own file is the first candidate to refuse (owner:
-/// "We should never invoke ourselves
-///  recursively.").
+/// "We should never invoke ourselves recursively.").
 /// The executable's path is identification only;
 /// nothing is started from it.
 ///
@@ -283,8 +270,7 @@ fn git_is_wrapper(git: &std::path::Path) -> bool {
 /// Why:
 ///   The setup of the process comes first and only here:
 /// the service's Git starts run with hooks off,
-/// a signal that ends the
-///  service leaves a line,
+/// a signal that ends the service leaves a line,
 /// and the push advice names the service's remedies.
 /// The wrapper's own entry never reaches this.
 ///

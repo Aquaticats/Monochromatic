@@ -6,10 +6,8 @@
 //!  and the module floor `disabled` exists from.
 //! Why:
 //!  The project decided that hiding snapshot directories is what keeps an
-//!  account from growing the machine's mount table until the route's look-up
-//!  refuses for everyone:
-//!  listing a snapshot's directory makes the kernel mount that snapshot as
-//!  root and adds a row,
+//!  account from growing the machine's mount table until the route's look-up refuses for everyone:
+//!  listing a snapshot's directory makes the kernel mount that snapshot as root and adds a row,
 //!  and only `snapdir=disabled` refuses the name,
 //!  while the default `hidden` merely leaves the directory out of a listing
 //!  (`doc/decision/cli-git-zfs-step-8-sweep-choices.md`,
@@ -23,13 +21,10 @@
 //!  and this step is the reader:
 //!  `doctor` changes nothing,
 //!  so the command is printed and never run.
-//!  The value arrives in the dataset-stats reply the dataset checks already
-//!  read,
+//!  The value arrives in the dataset-stats reply the dataset checks already read,
 //!  so no check here opens the device or starts `zfs`:
-//!  the reply carries `snapdir` whenever it is set locally or inherited and
-//!  omits it only at the default,
-//!  which is why an absent value is reported as
-//!  the default `hidden` rather than as unreadable.
+//!  the reply carries `snapdir` whenever it is set locally or inherited and omits it only at the default,
+//!  which is why an absent value is reported as the default `hidden` rather than as unreadable.
 //!  Nothing compares the loaded module's release text with a rule
 //!  (`doc/decision/cli-git-zfs-runtime-layout-checker.md`,
 //!  "The release string,
@@ -67,8 +62,7 @@ use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_th
 pub const SNAPDIR_PROPERTY: &str = "snapdir";
 
 /// What:
-///  The `snapdir` value that leaves the directory out of a listing but still
-///  lets a snapshot be entered by name,
+///  The `snapdir` value that leaves the directory out of a listing but still lets a snapshot be entered by name,
 ///  which is OpenZFS's default.
 /// Why:
 ///  The kernel's reply omits the property exactly when it is the default,
@@ -88,8 +82,7 @@ pub const SNAPDIR_HIDDEN: u64 = 0;
 pub const SNAPDIR_VISIBLE: u64 = 1;
 
 /// The `snapdir` value that refuses a snapshot's name,
-/// which is the only value that stops the kernel mounting a snapshot when an
-/// account enters its directory.
+/// which is the only value that stops the kernel mounting a snapshot when an account enters its directory.
 pub const SNAPDIR_DISABLED: u64 = 2;
 
 /// What:
@@ -125,10 +118,8 @@ pub fn snapdir_word(value: u64) -> Option<&'static str> {
 ///  a value this build does not name,
 ///  and a reply it could not read.
 /// Why:
-///  `disabled` passes and the other two words are findings that name the
-///  word,
-///  while an absent property is the default `hidden` rather than an unread
-///  value,
+///  `disabled` passes and the other two words are findings that name the word,
+///  while an absent property is the default `hidden` rather than an unread value,
 ///  and only an unreadable reply leaves the setting unproved.
 ///
 /// In TS you'd write (pseudocode):
@@ -157,8 +148,7 @@ pub enum SnapdirSetting {
 /// Why:
 ///  The kernel writes a property as an index number and omits the default,
 ///  and a value written as text is the same word `zfs get` prints,
-///  so both spellings are read as the word they carry instead of one of them
-///  being called unread.
+///  so both spellings are read as the word they carry instead of one of them being called unread.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -205,10 +195,8 @@ const CLONE_SUBJECT: &str = "a clone below the container, which inherits the con
 /// What:
 ///  The subject a report line names for one dataset's role.
 /// Why:
-///  The container's report has to say that its value is what the clones
-///  inherit,
-///  which is the half of the setting a person would otherwise miss while
-///  every clone keeps its own directory.
+///  The container's report has to say that its value is what the clones inherit,
+///  which is the half of the setting a person would otherwise miss while every clone keeps its own directory.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -233,12 +221,10 @@ fn subject_of(role: &DatasetRole) -> &'static str {
 ///  that only `disabled` stops the kernel mounting a snapshot entered by name,
 ///  the exact command to run,
 ///  and that the value does not exist on an older module,
-///  where the mount table's bound is all that stands in the directories'
-///  place.
+///  where the mount table's bound is all that stands in the directories' place.
 ///  The command is printed and not run,
 ///  because `doctor` changes nothing,
-///  and the module floor is stated of such a module rather than judged from
-///  this machine:
+///  and the module floor is stated of such a module rather than judged from this machine:
 ///  no release string is compared with a rule.
 ///
 /// In TS you'd write (pseudocode):
@@ -258,12 +244,9 @@ fn remedy_sentence(dataset: &str) -> String {
 /// What:
 ///  One dataset's `snapdir` against the value the project decided.
 /// Why:
-///  The decided state is `disabled` on the checkout dataset and on the clone
-///  container,
-///  so a dataset carrying another value or the default is a finding naming the
-///  value and the command,
-///  and a dataset whose reply this run could not read is unknown rather than a
-///  finding about a value nobody saw.
+///  The decided state is `disabled` on the checkout dataset and on the clone container,
+///  so a dataset carrying another value or the default is a finding naming the value and the command,
+///  and a dataset whose reply this run could not read is unknown rather than a finding about a value nobody saw.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -325,8 +308,7 @@ pub fn check_snapdir(facts: &DatasetFacts) -> CheckOutcome {
 ///  The report line one dataset's `snapdir` produces,
 ///  or nothing for a dataset whose role the step does not report it for.
 /// Why:
-///  The step reports the setting of the checkout dataset and of the clone
-///  container only,
+///  The step reports the setting of the checkout dataset and of the clone container only,
 ///  and a clone's own value is the container's by inheritance,
 ///  so the role decides both the check's name and whether there is a line.
 ///

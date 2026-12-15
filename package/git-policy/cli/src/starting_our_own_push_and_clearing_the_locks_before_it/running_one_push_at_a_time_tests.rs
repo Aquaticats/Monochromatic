@@ -140,8 +140,7 @@ fn a_stalled_query_is_reported_instead_of_waited_for() {
 /// for the in-process read and for a real Git child.
 /// Why:
 ///   The landing round's push asks through the awaited face,
-/// and a difference between the faces would be a push that
-///  reads a different repository from its own.
+/// and a difference between the faces would be a push that reads a different repository from its own.
 #[test]
 fn the_awaited_query_answers_what_the_synchronous_query_answers() {
     let root = repository("sf-query-awaiting-same-answer");
@@ -202,8 +201,7 @@ fn a_failed_awaited_query_names_its_arguments() {
 ///  A query whose Git never answers is stopped at its window on the awaited face too,
 /// and a task beside it keeps running while the window passes.
 /// Why:
-///   A wait that held its thread would stop every other directory of the round for the
-///  window,
+///   A wait that held its thread would stop every other directory of the round for the window,
 /// and one that never ended would stop them for good.
 #[test]
 fn a_stalled_awaited_query_is_reported_and_lets_other_tasks_run() {

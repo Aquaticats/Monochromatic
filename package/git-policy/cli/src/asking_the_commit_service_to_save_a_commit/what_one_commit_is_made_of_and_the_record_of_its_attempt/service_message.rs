@@ -1,7 +1,6 @@
 //! What:
 //!  The message and the identities of a commit the service lands,
-//! made from the command line the way native
-//!  `git commit` makes them when no editor opens.
+//! made from the command line the way native `git commit` makes them when no editor opens.
 //! Why:
 //!  Everything here is text arithmetic that Git itself defines (clean-up,
 //! sign-off,
@@ -9,10 +8,8 @@
 //! the subject of a fixup,
 //!  the message and authorship of a reused commit),
 //! so the wrapper embeds it instead of starting `git commit`;
-//! each
-//!  rule is compared field by field with the native commit in `binary_service_options_tests.rs`.
-//! Whatever cannot be
-//!  made without guessing returns nothing and native `git commit` handles the line.
+//! each rule is compared field by field with the native commit in `binary_service_options_tests.rs`.
+//! Whatever cannot be made without guessing returns nothing and native `git commit` handles the line.
 //! Each step here has two faces:
 //! the synchronous one a caller on a thread asks,
 //! and the awaited one a task of the runtime asks
@@ -21,8 +18,7 @@
 //! The awaited face awaits every Git child of the step on the runtime and reads a `-F` file as a job of
 //!  the blocking pool,
 //! awaited no longer than `PREPARATION_READ_CEILING`,
-//! so neither a child that never ends nor a mount that
-//!  stopped answering holds a worker.
+//! so neither a child that never ends nor a mount that stopped answering holds a worker.
 //! Both faces ask one request each and read one answer each,
 //! so neither can answer where the other fails.
 //!
@@ -73,19 +69,16 @@ use std::time::Duration;
 ///  The message the command line stands for:
 /// `-m` texts,
 /// the `-F` file,
-/// the message of the `-C` commit or the subject
-///  line of a fixup (or,
+/// the message of the `-C` commit or the subject line of a fixup (or,
 /// for an amend with no message option,
 /// the message of the commit it replaces),
 /// cleaned as Git cleans it when no editor opens (or kept as given for `--cleanup=verbatim`),
-/// then
-///  given the sign-off and the `--trailer` lines by Git's own trailer interpreter.
+/// then given the sign-off and the `--trailer` lines by Git's own trailer interpreter.
 /// Why:
 ///   Nothing here guesses:
 /// an empty message without `--allow-empty-message`,
 /// an unreadable file,
-/// a commit Git cannot
-///  resolve or a trailer Git refuses returns nothing,
+/// a commit Git cannot resolve or a trailer Git refuses returns nothing,
 /// and native `git commit` then gives the person its own message.
 ///
 /// In TS you'd write (pseudocode):
@@ -155,22 +148,17 @@ pub fn build_message(
 }
 
 /// What:
-///  `build_message` with every Git child awaited on the runtime and the `-F` file read as a job of the
-///  blocking pool.
+///  `build_message` with every Git child awaited on the runtime and the `-F` file read as a job of the blocking pool.
 /// Why:
 ///   A task of the runtime cannot call the synchronous face,
 /// which enters the runtime to wait for its child
 ///  (`transaction_git_awaiting.rs`),
 /// and the message is built from the landing once that landing is a task.
-/// What the
-///  sources are,
+/// What the sources are,
 /// how they are cleaned and what the trailers are read from are the synchronous face's,
-/// so the two
-///  cannot differ in the words the person gets.
-/// A file the ceiling or a refused thread leaves without an answer is the
-///  same answer an unreadable file gives,
-/// so no message waits on the file without end and native `git commit`
-///  gives the person its own words.
+/// so the two cannot differ in the words the person gets.
+/// A file the ceiling or a refused thread leaves without an answer is the same answer an unreadable file gives,
+/// so no message waits on the file without end and native `git commit` gives the person its own words.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -239,8 +227,7 @@ pub async fn build_message_awaiting(
 
 /// What:
 ///  The message the sources come to,
-/// cleaned as Git cleans it when no editor opens (or kept as given for
-///  `--cleanup=verbatim`),
+/// cleaned as Git cleans it when no editor opens (or kept as given for `--cleanup=verbatim`),
 /// and nothing when they leave no message and none was allowed.
 /// Why:
 ///  Both faces clean the same sources the same way,
@@ -288,8 +275,7 @@ fn message_of_sources(
 /// in the order the message ends with them.
 /// Why:
 ///  Both faces read the trailers from the same two inputs,
-/// so a `-s` of the committer or a `--trailer`
-///  written by the person reaches Git the same way from either of them.
+/// so a `-s` of the committer or a `--trailer` written by the person reaches Git the same way from either of them.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -316,8 +302,7 @@ fn trailer_lines(
 ///  The question that gives the message its trailers.
 /// Why:
 ///  Both faces ask the one question,
-/// so neither can hand Git another trailer list or another message than the
-///  other.
+/// so neither can hand Git another trailer list or another message than the other.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -340,8 +325,7 @@ fn trailers_request(
 
 /// What:
 ///  What the trailer interpreter made of the message,
-/// or nothing for a message Git refused or one that is not
-///  text,
+/// or nothing for a message Git refused or one that is not text,
 /// with the author line of a reused commit when one supplied it.
 /// Why:
 ///  Both faces read Git's answer through this one function,
@@ -394,8 +378,7 @@ struct MessageFileQuestion {
 /// Why:
 ///  Both faces read the file through this one function,
 /// so a file that is not there,
-/// one this user may not read and
-///  one that is a directory give the same answer from either of them.
+/// one this user may not read and one that is a directory give the same answer from either of them.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -413,14 +396,11 @@ fn read_the_message_file(question: MessageFileQuestion) -> Option<Vec<u8>> {
 /// awaited no longer than `ceiling`.
 /// Why:
 ///   A task of the runtime may not wait on a filesystem:
-/// the read waits in the kernel on a mount that stopped
-///  answering,
+/// the read waits in the kernel on a mount that stopped answering,
 /// which would hold a worker the runtime needs,
 /// and no timer on that worker can end it.
-/// A read
-///  the ceiling or a refused thread leaves without an answer is answered as an unreadable file is,
-/// so
-///  the caller gives native `git commit` the line and nothing waits on the file for ever.
+/// A read the ceiling or a refused thread leaves without an answer is answered as an unreadable file is,
+/// so the caller gives native `git commit` the line and nothing waits on the file for ever.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

@@ -1,16 +1,14 @@
 //! What:
 //!  The two records one clone's fact set reads beside its state:
 //!  the Git registration its own record names,
-//!  and the origin the record names with the mark that origin's snapshot
-//!  carries.
+//!  and the origin the record names with the mark that origin's snapshot carries.
 //! Why:
 //!  The record names both paths and nothing else does,
 //!  so a slot whose record names none has neither to report,
 //!  and a link or a snapshot this account may not read is that fact's own
 //!  unknown answer rather than a state nobody proved
 //!  (plan step 18,
-//!  "damaged or pruned Git registrations" and
-//!  "the deferred-origin check through the `clone-origin` line").
+//!  "damaged or pruned Git registrations" and "the deferred-origin check through the `clone-origin` line").
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -46,8 +44,7 @@ use std::path::PathBuf;
 ///  so a slot whose record names none has no registration to report,
 ///  and a slot whose registration is recorded but whose `gitdir` file this
 ///  account may not read proves nothing about the link:
-///  its answer is unknown at the registration's own path rather than the
-///  half-made registration a missing file means.
+///  its answer is unknown at the registration's own path rather than the half-made registration a missing file means.
 pub(crate) fn registration_facts(
     request: &CloneFactsRequest,
     reads: &dyn CloneFactsReads,

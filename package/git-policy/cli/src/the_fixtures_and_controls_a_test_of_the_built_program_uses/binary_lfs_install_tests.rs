@@ -111,8 +111,7 @@ fn an_install_in_a_repository_runs_with_skip_repo_and_explains_why() {
 ///   git-lfs keeps the last value of a repeated flag,
 ///  so the copy the wrapper puts right after `install` is undone by a later `--skip-repo=false`:
 ///  measured with git-lfs 3.8.1 through the wrapper,
-/// that command wrote the global keys and then ended with status 2 and
-///  `mkdir /dev/null: not a directory`,
+/// that command wrote the global keys and then ended with status 2 and `mkdir /dev/null: not a directory`,
 /// the failure the option exists to prevent.
 ///
 /// In TS you'd write (pseudocode):
@@ -190,8 +189,7 @@ fn worktree_write(
 ///   Measured with git-lfs 3.8.1 and plain `git` 2.56.1:
 ///  a linked worktree's keys landed in `<repo>/.git/worktrees/<name>/config.worktree`,
 ///  not in the `.git/config.worktree` a notice naming that path would have printed,
-///  and two worktrees without the extension made git-lfs exit 2 after Git refused with status 128 and a fatal
-///  message,
+///  and two worktrees without the extension made git-lfs exit 2 after Git refused with status 128 and a fatal message,
 /// writing nothing while an earlier notice promised the keys were written.
 ///  The write here is Git's own call,
 /// the one git-lfs makes,

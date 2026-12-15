@@ -13,8 +13,7 @@
 //!  them;
 //! all three need these,
 //! and none of the three may depend on a file that depends on it,
-//! so they sit in a file that
-//!  depends on none of them.
+//! so they sit in a file that depends on none of them.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts

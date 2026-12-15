@@ -9,11 +9,9 @@
 //!  the verdict is only as good as this read,
 //!  and the three shapes a boot meets (a folder,
 //! something else,
-//! nothing) each
-//!  answer a branch a person acts on.
+//! nothing) each answer a branch a person acts on.
 //!  Every control takes its folder from `fixture`,
-//! so two tests share none and
-//!  each folder goes when its test thread ends.
+//! so two tests share none and each folder goes when its test thread ends.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts

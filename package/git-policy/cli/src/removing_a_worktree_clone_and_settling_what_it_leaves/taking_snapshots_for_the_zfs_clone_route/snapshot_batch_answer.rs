@@ -1,12 +1,10 @@
 //! What:
 //!  Read one request's answer as the outcome of every name it submitted,
-//! with the
-//!  kernel's per-name list kept exactly as it answered.
+//! with the kernel's per-name list kept exactly as it answered.
 //! Why:
 //!  The three answers a write request can carry are kept apart:
 //! a success,
-//! a
-//!  refusal with per-name failures,
+//! a refusal with per-name failures,
 //! and a failure with no per-name list at all.
 //!  A complete list of errors says nothing about any other name.
 //!  OpenZFS 2.4.5 can destroy a prefix before reporting the first failure.
@@ -23,8 +21,7 @@
 //! ```
 
 /// The failure a live call returned,
-/// the kernel's per-name element type and
-///  the binding reader's cap,
+/// the kernel's per-name element type and the binding reader's cap,
 /// and the reply list and value types.
 use monochromatic_zfs_request_to_openzfs_kernel_device::requests::{
     ElementError,
@@ -50,17 +47,14 @@ use super::snapshot_name_outcome::{
 /// `ZPROP_N_MORE_ERRORS` is `"N_MORE_ERRORS"`
 /// (`include/sys/fs/zfs.h`,
 /// OpenZFS `zfs-2.4.4`):
-/// a list too large for the
-///  caller's buffer is smushed,
-/// the entries it lost are removed and one pair
-///  named this carries their count
+/// a list too large for the caller's buffer is smushed,
+/// the entries it lost are removed and one pair named this carries their count
 ///  (`module/zfs/zfs_ioctl.c`,
 /// `nvlist_smush` and `zfs_ioc_destroy_snaps`'s registration with `smush_outnvlist` set).
 ///  A full reply is what this route's write buffer holds,
 /// so the marker should never appear;
 /// if it does,
-/// the list is short and the names it does not
-///  name are unknown rather than intact.
+/// the list is short and the names it does not name are unknown rather than intact.
 pub const MORE_ERRORS_KEY: &str = "N_MORE_ERRORS";
 
 /// What:
@@ -116,10 +110,8 @@ fn from_success(
 /// Whether a success reply names no failure at all.
 ///
 /// A success answers the program's empty error table,
-/// so a nonzero number or a
-///  shortened-list marker in it contradicts the kernel,
-/// and neither the success nor
-///  the failure is trusted.
+/// so a nonzero number or a shortened-list marker in it contradicts the kernel,
+/// and neither the success nor the failure is trusted.
 fn read_success_reply(reply: &NvList) -> Result<(), String> {
     let mut failures: usize = 0;
     for pair in reply.iter() {
@@ -238,14 +230,11 @@ fn from_failure(
     return BatchOutcome::new(pool.to_string(), names, failures, complete, Some(*errno));
 }
 
-/// Split the reader's elements into the per-name failures and whether the list
-/// is provably complete.
+/// Split the reader's elements into the per-name failures and whether the list is provably complete.
 ///
 /// The kernel's shortened-list marker is not a snapshot name,
-/// and the binding's
-///  reader keeps at most [`MAXIMUM_ELEMENTS_KEPT`] entries,
-///  so a list at that cap may
-/// be short of the kernel's own.
+/// and the binding's reader keeps at most [`MAXIMUM_ELEMENTS_KEPT`] entries,
+///  so a list at that cap may be short of the kernel's own.
 fn split_failures(elements: &[ElementError]) -> (Vec<ElementError>, bool) {
     let mut shortened: bool = elements.len() >= MAXIMUM_ELEMENTS_KEPT;
     let mut failures: Vec<ElementError> = Vec::new();

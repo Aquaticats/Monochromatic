@@ -49,21 +49,17 @@ use std::sync::Arc;
 /// Why:
 ///   A large batch spends its time in independent link calls;
 /// a very small one is faster without the thread start.
-/// Measured with
-///  `install_snapshot` itself forced to 1,
+/// Measured with `install_snapshot` itself forced to 1,
 /// 2,
 /// 4 and 8 workers on reflinked trees of this repository (2026-11-03,
-/// five runs each in
-///  alternating orders,
+/// five runs each in alternating orders,
 /// other sessions running,
 /// a debug build):
 /// 8 workers took 1.3 ms against 1.6 ms for 30 entries,
-/// 8.9 ms
-///  against 14.8 ms for 296,
+/// 8.9 ms against 14.8 ms for 296,
 /// 49.2 ms against 107.7 ms for 2,119,
 /// and 244.9 ms against 500.2 ms for 9,301,
-/// so the old threshold of
-///  1024 left batches of up to 1,023 leaves on one thread for up to 50 ms more.
+/// so the old threshold of 1024 left batches of up to 1,023 leaves on one thread for up to 50 ms more.
 /// Picked by the coordinator under the owner's delegation,
 /// open to the owner's veto
 ///  (`doc/planning/cli-git-shipped-limits-audit.md`,
@@ -113,8 +109,7 @@ fn install_one(
 /// Why:
 ///   Rollback must know every path that exists,
 /// including those created before a failure,
-/// so the slice never discards
-///  its record when it stops.
+/// so the slice never discards its record when it stops.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

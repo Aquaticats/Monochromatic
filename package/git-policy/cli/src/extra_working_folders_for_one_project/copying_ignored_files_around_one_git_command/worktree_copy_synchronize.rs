@@ -10,8 +10,7 @@
 //!  between the moment real Git returned and the moment the first entry is written.
 //! The binding the creating command proved is
 //!  carried beside the staged payload and checked before staging and again before the first entry,
-//! so a copy only ever writes into
-//!  the worktree it was made for.
+//! so a copy only ever writes into the worktree it was made for.
 //! A command that ends its copy before it is whole leaves the destination to the person,
 //!  who is told what to do there.
 //!
@@ -55,8 +54,7 @@ use std::path::{
 /// one made here that still records the destination.
 /// Why:
 ///   The record is what tells every other command that this worktree is being filled.
-/// A claim that recorded no destination
-///  would hide a copy that is staging behind nothing,
+/// A claim that recorded no destination would hide a copy that is staging behind nothing,
 /// so another command could stage its source's half-filled ignored state and never be told.
 ///
 /// In TS you'd write (pseudocode):

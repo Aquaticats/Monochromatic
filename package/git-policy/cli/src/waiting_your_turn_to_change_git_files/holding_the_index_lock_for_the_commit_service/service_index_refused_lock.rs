@@ -3,8 +3,7 @@
 //! which file it was and how long that commit waited for it.
 //! Why:
 //!  Commits of one worktree queue behind each other on the service's one landing thread,
-//! and each began its own wait for the
-//! same lock:
+//! and each began its own wait for the same lock:
 //! on 2026-11-07 four commits ended after 678 to 1,229 seconds because every one waited a full ceiling behind the one
 //! ahead of it for the same file.
 //! The lock file is the same file (device,

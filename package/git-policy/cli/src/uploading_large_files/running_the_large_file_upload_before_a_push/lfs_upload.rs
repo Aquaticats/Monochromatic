@@ -9,12 +9,10 @@
 //!  then carries no hook,
 //! is never started.
 //! Nothing here starts the wrapper,
-//! writes shell text or injects Git
-//!  configuration (`doc/planning/cli-git-no-self-invocation.md`).
+//! writes shell text or injects Git configuration (`doc/planning/cli-git-no-self-invocation.md`).
 //! What to upload is decided in `lfs_upload_plan`.
 //! One run of the child,
-//! the standard error captured from it and the wait that ends it
-//! live in `lfs_upload_child_run`.
+//! the standard error captured from it and the wait that ends it live in `lfs_upload_child_run`.
 //!  The child sees what the caller gave Git:
 //! the global `-c` and `--config-env` options travel as the entries Git appends to `GIT_CONFIG_PARAMETERS`,
 //! `--git-dir`,
@@ -123,8 +121,7 @@ use std::process::Command;
 /// the push is not started.
 ///  A signal sent to the wrapper is relayed to the child,
 /// so stopping the wrapper stops the upload.
-/// A push that also
-///  pushes submodules gets a notice,
+/// A push that also pushes submodules gets a notice,
 /// because their objects are not part of this upload.
 ///
 /// In TS you'd write (pseudocode):
@@ -286,8 +283,7 @@ fn upload_server_of(
 /// Why:
 ///   Git pushes a submodule's commits itself;
 /// their LFS objects are not uploaded by the wrapper,
-/// and the pointer files
-///  would be published without them.
+/// and the pointer files would be published without them.
 /// Every way forward is named.
 ///
 /// In TS you'd write (pseudocode):
@@ -361,8 +357,7 @@ pub fn run_upload_bounded(
 /// and the synchronous run enters the runtime for the child's wait and is refused from there.
 /// The programs,
 /// their arguments and what a failure says are the synchronous face's,
-/// so the two cannot
-///  upload different objects or report differently.
+/// so the two cannot upload different objects or report differently.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -419,8 +414,7 @@ pub async fn run_upload_bounded_awaiting(
 /// Why:
 ///   The awaited face of the upload starts its program lookup as a job,
 /// and a job the system refused a thread for never ran,
-/// so the upload could not be
-///  planned and the push must not be started in its place.
+/// so the upload could not be planned and the push must not be started in its place.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

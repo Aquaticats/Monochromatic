@@ -1,19 +1,15 @@
 //! What:
 //!  A guard over every Git process the built wrapper starts for a command that has a pathspec:
-//! no option of the wrapper's
-//!  follows the `--` the person typed,
+//! no option of the wrapper's follows the `--` the person typed,
 //! and no `--quiet` or `-q` reaches Git unless the person typed one.
 //! Why:
 //!  After `--` Git reads every token as a path,
 //! so an option the wrapper adds there is silently taken for a file name:
-//! it
-//!  commits a file named `--quiet`,
+//! it commits a file named `--quiet`,
 //! or fails with `pathspec '--quiet' did not match`.
-//! The wrapper also adds no `--quiet`
-//!  of its own to a command (owner decision,
+//! The wrapper also adds no `--quiet` of its own to a command (owner decision,
 //! "No the wrapper should never append --quiet.
-//! Letting native git emit whatever
-//!  it wants to is expected."),
+//! Letting native git emit whatever it wants to is expected."),
 //! so what Git prints reaches the person as Git prints it.
 //!  A stand-in Git logs the arguments of each start and runs real Git,
 //! so the guard sees the commands the wrapper builds
@@ -187,13 +183,11 @@ fn names_a_typed_path(
 ///  The words of one logged start that follow a `--` and are neither paths the person typed nor pathspecs the wrapper wrote.
 /// Why:
 ///   A start is judged only when a `--` is followed by a word carrying a path the person typed,
-/// which is the person's
-///  separator carried into the wrapper's command;
+/// which is the person's separator carried into the wrapper's command;
 /// a start whose `--` ends the wrapper's own pathspecs is not about it.
 ///  Whatever else follows is a wrapper option read by Git as a path.
 ///  A `:(top,literal)<path>` or `:/` word is a pathspec and never an option,
-/// and the wrapper lists the
-///  commit's changed index paths beside the person's,
+/// and the wrapper lists the commit's changed index paths beside the person's,
 /// so those words are the wrapper's own paths and not the fault this guard exists for.
 fn wrapper_words_after_separator(
     start: &[String],
@@ -257,12 +251,10 @@ fn asks_quiet(word: &str) -> bool {
 ///  The quiet words of a start of the person's own subcommand when the person typed none.
 /// Why:
 ///   The wrapper's other Git starts use `--quiet` for what it asks them (`rev-parse --verify --quiet`),
-/// which are not the
-///  person's command;
+/// which are not the person's command;
 /// a start of the same subcommand as the person's is,
 /// and carries only what they typed,
-/// before the
-///  separator and after it.
+/// before the separator and after it.
 fn quiet_the_person_did_not_type(
     start: &[String],
     subcommand: &str,
@@ -323,8 +315,7 @@ fn words(text: &[&str]) -> Vec<String> {
 /// The checks catch the faults they exist for,
 /// and pass what they must:
 /// the fault planted in a start,
-/// the same words typed
-///  by the person,
+/// the same words typed by the person,
 /// a `--` that ends the wrapper's own pathspecs,
 /// a query's own `--quiet`,
 /// and the person's own `-q`.
@@ -428,8 +419,7 @@ const OTHER_COMMANDS: &[&[&str]] = &[
 
 /// No Git process the wrapper starts for a commit with a pathspec,
 /// during a revert or a cherry-pick,
-/// carries a word of the
-///  wrapper's after the person's `--` or a `--quiet` the person did not type;
+/// carries a word of the wrapper's after the person's `--` or a `--quiet` the person did not type;
 /// a `--quiet` they typed reaches Git.
 #[test]
 fn no_commit_the_wrapper_builds_has_its_own_option_after_the_separator() {

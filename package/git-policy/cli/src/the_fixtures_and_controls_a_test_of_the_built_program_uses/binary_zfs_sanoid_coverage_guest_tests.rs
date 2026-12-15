@@ -6,28 +6,23 @@
 //!  the retention prune,
 //!  each drift's finding and printed correction,
 //!  and the space guard's scope,
-//!  measured against a real file-backed pool with Sanoid 2.3.0 and the
-//!  Ubuntu package's 2.2.0 beside it.
+//!  measured against a real file-backed pool with Sanoid 2.3.0 and the Ubuntu package's 2.2.0 beside it.
 //! Why:
-//!  The section-order effect and the exclusion are behaviours of Sanoid
-//!  itself,
+//!  The section-order effect and the exclusion are behaviours of Sanoid itself,
 //!  not of this crate,
 //!  so only a real Sanoid run on a real dataset tree shows them,
-//!  and the project's 2.3.0 measurements needed the 2.2.0 guest's result
-//!  beside them
+//!  and the project's 2.3.0 measurements needed the 2.2.0 guest's result beside them
 //!  (`doc/planning/cli-git-zfs-worktree-implementation-plan.md`,
 //!  step 20,
 //!  "VM measurements";
 //!  `doc/planning/cli-git-zfs-clones-mounted-under-the-checkout.md`,
 //!  item 4).
 //!  The arm prints `SKIP` for an absent or empty `CLI_GIT_ZFS_SANOID_GUEST`.
-//!  A nonempty name has to match this machine before the arm can create the
-//!  directory for its pool image.
+//!  A nonempty name has to match this machine before the arm can create the directory for its pool image.
 //!  An occupied name fails the run.
 //!  The pool and its datasets live until the driver destroys the disposable guest.
 //!  Every claim is a marker line the driver requires,
-//!  so a section that silently stopped running fails the run instead of
-//!  printing less.
+//!  so a section that silently stopped running fails the run instead of printing less.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -113,13 +108,11 @@ const ORIGIN: &str = "git-worktree-clone-origin-";
 const ORIGIN_NONCE: &str = "0123456789abcdef0123456789abcdef";
 
 /// The one dataset the order arms name as an exclusion under the ancestor,
-/// because the host's exclusions all stand outside its subtree and only a
-/// child dataset shows Sanoid's order effect.
+/// because the host's exclusions all stand outside its subtree and only a child dataset shows Sanoid's order effect.
 const SCRATCH: &str = "ROOT/cos/home/scratch";
 
 /// The subtrees the arm builds,
-/// each its own dataset tree so no two Sanoid runs take the same snapshot
-/// name,
+/// each its own dataset tree so no two Sanoid runs take the same snapshot name,
 /// with whether the subtree holds the child dataset the order arms exclude.
 const SUBTREES: &[(&str, bool)] = &[
     ("decided", false),
@@ -658,8 +651,7 @@ fn has_hourly(
     });
 }
 
-/// The decided text with the child dataset's section written before the
-/// ancestor's,
+/// The decided text with the child dataset's section written before the ancestor's,
 /// which is the order Sanoid reads the exclusion out of effect.
 fn misordered_text(decision: &CoverageDecision) -> String {
     let mut sections = sections_of(decision);
@@ -802,8 +794,7 @@ fn measured_order_captures_the_exclusion(pool: &Pool) {
     claim("2-3-0-order-captures-the-exclusion");
 }
 
-/// Sanoid 2.3.0 with `recursive = zfs` takes one recursive snapshot no
-/// exclusion can be left out of.
+/// Sanoid 2.3.0 with `recursive = zfs` takes one recursive snapshot no exclusion can be left out of.
 fn measured_zfs_recursion_captures_the_exclusion(pool: &Pool) {
     let decision: CoverageDecision = decision_for(pool, "zfs", true);
     let text: String = generated_text(&decision).replace("recursive = yes", "recursive = zfs");
@@ -985,8 +976,7 @@ fn marker_finding_and_correction(pool: &Pool) {
     claim("marker-finding-and-correction-apply");
 }
 
-/// A moved exclusion section is a finding whose correction the decided order
-/// applies.
+/// A moved exclusion section is a finding whose correction the decided order applies.
 fn order_finding_and_correction(pool: &Pool) {
     let decision: CoverageDecision = decision_for(pool, "order-bad", true);
     let text: String = misordered_text(&decision);
@@ -1024,8 +1014,7 @@ fn order_finding_and_correction(pool: &Pool) {
     claim("order-finding-and-correction-apply");
 }
 
-/// A `recursive = zfs` ancestor is a finding whose correction the decided text
-/// applies.
+/// A `recursive = zfs` ancestor is a finding whose correction the decided text applies.
 fn recursion_finding_and_correction(pool: &Pool) {
     let decision: CoverageDecision = decision_for(pool, "zfs", true);
     let text: String = generated_text(&decision).replace("recursive = yes", "recursive = zfs");

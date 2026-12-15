@@ -6,21 +6,18 @@
 //!  and the line each prints.
 //! Why:
 //!  the project's answers make the flag a prerequisite of automated attach,
-//!  and an answer that cannot be proved must not read as either a pass or a
-//!  failure
+//!  and an answer that cannot be proved must not read as either a pass or a failure
 //!  (`doc/planning/cli-git-zfs-worktree-design-proposal.md`,
 //!  "Checkout boot mount protection";
 //!  step 18's rule that an unprovable check is reported as unknown).
 //!  The order of the checks is what makes each message true:
 //!  an entry that is not a directory says nothing about a mount,
 //!  a mounted checkout says nothing about the underlay's flag,
-//!  and a filesystem that reports no attributes says nothing about the flag
-//!  either,
+//!  and a filesystem that reports no attributes says nothing about the flag either,
 //!  so each is answered before the flag is.
 //!  The owner is compared last,
 //! because the flag is what refuses the account's
-//!  rename and removal and an entry owned by another account is a separate
-//!  finding a person repairs.
+//!  rename and removal and an entry owned by another account is a separate finding a person repairs.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -34,8 +31,7 @@ use crate::the_programs_a_machine_start_runs_and_the_dataset_it_reads::the_datas
 /// Why:
 ///  each reason has a different repair,
 ///  and a sentence that said only "not protected" would send a person to the
-///  migration for a mount that merely needs unmounting or a flag that needs
-///  setting.
+///  migration for a mount that merely needs unmounting or a flag that needs setting.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -117,8 +113,7 @@ impl UnprovenReason {
 ///  What one reading of the covered entry came to.
 /// Why:
 ///  the caller decides whether an unsafe answer stops an attach,
-///  and the three variants are what let it do that without reading the facts
-///  again.
+///  and the three variants are what let it do that without reading the facts again.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -200,8 +195,7 @@ impl UnderlayVerdict {
 ///  Judge one reading:
 ///  is the covered entry the protected,
 /// immutable,
-/// account-owned underlay entry
-///  the boot needs before it attaches anything?
+/// account-owned underlay entry the boot needs before it attaches anything?
 /// Why:
 ///  the checks run in the order that keeps every message true,
 ///  so a mounted checkout is named as one rather than as a missing flag,

@@ -1,14 +1,12 @@
 //! What:
-//!  The checkout's propagation step a control hands to the two modes that
-//!  decide about attaches:
+//!  The checkout's propagation step a control hands to the two modes that decide about attaches:
 //!  a fixture record place this account owns,
 //!  a boot identifier the control states,
 //!  and the step's acts answered from a script,
 //!  with every act it was asked for and every refusal it was told to give.
 //! Why:
 //!  No control on this machine may change a mount,
-//!  so a mode's call is proved by the acts the double was asked for rather than
-//!  by a kernel's answer,
+//!  so a mode's call is proved by the acts the double was asked for rather than by a kernel's answer,
 //!  and the record a run files lands in the control's own folder
 //!  (`doc/planning/cli-git-zfs-private-propagation-after-replacement-mount-design.md`,
 //!  "The tests a build must have",
@@ -55,8 +53,7 @@ const A_BOOT_A_CONTROL_STATES: &str = "the-boot-this-control-states";
 /// Why:
 ///  A control states the state it is about and nothing else moves,
 ///  and the mode is handed the step rather than a path,
-///  so the checkout a run resolves and the instance a step reads cannot
-///  disagree.
+///  so the checkout a run resolves and the instance a step reads cannot disagree.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -76,8 +73,7 @@ pub(crate) struct TheStepAControlAnswers {
 
 impl TheStepAControlAnswers {
     /// What:
-    ///  A step with a fixture place of its own and a script that answers
-    ///  nothing yet.
+    ///  A step with a fixture place of its own and a script that answers nothing yet.
     /// Why:
     ///  Each control states the acts its state needs,
     ///  and a fixture of its own keeps two controls that run at once apart.
@@ -110,8 +106,7 @@ impl TheStepAControlAnswers {
     ///  and the read after the set says `private`,
     ///  so the step reaches `applied`.
     /// Why:
-    ///  The state the step exists for is a checkout that came back shared after
-    ///  a replacement mount,
+    ///  The state the step exists for is a checkout that came back shared after a replacement mount,
     ///  and a mode's control proves it runs that step before it reads any clone.
     ///
     /// In TS you'd write (pseudocode):
@@ -141,10 +136,8 @@ impl TheStepAControlAnswers {
     ///  and nothing is set,
     ///  so the step reaches `already-private`.
     /// Why:
-    ///  A control whose subject is a check after the step needs a step that
-    ///  answers,
-    ///  and `already-private` is the state a step leaves a mount it found as the
-    ///  route wants it.
+    ///  A control whose subject is a check after the step needs a step that answers,
+    ///  and `already-private` is the state a step leaves a mount it found as the route wants it.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -205,8 +198,7 @@ impl TheStepAControlAnswers {
     ///  which a control compares with the order it expects.
     /// Why:
     ///  The order is the design's,
-    ///  and a step that read a mount before it checked the range's instance
-    ///  would prove nothing about what it changed.
+    ///  and a step that read a mount before it checked the range's instance would prove nothing about what it changed.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -287,10 +279,8 @@ impl TheStepAControlAnswers {
 ///  answered from a script,
 ///  with every act it was asked for.
 /// Why:
-///  The step's order and its decisions are proved by the acts the double was
-///  asked for,
-///  and the two reads answer differently so a set is shown to have been proved
-///  rather than assumed.
+///  The step's order and its decisions are proved by the acts the double was asked for,
+///  and the two reads answer differently so a set is shown to have been proved rather than assumed.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

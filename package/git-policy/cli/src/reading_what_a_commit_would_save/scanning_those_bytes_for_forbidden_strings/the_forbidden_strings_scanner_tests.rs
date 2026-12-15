@@ -6,8 +6,7 @@
 //!  fail-closed loading.
 //! Why:
 //!  The adapter adds nothing to the scanner's verdicts,
-//!  so these controls observe the
-//!      scanner's own values through it,
+//!  so these controls observe the scanner's own values through it,
 //!  in a child process with a disposable home and cache.
 //!
 //! In TS you'd write (pseudocode):

@@ -3,12 +3,10 @@
 //! Why:
 //!  The clearing deletes files in a repository,
 //! so each condition that lets a lock go is pinned on both sides:
-//! the lock of a
-//!  Git killed with `SIGKILL` goes,
+//! the lock of a Git killed with `SIGKILL` goes,
 //! and the lock of a Git that runs,
 //! of a process that holds it open,
-//! of a holder that has
-//!  not been shown gone,
+//! of a holder that has not been shown gone,
 //! and a lock that is too new,
 //! stays.
 //! The locks come from real Git in disposable repositories.
@@ -526,8 +524,7 @@ fn a_process_named_like_this_program_is_not_git(program: &str) {
 
 /// A running program that is not named Git may be a Git under another name,
 /// whether it started before the lock was made or after:
-/// it is
-/// taken for the holder and the lock stays.
+/// it is taken for the holder and the lock stays.
 #[test]
 fn a_running_program_that_is_not_named_git_keeps_the_lock_whatever_its_start() {
     let stage: Stage = crate::running_the_real_git_program::clearing_leftover_reference_locks::stale_ref_lock_stage::stage("stale-refs-renamed-git", true);
@@ -569,8 +566,7 @@ fn a_running_git_named_by_the_pid_file_is_not_proven_the_holder() {
 
 /// A lock whose times are earlier than the boot is no proof of a gone holder,
 /// whichever way the times fell:
-/// a correction of the
-/// clock makes a live holder's lock look the same.
+/// a correction of the clock makes a live holder's lock look the same.
 /// The notice still says what the times suggest.
 #[test]
 fn a_lock_older_than_the_boot_is_left_and_said_to_be_unproven() {
@@ -851,8 +847,7 @@ fn a_lock_that_differs_from_the_judged_one_when_taken_is_put_back_whole() {
     stage.finish();
 }
 
-/// A file that kept the judged device and inode is still not the judged file when anything else about it
-///  differs:
+/// A file that kept the judged device and inode is still not the judged file when anything else about it differs:
 /// a freed inode number is handed to the next file created at that path,
 /// so a comparison of device and inode alone would remove a live Git's lock.
 #[test]
@@ -1316,8 +1311,7 @@ fn an_unreadable_git_of_another_program_does_not_stop_a_fixtures_clearance() {
 
 /// The staging file of a killed packed-references update stays when its lock was removed by hand;
 /// it goes,
-/// and the next
-/// packed-references update works.
+/// and the next packed-references update works.
 #[test]
 fn a_staging_file_with_no_lock_beside_it_is_cleared() {
     let stage: Stage = crate::running_the_real_git_program::clearing_leftover_reference_locks::stale_ref_lock_stage::stage("stale-refs-orphan-staging", true);
@@ -1594,8 +1588,7 @@ fn table_with_nested_process(
 }
 
 /// A pid file written inside a nested PID namespace holds the number that namespace gave the writer.
-/// No process of the
-///  initial namespace has that number,
+/// No process of the initial namespace has that number,
 /// yet the writer runs,
 /// so the number being absent proves nothing.
 #[test]

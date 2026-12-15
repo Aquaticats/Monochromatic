@@ -7,10 +7,8 @@
 //!  and what the write came to.
 //! Why:
 //!   A judgement and a write are separate steps,
-//!  so a person who saves the file between them had their bytes replaced with no
-//!  notice;
-//! the identity of the entry is the cheap check and the object its bytes make is the
-//!  authority,
+//!  so a person who saves the file between them had their bytes replaced with no notice;
+//! the identity of the entry is the cheap check and the object its bytes make is the authority,
 //!  so both are recorded before a byte is written
 //! (`doc/planning/cli-git-merge-and-repair-route-findings-on-main.md`,
 //! finding 4).
@@ -90,8 +88,7 @@ pub(crate) enum Placed {
 /// for the placement that refuses to replace anything else.
 /// Why:
 ///   The state names the object the bytes make and the identity names the entry itself,
-/// and a write needs both to
-///  prove that what it is about to replace is still the thing it judged.
+/// and a write needs both to prove that what it is about to replace is still the thing it judged.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

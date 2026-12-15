@@ -1,11 +1,9 @@
 //! What:
 //!  Every `argv.unit.test.ts` case ported to the tokenizer,
-//!  plus boundaries and
-//!       wrapper-only flags.
+//!  plus boundaries and wrapper-only flags.
 //! Why:
 //!  The incumbent test is the behavior specification;
-//!  cases where it disagrees with
-//!      Git 2.56.0 are marked as divergences and follow Git.
+//!  cases where it disagrees with Git 2.56.0 are marked as divergences and follow Git.
 //!
 //! `argv.unit.test.ts` was deleted on 2026-10-13 in `642b6d72cb` with the TypeScript wrapper,
 //!  and `git show 642b6d72cb^:package/git-policy/cli/src/parser/argv.unit.test.ts` reads it there.
@@ -117,8 +115,7 @@ fn counts_declared_flags_without_consuming_positionals() {
 
 /// Divergence from five incumbent cases:
 ///  Git 2.56.0 refuses an undeclared option;
-///  it never
-/// lets one consume a following plain token (parse-options.c:1164-1165,
+///  it never lets one consume a following plain token (parse-options.c:1164-1165,
 ///  1224-1233).
 #[test]
 fn refuses_an_undeclared_option_as_git_does() {
@@ -193,8 +190,7 @@ fn takes_a_declared_joined_option_value() {
 }
 
 /// Ported:
-///  "names the offending token and region when refusing" and
-/// "refuses a declared option missing its value".
+///  "names the offending token and region when refusing" and "refuses a declared option missing its value".
 #[test]
 fn names_the_offending_token_when_a_value_is_missing() {
     for (values, token) in [
@@ -229,10 +225,8 @@ fn takes_a_dash_led_token_as_a_declared_option_value() {
 
 /// Ported:
 ///  "parses declared options appearing after positionals",
-///  "treats a lone dash as
-/// positional",
-///  "treats every token after the terminator as positional" and
-/// "parses declared flags before the terminator".
+///  "treats a lone dash as positional",
+///  "treats every token after the terminator as positional" and "parses declared flags before the terminator".
 #[test]
 fn separates_options_positionals_and_the_terminator() {
     let after: ParsedOptions = parse(&["a.txt", "-m", "msg"], DEFAULT_MODE).expect("valid");

@@ -54,11 +54,9 @@ use std::path::PathBuf;
 /// so an editor that saved in between lost the
 ///  edit with no notice (`doc/planning/cli-git-merge-and-repair-route-findings-on-main.md`,
 /// finding 4).
-/// The take checks
-///  what it took against the file system identity the judgement read,
+/// The take checks what it took against the file system identity the judgement read,
 /// so the edit stays and the merge stops,
-/// naming
-///  the path and keeping the record.
+/// naming the path and keeping the record.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -190,8 +188,7 @@ fn a_file_created_after_the_judgement_is_not_replaced() {
 ///  where nothing looks
 /// (`doc/planning/cli-git-merge-and-repair-route-findings-on-main.md`,
 /// finding 4's take,
-/// round
-///  two).
+/// round two).
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -306,15 +303,12 @@ fn a_file_a_killed_take_set_aside_is_kept_beside_a_path_that_holds_something_els
 /// Why:
 ///  A merge that ended keeps no record,
 /// so a file it left beside a path belongs to no checkout state at all;
-/// putting it back when a later
-///  merge found the path free brought back a file the person had deleted,
-/// and the later merge carried that older version
-///  forward
+/// putting it back when a later merge found the path free brought back a file the person had deleted,
+/// and the later merge carried that older version forward
 ///  (a cross-vendor review of the second round,
 /// its third finding).
 ///  A copy the merge's own commit holds the bytes of is the second copy of them,
-/// so it
-///  goes and the line names the commit,
+/// so it goes and the line names the commit,
 /// and the path the person emptied stays empty.
 /// The claimed file is the control:
 /// the same step still puts back what a live record names.
@@ -395,8 +389,7 @@ fn a_private_name_no_record_claims_is_never_put_back_on_a_guess() {
 ///  A path the merge deletes that someone fills after it was judged is not deleted.
 /// Why:
 ///  The take removes the judged file by its rename,
-/// so the later removal has nothing to do with the merge and would
-///  delete whatever appeared there
+/// so the later removal has nothing to do with the merge and would delete whatever appeared there
 /// (a cross-vendor review's finding on the round-one take).
 /// The judged state here is `Missing`
 ///  because the path is free when the judgements are made,
@@ -442,8 +435,7 @@ fn a_file_that_appears_where_the_merge_deletes_is_not_deleted() {
 /// Why:
 ///  A program that already had the file open writes into the inode the take renamed,
 /// after the check,
-/// so
-///  dropping the aside would lose that edit when the writer closes
+/// so dropping the aside would lose that edit when the writer closes
 /// (a cross-vendor review's finding on the round-one take).
 ///
 /// In TS you'd write (pseudocode):
@@ -491,12 +483,10 @@ fn a_file_written_after_it_was_taken_is_kept_and_named() {
 ///  A take that fails after another file was taken puts that file back.
 /// Why:
 ///  The take pass returned on the error of one path and left every earlier one under its private name,
-/// where the
-///  next command refuses the path and nothing looks
+/// where the next command refuses the path and nothing looks
 /// (a cross-vendor review's finding on the round-one take).
 /// The failing take is a path in a directory that refuses the rename,
-/// which this control skips where it runs as
-///  root and permissions do not apply.
+/// which this control skips where it runs as root and permissions do not apply.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -582,8 +572,7 @@ fn a_take_that_fails_puts_the_files_it_already_took_back() {
 ///  A write of the index that Git refuses puts back every file that was taken aside.
 /// Why:
 ///  The index write and the checkout both come after the take,
-/// and their error arms deleted the originals instead of
-///  restoring them,
+/// and their error arms deleted the originals instead of restoring them,
 /// leaving a file missing that the next command then refuses
 ///  (a cross-vendor review's finding on the round-one take).
 /// The index write is made to fail by an object id no repository holds,
@@ -664,8 +653,7 @@ fn a_write_that_fails_puts_the_files_it_already_took_back() {
 ///  The identity the take compares holds the device,
 /// the inode,
 /// the size and the modification time,
-/// none of which a
-///  `chmod` changes,
+/// none of which a `chmod` changes,
 /// so an executable bit the person set was lost without a word
 ///  (a cross-vendor review's finding on the round-one take).
 ///
@@ -712,10 +700,8 @@ fn a_file_whose_mode_changed_after_the_judgement_is_not_replaced() {
 /// the inode,
 /// the size,
 /// the mode and the modification time,
-/// and a program that
-///  writes the same length and restores the time leaves every one of them as it was,
-/// so the merge replaced an
-///  edit that was never hashed or copied
+/// and a program that writes the same length and restores the time leaves every one of them as it was,
+/// so the merge replaced an edit that was never hashed or copied
 /// (a cross-vendor review of the third round,
 /// the second of its timing findings).
 ///
@@ -792,8 +778,7 @@ fn a_file_whose_bytes_changed_with_its_length_and_time_kept_is_not_replaced() {
 ///  that waits aside;
 /// the identity cannot see that,
 /// but the bytes can,
-/// and a file whose bytes are not the ones that
-///  were judged is kept and named
+/// and a file whose bytes are not the ones that were judged is kept and named
 /// (a cross-vendor review of the third round,
 /// the first and second of its timing findings).
 ///

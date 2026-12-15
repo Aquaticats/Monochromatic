@@ -57,8 +57,7 @@ pub struct Directory {
 /// its descriptor,
 /// its name in the directory above,
 /// its relative path,
-/// and the
-/// subdirectories still to enter.
+/// and the subdirectories still to enter.
 struct Frame {
     /// The directory's descriptor.
     descriptor: OwnedFd,
@@ -132,16 +131,13 @@ impl Directory {
     /// What:
     ///  Counts the files below this directory,
     /// or removes them and the subdirectories,
-    /// files of a directory before its
-    ///  subdirectories,
+    /// files of a directory before its subdirectories,
     /// stopping at the first failure.
     /// Why:
     ///   Files first makes a failure deep in the tree leave a predictable remainder,
-    /// and stopping keeps the rest of an
-    ///  unreadable or protected tree rather than guessing.
+    /// and stopping keeps the rest of an unreadable or protected tree rather than guessing.
     /// A link is a file here and is never entered.
-    /// The directory
-    ///  itself is left for the caller to remove.
+    /// The directory itself is left for the caller to remove.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts

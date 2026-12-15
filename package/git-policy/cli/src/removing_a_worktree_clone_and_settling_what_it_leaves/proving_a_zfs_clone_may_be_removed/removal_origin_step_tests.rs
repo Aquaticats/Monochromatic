@@ -3,8 +3,7 @@
 //!  its own tests live with the cleanup folder's attempt,
 //!  and this sidecar holds the rules the step adds.
 //! Why:
-//!  The record's moment before the first destroy and the attempt's seven steps are the
-//!  cleanup folder's own,
+//!  The record's moment before the first destroy and the attempt's seven steps are the cleanup folder's own,
 //!  so this file names only what the removal adds to them.
 //!
 //! In TS you'd write (pseudocode):
@@ -131,10 +130,8 @@ fn the_stop_names_the_records_path_and_the_field_its_reader_refused() {
 ///  its snapshots and possibly the origin snapshot were gone
 ///  (the alpha.55 read's L1).
 ///  No host control can reach the attempt's own refusals without a seam:
-///  the record's reader refuses a folder whose mode is wrong before the attempt
-///  writes anything,
-///  so the sentence is held here and the attempt's three sites are held by the
-///  control below.
+///  the record's reader refuses a folder whose mode is wrong before the attempt writes anything,
+///  so the sentence is held here and the attempt's three sites are held by the control below.
 #[test]
 fn a_refused_attempt_after_the_head_went_says_the_clone_was_destroyed() {
     let before: String = a_refused_record(
@@ -170,8 +167,7 @@ fn a_refused_attempt_after_the_head_went_says_the_clone_was_destroyed() {
 }
 
 /// What:
-///  Every refusal the removal's own origin attempt builds is the stop that says
-///  the clone was already destroyed,
+///  Every refusal the removal's own origin attempt builds is the stop that says the clone was already destroyed,
 ///  and the writes before the first destroy keep the other one.
 /// Why:
 ///  The difference between the two stops is one word where each is built,

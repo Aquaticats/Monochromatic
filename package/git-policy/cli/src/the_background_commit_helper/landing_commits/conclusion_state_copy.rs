@@ -1,24 +1,19 @@
 //! What:
 //!  The copy the service keeps of the conclusion state a landed commit removes,
 //! made when it writes the batch's intent,
-//! and
-//!  thrown away with the batch.
+//! and thrown away with the batch.
 //! Why:
 //!   A merge,
-//! cherry-pick or revert conclusion removes the state files the client's own scratch directory
-//!  holds copies of,
+//! cherry-pick or revert conclusion removes the state files the client's own scratch directory holds copies of,
 //! and each entry goes only while it still holds the bytes copied at preparation,
-//! so a later command's
-//!  merge state is never removed.
+//! so a later command's merge state is never removed.
 //! That comparison cannot be made once the client is gone:
-//! the service removes its scratch
-//!  directory when its watch connection closes,
+//! the service removes its scratch directory when its watch connection closes,
 //! and a cleanup that failed once then removed nothing and answered success,
 //!  so the worktree kept `MERGE_HEAD` and the next commit concluded the merge again
 //! (`doc/planning/cli-git-commit-and-landing-route-findings-on-main.md`,
 //! finding 4).
-//! The service
-//!  knows the state before the client can disappear,
+//! The service knows the state before the client can disappear,
 //! so it copies what the comparison reads into the batch's journal,
 //!  and the comparison is made against that copy when the client's directory is gone.
 //!
@@ -65,8 +60,7 @@ pub fn path_of(
 /// keeping the names of the files and nothing else.
 /// Why:
 ///   The conclusion copies are a few small text files and the sequencer's directory;
-/// what a copy holds is
-///  what the comparison reads.
+/// what a copy holds is what the comparison reads.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -98,12 +92,10 @@ fn copy_tree(
 /// before the branch moves.
 /// Why:
 ///   The client's scratch directory is the service's to remove when that client is gone,
-/// so a copy is the only thing a
-///  later recovery can compare the state files with.
+/// so a copy is the only thing a later recovery can compare the state files with.
 /// A cleanup without a scratch directory,
 /// and a copy that cannot be made,
-/// are
-///  both nothing the landing may fail on:
+/// are both nothing the landing may fail on:
 /// the commit itself is not in question.
 ///
 /// In TS you'd write (pseudocode):

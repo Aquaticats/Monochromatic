@@ -1,8 +1,7 @@
 //! What:
 //!  Controls for the direct fix over real Git:
 //!  the loop's three operations,
-//!  what a
-//!       settled,
+//!  what a settled,
 //!  blocked,
 //!  cycling or unbounded fix reports,
 //!  and when files are installed.
@@ -11,8 +10,7 @@
 //!  nothing may be installed unless it exits 0,
 //!      and the index must never change;
 //!  each ending is driven for real or,
-//!  where the
-//!      shipped policies cannot reach it,
+//!  where the shipped policies cannot reach it,
 //!  through the ending function itself.
 //!
 //! In TS you'd write (pseudocode):
@@ -143,8 +141,7 @@ fn pass_with(
 
 /// A repository whose `a.txt` lacks its final newline,
 ///  `b.txt` has two,
-///  `run.sh` is an
-/// executable without one,
+///  `run.sh` is an executable without one,
 ///  and `ok.txt` is canonical.
 fn untidy_repository(root: &Path) -> PathBuf {
     let repo: PathBuf = repository(root, "repo");
@@ -182,8 +179,7 @@ fn stage_endings_drive_the_loop() {
 /// The loop's operations on real candidates:
 ///  a proposing pass,
 ///  its application,
-///  the
-/// stored states,
+///  the stored states,
 ///  and a stable pass;
 ///  stale proposals never reach the next pass.
 #[test]
@@ -317,15 +313,12 @@ fn a_fix_with_the_wired_policy_listed_completes_and_installs() {
 
 /// What:
 ///  A fix that keeps a journal for the person still installs and still succeeds,
-///  and names where the
-///       bytes are.
+///  and names where the bytes are.
 /// Why:
 ///   A file someone wrote to during the fix is never touched again,
-///  but the corrections do go in and the
-///       command exits 0:
+///  but the corrections do go in and the command exits 0:
 ///  the owner's "commits should never fail" is about the work,
-/// and the person must
-///       still be told where the bytes of the file are before the summary.
+/// and the person must still be told where the bytes of the file are before the summary.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -406,8 +399,7 @@ fn a_fix_that_keeps_a_journal_still_installs_and_says_where_it_is() {
 
 /// A settled fix without a worktree,
 ///  or whose installation fails,
-///  reports one
-/// transaction failure and changes nothing.
+///  reports one transaction failure and changes nothing.
 #[test]
 fn a_settled_fix_that_cannot_install_reports_one_failure() {
     let root: PathBuf = fixture("direct-fix-install-failure");
@@ -446,11 +438,9 @@ fn a_settled_fix_that_cannot_install_reports_one_failure() {
 }
 
 /// The endings the shipped policies cannot reach:
-///  a cycle and a pass limit report one
-/// engine failure each and drop the pass;
+///  a cycle and a pass limit report one engine failure each and drop the pass;
 ///  a blocked fix reports its pass;
-///  a settled pass
-/// with nothing corrected or a nonzero exit is reported as it is.
+///  a settled pass with nothing corrected or a nonzero exit is reported as it is.
 #[test]
 fn every_ending_reports_what_the_installed_wrapper_reports() {
     let warned: PassResult = pass_with(
@@ -566,11 +556,9 @@ fn every_ending_reports_what_the_installed_wrapper_reports() {
 ///  A fix with nothing to correct still reports what a killed fix left behind.
 /// Why:
 ///  An interrupted fix can leave the file looking canonical,
-/// so the next fix proposes no
-///       correction at all;
+/// so the next fix proposes no correction at all;
 ///  if the sweep only ran on the install path,
-/// the person's only copy of an edit would
-///       sit in a journal no command ever names.
+/// the person's only copy of an edit would sit in a journal no command ever names.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -635,10 +623,8 @@ fn a_fix_with_nothing_to_correct_still_reports_a_journal() {
 ///  A fix whose install fails still names the journal an interrupted fix left.
 /// Why:
 ///  The sweep found it and built the notice before the install ran;
-///  the location in that notice is the
-///       only way the person finds the edit the interrupted fix displaced,
-///  so a later failure of this
-///       command must not drop it.
+///  the location in that notice is the only way the person finds the edit the interrupted fix displaced,
+///  so a later failure of this command must not drop it.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

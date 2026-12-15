@@ -43,12 +43,10 @@ use std::sync::atomic::{
 /// Why:
 ///   The caller already asked Git where the command runs,
 ///  once,
-///  so this function
-///       starts no process.
+///  so this function starts no process.
 ///  Outside a worktree (no repository,
 ///  a bare repository,
-///  the
-///       inside of `.git`) there is no configuration file and the defaults apply.
+///  the inside of `.git`) there is no configuration file and the defaults apply.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -96,8 +94,7 @@ static EARLIER_NAME_SAID: AtomicBool = AtomicBool::new(false);
 ///  line-terminated JSON line.
 /// Why:
 ///   Configuration failures are machine-readable events with exit status 2,
-///  on
-///       standard error for wrapped commands and standard output for direct commands.
+///  on standard error for wrapped commands and standard output for direct commands.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

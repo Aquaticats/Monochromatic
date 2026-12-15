@@ -100,8 +100,7 @@ fn directories_of(identity: &WorktreeIdentity) -> Option<(&Path, &Path, &Path)> 
 /// so neither can run this read at all.
 /// A start that cannot happen (no worktree,
 ///  a ref store this reader does not know,
-///  a system that refuses the thread)
-///  loses only the overlap:
+///  a system that refuses the thread) loses only the overlap:
 /// the fence then reads where it stands,
 /// as it always has.
 ///

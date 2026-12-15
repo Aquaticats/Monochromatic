@@ -5,13 +5,11 @@
 //! and a push over HTTP is the transport whose bytes the push meter cannot see
 //!  (`libcurl` uses `send` and `recv`).
 //! The server runs the real `git http-backend` for every request,
-//! so the remote side of the
-//!  push (`receive-pack`,
+//! so the remote side of the push (`receive-pack`,
 //! its hooks,
 //! its keepalive) is Git's,
 //! and only the HTTP framing is the test's:
-//! one request per
-//!  connection,
+//! one request per connection,
 //! `Connection: close`,
 //! a body with `Content-Length` or `chunked`.
 //!

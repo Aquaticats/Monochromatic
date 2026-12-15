@@ -192,8 +192,7 @@ fn a_truncated_hunk_fails_the_whole_patch() {
 }
 
 /// A removal after an addition still counts against the old side,
-/// so a hunk whose old side ends with removals
-///  reads those removals as its body and stops where the counts say.
+/// so a hunk whose old side ends with removals reads those removals as its body and stops where the counts say.
 #[test]
 fn a_removal_after_an_addition_still_counts_the_old_side() {
     let lines: Vec<Vec<u8>> = split_keeping_newlines(b"@@ -1,2 +1,1 @@\n+x\n-a\n-b\nnext\n");

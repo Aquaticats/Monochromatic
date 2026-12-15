@@ -1,7 +1,6 @@
 //! What:
 //!  The ban on a list of text written as an array with a hand-counted length:
-//!  no source of this crate declares a constant of a text type with a fixed
-//!  array length and a list beside it.
+//!  no source of this crate declares a constant of a text type with a fixed array length and a list beside it.
 //! Why:
 //!  Every entry added or removed edits the count beside it,
 //!  and the count says nothing a reader needs
@@ -18,8 +17,7 @@
 //!  The scan reads code only,
 //!  so the refused shape may be named in a comment.
 //!  It reads one declaration at a time,
-//!  and a declaration written across lines is
-//!  still one piece:
+//!  and a declaration written across lines is still one piece:
 //!  the mask keeps every byte in its place,
 //!  so the scan steps over whitespace rather than expecting one space.
 //!
@@ -53,8 +51,7 @@ const A_TEXT_REFERENCE: &str = "&str";
 const A_STATIC_TEXT_REFERENCE: &str = "&'staticstr";
 
 /// What:
-///  `fn is_name_character(character: char) -> bool` answers whether `character`
-///  may stand in a constant's name.
+///  `fn is_name_character(character: char) -> bool` answers whether `character` may stand in a constant's name.
 ///  `char` is one Unicode scalar value (siblings:
 ///  `u8`,
 ///  one byte,
@@ -81,8 +78,7 @@ fn is_name_character(character: char) -> bool {
 ///  `Vec<u8>`,
 ///  the same bytes without the promise that they are UTF-8).
 /// Why:
-///  A file that names the refused shape in a comment or in a planted text is not
-///  declaring one,
+///  A file that names the refused shape in a comment or in a planted text is not declaring one,
 ///  and this crate's guard and its guide both name it in prose.
 ///  `String` and not `&str` because the mask is a buffer this reader makes.
 ///
@@ -120,8 +116,7 @@ fn code_only(text: &str) -> String {
 
 /// What:
 ///  `fn hand_counted_text_lists(text: &str) -> Vec<usize>` lists the one-based line
-///  numbers of the declarations in `text` that write a text list as an array with
-///  a number after its type.
+///  numbers of the declarations in `text` that write a text list as an array with a number after its type.
 ///  `Vec<usize>` is a growable list of indexes (siblings:
 ///  `&[usize]`,
 ///  a borrowed view;
@@ -181,8 +176,7 @@ fn hand_counted_text_lists(text: &str) -> Vec<usize> {
 ///  a line break included.
 /// Why:
 ///  A declaration written across lines,
-///  as `const NAMES: [&str; 2] =` and the list on the
-///  line below,
+///  as `const NAMES: [&str; 2] =` and the list on the line below,
 ///  is still one declaration whose length is a hand count,
 ///  and the count of the one written on a single line is no different.
 ///
@@ -205,13 +199,11 @@ fn begins_a_list_initializer(after_the_type: &str) -> bool {
 ///  or `None` when no bracket closes.
 ///  `Option<usize>` is "an offset or nothing" (sibling:
 ///  `usize`,
-///  which would need
-///  a second value to say "none").
+///  which would need a second value to say "none").
 /// Why:
 ///  An element type may hold brackets of its own,
 ///  as `[(u8, i64); 3]` does,
-///  so the closing one is the bracket at the opening one's depth and never the
-///  first `]`.
+///  so the closing one is the bracket at the opening one's depth and never the first `]`.
 fn brackets_end(text: &str) -> Option<usize> {
     let mut depth: usize = 1;
     for (offset, character) in text.char_indices() {
@@ -272,14 +264,12 @@ fn names_a_text_type(type_inside_brackets: &str) -> bool {
 
 /// What:
 ///  `fn findings_in(root, roots) -> Result<Vec<String>, String>` is every
-///  `path:line` of the sources under `root` that writes a text list with a
-///  hand-counted length.
+///  `path:line` of the sources under `root` that writes a text list with a hand-counted length.
 ///  `Result` is "an answer or the reason there is none" (sibling:
 ///  a panic,
 ///  which would not say which file could not be read).
 /// Why:
-///  A file the scan cannot read stops the check rather than passing as a file
-///  with no findings,
+///  A file the scan cannot read stops the check rather than passing as a file with no findings,
 ///  so a walk that read nothing shows itself.
 fn findings_in(
     root: &std::path::Path,
@@ -301,8 +291,7 @@ fn findings() -> Vec<String> {
     return findings_in(&source_root(), &real_roots()).expect("the crate's sources");
 }
 
-/// No source of this crate writes a list of text as an array with a
-/// hand-counted length.
+/// No source of this crate writes a list of text as an array with a hand-counted length.
 /// The shape to write instead is `const NAMES: &[&str] = &[...]`.
 #[test]
 fn no_constant_list_of_text_carries_a_hand_counted_length() {
@@ -316,8 +305,7 @@ fn no_constant_list_of_text_carries_a_hand_counted_length() {
 }
 
 /// The scan reads both kinds of source this crate has,
-/// so a check over a tree it could not classify fails rather than passing every
-/// file it never opened.
+/// so a check over a tree it could not classify fails rather than passing every file it never opened.
 #[test]
 fn the_scan_reads_release_and_test_only_sources() {
     let sources = classified_sources(&source_root(), &real_roots()).expect("the crate's sources");
@@ -331,10 +319,8 @@ fn the_scan_reads_release_and_test_only_sources() {
 }
 
 /// The scan fires on a planted text list in release code and in a test sidecar,
-/// on the one whose list starts on the line below as much as on the one written in a
-/// single line,
-/// and never on a comment that names the shape or on a byte array whose length
-/// is the meaning.
+/// on the one whose list starts on the line below as much as on the one written in a single line,
+/// and never on a comment that names the shape or on a byte array whose length is the meaning.
 #[test]
 fn the_scan_finds_a_planted_text_list() {
     let root: std::path::PathBuf =

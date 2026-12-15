@@ -1,7 +1,6 @@
 //! What:
 //!  Controls for the stage-record parser,
-//!  the delta between two index states and the
-//!       two ways of turning entries into candidate records.
+//!  the delta between two index states and the two ways of turning entries into candidate records.
 //! Why:
 //!  A record misread,
 //!  a changed path missed or a deletion invented would let staged

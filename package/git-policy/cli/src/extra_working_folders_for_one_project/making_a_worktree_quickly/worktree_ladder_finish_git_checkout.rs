@@ -42,8 +42,7 @@ use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::wor
 /// What:
 ///  Complete the worktree the way Git does after a refused rung:
 /// `git reset --hard --no-recurse-submodules`,
-/// in the bound
-///  worktree and nowhere else.
+/// in the bound worktree and nowhere else.
 /// Why:
 ///   Real Git ran with `--no-checkout`,
 /// so the destination holds only its `.git` file;
@@ -52,8 +51,7 @@ use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::wor
 /// so a worktree that was moved or replaced meanwhile is never reset and a
 ///  success against a replacement is never taken for the add's.
 /// Git's `post-checkout` hook is not run:
-/// every real-Git start
-///  of the wrapper switches hooks off (`hooks_off.rs`).
+/// every real-Git start of the wrapper switches hooks off (`hooks_off.rs`).
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

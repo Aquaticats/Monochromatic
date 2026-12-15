@@ -10,21 +10,18 @@
 //!  on a large checkout.
 //! Everything it needed is in the repository files the wrapper already reads in process:
 //! the index,
-//! the
-//!  commit's trees and the configuration.
+//! the commit's trees and the configuration.
 //! Any index form,
 //! configuration or hook the port does not reproduce returns `None`
 //!  and the caller runs Git's own command (`doc/planning/cli-git-main-commit-within-native-plus-five.md`).
 //!
-//!  The update is split across siblings because this file is over the line
-//!  limit:
+//!  The update is split across siblings because this file is over the line limit:
 //!  this one is the entry a landing calls,
 //!  `index_reset_file_names_and_checksums.rs` holds the bounds,
 //!  the checksums and the names it derives,
 //!  `index_reset_file_surroundings.rs` reads the layout,
 //!  the settings and the objects around the index file,
-//!  `index_reset_file_reading.rs` reads the index file and the attribute
-//!  directories it names,
+//!  `index_reset_file_reading.rs` reads the index file and the attribute directories it names,
 //!  and `index_reset_file_reset.rs` is the update itself.
 //!
 //! In TS you'd write (pseudocode):
@@ -57,8 +54,7 @@ use std::path::{
 /// or nothing when it declined and Git has to.
 /// Why:
 ///   The private index is the copy the landing made while it holds the live index lock:
-/// the function takes a borrow of that
-///  lock,
+/// the function takes a borrow of that lock,
 /// so only the holder can call it,
 /// and the copy,
 /// a file the landing created exclusively,

@@ -101,8 +101,7 @@ fn options(
 ///  Review one landed commit of `root` against the loopback mock.
 /// Why:
 ///   The names and the subject come from the same real-Git reads the service uses,
-/// and the reader is the shipped
-///  one,
+/// and the reader is the shipped one,
 /// so a defect in any of them shows up in the request the mock records.
 ///
 /// In TS you'd write (pseudocode):
@@ -297,8 +296,7 @@ const OUTSIDE_MARKER: &str = "PROVENANCE_OUTSIDE_REPOSITORY_MARKER";
 /// which is the only text of it the review may carry.
 const CONVERTED_OWN_TEXT: &str = "PROVENANCE_CONVERTED_OWN_TEXT";
 
-/// A `diff.<driver>.textconv` command this repository's `.gitattributes` selects
-/// is a local presentation command:
+/// A `diff.<driver>.textconv` command this repository's `.gitattributes` selects is a local presentation command:
 /// its output is not committed candidate bytes,
 /// so the patch read may not carry it.
 /// The converter here reads a file the person ignored and did not stage,

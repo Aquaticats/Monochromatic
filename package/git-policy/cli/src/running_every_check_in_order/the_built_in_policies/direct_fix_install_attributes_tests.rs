@@ -256,8 +256,7 @@ fn an_attribute_the_system_will_not_set_is_refused_by_name() {
 /// Why:
 ///  A directory's default access-control list is copied onto every file created inside it,
 ///  and the replacement is created inside the Git directory:
-///  a replacement that kept the inherited list would grant an account read access the original
-///       never gave,
+///  a replacement that kept the inherited list would grant an account read access the original never gave,
 ///  which no comparison of the displaced original can see.
 ///
 /// In TS you'd write (pseudocode):
@@ -308,8 +307,7 @@ fn an_attribute_the_original_never_had_is_taken_off_the_replacement() {
 
 /// What:
 ///  One answer as another process can leave it between the length question and the reading call:
-///  empty when
-///       the length is asked,
+///  empty when the length is asked,
 ///  and holding the person's bytes by the time the reading runs.
 /// Why:
 ///  A value that grows after the size question is exactly what makes a zero-sized buffer come back with a
@@ -332,8 +330,7 @@ struct GrowingAnswer {
 ///  nothing before the first reading,
 ///  the grown length after it.
 /// Why:
-///  This is what the kernel answers when the attribute was empty at the first question and nonempty at the
-///  second.
+///  This is what the kernel answers when the attribute was empty at the first question and nonempty at the second.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -352,8 +349,7 @@ fn growing_length(answer: &mut GrowingAnswer) -> std::io::Result<usize> {
 ///  a buffer that cannot hold it copies nothing and reports the length it needs.
 /// Why:
 ///  A zero-sized buffer is another length question to the kernel,
-///  which is the answer the loop must not
-///  mistake for an empty value.
+///  which is the answer the loop must not mistake for an empty value.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -374,10 +370,8 @@ fn growing_read(
 ///  A value that grows between the length question and the reading call is read whole.
 /// Why:
 ///  Truncating the empty buffer to the length the second call reports cannot grow it,
-///  so the person's
-///       nonempty value would come back as empty,
-///  and a displaced file holding newer data would compare equal to the
-///       state the fix recorded.
+///  so the person's nonempty value would come back as empty,
+///  and a displaced file holding newer data would compare equal to the state the fix recorded.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -410,8 +404,7 @@ fn a_value_that_grows_between_the_length_question_and_the_read_is_read_whole() {
 ///  A list that grows between the length question and the reading call is read whole.
 /// Why:
 ///  The names of a file's attributes are read with the same two calls,
-///  and an empty answer that grows would
-///  otherwise read as a file with no attributes at all.
+///  and an empty answer that grows would otherwise read as a file with no attributes at all.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -442,8 +435,7 @@ fn a_list_that_grows_between_the_length_question_and_the_read_is_read_whole() {
 ///  The length question of an answer that is always larger than the buffer it was given.
 /// Why:
 ///  A file whose attributes never settle has no list and no value this process can name,
-///  so the reading
-///       must stop rather than ask for ever.
+///  so the reading must stop rather than ask for ever.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -467,8 +459,7 @@ fn never_fitting_read(
 /// Why:
 ///  A file whose attributes keep changing must cost a refusal,
 ///  never a loop;
-///  the count is the constant the
-///       reading is built on,
+///  the count is the constant the reading is built on,
 ///  so a change to it shows here.
 ///
 /// In TS you'd write (pseudocode):
@@ -503,10 +494,8 @@ fn an_answer_that_never_fits_is_refused_after_the_attempts_it_allows() {
 /// Why:
 ///  A label is the identity the kernel and its policy give a file,
 ///  never something a person typed,
-///  and a
-///       container without the label's module answers "operation not supported" for every one of them;
-///  refusing
-///       there would install no correction at all,
+///  and a container without the label's module answers "operation not supported" for every one of them;
+///  refusing there would install no correction at all,
 ///  which is the failure the container gate showed
 ///       (`security.selinux`).
 ///
@@ -549,14 +538,11 @@ fn a_label_the_system_will_not_set_does_not_stop_the_write() {
 ///  and a system that will not take one off does not stop the write.
 /// Why:
 ///  The label a new file carries is the identity this system gives it,
-///  and a process may not be allowed
-///       to remove or set one at all,
-///  so counting it against the original would refuse a correction the
-///       person asked for;
+///  and a process may not be allowed to remove or set one at all,
+///  so counting it against the original would refuse a correction the person asked for;
 ///  what the person wrote,
 ///  and who may read the file,
-///  is still refused when it cannot be
-///       kept.
+///  is still refused when it cannot be kept.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

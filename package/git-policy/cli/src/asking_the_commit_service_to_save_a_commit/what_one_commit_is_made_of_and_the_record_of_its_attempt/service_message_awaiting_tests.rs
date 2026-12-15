@@ -202,8 +202,7 @@ fn a_plain_region() -> CommitRegion {
 /// a task
 ///  that read it itself would hold a worker the runtime needs,
 /// and no timer on that worker can end it.
-/// The answer of a
-///  read that gave nothing in time is the one an unreadable file gives,
+/// The answer of a read that gave nothing in time is the one an unreadable file gives,
 /// so the caller hands the line to native `git commit`.
 ///
 /// In TS you'd write (pseudocode):
@@ -267,8 +266,7 @@ fn a_message_file_that_gives_no_answer_does_not_hold_a_worker() {
 /// so the two must agree on the cleaning,
 /// the trailer interpreter,
 /// the reused commit and the file the person named,
-/// or a
-///  commit would change its words with the conversion.
+/// or a commit would change its words with the conversion.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -379,11 +377,9 @@ fn the_awaited_message_answers_what_the_synchronous_one_answers() {
 /// Why:
 ///   The synchronous face runs its children by entering the runtime,
 /// which a task may not do,
-/// so a commit that
-///  becomes a task needs the awaited face;
+/// so a commit that becomes a task needs the awaited face;
 /// the message it makes is the reused commit's own,
-/// which is what pins that the
-///  children ran and were awaited rather than abandoned.
+/// which is what pins that the children ran and were awaited rather than abandoned.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -461,15 +457,12 @@ fn a_message_whose_git_must_be_asked_is_built_inside_a_task() {
 /// What:
 ///  A message file no look answered is answered as an unreadable file is,
 /// so the line goes to native `git commit`,
-/// and the
-///  work still ran.
+/// and the work still ran.
 /// Why:
 ///  The two answers a wait can give without a value
 /// (no thread to start the job,
-/// and a job that outlasted its
-///  ceiling) cannot be arranged from a control,
-/// and folding either into "the file is empty" would commit an empty
-///  message,
+/// and a job that outlasted its ceiling) cannot be arranged from a control,
+/// and folding either into "the file is empty" would commit an empty message,
 /// while folding it into a failure would fail a commit Git could have made.
 ///
 /// In TS you'd write (pseudocode):
@@ -535,10 +528,8 @@ fn a_message_file_no_look_answered_is_answered_as_an_unreadable_file() {
 /// and the awaited one reads them inside a task.
 /// Why:
 ///   The identity is the key that joins a commit's timing record to the journal,
-/// and a date Git does not read
-///  hands the line to native `git commit`,
-/// so a face that answered another identity or another nothing would change
-///  what the person's commit is.
+/// and a date Git does not read hands the line to native `git commit`,
+/// so a face that answered another identity or another nothing would change what the person's commit is.
 /// Both faces are read one after the other,
 /// so the two cases whose date Git would fill in from the clock carry a pinned date:
 /// an ident is the clock's too,

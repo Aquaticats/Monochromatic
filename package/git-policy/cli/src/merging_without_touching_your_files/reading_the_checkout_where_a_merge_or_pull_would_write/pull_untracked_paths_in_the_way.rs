@@ -15,16 +15,13 @@
 //! it names what it kept and where").
 //!  The pull still has to stop as Git's does,
 //!  so the wrapper copies those files first,
-//! a plain file with its permission bits and a
-//!  symbolic link as a link,
+//! a plain file with its permission bits and a symbolic link as a link,
 //! a file or a link standing on the way to an added path included,
 //!  because the move needs a folder there and the reset replaces it,
 //! and names every copy,
-//!  and it offers the worktree guard's hatch only where it kept everything the move would
-//!  have overwritten.
+//!  and it offers the worktree guard's hatch only where it kept everything the move would have overwritten.
 //!  A path nothing could be copied from,
-//! a directory that holds something standing where the
-//!  new commit writes a file above all,
+//! a directory that holds something standing where the new commit writes a file above all,
 //! is named for the person to move out of the worktree first.
 //!
 //! In TS you'd write (pseudocode):
@@ -94,8 +91,7 @@ fn git_diff_tree_could_not_start(error: std::io::Error) -> String {
 ///  and the ones the old commit tracked and it stops tracking.
 /// Why:
 ///   An added path is where the reset removes bytes Git does not track;
-///  a path the old commit tracked and the move takes away
-///  is where the same reset removes bytes `git diff <old head>`
+///  a path the old commit tracked and the move takes away is where the same reset removes bytes `git diff <old head>`
 ///  holds,
 ///  so the two lists together say which entry standing there is the person's to keep.
 ///
@@ -125,8 +121,7 @@ struct PathsTheMoveTakes {
 ///  (`repository_selection`,
 ///  "The repository a global prefix selects").
 ///  The repository itself is named by its absolute paths instead,
-///  so the query reads the one the caller selected
-///  from a directory the wrapper already resolved.
+///  so the query reads the one the caller selected from a directory the wrapper already resolved.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

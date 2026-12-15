@@ -120,8 +120,7 @@ fn a_nonce() -> RequestNonce {
 ///  which records the intent it was asked to file.
 /// Why:
 ///  A live handler is not started in this fixture,
-///  and the arm's own assertion is that the request the command wrote named the
-///  clone and the `mount` operation.
+///  and the arm's own assertion is that the request the command wrote named the clone and the `mount` operation.
 struct RecordingRequest {
     /// The clone's dataset,
     /// which the answer names as its mount's source.

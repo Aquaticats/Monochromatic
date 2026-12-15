@@ -1,7 +1,6 @@
 //! Controls for the landing-location query:
 //!  the two answers it reads,
-//!  and the answers real Git
-//! gives inside a repository,
+//!  and the answers real Git gives inside a repository,
 //!  outside one,
 //!  and with an alternate index.
 

@@ -1,7 +1,6 @@
 //! Controls for the awaited read of the branch:
 //! it answers what the synchronous read answers,
-//! where the synchronous read cannot ask Git at
-//!  all,
+//! where the synchronous read cannot ask Git at all,
 //! and it keeps the honest "not known" for both.
 
 use super::*;
@@ -41,18 +40,15 @@ fn both_answers(
 
 /// What:
 ///  Both faces answer one thing about a commit the branch holds,
-///  about a commit it does not hold and about a commit no
-///  object store has,
+///  about a commit it does not hold and about a commit no object store has,
 ///  and the awaited face asks Git inside the runtime,
 /// where the synchronous face cannot start it at all.
 /// Why:
 ///  The three answers tell "made",
 /// "not made" and "not known" apart,
 /// and the silence message is what the person reads:
-/// a face that
-///  folded any two of them together reports a made commit as unknown or an unknown one as unmade.
-/// The commit the branch
-///  holds is what pins that the awaited child ran and was awaited rather than abandoned.
+/// a face that folded any two of them together reports a made commit as unknown or an unknown one as unmade.
+/// The commit the branch holds is what pins that the awaited child ran and was awaited rather than abandoned.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -109,17 +105,14 @@ fn the_awaited_branch_read_answers_what_the_synchronous_one_answers() {
 
 /// What:
 ///  The failure a silent service is reported with is the one the synchronous face builds,
-///  for a branch that holds
-///  the commit,
+///  for a branch that holds the commit,
 ///  one that does not,
 ///  and a request that left no prepared commit at all.
 /// Why:
 ///  The failure is the words the person reads after a silence,
 /// so the awaited face must word it the same;
-/// a branch that
-///  holds the commit is no failure at all (the owner's rule is that commits never fail),
-/// and that arm is the one a
-///  face that could not read the branch would get wrong.
+/// a branch that holds the commit is no failure at all (the owner's rule is that commits never fail),
+/// and that arm is the one a face that could not read the branch would get wrong.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

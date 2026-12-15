@@ -5,8 +5,7 @@
 //! Why:
 //!  A mode is chosen by a leading word and nothing else,
 //!  and every argument a mode takes is an identity its proofs need,
-//!  so the vocabulary lives here and the reading of the words lives in the
-//!  module that opens the door.
+//!  so the vocabulary lives here and the reading of the words lives in the module that opens the door.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -46,8 +45,7 @@ pub struct AdoptRequest {
 ///  it names every namespace that holds it and sets nothing aside,
 ///  so no path is read and none is guessed.
 ///  The nonce is the caller's when it names one,
-///  because the wrapper asks for a fresh scan before each destroy and matches
-///  the answer by the nonce it chose.
+///  because the wrapper asks for a fresh scan before each destroy and matches the answer by the nonce it chose.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -85,16 +83,14 @@ pub struct RecordCheckoutRequest {
 }
 
 /// What:
-///  The checkout one `write-boot-units` invocation writes the route's boot and
-///  shutdown units for,
+///  The checkout one `write-boot-units` invocation writes the route's boot and shutdown units for,
 ///  and the two things the person may ask for instead of the whole write:
 ///  the texts printed and nothing written,
 ///  or a replacement of a file another writer left.
 /// Why:
 ///  The mode writes the units of one checkout,
 ///  the plan's texts are the release's,
-///  and a file that already stands is left alone unless the person asks for
-///  the replacement,
+///  and a file that already stands is left alone unless the person asks for the replacement,
 ///  so the three values are the whole request.
 ///
 /// In TS you'd write (pseudocode):
@@ -115,11 +111,9 @@ pub struct WriteBootUnitsRequest {
 /// What:
 ///  The nested dataset one `mount-path-descendant` invocation mounts.
 /// Why:
-///   The dataset names the work and the record names the checkout it is placed
-///  under,
+///   The dataset names the work and the record names the checkout it is placed under,
 ///  so the mode takes no path:
-///  a path a caller gave would be a mountpoint
-///  nothing proved.
+///  a path a caller gave would be a mountpoint nothing proved.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -139,8 +133,7 @@ pub struct MountPathDescendantRequest {
 ///  the sweep reads the durable intent,
 ///  an adoption takes the replacement's own identity,
 ///  `record-checkout` takes the checkout and the GUID a replace admits,
-///  and `mount-path-descendant` takes the dataset it places under the recorded
-///  checkout.
+///  and `mount-path-descendant` takes the dataset it places under the recorded checkout.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -173,8 +166,7 @@ pub enum HandlerMode {
     /// container and pool.
     RecordCheckout(RecordCheckoutRequest),
     /// `mount-path-descendant`:
-    /// one nested dataset mounted at its own mountpoint beneath the recorded
-    /// checkout.
+    /// one nested dataset mounted at its own mountpoint beneath the recorded checkout.
     MountPathDescendant(MountPathDescendantRequest),
     /// `write-boot-units`:
     /// the route's boot and shutdown units written at the paths systemd reads,

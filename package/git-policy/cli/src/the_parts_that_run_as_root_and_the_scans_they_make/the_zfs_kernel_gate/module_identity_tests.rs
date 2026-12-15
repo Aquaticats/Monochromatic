@@ -1,16 +1,12 @@
 //! What:
 //!  The identity read:
 //! the release string loses one trailing newline,
-//! an absent attribute
-//!  is no refusal and is named,
+//! an absent attribute is no refusal and is named,
 //! a differing value is a different module,
-//! and a module carrying
-//!  no value at all is compared by the two files' own facts.
+//! and a module carrying no value at all is compared by the two files' own facts.
 //! Why:
 //!  A module that unloaded between the two reads must be noticed,
-//! and a module
-//!  the project's answer leaves judgeable must not be refused for carrying no
-//!  version.
+//! and a module the project's answer leaves judgeable must not be refused for carrying no version.
 
 use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_paths_and_module_identity_a_compatibility_check_reads::gate_paths::GatePaths;
 use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_paths_and_module_identity_a_compatibility_check_reads::module_identity::{

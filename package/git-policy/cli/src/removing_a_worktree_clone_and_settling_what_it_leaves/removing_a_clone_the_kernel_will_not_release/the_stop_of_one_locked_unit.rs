@@ -1,10 +1,8 @@
 //! What:
-//!  The stop of one locked holder that is a service unit of this account's own
-//!  user manager:
+//!  The stop of one locked holder that is a service unit of this account's own user manager:
 //!  the unit's name read again where the act names it to the manager,
 //!  the manager's stop,
-//!  and the tasks ended through this build's own signal stage where the stop did
-//!  not end the unit.
+//!  and the tasks ended through this build's own signal stage where the stop did not end the unit.
 //! Why:
 //!  The owner answered "Build the stop (Recommended)" at 2026-12-02T05:07:20-05:00:
 //!  after every refusal the removal can make from a read,
@@ -25,8 +23,7 @@
 //!  the clone left its slot between the two reads,
 //!  and a name a stop never proved is no name to ask a manager for.
 //!  The three answers that do not end the unit are the design's own,
-//!  and each has the unit's tasks ended through the one signal stage this build
-//!  already ends a holder with
+//!  and each has the unit's tasks ended through the one signal stage this build already ends a holder with
 //!  (`the_units_tasks_ended_where_the_stop_did_not.rs`).
 //!  Nothing here waits for the journal and nothing here fails on one,
 //!  so an absent journal costs a removal that already stopped a unit nothing.
@@ -89,10 +86,8 @@ use std::path::{
 /// Why:
 ///  The slot is what a person reads and acts on,
 ///  the weighed holders are the only list a locked unit can come from,
-///  the journal's two fields tie a line to the clone and to the request that
-///  asked for it,
-///  and the requester is the authority the stage proves to live before each
-///  signal.
+///  the journal's two fields tie a line to the clone and to the request that asked for it,
+///  and the requester is the authority the stage proves to live before each signal.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -388,8 +383,7 @@ fn the_unit_the_stop_names(
 ///  as the values both its sentence and its journal line are built from.
 /// Why:
 ///  The two places that answer for one ending read one value,
-///  so a person and the journal cannot name different tasks or a different
-///  state.
+///  so a person and the journal cannot name different tasks or a different state.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -458,13 +452,10 @@ fn the_task_was_ended(result: EndResult) -> bool {
 
 /// What:
 ///  The unit's tasks ended through this build's own signal stage,
-///  with the state the stop met and the one read of the unit after the last
-///  signal.
+///  with the state the stop met and the one read of the unit after the last signal.
 /// Why:
-///  The owner's answer ends the unit's processes only where the stop fails or the
-///  service comes back,
-///  and the person has to read which of the three happened before starting the
-///  unit again.
+///  The owner's answer ends the unit's processes only where the stop fails or the service comes back,
+///  and the person has to read which of the three happened before starting the unit again.
 ///
 /// # Errors
 /// The unit's tasks could not be read,

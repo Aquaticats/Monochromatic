@@ -5,19 +5,15 @@
 //!  A whole clone's removal destroys a dataset and every snapshot of it,
 //!  which takes as long as the pool takes,
 //!  and a person waiting at a terminal cannot tell a removal that runs from
-//!  one that hung unless the line that says a removal runs here is out before
-//!  the work starts.
+//!  one that hung unless the line that says a removal runs here is out before the work starts.
 //!  A kill in the middle leaves the plan it wrote and,
 //!  with this line out,
 //!  a terminal that says a removal was running.
 //!  The line is said first and the removal runs second,
 //!  in this order and in one call,
-//!  so no caller can run the one without the other and no caller can put the
-//!  line after the work.
-//!  A terminal that refuses the line is not a reason to keep the removal from
-//!  running:
-//!  the line is the wrapper's own notice and the removal is what the person
-//!  asked for,
+//!  so no caller can run the one without the other and no caller can put the line after the work.
+//!  A terminal that refuses the line is not a reason to keep the removal from running:
+//!  the line is the wrapper's own notice and the removal is what the person asked for,
 //!  so a refused write is dropped and the removal runs all the same
 //!  (`doc/planning/cli-git-zfs-worktree-implementation-plan.md`,
 //!  step 16).
@@ -31,10 +27,8 @@
 //!  issue 6421).
 //!  A line the reader took is out before the removal starts,
 //!  and both a refused line and one a stopped reader took nothing of are dropped.
-//!  That stream writes this process's standard error descriptor and never
-//!  `std::io::stderr()`,
-//!  whose one lock a write left behind at the ceiling would hold for every later
-//!  line of the process
+//!  That stream writes this process's standard error descriptor and never `std::io::stderr()`,
+//!  whose one lock a write left behind at the ceiling would hold for every later line of the process
 //!  (`waits_logs_names_and_checksums_used_everywhere/lines_printed_for_the_person/standard_error_descriptor.rs`).
 //!
 //! In TS you'd write (pseudocode):
@@ -76,10 +70,8 @@ pub(crate) enum TheOpeningLinesArm {
 ///  the force count,
 ///  and which of the two lines is said.
 /// Why:
-///  The slot's state and the plan are what the line has to name to be worth
-///  reading,
-///  and the force count is what tells a person which spellings this removal
-///  answers,
+///  The slot's state and the plan are what the line has to name to be worth reading,
+///  and the force count is what tells a person which spellings this removal answers,
 ///  so they travel together and no caller can print a line about another slot.
 ///
 /// In TS you'd write (pseudocode):
@@ -163,8 +155,7 @@ pub(crate) fn the_opening_line(line: &TheRemovalsOpeningLine<'_>) -> String {
 ///  where it goes,
 ///  and the removal it announces.
 /// Why:
-///  The three travel together so the order is this file's rather than each
-///  caller's,
+///  The three travel together so the order is this file's rather than each caller's,
 ///  and a control hands in a stream and a removal of its own to read the order.
 ///
 /// In TS you'd write (pseudocode):
@@ -193,8 +184,7 @@ pub(crate) struct TheRemovalSaidBeforeItRuns<'a> {
 ///  so this is the one place the two are ordered.
 ///  The stream this crate says a notice through answers once its reader has the line,
 ///  and gives up at its own ceiling,
-///  so a reader that stopped draining the terminal costs the person that line and
-///  never the removal,
+///  so a reader that stopped draining the terminal costs the person that line and never the removal,
 ///  and a reader that takes it has it out before the removal starts.
 ///
 /// In TS you'd write (pseudocode):

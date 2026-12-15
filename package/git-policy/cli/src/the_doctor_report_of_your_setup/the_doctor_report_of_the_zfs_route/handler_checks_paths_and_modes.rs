@@ -6,8 +6,7 @@
 //!  The route's privileged half is one root-owned executable,
 //!  a configuration and two folders root owns,
 //!  so the install paths,
-//!  the mode bits and the owner are read once here and every check builds its
-//!  finding from the same value.
+//!  the mode bits and the owner are read once here and every check builds its finding from the same value.
 //!  Presence,
 //!  kind,
 //!  owner and mode are four answers a person acts on differently,
@@ -27,8 +26,7 @@ use std::path::PathBuf;
 ///  read from the handler's own constant.
 /// Why:
 ///  The owner answered that the release holds one program,
-///  and the round that designed how root reaches its modes settled on one file
-///  under the ZED history event's name
+///  and the round that designed how root reaches its modes settled on one file under the ZED history event's name
 ///  (`doc/decision/cli-git-zfs-root-modes-the-eleven-choices-of-the-one-program-design.md`,
 ///  choice 3).
 ///  A second copy of the path here would let a check and an install drift apart,
@@ -41,8 +39,7 @@ pub const ROOT_MODE_EXECUTABLE_PATH: &str =
 /// Why:
 ///  ZED starts a `history_event-*` file and no other kind of entry,
 ///  and the event is a link to the file above,
-///  so both spellings come from the handler's constants rather than a third
-///  copy.
+///  so both spellings come from the handler's constants rather than a third copy.
 pub const ZEDLET_EVENT_PATH: &str =
     crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_that_attach_and_unmount_zfs_clones::handler_install_paths::ZEDLET_INSTALL_PATH;
 
@@ -59,8 +56,7 @@ pub const ZEDLET_EVENT_PATH: &str =
 ///  which is ZED's own start of the history event link with no argument.
 ///  The all-namespace holder scan,
 ///  the two modes the step 10 and step 19 answers add,
-///  and the words that reach every mode are checked by the dispatch's own
-///  controls,
+///  and the words that reach every mode are checked by the dispatch's own controls,
 ///  so this list is the four the owner's answer of 2026-11-23 names.
 pub const REQUIRED_ROOT_MODES: &[&str] = &[
     "",

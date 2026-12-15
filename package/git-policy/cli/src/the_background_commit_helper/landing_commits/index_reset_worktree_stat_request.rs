@@ -6,10 +6,8 @@
 //!  The proof never waits and never passes a bound,
 //!  so the file-type bits,
 //!  the chunk one read takes,
-//!  the tries an interrupted read gets and the bytes one landing has hashed so
-//!  far are named once here,
-//!  and every step a control changes the file at is a seam rather than a
-//!  build-time branch in the release executable.
+//!  the tries an interrupted read gets and the bytes one landing has hashed so far are named once here,
+//!  and every step a control changes the file at is a seam rather than a build-time branch in the release executable.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -75,14 +73,12 @@ pub(super) const READ_CHUNK: usize = 64 * 1024;
 /// Why:
 ///  An interruption is not a fact about the file,
 /// so one is retried;
-/// a source that interrupts every attempt for ever would otherwise hold the landing's index lock
-///  without a bound,
+/// a source that interrupts every attempt for ever would otherwise hold the landing's index lock without a bound,
 /// which the owner's rule forbids ("nothing should ever wait forever or indefinitely").
 /// Three tries is the same count the attributes reader takes
 /// (`worktree_clean_content_attributes.rs`,
 /// `INTERRUPTED_TRIES`):
-/// a single
-///  signal is the interruption the retry exists for,
+/// a single signal is the interruption the retry exists for,
 /// and a source that interrupts three reads in a row is one this reader refuses rather than waits on.
 pub(super) const INTERRUPTED_TRIES: usize = 3;
 

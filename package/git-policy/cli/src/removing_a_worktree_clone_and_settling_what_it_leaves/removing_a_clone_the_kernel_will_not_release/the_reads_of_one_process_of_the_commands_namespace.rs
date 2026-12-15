@@ -8,19 +8,16 @@
 //!  the account its status names,
 //!  and the table a socket's address is read from.
 //! Why:
-//!  The pass that finds a path holder asks the same seven questions of every
-//!  process,
+//!  The pass that finds a path holder asks the same seven questions of every process,
 //!  and each question is one file or one link the kernel answers,
 //!  so the reads live here and the pass reads them as one shape.
 //!  Three answers have to stay apart for every one of them:
 //!  a path,
 //!  a process that ended,
 //!  and a read this account may not make,
-//!  because the last one is a blind spot and the middle one is churn that the
-//!  next pass does not meet.
+//!  because the last one is a blind spot and the middle one is churn that the next pass does not meet.
 //!  A descriptor of a socket names an inode and never a path,
-//!  so the table of unix sockets is read here too and joined to those
-//!  descriptors by the one number the two share.
+//!  so the table of unix sockets is read here too and joined to those descriptors by the one number the two share.
 //!  Nothing here signals,
 //!  writes or mounts anything:
 //!  every read is one the kernel answers,
@@ -63,8 +60,7 @@ pub(crate) const EXECUTABLE_LINK: &str = "exe";
 
 /// The folder below a process that holds one link per mapping.
 /// Why:
-///  A mapping's own name is the range it covers and its target is the file the
-///  kernel mapped,
+///  A mapping's own name is the range it covers and its target is the file the kernel mapped,
 ///  so this folder answers which files a process holds mapped alongside the `maps` text,
 ///  and a kernel that keeps no such folder answers the text alone.
 pub(crate) const MAPPED_FILES_FOLDER: &str = "map_files";
@@ -72,14 +68,12 @@ pub(crate) const MAPPED_FILES_FOLDER: &str = "map_files";
 /// The folder below a process that holds one folder per thread.
 /// Why:
 ///  A thread may change its own working directory without its process's,
-///  so a build or a shell whose thread stands in the clone holds it through this
-///  read and through no other.
+///  so a build or a shell whose thread stands in the clone holds it through this read and through no other.
 pub(crate) const THREADS_FOLDER: &str = "task";
 
 /// The file below a process whose first line names the account it runs as.
 /// Why:
-///  The account is what tells a holder this pass may end from a process it may
-///  not look into at all,
+///  The account is what tells a holder this pass may end from a process it may not look into at all,
 ///  and the kernel answers it here for every process,
 ///  including one that hides its working directory from every reader.
 pub(crate) const STATUS_FILE: &str = "status";
@@ -92,10 +86,8 @@ pub(crate) const STATUS_ACCOUNT_FIELD: &str = "Uid:";
 
 /// The bytes a status file is read within.
 /// Why:
-///  A status file is a few kilobytes for any process and lists every capability
-///  the process holds,
-///  so one past this bound is a read this pass refuses rather than reads into
-///  this process's memory.
+///  A status file is a few kilobytes for any process and lists every capability the process holds,
+///  so one past this bound is a read this pass refuses rather than reads into this process's memory.
 pub(crate) const STATUS_FILE_LIMIT: u64 = 1 << 20;
 
 /// The path below a process record root that holds the table of unix sockets.
@@ -114,8 +106,7 @@ pub(crate) const SOCKET_TABLE_LIMIT: u64 = 1 << 20;
 
 /// The columns of a line of the socket table up to and including its path.
 /// Why:
-///  The kernel prints `Num RefCount Protocol Flags Type St Inode Path` for a
-///  socket with an address,
+///  The kernel prints `Num RefCount Protocol Flags Type St Inode Path` for a socket with an address,
 ///  and that layout is the one
 ///  `waits_logs_names_and_checksums_used_everywhere/reading_paths_and_listening_sockets_from_the_machine/earlier_unix_sockets_that_listen.rs` reads the flags column from.
 pub(crate) const SOCKET_TABLE_COLUMNS: usize = 8;
@@ -132,8 +123,7 @@ pub(crate) const SOCKET_INODE_COLUMN: usize = 6;
 ///  One socket the table of unix sockets names an address for.
 /// Why:
 ///  A descriptor names a socket by its inode alone,
-///  so the address a socket was bound at is a fact of the table rather than of
-///  the process,
+///  so the address a socket was bound at is a fact of the table rather than of the process,
 ///  and a read that shows a socket under the clone names both.
 ///
 /// In TS you'd write (pseudocode):
@@ -184,10 +174,8 @@ pub(crate) fn the_sockets_the_table_lists(
 ///  One socket of one line of the table,
 ///  or nothing when the line is the table's heading or names no address.
 /// Why:
-///  The first line names the columns and a socket without an address prints no
-///  path column,
-///  so both are skipped rather than read as an address in this command's
-///  filesystem.
+///  The first line names the columns and a socket without an address prints no path column,
+///  so both are skipped rather than read as an address in this command's filesystem.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -212,8 +200,7 @@ fn one_socket_of_a_table_line(line: &str) -> Option<ASocketTheTableLists> {
 ///  A link that names a path,
 ///  a link that names none,
 ///  a link whose process ended,
-///  and a link this account may not read are four answers a caller must tell
-///  apart,
+///  and a link this account may not read are four answers a caller must tell apart,
 ///  and only the third is churn.
 ///
 /// In TS you'd write (pseudocode):
@@ -277,10 +264,8 @@ pub(crate) fn one_link_of_a_task(
 ///  What one listing of one folder of a process came to.
 /// Why:
 ///  A folder of links answers a list,
-///  a process that is gone refuses with one of two errnos that are told apart
-///  from a refused read,
-///  and a caller keeps the three apart exactly as it keeps the one-link reads
-///  apart.
+///  a process that is gone refuses with one of two errnos that are told apart from a refused read,
+///  and a caller keeps the three apart exactly as it keeps the one-link reads apart.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -301,8 +286,7 @@ pub(crate) enum OneListing {
 ///  The paths the descriptors of one process name,
 ///  and the inodes of the sockets among them.
 /// Why:
-///  An open file under the clone is the design's own proof that a process holds
-///  it,
+///  An open file under the clone is the design's own proof that a process holds it,
 ///  and a socket's descriptor names its inode rather than a path,
 ///  so the two are gathered in one pass over the same folder.
 ///
@@ -345,8 +329,7 @@ pub(crate) fn the_paths_the_descriptors_name(task: &Path) -> OneListing {
 ///  The inode a socket descriptor names,
 ///  or nothing when the descriptor names no socket.
 /// Why:
-///  The kernel prints `socket:[<inode>]` for a descriptor bound to a socket and
-///  the path it holds for every other,
+///  The kernel prints `socket:[<inode>]` for a descriptor bound to a socket and the path it holds for every other,
 ///  so this is what tells the two apart in one listing.
 ///
 /// In TS you'd write (pseudocode):
@@ -411,8 +394,7 @@ pub(crate) fn the_paths_the_mappings_name(task: &Path) -> OneListing {
 ///  The working directories of the threads of one process,
 ///  read through the folder the kernel keeps its threads in.
 /// Why:
-///  A thread may change its own working directory with `fchdir` without its
-///  process's,
+///  A thread may change its own working directory with `fchdir` without its process's,
 ///  so a build whose thread stands in the clone is a holder this read names and
 ///  the process's own working directory does not.
 ///  The thread whose number is the process's own is skipped,
@@ -464,8 +446,7 @@ pub(crate) fn the_paths_the_threads_have_as_their_working_directory(task: &Path)
 ///  so a process is one of the command's own only when one of its threads is in
 ///  that namespace,
 ///  and a thread that unshared one of its own is the difference between a
-///  holder this command may end and a process standing in another copy of the
-///  folder at the same path.
+///  holder this command may end and a process standing in another copy of the folder at the same path.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -515,8 +496,7 @@ pub(crate) fn any_thread_stands_in(
 ///  The account one process runs as,
 ///  or nothing when the kernel refuses that read.
 /// Why:
-///  The account is what tells a process this command may end from one it may
-///  not look into,
+///  The account is what tells a process this command may end from one it may not look into,
 ///  and the status file answers it for every process,
 ///  including one that hides every other read from this account.
 ///
@@ -542,8 +522,7 @@ pub(crate) fn the_account_of(process: &Path) -> Option<u32> {
 /// Why:
 ///  The folder the pass reads is `<root>/<pid>`,
 ///  so its own name is the number a record is read by,
-///  and a folder that names no number is the table's own `self` or another
-///  entry that is no process.
+///  and a folder that names no number is the table's own `self` or another entry that is no process.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -582,8 +561,7 @@ pub(crate) fn this_accounts_user() -> u32 {
 /// What:
 ///  Whether one refused read of a process's own folder means the process ended.
 /// Why:
-///  `ENOENT` and `ESRCH` are the two answers a read of a process that ended
-///  gives,
+///  `ENOENT` and `ESRCH` are the two answers a read of a process that ended gives,
 ///  and every other refusal is a read this process may not make.
 ///
 /// In TS you'd write (pseudocode):
@@ -601,8 +579,7 @@ fn the_task_ended(refusal: &std::io::Error) -> bool {
 ///  One path as the kernel printed it,
 ///  without the suffix it appends to a removed file.
 /// Why:
-///  A working directory or a descriptor whose file was removed still holds the
-///  clone,
+///  A working directory or a descriptor whose file was removed still holds the clone,
 ///  and the kernel ends the path it prints with that suffix,
 ///  so a path that kept it would never compare equal to a mount point.
 ///

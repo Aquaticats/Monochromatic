@@ -1,9 +1,7 @@
 //! Controls of the run's directory:
-//!  the folder the caller names is where the run is made and its removal takes
-//!  it,
+//!  the folder the caller names is where the run is made and its removal takes it,
 //!  a name that is no directory refuses in the sentence a person reads,
-//!  and the folder a name resolves to is the folder the caller named rather than
-//!  one the environment holds.
+//!  and the folder a name resolves to is the folder the caller named rather than one the environment holds.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -77,8 +75,7 @@ fn the_run_is_made_under_the_folder_the_caller_named_and_its_removal_takes_it() 
 }
 
 /// What:
-///  A name that is no directory refuses the scratch in the sentence a person
-///  reads,
+///  A name that is no directory refuses the scratch in the sentence a person reads,
 ///  and the sentence names the path that was tried.
 /// Why:
 ///  A session whose runtime directory a logout removed meets this refusal,
@@ -98,8 +95,7 @@ fn a_name_that_is_no_directory_refuses_in_the_sentence_a_person_reads() {
 
 /// What:
 ///  The folder a name resolves to is the folder that name holds,
-///  which is what makes the add route's one read of the variable the whole of
-///  what the environment contributes.
+///  which is what makes the add route's one read of the variable the whole of what the environment contributes.
 #[test]
 fn the_folder_a_name_resolves_to_is_the_folder_the_caller_named() {
     let root: PathBuf = fixture("name-resolves-to-the-folder-it-holds");

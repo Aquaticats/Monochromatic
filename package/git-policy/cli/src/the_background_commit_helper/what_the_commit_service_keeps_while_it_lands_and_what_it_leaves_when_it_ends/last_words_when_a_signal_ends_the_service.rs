@@ -1,21 +1,17 @@
 //! What:
 //!  The service's last line when a signal ends it:
 //! the service manager stops a unit with `SIGTERM`,
-//! and a terminal sends
-//!  `SIGINT` or `SIGHUP`;
+//! and a terminal sends `SIGINT` or `SIGHUP`;
 //! the handler writes one line with the signal and the uptime,
-//! then lets the signal end the process as
-//!  it would have without a handler.
+//! then lets the signal end the process as it would have without a handler.
 //!  A service whose standard error is a file of its own keeps that line in the file too,
 //!  beside the entry the journal's socket takes (`plain_beside_the_datagram`),
 //!  so the file a person reads after a stop says why the service stopped.
 //! Why:
 //!  The journal of the unit with the 17-second commit had no line for the first service's end,
-//! and the manager's own lines
-//!  about the unit cannot be relied on.
+//! and the manager's own lines about the unit cannot be relied on.
 //! A signal gives the process no chance to log from ordinary code,
-//! so the line is
-//!  built and written with nothing but calls that `signal-safety(7)` lists (`clock_gettime`,
+//! so the line is built and written with nothing but calls that `signal-safety(7)` lists (`clock_gettime`,
 //! `sendto`,
 //! `send`,
 //! `poll`,
@@ -83,8 +79,7 @@ static NATIVE_ADDRESS: OnceLock<(libc::sockaddr_un, libc::socklen_t)> = OnceLock
 
 /// Whether standard error is the journal's stream,
 /// decided before any signal:
-/// the fallback line then carries the priority
-/// prefix.
+/// the fallback line then carries the priority prefix.
 static ON_STREAM: AtomicBool = AtomicBool::new(false);
 
 /// Whether the plain line is written beside the datagram,
@@ -142,8 +137,7 @@ fn monotonic_nanos() -> u64 {
 /// and returns the new length.
 /// Why:
 ///   Formatting in a signal handler may not allocate,
-/// so the digits go into a fixed buffer from the least significant end and
-///  are copied in order.
+/// so the digits go into a fixed buffer from the least significant end and are copied in order.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

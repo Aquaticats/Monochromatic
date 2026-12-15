@@ -5,8 +5,7 @@
 //! against the same questions for a user with no such setting.
 //! Why:
 //!  The in-process layout reader declined every repository of such a user,
-//! so each question cost a Git process that a user
-//!  without the setting did not pay.
+//! so each question cost a Git process that a user without the setting did not pay.
 //! A control that sees the processes,
 //! with the same answers,
 //! shows the cost is gone.
@@ -47,8 +46,7 @@ use std::path::{
 const MONITOR_ON: &str = "[core]\n\tfsmonitor = true\n";
 
 /// A context whose Git is the recording one and `settings` the user's own file;
-/// the in-process readers are on unless
-///  `readers` is false.
+/// the in-process readers are on unless `readers` is false.
 fn context_for(
     root: &Path,
     settings: &str,
@@ -117,8 +115,7 @@ fn asked(
 }
 
 /// A user-level `core.fsmonitor = true` costs the layout questions no Git process over a user without it,
-/// with the same
-/// answers.
+/// with the same answers.
 /// Before,
 /// the reader declined for it and each of the three questions started a `rev-parse`.
 #[test]
@@ -157,8 +154,7 @@ fn a_user_level_fsmonitor_true_costs_the_layout_questions_no_git_process() {
 }
 
 /// The reader for a caller that follows a successful Git run takes the same `-C` options as the other reader,
-/// and answers for a
-/// repository whose configuration holds a key the typed proof refuses.
+/// and answers for a repository whose configuration holds a key the typed proof refuses.
 #[test]
 fn the_after_success_reader_for_a_prefix_follows_the_dash_c_options() {
     let root: PathBuf = fixture("reader-after-success-prefix");

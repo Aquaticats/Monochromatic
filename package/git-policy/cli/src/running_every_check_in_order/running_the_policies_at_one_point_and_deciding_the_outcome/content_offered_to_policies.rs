@@ -5,15 +5,11 @@
 //!  read once and shared by every content policy of the invocation.
 //! Why:
 //!  A forwarded command other than `git add` has no candidates,
-//!  so its content
-//!      policies find nothing.
+//!  so its content policies find nothing.
 //!  `git add` and the direct commands have candidates,
-//!  which
-//!      are prepared the first time a content policy reads them:
-//!  an invocation whose
-//!      content policies are all off or escaped starts no Git process for them.
-//!  A failure
-//!      to prepare is remembered,
+//!  which are prepared the first time a content policy reads them:
+//!  an invocation whose content policies are all off or escaped starts no Git process for them.
+//!  A failure to prepare is remembered,
 //!  so it is reported once and never retried.
 //!
 //! In TS you'd write (pseudocode):
@@ -74,8 +70,7 @@ use forbidden_strings::CandidateScan;
 ///  `BTreeMap<K, V>` is a map kept sorted by key (sibling `HashMap` is unordered).
 /// Why:
 ///   Corrected files are keyed by pathname bytes,
-///  and their sorted order is Git's
-///       byte order,
+///  and their sorted order is Git's byte order,
 ///  the order a fix summary lists them in.
 ///
 /// In TS you'd write (pseudocode):
@@ -96,16 +91,13 @@ use std::rc::Rc;
 
 /// What:
 ///  What the current lifecycle offers a content policy.
-///  An `enum` is a closed set
-///       of named alternatives;
+///  An `enum` is a closed set of named alternatives;
 ///  `Requested` carries what to prepare.
-///  `#[derive(...)]`
-///       generates cloning,
+///  `#[derive(...)]` generates cloning,
 ///  debug printing and `==`.
 /// Why:
 ///   "There are no files to check" and "there are files,
-///  prepared on demand" must
-///       never be confused:
+///  prepared on demand" must never be confused:
 ///  the first is clean,
 ///  the second must be read.
 ///
@@ -155,18 +147,14 @@ pub struct ContentState {
 /// What:
 ///  One proposed full-content correction:
 ///  the file,
-///  the bytes it held when the policy
-///       read it,
+///  the bytes it held when the policy read it,
 ///  and the bytes it should hold.
 ///  `#[derive(...)]` generates cloning,
-///  debug
-///       printing and `==`.
+///  debug printing and `==`.
 /// Why:
 ///   A correction replaces a file's whole content,
-///  so applying it needs no patch
-///       format;
-///  the bytes it replaces are kept so the original of a file is known
-///       without reading it again.
+///  so applying it needs no patch format;
+///  the bytes it replaces are kept so the original of a file is known without reading it again.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -237,8 +225,7 @@ impl CandidateBytes for OverlaidStore<'_> {
 
 /// What:
 ///  The corrected bytes of a candidate's file when a correction gave it some,
-///  else
-///       the bytes of its object through the store.
+///  else the bytes of its object through the store.
 /// Why:
 ///   Every policy of a later pass must read what the earlier passes made of the file.
 ///
@@ -264,8 +251,7 @@ fn overlaid_bytes(
 ///  its code follows its cause.
 /// Why:
 ///   Every cause but a sequencing defect is unreadable content;
-///  the message is the
-///       layer's own,
+///  the message is the layer's own,
 ///  which never contains a candidate's pathname.
 ///
 /// In TS you'd write (pseudocode):
@@ -298,14 +284,12 @@ pub(crate) fn candidate_failure(error: &CandidateError) -> PolicyOutcome {
 
 /// What:
 ///  The outcome of a failed read of one candidate:
-///  a skipped check for an object larger than a check reads
-///       whole,
+///  a skipped check for an object larger than a check reads whole,
 ///  and the failure every other cause is.
 /// Why:
 ///   The owner's "commits should never fail" and the memory bound meet here:
 ///  the file is named,
-///  the
-///       check is named,
+///  the check is named,
 ///  and the pass goes on instead of reading 256 MiB or refusing the commit.
 ///
 /// In TS you'd write (pseudocode):
@@ -335,8 +319,7 @@ pub(crate) fn candidate_read_failure(
 ///  `impl ContentState { ... }` attaches the constructor and the two reads.
 /// Why:
 ///   Preparation and reading stay behind one owner,
-///  so no policy can read bytes of a
-///       version it did not get from here.
+///  so no policy can read bytes of a version it did not get from here.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -364,15 +347,13 @@ impl ContentState {
     /// What:
     ///  The candidate version,
     ///  prepared on first use;
-    ///  `Ok(None)` when the lifecycle
-    ///       has no candidates.
+    ///  `Ok(None)` when the lifecycle has no candidates.
     ///  `<F: RepositoryFacts>` accepts any facts provider;
     ///       `Err(error)` is the candidate layer's failure,
     ///  remembered for later calls.
     /// Why:
     ///   A direct command prepares its scope before any policy runs,
-    ///  as the installed
-    ///       wrapper does,
+    ///  as the installed wrapper does,
     ///  and reports a failure as a lifecycle failure of its own.
     ///
     /// In TS you'd write (pseudocode):
@@ -412,12 +393,10 @@ impl ContentState {
     /// What:
     ///  The candidate version for a content policy:
     ///  as `prepare`,
-    ///  with a failure
-    ///       turned into the outcome the policy returns as it is.
+    ///  with a failure turned into the outcome the policy returns as it is.
     /// Why:
     ///   The first content policy that reads pays for the preparation;
-    ///  later ones
-    ///       share it,
+    ///  later ones share it,
     ///  and a failure is reported the same way to each.
     ///
     /// In TS you'd write (pseudocode):
@@ -555,8 +534,7 @@ impl ContentState {
 impl ContentState {
     /// What:
     ///  Scan the prepared version through `scanner`.
-    ///  `&[Vec<u8>]` is the rules
-    ///       file's own pathname,
+    ///  `&[Vec<u8>]` is the rules file's own pathname,
     ///  which is not scanned,
     ///  or nothing.
     /// Why:
@@ -582,8 +560,7 @@ impl ContentState {
     ///  except that the candidates in `known` are given to the scanner without bytes.
     ///       `&KnownContent` lists them by position in the prepared version.
     /// Why:
-    ///   A candidate whose content a parent already holds has its pathname checked and its
-    ///       bytes left unread.
+    ///   A candidate whose content a parent already holds has its pathname checked and its bytes left unread.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -655,8 +632,7 @@ impl ContentState {
 /// Why:
 ///  The dependent-version policy lists every tracked file of the private index and
 ///       reads files that are not candidates,
-/// through the same store and the same
-///       corrections every other content policy reads through.
+/// through the same store and the same corrections every other content policy reads through.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -665,15 +641,12 @@ impl ContentState {
 impl ContentState {
     /// What:
     /// The store the candidates were prepared in,
-    /// with this invocation's corrected
-    ///       files;
+    /// with this invocation's corrected files;
     /// nothing before preparation or after a failed one.
-    /// The two borrows are
-    ///       of separate fields,
+    /// The two borrows are of separate fields,
     /// so both can be held at once.
     /// Why:
-    ///  A later pass of a direct fix must read what the earlier passes made of every
-    ///       file,
+    ///  A later pass of a direct fix must read what the earlier passes made of every file,
     /// candidate or not.
     ///
     /// In TS you'd write (pseudocode):
@@ -694,11 +667,9 @@ impl ContentState {
 /// The failure of a read made before any version was prepared.
 /// Why:
 ///  Only a defect in a calling policy can cause it.
-/// It is reported as a stale
-///       candidate,
+/// It is reported as a stale candidate,
 /// whose code is `policy-incomplete`:
-/// the policy's own sequencing
-///       failed,
+/// the policy's own sequencing failed,
 /// and the read must still not look clean.
 ///
 /// In TS you'd write (pseudocode):

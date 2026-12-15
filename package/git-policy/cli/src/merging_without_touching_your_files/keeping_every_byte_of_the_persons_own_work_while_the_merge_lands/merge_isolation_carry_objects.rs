@@ -74,11 +74,9 @@ pub(crate) fn captured_index_of(entry: &Entry) -> CapturedIndex {
 /// Why:
 ///   The invocation's own global options can name the repository relatively
 /// (`git -C repo merge`),
-/// and those are relative to
-///  the directory the person ran the command in,
+/// and those are relative to the directory the person ran the command in,
 /// which is the process directory;
-/// a context without them (recovery) runs
-///  from the worktree itself.
+/// a context without them (recovery) runs from the worktree itself.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -120,8 +118,7 @@ pub(crate) async fn run_bytes_awaiting(
 /// with the path's clean filters when `filtered` says so.
 /// Why:
 ///   The raw form is what the person sees and is written back byte for byte;
-/// the filtered form is what Git records and is
-///  what a three-way merge can compare with a commit's blob.
+/// the filtered form is what Git records and is what a three-way merge can compare with a commit's blob.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -140,12 +137,10 @@ pub(crate) async fn object_for_awaiting(
 /// What:
 ///  The name of the object the given bytes make at `path`,
 ///  with that path's clean filters,
-///  and without writing
-///  it.
+///  and without writing it.
 /// Why:
 ///   Comparing what the worktree holds with what the index records asks for the name alone,
-/// and a comparison that
-///  writes an object would change the repository to answer a question.
+/// and a comparison that writes an object would change the repository to answer a question.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -165,8 +160,7 @@ pub(crate) async fn object_name_awaiting(
 /// written only when `write` says so.
 /// Why:
 ///   One body decides how the filters are named and what an unavailable object store says,
-/// so the capture and the
-///  comparison cannot differ.
+/// so the capture and the comparison cannot differ.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

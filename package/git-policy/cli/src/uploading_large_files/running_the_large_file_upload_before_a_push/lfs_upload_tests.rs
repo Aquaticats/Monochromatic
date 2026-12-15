@@ -197,8 +197,7 @@ fn the_program_is_the_one_the_callers_path_finds_first() {
 
 /// The global options travel to the child:
 /// `-c` settings as the entries Git appends to `GIT_CONFIG_PARAMETERS`,
-/// the repository
-///  options as their variables.
+/// the repository options as their variables.
 #[test]
 fn the_global_options_reach_the_child() {
     let root = fixture("lfs-upload-prefix");
@@ -291,8 +290,7 @@ fn upload_environment(
 ///  The caller's `-c` pairs reach the child beside the pair the wrapper adds for its own lock ownership.
 /// Why:
 ///   The invocation's overlay adds `core.lockfilePid` as a numbered pair,
-/// and a caller's pair numbered into that same list lost to an
-///  inherited parameter,
+/// and a caller's pair numbered into that same list lost to an inherited parameter,
 /// so `-c remote.origin.pushurl=...` never reached `git-lfs`
 /// and the object of the pushed pointer travelled to the fetch remote.
 /// The caller's pair now travels where Git puts one,
@@ -344,8 +342,7 @@ fn the_callers_pairs_survive_the_pair_the_wrapper_adds_for_itself() {
 /// so the newer setting is the one Git reads last.
 /// Why:
 ///   Git appends a command-line setting after the parameters it inherited;
-/// a child given the caller's pair only as a numbered one
-///  read the inherited setting instead,
+/// a child given the caller's pair only as a numbered one read the inherited setting instead,
 /// and the upload of a pushed pointer travelled to the server the caller had replaced.
 #[test]
 fn an_inherited_command_scope_does_not_override_the_callers_newer_setting() {
@@ -392,12 +389,10 @@ fn an_inherited_command_scope_does_not_override_the_callers_newer_setting() {
 
 /// What:
 ///  A configuration the caller names through the environment reaches the child as the pair it sets,
-/// in both spellings
-///  Git accepts.
+/// in both spellings Git accepts.
 /// Why:
 ///   `git-lfs` reads Git's configuration through `git config`,
-/// so a `--config-env` that is not carried there is a
-///  setting the upload never sees;
+/// so a `--config-env` that is not carried there is a setting the upload never sees;
 /// a push URL given that way sent the object to the fetch remote while the ref went to the push remote.
 #[test]
 fn a_configuration_from_the_environment_reaches_the_child_in_both_spellings() {
@@ -447,8 +442,7 @@ fn a_configuration_from_the_environment_reaches_the_child_in_both_spellings() {
 /// Why:
 ///   Git refuses such a command line itself,
 /// so the push never runs;
-/// an upload started now would send the objects to
-///  whichever server the setting that could not be read does not name.
+/// an upload started now would send the objects to whichever server the setting that could not be read does not name.
 #[test]
 fn a_configuration_the_environment_cannot_answer_starts_no_upload() {
     let root = fixture("lfs-upload-config-env-unanswerable");
@@ -804,8 +798,7 @@ const INCIDENT_LINE: &str = "batch response: Fatal error: Server error https://u
 
 /// A stand-in `git-lfs` that counts its runs in `counter` and,
 /// for the first `failures` runs,
-/// prints the text of
-///  `message_file` on standard error and exits with `status`;
+/// prints the text of `message_file` on standard error and exits with `status`;
 /// later runs succeed.
 fn failing_stand_in(
     directory: &std::path::Path,
@@ -834,11 +827,9 @@ fn runs_of(counter: &std::path::Path) -> u32 {
 }
 
 /// A server error is not run again by the wrapper:
-/// pick 12 of the shipped-limits audit (the coordinator's under the owner's
-///  delegation,
+/// pick 12 of the shipped-limits audit (the coordinator's under the owner's delegation,
 /// open to the owner's veto) classes an HTTP 5xx as outside our control,
-/// retried by the service's push retry plan
-///  alone.
+/// retried by the service's push retry plan alone.
 /// The upload runs once,
 /// the program's status is kept,
 /// the explanation follows,
@@ -880,8 +871,7 @@ fn a_server_error_ends_the_upload_at_once_with_the_explanation() {
 
 /// A refused credential,
 /// a missing object,
-/// a failure with no known wording and a server error beside a missing object are
-///  each run once,
+/// a failure with no known wording and a server error beside a missing object are each run once,
 /// as every other failure is:
 /// the wrapper runs the upload again for none of them.
 #[test]
@@ -1028,8 +1018,7 @@ fn slow_stand_in(
 /// and a task beside it keeps running while the program does.
 /// Why:
 ///   The landing round's push uploads the objects of its commits as a task,
-/// and a difference between the faces would be an upload that
-///  reported another program's result,
+/// and a difference between the faces would be an upload that reported another program's result,
 /// or a round whose other directories stopped for the whole upload.
 #[test]
 fn the_awaited_upload_answers_what_the_synchronous_upload_answers() {
@@ -1804,8 +1793,7 @@ fn a_connected_stop_names_the_server_and_offers_no_rate_setting_when_nothing_mov
 ///  and the program's own words only when they name that same server.
 /// Why:
 ///  `git-lfs` prints whatever it likes before it holds a connection:
-///  a documentation link first and its error second must not make the stop name
-///  `docs.example.invalid`,
+///  a documentation link first and its error second must not make the stop name `docs.example.invalid`,
 /// a host the upload never contacted;
 ///  and when the plan read no endpoint at all,
 /// the program's own words are the only witness there is.

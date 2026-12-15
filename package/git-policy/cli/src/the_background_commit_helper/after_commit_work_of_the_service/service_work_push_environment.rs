@@ -3,28 +3,23 @@
 //!  and the overlay the service adds to it.
 //! Why:
 //!  Both faces of the push (the synchronous one and the awaited one) build their Git here,
-//! so the two cannot hand
-//!  Git different variables;
+//! so the two cannot hand Git different variables;
 //! and the list a push's programs are found through is the shell's that asked for the push,
-//! which
-//!  travelled to this service with that request and lives only in its memory
+//! which travelled to this service with that request and lives only in its memory
 //! (`push_record_waiting_for_its_programs`),
 //! never the user manager's,
-//! which the person
-//!  committing can neither see nor change.
+//! which the person committing can neither see nor change.
 //!  The five names that decide where a program is found and how it is reached are taken from the
 //!  service's environment and replaced by the request's,
 //! so a value the manager fixed can never stand in for one the person set,
-//! and a value the person
-//!  cleared can never come back from the manager.
+//! and a value the person cleared can never come back from the manager.
 //!  A value the person set that this release cannot write in a line is the exception that has to be told apart
 //!  from a name they cleared:
 //! a program list keeps the service's own value,
 //! because the only other list is none at all,
 //! and the marker
 //!  then says the list is the service's,
-//! while a transport name keeps none of the manager's and the push stops
-//!  instead (`service_work`).
+//! while a transport name keeps none of the manager's and the push stops instead (`service_work`).
 //! A push whose values this service no longer holds keeps the service's own environment,
 //! which its refusal names.
 //!
@@ -52,14 +47,11 @@ use std::ffi::{
 ///  and the overlay the service adds to it.
 /// Why:
 ///   The overlay turns on the lock PID files (`core.lockfilePid`),
-/// which name the owner of a lock a stopped push
-///  leaves,
+/// which name the owner of a lock a stopped push leaves,
 /// and adds the never-prompt pair,
-/// because the host's askpass program is in this environment and a dialog nobody
-///  answers is a push that waits.
+/// because the host's askpass program is in this environment and a dialog nobody answers is a push that waits.
 /// The program search list of the command that asked for the push is laid over the service's own,
-/// so
-///  `git-lfs`,
+/// so `git-lfs`,
 /// a credential helper and `ssh` are found where that command finds them,
 /// and a marker names that list,
 /// so a refusal says whose list it searched.

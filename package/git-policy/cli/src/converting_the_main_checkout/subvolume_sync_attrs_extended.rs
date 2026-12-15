@@ -36,8 +36,7 @@ use std::path::Path;
 /// Why:
 ///   The `f` calls work on a descriptor and cannot be redirected;
 /// a symbolic link cannot be opened for them,
-/// so the
-///  `l` calls take its path and never follow it.
+/// so the `l` calls take its path and never follow it.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -228,11 +227,9 @@ pub(super) fn already_carries(
 /// An attribute the source no longer has must not survive on the copy
 ///  (a removed ACL entry would keep granting access);
 /// only the carried namespaces are removed,
-/// because the security
-///  label is the policy's.
+/// because the security label is the policy's.
 /// A refused attribute is counted,
-/// because the caller is not the privileged user that may set
-///  every namespace.
+/// because the caller is not the privileged user that may set every namespace.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -301,8 +298,7 @@ fn carried_attributes(path: &CStr) -> BTreeMap<Vec<u8>, Vec<u8>> {
 /// Why:
 ///   Size,
 /// time and mode do not change when only an attribute does,
-/// so the equality of a copy and its original has to
-///  look at them too,
+/// so the equality of a copy and its original has to look at them too,
 /// or a later pass would call a file with an outdated ACL unchanged.
 ///
 /// In TS you'd write (pseudocode):

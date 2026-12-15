@@ -34,8 +34,7 @@ fn names(directory: &Path) -> Vec<String> {
 }
 
 /// A command of any mode that starts while a migration of the same checkout runs is refused,
-/// names the live owner by its
-///  process id,
+/// names the live owner by its process id,
 /// and changes nothing;
 /// the first command still finishes.
 #[test]
@@ -108,8 +107,7 @@ fn a_preview_leaves_no_claim_behind() {
 
 /// A conversion of a linked worktree that is running owns it:
 /// a migration of the checkout is refused before it starts,
-/// names
-///  the conversion's process,
+/// names the conversion's process,
 /// and creates nothing,
 /// even while the conversion holds no `index.lock` (during its first copy).
 #[test]

@@ -1,13 +1,10 @@
 //! What:
 //!  The work of the installed monochromatic-git-policy-cli that this executable does not do yet,
-//!  as one
-//!       typed list,
+//!  as one typed list,
 //!  and the notice printed when a command needs any of it.
 //! Why:
-//!  A command that needs unported work must stop with exit status 2 and say what is
-//!      missing.
-//!  Forwarding it instead would run the command without the protection the
-//!      installed wrapper gives it,
+//!  A command that needs unported work must stop with exit status 2 and say what is missing.
+//!  Forwarding it instead would run the command without the protection the installed wrapper gives it,
 //!  and nobody would see that it happened.
 //!
 //! In TS you'd write (pseudocode):
@@ -17,8 +14,7 @@
 
 /// What:
 ///  `use` brings names from sibling files into this file;
-///  `super::` means "the parent
-///       module",
+///  `super::` means "the parent module",
 ///  where every sibling file of this crate is declared.
 /// Why:
 ///   A refusal can name a policy,
@@ -40,8 +36,7 @@ use crate::waits_logs_names_and_checksums_used_everywhere::why_the_engine_failed
 };
 /// What:
 ///  `PathBuf` is an owned filesystem path of raw bytes.
-///  Sibling the reader might
-///       expect:
+///  Sibling the reader might expect:
 ///  `String`,
 ///  which must be valid UTF-8.
 /// Why:
@@ -56,15 +51,12 @@ use std::path::PathBuf;
 /// What:
 ///  One piece of unported work.
 ///  An `enum` is a closed set of named alternatives;
-///  some
-///       carry a value.
+///  some carry a value.
 ///  `#[derive(...)]` asks the compiler to generate copying,
-///  debug
-///       printing and `==`.
+///  debug printing and `==`.
 /// Why:
 ///   Every refusal of this executable is one of these,
-///  so the list of what stops a
-///       command is in one place and a test can name the exact reason.
+///  so the list of what stops a command is in one place and a test can name the exact reason.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -95,8 +87,7 @@ pub enum Unported {
 ///  Turn the engine's "unavailable" answer into the refusal it stands for.
 /// Why:
 ///   The engine reports what it could not evaluate;
-///  the wrapper refuses with one
-///       vocabulary whether the gap was found by the engine or before it.
+///  the wrapper refuses with one vocabulary whether the gap was found by the engine or before it.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -124,8 +115,7 @@ pub fn unported_from_unavailable(unavailable: Unavailable) -> Unported {
 ///  `String` is owned UTF-8 text.
 /// Why:
 ///   The person reading the notice must learn which protection is missing,
-///  in plain
-///       words,
+///  in plain words,
 ///  and what they can do when there is a way to avoid needing it.
 ///
 /// In TS you'd write (pseudocode):
@@ -164,8 +154,7 @@ fn unported_subject(what: &Unported) -> String {
 /// Why:
 ///   One sentence shape for every refusal:
 ///  what is missing,
-///  that the command did not
-///       run,
+///  that the command did not run,
 ///  and where the complete implementation is.
 ///
 /// In TS you'd write (pseudocode):

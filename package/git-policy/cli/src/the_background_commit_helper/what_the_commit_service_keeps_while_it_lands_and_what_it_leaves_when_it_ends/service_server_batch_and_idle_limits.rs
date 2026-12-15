@@ -19,27 +19,22 @@
 use std::time::Duration;
 
 /// The largest batch whose landing still costs about what its size predicts: 256.
-/// Measured with the service binary on throwaway
-///  repositories,
+/// Measured with the service binary on throwaway repositories,
 /// 2026-11-03,
 /// bursts of simultaneous commit requests (`MAX_BATCH` raised to 4096 for the probe,
-/// three rounds
-///  alternating over 64,
+/// three rounds alternating over 64,
 /// 128,
 /// 256,
 /// 512 and 1024 clients,
 /// other sessions running,
 /// a debug build):
-/// a landing took 71 to 76 ms for
-///  62 to 63 requests,
+/// a landing took 71 to 76 ms for 62 to 63 requests,
 /// 82 to 85 ms for 126,
 /// 104 to 109 ms for 253 to 255,
 /// 193 to 204 ms for 509 to 511 (once 2,002 ms,
-/// a host stall)
-///  and 525 to 547 ms for 1,021 to 1,023.
+/// a host stall) and 525 to 547 ms for 1,021 to 1,023.
 /// The cost of each added request is 0.16 ms up to 254 requests,
-/// 0.36 ms from there to
-///  510,
+/// 0.36 ms from there to 510,
 /// and 0.66 ms to 1,022,
 /// so the cost per request has not yet doubled at 256.
 /// The time a client waits for a burst of 128 was
@@ -48,16 +43,13 @@ pub const BATCH_COST_KNEE: usize = 256;
 
 /// The most requests landed as one batch:
 /// `BATCH_COST_KNEE`.
-/// A batch is answered all at once and holds the index lock while it
-///  lands,
+/// A batch is answered all at once and holds the index lock while it lands,
 /// so the cap bounds both.
 /// The prototype's burst reached 64,
-/// and production never reached more than one request in a
-///  batch (1,302 answered requests,
+/// and production never reached more than one request in a batch (1,302 answered requests,
 /// 2026-11-02T09:01:38Z to 2026-11-03T15:11:58Z),
 /// so the cap bites only in a burst.
-/// Option B of the
-///  batch size question,
+/// Option B of the batch size question,
 /// picked by the coordinator under the owner's delegation,
 /// open to the owner's veto
 ///  (`doc/planning/cli-git-shipped-limits-audit.md`,
@@ -66,8 +58,7 @@ pub const MAX_BATCH: usize = BATCH_COST_KNEE;
 
 /// How long the service waits with nothing to do before it exits;
 /// the manager's socket stays,
-/// so the next connection starts it
-///  again.
+/// so the next connection starts it again.
 /// Bazel's server does the same with `--max_idle_secs`,
 /// whose default is three hours,
 /// which is this value's precedent.
@@ -80,8 +71,7 @@ pub const MAX_BATCH: usize = BATCH_COST_KNEE;
 /// The 28 running services held 212 MiB together (7.9 MiB each,
 ///  `systemctl --user show --property=MemoryCurrent`).
 /// A shorter exit would trade at most that start for that memory;
-/// the owner's
-///  bound is that a commit should not take 5 s longer than native Git (`SPEC.md`).
+/// the owner's bound is that a commit should not take 5 s longer than native Git (`SPEC.md`).
 /// Kept at three hours as the coordinator's pick under the owner's delegation,
 /// open to the owner's veto (`doc/planning/cli-git-shipped-limits-audit.md`,
 /// "Sizes and ages of the service's own housekeeping").

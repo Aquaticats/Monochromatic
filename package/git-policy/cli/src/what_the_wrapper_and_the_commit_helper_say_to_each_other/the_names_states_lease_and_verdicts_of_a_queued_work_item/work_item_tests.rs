@@ -2,8 +2,7 @@
 //! idempotent enqueue,
 //! exclusive claims,
 //! lease expiry on the right clock,
-//! recovery that
-//! cannot take another instance's claim,
+//! recovery that cannot take another instance's claim,
 //! and refusal of bad records.
 
 use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::a_record_or_folder_the_account_alone_may_read_and_write::create_private_directory_all;
@@ -452,8 +451,7 @@ fn claims_are_oldest_first_and_exclusive() {
 
 /// A claim is one file whose name has the id,
 /// a generation of its own and the clock reading,
-/// and no two claims of the same id
-/// share a generation.
+/// and no two claims of the same id share a generation.
 #[test]
 fn a_claim_is_named_by_its_id_its_generation_and_its_clock_reading() {
     let directory: PathBuf = fixture("work-claim-name");
@@ -583,12 +581,10 @@ fn the_oldest_pending_age_is_measured_from_the_oldest_item() {
 /// Two instances that both saw an expired claim:
 /// the first returns it to pending and claims it again,
 /// then the second,
-/// still
-///  acting on what it saw,
+/// still acting on what it saw,
 /// must leave the new claim alone.
 /// The seam is the `expired` closure,
-/// which runs between a recovery's
-///  look at the claims and its take.
+/// which runs between a recovery's look at the claims and its take.
 #[test]
 fn a_recovery_that_looked_earlier_leaves_a_claim_acquired_since_alone() {
     let directory: PathBuf = fixture("work-recovery-race");
@@ -645,8 +641,7 @@ fn a_recovery_that_looked_earlier_leaves_a_claim_acquired_since_alone() {
 }
 
 /// A holder that renews between a recovery's look and its take keeps the claim:
-/// the renewal changed the name the recovery
-/// means to take.
+/// the renewal changed the name the recovery means to take.
 #[test]
 fn a_renewal_between_the_look_and_the_take_keeps_the_claim() {
     let directory: PathBuf = fixture("work-renewal-race");
@@ -685,8 +680,7 @@ fn a_renewal_between_the_look_and_the_take_keeps_the_claim() {
 }
 
 /// A step of the wall clock forward must not make a healthy holder look dead,
-/// and a step back must not keep a dead holder's
-/// claim alive:
+/// and a step back must not keep a dead holder's claim alive:
 /// within one boot only the monotonic clock counts.
 #[test]
 fn a_wall_clock_step_neither_expires_a_live_holder_nor_keeps_a_dead_one() {
@@ -758,8 +752,7 @@ fn a_claim_of_an_earlier_boot_has_run_out_at_once() {
 
 /// A claim of another machine (a second host on a shared filesystem) is not of an earlier boot,
 /// whatever the boot IDs say:
-/// it
-/// runs out by its lease on the wall clock,
+/// it runs out by its lease on the wall clock,
 /// and not before.
 #[test]
 fn a_claim_of_another_machine_runs_out_by_the_wall_clock() {
@@ -801,8 +794,7 @@ fn a_claim_of_another_machine_runs_out_by_the_wall_clock() {
 
 /// A claim an earlier release named (three-part reading,
 /// no machine ID) is still read,
-/// and is judged by its lease even by a
-/// judge of another boot:
+/// and is judged by its lease even by a judge of another boot:
 /// an old claim left by a reboot waits out its lease once.
 #[test]
 fn a_claim_in_the_old_file_name_form_runs_out_by_the_wall_clock() {
@@ -850,8 +842,7 @@ fn a_claim_in_the_old_file_name_form_runs_out_by_the_wall_clock() {
 /// The longest claim file name the code can make,
 /// with the longest kind,
 /// a SHA-256 object name,
-/// and a reading whose
-/// numbers fill 64 bits,
+/// and a reading whose numbers fill 64 bits,
 /// fits a file name,
 /// with the suffix of a recovery's temporary file too.
 #[test]
@@ -948,8 +939,7 @@ fn age_an_hour(path: &Path) {
 }
 
 /// A release that cannot read the reading in a claim's name judges the claim by its file's modification time,
-/// which a rename
-/// keeps.
+/// which a rename keeps.
 /// The claim and every renewal must leave that time at the moment they happened,
 /// or such a reader takes a live claim.
 #[test]
@@ -1046,8 +1036,7 @@ fn an_entry_whose_id_is_not_a_kind_and_an_object_name_is_failed_not_claimed() {
 
 /// A judge with no boot ID cannot tell the claim's boot from its own,
 /// so the wall clock is what is left:
-/// the claim runs out
-/// by wall time,
+/// the claim runs out by wall time,
 /// and not before.
 #[test]
 fn a_claim_judged_without_a_boot_runs_out_by_the_wall_clock() {
@@ -1141,8 +1130,7 @@ fn the_next_expiry_is_the_shortest_time_left() {
 }
 
 /// A claim by an earlier release is named by its id alone and aged by its file's modification time on the wall clock;
-/// it
-/// is recovered like any other,
+/// it is recovered like any other,
 /// and renewing it gives it a generation of this release.
 #[test]
 fn a_claim_by_an_earlier_release_is_aged_by_its_modification_time() {
@@ -1296,8 +1284,7 @@ fn a_stray_recovery_temporary_file_is_removed_when_old() {
 
 /// A temporary file that is a minute short of a day old is still young:
 /// the age is a day,
-/// not the hour or so a mistyped
-/// product of its factors would make it,
+/// not the hour or so a mistyped product of its factors would make it,
 /// which would remove a file a slow recovery may still be using.
 #[test]
 fn a_stray_recovery_temporary_file_a_minute_short_of_a_day_is_kept() {
@@ -1318,8 +1305,7 @@ fn a_stray_recovery_temporary_file_a_minute_short_of_a_day_is_kept() {
 }
 
 /// A claim whose record cannot be read once taken is failed in that pass,
-/// so it is not taken again every lease and does not keep
-/// a service waiting;
+/// so it is not taken again every lease and does not keep a service waiting;
 /// the directory stands in for a file that cannot be read.
 #[test]
 fn a_claim_that_cannot_be_read_is_failed_in_one_pass() {
@@ -1436,8 +1422,7 @@ fn a_claim_whose_record_is_a_named_pipe_is_answered_at_once() {
 
 /// A recovery that moves an item to `failed` for want of tries gives the item back,
 /// so the caller can tell the person;
-/// a
-/// recovery that returns it to `pending` gives nothing.
+/// a recovery that returns it to `pending` gives nothing.
 #[test]
 fn a_recovery_reports_the_items_it_gives_up_on() {
     let directory: PathBuf = fixture("work-given-up");
@@ -1478,10 +1463,8 @@ fn a_recovery_reports_the_items_it_gives_up_on() {
 
 /// A pending record that cannot be written is an error that names the item,
 /// never an item that is "known":
-/// a landing that
-/// believed its review or push was already queued would lose the work without a trace.
-/// The object name is one character
-/// longer than a file name may be,
+/// a landing that believed its review or push was already queued would lose the work without a trace.
+/// The object name is one character longer than a file name may be,
 /// so the write fails for a reason other than the file existing.
 #[test]
 fn a_record_that_cannot_be_written_is_an_error_and_not_known() {
@@ -1586,8 +1569,7 @@ fn a_claim_whose_stamp_fails_is_not_taken_and_keeps_its_age() {
 }
 
 /// A claim that was stamped and could not be published puts the record back with the age it was queued at,
-/// so a queue that
-/// cannot be drained does not look new to the backlog notice.
+/// so a queue that cannot be drained does not look new to the backlog notice.
 #[test]
 fn a_claim_that_cannot_be_published_keeps_the_age_of_the_queued_record() {
     let directory: PathBuf = fixture("work-claim-unpublishable");
@@ -1694,8 +1676,7 @@ fn a_renewal_whose_stamp_fails_renews_nothing() {
 }
 
 /// A queued file whose record is of other work than its name says is never claimed:
-/// it would be run and then settled as done
-/// under the wrong id,
+/// it would be run and then settled as done under the wrong id,
 /// and the work its name stands for would never run.
 /// It is moved to `failed`.
 #[test]
@@ -1746,8 +1727,7 @@ fn a_recovered_claim_holding_other_work_than_its_name_is_failed() {
 }
 
 /// A claim by an earlier release whose id could not make this release's names is failed by its own name,
-/// in the pass that finds
-/// it,
+/// in the pass that finds it,
 /// instead of being taken and left in `recovering` by every later pass.
 #[test]
 fn an_old_claim_with_an_id_that_would_not_fit_is_failed_in_one_pass() {
@@ -1797,12 +1777,10 @@ impl Drop for RestoredStandardError {
 }
 
 /// A note about a quarantined entry never stops the consumer when standard error fails (a full log filesystem,
-/// a journal
-/// restarting):
+/// a journal restarting):
 /// the entry is moved and the later work is still claimed.
 /// Descriptor 2 is `/dev/full` for this test,
-/// which
-/// nextest runs in a process of its own.
+/// which nextest runs in a process of its own.
 #[test]
 fn a_failing_standard_error_does_not_stop_the_queue() {
     use std::os::fd::AsRawFd;
@@ -1914,13 +1892,11 @@ fn the_notice_of_a_given_up_push_is_made_before_the_record_is_failed() {
 /// What:
 ///  A push whose notice cannot be written is not settled:
 /// it stays recoverable,
-/// and a later pass that can write the notice
-///  gives up on it then.
+/// and a later pass that can write the notice gives up on it then.
 /// Why:
 ///   Nothing scans `failed`,
 /// so a record there is the person's last word about the branch;
-/// settling it while the
-///  notice could not be written abandons the push in silence.
+/// settling it while the notice could not be written abandons the push in silence.
 #[test]
 fn a_given_up_push_whose_notice_cannot_be_written_stays_recoverable() {
     let directory: PathBuf = fixture("work-given-up-unwritten");

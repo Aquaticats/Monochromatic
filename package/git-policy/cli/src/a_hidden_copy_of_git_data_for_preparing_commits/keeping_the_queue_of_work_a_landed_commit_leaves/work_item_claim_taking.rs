@@ -46,12 +46,10 @@ use std::time::SystemTime;
 ///  Set the modification time of the file at `path` to now.
 /// Why:
 ///   A release that cannot read the reading in a claim's name ages the claim by the file's modification time,
-/// which a rename
-///  keeps.
+/// which a rename keeps.
 /// Claims and renewals are renames,
 /// so without this such a reader sees the time the item was queued,
-/// not the last
-///  renewal,
+/// not the last renewal,
 /// and takes a live holder's claim.
 /// A failure is returned,
 /// because a claim or renewal that went on without the stamp
@@ -96,8 +94,7 @@ pub fn find_claim(
 ///   A rename is atomic:
 /// of two consumers racing for one item,
 /// the loser sees the file gone and takes the next one.
-/// The
-///  generation and the reading are in the name,
+/// The generation and the reading are in the name,
 /// so the claim is whole from the instant it exists;
 /// nothing is written to it.
 ///
@@ -132,8 +129,7 @@ pub fn claim_next(
 ///   Consumers of different kinds share one queue;
 /// the kind starts the file name,
 /// so a consumer never opens,
-/// moves or
-///   stamps an item that belongs to another.
+/// moves or stamps an item that belongs to another.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -180,11 +176,9 @@ pub(crate) struct ClaimsOfALook {
 /// and leaves every push record that waits for the programs of a command that still lives where it is.
 /// Why:
 ///   A drain that claims its work with `claim_next_of` lists and sorts `pending` for each claim,
-/// so a queue of N items
-///  costs N listings and N sorts (`RG2`).
+/// so a queue of N items costs N listings and N sorts (`RG2`).
 /// The round takes the listing once and tries every entry of it,
-/// so a drain of N
-///  items costs one listing.
+/// so a drain of N items costs one listing.
 /// Each claim still carries the reading of the moment it is taken.
 ///   A push record that a merge,
 /// a cherry-pick,
@@ -267,14 +261,11 @@ fn waiting_push_record(
 /// so a test can make the stamp fail.
 /// Why:
 ///   The entry is taken into `recovering` under its claim name first,
-/// where no reader of `claimed` looks and where the
-///  entry is this instance's alone;
+/// where no reader of `claimed` looks and where the entry is this instance's alone;
 /// only there is it stamped,
 /// and only then published into `claimed`.
-/// A claim that cannot be
-///  stamped or published goes back to `pending` with the modification time it had,
-/// so a queue that cannot be drained keeps
-///  its true age and the backlog notice still fires.
+/// A claim that cannot be stamped or published goes back to `pending` with the modification time it had,
+/// so a queue that cannot be drained keeps its true age and the backlog notice still fires.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -303,8 +294,7 @@ pub(crate) fn claim_next_stamped(
 ///   The two ways of claiming,
 /// one item at a time and a whole round,
 /// differ only in the listing they walk,
-/// so one function
-///  takes an entry and each caller drives it through its own listing.
+/// so one function takes an entry and each caller drives it through its own listing.
 /// `queued` is the entry's modification time,
 ///  which a claim that cannot be taken puts back.
 ///

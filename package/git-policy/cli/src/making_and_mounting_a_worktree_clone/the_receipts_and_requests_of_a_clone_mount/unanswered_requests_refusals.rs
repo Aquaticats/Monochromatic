@@ -5,8 +5,7 @@
 //!  or a file whose text is not one.
 //! Why:
 //!  A command's read path answers silence and an add reports what it left,
-//!  so the cause has to name the path and the way forward rather than only
-//!  failing
+//!  so the cause has to name the path and the way forward rather than only failing
 //!  (`doc/planning/cli-git-zfs-lost-last-event-triggers-design.md`,
 //!  "The record:
 //! one file per clone").
@@ -26,8 +25,7 @@ use std::path::PathBuf;
 /// one entry or one publish was refused.
 /// Why:
 ///   A command's read path answers silence and an add reports what it left,
-///  so the cause has to name the path and the way forward rather than only
-///  failing.
+///  so the cause has to name the path and the way forward rather than only failing.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

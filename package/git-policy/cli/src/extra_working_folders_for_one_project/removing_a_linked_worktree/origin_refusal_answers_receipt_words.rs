@@ -4,10 +4,8 @@
 //!  and the step whose read refused.
 //! Why:
 //!  A receipt,
-//!  a control and `doctor` must be able to say why a removal stopped without
-//!  printing a sentence,
-//!  and one stable word per cause and per step is what lets a person and a
-//!  control agree on which read refused
+//!  a control and `doctor` must be able to say why a removal stopped without printing a sentence,
+//!  and one stable word per cause and per step is what lets a person and a control agree on which read refused
 //!  (`doc/planning/cli-git-zfs-deferred-destroy-checks-design.md`,
 //!  "Reading the mark").
 //!  These are pure views of one cause,
@@ -28,8 +26,7 @@ impl OriginRefusal {
     ///  one stable kebab-case word per cause.
     /// Why:
     ///  A receipt,
-    ///  a control and `doctor` must be able to say why a removal stopped without printing a
-    ///  sentence,
+    ///  a control and `doctor` must be able to say why a removal stopped without printing a sentence,
     ///  and the step word names the read rather than the reason.
     ///
     /// In TS you'd write (pseudocode):

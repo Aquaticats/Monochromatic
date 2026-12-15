@@ -1,6 +1,5 @@
 //! What:
-//!  The two installed halves of one build against root ownership and an
-//!  executable bit,
+//!  The two installed halves of one build against root ownership and an executable bit,
 //!  and the root modes the one executable must answer.
 //! Why:
 //!  A zedlet that is not executable never delivers an event nobody notices,
@@ -139,13 +138,11 @@ pub fn check_handler_installation(facts: &HandlerInstallationFacts) -> CheckOutc
 /// What:
 ///  Whether the one executable answers every root mode this route needs.
 /// Why:
-///  A mode that is not in the build's grammar is a mode the root-owned file
-///  cannot run,
+///  A mode that is not in the build's grammar is a mode the root-owned file cannot run,
 ///  so a build that lost the sweep,
 ///  the boot reconciliation,
 ///  the shutdown unmount or the adoption answers a finding naming the word,
-///  and the check reads the one grammar rather than a second list a person must
-///  keep in step.
+///  and the check reads the one grammar rather than a second list a person must keep in step.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -190,10 +187,8 @@ pub fn check_modes(words: &[&str]) -> CheckOutcome {
 }
 
 /// The arguments one required mode word is read as.
-/// The words `monochromatic-git-policy-cli zfs-root` are stripped by the
-/// dispatch before this grammar sees them,
-/// so a mode word and its options are
-/// what the grammar is asked for.
+/// The words `monochromatic-git-policy-cli zfs-root` are stripped by the dispatch before this grammar sees them,
+/// so a mode word and its options are what the grammar is asked for.
 fn mode_arguments(word: &str) -> Vec<OsString> {
     if word != "adopt-worktree-parent" {
         return if word.is_empty() {

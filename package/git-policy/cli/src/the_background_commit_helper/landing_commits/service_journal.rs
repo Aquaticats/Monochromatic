@@ -2,22 +2,18 @@
 //!  The resident service's journal:
 //! one file per batch of commits,
 //! with the one durable write the batch needs,
-//! and the
-//!  decision a restart makes about a batch it finds open.
+//! and the decision a restart makes about a batch it finds open.
 //! Why:
 //!  The branch moves only after the intent is on disk,
-//! so after any kill the journal and the branch say whether the
-//!  batch landed;
+//! so after any kill the journal and the branch say whether the batch landed;
 //! a restart finishes the one step that may be missing (the index update) or drops the intent,
-//! and a
-//!  request that landed is remembered by its identity so a retry is answered,
+//! and a request that landed is remembered by its identity so a retry is answered,
 //! not landed twice
 //!  (`doc/planning/cli-git-resident-service.md`,
 //! "Durability and crash recovery").
 //!
 //! The names its files have are `service_journal_file_names.rs`,
-//! and what those files say when they are read is
-//! `service_journal_records_read_from_the_journal.rs`.
+//! and what those files say when they are read is `service_journal_records_read_from_the_journal.rs`.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -116,8 +112,7 @@ impl Drop for BatchClaim {
 /// Whether the journal already holds a record under the number:
 /// an open intent,
 /// a finished batch,
-/// or the record of a scratch
-///  reference.
+/// or the record of a scratch reference.
 fn number_has_record(
     dir: &Path,
     seq: u64,
@@ -136,17 +131,13 @@ fn number_has_record(
 /// Why:
 ///   Services that share a journal count from clock readings,
 /// which can be equal,
-/// and a count that starts a few microseconds
-///  behind another's reaches the other's numbers after a few batches.
+/// and a count that starts a few microseconds behind another's reaches the other's numbers after a few batches.
 /// A batch's files are named by its number,
-/// so two landings
-///  with one number would write one intent over the other and one finished record over the other,
-/// and a request that landed
-///  would be forgotten.
+/// so two landings with one number would write one intent over the other and one finished record over the other,
+/// and a request that landed would be forgotten.
 /// The file is created with `O_EXCL`,
 /// so exactly one service owns a number;
-/// a number with an intent or a
-///  finished batch is skipped too,
+/// a number with an intent or a finished batch is skipped too,
 /// as the claim of a landing that has ended is gone while its record stays.
 /// The loop ends
 ///  because the journal holds finitely many files and each pass moves to a number past one it holds.
@@ -239,8 +230,7 @@ pub fn write_intent(
 /// is installed.
 /// Why:
 ///   The service writes it while it still holds the index lock,
-/// so no other program can have changed the installed index when
-///  the record exists,
+/// so no other program can have changed the installed index when the record exists,
 /// and a restart that finds it does not replay the update over what was staged after the lock was given up.
 ///  The record names the commit,
 /// so a record left behind by a batch number that is used again does not stop another batch.
@@ -267,15 +257,12 @@ pub fn mark_indexed(
 ///  Records the witness of the live index file as the landing found it under the index lock.
 /// Why:
 ///   A replay of the batch is made only over an index that is still this file (`service_land_start.rs`),
-/// so what another session
-///  staged since is never overwritten.
+/// so what another session staged since is never overwritten.
 /// It is written after the lock is held and before the branch moves.
 /// It is not synced:
-/// a
-///  power loss that loses it leaves a batch with no record,
+/// a power loss that loses it leaves a batch with no record,
 /// which no replay is made for,
-/// and a record that is lost is the safe
-///  side,
+/// and a record that is lost is the safe side,
 /// so the landing does not wait for the disk for it.
 ///
 /// In TS you'd write (pseudocode):
@@ -297,8 +284,7 @@ pub fn write_start(
 ///  Marks a batch finished and drops its record of the index update.
 /// Why:
 ///   The rename is made durable before the record goes:
-/// a lost rename with the record already gone would let a restart replay
-///  an index update that was installed.
+/// a lost rename with the record already gone would let a restart replay an index update that was installed.
 /// A sync that fails keeps the record and the error says so.
 ///
 /// In TS you'd write (pseudocode):

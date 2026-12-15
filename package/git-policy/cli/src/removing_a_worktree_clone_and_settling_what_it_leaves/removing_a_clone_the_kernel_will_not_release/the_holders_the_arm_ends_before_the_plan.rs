@@ -25,8 +25,7 @@
 //!  The owner's answer of 2026-12-02 replaces the hand-over this place would have made:
 //!  a holder that is this command's own session leader,
 //!  one of its ancestors,
-//!  or a task of the unit that asked
-//!  is refused by name,
+//!  or a task of the unit that asked is refused by name,
 //!  with the line a person runs again from outside the worktree,
 //!  and nothing is handed to another program at this place
 //!  (`doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`,

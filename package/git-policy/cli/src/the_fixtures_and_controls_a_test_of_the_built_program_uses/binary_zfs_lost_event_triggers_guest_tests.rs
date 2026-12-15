@@ -25,13 +25,10 @@
 //!  reads the delivery ZED handed it,
 //!  decides it through the released filter and,
 //!  when the event passes,
-//!  runs the released merge device around a stand-in pass that files a real
-//!  receipt.
+//!  runs the released merge device around a stand-in pass that files a real receipt.
 //!  The stand-in is the pass's *work* alone:
-//!  it reads the request the driver wrote on disk rather than the clone's intent
-//!  property,
-//!  because the sweep that reads that property is plan step 8's and is not this
-//!  round's.
+//!  it reads the request the driver wrote on disk rather than the clone's intent property,
+//!  because the sweep that reads that property is plan step 8's and is not this round's.
 //!  Everything else is the product's own:
 //!  the filter's rule and words,
 //!  the device's folder,
@@ -267,8 +264,7 @@ fn or_absent(name: Option<&str>) -> &str {
 /// Why:
 ///   The cases need a receipt that answers the request's nonce,
 ///  and a stale receipt must be replaced rather than read as the answer,
-///  so the receipt is written by the crate's own writer from the request the
-///  driver wrote.
+///  so the receipt is written by the crate's own writer from the request the driver wrote.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -306,8 +302,7 @@ fn file_a_receipt() -> Result<String, String> {
 /// Why:
 ///   A real ZED's own log is ZED's,
 ///  and the handler's lines reach nobody there,
-///  so the evidence a person reads is the installed zedlet's own lines and the
-///  receipts under `/run`.
+///  so the evidence a person reads is the installed zedlet's own lines and the receipts under `/run`.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -406,8 +401,7 @@ fn zfs_lost_event_triggers_guest() {
 ///  The most zedlet processes the delivery log shows alive together.
 /// Why:
 ///   ZED forks a zedlet per event and does not wait for it,
-///  so two events it delivered together are two processes whose `start` lines
-///  both precede their `end` lines;
+///  so two events it delivered together are two processes whose `start` lines both precede their `end` lines;
 ///  counting the nesting is what proves they really ran at once rather than one
 ///  after the other.
 ///

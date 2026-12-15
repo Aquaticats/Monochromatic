@@ -48,8 +48,7 @@ const PERMISSION_BITS: u32 = 0o7777;
 /// What:
 ///  One path and what the look at it answered.
 /// Why:
-///  The path travels with the state so a finding names the file a person
-///  opens,
+///  The path travels with the state so a finding names the file a person opens,
 ///  and the install paths are constants of the build or of the places,
 ///  so a report names the same file an install writes.
 ///
@@ -133,8 +132,7 @@ fn the_zedlet_state(
 ///  What one look at one path answered.
 /// Why:
 ///  The look decides presence and kind,
-///  and only its own answer can tell a refused look from an object that is not
-///  there.
+///  and only its own answer can tell a refused look from an object that is not there.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

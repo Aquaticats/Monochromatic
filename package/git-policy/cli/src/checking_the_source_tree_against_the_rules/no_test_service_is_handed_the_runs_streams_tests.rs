@@ -267,8 +267,7 @@ fn the_scan_reports_a_start_and_reads_no_prose() {
 ///  and the one support every such start goes through gives its child a stream of its own.
 /// Why:
 ///  The token is absent from those files today,
-///  and its absence with a support that set no stream would be the same
-///  leak:
+///  and its absence with a support that set no stream would be the same leak:
 ///  `std::process::Command` inherits what a start does not set.
 ///  So the support's own file is read for the two facts that close both roads,
 ///  and this control fails rather than leaving the absence to mean nothing.

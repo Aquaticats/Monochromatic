@@ -4,21 +4,17 @@
 //!  the recorded parent identity against the live one,
 //!  and each listed slot's recorded identity against its live folder.
 //! Why:
-//!  The store is where the route records the folder identities an attach
-//!  compares against,
+//!  The store is where the route records the folder identities an attach compares against,
 //!  so a record filed under the wrong name,
-//!  a name the slot grammar refuses and a folder whose identity moved are three
-//!  states a person acts on differently
+//!  a name the slot grammar refuses and a folder whose identity moved are three states a person acts on differently
 //!  (`doc/planning/cli-git-zfs-worktree-design-proposal.md`,
 //!  "Descriptor mount and unmount";
 //!  `doc/decision/cli-git-zfs-slot-identity-store-format.md`).
 //!  Nothing here removes anything:
-//!  the two staging forms a killed writer left are plan step 18's removal and
-//!  the report reads first
+//!  the two staging forms a killed writer left are plan step 18's removal and the report reads first
 //!  (`crate::the_doctor_report_of_your_setup::the_doctor_report_of_the_zfs_route::store_staging_removal`).
 //!  The store's own descriptor is opened by the caller,
-//!  because the route reads it under root control and a control reads a
-//!  fixture folder through the grammar's own open,
+//!  because the route reads it under root control and a control reads a fixture folder through the grammar's own open,
 //!  and this file only names the entries.
 //!
 //! In TS you'd write (pseudocode):
@@ -109,10 +105,8 @@ const THE_CHECKS_OF_THE_LISTING: &[Check] = &[
 ///  in one value.
 /// Why:
 ///  The listing,
-///  the parent's record and each slot's walk all come from one folder and one
-///  checkout,
-///  so reading them together keeps a report from comparing one listing's names
-///  with another listing's records.
+///  the parent's record and each slot's walk all come from one folder and one checkout,
+///  so reading them together keeps a report from comparing one listing's names with another listing's records.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -134,8 +128,7 @@ pub(crate) struct TheStoreAndTheIdentities {
 ///  the store folder itself when it opened,
 ///  and where a failed read's unknowns go.
 /// Why:
-///  The store is opened by the caller so the route's root-control open and a
-///  control's own open reach the same reader,
+///  The store is opened by the caller so the route's root-control open and a control's own open reach the same reader,
 ///  and the sink keeps every unknown in one list in report order.
 ///
 /// In TS you'd write (pseudocode):
@@ -253,8 +246,7 @@ fn no_store_at_all() -> StoreListingFacts {
 /// What:
 ///  The recorded parent identity against the live `.claude/worktrees` folder.
 /// Why:
-///  A record that is not there and one this account could not read are two
-///  answers,
+///  A record that is not there and one this account could not read are two answers,
 ///  and the walk's own refusal already names the path component it stopped at,
 ///  so neither is guessed here.
 ///
@@ -294,12 +286,9 @@ fn the_parent_identity(input: &TheStoreReadInput<'_>) -> ParentIdentityFacts {
 ///  with its age in whole seconds,
 ///  or the reason the folder could not be listed.
 /// Why:
-///  The two staging forms are reported with their age and a stranger's dot
-///  entry with its own,
-///  and the folder's own descriptor is what keeps the listing on the folder a
-///  person named.
-///  An entry whose own metadata could not be read keeps a name and loses its
-///  age,
+///  The two staging forms are reported with their age and a stranger's dot entry with its own,
+///  and the folder's own descriptor is what keeps the listing on the folder a person named.
+///  An entry whose own metadata could not be read keeps a name and loses its age,
 ///  which is what the report says.
 ///
 /// In TS you'd write (pseudocode):
@@ -367,8 +356,7 @@ fn the_age_of(
 /// What:
 ///  The seconds since the epoch by this machine's clock.
 /// Why:
-///  An entry's age is that clock's answer minus the file's own modification
-///  time,
+///  An entry's age is that clock's answer minus the file's own modification time,
 ///  and nothing here needs a calendar.
 ///
 /// In TS you'd write (pseudocode):
@@ -424,8 +412,7 @@ fn the_parent_record(folder: &SlotIdentityStore) -> RecordFacts {
 /// What:
 ///  One record fact per listed slot name.
 /// Why:
-///  A record filed under another name is the one state only a read of every
-///  record finds,
+///  A record filed under another name is the one state only a read of every record finds,
 ///  and a staging name and a dot entry are never read as one.
 ///
 /// In TS you'd write (pseudocode):

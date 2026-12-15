@@ -3,8 +3,7 @@
 //!  waiting for it inside the add.
 //! Why:
 //!  Cargo keys its build directory by the workspace's path,
-//! so a new worktree starts with none of the dependency builds its source checkout already
-//!  has.
+//! so a new worktree starts with none of the dependency builds its source checkout already has.
 //! The repair therefore cloned the source's build directory and then cleaned the worktree's own
 //!  crates out of the copy.
 //! That clone is the heaviest step of the repair:

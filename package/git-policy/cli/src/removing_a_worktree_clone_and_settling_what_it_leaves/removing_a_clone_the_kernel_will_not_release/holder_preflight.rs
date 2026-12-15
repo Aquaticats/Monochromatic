@@ -7,8 +7,7 @@
 //!  finish with every holder namespace it will meet"
 //!  (`doc/planning/cli-git-zfs-forced-removal-holders-ended-and-caller-spared-design.md`,
 //!  "The preflight").
-//!  The preflight is read-only and runs over every holder namespace before the
-//!  first structural act,
+//!  The preflight is read-only and runs over every holder namespace before the first structural act,
 //!  the first signal and the first unmount,
 //!  and its order is fixed:
 //!  the caller's protected set first,
@@ -36,8 +35,7 @@
 //!  A locked namespace whose tasks the endability read proved none of is still a refusal,
 //!  because nothing else frees that copy.
 //!  The route is a value rather than an act:
-//!  way 8 where the parent shares with a group of its own and no kept receiver
-//!  lies outside the act's namespaces,
+//!  way 8 where the parent shares with a group of its own and no kept receiver lies outside the act's namespaces,
 //!  way 7 otherwise,
 //!  and a refusal where neither fits.
 //!  One half of this list is a route instead under two forces:
@@ -203,8 +201,7 @@ impl ForcedRefusal {
 ///  Which way the act takes for one holder namespace.
 /// Why:
 ///  The route decides what the act changes:
-///  way 8 changes nothing and way 7 stops the parent propagating and writes one
-///  short-lived directory,
+///  way 8 changes nothing and way 7 stops the parent propagating and writes one short-lived directory,
 ///  and the report has to say which it took.
 ///
 /// In TS you'd write (pseudocode):
@@ -325,8 +322,7 @@ pub struct PreflightReads<'a> {
     /// which `the_never_end_set.rs`'s `the_holder_the_set_spares` answers.
     pub protected: Option<(i32, SparedBy)>,
     /// Whether these reads are the detached child's own,
-    /// which sits in neither the recorded session nor the recorded ancestry of the command that
-    /// asked.
+    /// which sits in neither the recorded session nor the recorded ancestry of the command that asked.
     /// Why:
     ///  The child is the process the project's fifth answer makes the requester,
     ///  and it is beneath none of the processes the command's own protected set names,
@@ -345,8 +341,7 @@ pub struct PreflightReads<'a> {
     ///  A copy the kernel locked is freed by the tasks of its namespace and by nothing else,
     ///  so the namespace and its proved tasks are read together.
     pub locked: &'a [ALockedNamespaceTheActEnds],
-    /// The locked holders that are service units of this account's own user
-    /// manager,
+    /// The locked holders that are service units of this account's own user manager,
     /// which the act stops through that manager before it changes anything else.
     pub locked_units: &'a [ALockedHoldersUnit],
     /// The namespaces whose copy's parent is not the checkout's own mount.
@@ -368,8 +363,7 @@ pub struct PreflightReads<'a> {
     /// or a read-only parent,
     /// each named by the namespace whose way 7 it stops.
     pub no_destination: &'a [(String, &'static str)],
-    /// Whether the preflight proved the handle resolves to the copy at the top of the
-    /// slot in this namespace,
+    /// Whether the preflight proved the handle resolves to the copy at the top of the slot in this namespace,
     /// which way 8 needs and the add's own record alone does not show.
     pub handle_proved: bool,
 }
@@ -423,15 +417,13 @@ pub struct ForcedPlan {
 ///  and by which route.
 /// Why:
 ///  The order is the design's and is checked in this order,
-///  so a holder that is the caller's own is named as that rather than as a
-///  blind or locked read,
+///  so a holder that is the caller's own is named as that rather than as a blind or locked read,
 ///  and a locked namespace whose tasks nothing may end is refused before any signal.
 ///  A locked namespace whose tasks were proved endable is a route instead:
 ///  its tasks travel to the signal stage,
 ///  and the copy goes with the namespace they were in.
 ///  A route is chosen only after every refusal has passed,
-///  because a structural change made before a refusal deeper in the list would
-///  be a change the removal cannot justify.
+///  because a structural change made before a refusal deeper in the list would be a change the removal cannot justify.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

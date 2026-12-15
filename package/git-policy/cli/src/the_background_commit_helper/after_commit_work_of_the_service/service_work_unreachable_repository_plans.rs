@@ -1,11 +1,9 @@
 //! What:
-//!  What a drain does with the plans of a repository the file system proves
-//!  gone,
+//!  What a drain does with the plans of a repository the file system proves gone,
 //!  and with those of a repository it cannot reach:
 //!  the plans end,
 //!  one journal line says which path lost them,
-//!  and the pushes of a directory whose drive is not mounted keep their
-//!  pauses.
+//!  and the pushes of a directory whose drive is not mounted keep their pauses.
 //! Why:
 //!  A repository that was deleted cannot be pushed again,
 //!  and a plan kept for it is a try that can never run
@@ -38,23 +36,18 @@ use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::log_lines_o
 /// What:
 ///  What a drain does for a Git directory the filesystem proves is gone:
 /// its push plans end,
-/// and one journal line says which path
-///  lost them and what the proof looked at.
+/// and one journal line says which path lost them and what the proof looked at.
 /// Why:
 ///   A repository that was deleted cannot be pushed again,
 /// and its work records went with it,
-/// so a plan kept for it
-///  is a try that can never run:
+/// so a plan kept for it is a try that can never run:
 /// on 2026-11-10 two deleted throwaway repositories were retried every 600 s for hours,
-/// at
-///  try 48 and climbing
+/// at try 48 and climbing
 /// (`doc/planning/cli-git-unreachable-repository-ends-its-plans.md`).
-/// The person's own notice lives inside the Git
-///  directory,
+/// The person's own notice lives inside the Git directory,
 /// which is gone,
 /// so the journal is the only place that can say what became of the backup,
-/// and the line names the
-///  branch and the commit with the path.
+/// and the line names the branch and the commit with the path.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

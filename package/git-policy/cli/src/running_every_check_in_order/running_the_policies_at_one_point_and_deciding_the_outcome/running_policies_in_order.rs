@@ -1,17 +1,14 @@
 //! What:
-//!  Run shipped policies in registry order for one lifecycle point and settle the
-//!       outcome:
+//!  Run shipped policies in registry order for one lifecycle point and settle the outcome:
 //!  which events were produced and whether the command may proceed.
 //! Why:
 //!  Every lifecycle shares one execution contract:
-//!  a policy runs only for the triggers
-//!      it declares,
+//!  a policy runs only for the triggers it declares,
 //!  at the configured severity,
 //!  unless it is filtered out,
 //!  escaped or off;
 //!      the first error finding stops the pass unless the caller asked to keep going;
-//!  and a
-//!      policy or lifecycle this executable cannot evaluate is reported as unavailable,
+//!  and a policy or lifecycle this executable cannot evaluate is reported as unavailable,
 //!      never as clean.
 //!
 //! In TS you'd write (pseudocode):
@@ -22,8 +19,7 @@
 use crate::your_settings_for_this_wrapper::the_settings_file_cli_git_config_jsonc::typed_settings::PolicyConfig;
 /// What:
 ///  `use` brings names from sibling files into this file;
-///  `super::` means "the parent
-///       module",
+///  `super::` means "the parent module",
 ///  where every sibling file of this crate is declared.
 /// Why:
 ///   The stage combines configuration,
@@ -69,11 +65,9 @@ pub const BLOCKED_EXIT_CODE: i32 = 1;
 /// What:
 ///  One thing a policy reports.
 ///  A `struct` is a record with named fields;
-///  `String` is
-///       owned UTF-8 text;
+///  `String` is owned UTF-8 text;
 ///  `Option<T>` is "a value or nothing";
-///  `&'static str` is text
-///       baked into the program.
+///  `&'static str` is text baked into the program.
 /// Why:
 ///   A policy describes what it found;
 ///  the engine adds the trigger,
@@ -111,15 +105,12 @@ pub struct PolicyFinding {
 /// `Option<EventPath>` is the file it concerns,
 ///  when it concerns one.
 /// Why:
-///   A check sometimes has to leave a file alone rather than overwrite changes it did
-///       not write;
+///   A check sometimes has to leave a file alone rather than overwrite changes it did not write;
 ///  a note names that file and why,
 ///  and never stops the command,
-///  because a
-///       commit must not fail over a copy somebody else is holding.
+///  because a commit must not fail over a copy somebody else is holding.
 ///  The hint is the note's own,
-///  because two notes leave work behind for reasons the person answers
-///       differently;
+///  because two notes leave work behind for reasons the person answers differently;
 ///  one about a copy somebody holds,
 ///  and one about a Git read that failed,
 ///  each ask for their own remedy.
@@ -146,13 +137,10 @@ pub struct PolicyNote {
 ///       `Failed { code, message }` carries named fields.
 /// Why:
 ///   "Nothing found",
-///  "cannot be evaluated here" and "could not finish" are three
-///       different answers;
-///  folding the last two into an empty finding list would let an
-///       unchecked command through.
+///  "cannot be evaluated here" and "could not finish" are three different answers;
+///  folding the last two into an empty finding list would let an unchecked command through.
 ///  A policy that could not finish names its cause:
-///       `content-unavailable` when candidate bytes or a repository fact could not be
-///       read,
+///       `content-unavailable` when candidate bytes or a repository fact could not be read,
 ///  `policy-incomplete` when its own machinery failed.
 ///
 /// In TS you'd write (pseudocode):
@@ -167,12 +155,10 @@ pub enum PolicyOutcome {
     /// The policy was evaluated,
     ///  and it left some work alone:
     /// the findings it made,
-    ///  and one
-    ///       note for each thing it did not touch.
+    ///  and one note for each thing it did not touch.
     ///  A note is reported and the pass goes on,
     ///       whatever the policy's severity,
-    ///  so a command never fails over a file a
-    ///       policy chose not to change.
+    ///  so a command never fails over a file a policy chose not to change.
     FindingsWithNotes {
         /// The findings of this evaluation;
         ///  each correction among them ends the pass.
@@ -195,8 +181,7 @@ pub enum PolicyOutcome {
         path: Option<EventPath>,
     },
     /// The check did not run for one candidate because it does not read objects that large;
-    ///  the pass goes
-    ///       on and the report names the check it skipped.
+    ///  the pass goes on and the report names the check it skipped.
     Skipped {
         /// What was not checked,
         ///  for the person who ran the command;
@@ -217,8 +202,7 @@ pub enum PolicyOutcome {
         message: String,
         /// The candidate the failure is about,
         ///  when one file is responsible;
-        ///  the event
-        /// names it in its own field,
+        ///  the event names it in its own field,
         ///  never inside the message.
         path: Option<EventPath>,
     },
@@ -226,16 +210,14 @@ pub enum PolicyOutcome {
 
 /// What:
 ///  The policies behind the stage.
-///  A `trait` is a named set of methods a type promises
-///       to provide,
+///  A `trait` is a named set of methods a type promises to provide,
 ///  like a TS `interface`;
 ///  `&mut self` lends the provider for writing,
 ///       because a check may cache repository facts.
 /// Why:
 ///   The stage owns order,
 ///  severity and stopping;
-///  this seam owns what each policy
-///       reads.
+///  this seam owns what each policy reads.
 ///  Tests drive the stage with a scripted provider,
 ///  the executable with real Git.
 ///
@@ -259,8 +241,7 @@ pub trait PolicyChecks {
 ///       `Controls` and `Vec<PolicyId>` are copies made once per invocation.
 /// Why:
 ///   Owning small copies keeps the record free of borrowing rules,
-///  so it can be
-///       handed to every stage of an invocation as one plain value.
+///  so it can be handed to every stage of an invocation as one plain value.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -405,15 +386,12 @@ pub fn any_policy_applies(
 ///  Run `policies` in the given order.
 ///  `&mut dyn PolicyChecks` lends "any provider of
 ///       checks" for writing (`dyn` means the concrete type is chosen at run time,
-///  like a
-///       TS interface value).
+///  like a TS interface value).
 /// Why:
 ///   One policy at a time,
 ///  in registry order,
-///  so findings and their numbers are
-///       reproducible.
-///  A trigger whose lifecycle is not ported ends the stage before any
-///       policy runs.
+///  so findings and their numbers are reproducible.
+///  A trigger whose lifecycle is not ported ends the stage before any policy runs.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -597,8 +575,7 @@ pub fn run_policy_stage(
 /// Why:
 ///   0 means clean or warnings only,
 ///  1 means an error finding,
-///  a fixed-transform
-///       rejection or a pending correction,
+///  a fixed-transform rejection or a pending correction,
 ///  and 2 means the pass could not decide.
 ///
 /// In TS you'd write (pseudocode):

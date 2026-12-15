@@ -2,13 +2,11 @@
 //!  One submission of a prepared commit whose waiting notices are written away from this command's thread.
 //! Why:
 //!  The thread that submits is the only one that reads the service's answer,
-//! withdraws a request that reached its ceiling and
-//!  keeps the commit's scratch directory fresh,
+//! withdraws a request that reached its ceiling and keeps the commit's scratch directory fresh,
 //! so a terminal whose reader stopped draining must never hold it:
 //! the lines go to
 //!  `waits_logs_names_and_checksums_used_everywhere/lines_printed_for_the_person/notice_stream_that_does_not_hold_its_writer.rs`,
-//! which drops a line the writer still holds and gives the last one
-//!  `WARNING_WRITE_CEILING` to reach the reader.
+//! which drops a line the writer still holds and gives the last one `WARNING_WRITE_CEILING` to reach the reader.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -41,8 +39,7 @@ use std::path::Path;
 ///   The two bounds a long wait needs are chosen in one place,
 /// so every command that submits a prepared commit has
 ///  both and none writes a waiting line in the thread that waits for the answer:
-/// the scratch directory outlives a wait that
-///  outlasts its age,
+/// the scratch directory outlives a wait that outlasts its age,
 /// and a terminal that stopped draining never holds the answer.
 ///
 /// In TS you'd write (pseudocode):

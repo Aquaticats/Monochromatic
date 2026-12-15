@@ -102,8 +102,7 @@ pub fn bytes_named(git_dir: &Path) -> std::io::Result<Option<Vec<u8>>> {
 ///  Both answers this module gives start from the same name,
 ///  so the stripping of Git's own trailing line endings is written once.
 ///  The name stays bytes rather than becoming text,
-/// because `String` would refuse a directory name that is no UTF-8 and
-///  this function would then answer nothing,
+/// because `String` would refuse a directory name that is no UTF-8 and this function would then answer nothing,
 /// which is the wrong directory for a record to land in.
 ///
 /// In TS you'd write (pseudocode):

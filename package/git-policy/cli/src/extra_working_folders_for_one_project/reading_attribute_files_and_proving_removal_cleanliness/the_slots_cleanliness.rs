@@ -2,29 +2,23 @@
 //!  Git's own reading of the files at a worktree a removal would destroy,
 //!  as the one seam a host control answers without a person's files.
 //! Why:
-//!  Git's removal runs its cleanliness proof only while the command carries no
-//!  force,
-//!  and it refuses a worktree that holds a change with
-//!  "use --force to delete it"
+//!  Git's removal runs its cleanliness proof only while the command carries no force,
+//!  and it refuses a worktree that holds a change with "use --force to delete it"
 //!  (`builtin/worktree.c:1464` at Git `v2.56.1`).
-//!  The proof it runs is `git status --porcelain --ignore-submodules=none` at
-//!  the worktree and nothing else
+//!  The proof it runs is `git status --porcelain --ignore-submodules=none` at the worktree and nothing else
 //!  (`check_clean_worktree`,
-//!  `builtin/worktree.c:1372` to `:1407` at Git
-//!  `v2.56.1`),
+//!  `builtin/worktree.c:1372` to `:1407` at Git `v2.56.1`),
 //!  so a staged change,
 //!  a staged deletion,
 //!  a modified file,
 //!  an untracked file
 //!  and a populated submodule each refuse it.
 //!  Measured on 2026-11-28 with Git 2.56.1 on this host:
-//!  each of the four the
-//!  arms use ends `fatal: '<path>' contains modified or untracked files, use
+//!  each of the four the arms use ends `fatal: '<path>' contains modified or untracked files, use
 //!  --force to delete it` at exit `128`,
 //!  and `builtin/worktree.c` reads the same way from `v2.35.0` to `v2.56.1`.
 //!  This route answers a bound slot before Git runs,
-//!  so the same reading has to be made here or a removal would destroy files Git
-//!  would have kept.
+//!  so the same reading has to be made here or a removal would destroy files Git would have kept.
 //!  The coordinator's pick of 2026-11-28,
 //!  with the owner's veto open,
 //!  is Git's own gradation:
@@ -33,10 +27,8 @@
 //!  two pass everything.
 //!  The proof itself is the crate's own
 //!  (`worktree_clean_a_removals_proof::check_clean_for_a_removal_by_content`),
-//!  so this file adds a name and no second
-//!  cleanliness rule.
-//!  That proof reads through the four marks and heads Git's own removal deletes
-//!  without a force
+//!  so this file adds a name and no second cleanliness rule.
+//!  That proof reads through the four marks and heads Git's own removal deletes without a force
 //!  (`SPEC.md`,
 //!  "Which states a removal passes without a force"),
 //!  so a slot holding a bisect,
@@ -48,12 +40,10 @@
 //!  pointer (`making_and_mounting_a_worktree_clone::making_a_clone_of_a_worktree_with_zfs::add_exchange`),
 //!  so `<slot>/.git` is a file naming `<common>/worktrees/<slot>` and
 //!  `git -C <slot> add` writes that registration's index,
-//!  the one this reading
-//!  reads (issue 6674).
+//!  the one this reading reads (issue 6674).
 //!  A fixture that leaves the copied administration at the slot has two indexes
 //!  and reads this one as untouched,
-//!  so its words about a staged change describe
-//!  the copy and not Git's rule.
+//!  so its words about a staged change describe the copy and not Git's rule.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -115,19 +105,16 @@ pub trait TheSlotsCleanliness {
 
 /// What:
 ///  The release answer:
-///  the crate's own cleanliness proof that settles an entry its stat data cannot
-///  vouch for by reading the file,
+///  the crate's own cleanliness proof that settles an entry its stat data cannot vouch for by reading the file,
 ///  run through this process's Git.
 /// Why:
-///  The proof reads the index in process and asks Git one question about
-///  untracked files,
+///  The proof reads the index in process and asks Git one question about untracked files,
 ///  so it needs the real Git's path and the overlay a forwarded command carries,
 ///  and nothing else of the command.
 ///  The content-settling form is the one Git's own removal meets:
 ///  a worktree `git worktree add` has just written holds entries as new as the index,
 ///  and Git hashes those before it decides,
-///  so a proof that refused them would refuse every fresh clone a person removes
-///  at once.
+///  so a proof that refused them would refuse every fresh clone a person removes at once.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

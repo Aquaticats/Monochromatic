@@ -7,8 +7,7 @@
 //! and the account the kernel names for a connection.
 //! Why:
 //!  A request of one mebibyte fills both buffers of a local connection (233,152 bytes measured here),
-//!  so a write of it
-//!  waits in the kernel until the service reads,
+//!  so a write of it waits in the kernel until the service reads,
 //!  and a service that stopped reading never does:
 //! the audit of release 0.6.1-alpha.12 found a commit there with no bound at all.
 //! A line a service sends a byte at a time used to restart the operating system's read timeout with every byte,
@@ -126,8 +125,7 @@ fn a_write_nothing_reads_ends_at_its_silence_bound() {
 /// Why:
 ///  A closed connection is a service that went away,
 /// which is not the same as one that stopped reading,
-/// and the two
-///  are sent on differently.
+/// and the two are sent on differently.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -207,8 +205,7 @@ fn a_write_a_reader_takes_too_slowly_ends_at_its_ceiling() {
 ///  A line a service sends a byte at a time and never ends is read as silence at the bound the connection carries.
 /// Why:
 ///   One `read_line` restarted the operating system's read timeout with every byte it took,
-/// so a service that dribbled
-///  bytes held the client inside one call with no bound of its own.
+/// so a service that dribbled bytes held the client inside one call with no bound of its own.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -249,8 +246,7 @@ fn a_line_that_never_ends_is_read_as_silence_at_the_bound() {
 ///  A bound a line used does not shorten the bound the next line gets.
 /// Why:
 ///   The bound is the connection's own read timeout,
-/// and a message that came quickly would otherwise leave every later line a little
-///  less time than the one before it,
+/// and a message that came quickly would otherwise leave every later line a little less time than the one before it,
 /// until a service that is working is read as one that stopped.
 ///
 /// In TS you'd write (pseudocode):

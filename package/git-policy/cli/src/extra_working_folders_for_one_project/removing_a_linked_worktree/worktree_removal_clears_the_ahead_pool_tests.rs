@@ -4,13 +4,11 @@
 //! Why:
 //!   The pool is the wrapper's own cache of that worktree,
 //! and the removal is the only thing that takes it,
-//! so a pool that
-//!  stayed behind was a registration nothing could empty (a Sonnet finding,
+//! so a pool that stayed behind was a registration nothing could empty (a Sonnet finding,
 //! F1).
 //! These run on a plain directory tree:
 //! a member that is no subvolume is still a name the wrapper made,
-//! and the pool goes
-//!  the same way.
+//! and the pool goes the same way.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -61,8 +59,7 @@ fn the_pool_of_a_worktree_that_is_going_away_goes_with_its_members() {
 /// and the clear is nothing at all.
 /// Why:
 ///   The clear runs on every removal of a subvolume worktree,
-/// and the one that is not a source must not
-///  make anything or fail.
+/// and the one that is not a source must not make anything or fail.
 #[test]
 fn a_worktree_with_no_pool_is_nothing_to_clear() {
     let root: PathBuf = fixture("ahead-pool-absent");
@@ -117,12 +114,9 @@ const TAKEN_BY_A_CLEAR: &str = "removing-0f0e0d0c-0b0a-4908-8706-050403020100";
 ///  and the wrapper's folder goes with it.
 /// Why:
 ///   A clear renames a pool to a name no fill reads before it deletes a member,
-/// and a command killed between
-///  those two steps leaves that member under the new name;
-/// a clear that took only the pool's own name would then
-///  refuse its own leftover for ever,
-/// so the registration could never be emptied and every later command would print
-///  the notice about it.
+/// and a command killed between those two steps leaves that member under the new name;
+/// a clear that took only the pool's own name would then refuse its own leftover for ever,
+/// so the registration could never be emptied and every later command would print the notice about it.
 #[test]
 fn a_pool_a_killed_clear_left_under_its_taken_name_goes_with_the_next_clear() {
     let root: PathBuf = fixture("ahead-pool-left-taken");
@@ -208,8 +202,7 @@ fn a_symbolic_link_at_a_pool_name_is_no_pool_and_what_it_points_at_survives() {
 ///  and a name that is no identity this program made is not taken for a pool.
 /// Why:
 ///   The data folder holds the notices of a push that failed,
-/// the files a pull kept out of the way and the service's
-///  own work queue beside the pool,
+/// the files a pull kept out of the way and the service's own work queue beside the pool,
 /// so a clear that took the folder whole would delete what a person has not read yet,
 ///  and one that took every name beginning `removing-` would take a directory somebody else named.
 #[test]

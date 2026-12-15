@@ -41,8 +41,7 @@ use std::path::{
 ///  The answer of copying one manifest entry into the stage.
 /// Why:
 ///   A source entry that is no longer there has nothing to copy,
-/// and a live checkout is constantly
-///  removing and rewriting its ignored files,
+/// and a live checkout is constantly removing and rewriting its ignored files,
 /// so that answer is not a failure of the copy.
 ///
 /// In TS you'd write (pseudocode):
@@ -66,11 +65,9 @@ pub enum CopiedLeaf {
 ///  reading it is what discovers that,
 /// and the answer is a skip rather than a failure.
 /// An entry that changed kind in between is answered the same way:
-/// it holds none of what the
-///  listing promised,
+/// it holds none of what the listing promised,
 /// so the entry the copy listed is no more part of this copy than one that went away.
-/// A failure names the source path it
-///  could not read,
+/// A failure names the source path it could not read,
 /// never only the checkout it was copying from.
 ///
 /// In TS you'd write (pseudocode):
@@ -124,15 +121,11 @@ pub fn copy_one_leaf(
 /// in the kind the walk recorded for it.
 /// Why:
 ///   A file and the directory holding it can both go between the walk and the copy,
-/// and only the
-///  filesystem knows whether the failure was that,
-/// so the question is asked again after the failure rather than guessed
-///  from its text.
+/// and only the filesystem knows whether the failure was that,
+/// so the question is asked again after the failure rather than guessed from its text.
 /// A kind that changed is the same answer as an entry that went away:
-/// a named pipe where a
-///  file was listed holds none of the bytes the listing promised,
-/// and the copy stage's answer stays the same
-///  whatever the entry became.
+/// a named pipe where a file was listed holds none of the bytes the listing promised,
+/// and the copy stage's answer stays the same whatever the entry became.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

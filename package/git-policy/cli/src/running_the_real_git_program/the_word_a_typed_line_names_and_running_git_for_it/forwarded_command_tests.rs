@@ -1,7 +1,6 @@
 //! Controls for forwarded-command resolution:
 //!  alias value splitting,
-//!  alias lookup through Git's
-//! `GIT_CONFIG_*` overlay,
+//!  alias lookup through Git's `GIT_CONFIG_*` overlay,
 //!  expansion limits,
 //!  loops,
 //!  shell aliases and worktree creation.
@@ -109,8 +108,7 @@ fn resolved_from(
 ///  An environment that names no `PATH` and no `GIT_EXEC_PATH`.
 /// Why:
 ///   The resolver asks the exec path of Git itself when the environment names none,
-///  and a control that
-///       wants no executable of the test process to answer for one passes this.
+///  and a control that wants no executable of the test process to answer for one passes this.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -200,8 +198,7 @@ fn a_value_that_ends_with_whitespace_keeps_gits_empty_last_word() {
 
 /// An empty value is one empty word,
 ///  as the incumbent splits it,
-///  and an unfinished quote or a
-/// trailing backslash yields no words at all.
+///  and an unfinished quote or a trailing backslash yields no words at all.
 #[test]
 fn empty_and_unfinished_values_split_to_one_empty_word_or_fail() {
     assert_eq!(split_alias_command(b""), words(&[""]));
@@ -300,8 +297,7 @@ fn the_last_of_the_two_spellings_in_config_order_is_the_alias() {
 }
 
 /// Git refuses an alias whose expansion moves the directory or sets an environment variable,
-///  and runs
-///  nothing,
+///  and runs nothing,
 ///  so the wrapper must leave that alias to Git.
 ///  `-c`,
 ///  `--config-env`,
@@ -378,13 +374,11 @@ fn an_alias_whose_expansion_changes_the_environment_is_left_to_git() {
 
 /// What:
 ///  An installed `git-<name>` wins over an alias of that name,
-///  so the alias of an installed command must not be
-///       expanded,
+///  so the alias of an installed command must not be expanded,
 ///  and the control runs the same configuration through Git.
 /// Why:
 ///   Git tries the dashed external before the alias (git.c:905 to git.c:912),
-///  and the wrapper hands Git
-///       the expansion it resolved,
+///  and the wrapper hands Git the expansion it resolved,
 ///  so an expansion here would run a command Git never selects.
 ///
 /// In TS you'd write (pseudocode):
@@ -445,9 +439,7 @@ fn an_alias_shadowed_by_an_external_command_is_left_to_git() {
 /// Why:
 ///  `git_config_push_parameter` puts each `-c` entry in the environment
 ///  (`config.c:469` to `config.c:504`),
-///  so
-///  `git -c 'alias.outer=!git inner' -c 'alias.inner=reset --hard' outer`
-///  runs the inner reset;
+///  so `git -c 'alias.outer=!git inner' -c 'alias.inner=reset --hard' outer` runs the inner reset;
 ///  a nested reading that forgot the caller's options finds no `inner`.
 ///
 /// In TS you'd write (pseudocode):
@@ -472,11 +464,9 @@ fn a_shell_alias_reads_the_configuration_the_caller_passed() {
 ///  and the caller's arguments are not replaced with it.
 /// Why:
 ///   Git runs the shell with its own executable directory first on `PATH`,
-///  so the `git` such an alias
-///       names is the real Git;
+///  so the `git` such an alias names is the real Git;
 ///  the reading reaches the guard,
-///  while forwarding the shell itself is what keeps the
-///       environment Git gives it.
+///  while forwarding the shell itself is what keeps the environment Git gives it.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -519,8 +509,7 @@ fn a_shell_alias_that_names_one_git_command_is_read_for_the_guard() {
 ///  with `path` as the only `PATH` entry list it searches.
 /// Why:
 ///  The control answers the same question the reading answers,
-///  so a wrong reading fails against Git and not
-///  against another reading of the same rules.
+///  so a wrong reading fails against Git and not against another reading of the same rules.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -553,8 +542,7 @@ fn real_git_stdout(
 /// Why:
 ///  Git changes to the top of the working tree before it starts the shell of a `!` alias
 ///  (`git.c:388` to `git.c:407`),
-///  so `git -C sub fixtureouter` with `fixtureouter = !git fixturewipe` runs `fixturewipe` from
-///  the repository root;
+///  so `git -C sub fixtureouter` with `fixtureouter = !git fixturewipe` runs `fixturewipe` from the repository root;
 ///  a reading that applied the caller's `-C` again searched `sub/bin`,
 ///  found a program the shell never reaches,
 ///  and reported no shell command at all,
@@ -733,11 +721,9 @@ fn a_git_value_holding(byte: u8) -> Vec<u8> {
 /// a parenthesis,
 /// `~`,
 /// `#`,
-/// a carriage return or a line feed
-///  left the old controls green (the alpha.50 review's L3).
+/// a carriage return or a line feed left the old controls green (the alpha.50 review's L3).
 ///  This table names every byte,
-///  so a widening shows as the rows whose byte is now read and a narrowing as the row that is
-///  no longer read:
+///  so a widening shows as the rows whose byte is now read and a narrowing as the row that is no longer read:
 ///  with one byte widened into the list,
 /// that byte's row fails and no other row does.
 ///  A blank byte splits the value into two words rather than standing in one,
@@ -772,8 +758,7 @@ fn every_byte_the_shell_does_not_pass_through_leaves_a_git_value_unread() {
 }
 
 /// What:
-///  Every spelling made only of forms the shell passes through is read as Git runs
-///  it,
+///  Every spelling made only of forms the shell passes through is read as Git runs it,
 ///  and real Git is asked the same shape beside each reading.
 /// Why:
 ///  The alpha.49 release pass found five such spellings unread:
@@ -783,8 +768,7 @@ fn every_byte_the_shell_does_not_pass_through_leaves_a_git_value_unread() {
 ///  a bare `!git` whose caller's own words begin with a global option,
 ///  and a chain of aliases longer than the reading followed.
 ///  Git answers each shape with its version inside the shell,
-///  so a reading that answered no command would be wrong about the command Git
-///  runs;
+///  so a reading that answered no command would be wrong about the command Git runs;
 ///  the chain case beside them shows the count the reading does keep.
 ///
 /// In TS you'd write (pseudocode):
@@ -909,8 +893,7 @@ const A_CHAIN_REAL_GIT_RAN: usize = 30;
 ///  and the name of the first.
 /// Why:
 ///  A chain is read one link at a time,
-///  so a control needs a chain of an exact depth on both sides of the reading and
-///  in real Git.
+///  so a control needs a chain of an exact depth on both sides of the reading and in real Git.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -1032,12 +1015,10 @@ fn shell_chain_context(length: usize) -> (GitContext, OsString) {
 }
 
 /// What:
-///  A chain of shell aliases as deep as the reading follows is read to the command
-///  Git runs,
+///  A chain of shell aliases as deep as the reading follows is read to the command Git runs,
 ///  and one shell deeper is read as no command at all.
 /// Why:
-///  The depth is what stops a value that names itself from starting shells without
-///  end,
+///  The depth is what stops a value that names itself from starting shells without end,
 ///  so both sides of it are pinned:
 ///  the deepest chain read still answers the command,
 ///  and a chain past it answers no command rather than a wrong one.
@@ -1298,8 +1279,7 @@ fn the_expansion_limit_reaches_the_builtin() {
 ///  nothing the guard or the slot refusals can read.
 /// Why:
 ///  The chain stopped one link before its end,
-///  so a word of the half-expanded vector is an alias's name and not the command
-///  Git runs;
+///  so a word of the half-expanded vector is an alias's name and not the command Git runs;
 ///  a vector whose word happened to be `worktree` would otherwise let a planner
 ///  serve a removal the wrapper never read.
 #[test]

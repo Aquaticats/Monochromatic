@@ -5,8 +5,7 @@
 //!  The manual-push policies (`final-newline`,
 //! `forbidden-strings`) scan the content a push publishes.
 //!  The probe discovers the updates,
-//! bounds each by what its
-//!  destination already has,
+//! bounds each by what its destination already has,
 //! and hands the scan to the policy engine;
 //! a failure stops the push with exit `2`.
 //!
@@ -359,8 +358,7 @@ pub fn pushed_scope(scopes: &[UpdateScope]) -> Result<PushedScope, ManualPushFai
 ///  Discover the updates of one push and the candidate scope they publish.
 /// Why:
 ///   The whole chain runs before any policy reads content,
-/// so a failure in any step refuses the push
-///  with its diagnostic and no partial scan.
+/// so a failure in any step refuses the push with its diagnostic and no partial scan.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -384,8 +382,7 @@ pub fn manual_push_scope(
 ///  from the one discovery that read both.
 /// Why:
 ///   The LFS upload plan of the same invocation reads the branches,
-/// and asking for them again would
-///  open a second connection to the destination;
+/// and asking for them again would open a second connection to the destination;
 /// the scope reads the updates of the same discovery.
 ///
 pub fn manual_push_scope_with_destination(

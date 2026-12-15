@@ -1,7 +1,6 @@
 //! Controls for the restart decision about an open batch when a Git question about the branch fails:
 //! a failure is no answer,
-//! so
-//!  the batch stays open (the owner's rule is "never discard user data"),
+//! so the batch stays open (the owner's rule is "never discard user data"),
 //! and only an answer that the branch never moved,
 //! or
 //!  that the reference is gone,
@@ -67,8 +66,7 @@ fn decisions(reports: &[RecoveryReport]) -> Vec<(u64, Recovery)> {
 }
 
 /// A batch that landed stays open when the Git question about its branch fails,
-/// for the service's own recovery and for the
-///  recovery of one instance;
+/// for the service's own recovery and for the recovery of one instance;
 /// once Git answers again the batch is finished and the index shows the landing.
 #[test]
 fn a_git_that_fails_does_not_make_a_landed_batch_look_unmoved() {
@@ -103,8 +101,7 @@ fn a_git_that_fails_does_not_make_a_landed_batch_look_unmoved() {
 }
 
 /// A reference file Git cannot read exits like a missing reference but says so on its standard error;
-/// it is no proof that the
-///  branch never moved.
+/// it is no proof that the branch never moved.
 #[test]
 fn a_reference_git_warns_about_is_not_a_missing_reference() {
     let world: World = world("finish-git-broken-reference");

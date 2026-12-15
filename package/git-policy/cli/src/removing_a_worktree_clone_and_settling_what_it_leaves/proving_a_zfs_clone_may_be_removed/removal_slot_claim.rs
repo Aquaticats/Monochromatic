@@ -22,12 +22,10 @@
 //!  which is why this file is the completion's first call and not the entry's:
 //!  the entry is one part of the order and the claim has to outlast every part.
 //!  A held slot is refused rather than queued,
-//!  and a removal that is killed before its last step leaves a claim whose owner no
-//!  longer runs,
+//!  and a removal that is killed before its last step leaves a claim whose owner no longer runs,
 //!  which the next command takes over under the claim's own rule,
 //!  so nothing is left to clean up by hand.
-//!  A refusal or an error before the last step gives the claim back as the error path's
-//!  own drop,
+//!  A refusal or an error before the last step gives the claim back as the error path's own drop,
 //!  best effort:
 //!  a rewrite that fails there leaves the claim naming this process,
 //!  and the claim's liveness rule frees the slot once the process ends,
@@ -213,8 +211,7 @@ pub fn release_at_the_last_step(claim: &mut RemovalClaim) -> ClaimEnd {
 /// Why:
 ///  The child rewrote the claim file to name itself before it said which session it started,
 ///  so the claim already belongs to a process that goes on destroying;
-///  a release here would put a released record over the child's own and let a second command
-///  destroy the same clone.
+///  a release here would put a released record over the child's own and let a second command destroy the same clone.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

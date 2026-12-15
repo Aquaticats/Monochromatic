@@ -2,11 +2,9 @@
 //!  The per-invocation owner of candidate versions and candidate bytes.
 //! Why:
 //!  Policies read committed or staged content,
-//!  never whatever is in the live
-//!      worktree.
+//!  never whatever is in the live worktree.
 //!  A version costs one listing process,
-//!  its bytes come from one
-//!      long-lived object reader,
+//!  its bytes come from one long-lived object reader,
 //!  and neither count grows with the number of files.
 //!      After a fix or replay changed the index,
 //!  `invalidate` retires every version.
@@ -66,17 +64,14 @@ use std::path::{
 /// What:
 ///  `Rc<T>` is a shared,
 ///  read-only handle to one heap value,
-///  counted so the value
-///       lives until its last handle is gone (siblings:
+///  counted so the value lives until its last handle is gone (siblings:
 ///  `Box<T>`,
 ///  a single owner,
-///  and
-///       `Arc<T>`,
+///  and `Arc<T>`,
 ///  the thread-safe form).
 /// Why:
 ///   Several policies hold the same version and the same bytes at once.
-///  Nothing
-///       here crosses threads,
+///  Nothing here crosses threads,
 ///  so `Arc` would add cost for no benefit.
 ///
 /// In TS you'd write (pseudocode):
@@ -88,13 +83,11 @@ use std::rc::Rc;
 /// What:
 ///  Everything one invocation needs to list and read candidates.
 ///       `Option<ObjectReader>` is "a running reader or nothing";
-///  `u64` is an unsigned
-///       64-bit counter (siblings `u32`,
+///  `u64` is an unsigned 64-bit counter (siblings `u32`,
 ///  `usize`).
 /// Why:
 ///   The reader is started only when something needs it,
-///  so an invocation that
-///       reads no object starts no reader.
+///  so an invocation that reads no object starts no reader.
 ///  `u64` cannot run out within a process.
 ///
 /// In TS you'd write (pseudocode):
@@ -163,8 +156,7 @@ pub(crate) fn listing_failure(
 ///  like class methods.
 /// Why:
 ///   The store is the only place that starts Git for candidates,
-///  which is what
-///       keeps the process count bounded.
+///  which is what keeps the process count bounded.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -174,13 +166,11 @@ impl CandidateStore {
     /// What:
     ///  Create a store without starting any process.
     ///       `&[OsString]` borrows the global arguments;
-    ///  `&[(OsString, OsString)]` borrows
-    ///       environment pairs;
+    ///  `&[(OsString, OsString)]` borrows environment pairs;
     ///  `.to_vec()` and `.to_path_buf()` copy them into owned storage.
     /// Why:
     ///   The store outlives the caller's borrowed arguments,
-    ///  and commands that
-    ///       never ask for candidates pay nothing.
+    ///  and commands that never ask for candidates pay nothing.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -281,8 +271,7 @@ impl CandidateStore {
     ///       `Vec<u8>` is an owned byte list (sibling `String` would require UTF-8).
     /// Why:
     ///   Listings print raw pathname bytes.
-    ///  A command that fails lists nothing
-    ///       trustworthy,
+    ///  A command that fails lists nothing trustworthy,
     ///  so its output is discarded and Git's own message is reported.
     ///
     /// In TS you'd write (pseudocode):
@@ -343,8 +332,7 @@ impl CandidateStore {
     ///  when it kept one.
     /// Why:
     ///   A commit's name fixes its tree,
-    ///  so a listing made by this store answers every later
-    ///       request for the same commit without another Git process.
+    ///  so a listing made by this store answers every later request for the same commit without another Git process.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -365,8 +353,7 @@ impl CandidateStore {
     ///  Keep `records` as this store's listing of `commit`.
     /// Why:
     ///   The store that listed a commit answers the next request for it;
-    ///  no lock and no process-wide
-    ///       state is needed,
+    ///  no lock and no process-wide state is needed,
     ///  and the memory stays one commit's listing per store.
     ///
     /// In TS you'd write (pseudocode):
@@ -383,8 +370,7 @@ impl CandidateStore {
 
     /// What:
     /// The commit the "against `HEAD`" listings compare with:
-    /// the recorded base or the commit
-    ///       `HEAD` names now;
+    /// the recorded base or the commit `HEAD` names now;
     /// nothing when the branch has no commit yet.
     /// Why:
     ///  A policy that skips content the baseline already holds names the commit in its log
@@ -404,8 +390,7 @@ impl CandidateStore {
     /// the records move into the version.
     /// Why:
     ///  A predicted staging operation has no single listing command;
-    /// its candidates
-    ///       come from comparing index states.
+    /// its candidates come from comparing index states.
     /// The version is not remembered by source,
     ///       because no source names it.
     ///
@@ -425,16 +410,12 @@ impl CandidateStore {
     ///       `Rc<[u8]>` is a shared read-only byte list.
     /// Why:
     ///   Bytes come from the object the listing named,
-    ///  so an edit to the worktree
-    ///       file after staging is invisible here.
+    ///  so an edit to the worktree file after staging is invisible here.
     ///  A deleted path has no bytes.
-    ///  A
-    ///       gitlink has no blob in this repository,
-    ///  so its bytes are the submodule
-    ///       commit's name,
+    ///  A gitlink has no blob in this repository,
+    ///  so its bytes are the submodule commit's name,
     ///  as in the TypeScript wrapper.
-    ///  A candidate of a retired
-    ///       version is refused instead of answered with bytes that may be outdated.
+    ///  A candidate of a retired version is refused instead of answered with bytes that may be outdated.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -537,10 +518,8 @@ impl CandidateStore {
     ///  `+= 1` advances the generation.
     /// Why:
     ///   A fix or replay rewrites index entries,
-    ///  so earlier listings no longer
-    ///       describe what would be committed.
-    ///  Blob bytes stay remembered in the
-    ///       reader:
+    ///  so earlier listings no longer describe what would be committed.
+    ///  Blob bytes stay remembered in the reader:
     ///  an object name always denotes the same bytes.
     ///
     /// In TS you'd write (pseudocode):

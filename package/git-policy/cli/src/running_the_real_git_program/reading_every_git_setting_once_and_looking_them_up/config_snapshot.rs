@@ -4,8 +4,7 @@
 //!  and the lookups the commit path makes against it instead of starting `git config` for each key.
 //! Why:
 //!  Every `git config` start costs a process,
-//! and a wrapped commit asked Git the same configuration
-//!  several times (`core.hooksPath`,
+//! and a wrapped commit asked Git the same configuration several times (`core.hooksPath`,
 //! the hook switches,
 //! the maintenance keys,
 //! the ref storage).
@@ -16,14 +15,12 @@
 //! then `GIT_CONFIG_COUNT`,
 //!  `GIT_CONFIG_PARAMETERS` and `-c` values,
 //! all in the `command` scope),
-//! so the last entry of a key is the
-//!  value `git config --get` prints.
+//! so the last entry of a key is the value `git config --get` prints.
 //!  A lookup answers only when it can reproduce Git's own answer exactly;
 //!  any value it does not model (`~` and `%(prefix)` paths,
 //! unit suffixes,
 //! hexadecimal,
-//! a bad boolean) is
-//!  [`Lookup::Unhandled`],
+//! a bad boolean) is [`Lookup::Unhandled`],
 //! and the caller starts Git for that key as before.
 //!  The conversions behind each `--type=` are `crate::running_the_real_git_program::reading_one_git_setting_the_way_git_reads_it::config_snapshot_value_conversions`'s,
 //!  so this file holds the listing,
@@ -146,8 +143,7 @@ pub enum Lookup<Value> {
 ///  The parsed listing of one Git configuration read.
 /// Why:
 ///   It is read once per commit with the caller's global options,
-/// and reused by the consumers that would
-///  otherwise each start `git config`.
+/// and reused by the consumers that would otherwise each start `git config`.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -168,8 +164,7 @@ pub struct ConfigSnapshot {
 /// Why:
 ///   With `-z` a record is `key\nvalue`,
 /// or just `key` when the key has no value;
-/// the value itself may hold
-///  newlines,
+/// the value itself may hold newlines,
 /// so only the first one separates the two.
 ///
 /// In TS you'd write (pseudocode):
@@ -259,8 +254,7 @@ impl ConfigSnapshot {
     /// `None` when the value is one this does not model.
     /// Why:
     ///   Git's own writes follow `core.fsync` and the service's in-process writes follow the same setting.
-    /// The last entry
-    ///  decides alone and starts from the default (`FsyncComponents::default_set`);
+    /// The last entry decides alone and starts from the default (`FsyncComponents::default_set`);
     /// the reading is `FsyncComponents::parse`.
     ///  A key written without a value is refused by Git,
     /// so it is not modelled.
@@ -280,13 +274,11 @@ impl ConfigSnapshot {
     /// What:
     ///  Whether `core.fsync` names the index,
     /// so native Git flushes its index writes in this repository;
-    /// `None` when the value is
-    ///  one this does not model.
+    /// `None` when the value is one this does not model.
     /// Why:
     ///   The service writes the index in process,
     /// so it follows the setting Git's own index write follows.
-    /// The components that
-    ///  include the index are `index`,
+    /// The components that include the index are `index`,
     /// `added` and `all`.
     ///
     /// In TS you'd write (pseudocode):
@@ -299,19 +291,16 @@ impl ConfigSnapshot {
 
     /// What:
     ///  The `core.fsync` value to give the one `git fast-import` that imports a landing's commits,
-    /// or `None` when it is to be
-    ///  left as it is.
+    /// or `None` when it is to be left as it is.
     /// Why:
     ///   Native Git writes the objects of a commit as loose objects,
     /// which its default `core.fsync` does not flush,
-    /// while
-    ///  `fast-import` flushes the temporary pack it writes (and deletes again when the batch is small).
+    /// while `fast-import` flushes the temporary pack it writes (and deletes again when the batch is small).
     /// A repository that
     ///  names `loose-object` (or sets the deprecated `core.fsyncObjectFiles`) gets its set with the pack and its metadata
     ///  added when it lacks them,
     /// so a pack the import keeps is flushed as the loose objects would be;
-    /// any other gets the set
-    ///  it has without the packs;
+    /// any other gets the set it has without the packs;
     /// a value this does not model is left alone.
     ///
     /// In TS you'd write (pseudocode):
@@ -360,8 +349,7 @@ impl ConfigSnapshot {
     /// Why:
     ///   A `-c`,
     /// `-C` or `--git-dir` in front of the read changes what Git lists,
-    /// and a consumer that ignores the
-    ///  caller's options must not see their effect.
+    /// and a consumer that ignores the caller's options must not see their effect.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -376,8 +364,7 @@ impl ConfigSnapshot {
     /// or why no answer is given.
     /// Why:
     ///   `git config --get` formats every entry of the key and fails when any is bad,
-    /// so one unconvertible entry
-    ///  makes the whole lookup unhandled even when it is not the last.
+    /// so one unconvertible entry makes the whole lookup unhandled even when it is not the last.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -439,15 +426,11 @@ impl ConfigSnapshot {
     /// the `command` scope left out.
     /// Why:
     ///   The `command` scope is where `-c`,
-    /// `GIT_CONFIG_COUNT` and
-    /// `GIT_CONFIG_PARAMETERS` land,
-    /// so it holds the switches of whoever
-    ///  started this process:
+    /// `GIT_CONFIG_COUNT` and `GIT_CONFIG_PARAMETERS` land,
+    /// so it holds the switches of whoever started this process:
     /// the wrapper itself starts every Git with every hook event switched off,
-    /// and a Git child passes
-    ///  those values on to the commands it runs.
-    /// A question about what the person configured must not be
-    ///  answered by them.
+    /// and a Git child passes those values on to the commands it runs.
+    /// A question about what the person configured must not be answered by them.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -472,8 +455,7 @@ impl ConfigSnapshot {
 
     /// What:
     ///  The maintenance keys as `git config --type=bool-or-int --null --get-regexp` prints them:
-    /// each set key
-    ///  with the text of its last value.
+    /// each set key with the text of its last value.
     /// Why:
     ///   The maintenance decision parses that listing;
     /// `None` when any maintenance entry is not modelled.
@@ -500,8 +482,7 @@ impl ConfigSnapshot {
     ///  Whether the ref storage is proven to be the files backend.
     /// Why:
     ///   `git rev-parse --show-ref-format` prints `reftable` only when `extensions.refStorage` is set,
-    /// so a
-    ///  listing without that key,
+    /// so a listing without that key,
     /// read without global options,
     /// proves `files`;
     /// any listing that names the key
@@ -523,8 +504,7 @@ impl ConfigSnapshot {
 ///  Read the configuration once with the caller's context.
 /// Why:
 ///   A start failure,
-/// a non-zero exit (a malformed configuration file) or a listing this module cannot parse
-///  gives `None`,
+/// a non-zero exit (a malformed configuration file) or a listing this module cannot parse gives `None`,
 /// and every consumer then starts Git for its own key,
 /// so the result is Git's own answer.
 ///

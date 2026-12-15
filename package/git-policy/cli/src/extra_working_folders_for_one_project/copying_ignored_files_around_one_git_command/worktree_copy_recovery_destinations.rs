@@ -6,8 +6,7 @@
 //!  which costs what the tree costs,
 //!  so only the worktree a copy fills may pay for it,
 //!  while the discards and the keeps stay open to every command.
-//!  A destination's registration and its own `.git` pointer together answer whether a copy
-//!  may go on,
+//!  A destination's registration and its own `.git` pointer together answer whether a copy may go on,
 //!  and the passes that ask live above this file.
 //!
 //! In TS you'd write (pseudocode):
@@ -65,8 +64,7 @@ pub enum RecoveryDestinations<'a> {
 /// What:
 ///  Whether this pass may finish the copy into `destination`.
 /// Why:
-///   The recorded destination is Git's canonical absolute path and so is the worktree the command
-/// reports,
+///   The recorded destination is Git's canonical absolute path and so is the worktree the command reports,
 /// but a path a symbolic link crosses is still the same worktree,
 /// so both are resolved before they are compared
 /// and an answer that cannot be resolved is unmatched rather than assumed.

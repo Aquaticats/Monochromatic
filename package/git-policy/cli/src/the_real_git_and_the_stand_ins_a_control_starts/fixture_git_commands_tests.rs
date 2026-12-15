@@ -73,8 +73,7 @@ fn shell_arguments(source: &str) -> Vec<OsString> {
     return vec![OsString::from("-c"), OsString::from(source)];
 }
 
-/// A descendant in a session of its own that holds the query's output pipe
-/// cannot hold the answer past the bound,
+/// A descendant in a session of its own that holds the query's output pipe cannot hold the answer past the bound,
 /// and the answer says what it left.
 ///  The descendant sleeps longer than the answer may take and shorter than the run's watchdog,
 /// so a helper that waited for it fails this control instead of hanging the run.
@@ -119,8 +118,7 @@ fn a_query_whose_descendant_holds_its_pipe_answers_at_its_bound_and_says_so() {
 ///  The bound is long enough that the machine's speed cannot be what fails this control:
 /// the defect it guards against never returns at all,
 /// and the answer it asks for arrives within the bound,
-/// the reaping window and five seconds of slack
-/// whatever else the host is doing.
+/// the reaping window and five seconds of slack whatever else the host is doing.
 #[test]
 fn an_input_a_query_never_reads_does_not_hold_the_answer_past_its_bound() {
     let root: PathBuf = fixture("real-git-within-stdin");
@@ -154,12 +152,10 @@ fn an_input_a_query_never_reads_does_not_hold_the_answer_past_its_bound() {
     remove(root.as_path());
 }
 
-/// The query's own exit in the window between the bound's end and the signal
-/// is the query's ending,
+/// The query's own exit in the window between the bound's end and the signal is the query's ending,
 /// and this helper reports it as its own.
 ///  The seam places that exit there:
-/// the query ends by itself with a status of its own while the seam waits for it
-/// without reaping it,
+/// the query ends by itself with a status of its own while the seam waits for it without reaping it,
 /// and the signal then reaches a query that has already ended.
 ///  Nothing in this control is a race:
 /// the seam returns only once the kernel says the query has exited,

@@ -7,10 +7,8 @@
 //!  and that it is removed on every path.
 //! Why:
 //!  A copy with a fresh time would let a prediction miss a same-second edit,
-//!  a copy in
-//!      a shared directory would expose staged entries,
-//!  and a leftover directory would
-//!      accumulate in the Git directory.
+//!  a copy in a shared directory would expose staged entries,
+//!  and a leftover directory would accumulate in the Git directory.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -95,8 +93,7 @@ fn creation_failure(real_index: &Path) -> CandidateError {
 }
 
 /// The copy sits in a fresh private directory beside the real index,
-///  holds its bytes and
-/// times,
+///  holds its bytes and times,
 ///  and disappears with everything in it when dropped.
 #[test]
 fn the_copy_keeps_bytes_and_times_and_is_removed_on_drop() {
@@ -213,17 +210,14 @@ fn failures_leave_nothing_behind() {
 
 /// What:
 ///  A copy whose owner is proven gone is removed by the next copy,
-///  a copy this process still
-///       holds is kept,
+///  a copy this process still holds is kept,
 ///  and a copy nothing proves gone is kept.
 /// Why:
 ///  A killed check leaves its copy in the Git directory for ever (39 of them were counted
 ///       from July to October in the native cutover's measurement),
-///  and the copy holds the repository's
-///       index,
+///  and the copy holds the repository's index,
 ///  so they fill the disk until commits fail.
-///  Nothing may be removed on anything less than a
-///       proof that the owner is gone.
+///  Nothing may be removed on anything less than a proof that the owner is gone.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -282,15 +276,11 @@ fn a_copy_whose_owner_is_gone_is_removed_and_a_live_one_is_kept() {
 ///  and every copy this release publishes holds its record.
 /// Why:
 ///  Before the record existed the sweep judged a copy by the process id in its name,
-///  and a
-///       process id means something only inside its PID namespace:
-///  a copy a command in another namespace
-///       was still reading looked dead here,
+///  and a process id means something only inside its PID namespace:
+///  a copy a command in another namespace was still reading looked dead here,
 ///  so the sweep could delete a live command's copy,
-///  and a second
-///       command then failed while copying the index or while using it.
-///  The record is therefore written before the name that a
-///       sweep can see exists at all.
+///  and a second command then failed while copying the index or while using it.
+///  The record is therefore written before the name that a sweep can see exists at all.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

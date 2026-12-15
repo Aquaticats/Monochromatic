@@ -1,12 +1,10 @@
 //! What:
 //!  Handles one client connection of the commit service:
 //! reads the request line within the read timeout,
-//! checks who
-//!  sent it,
+//! checks who sent it,
 //! answers messages that need no landing,
 //! and queues the rest;
-//! also the note that tells a waiting client what the
-//!  landing thread is stuck in.
+//! also the note that tells a waiting client what the landing thread is stuck in.
 //! Why:
 //!  Each connection runs as a task of its own (`doc/planning/git-policy-cli-full-tokio.md`,
 //! step T10),

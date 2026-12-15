@@ -127,12 +127,10 @@ pub(crate) fn create_subvolumes(
 /// one per index,
 /// created with `O_EXCL`,
 /// never waited for,
-/// and held only from the last delta
-///  to the end of the index rewrite;
+/// and held only from the last delta to the end of the index rewrite;
 /// see `subvolume_lock.rs`.
 /// After a kill,
-/// `exchange`
-///  recorded as started with the checkout already a subvolume means only the rename or the record is left.
+/// `exchange` recorded as started with the checkout already a subvolume means only the rename or the record is left.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -196,8 +194,7 @@ pub(crate) fn exchange_trees(run: &mut Run<'_>) -> Result<(), MigrateError> {
 ///  rearrange:
 /// recording it only at verification leaves every step in between unprotected.
 /// The first record wins,
-/// so a
-///  directory that took the checkout's place after the install is never blessed with its own identity.
+/// so a directory that took the checkout's place after the install is never blessed with its own identity.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -216,8 +213,7 @@ fn record_installed(run: &mut Run<'_>) {
 ///  Create the migration's lock of every index in a tree.
 /// Why:
 ///   A lock held by another Git command stops the migration with the file named;
-/// its own lock from an earlier run is
-///  accepted.
+/// its own lock from an earlier run is accepted.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -238,8 +234,7 @@ fn acquire_all(
 /// Why:
 ///   The old tree is kept as a plain directory;
 /// a lock left in it would block every Git command there,
-/// and only the
-///  locks that hold this migration's token are removed.
+/// and only the locks that hold this migration's token are removed.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -267,8 +262,7 @@ fn drop_old_locks(run: &mut Run<'_>) -> Result<(), MigrateError> {
 /// verification.
 /// Why:
 ///   Writers that held descriptors in the old tree may have written after the swap;
-/// the index rewrite makes the first
-///  `git status` cheap;
+/// the index rewrite makes the first `git status` cheap;
 /// the verification proves the checkout is a subvolume root with a readable `.git/HEAD`.
 ///
 /// In TS you'd write (pseudocode):

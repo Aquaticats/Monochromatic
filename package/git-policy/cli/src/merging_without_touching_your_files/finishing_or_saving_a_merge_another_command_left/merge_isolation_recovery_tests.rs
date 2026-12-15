@@ -21,12 +21,10 @@
 //!   a checked-out mode and a commit's bytes.
 //! - `merge_isolation_recovery_record_decisions_tests.rs`:
 //!   the decision recovery makes for each state of one record,
-//!   and the starts
-//!   a completion makes.
+//!   and the starts a completion makes.
 //! - `merge_isolation_recovery_refusals_and_notices_tests.rs`:
 //!   the refusal that names another namespace's record,
-//!   and the line that reports
-//!   a merge it finished.
+//!   and the line that reports a merge it finished.
 //! - `merge_isolation_recovery_lock_waiting_tests.rs`:
 //!   what a recovery does about `index.lock`.
 //! - `merge_isolation_recovery_late_changes_tests.rs`:
@@ -40,8 +38,7 @@
 //!   and every state that keeps today's ending.
 //! - `merge_isolation_recovery_installed_merge_tests.rs`:
 //!   a merge whose index an earlier attempt wrote,
-//!   and every way the next command
-//!   stops on one.
+//!   and every way the next command stops on one.
 //! - `merge_isolation_recovery_begun_merge_tests.rs`:
 //!   whether a saved merge counts as begun,
 //!   without reading the whole worktree.

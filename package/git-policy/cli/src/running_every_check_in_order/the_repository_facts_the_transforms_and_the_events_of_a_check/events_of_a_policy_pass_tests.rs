@@ -3,8 +3,7 @@
 //!  its optional fields,
 //!  escaping and numbering.
 //! Why:
-//!  Readers of the incumbent's events match field names and rely on one object per
-//!      line;
+//!  Readers of the incumbent's events match field names and rely on one object per line;
 //!  a reordered,
 //!  missing or unescaped field breaks them without any error here.
 //!
@@ -375,8 +374,7 @@ fn only_errors_and_core_findings_block() {
     }));
 }
 
-/// A finding about a name that is not UTF-8 prints the readable `path` and then its exact
-/// bytes as base64 `pathBytes`;
+/// A finding about a name that is not UTF-8 prints the readable `path` and then its exact bytes as base64 `pathBytes`;
 ///  a UTF-8 name,
 ///  multi-byte characters included,
 ///  prints none.
@@ -435,8 +433,7 @@ fn render_summary(paths: Vec<EventPath>) -> String {
 }
 
 /// A fix summary whose paths are all UTF-8 has no byte list;
-///  one that holds a name that is
-/// not UTF-8 lists the bytes of every path,
+///  one that holds a name that is not UTF-8 lists the bytes of every path,
 ///  in the same order,
 ///  so indices line up.
 #[test]

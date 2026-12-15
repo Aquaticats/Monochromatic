@@ -46,11 +46,9 @@ use std::time::{
 ///   A crash before this rename leaves the item claimed,
 /// and its lease runs out;
 /// the work is then done again,
-/// so a
-///   handler must tolerate a repeat.
+/// so a handler must tolerate a repeat.
 /// The rename names the claim's generation,
-/// so a holder whose claim was taken over and
-///  claimed again by another settles nothing of the other's.
+/// so a holder whose claim was taken over and claimed again by another settles nothing of the other's.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -84,15 +82,12 @@ pub fn settle_named(
 /// What:
 ///  Start the lease of the claim file `name` again at `now`,
 /// returning its new name;
-/// nothing when the claim is no longer in
-///  `claimed` under that name or its modification time could not be set.
+/// nothing when the claim is no longer in `claimed` under that name or its modification time could not be set.
 /// Why:
 ///   A holder that is still working must not look abandoned:
-/// every consumer of a directory that several consumers drain reads
-///   the reading in the name as the proof of life.
+/// every consumer of a directory that several consumers drain reads the reading in the name as the proof of life.
 /// The renewal is a rename of the exact name the holder last wrote,
-/// so a
-///  claim that was taken over,
+/// so a claim that was taken over,
 /// settled,
 /// or taken over and claimed again by someone else is not found and is never brought
 ///  back or renewed on the other's behalf;
@@ -112,8 +107,7 @@ pub fn renew_claim(
 
 /// `renew_claim` with the stamp of the claim's modification time given,
 /// so a test can make the stamp fail.
-/// A renewal whose
-///  stamp failed is no renewal:
+/// A renewal whose stamp failed is no renewal:
 /// an older reader would still see the old modification time and take the claim.
 pub(crate) fn renew_claim_stamped(
     work_dir: &Path,
@@ -144,8 +138,7 @@ pub(crate) fn renew_claim_stamped(
 /// or `None` when nothing is pending.
 /// Why:
 ///   The wrapper's one-line notice that no consumer is draining the queue is this age past a bound;
-/// a process id in a
-///   file would be meaningless across process-id namespaces.
+/// a process id in a file would be meaningless across process-id namespaces.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

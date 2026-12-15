@@ -3,8 +3,7 @@
 //!  why a text is not a record this route wrote,
 //!  and the reading of every field the writer fills.
 //! Why:
-//!  The writer proves its own parser reads the text back before a byte is
-//!  written,
+//!  The writer proves its own parser reads the text back before a byte is written,
 //!  and a reader compares a record with the live mount and never acts on it,
 //!  so the grammar and the refusal it answers are one subject.
 //!  It sits beside the record rather than in the folder that publishes it,

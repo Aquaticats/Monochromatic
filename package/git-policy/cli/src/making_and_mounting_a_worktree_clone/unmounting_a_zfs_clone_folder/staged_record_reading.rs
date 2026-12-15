@@ -5,15 +5,13 @@
 //!  and the folder's identity only after both,
 //!  and the three answers a binding invocation and a later sweep need.
 //! Why:
-//!  A record from another boot proves that no invocation of this boot bound the
-//!  folder,
+//!  A record from another boot proves that no invocation of this boot bound the folder,
 //!  and its handle and namespace pair are not consulted
 //!  (`doc/planning/cli-git-zfs-staging-under-cache-design.md`,
 //!  "The staged-folder record").
 //!  Of this boot,
 //!  `ESTALE` with no mount row at the folder path voids,
-//!  because that pair is the design's test and neither half proves the inode
-//!  died;
+//!  because that pair is the design's test and neither half proves the inode died;
 //!  a failure other than `ESTALE` refuses rather than voiding,
 //!  because the record may still be the only handle to a live mount.
 //!
@@ -45,8 +43,7 @@ use std::path::Path;
 ///  What one read of the record beside a GUID's folder found.
 /// Why:
 ///   A binding invocation replaces an absent,
-///  unrecorded or void record before it binds and refuses a current one whose
-///   identity moved;
+///  unrecorded or void record before it binds and refuses a current one whose identity moved;
 ///  a later sweep opens the folder only from a current record.
 ///
 /// In TS you'd write (pseudocode):
@@ -141,13 +138,11 @@ impl RecordReading {
 }
 
 /// What:
-///  Which reader of a staged-folder record answered that the record describes no
-///  folder this boot can act on.
+///  Which reader of a staged-folder record answered that the record describes no folder this boot can act on.
 /// Why:
 ///  The two void tests are different questions,
 ///  and a person who reads a receipt's step word must be able to tell them apart:
-///  a record of another boot proves that no invocation of this boot bound the
-///  folder,
+///  a record of another boot proves that no invocation of this boot bound the folder,
 ///  and a handle answering `ESTALE` beside a mount table that names no row at
 ///  the folder is the design's folder-gone test.
 ///
@@ -311,8 +306,7 @@ pub fn read_staged_record(
 /// What:
 ///  What a binding invocation does with one reading before it binds.
 /// Why:
-///  A replaceable record is rewritten from the folder the handler is about to
-///  bind;
+///  A replaceable record is rewritten from the folder the handler is about to bind;
 ///  a current record is rewritten under the new nonce;
 ///  a refused record stops the bind.
 ///

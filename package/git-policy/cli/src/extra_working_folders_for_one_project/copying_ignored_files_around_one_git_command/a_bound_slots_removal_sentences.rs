@@ -1,6 +1,5 @@
 //! What:
-//!  Every sentence one `git worktree remove` of a slot a whole managed clone is
-//!  bound to prints when it refuses:
+//!  Every sentence one `git worktree remove` of a slot a whole managed clone is bound to prints when it refuses:
 //!  the record no reader may act on,
 //!  the repair one unproved state names,
 //!  the slot nothing proves,
@@ -9,8 +8,7 @@
 //!  in `a_worktrees_cleanliness_sentence.rs`.
 //! Why:
 //!  Each sentence is read by the same command path,
-//!  and they were written beside the decision that chooses them until that file
-//!  crossed the linter's line bound,
+//!  and they were written beside the decision that chooses them until that file crossed the linter's line bound,
 //!  which is 300 lines here,
 //!  so the words live in their own file and the decision names them.
 //!  `SPEC.md`'s "Removal of a ZFS worktree clone" and the owner's answers of
@@ -29,8 +27,7 @@ use crate::making_and_mounting_a_worktree_clone::the_state_of_one_zfs_clone_slot
 /// Why:
 ///  The refusal names no command of this release that settles such a record,
 ///  so a copy is the only way past it,
-///  and a control reads this text here rather than typing the words a second
-///  time,
+///  and a control reads this text here rather than typing the words a second time,
 ///  which is how the control and the sentence cannot drift apart
 ///  (issue 6904).
 ///
@@ -44,8 +41,7 @@ pub(crate) const THE_WAY_FORWARD_FOR_A_RECORD_THAT_CANNOT_BE_READ: &str =
 /// The sentence for a record no reader may act on.
 /// Why:
 ///  A record that cannot be read may name this very slot,
-///  so the refusal says what refused and what to repair before the removal runs
-///  again.
+///  so the refusal says what refused and what to repair before the removal runs again.
 ///  Its last sentence is the constant above,
 ///  so the words a control asserts are the words this prints.
 ///
@@ -66,8 +62,7 @@ pub(super) fn unreadable_record_sentence(
 ///  The repair one refusal of a slot nothing proves names,
 ///  in the words of the reading that stopped it.
 /// Why:
-///  The owner's answers of 2026-11-26 and 2026-11-28 give each of these readings
-///  its own way forward,
+///  The owner's answers of 2026-11-26 and 2026-11-28 give each of these readings its own way forward,
 ///  and a person meets one sentence rather than a menu.
 ///
 /// In TS you'd write (pseudocode):
@@ -119,8 +114,7 @@ pub(super) fn repair_of(
 }
 
 /// What:
-///  The sentence one refusal of a removal prints where nothing proves what the
-///  slot holds:
+///  The sentence one refusal of a removal prints where nothing proves what the slot holds:
 ///  what could not be proved,
 ///  the repair that ends it,
 ///  and the promise that nothing was removed.
@@ -148,20 +142,16 @@ pub(super) fn unproved_slot_sentence(
 }
 
 /// What:
-///  The sentence one refusal prints where the clone bound to the slot is
-///  unmounted,
-///  so nothing reads whether its worktree holds changes this removal would
-///  destroy.
+///  The sentence one refusal prints where the clone bound to the slot is unmounted,
+///  so nothing reads whether its worktree holds changes this removal would destroy.
 /// Why:
 ///  Git reads a worktree's changes only where its folder exists,
-///  and it removes the registration of a worktree whose folder is missing
-///  without asking for `--force`
+///  and it removes the registration of a worktree whose folder is missing without asking for `--force`
 ///  (`builtin/worktree.c:1464` at Git `v2.56.1`),
 ///  because for Git the files went with that folder.
 ///  Here the files stand on the clone's dataset,
 ///  which this removal destroys,
-///  so no reading at all is what a `git worktree remove` would meet with no force
-///  given,
+///  so no reading at all is what a `git worktree remove` would meet with no force given,
 ///  and the refusal names that and the one force that passes it
 ///  (`doc/decision/owner-answers-of-2026-11-28-guests-swap-drives-removal-and-releases.md`,
 ///  "An unforced removal of an unmounted clone refuses,

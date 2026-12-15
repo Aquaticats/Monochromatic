@@ -1,20 +1,16 @@
 //! What:
-//!  The clone's identity and its durable intent read again under the slot's
-//!  claim,
+//!  The clone's identity and its durable intent read again under the slot's claim,
 //!  and whether the intent changed after the request a turn acted on.
 //! Why:
 //!  A sweep that waited on a claim,
 //!  or ran slowly,
 //!  can act on facts the clone no longer says,
-//!  and the removal protocol relies on a standing `unmount` intent to exclude
-//!  new attaches
+//!  and the removal protocol relies on a standing `unmount` intent to exclude new attaches
 //!  (`doc/planning/cli-git-zfs-worktree-design-proposal.md`,
 //!  "Requests,
 //! results and ordering",
-//!  which says "Recheck desired state and identities under a per-slot root
-//!  claim").
-//!  A request that arrived while the claim was held is acted on in a second turn
-//!  rather than lost,
+//!  which says "Recheck desired state and identities under a per-slot root claim").
+//!  A request that arrived while the claim was held is acted on in a second turn rather than lost,
 //!  which is why the same reading answers whether the intent moved.
 //!  It is its own file so the turn stays short enough to read whole
 //!  (rule `MXL`).
@@ -54,8 +50,7 @@ const TAG: &str = "sweepIntentReadAgain";
 ///  A sweep that waited on a claim,
 ///  or ran slowly,
 ///  can act on facts the clone no longer says,
-///  and the removal protocol relies on a standing `unmount` intent to exclude
-///  new attaches.
+///  and the removal protocol relies on a standing `unmount` intent to exclude new attaches.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

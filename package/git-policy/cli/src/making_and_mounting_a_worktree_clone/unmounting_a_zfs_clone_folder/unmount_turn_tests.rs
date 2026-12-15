@@ -848,13 +848,11 @@ fn a_preflight_that_refuses_stops_the_turn_before_the_bind() {
 }
 
 /// What:
-///  A preflight that refuses an ordinary removal stops the turn before the
-///  bind,
+///  A preflight that refuses an ordinary removal stops the turn before the bind,
 ///  with the step word and the sentence the read answered.
 /// Why:
 ///  An ordinary removal ends no holder,
-///  so a holder root's scan names stops it exactly where a forced removal's
-///  unwinnable namespace does:
+///  so a holder root's scan names stops it exactly where a forced removal's unwinnable namespace does:
 ///  before the staging record and before the bind,
 ///  which is the order the owner's answer of 2026-12-07 asks for.
 #[test]
@@ -898,12 +896,9 @@ fn a_preflight_that_refuses_an_ordinary_removal_stops_the_turn_before_the_bind()
 ///  no force word at all,
 ///  or another request's.
 /// Why:
-///  The owner answered on 2026-12-07 that root reads every holder namespace at
-///  every removal,
-///  so the force word decides what the read does with the holders it saw and
-///  not whether the read happens;
-///  a stale property left on a clone is an ordinary removal and is scanned as
-///  one.
+///  The owner answered on 2026-12-07 that root reads every holder namespace at every removal,
+///  so the force word decides what the read does with the holders it saw and not whether the read happens;
+///  a stale property left on a clone is an ordinary removal and is scanned as one.
 #[test]
 fn every_removal_asks_the_preflight_before_the_bind() {
     let fixture = fixture("turn-preflight-every-removal");
@@ -953,12 +948,9 @@ fn every_removal_asks_the_preflight_before_the_bind() {
 ///  The preflight is asked under the request's own nonce,
 ///  and with the count this removal carried.
 /// Why:
-///  The scan file is bound to the nonce and the wrapper reads it back under
-///  the nonce it asked with,
-///  so a turn that handed over another value would file a scan the wrapper
-///  refuses as stale;
-///  and the count is the one fact that decides whether a holder the scan names
-///  is ended or refused.
+///  The scan file is bound to the nonce and the wrapper reads it back under the nonce it asked with,
+///  so a turn that handed over another value would file a scan the wrapper refuses as stale;
+///  and the count is the one fact that decides whether a holder the scan names is ended or refused.
 #[test]
 fn the_preflight_is_asked_under_the_requests_own_nonce_and_count() {
     let fixture = fixture("turn-preflight-question");

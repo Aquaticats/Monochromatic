@@ -6,8 +6,7 @@
 //! Why:
 //!  The worker asks for the holder with one byte and waits for one line,
 //!  so the request in flight,
-//!  the holder that runs and the lines it has written are one state the mode
-//!  keeps across the turns of its wait,
+//!  the holder that runs and the lines it has written are one state the mode keeps across the turns of its wait,
 //!  and holding it here leaves the wait itself to name only what it watches
 //!  (`doc/planning/cli-git-zfs-start-probe-design.md`,
 //!  "The arms" and "The pipes and parent-death signals each child owns").
@@ -133,8 +132,7 @@ impl HolderAnswers {
     ///  and then a stop it asked for.
     /// Why:
     ///  The mode answers the request it has in flight and no other,
-    ///  and a request it cannot perform answers `F` rather than leaving the
-    ///  worker waiting for its line.
+    ///  and a request it cannot perform answers `F` rather than leaving the worker waiting for its line.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts

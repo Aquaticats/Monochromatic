@@ -8,8 +8,7 @@
 //!  an origin the pool does not hold,
 //!  and an origin nobody read.
 //! Why:
-//!  The mark decides whether a removal of this clone would destroy history
-//!  another program asked to keep,
+//!  The mark decides whether a removal of this clone would destroy history another program asked to keep,
 //!  so each arm is shown with the words that describe what a person can do.
 //!
 //! In TS you'd write (pseudocode):

@@ -118,8 +118,7 @@ pub fn try_clone(
 /// Why:
 ///   Exclusive creation never overwrites an existing staged file.
 ///  The failure is the operating system's own,
-/// so a caller that is not this copy reads the cause from its kind
-///  instead of guessing it from the message,
+/// so a caller that is not this copy reads the cause from its kind instead of guessing it from the message,
 /// and the copy stage words it for the person.
 ///
 /// In TS you'd write (pseudocode):
@@ -158,17 +157,14 @@ pub(crate) fn stamp_nanos(parts: (i64, i64)) -> i128 {
 
 /// What:
 ///  The clock that says whether a change time is old enough to prove that no write follows it unseen,
-/// in
-///  nanoseconds since the epoch.
+/// in nanoseconds since the epoch.
 /// Why:
 ///   A control has to ask the question about a stated instant,
-/// not about how long the host took between
-///  the write and the look:
+/// not about how long the host took between the write and the look:
 /// a control of this repository failed once in a whole-suite run because a 7-byte write
 ///  and the look after its copy were more than the 20 ms granularity apart
 /// (`doc/troubleshooting/git-policy-cli-stop-lock-controls-wait-on-order-not-time.md`).
-/// Nothing of
-///  the pinning is in the release executable.
+/// Nothing of the pinning is in the release executable.
 fn clock_nanos() -> Option<i128> {
     #[cfg(test)]
     if let Some(pinned) = PINNED_CLOCK_NANOS.with(std::cell::Cell::get) {
@@ -241,15 +237,13 @@ pub(crate) fn stamp_is_settled(changed: (i64, i64)) -> bool {
 /// so a test supplies a clone that accepts or refuses
 ///  and sees each path taken on every machine.
 /// A clone shares the source's blocks as of one instant;
-/// a source stamp that is
-///  equal before and after it and old enough to be settled proves no write interleaved,
+/// a source stamp that is equal before and after it and old enough to be settled proves no write interleaved,
 /// and the final check compares it again.
 /// The source is opened by the plain-file reader,
 /// which waits for no writer and follows no link,
 ///  so a name the walk listed as a file and a dev server replaced with a named pipe between the two passes
 ///  is refused at once instead of waiting for a writer that may never come,
-/// with the checkout held and nothing
-///  said ("nothing should ever wait forever or indefinitely").
+/// with the checkout held and nothing said ("nothing should ever wait forever or indefinitely").
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

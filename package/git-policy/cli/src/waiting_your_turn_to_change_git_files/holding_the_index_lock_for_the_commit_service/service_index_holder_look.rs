@@ -109,8 +109,7 @@ pub(crate) enum Proved {
 /// what it proved,
 /// the line for the person,
 /// the holder's words,
-/// the processes that
-///  have the lock open,
+/// the processes that have the lock open,
 /// and the diagnostic to give if the look ends the wait.
 pub(crate) struct Looked {
     /// The words for the blocker,

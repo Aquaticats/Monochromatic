@@ -2,24 +2,20 @@
 //!  The lock of the registration the scan has just adopted:
 //!  take the whole one,
 //!  complete the cut-short one in place,
-//!  write a lost one again and answer the
-//!  one line,
+//!  write a lost one again and answer the one line,
 //!  and refuse the words this add did not write.
 //! Why:
 //!  The project decided on 2026-11-22 that any wrapped command which holds the
 //!  slot's claim and has proved the registration writes a lost lock again and says
 //!  so,
-//!  and the lock's own state is the classification's answer rather than a second
-//!  reading here
+//!  and the lock's own state is the classification's answer rather than a second reading here
 //!  (`doc/decision/cli-git-zfs-add-time-git-lock-put-back-when-lost.md`;
 //!  `doc/planning/cli-git-zfs-add-time-git-lock-design.md`,
 //!  "The states,
 //!  the checks and the words").
-//!  `add_registration.rs` adopts through this and would go over the file-size
-//!  limit carrying it,
+//!  `add_registration.rs` adopts through this and would go over the file-size limit carrying it,
 //!  and the lock's words are the classification's own,
-//!  so a reader meets them
-//!  here rather than in the scan's decision.
+//!  so a reader meets them here rather than in the scan's decision.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -52,8 +48,7 @@ use std::path::Path;
 ///  The project decided on 2026-11-22 that any wrapped command which holds the
 ///  slot's claim and has proved the registration writes a lost lock again and says
 ///  so,
-///  and the lock's own state is the classification's answer rather than a second
-///  reading here
+///  and the lock's own state is the classification's answer rather than a second reading here
 ///  (`doc/decision/cli-git-zfs-add-time-git-lock-put-back-when-lost.md`;
 ///  `doc/planning/cli-git-zfs-add-time-git-lock-design.md`,
 ///  "The states,

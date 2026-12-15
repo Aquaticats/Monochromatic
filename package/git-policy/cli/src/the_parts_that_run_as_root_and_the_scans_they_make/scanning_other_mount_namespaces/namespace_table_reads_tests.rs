@@ -1,18 +1,14 @@
 //! What:
 //!  Controls of one namespace's table read:
-//!  the first thread at the namespace's root answers and no later thread is
-//!  read,
+//!  the first thread at the namespace's root answers and no later thread is read,
 //!  a thread that ended is kept as an attempt and the next thread answers,
 //!  a table this process may not open is kept as its own kind,
 //!  a namespace whose threads all ended has no table at all,
 //!  and a thread at the namespace's root is preferred over a chrooted one.
 //! Why:
-//!  The holder scan reports every incomplete read and never calls an unread
-//!  namespace empty,
-//!  which it can only do if this reader tells the two failures apart and keeps
-//!  the attempts;
-//!  and a chrooted thread's table omits the mounts above its root without any
-//!  error,
+//!  The holder scan reports every incomplete read and never calls an unread namespace empty,
+//!  which it can only do if this reader tells the two failures apart and keeps the attempts;
+//!  and a chrooted thread's table omits the mounts above its root without any error,
 //!  which is how a namespace holding the clone was read as empty,
 //!  the integration pass's finding M3.
 //!
@@ -117,8 +113,7 @@ fn the_first_thread_that_answers_is_the_namespace_s_table() {
     assert!(!read.has_no_live_thread());
 }
 
-/// A thread that ended between the listing and the read is kept as its own
-/// attempt,
+/// A thread that ended between the listing and the read is kept as its own attempt,
 /// and the namespace's next thread answers.
 #[test]
 fn a_thread_that_ended_is_an_attempt_and_the_next_thread_answers() {

@@ -354,8 +354,7 @@ fn track_two_branches(rig: &Rig) {
 }
 
 /// Under `simple` and `upstream` Git refuses a branch with several upstream branches before it updates anything;
-/// the first
-/// upstream still resolves,
+/// the first upstream still resolves,
 /// which is why the service's upstream query alone does not show the refusal.
 #[test]
 fn several_upstream_branches_are_refused_where_git_refuses() {
@@ -703,8 +702,7 @@ fn a_refspec_matching_refspec_is_sent_where_git_sends_it() {
 
 /// A remote that cannot be asked is a failed push with Git's own words,
 /// not a skip:
-/// the person must learn the branch is
-/// unpublished.
+/// the person must learn the branch is unpublished.
 #[test]
 fn a_matching_push_to_an_unreachable_remote_fails_loudly() {
     let rig = rig("aps-matching-unreachable");
@@ -766,8 +764,7 @@ fn a_branch_that_tracks_a_local_branch_is_skipped_with_a_note() {
 }
 
 /// Git refuses a branch pushed by name to a remote configured as a mirror ("--mirror can't be combined with refspecs"),
-/// and a
-/// plain `git push` there mirrors every ref and deletes the remote's others,
+/// and a plain `git push` there mirrors every ref and deletes the remote's others,
 /// which the service never does:
 /// it skips with a note.
 #[test]
@@ -817,8 +814,7 @@ fn advance_other(rig: &Rig) -> String {
 }
 
 /// Under `push.default=matching` the service runs the plain `git push <remote>` and lets Git match:
-/// every local branch the
-/// remote also has is sent,
+/// every local branch the remote also has is sent,
 /// the recorded branch and its siblings alike,
 /// exactly as Git's own dry run lists them.
 #[test]
@@ -859,8 +855,7 @@ fn a_matching_push_sends_every_branch_the_remote_has() {
 
 /// Git's matching skips a branch the remote lacks,
 /// so a branch deleted on the remote stays deleted;
-/// the owner accepts what
-/// Git does,
+/// the owner accepts what Git does,
 /// and the push of the branches the remote still has succeeds.
 #[test]
 fn a_matching_push_leaves_a_branch_the_remote_deleted_as_git_does() {
@@ -1112,8 +1107,7 @@ fn second_remote(
 }
 
 /// Plain `git push` follows the remote's push URL,
-/// so under `matching` the branches of the push URL are updated and the
-/// fetch URL is not touched.
+/// so under `matching` the branches of the push URL are updated and the fetch URL is not touched.
 #[test]
 fn a_matching_push_goes_to_the_push_url() {
     let mut rig = rig("aps-matching-pushurl");

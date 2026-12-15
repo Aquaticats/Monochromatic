@@ -41,13 +41,11 @@ use std::path::{
 /// What:
 ///  Whether a common Git directory belongs to a repository with no main worktree,
 /// which `core.bare` in its own `config`,
-/// or in its
-///  `config.worktree` when `extensions.worktreeConfig` turns that file on,
+/// or in its `config.worktree` when `extensions.worktreeConfig` turns that file on,
 /// says.
 /// Why:
 ///   A bare repository has no instance whose Git directory is the common one,
-/// so the instances of its linked worktrees are the
-///  only ones that can run the records left there;
+/// so the instances of its linked worktrees are the only ones that can run the records left there;
 /// a repository with a main worktree has that instance,
 /// which owns them.
 ///   Git moves `core.bare` into `config.worktree` when the extension is enabled (`git help config`,
@@ -56,12 +54,10 @@ use std::path::{
 ///  (`repo_read_layout.rs`),
 /// so the last `core.bare` of the two decides.
 /// An unreadable or unparsable file,
-/// or a spelling this
-///  reader leaves to Git,
+/// or a spelling this reader leaves to Git,
 /// reads as not bare,
 /// and the records then stay for the main worktree's instance,
-/// which is the safe side
-///  of a wrong answer.
+/// which is the safe side of a wrong answer.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

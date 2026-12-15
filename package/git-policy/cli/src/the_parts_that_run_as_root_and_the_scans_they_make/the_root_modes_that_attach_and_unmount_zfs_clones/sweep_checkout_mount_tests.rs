@@ -4,8 +4,7 @@
 //!  its propagation and the refusal of a path whose mount cannot be read.
 //! Why:
 //!  The origin rule and the private-parent check both rest on this read,
-//!  and the fixture answers every shape the design names without this
-//!  machine's mount table.
+//!  and the fixture answers every shape the design names without this machine's mount table.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts

@@ -89,8 +89,7 @@ use std::process::{
     Stdio,
 };
 /// `PATH` with the directory of the real Git first,
-/// so a `git` that `git-lfs` starts is the real Git and never the
-///  wrapper (Git does the same for the hooks it starts).
+/// so a `git` that `git-lfs` starts is the real Git and never the wrapper (Git does the same for the hooks it starts).
 pub(crate) fn path_with_real_git_first(
     environment: &[(OsString, OsString)],
     real_git: &Path,
@@ -208,17 +207,14 @@ pub(crate) enum UploadEnd {
 
 /// What:
 ///  Run the command with its standard error in an anonymous file and return how it ended with that text,
-/// the
-///  credentials of every URL in it hidden.
+/// the credentials of every URL in it hidden.
 /// Why:
 ///   Standard output stays the caller's,
 /// so the progress meter is unchanged.
-/// The standard error is where `git-lfs`
-///  prints its errors,
+/// The standard error is where `git-lfs` prints its errors,
 /// which can carry the `lfs.url` token,
 /// so it is relayed only after its URLs are masked.
-/// A file needs no reader thread that a
-///  stuck helper could keep alive.
+/// A file needs no reader thread that a stuck helper could keep alive.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -262,8 +258,7 @@ pub(crate) fn run_with_captured_stderr(
 /// What:
 ///  The head of the captured standard error:
 /// the whole lines the cap holds,
-/// with the credentials of every URL in them
-///  masked,
+/// with the credentials of every URL in them masked,
 ///  and the notice that more was printed than is relayed when there was.
 /// Why:
 ///   This is the read the audit's credential leak went through:

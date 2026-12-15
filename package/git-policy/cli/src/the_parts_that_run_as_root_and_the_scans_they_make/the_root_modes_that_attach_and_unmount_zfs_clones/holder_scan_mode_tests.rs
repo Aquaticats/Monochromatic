@@ -8,8 +8,7 @@
 //!  and a dataset whose identity or GUID cannot be read is refused by name.
 //! Why:
 //!  A guest arm and a later step call this mode,
-//!  so its answer has to be the result a reader parses rather than a summary
-//!  about one,
+//!  so its answer has to be the result a reader parses rather than a summary about one,
 //!  a refusal has to say nothing was scanned,
 //!  and every destroy request asks for its own fresh answer
 //!  (`doc/decision/cli-git-zfs-holder-scan-names-every-holder-it-can-read.md`).
@@ -168,8 +167,7 @@ impl DatasetReader for ScriptedPool {
     }
 }
 
-/// The fixture `/proc` root and the task that names the handler's own
-/// namespace.
+/// The fixture `/proc` root and the task that names the handler's own namespace.
 fn proc_root(
     root: &Path,
     own_namespace: &str,

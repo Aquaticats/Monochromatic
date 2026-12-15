@@ -5,19 +5,15 @@
 //! Why:
 //!  A record of that object proves which directory the wrapper made;
 //! it says nothing about what stands inside it,
-//! and a person who
-//!  puts a file there after the wrapper died must not lose it to the reaping.
+//! and a person who puts a file there after the wrapper died must not lose it to the reaping.
 //! The record names the instant after which nothing of the wrapper's is written into the container,
-//! so every entry
-//!  born after it is unaccounted for,
+//! so every entry born after it is unaccounted for,
 //! except the entries the wrapper itself makes later and names here:
-//! the trash a snapshot
-//!  sets its left-out directories aside in,
+//! the trash a snapshot sets its left-out directories aside in,
 //! and Git's own `.git`,
 //! whose index and pointer the ladder writes.
 //! A folder holding an unaccounted entry is left whole and named,
-//! which is the conservative answer for a
-//!  folder that holds a copy of a checkout's state.
+//! which is the conservative answer for a folder that holds a copy of a checkout's state.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -35,8 +31,7 @@ use std::time::SystemTime;
 /// Why it is written here as well as in `worktree_trash::TRASH_PARENT`:
 ///  that module is built only on Linux,
 /// and this one is built wherever the reaping is;
-/// the two names are one
-///  path,
+/// the two names are one path,
 /// and a snapshot stage exists only on Linux,
 /// where both must name it the same way.
 const TRASH_PARENT: &str = ".claude/cli-git-trash";
@@ -52,12 +47,10 @@ const CLUSTER_DIRECTORY: &str = ".claude";
 ///  Whether the wrapper itself makes the entry at this relative path after it records the object.
 /// Why:
 ///   The ladder writes the trash and Git's files into the stage after the record exists,
-/// so those entries are the
-///  wrapper's own even though they are born later;
+/// so those entries are the wrapper's own even though they are born later;
 /// everything else newborn is somebody else's.
 /// `.claude` is the wrapper's own as an entry,
-/// because the ladder makes it when the source
-///  has none,
+/// because the ladder makes it when the source has none,
 /// but what a person keeps inside it is still judged,
 /// so only the trash below it is left unexamined.
 ///
@@ -75,12 +68,10 @@ fn is_the_wrappers_own(relative: &Path) -> bool {
 /// What:
 ///  Whether the entries below this relative path are not examined at all.
 /// Why:
-///   Git's own directory and the snapshot's trash hold the source's and the leave-out's entries by the
-///  thousand,
+///   Git's own directory and the snapshot's trash hold the source's and the leave-out's entries by the thousand,
 /// and nothing of the wrapper's there is worth an entry-by-entry look;
 /// `.claude` is entered,
-/// so a
-///  person's file beside the trash is found.
+/// so a person's file beside the trash is found.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -112,8 +103,7 @@ fn is_a_name(name: &std::ffi::OsStr) -> bool {
 /// Why:
 ///   The person is sent to one path they can look at,
 /// and a folder that cannot be listed is named the same way,
-/// so one
-///  sentence covers both.
+/// so one sentence covers both.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -132,8 +122,7 @@ fn words_for(relative: &Path) -> String {
 /// with the reason.
 /// Why:
 ///   A look that failed is not an answer of absence,
-/// so the folder is kept and the person reads what could not be
-///  read.
+/// so the folder is kept and the person reads what could not be read.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -163,8 +152,7 @@ fn words_for_unexamined(
 /// opens no file,
 ///  and never follows a link,
 /// so a stage whose entries are many costs lookups and no waiting;
-/// a directory that cannot be listed ends the
-///  walk with its reason.
+/// a directory that cannot be listed ends the walk with its reason.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

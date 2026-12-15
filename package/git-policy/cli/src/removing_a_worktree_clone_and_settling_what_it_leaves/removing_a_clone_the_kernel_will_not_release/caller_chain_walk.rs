@@ -1,6 +1,5 @@
 //! What:
-//!  The walk from the command that asked for a forced removal to the first
-//!  process,
+//!  The walk from the command that asked for a forced removal to the first process,
 //!  the two checks every step makes,
 //!  and the session leader and ancestors it proves.
 //! Why:
@@ -22,12 +21,9 @@
 //!  which is what the design's walk asks
 //!  (`doc/planning/cli-git-zfs-forced-removal-holders-ended-and-caller-spared-design.md`,
 //!  "The caller and its protected set").
-//!  The walk stops at the first process because nothing above it is a process
-//!  of this machine's lifetime,
+//!  The walk stops at the first process because nothing above it is a process of this machine's lifetime,
 //!  and it is bounded like the crate's own `chain_ancestors`,
-//!  whose loop bound
-//!  guards a tree that cannot be walked rather than a depth a real chain
-//!  reaches.
+//!  whose loop bound guards a tree that cannot be walked rather than a depth a real chain reaches.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -129,11 +125,9 @@ pub struct CallerChain {
 ///  proving each step,
 ///  and answer the ancestors the walk read.
 /// Why:
-///  The handler proves the wrapper's own identity and its recorded parent before
-///  it walks,
+///  The handler proves the wrapper's own identity and its recorded parent before it walks,
 ///  and each step re-reads the child after reading the parent,
-///  so a parent that ended and whose number passed to another process is caught
-///  rather than spared as an ancestor.
+///  so a parent that ended and whose number passed to another process is caught rather than spared as an ancestor.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

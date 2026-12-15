@@ -16,8 +16,7 @@ fn removes_nothing(values: &[&str]) -> bool {
 /// What:
 ///  Every spelling Git accepts for the dry run removes nothing.
 /// Why:
-///  Git matches a unique prefix of `--dry-run` and the short `-n` inside a
-///  cluster of short options,
+///  Git matches a unique prefix of `--dry-run` and the short `-n` inside a cluster of short options,
 ///  so a pass that read only the exact words wrote the pointer on a command
 ///  that pruned nothing.
 #[test]
@@ -79,10 +78,8 @@ fn the_last_word_decides_and_the_negation_is_a_real_prune() {
 ///  A form Git refuses before it prunes removes nothing,
 ///  and a word this reading does not know is left to the guard.
 /// Why:
-///  Git answers `--dry-run=<value>` and any operand with an error rather than
-///  a prune,
-///  while an option this reading does not know must never be taken for a dry
-///  run,
+///  Git answers `--dry-run=<value>` and any operand with an error rather than a prune,
+///  while an option this reading does not know must never be taken for a dry run,
 ///  because a spelling a later Git adds would then skip the guard.
 #[test]
 fn a_refused_form_removes_nothing_and_an_unknown_option_is_guarded() {

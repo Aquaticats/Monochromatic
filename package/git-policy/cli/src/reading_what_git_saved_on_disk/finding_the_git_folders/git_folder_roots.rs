@@ -6,8 +6,7 @@
 //!  The sweep of a stopped child's locks and the clearing of a killed Git's reference locks both need to know where a
 //!  repository keeps its lock files.
 //! Git is not asked,
-//! because both run when Git has just failed or is about to be
-//!  started,
+//! because both run when Git has just failed or is about to be started,
 //! and reading a few small files costs nothing.
 //!  The two files are read as plain ones (`crate::waits_logs_names_and_checksums_used_everywhere::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::plain_file`),
 //! and the `commondir` rule is the one reader of
@@ -75,8 +74,7 @@ pub fn git_directory_of(start: &Path) -> Option<PathBuf> {
 }
 
 /// The Git directory and the common Git directory (when it differs) of a working directory,
-/// or of `GIT_DIR` when one is
-///  named;
+/// or of `GIT_DIR` when one is named;
 /// nothing when no repository is found.
 ///
 /// In TS you'd write (pseudocode):
@@ -106,8 +104,7 @@ pub fn roots_for(
 
 /// The roots of a command that has not started yet:
 /// its repository comes from `GIT_DIR` in its environment,
-/// or from its
-///  working directory (the process's own when the command sets none).
+/// or from its working directory (the process's own when the command sets none).
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

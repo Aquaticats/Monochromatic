@@ -5,8 +5,7 @@
 //! Why:
 //!  A limit that reads as zero would remove every copy,
 //! and one that reads as "none" would never remove one;
-//! both are
-//!  refused by name,
+//! both are refused by name,
 //! like every other bad value of the file.
 //!
 //! In TS you'd write (pseudocode):

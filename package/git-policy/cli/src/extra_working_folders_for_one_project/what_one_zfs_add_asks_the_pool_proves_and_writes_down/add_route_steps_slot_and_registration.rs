@@ -3,12 +3,10 @@
 //!  the empty slot and the identity it is recorded with,
 //!  and Git's registration with the scan that adopts it or clears it.
 //! Why:
-//!  `add_route_steps.rs` runs every step and would go over the file-size limit
-//!  carrying these too,
+//!  `add_route_steps.rs` runs every step and would go over the file-size limit carrying these too,
 //!  and these two are the steps that write before any clone exists,
 //!  so a reader meets what a kill at the add's start leaves in one place.
-//!  Both answer with the refusal and write through the record functions the
-//!  steps' shared file holds.
+//!  Both answer with the refusal and write through the record functions the steps' shared file holds.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts

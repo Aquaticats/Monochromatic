@@ -375,8 +375,7 @@ pub mod push_failure_notice_claimed_by_one_command;
 /// The words a found record becomes:
 /// the text of a failed push,
 /// of a push the service did not make,
-/// and of one
-///  lost with its worktree.
+/// and of one lost with its worktree.
 pub mod push_failure_notice_words;
 
 /// The record of what a push that succeeded did,

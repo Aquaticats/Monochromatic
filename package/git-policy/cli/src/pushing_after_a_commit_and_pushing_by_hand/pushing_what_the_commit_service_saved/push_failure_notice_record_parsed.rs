@@ -65,12 +65,10 @@ pub(crate) struct ParsedRecord<'a> {
 /// What:
 ///  The current first line a record's first line stands for:
 /// the line itself,
-/// or the same line in the spelling an earlier
-///  release wrote (`cli-git push notice 1`).
+/// or the same line in the spelling an earlier release wrote (`cli-git push notice 1`).
 /// Why:
 ///   The folder of the records is moved to its current name in place,
-/// so records written before the rename are still there with
-///  their own first lines,
+/// so records written before the rename are still there with their own first lines,
 /// and they are records of the same fields.
 ///
 /// In TS you'd write (pseudocode):

@@ -10,15 +10,13 @@
 //!  a half-made one,
 //!  and another worktree's registration.
 //! Why:
-//!  Plan step 13's acceptance asks `doctor` to report each of these states with
-//!  the exact words,
+//!  Plan step 13's acceptance asks `doctor` to report each of these states with the exact words,
 //!  each from a fixture,
 //!  with a healthy slot as the control
 //!  (`doc/planning/cli-git-zfs-add-time-git-lock-design.md`,
 //!  `T9`).
 //!  The exact words are the words module's,
-//!  so a control here shows this check prints that module's sentence for the
-//!  state it was handed,
+//!  so a control here shows this check prints that module's sentence for the state it was handed,
 //!  in the order a person reads it,
 //!  and names the half of the pair the state is about.
 //!
@@ -110,8 +108,7 @@ fn the_verified_lock_passes() {
     assert!(!detail.contains("shows no .git"), "{detail}");
 }
 
-/// A lock a killed write cut short is a finding naming its bytes and the next
-/// claim holder.
+/// A lock a killed write cut short is a finding naming its bytes and the next claim holder.
 #[test]
 fn a_lock_cut_short_is_a_finding() {
     let state: ManagedLockState = ManagedLockState::CutShort {
@@ -190,8 +187,7 @@ fn a_lock_the_read_refused_is_a_finding_naming_the_refusal() {
     );
 }
 
-/// A lost lock is a finding naming the nonce and the command that writes it
-/// again.
+/// A lost lock is a finding naming the nonce and the command that writes it again.
 #[test]
 fn a_lost_lock_is_a_finding() {
     let state: ManagedLockState = ManagedLockState::NoLock {
@@ -217,8 +213,7 @@ fn a_lost_lock_is_a_finding() {
     );
 }
 
-/// A slot that shows no pointer prints the missing pointer's sentence after the
-/// lock's own,
+/// A slot that shows no pointer prints the missing pointer's sentence after the lock's own,
 /// in that order,
 /// because the two are one answer a person reads.
 #[test]
@@ -252,8 +247,7 @@ fn a_slot_with_no_pointer_prints_its_own_sentence_after_the_lock() {
     );
 }
 
-/// A registration the record names and the pool lost is a finding naming the
-/// path and both ways on.
+/// A registration the record names and the pool lost is a finding naming the path and both ways on.
 #[test]
 fn a_lost_registration_is_a_finding() {
     let state: ManagedLockState = ManagedLockState::NoRegistration {
@@ -279,8 +273,7 @@ fn a_lost_registration_is_a_finding() {
     );
 }
 
-/// A registration no binding of the slot explains is a finding that names what
-/// was found.
+/// A registration no binding of the slot explains is a finding that names what was found.
 #[test]
 fn a_registration_no_binding_explains_is_a_finding() {
     let state: ManagedLockState = ManagedLockState::NoBindingExplains {

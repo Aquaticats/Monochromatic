@@ -7,8 +7,7 @@
 //! Why:
 //!  Every dataset check walks this one list,
 //!  so the order,
-//!  the roles and the readings are what keep a check from judging one
-//!  dataset against another's facts,
+//!  the roles and the readings are what keep a check from judging one dataset against another's facts,
 //!  and a listing that failed must answer the clones' checks an unknown rather
 //!  than the pass an empty list gets.
 //!
@@ -63,8 +62,7 @@ fn the_layout(checkout: &Path) -> SweepConfiguration {
 ///  and every clone the container listed follows.
 /// Why:
 ///  The report prints one line per dataset in this order,
-///  so a control that found the checkout second would read another dataset's
-///  answer under the checkout's name.
+///  so a control that found the checkout second would read another dataset's answer under the checkout's name.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

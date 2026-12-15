@@ -1,11 +1,9 @@
 //! What:
 //!  The pure decision of the status-hints transform:
-//!  insert
-//!       `-c advice.statusHints=false` before `git status` unless the caller set that key.
+//!  insert `-c advice.statusHints=false` before `git status` unless the caller set that key.
 //! Why:
 //!  Git's stock status hints suggest `git add <file>...` and `git commit -a`,
-//!  forms the
-//!      wrapper's policies reject;
+//!  forms the wrapper's policies reject;
 //!  the wrapper prints accurate guidance instead.
 //!
 //! In TS you'd write (pseudocode):
@@ -15,8 +13,7 @@
 
 /// What:
 ///  Bring the override reading,
-///  the global-option boundary and the rewrite helpers
-///       into this file.
+///  the global-option boundary and the rewrite helpers into this file.
 /// Why:
 ///   The decision combines them;
 ///  it owns no parsing of its own.
@@ -48,8 +45,7 @@ pub const QUIET_INJECTION: &[&str] = &["-c", "advice.statusHints=false"];
 ///  `&[OsString]` borrows the full argument list.
 /// Why:
 ///   The entry point also asks this to decide whether to print its own note,
-///  and it
-///       asks about the raw arguments,
+///  and it asks about the raw arguments,
 ///  before any transform ran.
 ///
 /// In TS you'd write (pseudocode):
@@ -66,8 +62,7 @@ pub fn has_explicit_status_hints_override(arguments: &[OsString]) -> bool {
 ///  Decide the transform for one command line.
 /// Why:
 ///   The tokens go immediately before `status`,
-///  after every caller-supplied global
-///       option,
+///  after every caller-supplied global option,
 ///  so those survive and Git still reads the inserted pair as global.
 ///
 /// In TS you'd write (pseudocode):

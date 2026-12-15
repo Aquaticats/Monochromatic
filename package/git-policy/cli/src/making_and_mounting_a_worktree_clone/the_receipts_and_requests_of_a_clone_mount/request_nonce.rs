@@ -4,8 +4,7 @@
 //!  its fresh value from the operating system's random source,
 //!  and the refusal that names what was typed.
 //! Why:
-//!  The design fixes one nonce format for the durable intent and for the
-//!  clone-local sweep nonce,
+//!  The design fixes one nonce format for the durable intent and for the clone-local sweep nonce,
 //!  and the nonce is what a receipt is matched against
 //!  (`doc/planning/cli-git-zfs-worktree-design-proposal.md`,
 //!  "Requests,
@@ -13,8 +12,7 @@
 //!  It is data and never a file name,
 //!  so a value a caller composed cannot reach a path.
 //!  Uppercase digits are refused rather than folded:
-//!  a nonce that compared equal under two spellings would match a receipt it
-//!  was not sent with.
+//!  a nonce that compared equal under two spellings would match a receipt it was not sent with.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -28,8 +26,7 @@ use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_
 ///  Why a value is not a request nonce.
 /// Why:
 ///   The cause names the length or the one byte that is wrong,
-///  so a person can see which character to change rather than only that the
-///  value was rejected.
+///  so a person can see which character to change rather than only that the value was rejected.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -88,8 +85,7 @@ impl NonceRefusal {
 ///  One validated 32-digit nonce.
 /// Why:
 ///   A value of this type can only have come through the parse,
-///  so a receipt comparison and an intent parse never compare an unchecked
-///  string.
+///  so a receipt comparison and an intent parse never compare an unchecked string.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -174,8 +170,7 @@ fn is_lowercase_hexadecimal(byte: u8) -> bool {
 /// What:
 ///  One byte as a person can read it in a refusal.
 /// Why:
-///   A newline or a control byte in a message would break the line the reader
-///  prints,
+///   A newline or a control byte in a message would break the line the reader prints,
 ///  so anything outside printable ASCII is written as its hexadecimal escape.
 ///
 /// In TS you'd write (pseudocode):

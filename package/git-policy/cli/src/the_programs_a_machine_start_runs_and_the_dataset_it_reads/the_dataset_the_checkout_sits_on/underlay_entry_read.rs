@@ -1,6 +1,5 @@
 //! What:
-//!  What the kernel says about the entry at the checkout path and about its
-//!  parent:
+//!  What the kernel says about the entry at the checkout path and about its parent:
 //!  the entry's device,
 //!  inode,
 //!  owner and mode,
@@ -10,19 +9,15 @@
 //!  and whether the entry sits on its parent's device.
 //! Why:
 //!  the boot's verdict is a comparison of these numbers,
-//!  and each one comes from `statx(2)` rather than from a path this process
-//!  resolved again
+//!  and each one comes from `statx(2)` rather than from a path this process resolved again
 //!  (`statx(2)`,
 //!  `STATX_ATTR_IMMUTABLE` and `STATX_BASIC_STATS`).
-//!  The parent's device is what tells an unmounted covered entry from a mounted
-//!  checkout:
+//!  The parent's device is what tells an unmounted covered entry from a mounted checkout:
 //!  a mount at the path gives the entry another filesystem's device,
 //!  and the flag read there belongs to the dataset,
-//! not to the underlay the
-//!  decision protects.
+//! not to the underlay the decision protects.
 //!  The read opens nothing that can block and follows no link at the entry:
-//!  `AT_SYMLINK_NOFOLLOW` makes a symlink at the path a file rather than a
-//!  directory,
+//!  `AT_SYMLINK_NOFOLLOW` makes a symlink at the path a file rather than a directory,
 //!  which the verdict refuses by name.
 //!
 //! In TS you'd write (pseudocode):
@@ -41,8 +36,7 @@ use std::path::{
 ///  One reading of the entry at the checkout path and of its parent.
 /// Why:
 ///  every field is one number the verdict compares,
-///  so a control states a shape without a filesystem and the release read
-///  states the kernel's own answers.
+///  so a control states a shape without a filesystem and the release read states the kernel's own answers.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -74,8 +68,7 @@ pub struct CoveredEntryFacts {
 /// What:
 ///  Why the entry could not be read.
 /// Why:
-///  a reader that answered a made-up shape would turn an unreadable path into a
-///  verdict,
+///  a reader that answered a made-up shape would turn an unreadable path into a verdict,
 ///  so each cause names the path and the call.
 ///
 /// In TS you'd write (pseudocode):
@@ -164,8 +157,7 @@ pub trait EntryReader {
 ///
 /// Why:
 ///  it asks the kernel at the moment of the check,
-/// so a flag cleared by a
-///  rollback or a mount since the last boot is seen.
+/// so a flag cleared by a rollback or a mount since the last boot is seen.
 pub struct LiveEntryReader;
 
 impl EntryReader for LiveEntryReader {
@@ -206,8 +198,7 @@ impl EntryReader for LiveEntryReader {
 /// as the kernel's own major and minor pair.
 ///
 /// Why:
-///  the pair is what distinguishes a mount at the path from the underlay entry
-///  on the parent's filesystem,
+///  the pair is what distinguishes a mount at the path from the underlay entry on the parent's filesystem,
 /// and comparing the pair needs no `makedev`.
 fn device_number(facts: &libc::statx) -> u64 {
     return (u64::from(facts.stx_dev_major) << 32) | u64::from(facts.stx_dev_minor);

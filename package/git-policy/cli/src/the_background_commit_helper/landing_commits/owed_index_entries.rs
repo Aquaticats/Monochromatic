@@ -2,8 +2,7 @@
 //!  How the repair reads Git's entry listings:
 //! one entry of a tree or one index,
 //! by its fixed fields from the front,
-//! and the listings
-//!  it compares.
+//! and the listings it compares.
 //! Why:
 //!   A path may hold a tab,
 //! so an entry is read from the front:
@@ -94,8 +93,7 @@ fn is_conflict_stage(stage: &&[u8]) -> bool {
 /// so the tab that ends an entry's words is the first one,
 /// never the last:
 ///   `100644 <object> 0<TAB>z<TAB>b` is the entry `z<TAB>b` at stage zero,
-/// and reading it from the back would
-///  take the file `b` for a conflict of a file named `0<TAB>z`.
+/// and reading it from the back would take the file `b` for a conflict of a file named `0<TAB>z`.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -198,10 +196,8 @@ pub(crate) fn tree_entries(
 ///   What the commit is about to record for a path is this entry.
 ///
 ///  The question is asked with `--full-name`,
-///  because every name here is written from the top of the
-/// worktree and looked up again by that same path:
-///  without it `ls-files` answers relative to the
-/// directory Git runs in,
+///  because every name here is written from the top of the worktree and looked up again by that same path:
+///  without it `ls-files` answers relative to the directory Git runs in,
 ///  which a caller's own `-C` can move below the top.
 ///
 /// In TS you'd write (pseudocode):
@@ -354,8 +350,7 @@ pub(crate) fn head_entries(
 /// for an index a tree cannot be written from (a path in conflict).
 /// Why:
 ///   A listing of both indexes needs no tree,
-/// so the check that protects a stale snapshot is never lost to an
-///  unmerged entry somewhere else in the index.
+/// so the check that protects a stale snapshot is never lost to an unmerged entry somewhere else in the index.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

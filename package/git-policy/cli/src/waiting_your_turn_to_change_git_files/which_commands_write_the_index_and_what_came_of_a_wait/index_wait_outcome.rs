@@ -9,8 +9,7 @@
 //!  Every caller of a wait answers these five cases and no others,
 //!  so one record names them once,
 //!  and a merge that saves itself can say who it left the checkout to.
-//!  It is a record of its own so that a look at the lock and the wait for it
-//!  can each be read without the other.
+//!  It is a record of its own so that a look at the lock and the wait for it can each be read without the other.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -41,8 +40,7 @@ pub enum IndexWait {
     ),
     /// The lock was still held at the ceiling;
     /// the line naming the blocker was written,
-    /// nothing was written by the wait and the lock was left
-    ///  in place.
+    /// nothing was written by the wait and the lock was left in place.
     GaveUp(
         /// How long the wait lasted.
         Duration,

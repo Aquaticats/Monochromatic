@@ -1,22 +1,18 @@
 //! What:
 //!  Make one directory tree match another,
 //! in process:
-//! copy what is missing or changed (cloning file data where the
-//!  filesystem can),
+//! copy what is missing or changed (cloning file data where the filesystem can),
 //! optionally delete what the source no longer has,
 //! or only add what is newer in the source.
 //! Why:
 //!  This is the work `cp --archive --reflink=always`,
-//! `rsync --archive --delete` and `rsync --archive --update` did in
-//!  the migration script,
+//! `rsync --archive --delete` and `rsync --archive --update` did in the migration script,
 //! without starting those programs.
 //! One idempotent function serves all three passes,
-//! so a
-//!  pass interrupted at any point is repeated safely:
+//! so a pass interrupted at any point is repeated safely:
 //! an entry already equal (same type,
 //! size,
-//! modification time and
-//!  permission bits) is left alone.
+//! modification time and permission bits) is left alone.
 //! Another command's stage container is left out of every pass,
 //! and so is a folder that held nothing but one:
 //! the container holds another worktree's ignored state while its own copy fills it,
@@ -32,23 +28,17 @@
 //!  a directory's own attributes are applied after its children,
 //! because adding a child changes its modification time.
 //!  Files this user may not read (for example root-owned mode 600 logs) are left where they are and listed;
-//! any other
-//!  failure,
+//! any other failure,
 //! and a directory this user cannot list,
 //! stops the run (the rule of the 2026-11-01 real run:
-//! copying around
-//!  an unreadable directory with deletion on would erase its subtree from the copy).
+//! copying around an unreadable directory with deletion on would erase its subtree from the copy).
 //!  Every entry is written under a temporary name in its directory and renamed over its name when complete,
-//! so a kill
-//!  never leaves a half-written file at a name a later pass would take for a newer one.
-//! The destination is reached
-//!  through open directory descriptors (`subvolume_anchor.rs`),
-//! so a directory replaced by a link during the pass
-//!  redirects nothing.
+//! so a kill never leaves a half-written file at a name a later pass would take for a newer one.
+//! The destination is reached through open directory descriptors (`subvolume_anchor.rs`),
+//! so a directory replaced by a link during the pass redirects nothing.
 //! An update-only pass never removes a destination entry that may hold newer work:
 //! a directory,
-//! or
-//!  an entry of another type that is not older than the source,
+//! or an entry of another type that is not older than the source,
 //! is kept and listed.
 //!
 //! In TS you'd write (pseudocode):

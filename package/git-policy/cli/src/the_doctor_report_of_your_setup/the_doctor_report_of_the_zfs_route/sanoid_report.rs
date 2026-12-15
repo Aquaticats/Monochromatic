@@ -12,8 +12,7 @@
 //!  "What it builds";
 //!  `doc/planning/cli-git-zfs-worktree-design-proposal.md`,
 //!  "What doctor checks and prints",
-//!  which asks for the concrete INI or `zfs set` correction for confirmed
-//!  drift).
+//!  which asks for the concrete INI or `zfs set` correction for confirmed drift).
 //!  They meet here and not the other way round:
 //!  the coverage folder names this folder for the outcome type,
 //!  so a name back from here would put the two folders in a loop
@@ -34,8 +33,7 @@ use super::check_outcome::CheckOutcome;
 ///  and the lines a person acts on.
 /// Why:
 ///  the report's one line per check cannot hold a correction,
-///  so the drifts and their corrections travel beside the answer rather than
-///  inside it,
+///  so the drifts and their corrections travel beside the answer rather than inside it,
 ///  and the wiring run prints them under the check's own line.
 ///
 /// In TS you'd write (pseudocode):

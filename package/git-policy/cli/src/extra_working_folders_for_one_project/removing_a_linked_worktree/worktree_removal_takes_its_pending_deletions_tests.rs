@@ -72,8 +72,7 @@ fn a_leaving_name_is_the_one_this_program_makes() {
 /// Why:
 ///   A person can read a subvolume's id (`btrfs subvolume show`) and name a directory after it,
 ///  and nothing else about the name proves who renamed the directory.
-///  A walk that took the name for proof renamed the person's subvolume into the registration's own
-///  folder,
+///  A walk that took the name for proof renamed the person's subvolume into the registration's own folder,
 ///  where the commit service destroys it,
 ///  and a destroy cannot be undone:
 ///  every file of theirs went with one line at most.

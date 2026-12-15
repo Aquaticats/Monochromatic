@@ -74,8 +74,7 @@ pub struct Due {
 
 /// What:
 ///  What the worker of one directory is handed about retries:
-/// the first pause (nothing when its handlers do not retry) and the
-///  pushes of that directory that are due again.
+/// the first pause (nothing when its handlers do not retry) and the pushes of that directory that are due again.
 /// Why:
 ///   The plan belongs to the service loop alone.
 /// A worker never reads it:
@@ -121,8 +120,7 @@ impl Retrying {
 /// or drop the plan of a branch.
 /// Why:
 ///   A worker cannot change the plan (it does not hold it),
-/// so it returns what it did and the service loop applies the changes
-///  on its own thread,
+/// so it returns what it did and the service loop applies the changes on its own thread,
 /// in the order they were made,
 /// which is how the last plan of a branch wins.
 ///

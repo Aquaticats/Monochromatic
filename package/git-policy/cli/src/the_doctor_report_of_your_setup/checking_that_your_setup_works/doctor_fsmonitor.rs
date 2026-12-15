@@ -6,11 +6,9 @@
 //! the file and scope that turn it on and the command that turns it off.
 //! Why:
 //!  The owner decided on 2026-11-03:
-//! "If git's fsmonitor is fundamentally broken and cannot be easily or meaningfully
-//!  worked around,
+//! "If git's fsmonitor is fundamentally broken and cannot be easily or meaningfully worked around,
 //! disable git's fsmonitor globally entirely and make doctor say so."
-//! It is off in the person's global
-//!  configuration,
+//! It is off in the person's global configuration,
 //! and the Git the wrapper starts for its own work passes `-c core.fsmonitor=false`
 //! (`hooks_off.rs`),
 //! so what doctor reports is about the person's own Git:
@@ -77,11 +75,9 @@ pub const FSMONITOR_DOCUMENT: &str = "doc/troubleshooting/git-fsmonitor-daemon-s
 pub const DECISION_DATE: &str = "2026-11-03";
 
 /// The one-sentence reason,
-/// from measurements of 2026-11-03 on the owner's main checkout (261 daemons held 4,591,335
-///  watches;
+/// from measurements of 2026-11-03 on the owner's main checkout (261 daemons held 4,591,335 watches;
 /// one daemon watched 2,269,377 directories and spent 117.7 s of CPU and 734 MB to start;
-/// a running daemon
-///  saved about 7 ms per `git status`) and from Git 2.56.0 (`compat/fsmonitor/fsm-listen-linux.c`,
+/// a running daemon saved about 7 ms per `git status`) and from Git 2.56.0 (`compat/fsmonitor/fsm-listen-linux.c`,
 ///  `builtin/fsmonitor--daemon.c`);
 /// the full account is in the document named by `FSMONITOR_DOCUMENT`.
 pub const FSMONITOR_REASON: &str = "Git's fsmonitor daemon registers a watch on every directory of the work tree, \
@@ -112,8 +108,7 @@ pub struct FsmonitorEntry {
 ///  `Option<Vec<...>>` is `None` when the listing is not in the expected shape.
 /// Why:
 ///   The listing is `scope NUL origin NUL key [LF value] NUL` repeated,
-/// and the last entry of a key is the one Git
-///  uses;
+/// and the last entry of a key is the one Git uses;
 /// a listing in any other shape is refused whole,
 /// so a half-understood configuration is never reported on.
 ///
@@ -150,8 +145,7 @@ pub fn parse_fsmonitor_entries(listing: &[u8]) -> Option<Vec<FsmonitorEntry>> {
 
 /// What:
 ///  The command that turns `core.fsmonitor` off for the scope of an entry,
-/// or the instruction to remove a value that
-///  no file holds.
+/// or the instruction to remove a value that no file holds.
 /// Why:
 ///   `git config --<scope> core.fsmonitor false` rewrites the file of that scope;
 /// a `command`-scope value comes from `-c`
@@ -195,8 +189,7 @@ GIT_CONFIG_PARAMETERS environment variable that passes it.",
 /// on (a true word,
 /// a non-zero number,
 /// a key without a value,
-/// or a hook path) gets a
-///  finding with the file,
+/// or a hook path) gets a finding with the file,
 /// the scope,
 /// the reason,
 /// the document and the command for that scope.
@@ -255,8 +248,7 @@ pub fn render_fsmonitor(entries: &[FsmonitorEntry]) -> String {
 /// Why:
 ///   Doctor reports what it could not read rather than staying silent,
 /// because silence would read as "off";
-/// the exit
-///  status is unaffected either way.
+/// the exit status is unaffected either way.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

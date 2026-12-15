@@ -1,14 +1,12 @@
 //! What:
 //!  Finishing the removal a record names once its destroy happened,
 //!  and saying what could not be finished,
-//!  in the words a
-//!  person acts on.
+//!  in the words a person acts on.
 //! Why:
 //!   A command killed between the kernel's destroy and the removal of the registration leaves a record and a
 //!  registration,
 //! and the files are gone:
-//! an ordinary `git worktree prune` would forget the registration and take the
-//!  index,
+//! an ordinary `git worktree prune` would forget the registration and take the index,
 //! the reflog and the per-worktree refs with it.
 //! The state is decidable because the record says
 //!  whether the destroy was intended or returned,
@@ -17,14 +15,11 @@
 //! `record_leaving`).
 //!  The record is written and read by that module;
 //! what decides an unfinished removal is here,
-//! so each file stays
-//!  one subject.
+//! so each file stays one subject.
 //!  Nothing here removes a name it was given without proving what stands there:
-//! the registration is opened below
-//!  the held `worktrees` directory,
+//! the registration is opened below the held `worktrees` directory,
 //! its identity is compared with the one the record wrote,
-//! the tree below it is
-//!  refused when it holds a volume this program did not make,
+//! the tree below it is refused when it holds a volume this program did not make,
 //! and the snapshot the rescue copied is promoted only
 //!  after the registration is gone.
 //!
@@ -86,16 +81,14 @@ const TAG: &str = "worktreeRemovalInterruptedDestroy";
 /// What:
 ///  Whether the command that wrote a record may still be running,
 /// which a record without an owner,
-/// or one whose process
-///  cannot be inspected,
+/// or one whose process cannot be inspected,
 /// counts as.
 /// Why:
 ///   A removal writes its record,
 /// destroys the tree and marks the record;
 /// a second command that reads the record in that
 ///  time and forgets it takes away the only place the first can mark its success,
-/// so the next command has nothing to
-///  finish.
+/// so the next command has nothing to finish.
 /// A process number alone can be reused,
 /// so the birth identity written beside it decides.
 ///  A record of a leaving a removal renamed aside is read the same way and for the same reason:
@@ -134,12 +127,10 @@ pub(crate) fn owner_may_be_running(owner: Option<&String>) -> bool {
 ///  that path.
 /// Why:
 ///   The record says which path the destroy was aimed at.
-/// A registration a repair pointed at a restored checkout is
-///  live elsewhere,
+/// A registration a repair pointed at a restored checkout is live elsewhere,
 /// and its `.git` file names it:
 /// emptying it would take that checkout's index and reflog.
-/// A `gitdir` that
-///  cannot be read is treated the same way,
+/// A `gitdir` that cannot be read is treated the same way,
 /// because nothing proves the registration is this record's any more;
 /// a `gitdir` that is not there is not,
 /// because a registration no checkout points at is one this command's own removal already emptied.
@@ -197,8 +188,7 @@ fn named_checkout(
 ///  only while it is the object the record names and while nothing below it is a nested subvolume or a mount point.
 /// Why:
 ///   The registration is emptied and then removed by name from the held directory,
-/// which succeeds only for an empty
-///  directory,
+/// which succeeds only for an empty directory,
 /// so a registration that another process replaced is never touched.
 ///
 /// In TS you'd write (pseudocode):
@@ -283,8 +273,7 @@ fn step_reason<T>(
 /// Why:
 ///   See the module description.
 /// The records are one `read_dir` and absent when no removal was interrupted,
-/// so an ordinary command pays
-///  one failed open.
+/// so an ordinary command pays one failed open.
 ///  The folder is the one `worktree_removal_interrupted_destroy.rs` stages a record into
 /// through `write_beside_then_rename`,
 /// whose sibling name is the shape `is_a_rename_staging_name` reads.

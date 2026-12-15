@@ -12,8 +12,7 @@ use std::path::PathBuf;
 /// and a directory that stands there is still a question.
 /// Why:
 ///   The registered-root listing cannot start in a path that is not a directory,
-/// so that state must be told apart
-///  from a refusal that a later command could answer differently.
+/// so that state must be told apart from a refusal that a later command could answer differently.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

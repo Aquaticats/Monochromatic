@@ -99,8 +99,7 @@ fn a_missing_file_and_a_symbolic_link_are_errors() {
 }
 
 /// How long the control waits for the kernel to start a lease break after a thread opens the file:
-/// the break starts inside the
-///  `open` call,
+/// the break starts inside the `open` call,
 /// so this is far above the time it needs and below `nextest`'s per-test stop (`.config/nextest.toml`).
 const BREAK_START_CEILING: std::time::Duration = std::time::Duration::from_secs(10);
 

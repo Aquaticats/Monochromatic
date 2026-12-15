@@ -3,25 +3,19 @@
 //! no request for an empty set,
 //! one
 //!  when the whole set fits the budget,
-//! and otherwise as many as the largest fitting
-//!  prefix of the remaining names needs.
+//! and otherwise as many as the largest fitting prefix of the remaining names needs.
 //! Why:
 //!  The design takes the largest fitting prefix repeatedly,
 //! sorted by name,
-//! and
-//!  stops rather than retrying by name when even one tuple cannot fit
+//! and stops rather than retrying by name when even one tuple cannot fit
 //!  (`doc/planning/cli-git-zfs-worktree-design-proposal.md`,
 //!  "Removal and recovery",
 //!  step 3).
 //!  Every chunk is measured by packing the exact request it becomes,
-//! so the split
-//!  moves with the encoder's bytes and not with a name count.
-//!  A split reopens the
-//!  inspection-to-use window and can leave partial cleanup across requests:
-//!  the caller
-//!  reproves the remaining inventory and lineage before each chunk,
-//! and this module
-//!  decides only what those requests are.
+//! so the split moves with the encoder's bytes and not with a name count.
+//!  A split reopens the inspection-to-use window and can leave partial cleanup across requests:
+//!  the caller reproves the remaining inventory and lineage before each chunk,
+//! and this module decides only what those requests are.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -41,8 +35,7 @@ use super::snapshot_destroy_request::encoded_request_bytes;
 ///  The requests one verified set is submitted as.
 /// Why:
 ///  The chunks are the named facts a caller iterates,
-///  and the sizes are kept
-///  beside them so the removal record and the run's report can say what each
+///  and the sizes are kept beside them so the removal record and the run's report can say what each
 ///  request carried without encoding it again.
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct RequestPlan {
@@ -103,8 +96,7 @@ impl RequestPlan {
 ///  Plan the requests that destroy `names` in `pool` within `budget`.
 /// Why:
 ///  An empty set makes no request,
-/// the names are sorted so a split is the same for
-///  the same set,
+/// the names are sorted so a split is the same for the same set,
 /// and one name larger than the whole budget refuses the plan
 ///  before any request is sent.
 ///
@@ -112,8 +104,7 @@ impl RequestPlan {
 ///
 /// [`BatchRefusal::RepeatedName`] when the set holds one name twice,
 /// [`BatchRefusal::OneNameOverTheBudget`] when a name cannot fit alone,
-/// and
-/// [`BatchRefusal::Unbuildable`] when the binding refuses a name.
+/// and [`BatchRefusal::Unbuildable`] when the binding refuses a name.
 pub fn plan_requests(
     pool: &str,
     names: &[String],
@@ -151,15 +142,12 @@ pub fn plan_requests(
 ///  The largest prefix of `names` whose own request fits `budget`.
 /// Why:
 ///  Each added name adds its pair's bytes,
-/// so the packed size rises strictly and
-///  the fitting prefixes are a contiguous prefix of the sorted names;
-/// a binary search
-///  therefore packs a logarithmic number of candidates per chunk.
+/// so the packed size rises strictly and the fitting prefixes are a contiguous prefix of the sorted names;
+/// a binary search therefore packs a logarithmic number of candidates per chunk.
 ///
 /// # Throws
 ///
-/// [`BatchRefusal::OneNameOverTheBudget`] when even the first name alone does
-/// not fit,
+/// [`BatchRefusal::OneNameOverTheBudget`] when even the first name alone does not fit,
 /// and [`BatchRefusal::Unbuildable`] when the binding refuses a name.
 fn largest_fitting_prefix(
     pool: &str,

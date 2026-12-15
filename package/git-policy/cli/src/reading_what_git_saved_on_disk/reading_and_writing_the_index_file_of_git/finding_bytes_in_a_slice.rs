@@ -6,8 +6,7 @@
 //! Why:
 //!  The index formats are NUL-terminated names,
 //! `/`-separated paths and zero-filled hashes.
-//! A closure per search was
-//!  reported by `rust/avoidable-closure`;
+//! A closure per search was reported by `rust/avoidable-closure`;
 //! one named loop per question reads the same everywhere and breaks the same way.
 //!
 //! In TS you'd write (pseudocode):

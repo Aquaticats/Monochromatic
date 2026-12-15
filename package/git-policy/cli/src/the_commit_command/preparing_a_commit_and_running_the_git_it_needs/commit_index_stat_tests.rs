@@ -491,8 +491,7 @@ const STALE_FILES: usize = 12;
 /// 13.5 times,
 /// and the scratch step's own cost is about 0.1 s here,
 /// so a ceiling of 825 ms (eleven files at 100 ms,
-/// three quarters of the read)
-/// left room for only eight times that cost and ended the step instead.
+/// three quarters of the read) left room for only eight times that cost and ended the step instead.
 /// At 400 ms the same ceiling is 3,300 ms,
 /// which leaves the step 33 times its own cost before it is ended,
 /// and a commit that pays the reads inside the step still takes 4,400 ms or more.

@@ -1,10 +1,8 @@
 //! Controls for the review findings on the content decision:
-//! the system attributes file is not derived from the system
-//!  configuration path,
+//! the system attributes file is not derived from the system configuration path,
 //! paths and patterns are bytes,
 //! attribute lines are lexed as Git lexes them,
-//! a link in a parent
-//!  directory is never followed,
+//! a link in a parent directory is never followed,
 //! and the bytes that are hashed are the bytes of the one file that was judged.
 
 use super::*;
@@ -122,8 +120,7 @@ fn make_stale(path: &Path) {
 }
 
 /// A system attributes file that sets `ident` is read where the executable says it is,
-/// not beside the system configuration
-///  file,
+/// not beside the system configuration file,
 /// and `GIT_ATTR_NOSYSTEM` or an unknown location are told apart.
 #[test]
 fn the_system_attributes_file_is_not_derived_from_the_system_config_path() {
@@ -170,8 +167,7 @@ fn the_system_attributes_file_is_not_derived_from_the_system_config_path() {
 /// or whose letters are two bytes,
 /// is matched by bytes:
 /// `?` is one byte,
-/// and the attributes
-///  file of a directory with such a name is that directory's own.
+/// and the attributes file of a directory with such a name is that directory's own.
 #[test]
 fn paths_and_patterns_are_matched_as_bytes() {
     if !in_a_fixture_root_taking_any_name(
@@ -247,8 +243,7 @@ fn paths_and_patterns_are_matched_as_bytes() {
 /// only space,
 /// tab,
 /// carriage return and line feed separate tokens,
-/// a NUL
-///  ends the text of a line,
+/// a NUL ends the text of a line,
 /// and a byte order mark on the first line is not part of the pattern.
 #[test]
 fn attribute_lines_are_lexed_like_git_lexes_them() {
@@ -540,8 +535,7 @@ fn a_file_that_grows_during_the_look_is_refused_and_the_read_is_bounded() {
 
 /// Every quoted line refuses the paths below its directory,
 /// whatever it sets and wherever its tokens end:
-/// an attribute value that
-///  holds the macro marker,
+/// an attribute value that holds the macro marker,
 /// a token glued to the closing quote,
 /// and a line that sets nothing the content cares about.
 #[test]
@@ -676,8 +670,7 @@ fn the_stat_only_proof_does_not_follow_a_link_in_a_parent() {
 
 /// A tree chosen as the source of attributes (`GIT_ATTR_SOURCE`,
 /// `attr.tree`,
-/// the command line) is not the worktree files the
-///  judge reads,
+/// the command line) is not the worktree files the judge reads,
 /// so the content shortcut is refused;
 /// an entry the stat data vouches for is unaffected.
 #[test]
@@ -735,8 +728,7 @@ fn the_process_environment_names_an_attribute_source() {
 /// by name.
 /// Why:
 ///  The value each is given in the child names what this fixture already has (its own store,
-/// an empty directory beside
-///  it,
+/// an empty directory beside it,
 /// a replacement base with nothing under it),
 ///  so Git's own starts in the proof still run and the reader's decline is the only thing the variable moves.
 const THE_VARIABLES_A_COMMAND_NAMES: &[&str] = &[

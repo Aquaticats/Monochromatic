@@ -12,8 +12,7 @@
 //!  The limits the release ships are a month and 64 MiB,
 //!  which no control can reach in a fixture,
 //!  so each control sets the three variables the release reads
-//!  (`kept_reference_limits.rs`)
-//!  and judges the same rules a repository would meet them by.
+//!  (`kept_reference_limits.rs`) and judges the same rules a repository would meet them by.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts

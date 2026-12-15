@@ -3,18 +3,14 @@
 //! which tells the manual-push probe what a push would send.
 //! Why:
 //!  The probe used to learn the update lines from a recording hook written as shell text.
-//! Git's own dry-run report
-//!  carries the same facts without any program of ours:
+//! Git's own dry-run report carries the same facts without any program of ours:
 //! for each destination a `To <url>` line,
-//! then one tab-separated
-//!  line per ref (`<flag>\t<from>:<to>\t<summary>`),
+//! then one tab-separated line per ref (`<flag>\t<from>:<to>\t<summary>`),
 //! then `Done`.
-//! With `core.abbrev=no` the summary of an update holds
-//!  the full old and new object names (`old..new`,
+//! With `core.abbrev=no` the summary of an update holds the full old and new object names (`old..new`,
 //! or `old...new` when forced);
 //! a new ref,
-//! a deletion and a refusal
-//!  hold a bracketed word instead.
+//! a deletion and a refusal hold a bracketed word instead.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -86,8 +82,7 @@ const SET_UPSTREAM_PREFIX: &str = "Would set upstream of ";
 /// Why:
 ///   `old..new` and `old...new` name both;
 /// `[new branch]` and `[new tag]` mean the remote has nothing;
-/// any other
-///  bracketed word (a deletion,
+/// any other bracketed word (a deletion,
 /// a refusal) leaves the remote's value to the confirmation.
 ///
 /// In TS you'd write (pseudocode):

@@ -350,8 +350,7 @@ fn the_state_directory_follows_the_xdg_rules() {
 }
 
 /// Without an absolute `XDG_STATE_HOME` and without a non-empty `HOME` there is no directory,
-/// and the sentence names
-/// both variables and says the system temporary directory is not a fallback.
+/// and the sentence names both variables and says the system temporary directory is not a fallback.
 #[test]
 fn a_missing_home_is_named_and_never_falls_back_to_the_system_directory() {
     assert_eq!(state_directory(&[]), None);
@@ -462,8 +461,7 @@ fn the_repository_scratch_directory_is_created_private_beside_the_common_directo
 /// The sweep removes files,
 /// directories with contents and links older than the bound,
 /// never follows a link,
-/// and keeps
-/// fresh entries and entries dated in the future.
+/// and keeps fresh entries and entries dated in the future.
 #[test]
 fn the_sweep_removes_only_stale_entries_and_never_follows_links() {
     let root: PathBuf = fixture("scratch-sweep");
@@ -599,8 +597,7 @@ fn sweeping_a_missing_directory_removes_nothing() {
 ///   A commit never reads the answer:
 /// it makes its tree and goes,
 /// so a listing,
-/// one question to the file system per
-///  entry and a removal are free work on its path,
+/// one question to the file system per entry and a removal are free work on its path,
 /// and on a volume whose calls stall they were 13,482 ms of the 48
 ///  commits of 2026-11-11T12:33:40Z to 13:15:27Z and 4,775 ms in one
 ///  (`doc/planning/cli-git-commit-latency-under-many-agents.md`,
@@ -729,8 +726,7 @@ fn an_earlier_releases_repository_scratch_is_swept_by_the_rules_of_its_own() {
 
 /// The earlier folder is not made when it is not there,
 /// and is kept where this release's own would be refused or kept:
-/// a link in
-///  its place is not followed and nothing behind it is touched,
+/// a link in its place is not followed and nothing behind it is touched,
 /// and a loose mode of a folder this user owns is tightened.
 #[test]
 fn an_earlier_releases_repository_scratch_is_never_made_and_is_kept_where_the_rules_keep_their_own()
@@ -775,8 +771,7 @@ fn an_earlier_releases_repository_scratch_is_never_made_and_is_kept_where_the_ru
 
 /// An anonymous scratch file is read and written,
 /// has no name in the per-user scratch directory,
-/// and without a home
-/// the failure names the variables instead of falling back to the system temporary directory.
+/// and without a home the failure names the variables instead of falling back to the system temporary directory.
 #[test]
 fn a_scratch_file_has_no_name_and_needs_a_home() {
     use std::io::{
@@ -815,18 +810,15 @@ fn a_scratch_file_has_no_name_and_needs_a_home() {
 
 /// Every write to a scratch file lands at its end,
 /// whatever offset the writers think they have:
-/// the child that gets a clone of the
-/// file and a helper it starts share one offset,
+/// the child that gets a clone of the file and a helper it starts share one offset,
 /// and a write at a stale position overwrites a line the other wrote (measured with
 /// a leader and a helper writing to one shared file:
 /// the leader's line was lost in 5 of 150 runs at a 20% CPU quota,
-/// in none of 300
-/// once the file was in append mode).
+/// in none of 300 once the file was in append mode).
 /// The control makes the stale position certain:
 /// a child writes,
 /// the file is emptied,
-/// the
-/// child writes again,
+/// the child writes again,
 /// and the second write is the whole of what is there,
 /// not a line after a hole of zero bytes.
 #[test]
@@ -1109,8 +1101,7 @@ fn a_refused_creation_surfaces_its_own_error() {
 
 /// A directory with no group or other access is accepted as it is:
 /// only a looser mode is rewritten,
-/// so its sticky bit
-/// stays,
+/// so its sticky bit stays,
 /// which a mode rewrite would clear.
 #[test]
 fn a_private_directory_is_left_untouched() {

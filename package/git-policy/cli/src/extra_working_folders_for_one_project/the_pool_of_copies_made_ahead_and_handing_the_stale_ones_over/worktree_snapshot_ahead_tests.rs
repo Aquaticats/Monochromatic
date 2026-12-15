@@ -54,8 +54,7 @@ use std::time::{
 /// What:
 ///  The fixture of these controls:
 /// a btrfs subvolume repository with tracked files and ignored state,
-/// the plan for a
-///  destination inside it,
+/// the plan for a destination inside it,
 /// and the snapshot source of that plan.
 /// Why:
 ///   A claim needs a real subvolume,
@@ -138,8 +137,7 @@ fn make_one_ahead(fixture: &Fixture) -> OsString {
 
 /// An add claims the snapshot the service made ahead,
 /// with the proof that its files equal the source's index,
-/// and the
-///  pool folder no longer holds it.
+/// and the pool folder no longer holds it.
 #[test]
 fn btrfs_an_add_claims_the_snapshot_the_wrapper_made_ahead() {
     let Some(fixture) = fixture_of("ahead-claim") else {
@@ -215,14 +213,12 @@ fn btrfs_an_add_claims_the_snapshot_the_wrapper_made_ahead() {
 }
 
 /// A copy no add claimed for longer than an add keeps one is handed to the service by the next add,
-/// whether that add
-///  claims a copy or not.
+/// whether that add claims a copy or not.
 /// Why:
 ///   The sweep is what keeps a repository whose adds stopped from pinning the source's blocks for ever,
 /// and an add
 ///  that claims one leaves the pool through the claim's own return,
-/// so a sweep that runs only on the waiting
-///  path never runs in a repository whose pool answers every add.
+/// so a sweep that runs only on the waiting path never runs in a repository whose pool answers every add.
 #[test]
 fn btrfs_a_claim_hands_over_the_copies_an_add_keeps_no_longer() {
     let Some(fixture) = fixture_of("ahead-claim-sweep") else {
@@ -268,10 +264,8 @@ fn btrfs_a_claim_hands_over_the_copies_an_add_keeps_no_longer() {
 /// it takes its own snapshot instead of paying the ceiling for a copy nothing will make.
 /// Why:
 ///  A request the service refused for a condition nothing of the add's changes ends in `failed`,
-/// which is the
-///  state nothing scans,
-/// so a wait that could only end at its ceiling costs the add that ceiling for work that
-///  cannot come.
+/// which is the state nothing scans,
+/// so a wait that could only end at its ceiling costs the add that ceiling for work that cannot come.
 #[test]
 fn btrfs_the_add_stops_waiting_when_the_service_gave_its_request_up() {
     let Some(fixture) = fixture_of("ahead-given-up") else {
@@ -652,8 +646,7 @@ fn the_snapshots_ahead_kept_are_the_newest_few_and_the_young() {
 /// What the service is asked for names the source,
 /// its own Git directory,
 /// the folder and a kind of its own,
-/// so no other
-///  kind of work reads the record and no push is made for it.
+/// so no other kind of work reads the record and no push is made for it.
 #[test]
 fn a_request_names_the_source_and_the_folder_and_no_branch() {
     let root: PathBuf = PathBuf::from("/a/repo");
@@ -714,8 +707,7 @@ fn a_stale_snapshot_is_deleted_by_the_path_the_service_is_given() {
 /// Why:
 ///  The id of the delete of one path is that path,
 /// so every later add names the same record;
-/// a queue that only
-///  answers "already there" would never delete that copy,
+/// a queue that only answers "already there" would never delete that copy,
 /// and its blocks would stay pinned for good.
 #[test]
 fn a_delete_the_service_gave_up_on_is_queued_again() {

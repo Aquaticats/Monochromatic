@@ -76,8 +76,7 @@ pub const MOUNT_NAMESPACE_PATH: &str = "/proc/self/ns/mnt";
 ///  so the struct it declares is eight bytes and a call writing a 12-byte handle
 ///  writes past its end (undefined behaviour),
 ///  while the reopen then copies zero bytes.
-///  This declaration carries the kernel's own 128-byte field and is cast to the
-///  libc type only at the two calls.
+///  This declaration carries the kernel's own 128-byte field and is cast to the libc type only at the two calls.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -105,13 +104,11 @@ pub fn descriptor_path(file: &std::fs::File) -> OsString {
 ///  The device and inode of the mount namespace this thread holds.
 /// Why:
 ///  The boot record uses the same pair as statting `/proc/self/ns/mnt`.
-///  AppArmor can refuse that stat because the namespace has no path under the
-///  process's root.
+///  AppArmor can refuse that stat because the namespace has no path under the process's root.
 ///  Both kernel reads here refer to one held namespace.
 /// Gotcha:
 ///  The namespace filesystem uses Linux's `simple_statfs`,
-///  whose file system
-///  ID is the encoded device number.
+///  whose file system ID is the encoded device number.
 ///  Other filesystems make no such promise.
 ///  The mount ID in `fdinfo` names a mount of nsfs and is not the inode.
 ///

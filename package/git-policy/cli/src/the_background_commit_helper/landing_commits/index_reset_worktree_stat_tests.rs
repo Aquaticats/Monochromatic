@@ -2,8 +2,7 @@
 //! commit stores:
 //! a file that holds them records its stat data,
 //! a file that holds anything else,
-//! a
-//!  file as new as the index,
+//! a file as new as the index,
 //! one that changed while it was read,
 //! and one of another kind record nothing.
 
@@ -111,8 +110,7 @@ fn recorded(
 /// against the attributes of the fixture's own Git directory.
 /// Why:
 ///   A control that names a converting attribute writes the fixture's `.gitattributes` and its configuration,
-/// and the
-///  decision reads the same files Git would,
+/// and the decision reads the same files Git would,
 /// with no system or global file of the machine in the way.
 ///
 /// In TS you'd write (pseudocode):
@@ -194,8 +192,7 @@ fn recorded_at(
 ///   The proof trusts an attributes file only when its change time is a whole timestamp granularity older than the
 ///  clock,
 /// and a fixture writes its attributes a moment before the control runs:
-/// the control states the instant instead of
-///  waiting for the clock to move.
+/// the control states the instant instead of waiting for the clock to move.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -471,8 +468,7 @@ fn a_file_of_another_kind_than_the_entrys_records_nothing() {
 /// with the clean filter `filter.weird` a script that prepends a `P`.
 /// Why:
 ///   A conversion that is not the identity makes raw bytes and Git's view of the file differ,
-/// so a path the attribute names must
-///  keep the zero stat data.
+/// so a path the attribute names must keep the zero stat data.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -1025,8 +1021,7 @@ fn the_attribute_files_a_landing_reads_are_charged() {
     remove(root.as_path());
 }
 
-/// A nested path with an indexed root `.gitattributes` is judged
-/// without a panic:
+/// A nested path with an indexed root `.gitattributes` is judged without a panic:
 /// the handle of the file's own directory is borrowed then,
 /// and replacing the cache under that borrow panics.
 /// The worktree's copy is the one Git applies here,

@@ -1,6 +1,5 @@
 //! Controls for the native check that decides whether a command left the branch ahead of its upstream:
-//! the walk over the
-//! commit parents against real Git,
+//! the walk over the commit parents against real Git,
 //! and the tip decision on disposable repositories.
 
 use super::*;
@@ -287,8 +286,7 @@ fn a_merge_is_handed_over_for_a_user_with(
 }
 
 /// A user-level value the typed proof still refuses (`diff.dirstat` stands in:
-/// Git accepts it and the proof cannot vouch for
-/// it) must not stop the trigger.
+/// Git accepts it and the proof cannot vouch for it) must not stop the trigger.
 /// Before,
 /// the reader declined the repository for such a value,
 /// the watch never started,
@@ -305,8 +303,7 @@ fn a_user_level_setting_the_reader_cannot_prove_does_not_stop_the_trigger() {
 /// A user-level `core.fsmonitor = true`,
 /// the setting of the live report,
 /// is proven now,
-/// so the reader that checks every
-/// value answers for it,
+/// so the reader that checks every value answers for it,
 /// and the merge is handed over too.
 #[test]
 fn a_user_level_fsmonitor_true_lets_the_reader_answer_and_the_trigger_start() {

@@ -1,20 +1,16 @@
 //! What:
 //!  The refusal frontier through the built executable:
-//!  every command that needs work
-//!       this executable does not do stops with exit status 2,
-//!  names what is missing and
-//!       leaves the repository untouched.
+//!  every command that needs work this executable does not do stops with exit status 2,
+//!  names what is missing and leaves the repository untouched.
 //! Why:
 //!  A commit,
 //!  a `git add` the unported content policy should check,
 //!  a real push,
 //!  a worktree copy or a command beside
-//!      a landing transaction that reached Git would run without the installed wrapper's
-//!      protection,
+//!      a landing transaction that reached Git would run without the installed wrapper's protection,
 //!  and nothing would show it.
 //!  Each refusal has a positive control:
-//!  the
-//!      neighbouring command that is forwarded really changes the repository.
+//!  the neighbouring command that is forwarded really changes the repository.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -281,8 +277,7 @@ fn a_real_push_is_scanned_and_forwarded() {
 }
 
 /// Commit transactions an earlier release left do not stop a guarded command;
-/// a journal of the previous executable's format
-/// does,
+/// a journal of the previous executable's format does,
 /// with the way to recover it.
 /// Worktree-copy leases and journals no longer stop a guarded command:
 /// the forwarding settles them.

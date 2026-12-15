@@ -3,33 +3,26 @@
 //! and the words that stop the merge before anything is written.
 //! Why:
 //!   Git's own update of the checkout replaces such a directory with the merge's file,
-//! and everything in it goes
-//!  with it:
+//! and everything in it goes with it:
 //! measured,
 //! an untracked `a.txt/nested/file.txt` was gone after a merge that added `a.txt`,
-//! and so was a
-//!  *staged* `a.txt/nested/file.txt`,
+//! and so was a *staged* `a.txt/nested/file.txt`,
 //! with its index entry,
 //! after a merge the wrapper reported as made.
 //!  Nothing in the carry can hold a directory:
 //! a capture refuses one,
-//! and the merge's file and the person's directory
-//!  cannot both stand at the same path.
+//! and the merge's file and the person's directory cannot both stand at the same path.
 //!  So the merge stops before the first byte is written,
-//! and says which directory holds what for the
-//!  person (`SPEC.md`,
+//! and says which directory holds what for the person (`SPEC.md`,
 //! "Merges and commits never fail",
 //! "A merge whose paths hold the person's own work carries it forward",
 //! and the owner's rule "never discard user data").
 //!  A file below it that the merge deletes is the branch's own by its path,
-//! so the directory is judged again by what
-//!  those files hold:
+//! so the directory is judged again by what those files hold:
 //! a person's edit or staged entry there is theirs,
-//! and the merge stops for it too rather than
-//!  deleting it with the directory.
+//! and the merge stops for it too rather than deleting it with the directory.
 //!  That is the answer the recovery of a killed merge already gives such a directory,
-//! so a directory the merge meets
-//!  now is judged the same way before the merge runs.
+//! so a directory the merge meets now is judged the same way before the merge runs.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -82,18 +75,15 @@ pub struct InTheWay {
 /// What:
 ///  The directory a merge would replace with a file,
 /// when it holds anything the merge does not delete itself,
-/// or anything of the person's own that the merge
-///  would delete with it.
+/// or anything of the person's own that the merge would delete with it.
 /// Why:
 ///   A path the merge changes is a path a merge of the two commits writes,
-/// so a directory standing there is in the
-///  merge's way;
+/// so a directory standing there is in the merge's way;
 /// it is the branch's own only when the merge deletes every file below it and every one of
 ///  those files still holds what `HEAD` holds,
 /// and otherwise it is someone else's and nothing may be written over it.
 ///  A file whose bytes or whose index entry the person changed is theirs even though the branch deletes that path,
-/// so
-///  the merge would delete their work with the directory;
+/// so the merge would delete their work with the directory;
 /// measured,
 /// a staged edit there was gone with its index entry
 ///  while the command exited 0 with an empty status
@@ -179,11 +169,9 @@ fn change_named<'a>(
 ///   A file the branch deletes is named as a deletion by the tree difference,
 /// so by its name it is the branch's own;
 ///  a person who edited or staged that file has work there that the merge would delete with the directory,
-/// and no
-///  layer of the carry can hold a path the merge puts a file over.
+/// and no layer of the carry can hold a path the merge puts a file over.
 ///  A read that answers nothing is not proof,
-/// so it counts as a change and the merge stops with the person's
-///  files where they are
+/// so it counts as a change and the merge stops with the person's files where they are
 /// (a cross-vendor review,
 /// round 133,
 /// its first finding).

@@ -2,8 +2,7 @@
 //!  The ban on a control taking the process's one queue of log lines in the run's own process:
 //!  a control that gives that queue a stream,
 //!  reads the count of lines it could not take,
-//!  or reads whether a caller gave up waiting
-//!  starts a child of its own first.
+//!  or reads whether a caller gave up waiting starts a child of its own first.
 //! Why:
 //!  The service's log lines and the command's diagnostic lines are each written by one thread of the process
 //! (`waits_logs_names_and_checksums_used_everywhere/lines_printed_for_the_person/lines_written_by_a_thread.rs`),
@@ -19,8 +18,7 @@
 //!  and one control's line taking ticket 5 after the four lines of the others.
 //!  The container gate starts each test in a process of its own,
 //! so the gate cannot show it.
-//!  A control that starts `run_the_body_in_a_child_of_its_own` first asks its question in a child of the test
-//!  binary,
+//!  A control that starts `run_the_body_in_a_child_of_its_own` first asks its question in a child of the test binary,
 //!  whose queue holds nothing but what that control handed it
 //!  (`testing/process_wide_state_child_test_support.rs`).
 //!  The scan that splits a source into its controls is

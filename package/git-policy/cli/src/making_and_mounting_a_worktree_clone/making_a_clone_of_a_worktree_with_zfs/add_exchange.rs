@@ -1,8 +1,7 @@
 //! What:
 //!  The pointer's exchange with the copied Git administration:
 //!  the one call that swaps the two entries,
-//!  and the check that each name holds
-//!  what the preparation proved.
+//!  and the check that each name holds what the preparation proved.
 //! Why:
 //!  The slot's path must hold a `.git` at every moment:
 //!  the copied directory
@@ -15,8 +14,7 @@
 //!  "The restore",
 //!  step 8).
 //!  What the swap is given is `add_exchange_preparation.rs`'s,
-//!  and the trash it
-//!  swaps with is `add_exchange_trash.rs`'s,
+//!  and the trash it swaps with is `add_exchange_trash.rs`'s,
 //!  so this file is the swap and its own check.
 //!
 //! In TS you'd write (pseudocode):

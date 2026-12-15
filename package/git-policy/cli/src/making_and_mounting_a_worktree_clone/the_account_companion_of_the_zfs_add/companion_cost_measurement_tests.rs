@@ -8,31 +8,25 @@
 //!  measure it as a ratio to the same add with the companion disabled,
 //!  interleaved in the same round,
 //! with the range between rounds,
-//! and to size
-//!  the per-add deadline from that measurement and from no other
+//! and to size the per-add deadline from that measurement and from no other
 //!  (`doc/planning/cli-git-zfs-start-probe-design.md`,
 //! M11).
 //!  This host cannot serve the ZFS route:
-//! the route's gate serves only a
-//!  checkout on the design's own dataset,
+//! the route's gate serves only a checkout on the design's own dataset,
 //!  which plan step 19's migration makes (`add_route_gate.rs`).
 //!  So the measurement times the two terms the ratio is made of,
 //! in one round
 //!  and on one build:
 //!  the real `git worktree add` through the built wrapper,
 //!  and the companion's own run exactly as the preflight makes it.
-//!  The identical-binary control is the second copy of each arm in the same
-//!  round:
-//! a difference between two copies of one command is the harness's
-//!  spread,
+//!  The identical-binary control is the second copy of each arm in the same round:
+//! a difference between two copies of one command is the harness's spread,
 //! and the ratio stands only above it.
 //!
 //! Run:
 //! `cargo test --release --lib account_companion -- --ignored --nocapture companion_cost_measurement`
-//! with `CLI_GIT_ACCOUNT_COMPANION_MEASUREMENT_ROOT` naming a scratch folder
-//! outside the repository,
-//! and the release wrapper built by
-//! `mise run //package/git-policy/cli:native:build:release`.
+//! with `CLI_GIT_ACCOUNT_COMPANION_MEASUREMENT_ROOT` naming a scratch folder outside the repository,
+//! and the release wrapper built by `mise run //package/git-policy/cli:native:build:release`.
 
 use super::{
     Switch,
@@ -71,8 +65,7 @@ const SAMPLES: usize = 3;
 /// which the run names.
 const ROOT_VARIABLE: &str = "CLI_GIT_ACCOUNT_COMPANION_MEASUREMENT_ROOT";
 
-/// The name of this measurement's own runtime folder under the root the run
-/// names,
+/// The name of this measurement's own runtime folder under the root the run names,
 /// which keeps the sampling out of the session's runtime directory.
 const RUNTIME_FOLDER_NAME: &str = "runtime";
 

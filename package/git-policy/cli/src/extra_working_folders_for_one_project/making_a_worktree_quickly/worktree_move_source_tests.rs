@@ -92,10 +92,8 @@ fn every_other_form_is_left_to_git() {
 ///  A last component that matches one registered worktree names that worktree,
 ///  which is the name Git itself picks.
 /// Why:
-///  Git matches the typed operand against the registered paths before it reads
-///  it as a path,
-///  and the refusal must read the slot the command renames rather than the one
-///  a path join would name.
+///  Git matches the typed operand against the registered paths before it reads it as a path,
+///  and the refusal must read the slot the command renames rather than the one a path join would name.
 #[test]
 fn a_registered_last_component_names_the_registration() {
     let root: PathBuf = fixture("move-source-registered");

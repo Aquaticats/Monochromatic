@@ -4,8 +4,7 @@
 //!  with a mount namespace of its own that holds a clone,
 //!  stopped through the act's own stop code,
 //!  the worktree gone afterwards,
-//!  and the journal entry the stop filed read back from the guest's own
-//!  journal.
+//!  and the journal entry the stop filed read back from the guest's own journal.
 //! Why:
 //!  The stop is built
 //!  (`the_stops_the_act_makes.rs`),
@@ -18,14 +17,12 @@
 //!  which is the manager's call and not the removal's own route to it.
 //!  The entry is read back with `journalctl --user`,
 //!  which no run had done before:
-//!  a second-pass read of `0.6.1-alpha.60` found the controls of the entry
-//!  binding a socket of their own,
+//!  a second-pass read of `0.6.1-alpha.60` found the controls of the entry binding a socket of their own,
 //!  so nothing showed the entry in a real journal
 //!  (its finding on the journal's controls).
 //!  The unit's own namespace is a copy of the guest's root namespace,
 //!  so the clone is mounted there and not in this phase's private one:
-//!  a unit the manager starts descends from process 1 and can never see a mount
-//!  this phase made for itself.
+//!  a unit the manager starts descends from process 1 and can never see a mount this phase made for itself.
 //!  Never part of the release executable.
 
 use super::the_forced_act_guest_arms::{
@@ -105,8 +102,7 @@ const THE_CLIENTS_IDENTIFIER: &str = "monochromatic-git-policy-cli";
 ///  One command run inside the guest's root mount namespace,
 ///  which is the namespace the account's own user manager descends from.
 /// Why:
-///  A mount this phase made for itself is invisible to a unit the manager
-///  starts,
+///  A mount this phase made for itself is invisible to a unit the manager starts,
 ///  so the clone is mounted where the manager's tree can see it.
 ///
 /// In TS you'd write (pseudocode):
@@ -223,8 +219,7 @@ fn start_the_unit(fixture: &Fixture) -> i32 {
 }
 
 /// What:
-///  The entries the wrapper's client filed in the guest's own journal since the
-///  stop was asked,
+///  The entries the wrapper's client filed in the guest's own journal since the stop was asked,
 ///  as `journalctl --user` answers them,
 ///  or what the read answered when it found none.
 /// Why:
@@ -621,8 +616,7 @@ pub(crate) fn the_stops_the_report_names_phase(fixture: &Fixture) -> String {
 ///  the account's own manager running,
 ///  and the stop watched through the act's own code.
 /// Why:
-///  The arm's whole test runs ten phases of kernel work and needs a guest of its
-///  own,
+///  The arm's whole test runs ten phases of kernel work and needs a guest of its own,
 ///  so a machine this round rents for the one phase names this test and no other,
 ///  and a machine where the arm's own variable names no guest prints `SKIPPED`
 ///  instead of running kernel work on a person's computer.

@@ -6,26 +6,20 @@
 //! Why:
 //!  Every name beside the live index can be another program's (a client's `GIT_INDEX_FILE`,
 //! a lock of another client),
-//! so a copy
-//!  kept under a name there can be taken,
+//! so a copy kept under a name there can be taken,
 //! shared,
 //! or run out of names.
 //! A directory with a random name is made exclusively,
-//! and
-//!  everything the landing builds lives inside it:
+//! and everything the landing builds lives inside it:
 //! Git's own lock for the copy,
 //! the in-process update's temporary file,
-//! and the
-//!  copy.
+//! and the copy.
 //! It is made owner-only before the first byte goes in,
-//! it has the same file system as the live index so that one rename
-//!  installs the copy,
+//! it has the same file system as the live index so that one rename installs the copy,
 //! and it is removed when the value is dropped.
-//! The owner holds an exclusive `flock` on the directory for as
-//!  long as the value lives,
+//! The owner holds an exclusive `flock` on the directory for as long as the value lives,
 //! and the kernel drops it when the owner dies,
-//! so a directory a service that died left is the one
-//!  nobody holds:
+//! so a directory a service that died left is the one nobody holds:
 //! no process number,
 //! boot or PID namespace is asked,
 //! which a recycled number,
@@ -75,8 +69,7 @@ const MARKER_HEAD: &str = "cli-git-private-copy v1";
 const COPY_FILE: &str = "index";
 
 /// How many random names are tried for the directory;
-/// a name is taken only by the astronomically unlikely repeat of a 122-bit
-///  random identifier,
+/// a name is taken only by the astronomically unlikely repeat of a 122-bit random identifier,
 /// so one try is the measure and a few more cover a hostile directory.
 const DIRECTORY_TRIES: usize = 4;
 
@@ -129,14 +122,11 @@ fn is_ours(entry: &std::fs::DirEntry) -> bool {
 /// Why:
 ///   A copy is removed by its owner's drop,
 /// so only a kill leaves one.
-/// The landing that holds the live index's lock sweeps the
-///  directory the copies live in.
+/// The landing that holds the live index's lock sweeps the directory the copies live in.
 /// A directory is removed only when it has this service's name,
-/// owner and mode and the sweep can
-///  take the hold its owner keeps for as long as it lives:
+/// owner and mode and the sweep can take the hold its owner keeps for as long as it lives:
 /// a held directory is another landing's,
-/// which may serve another index
-///  in the same directory.
+/// which may serve another index in the same directory.
 /// The sweep removes the directory while it holds it,
 /// and an owner that finds its new directory held
 ///  or gone makes another.
@@ -164,8 +154,7 @@ fn sweep_leftovers(directory: &Path) {
 /// Why:
 ///   Only a value of this type can be handed to the in-process update,
 /// so the update can work on no other file.
-/// The directory it
-///  owns goes with the value,
+/// The directory it owns goes with the value,
 /// after the copy has been installed or abandoned.
 ///  The copy also carries the times the live index had when it was read,
 /// which a copy installed as the live index must keep
@@ -188,14 +177,12 @@ pub struct PrivateCopy {
     live_times: Option<(std::time::SystemTime, std::time::SystemTime)>,
     /// The directory,
     /// open and held exclusively with `flock` for as long as the value lives:
-    /// the kernel releases the hold when
-    ///  the owner dies,
+    /// the kernel releases the hold when the owner dies,
     /// and a sweep removes only a directory it can hold.
     /// Nothing when the file system cannot hold one.
     _hold: Option<std::fs::File>,
     /// Whether the bytes at `path` are already on the disk and nothing has written to them since:
-    /// the in-process update flushes
-    ///  the file it renames onto the copy,
+    /// the in-process update flushes the file it renames onto the copy,
     /// so the release need not flush it again.
     flushed: std::cell::Cell<bool>,
 }
@@ -211,8 +198,7 @@ impl PrivateCopy {
     /// Why:
     ///   Git re-reads the stat data of an entry whose time is not older than the index file's
     /// (`is_racy_stat`),
-    /// which is how an edit made in the same second as the stat the index records
-    ///  is found at all:
+    /// which is how an edit made in the same second as the stat the index records is found at all:
     /// a stat check compares those fields only to the second,
     /// so such an edit differs from the recorded stat in nothing Git reads.
     ///  A copy is written by this landing after the person's own command wrote the live index,
@@ -285,8 +271,7 @@ impl PrivateCopy {
     }
 
     /// Says what is known of the copy's bytes:
-    /// that they are on the disk (the update that wrote them flushed them before it
-    ///  renamed them into place),
+    /// that they are on the disk (the update that wrote them flushed them before it renamed them into place),
     /// or that something wrote to them after.
     pub fn set_flushed(
         &self,
@@ -309,8 +294,7 @@ impl PrivateCopy {
     /// so no other user can read the index
     ///  while it is filled;
     /// the copy is then given the live index's own mode,
-    /// which is the mode Git gave that file and the one an
-    ///  index installed without a change keeps.
+    /// which is the mode Git gave that file and the one an index installed without a change keeps.
     ///  The times of the live index are kept with the copy as well,
     /// because a copy installed as the live index must stay as old as the stat data its entries describe
     ///  (`keep_the_live_times`).

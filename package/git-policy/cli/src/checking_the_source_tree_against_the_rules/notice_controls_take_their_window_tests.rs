@@ -18,8 +18,7 @@
 //!  (issue 6509).
 //!  A look that cannot be made clears the look before it,
 //!  so the credit starts again and the figures are a control that ran beside it.
-//!  A control that starts `run_the_body_in_a_child_of_its_own` first asks its question in a child of the test
-//!  binary,
+//!  A control that starts `run_the_body_in_a_child_of_its_own` first asks its question in a child of the test binary,
 //!  whose windows nothing else planted in,
 //!  and one that starts `started_this_test_in_a_child` does the same for the descriptor limit
 //!  (`package/disposable-test-folders/core-rust/src/folders_child_processes_and_sinks_a_test_throws_away/descriptor_limit_child_test_support.rs`).

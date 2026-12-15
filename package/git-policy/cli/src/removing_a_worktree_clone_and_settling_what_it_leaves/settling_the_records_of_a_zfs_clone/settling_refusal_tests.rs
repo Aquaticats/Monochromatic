@@ -184,8 +184,7 @@ fn a_plan_nobody_can_read_is_named_beside_the_clone() {
 ///  The two absences a plan nobody can read is met beside,
 ///  which decide whether the sentence may say the release has no route.
 /// Why:
-///  A removal refuses that plan at every count of force only where the pool
-///  answers for no clone of the record,
+///  A removal refuses that plan at every count of force only where the pool answers for no clone of the record,
 ///  so a listing the pool refused must not claim the same thing
 ///  (issue 6675).
 ///

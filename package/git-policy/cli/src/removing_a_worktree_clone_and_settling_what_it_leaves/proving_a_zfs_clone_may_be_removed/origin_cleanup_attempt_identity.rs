@@ -6,8 +6,7 @@
 //!  name and group,
 //!  read again after the destroy.
 //! Why:
-//!  A name alone would let a person's `zfs destroy` and a recreated snapshot
-//!  pass for the recorded one,
+//!  A name alone would let a person's `zfs destroy` and a recreated snapshot pass for the recorded one,
 //!  and the kernel's dependency refusal is the dependency check
 //!  (`doc/planning/cli-git-zfs-origin-cleanup-record-design.md`,
 //!  "What proves the origin's identity and lineage later").
@@ -61,8 +60,7 @@ pub(super) enum LiveAnswer {
 ///  The dataset's own GUID,
 ///  its origin's group and the snapshot's GUID,
 ///  name and group are what tie the record to the pool;
-///  a name alone would let a person's `zfs destroy` and a recreated snapshot pass for the recorded
-///  one.
+///  a name alone would let a person's `zfs destroy` and a recreated snapshot pass for the recorded one.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

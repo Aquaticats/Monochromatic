@@ -5,16 +5,12 @@
 //! Why:
 //!  The owner's rules (`SPEC.md`,
 //! "Merges and commits never fail"):
-//! "nothing the machine or other processes do ends them with a
-//!  nonzero status",
+//! "nothing the machine or other processes do ends them with a nonzero status",
 //! which covers a held `index.lock`,
-//! and "the index and the worktree hold either what they held before the
-//!  command or the whole result".
-//! A merge that carries the person's own edit clears the paths the merge changes and then runs Git's own
-//!  update;
+//! and "the index and the worktree hold either what they held before the command or the whole result".
+//! A merge that carries the person's own edit clears the paths the merge changes and then runs Git's own update;
 //! a lock taken in that window made Git's update fail,
-//! and the putting back of the person's bytes met the same
-//!  lock,
+//! and the putting back of the person's bytes met the same lock,
 //! so the command exited 1 with a finding that said the worktree was as it was (`merge-isolation/not-applied`).
 //! The lock is put in place at the instant the review's reproductions use:
 //! the phase marker `merge-cleared`,
@@ -163,10 +159,8 @@ fn a_lock_a_gone_git_left_after_the_clear_is_cleared_and_the_merge_lands() {
 ///  the next command lands the merge and carries them.
 /// Why:
 ///  The lock that stopped Git's own update stops the putting back of the person's bytes as well,
-/// so the worktree
-///  cannot hold what it held before the command when the command returns.
-/// The merge is therefore saved on a side ref and the command
-///  exits 0 (`SPEC.md`,
+/// so the worktree cannot hold what it held before the command when the command returns.
+/// The merge is therefore saved on a side ref and the command exits 0 (`SPEC.md`,
 /// "Merges and commits never fail"),
 /// and the line names what the files hold,
 /// where the bytes are,

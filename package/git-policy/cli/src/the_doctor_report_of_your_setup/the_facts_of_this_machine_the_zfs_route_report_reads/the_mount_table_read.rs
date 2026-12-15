@@ -3,11 +3,9 @@
 //!  read once into the rows the checkout's mount checks walk.
 //! Why:
 //!  The checkout's row proves the dataset is mounted where the layout says,
-//!  its root field proves the row is the dataset's own mount rather than a bind
-//!  of a subtree,
+//!  its root field proves the row is the dataset's own mount rather than a bind of a subtree,
 //!  its optional fields say whether the mount is private,
-//!  and every other row under the checkout path says what a later mount may
-//!  have hidden
+//!  and every other row under the checkout path says what a later mount may have hidden
 //!  (`crate::the_doctor_report_of_your_setup::the_doctor_report_of_the_zfs_route::mount_checks`;
 //!  `doc/planning/cli-git-zfs-worktree-design-proposal.md`,
 //!  "One-time move and checkout boot protection").
@@ -15,8 +13,7 @@
 //!  (`crate::linux_file_and_disk_calls::which_disk_a_folder_is_on::mounted_disks_and_their_options`),
 //!  so this file only opens the file,
 //!  keeps the read bounded and hands the bytes on.
-//!  A table that could not be read answers the four checks that read a row an
-//!  unknown naming the file,
+//!  A table that could not be read answers the four checks that read a row an unknown naming the file,
 //!  because an empty table would report the checkout as unmounted and the
 //!  staging binds as private without proving either.
 //!
@@ -55,11 +52,9 @@ use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_th
 /// What:
 ///  The four checks that read a row of the caller's table.
 /// Why:
-///  The checkout's own row answers three checks and the rows under the cache
-///  answer the staging bind's propagation,
+///  The checkout's own row answers three checks and the rows under the cache answer the staging bind's propagation,
 ///  so a table nobody could read leaves all four unproved,
-///  and each answers its own unknown rather than a finding about a mount
-///  nobody saw.
+///  and each answers its own unknown rather than a finding about a mount nobody saw.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -77,11 +72,9 @@ const THE_CHECKS_OF_THE_TABLE: &[Check] = &[
 ///  the dataset the design mounts there,
 ///  and every row of the caller's own table.
 /// Why:
-///  The three facts decide which row is the checkout's and whether a nested row
-///  is reachable,
+///  The three facts decide which row is the checkout's and whether a nested row is reachable,
 ///  so one value carries both and a report cannot mix two tables.
-///  A read that failed answers the four checks an unknown and leaves the rows
-///  empty,
+///  A read that failed answers the four checks an unknown and leaves the rows empty,
 ///  which no check reads because each of them answered already.
 ///
 /// In TS you'd write (pseudocode):

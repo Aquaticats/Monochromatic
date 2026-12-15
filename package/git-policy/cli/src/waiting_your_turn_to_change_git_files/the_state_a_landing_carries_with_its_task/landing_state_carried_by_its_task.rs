@@ -18,8 +18,7 @@
 //! so a task that holds them can move between workers.
 //! Outside a scope (the wrapper's own commands,
 //! the service's other threads,
-//! a task that was spawned without one)
-//! nothing is remembered and every read answers its default,
+//! a task that was spawned without one) nothing is remembered and every read answers its default,
 //! which is what a thread-local gave a thread that never began a landing.
 //!
 //! In TS you'd write (pseudocode):

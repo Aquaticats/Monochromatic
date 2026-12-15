@@ -10,8 +10,7 @@
 //!  and the time,
 //!  plus the bound that text is read back within.
 //! Why:
-//!  A later step carries this answer from the root handler to the account's
-//!  wrapper,
+//!  A later step carries this answer from the root handler to the account's wrapper,
 //!  so the result is written once as data and read by exactly one grammar
 //!  (`doc/planning/cli-git-zfs-worktree-design-proposal.md`,
 //!  "Requests,
@@ -19,8 +18,7 @@
 //!  whose receipts are written the same way).
 //!  The GUID and the nonce travel in the file,
 //!  never in its name,
-//!  so a reader compares them with the request it made and refuses a stale or
-//!  foreign answer.
+//!  so a reader compares them with the request it made and refuses a stale or foreign answer.
 //!  A path is escaped the way the kernel's own mount table escapes it
 //!  (`\040` for a space and so on),
 //!  and a control character is escaped too,
@@ -33,8 +31,7 @@
 //!  so the two files spell one path alike,
 //!  and a mount point an account names carries no terminal escape sequence or line break,
 //!  into the text a later step prints.
-//!  A failure's sentence is written with every byte outside printable ASCII
-//!  escaped,
+//!  A failure's sentence is written with every byte outside printable ASCII escaped,
 //!  so one reason is one line.
 //!  A path that is not UTF-8 is carried lossily,
 //!  which can only make a mount point compare unequal to a slot and so report
@@ -203,11 +200,9 @@ const fn header_bytes() -> usize {
 
 /// What:
 ///  The largest result a reader accepts,
-///  derived from the scan's own bounds and the bound of every field the writer
-///  fills.
+///  derived from the scan's own bounds and the bound of every field the writer fills.
 /// Why:
-///   A file bound typed in beside the scan's own limits can fall below what the
-///  scan writes,
+///   A file bound typed in beside the scan's own limits can fall below what the scan writes,
 ///  and then a result the writer wrote is one the reader refuses.
 ///  Derived this way every result the writer builds fits,
 ///  and a control proves a result round-trips.
@@ -229,15 +224,12 @@ pub const MAXIMUM_RESULT_BYTES: usize = header_bytes()
 /// Why:
 ///   One mount point is one field,
 ///  so a line's fields can be split on a space,
-///  and a reader that wants the path back decodes it exactly as it decodes
-///  `mountinfo`'s.
+///  and a reader that wants the path back decodes it exactly as it decodes `mountinfo`'s.
 ///  A control character is escaped too,
 ///  and a character that moves or splits the line,
-///  because an account names its own mount points and a terminal reads what is
-///  printed at it:
+///  because an account names its own mount points and a terminal reads what is printed at it:
 ///  an escape sequence on the mode's output is the account's,
-///  not the
-///  handler's,
+///  not the handler's,
 ///  and never reaches the writer.
 ///  Every other character outside ASCII is written as itself,
 ///  which is how the line about a program that is not this install writes it
@@ -429,12 +421,10 @@ fn mount_fields(
 
 /// One namespace's mounts as one line:
 /// the namespace,
-/// the thread its table came from and the mount's own three fields for each
-/// mount it holds.
+/// the thread its table came from and the mount's own three fields for each mount it holds.
 /// Why:
 ///  One namespace is one holder however many mounts of the clone it holds,
-///  so one line per namespace keeps the count on the line above it the number
-///  of lines that follow,
+///  so one line per namespace keeps the count on the line above it the number of lines that follow,
 ///  and the mount fields are three per mount with no spaces in them.
 fn namespace_line(
     holder: &NamespaceHolder,

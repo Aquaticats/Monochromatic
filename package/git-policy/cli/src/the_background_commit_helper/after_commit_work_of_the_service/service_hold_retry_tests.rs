@@ -58,8 +58,7 @@ fn only_known_commands_with_known_options_may_run_again() {
 /// A fake Git in `root`:
 /// it counts its starts in `count`,
 /// and from start number `succeeds_from` on it succeeds,
-/// before that
-///  it dies with `refusal` on standard error and status 128.
+/// before that it dies with `refusal` on standard error and status 128.
 fn fake_git(
     root: &Path,
     succeeds_from: usize,
@@ -134,8 +133,7 @@ fn a_command_that_lost_the_index_to_the_service_runs_again_and_hides_the_lost_at
 
 /// A hold that never ends,
 /// with a command that is refused every time:
-/// the series of reruns ends at the ceiling with Git's words
-/// shown and its status,
+/// the series of reruns ends at the ceiling with Git's words shown and its status,
 /// where the count of fifty starts would have kept it for as long as every wait lasts.
 #[test]
 fn a_hold_that_never_ends_stops_the_reruns_at_the_ceiling() {

@@ -1,32 +1,25 @@
 //! What:
 //!  The extended attributes a file carries outside its bytes:
 //!  reading them from the file a fix replaces,
-//!  giving them to
-//!       its replacement,
+//!  giving them to its replacement,
 //!  and the value each one holds.
 //! Why:
 //!  An extended attribute is data of the person's that no commit holds:
-//!  Git stores bytes and a
-//!       mode,
+//!  Git stores bytes and a mode,
 //!  so a draft kept in `user.draft`,
-//!  or the access-control list that decides who may read a
-//!       file,
+//!  or the access-control list that decides who may read a file,
 //!  exists nowhere else.
 //!  A replacement that did not carry them would delete the only copy,
-//!  which is
-//!       the loss the owner forbids;
+//!  which is the loss the owner forbids;
 //!  so a replacement either carries exactly the attributes the file lists or the fix
 //!       refuses that file and says which attribute it could not keep.
 //!  An attribute the replacement carries and the original never
 //!       did is taken off for the same reason read the other way:
-//!  the corrected file would otherwise
-//!       grant an account access the original never granted.
+//!  the corrected file would otherwise grant an account access the original never granted.
 //!
 //! What is out of reach:
-//!  a namespace this process may not list (another user's `trusted.*`)
-//!  is invisible here,
-//!  so an
-//!       attribute the kernel does not report cannot be carried or counted;
+//!  a namespace this process may not list (another user's `trusted.*`) is invisible here,
+//!  so an attribute the kernel does not report cannot be carried or counted;
 //!  `SPEC.md` names that limit.
 //!
 //! In TS you'd write (pseudocode):
@@ -55,8 +48,7 @@ use crate::running_every_check_in_order::the_built_in_policies::direct_fix_insta
 /// Why:
 ///  A name is a property of the file,
 ///  so it is carried beside its value and never inferred;
-///  the order
-///       of two attributes is their names' order,
+///  the order of two attributes is their names' order,
 ///  so two files' lists compare as one sequence.
 ///
 /// In TS you'd write (pseudocode):
@@ -93,11 +85,9 @@ impl Attribute {
 ///  Why a replacement could not be made to carry exactly the attributes the original had.
 /// Why:
 ///  The person must be told which attribute the system would not carry,
-///  and which one the
-///       replacement carries that the original did not;
+///  and which one the replacement carries that the original did not;
 ///  the two are different harms,
-///  one deleting their
-///       data and the other granting access the original never granted,
+///  one deleting their data and the other granting access the original never granted,
 ///  so they are different answers.
 ///
 /// In TS you'd write (pseudocode):
@@ -138,23 +128,18 @@ pub(crate) enum AttributeRefusal {
 ///  rather than data a person wrote.
 /// Why:
 ///   A container without the label's module answers "operation not supported" for every one of them,
-///  and a
-///       process may not set or take off a label at all;
+///  and a process may not set or take off a label at all;
 ///  a correction that refused there would install nothing,
-///  and a
-///       label is not something a person typed,
-///  so a correction carries one when the system allows it and never
-///       counts it as a difference.
+///  and a label is not something a person typed,
+///  so a correction carries one when the system allows it and never counts it as a difference.
 ///  Smack names its labels after the LSM (`security.smack64`,
 ///  `security.smack64exec`
 ///       and the rest),
 ///  so the prefix is what matches them.
 ///  Every other attribute,
-///  `security.capability` and
-///       `security.ima` included,
+///  `security.capability` and `security.ima` included,
 ///  decides what the file may do or is data of the person's,
-///  and a refusal to
-///       carry one still stops the write.
+///  and a refusal to carry one still stops the write.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -171,8 +156,7 @@ pub(crate) fn is_a_label(name: &[u8]) -> bool {
 ///  which is what a judgement compares.
 /// Why:
 ///  A label is the identity this system gives a file,
-///  so two descriptions that differ only there are the same
-///  state of the same file.
+///  so two descriptions that differ only there are the same state of the same file.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -187,10 +171,8 @@ fn is_not_a_label(attribute: &&Attribute) -> bool {
 ///  apart from the security labels each system gives.
 /// Why:
 ///  A fix carries a label when the system lets it and says so when it cannot,
-///  so a replacement that
-///       lacks the label the file had is still this fix's own file;
-///  comparing labels would keep a journal the fix
-///       wrote and would report a correction as the person's save.
+///  so a replacement that lacks the label the file had is still this fix's own file;
+///  comparing labels would keep a journal the fix wrote and would report a correction as the person's save.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -209,16 +191,13 @@ pub(crate) fn same_data(
 /// What:
 ///  Every extended attribute of the regular file at `path`,
 ///  in name order,
-///  read without following a
-///       symbolic link.
+///  read without following a symbolic link.
 ///  `&str` names the step that failed,
 ///  for the person's message.
 /// Why:
 ///   A fix replaces a file only when it can carry what the file holds,
-///  so the list is read before anything is
-///       written,
-///  and a value this process may not read refuses the correction instead of dropping a
-///       namespace silently.
+///  so the list is read before anything is written,
+///  and a value this process may not read refuses the correction instead of dropping a namespace silently.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -336,24 +315,17 @@ pub(crate) fn attributes_of(
 ///  Give the open replacement at `file` each of `attributes`,
 ///  and nothing else.
 ///  `Result<(), AttributeRefusal>` is the attribute the system refused and why,
-///  or the
-///       attribute the system would not take off.
+///  or the attribute the system would not take off.
 /// Why:
 ///   The descriptor cannot be redirected by a swap of the name,
-///  so the attributes land on the file that will be
-///  swapped in;
+///  so the attributes land on the file that will be swapped in;
 ///  the first refusal stops the write,
-///  because a replacement missing one of the
-///       person's attributes must not be installed at all.
-///  An attribute already present with the value the person had is set
-///       the same way:
-///  a system label that the file was created with is then replaced by the label the
-///       person's file carried,
+///  because a replacement missing one of the person's attributes must not be installed at all.
+///  An attribute already present with the value the person had is set the same way:
+///  a system label that the file was created with is then replaced by the label the person's file carried,
 ///  and a refusal to replace it is a refusal to fix.
-///  Everything the replacement carries that `attributes` does not name is then taken
-///       off,
-///  because a directory's default access-control list is copied onto every file created
-///       inside it,
+///  Everything the replacement carries that `attributes` does not name is then taken off,
+///  because a directory's default access-control list is copied onto every file created inside it,
 ///  and the replacement is created inside the Git directory:
 ///  a corrected file that kept that
 ///       list would grant an account access the original never granted (`take_off_every_extra`).
@@ -434,22 +406,16 @@ fn names_it(
 ///  Take off the open replacement at `file` every extended attribute `kept` does not name.
 /// Why:
 ///  A default access-control list belongs to the directory a file is created in,
-///  and the journal
-///       directory the replacement is written inside inherits one from the Git directory;
+///  and the journal directory the replacement is written inside inherits one from the Git directory;
 ///  the list is
 ///       then copied onto the replacement,
 ///  which after the swap decides who may read the person's file.
-///  A
-///       corrected file that kept it would grant an account the original never named read access,
-///  and
-///       comparing the displaced original cannot see it,
-///  because the unexpected list belongs to the
-///       replacement.
+///  A corrected file that kept it would grant an account the original never named read access,
+///  and comparing the displaced original cannot see it,
+///  because the unexpected list belongs to the replacement.
 ///  The list is read from the descriptor,
-///  so no other process can move the name
-///       between the listing and the removal,
-///  and a removal the system refuses stops the write rather than leaving
-///       a grant behind.
+///  so no other process can move the name between the listing and the removal,
+///  and a removal the system refuses stops the write rather than leaving a grant behind.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

@@ -3,8 +3,7 @@
 //! and what Git itself said when it refused.
 //! Why:
 //!  The probe (`manual_push_probe.rs`) and the lifecycle that reads its result share these types;
-//! they sit in a file of their
-//!  own so the probe stays under the file-size limit and this file needs nothing from it.
+//! they sit in a file of their own so the probe stays under the file-size limit and this file needs nothing from it.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -19,8 +18,7 @@ use crate::running_the_real_git_program::running_a_push_and_stopping_it_when_it_
 /// the exit status and the standard error it ended with.
 /// Why:
 ///   When the dry run exits with a failure before it reports any destination,
-/// Git has refused the push itself (a ref to
-///  delete that the remote lacks,
+/// Git has refused the push itself (a ref to delete that the remote lacks,
 /// a refspec naming nothing,
 /// a remote that does not exist,
 /// an option it does not know).
@@ -47,8 +45,7 @@ pub struct GitRefusal {
 /// Why:
 ///   Every variant stops the policy lifecycle;
 /// none guesses an update.
-/// A failure of the wrapper's own reading is a
-///  content-unavailable engine failure,
+/// A failure of the wrapper's own reading is a content-unavailable engine failure,
 /// and a refusal by Git carries Git's own report instead.
 ///
 /// In TS you'd write (pseudocode):
@@ -60,8 +57,7 @@ pub struct ManualPushProbeError {
     /// Diagnostic naming what could not be established.
     pub message: String,
     /// Git's refusal when Git itself ended the dry run before it reported any destination;
-    /// `None` for a failure of the
-    ///  wrapper's own reading.
+    /// `None` for a failure of the wrapper's own reading.
     pub refusal: Option<GitRefusal>,
     /// What the person can do about it,
     /// which the hint is chosen by.
@@ -101,8 +97,7 @@ pub(crate) fn probe_error(
 ///  The cause of a Git query that could not produce an exit status.
 /// Why:
 ///   A query that never started means the Git the wrapper runs is missing;
-/// one stopped at its deadline already says in its
-///  message which setting changes the deadline;
+/// one stopped at its deadline already says in its message which setting changes the deadline;
 /// anything else Git did not explain.
 ///
 /// In TS you'd write (pseudocode):

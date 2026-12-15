@@ -128,8 +128,7 @@ pub(crate) fn takes_next_token(token: &OsStr) -> bool {
 /// Why:
 ///   Everything after it is a path,
 /// so a wrapper option must never follow it;
-/// a `--` that is the value of an option such as
-///  `-m` is a message and not the separator.
+/// a `--` that is the value of an option such as `-m` is a message and not the separator.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

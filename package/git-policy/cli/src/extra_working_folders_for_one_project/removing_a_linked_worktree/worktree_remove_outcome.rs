@@ -4,17 +4,14 @@
 //! Why:
 //!  A command that removes a worktree can end in ways whose next steps differ:
 //! Git removes it (nothing changed),
-//! the
-//!  work is done,
+//! the work is done,
 //! the work is done and nothing of it was the removal's to delete,
 //! the wrapper refuses,
-//! or the files
-//!  are gone and the registration is not.
+//! or the files are gone and the registration is not.
 //!  Every caller matches on these,
 //! so they are one subject,
 //! apart from the removal's own steps,
-//! which reached the repository's
-//!  length limit.
+//! which reached the repository's length limit.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -31,8 +28,7 @@ use crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::
 /// the work is done,
 /// the wrapper refuses
 ///  because something beside the worktree would be left behind by a removal,
-/// or the files are gone and the registration
-///  is not,
+/// or the files are gone and the registration is not,
 /// which only the person can finish and which must never reach Git,
 /// or the folder stands at the name again because something wrote into it after the removal's own pass,
 /// which the person clears once that writer has ended.
@@ -60,8 +56,7 @@ pub enum RemoveOutcome {
     ///
     /// The ending is not `Removed`:
     /// every file of the worktree is gone when the command returns,
-    /// and nothing waits for the commit
-    ///  service,
+    /// and nothing waits for the commit service,
     /// which `Removed` promises.
     DestroyedInPlace,
     /// The worktree and its registration are gone,
@@ -70,8 +65,7 @@ pub enum RemoveOutcome {
     /// nothing was destroyed in one step and nothing waits for the commit service.
     ///
     /// `Removed` cannot stand for this,
-    /// because the command that prints a line for `Removed` promises a delete the commit
-    ///  service still has to make,
+    /// because the command that prints a line for `Removed` promises a delete the commit service still has to make,
     /// and on this path there is none.
     RemovedAroundNothingLeft,
     /// The removal is refused and nothing was changed;

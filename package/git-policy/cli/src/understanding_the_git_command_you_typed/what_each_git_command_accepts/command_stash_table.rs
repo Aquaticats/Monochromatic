@@ -1,10 +1,8 @@
 //! What:
 //!  The option tables of every `git stash` subcommand in Git 2.56.0.
 //! Why:
-//!  `git stash` dispatches to subcommands that each parse their own options with their
-//!      own flags (builtin/stash.c);
-//!  whether a token is an option value depends on which
-//!      subcommand reads it.
+//!  `git stash` dispatches to subcommands that each parse their own options with their own flags (builtin/stash.c);
+//!  whether a token is an option value depends on which subcommand reads it.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -14,8 +12,7 @@
 /// What:
 ///  Bring the row type,
 ///  its builder,
-///  the arity names and the parse-mode type into
-///       this file.
+///  the arity names and the parse-mode type into this file.
 ///  `UNREAD` is the identifier of rows no stash fact reads.
 /// Why:
 ///   The tables are data for the shared tokenizer.
@@ -69,8 +66,7 @@ pub const STASH_PUSH_TABLE: &[OptionSpec] = &[
 
 /// `git stash save` (`save_stash`,
 ///  builtin/stash.c:2027-2045):
-///  `push` without the pathspec
-/// file options.
+///  `push` without the pathspec file options.
 pub const STASH_SAVE_TABLE: &[OptionSpec] = &[
     row(UNREAD, Some(b'k'), Some("keep-index"), Arity::None, true),
     row(UNREAD, Some(b'S'), Some("staged"), Arity::None, true),

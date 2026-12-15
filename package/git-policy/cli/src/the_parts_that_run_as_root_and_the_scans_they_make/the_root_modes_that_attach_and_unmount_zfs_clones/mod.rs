@@ -26,8 +26,7 @@
 //!   and the reading of a table row's own tags.
 //!
 //! - `mount_descriptor_read.rs`:
-//!   one mount's facts read from a descriptor by `statx(2)` and
-//!   `statmount(2)`,
+//!   one mount's facts read from a descriptor by `statx(2)` and `statmount(2)`,
 //!   with both mount numbers,
 //!   the set,
 //!   the peer group,
@@ -97,8 +96,7 @@
 //!   decided by step 4's table and recorded here.
 //!
 //! - `shared_mounts_beneath.rs`:
-//!   the exact count and the first four names of the shared mounts beneath
-//!   the checkout,
+//!   the exact count and the first four names of the shared mounts beneath the checkout,
 //!   each in the kernel's own spelling.
 //!
 //! - `propagation_record.rs`:
@@ -171,8 +169,7 @@
 //!   the names the sweep takes from the configuration and the mount table.
 //!
 //! - `propagation_step_before_a_sweep.rs`:
-//!   the checkout's private-propagation step at the head of the two modes that
-//!   decide about attaches,
+//!   the checkout's private-propagation step at the head of the two modes that decide about attaches,
 //!   and the seam a control hands its own step in through.
 //!
 //! - `sweep_configuration_refusal_words.rs`:
@@ -447,8 +444,7 @@ pub mod shared_mounts_beneath;
 #[path = "propagation_guest_arms_tests.rs"]
 mod guest_tests;
 
-/// The fixture and the small helpers the step's guest arm shares across its
-/// phases:
+/// The fixture and the small helpers the step's guest arm shares across its phases:
 /// the guest's pool,
 /// its checkout dataset,
 /// the table rows a phase reads,
@@ -621,8 +617,7 @@ pub mod handler_mode_arguments_requests;
 pub mod handler_mode_arguments_option_reads;
 
 /// The boot-units write's checkout and its two flags,
-/// read in a file of their
-/// own.
+/// read in a file of their own.
 pub mod handler_mode_arguments_write_boot_units_read;
 
 /// The mode word's read,
@@ -705,8 +700,7 @@ pub mod sweep_standing_mount_source;
 pub mod sweep_standing_mounts_kernel_table;
 
 /// Whether a clone's own mount stands at its slot,
-/// from one polled read of the kernel's mount table and that one mount's
-/// source.
+/// from one polled read of the kernel's mount table and that one mount's source.
 pub mod sweep_standing_mounts;
 
 /// What one attach step is asked and the answers it gives,
@@ -724,8 +718,7 @@ pub mod sweep_attach_step_rollback;
 /// and the answer an occupied slot gets before the attach.
 pub mod sweep_attach_step;
 
-/// The seccomp filter a control installs so the mount-source call answers
-/// nothing,
+/// The seccomp filter a control installs so the mount-source call answers nothing,
 /// and the statement a run makes about its containers' profile,
 /// never in the release build.
 #[cfg(all(test, target_os = "linux"))]

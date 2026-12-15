@@ -264,8 +264,7 @@ fn the_host_reads_reach_the_same_decision() {
 /// asking it for one fails the test.
 /// Why:
 ///  A destination outside the route's own slot is no add this route serves,
-///  and a table that fails when read proves the gate decided that before it
-///  read the machine.
+///  and a table that fails when read proves the gate decided that before it read the machine.
 struct ATableNoControlReads;
 
 impl MountedDatasets for ATableNoControlReads {
@@ -288,10 +287,8 @@ impl MountedDatasets for ATableNoControlReads {
 ///  without a `statfs` and without reading the mount table.
 /// Why:
 ///  Every add at any other path is this case,
-///  and the checkout's filesystem kind costs a syscall that no destination
-///  outside the route can need.
-///  On a fixture root that is no ZFS dataset this control passes without
-///  exercising the order,
+///  and the checkout's filesystem kind costs a syscall that no destination outside the route can need.
+///  On a fixture root that is no ZFS dataset this control passes without exercising the order,
 ///  because the filesystem kind answers first in that arm;
 ///  on this host's ZFS root it fails before the fix.
 #[test]

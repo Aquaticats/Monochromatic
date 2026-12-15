@@ -40,8 +40,7 @@ use std::path::PathBuf;
 ///   The creation writes the repository format,
 /// the common directory,
 /// the worktree root,
-/// the object directory and the ref
-/// backend into the shadow;
+/// the object directory and the ref backend into the shadow;
 ///  the pool's fill and the pool's claim compare those same facts,
 /// so a member is only ever taken by a commit that would have written it.
 ///

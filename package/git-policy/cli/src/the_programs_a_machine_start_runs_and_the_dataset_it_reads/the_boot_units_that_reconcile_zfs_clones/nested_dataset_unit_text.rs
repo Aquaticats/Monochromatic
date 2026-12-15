@@ -3,26 +3,20 @@
 //!  the unit that mounts it only after the gate proved the checkout,
 //!  and skips itself when the dataset is already mounted.
 //! Why:
-//!  `zfs mount -a` mounts a path descendant before the checkout or under a
-//!  shared checkout,
+//!  `zfs mount -a` mounts a path descendant before the checkout or under a shared checkout,
 //! and a later checkout attach hides it while the mount row
 //!  and any folder it made stay.
-//!  The project's answer sets such a dataset `canmount=noauto` and gives it this
-//!  unit,
+//!  The project's answer sets such a dataset `canmount=noauto` and gives it this unit,
 //! ordered after the gate,
-//! until the wrapper's own
-//!  `mount-path-descendant` mode is the thing that mounts it (V4 and V9,
+//! until the wrapper's own `mount-path-descendant` mode is the thing that mounts it (V4 and V9,
 //!  `doc/decision/cli-git-zfs-step-19-boot-mount-provider-and-ordering-choices.md`).
 //!  The mode exists in this build,
 //! so the `ExecStart` line here runs it;
 //!  the design's earlier explicit `zfs mount` shape is what it replaces,
-//! and the
-//!  `[Unit]` block is the same under both.
+//! and the `[Unit]` block is the same under both.
 //!  The condition is load-bearing:
-//!  a re-run of `zfs mount` on a mounted dataset prints `filesystem already
-//!  mounted` and exits one,
-//! while a skipped unit counts as success for a
-//!  consumer that requires it.
+//!  a re-run of `zfs mount` on a mounted dataset prints `filesystem already mounted` and exits one,
+//! while a skipped unit counts as success for a consumer that requires it.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -56,8 +50,7 @@ pub const DATASET_OPTION: &str = "--dataset";
 /// What:
 ///  The unit that mounts one nested dataset under the verified checkout.
 /// Why:
-///  the condition keeps the unit green where the provider already mounted the
-///  dataset,
+///  the condition keeps the unit green where the provider already mounted the dataset,
 ///  and the requirement on the gate is what makes the mount wait for a checkout
 ///  the gate proved rather than for whichever mount was there first.
 ///

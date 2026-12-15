@@ -41,8 +41,7 @@ fn entries_under(root: &Path) -> BTreeSet<(String, bool)> {
 /// Why:
 ///   Leaving those three out is only worth it if every entry the creation makes is one real Git would have made:
 ///  a directory Git has no shape for would be one the claim's own check could never see.
-///  What Git makes of the three on its own is the other control here and the commit in
-///  `shadow_pool_tests.rs`
+///  What Git makes of the three on its own is the other control here and the commit in `shadow_pool_tests.rs`
 ///  ("the commit a member builds is the commit a creation builds").
 #[test]
 fn the_skeleton_holds_what_a_creation_needs_and_leaves_pack_and_the_ref_folders_to_git() {

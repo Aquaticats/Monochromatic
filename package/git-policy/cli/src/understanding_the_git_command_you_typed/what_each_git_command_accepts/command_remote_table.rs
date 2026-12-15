@@ -3,13 +3,11 @@
 //!  which holds the one option Git reads before a subcommand.
 //! Why:
 //!  `git remote -v set-url origin <url>` is the same write as `git remote set-url origin <url>`,
-//!  so a rule that reads the
-//!       subcommand from the first token is bypassed by one letter.
+//!  so a rule that reads the subcommand from the first token is bypassed by one letter.
 //!  Git's own table is the only authority on
 //!       which spellings sit there,
 //!  and it holds exactly `-v`/`--verbose`,
-//!  `git remote
-//!       --git-completion-helper-all` printing `--verbose add rename rm remove set-head
+//!  `git remote --git-completion-helper-all` printing `--verbose add rename rm remove set-head
 //!       set-branches get-url set-url show prune update --no-verbose`.
 //!
 //! In TS you'd write (pseudocode):
@@ -32,8 +30,7 @@ use crate::understanding_the_git_command_you_typed::reading_options_the_way_git_
 ///  and accept `--no-verbose` as the same switch turned off.
 /// Why:
 ///   Every other option of `git remote` belongs to a subcommand,
-///  so this row is the whole
-///       table the wrapper parses before that subcommand.
+///  so this row is the whole table the wrapper parses before that subcommand.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

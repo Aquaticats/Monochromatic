@@ -1,8 +1,7 @@
 //! What:
 //!  The three steps of a work item whose producer has not approved it yet:
 //! hold it where nothing drains it,
-//! promote it when
-//!  the producer approves it,
+//! promote it when the producer approves it,
 //! and forget it when the producer refuses it,
 //! and the verdict the producer refused it with.
 //! Why:
@@ -11,8 +10,7 @@
 //!  before that command's post-commit gate has decided.
 //! A held record is both:
 //! no round lists the `held` state,
-//! so
-//!  only an explicit promotion makes the item runnable.
+//! so only an explicit promotion makes the item runnable.
 //!   A refusal outlives the command that made it:
 //! the queue pushes the branch and not one commit,
 //! so the next push of
@@ -64,8 +62,7 @@ use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::log_lines_o
 /// and it must not run
 ///  before that command's post-commit gate has decided:
 /// a held record is both.
-/// The holder is what lets a later command tell a wait that has a
-///  command behind it from one whose command is gone.
+/// The holder is what lets a later command tell a wait that has a command behind it from one whose command is gone.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -118,14 +115,11 @@ pub fn hold(
 ///  and whose command still runs.
 /// Why:
 ///   A held record keeps a commit's push out of the queue until its gate answers,
-/// and a push of the branch made for another
-///  commit sends every commit up to the tip:
-/// publishing the tip before that answer would publish a commit the gate may
-///  keep local.
+/// and a push of the branch made for another commit sends every commit up to the tip:
+/// publishing the tip before that answer would publish a commit the gate may keep local.
 ///  A record whose command is gone decides nothing ever,
 /// so it holds nothing back (`SPEC.md`),
-/// and a record that
-///  names no command is one of an earlier release,
+/// and a record that names no command is one of an earlier release,
 /// which holds nothing back as before.
 ///
 /// In TS you'd write (pseudocode):
@@ -189,8 +183,7 @@ pub fn undecided_commits(
 /// so a later recovery of the same batch would hold the push again
 ///  and publish a commit the gate refused.
 ///   The verdict keeps the branch and the reason as well,
-/// because the automatic push must stop before this commit and every
-///  command must say why,
+/// because the automatic push must stop before this commit and every command must say why,
 /// and a digest of the branch is not the branch.
 ///   The held record is given up only after the verdict is there:
 /// a record forgotten beside a verdict that was not written leaves neither,
@@ -263,8 +256,7 @@ pub fn block(
 ///  The one JSON line of a blocked verdict.
 /// Why:
 ///   The branch and the words hold no character the record's own reader cannot read back,
-/// and JSON escapes the ones they
-///  might hold,
+/// and JSON escapes the ones they might hold,
 /// so a branch name with a line feed and a message with a quote both survive.
 ///
 /// In TS you'd write (pseudocode):
@@ -297,11 +289,9 @@ fn blocked_record(
 /// and one per commit.
 /// Why:
 ///   The records are the only statement of a verdict,
-/// so the automatic push and every command's notice read them here rather than
-///  remembering anything.
+/// so the automatic push and every command's notice read them here rather than remembering anything.
 /// A record that cannot be read is still a verdict on a commit the gate refused,
-/// so it is
-///  named without its branch and words:
+/// so it is named without its branch and words:
 /// silence would let that commit be published.
 ///  A refusal the held records state is read here too,
 /// because the verdict goes into such a record first

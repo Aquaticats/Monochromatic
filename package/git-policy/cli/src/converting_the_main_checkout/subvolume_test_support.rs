@@ -5,17 +5,14 @@
 //! resume,
 //! rollback,
 //! refusal and index logic does not need btrfs,
-//! only the five operations
-//!  of `Platform` do.
+//! only the five operations of `Platform` do.
 //! The stand-in answers them on a plain directory tree:
 //! a "subvolume" is a directory registered by
 //!  its device and inode (an identity that survives the exchange and a rename,
 //! as a real subvolume root's does),
-//! file
-//!  clones are refused so the byte-copy path runs,
+//! file clones are refused so the byte-copy path runs,
 //! and the exchange is the real `renameat2`.
-//! These controls therefore
-//!  run on the container gate's tmpfs fixture root too.
+//! These controls therefore run on the container gate's tmpfs fixture root too.
 //! The controls that need the real ioctls use `btrfs_fixture`.
 //!
 //! In TS you'd write (pseudocode):

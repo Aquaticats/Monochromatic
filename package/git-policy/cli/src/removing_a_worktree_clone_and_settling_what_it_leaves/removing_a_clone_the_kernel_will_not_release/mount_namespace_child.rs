@@ -1,14 +1,12 @@
 //! What:
-//!  The single-threaded child that enters one mount namespace and runs one
-//!  piece of the act there:
+//!  The single-threaded child that enters one mount namespace and runs one piece of the act there:
 //!  the pipe,
 //!  the fork,
 //!  the entry,
 //!  the wait,
 //!  and the report it reads back.
 //! Why:
-//!  `setns(CLONE_NEWNS)` from a thread of a multithreaded process is refused
-//!  `EINVAL`,
+//!  `setns(CLONE_NEWNS)` from a thread of a multithreaded process is refused `EINVAL`,
 //!  and the same call from a single-threaded process succeeds
 //!  (`doc/planning/cli-git-zfs-forced-removal-holders-ended-and-caller-spared-design.md`,
 //!  F15,
@@ -16,8 +14,7 @@
 //!  so the act forks one single-threaded child per namespace,
 //!  enters it there,
 //!  and reads or changes that namespace's mounts from inside.
-//!  A child that outlived its handler would hold a namespace and every mount in
-//!  it,
+//!  A child that outlived its handler would hold a namespace and every mount in it,
 //!  so it asks the kernel to end it with its parent and rechecks that parent
 //!  before it acts,
 //!  and the handler waits for it on every path.
@@ -50,14 +47,11 @@ use std::os::fd::{
 };
 
 /// What:
-///  Enter one mount namespace in a child of this process and run one piece of
-///  the act there.
+///  Enter one mount namespace in a child of this process and run one piece of the act there.
 /// Why:
 ///  The child is single-threaded,
-///  which is the only state the kernel lets `setns` change the mount namespace
-///  in,
-///  and the handler waits for it on every path so no namespace outlives the
-///  act.
+///  which is the only state the kernel lets `setns` change the mount namespace in,
+///  and the handler waits for it on every path so no namespace outlives the act.
 ///
 /// # Errors
 /// The pipe or the fork was refused,
@@ -142,10 +136,8 @@ where
 ///  and enter the namespace,
 ///  reporting the refusal through the pipe and ending when the kernel refuses.
 /// Why:
-///  A child that survived its handler would hold the namespace it entered and
-///  every mount in there,
-///  so the kernel ends it with its parent and the recheck catches a parent that
-///  died before the request was made,
+///  A child that survived its handler would hold the namespace it entered and every mount in there,
+///  so the kernel ends it with its parent and the recheck catches a parent that died before the request was made,
 ///  and a `setns` the kernel refuses must reach the handler as a report rather
 ///  than as a silent child.
 ///

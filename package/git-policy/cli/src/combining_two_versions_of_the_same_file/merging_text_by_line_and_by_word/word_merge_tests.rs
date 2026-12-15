@@ -1,9 +1,7 @@
 //! Controls for the word-level three-way merge:
 //! equality with Jujutsu 0.46.0's stored results on the corpus,
-//! the cases the
-//!  owner named (the README conflict of merge `14601b28d3` resolves to the committed blob,
-//! both-append and a true overlap
-//!  stay conflicts),
+//! the cases the owner named (the README conflict of merge `14601b28d3` resolves to the committed blob,
+//! both-append and a true overlap stay conflicts),
 //! a file with one unresolvable region stays whole in conflict,
 //! and nothing either side wrote is dropped.
 
@@ -211,8 +209,7 @@ fn a_true_overlap_stays_a_conflict() {
 /// Every stored refusal input keeps its conflict,
 /// and the text a carried layer keeps holds both sides and no doubled word.
 /// The real case is merge `ef43afe9f9`,
-/// whose word-level pass shipped
-/// `return return without_variable == *selected;`
+/// whose word-level pass shipped `return return without_variable == *selected;`
 /// in `package/git-policy/cli/src/policy/policy_forbidden_strings.rs`.
 #[test]
 fn the_stored_refusal_inputs_stay_conflicts() {
@@ -586,8 +583,7 @@ fn a_region_with_the_same_insertion_on_both_sides_keeps_a_deleted_record_out() {
     );
 }
 
-/// A resolved file never writes back a whole line the base held that one side deleted and the other
-/// side kept,
+/// A resolved file never writes back a whole line the base held that one side deleted and the other side kept,
 /// which is the failure issue 6529 reports.
 #[test]
 fn no_record_one_side_deleted_is_written_back() {

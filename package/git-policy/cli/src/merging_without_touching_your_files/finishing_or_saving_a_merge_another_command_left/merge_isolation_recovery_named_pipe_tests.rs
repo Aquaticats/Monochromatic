@@ -53,8 +53,7 @@ use std::path::{
 };
 
 /// What:
-///  The world of one control with its record folder made and a named pipe standing where a record's
-///  name is.
+///  The world of one control with its record folder made and a named pipe standing where a record's name is.
 /// Why:
 ///  Every reader below looks the record up by its transaction ID,
 ///  so the pipe answers the same question a record does while no writer ever opens it.
@@ -141,8 +140,7 @@ fn a_record_that_is_a_named_pipe_stops_the_scan_at_once() {
     remove(world.parent.as_path());
 }
 
-/// A record that is a named pipe stops the recovery that reads every record before settling any
-/// at once,
+/// A record that is a named pipe stops the recovery that reads every record before settling any at once,
 /// naming itself,
 /// so the command the start of every wrapped command runs answers too.
 #[test]

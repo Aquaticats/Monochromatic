@@ -1,7 +1,6 @@
 //! The leave-out of a snapshot of the main checkout (on btrfs),
 //! the hand-over of the trash to the service,
-//! and the service's
-//!  handler:
+//! and the service's handler:
 //! what is set aside,
 //! what is kept,
 //! what the work item carries,
@@ -73,8 +72,7 @@ fn put(
 
 /// A main checkout that is a subvolume,
 /// with ignored state of every shape the rule tells apart,
-/// a tracked directory whose name
-///  the rule would leave out,
+/// a tracked directory whose name the rule would leave out,
 /// one nested worktree that is an ordinary directory and one that is a subvolume.
 fn main_with_state(root: &Path) -> PathBuf {
     let repo: PathBuf = subvolume_repository(root);
@@ -141,8 +139,7 @@ fn main_with_state(root: &Path) -> PathBuf {
 
 /// Plant a trash directory `name` below the trash parent of `worktree` with `count` entries,
 /// each holding a file,
-/// and return
-///  the manifest a leave-out would have written for it.
+/// and return the manifest a leave-out would have written for it.
 fn plant_trash(
     worktree: &Path,
     name: &str,
@@ -255,11 +252,9 @@ fn trash_of(stage: &Path) -> Option<PathBuf> {
 }
 
 /// A snapshot of the main checkout sets aside the ordinary nested worktree (its pointer unlinked first),
-/// the other checkout and
-///  the caches and run records,
+/// the other checkout and the caches and run records,
 /// keeps what a new worktree needs and every tracked directory,
-/// and the main checkout is not
-///  blocked by the ordinary nested worktree.
+/// and the main checkout is not blocked by the ordinary nested worktree.
 #[test]
 fn btrfs_a_snapshot_of_main_sets_aside_exactly_what_the_rule_leaves_out() {
     let Some(root) = btrfs_fixture("trash-snapshot") else {
@@ -337,8 +332,7 @@ fn btrfs_a_snapshot_of_main_sets_aside_exactly_what_the_rule_leaves_out() {
 }
 
 /// The blocker that declined a snapshot over an ordinary nested worktree no longer applies to the main checkout,
-/// and still
-///  applies to a linked worktree.
+/// and still applies to a linked worktree.
 #[test]
 fn btrfs_the_ordinary_nested_worktree_does_not_block_a_snapshot_of_main() {
     let Some(root) = btrfs_fixture("trash-blocker") else {
@@ -378,8 +372,7 @@ fn btrfs_the_ordinary_nested_worktree_does_not_block_a_snapshot_of_main() {
 
 /// A linked worktree sets nothing aside by the main checkout's rule,
 /// whatever it holds,
-/// and the
-///  only thing it moves is the trash an earlier add left.
+/// and the only thing it moves is the trash an earlier add left.
 #[test]
 fn btrfs_a_linked_source_sets_nothing_aside() {
     let Some(root) = btrfs_fixture("trash-linked") else {
@@ -414,10 +407,8 @@ fn btrfs_a_linked_source_sets_nothing_aside() {
 /// Why:
 ///   A container is an ordinary directory holding the ignored state of another worktree
 /// (credentials included),
-/// and its
-///  destination lies below the same folder as this add's,
-/// so a snapshot carries it whole and nothing names it
-///  afterwards:
+/// and its destination lies below the same folder as this add's,
+/// so a snapshot carries it whole and nothing names it afterwards:
 /// a `git add --all` in the new worktree would commit it.
 ///   The walk needs no btrfs to decide what it leaves out,
 /// so the control builds the snapshot's shape in a disposable directory.
@@ -484,16 +475,13 @@ fn a_stage_container_below_the_snapshot_is_set_aside() {
 
 /// What:
 ///  A snapshot taken from a linked worktree sets another command's stage container aside,
-/// while everything that worktree
-///  ignores itself stays.
+/// while everything that worktree ignores itself stays.
 /// Why:
 ///   A linked worktree has no leave-out rule of its own,
 /// so the stage rule is the one thing the leave-out decides there;
-///  the
-///  container holds another worktree's ignored state,
+///  the container holds another worktree's ignored state,
 /// credentials included,
-/// and nothing would name it in the new
-///  worktree.
+/// and nothing would name it in the new worktree.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -598,19 +586,16 @@ fn btrfs_a_snapshot_of_a_linked_worktree_sets_another_commands_stage_aside() {
 
 /// What:
 ///  The trash a snapshot made is left in the new worktree by the add,
-/// which hands it to the commit service with
-///  one line to the person,
+/// which hands it to the commit service with one line to the person,
 /// and the service's emptying of it is what deletes anything.
 /// Why:
 ///   The trash sits inside the new worktree,
-/// so a target commit that stops ignoring `.claude/` would make it
-///  stageable;
+/// so a target commit that stops ignoring `.claude/` would make it stageable;
 /// what keeps it out of the index is the repository's own exclude line,
 /// never an emptying the person waits for
 ///  (`worktree_trash_exclude_line.rs`).
 /// The add's own work is the record,
-/// and the emptying belongs to the service that runs
-///  it one worktree's trashes at a time.
+/// and the emptying belongs to the service that runs it one worktree's trashes at a time.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -955,16 +940,13 @@ fn the_trash_location_question_starts_check_ignore_without_quiet() {
 /// so the emptying covers them.
 /// Why:
 ///   An add killed after its swap and before its record leaves `.claude/cli-git-trash` in the worktree,
-/// holding what
-///  it left out,
+/// holding what it left out,
 /// another command's stage container with its credentials among them.
-/// The disposal is handed only the manifest
-///  of the add that runs,
+/// The disposal is handed only the manifest of the add that runs,
 /// so a carried trash would never be emptied there:
 /// the walk skipped the whole trash parent,
 ///  and the copy reached the new worktree.
-/// The trash's own manifest is what proves the wrapper made it and says which
-///  directories are its own,
+/// The trash's own manifest is what proves the wrapper made it and says which directories are its own,
 /// so it is moved into this add's trash and emptied with it.
 ///
 /// In TS you'd write (pseudocode):
@@ -1002,8 +984,7 @@ fn btrfs_a_snapshot_does_not_carry_an_inherited_trash_forward() {
 /// breadth first.
 /// Why:
 ///   The trash renames each directory it sets aside to a fresh name,
-/// so a control cannot name the path a
-///  container would have there;
+/// so a control cannot name the path a container would have there;
 /// finding its file says whether it reached the trash at all.
 fn holds_a_named_file(
     root: &Path,
@@ -1030,21 +1011,16 @@ fn holds_a_named_file(
 
 /// What:
 ///  A stage container of another command is removed before the snapshot is installed,
-/// not renamed into the
-///  trash that waits for its emptying.
+/// not renamed into the trash that waits for its emptying.
 /// Why:
 ///   A container holds another worktree's ignored state,
 /// credentials included,
-/// and the trash stands inside the
-///  new worktree from the install until the emptying runs;
-/// a command that runs `git add --all` in that window stages
-///  the credentials,
+/// and the trash stands inside the new worktree from the install until the emptying runs;
+/// a command that runs `git add --all` in that window stages the credentials,
 /// and emptying the trash afterwards does not take the blobs out of the index.
-/// What the leave-out
-///  moves for the caches,
+/// What the leave-out moves for the caches,
 /// the other checkouts and the run records still waits for the emptying,
-/// so the add pays only
-///  the container's removal.
+/// so the add pays only the container's removal.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -1089,16 +1065,12 @@ fn btrfs_a_stage_container_is_removed_before_the_snapshot_is_installed() {
 
 /// What:
 ///  A stage container inside a nested worktree that is moved whole is removed with it,
-/// so the trash never holds
-///  another command's credentials and a kill before the emptying cannot leave them stageable.
+/// so the trash never holds another command's credentials and a kill before the emptying cannot leave them stageable.
 /// Why:
 ///   The leave-out moves a registered nested worktree that is an ordinary directory as one directory,
-/// and the
-///  check that removes a container looks only at the name it was handed:
-/// a container inside the moved
-///  directory has a parent named for the worktree,
-/// so nothing removed it and the trash carried it into the new
-///  worktree,
+/// and the check that removes a container looks only at the name it was handed:
+/// a container inside the moved directory has a parent named for the worktree,
+/// so nothing removed it and the trash carried it into the new worktree,
 /// where a target commit that stops ignoring the path makes it stageable.
 ///
 /// In TS you'd write (pseudocode):

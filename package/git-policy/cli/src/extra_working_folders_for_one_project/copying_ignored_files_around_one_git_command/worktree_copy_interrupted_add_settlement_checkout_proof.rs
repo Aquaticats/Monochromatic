@@ -32,8 +32,7 @@ pub(crate) const INDEX: &str = "index";
 /// its version and its entry count.
 /// Why:
 ///   The count alone answers whether a checkout had anything to write,
-/// and reading it needs no object
-///  name length,
+/// and reading it needs no object name length,
 /// so recovery reads a dozen bytes instead of parsing every entry.
 ///
 /// In TS you'd write (pseudocode):
@@ -56,14 +55,11 @@ const INDEX_COUNT_AT: usize = 8;
 /// so a file that cannot be read or does not begin with the index magic proves nothing,
 /// and a count of zero says the tree the checkout wrote has nothing in it to write into the worktree.
 /// The index is Git's file in the destination's administrative directory,
-/// so it is opened by the
-///  plain-file reader,
+/// so it is opened by the plain-file reader,
 /// which waits for no writer and follows no link:
-/// a name left as a named pipe in a
-///  directory this command did not make must end the proof at once,
+/// a name left as a named pipe in a directory this command did not make must end the proof at once,
 /// which is a record kept,
-/// never a
-///  command that waits for a writer that may never come ("nothing should ever wait forever or indefinitely").
+/// never a command that waits for a writer that may never come ("nothing should ever wait forever or indefinitely").
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -82,36 +78,27 @@ fn index_entry_count(index: &Path) -> Option<usize> {
 
 /// What:
 ///  Whether the checkout at the destination is proven whole or gone,
-/// which is when nothing is left for a person
-///  to finish.
+/// which is when nothing is left for a person to finish.
 /// Why:
 ///   Recovery never runs Git and never waits,
 /// so the proof is what the two directories say:
-/// the destination
-///  is gone,
+/// the destination is gone,
 /// its administrative directory holds an index,
-/// and no `index.lock` stands in the way of the next Git
-///  write there.
+/// and no `index.lock` stands in the way of the next Git write there.
 /// Then the index decides what a whole checkout holds beside Git's pointer:
-/// an index with entries belongs to
-///  a tree with files,
-/// so a destination holding only its `.git` file is the shape a kill between real Git and
-///  the checkout leaves;
+/// an index with entries belongs to a tree with files,
+/// so a destination holding only its `.git` file is the shape a kill between real Git and the checkout leaves;
 /// an index with no entries belongs to a tree with nothing to write,
-/// so a destination holding only its
-///  `.git` file is whole there,
-/// which is what a worktree at a commit with an empty tree looks like after
-///  every step finished.
+/// so a destination holding only its `.git` file is whole there,
+/// which is what a worktree at a commit with an empty tree looks like after every step finished.
 /// A lock with no index beside it is the shape a kill inside the index install leaves.
 /// What the proof cannot see:
 /// a process filling the destination beside an index that was written before it started
 ///  (another program's `git read-tree` without `-u`,
 /// then a copy),
 /// and the contents of the files it counts.
-/// Git's
-///  own `read-tree -u` and `reset --hard` hold `index.lock` for as long as they write,
-/// so the lock
-///  refuses those while they run,
+/// Git's own `read-tree -u` and `reset --hard` hold `index.lock` for as long as they write,
+/// so the lock refuses those while they run,
 /// and one such command writes the index last.
 ///
 /// In TS you'd write (pseudocode):

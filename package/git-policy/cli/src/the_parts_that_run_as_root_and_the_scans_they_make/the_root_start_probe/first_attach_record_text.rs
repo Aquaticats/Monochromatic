@@ -7,8 +7,7 @@
 //! Why:
 //!  A reader parses one fixed key per line and refuses free text,
 //!  so every word and every key's order live here,
-//!  and the process that claims the name writes those words rather than
-//!  deciding them
+//!  and the process that claims the name writes those words rather than deciding them
 //!  (`doc/planning/cli-git-zfs-start-probe-design.md`,
 //!  "The first real attach's record").
 //!  Every key is fixed and no value is a sentence,

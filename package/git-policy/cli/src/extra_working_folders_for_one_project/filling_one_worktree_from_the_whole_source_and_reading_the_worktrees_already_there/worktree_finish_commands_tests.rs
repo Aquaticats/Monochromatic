@@ -1,13 +1,11 @@
 //! What:
 //!  The two commands and the sentence a message prints for a worktree an interrupted add left:
-//! the hatch the finish command
-//!  names,
+//! the hatch the finish command names,
 //! the quoting of the path,
 //! and what the sentence says the reset discards.
 //! Why:
 //!  The controls in `src/the_fixtures_and_controls_a_test_of_the_built_program_uses/binary_printed_remedies_tests.rs` run the printed text end to end;
-//! these pin the words and the quoting that
-//!  make it run,
+//! these pin the words and the quoting that make it run,
 //! so a change to either is a change to what a person pastes.
 //!
 //! In TS you'd write (pseudocode):
@@ -23,8 +21,7 @@ use crate::understanding_the_git_command_you_typed::spellings_that_switch_the_wr
 use std::path::Path;
 
 /// A path a shell reads back unquoted is printed as it is,
-/// the finish command carries the guard's hatch directly after
-///  the subcommand,
+/// the finish command carries the guard's hatch directly after the subcommand,
 /// which is the only place the wrapper reads it,
 /// and it carries the ladder's own `--no-recurse-submodules`,
 /// because a person's `submodule.recurse` setting fails the checkout without it.

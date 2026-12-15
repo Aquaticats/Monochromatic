@@ -1649,8 +1649,7 @@ fn a_pid_file_of_another_device_is_left_alone() {
 }
 
 /// What:
-///  A PID file a holder rewrote in place with the very bytes it was judged with
-///  goes with the lock,
+///  A PID file a holder rewrote in place with the very bytes it was judged with goes with the lock,
 ///  and what that costs.
 /// Why:
 ///   Four facts cannot tell this file from the judged one:
@@ -1750,8 +1749,7 @@ fn an_arm_is_put_back_when_the_control_panics() {
 }
 
 /// What:
-///  A Git that takes the freed name while the abandoned holder's PID file still stands
-///  writes no PID file of its own,
+///  A Git that takes the freed name while the abandoned holder's PID file still stands writes no PID file of its own,
 ///  and the removal takes the abandoned one with its lock and leaves the new lock alone.
 /// Why:
 ///   This is the state the two unlinks meet in a repository:

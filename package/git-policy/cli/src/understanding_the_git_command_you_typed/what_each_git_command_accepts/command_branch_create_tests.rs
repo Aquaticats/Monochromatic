@@ -1,11 +1,9 @@
 //! What:
 //!  Branch-creation facts of `git branch`,
-//!  the escape hatch positions of all three
-//!       guarded commands,
+//!  the escape hatch positions of all three guarded commands,
 //!  and the regions Git refuses.
 //! Why:
-//!  The branch-worktree policy is bypassed by any creating spelling the parser reads as
-//!      listing,
+//!  The branch-worktree policy is bypassed by any creating spelling the parser reads as listing,
 //!  and blocks ordinary work when it reads a listing as creation.
 //!
 //! In TS you'd write (pseudocode):

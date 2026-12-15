@@ -59,8 +59,7 @@ pub struct BoundaryLook {
 /// Why:
 ///   A tree nothing can be read below may hold a mount point,
 /// and Git's own removal would delete through one,
-/// so the caller
-///  must refuse rather than hand the tree over.
+/// so the caller must refuse rather than hand the tree over.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -81,8 +80,7 @@ pub struct LookRefusal {
 /// Why:
 ///   The removal that goes around a volume it did not make must not change what it judges,
 /// and a read-only look is what the person's removal,
-///  the landed sweep and the commit service all
-///  decide with.
+///  the landed sweep and the commit service all decide with.
 /// The look is the one the emptying pass crosses:
 /// one plain name at a time below a descriptor,
 ///  never following a link,

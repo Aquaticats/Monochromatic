@@ -4,15 +4,11 @@
 //!  the clone's unmount,
 //!  the bind's unbind when the clone has left,
 //!  the bind's own unmount,
-//!  and the checked move back of a clone that landed on a stack the account
-//!  made.
+//!  and the checked move back of a clone that landed on a stack the account made.
 //! Why:
-//!  A mount the account stacks between a check and its call is the one the call
-//!  takes down,
-//!  so each call is preceded by a read of the topmost mount and followed by
-//!  one,
-//!  and a clone that landed on top of a stack is moved back before anything
-//!  else is unbound
+//!  A mount the account stacks between a check and its call is the one the call takes down,
+//!  so each call is preceded by a read of the topmost mount and followed by one,
+//!  and a clone that landed on top of a stack is moved back before anything else is unbound
 //!  (`doc/planning/cli-git-zfs-staging-under-cache-design.md`,
 //!  "The unmount call from staging").
 //!  The pair's calls sit apart from the turn's first checks,
@@ -54,8 +50,7 @@ pub(crate) fn topmost_at(
 ///  Unmount the clone and then the bind,
 ///  with the topmost check before each call and the transition check after it.
 /// Why:
-///  A mount the account stacks between a check and its call is the one the call
-///  takes down,
+///  A mount the account stacks between a check and its call is the one the call takes down,
 ///  and the transition check is what catches it.
 pub(super) fn unmount_the_pair(
     request: &UnmountRequest<'_>,

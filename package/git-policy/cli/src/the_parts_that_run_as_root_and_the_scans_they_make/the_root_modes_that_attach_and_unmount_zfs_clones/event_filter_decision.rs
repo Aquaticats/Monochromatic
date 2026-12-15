@@ -3,8 +3,7 @@
 //!  why it decided it,
 //!  and the one line each answer is written as.
 //! Why:
-//!  The route wants only the events about its clone parent and the datasets
-//!  below it,
+//!  The route wants only the events about its clone parent and the datasets below it,
 //!  so every other history event of every pool is dropped before the
 //!  compatibility gate and before `/dev/zfs` is opened,
 //!  and the drop is one line a person and the journal can read
@@ -14,8 +13,7 @@
 //!  and veto entry V2).
 //!  A dropped event proves nothing about a request,
 //!  so every reason here names the names it compared and says that no pass ran,
-//!  and a request that no event reached is the finding the design already gives
-//!  `doctor`
+//!  and a request that no event reached is the finding the design already gives `doctor`
 //!  (the same file,
 //!  "What doctor reports for a clone whose last event was lost").
 //!
@@ -47,10 +45,8 @@ pub enum FilterDecision {
 /// What:
 ///  Why an event may start a pass.
 /// Why:
-///   Two of the reasons are the route's own scope and three are names the
-///  filter could not learn,
-///  and a reader has to tell the accidental recovery a missing name gives from
-///  the event the route truly wants.
+///   Two of the reasons are the route's own scope and three are names the filter could not learn,
+///  and a reader has to tell the accidental recovery a missing name gives from the event the route truly wants.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -107,8 +103,7 @@ impl FilterDecision {
     ///  Whether the event may start a pass.
     /// Why:
     ///   The caller decides what a pass costs and what a drop costs,
-    ///  and one answer keeps that branch out of the caller's reading of the
-    ///  reasons.
+    ///  and one answer keeps that branch out of the caller's reading of the reasons.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -125,8 +120,7 @@ impl FilterDecision {
     ///  because a dropped event is the trigger that did not arrive,
     ///  and the line must say that no pass ran and that nothing was opened;
     ///  a pass says which of the route's own cases it fell in,
-    ///  so a verbose run tells the route's events from the accidental recovery
-    ///  a missing name gives.
+    ///  so a verbose run tells the route's events from the accidental recovery a missing name gives.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -144,8 +138,7 @@ impl FilterDecision {
 ///  The line a pass is written as.
 /// Why:
 ///  Each case names what the delivery proved,
-///  so a reader can tell a drop's cost from a pass that only a nameless
-///  delivery made.
+///  so a reader can tell a drop's cost from a pass that only a nameless delivery made.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

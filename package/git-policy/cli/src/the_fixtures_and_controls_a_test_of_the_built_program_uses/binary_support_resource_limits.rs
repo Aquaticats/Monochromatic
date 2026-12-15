@@ -79,8 +79,7 @@ impl LimitKind {
     }
 
     /// Changes the soft limit of the running process `pid` of the same user,
-    /// as the end of the pressure that caused it
-    ///  would:
+    /// as the end of the pressure that caused it would:
     /// the hard limit stays,
     /// so raising the soft limit up to it needs no privilege.
     #[cfg(target_os = "linux")]
@@ -118,8 +117,7 @@ impl LimitKind {
 
 /// How a fixture starts its commit services:
 /// a program in front of the service (a tracer),
-/// and limits on the service and
-///  everything it starts.
+/// and limits on the service and everything it starts.
 /// The default is the plain service of production.
 #[derive(Clone, Debug, Default)]
 pub struct ServiceLaunch {

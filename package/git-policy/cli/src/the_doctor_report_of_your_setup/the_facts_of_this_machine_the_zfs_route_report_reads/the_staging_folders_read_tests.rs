@@ -7,10 +7,8 @@
 //!  and a machine whose environment names no home.
 //! Why:
 //!  A staging folder another account could write,
-//!  one holding content and one whose name nothing derived are three states a
-//!  person must see,
-//!  and a cache nobody can name must answer unknown rather than the pass an
-//!  empty listing gets.
+//!  one holding content and one whose name nothing derived are three states a person must see,
+//!  and a cache nobody can name must answer unknown rather than the pass an empty listing gets.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -119,8 +117,7 @@ fn a_derived_folder_answers_its_mode_its_derivation_and_its_emptiness() {
 }
 
 /// What:
-///  A name the staging prefix begins but no removal derives answers that its
-///  name is not derived.
+///  A name the staging prefix begins but no removal derives answers that its name is not derived.
 /// Why:
 ///  Removing a name nothing derived would destroy a stranger's folder,
 ///  so the check reports the name and leaves it in place.
@@ -185,8 +182,7 @@ fn a_directory_a_link_and_a_malformed_file_stay_visible_beside_the_records() {
 
 /// What:
 ///  A cache that is not there answers absent,
-///  and a machine whose environment names no home answers unknown with the
-///  sentence.
+///  and a machine whose environment names no home answers unknown with the sentence.
 /// Why:
 ///  A cache nobody set up holds no staging folder,
 ///  while a cache nobody can name proves nothing about one.

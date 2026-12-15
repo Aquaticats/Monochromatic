@@ -3,12 +3,10 @@
 //!  a root-owned `0755` directory under `/run`,
 //!  its `result` file at `0644`,
 //!  the atomic publish of a whole record,
-//!  and the read that proves the directory and the file before either is
-//!  believed.
+//!  and the read that proves the directory and the file before either is believed.
 //! Why:
 //!  The record admits or refuses an attach,
-//!  and the design names readiness as a root-published fact a caller must be
-//!  able to check before a mount
+//!  and the design names readiness as a root-published fact a caller must be able to check before a mount
 //!  (`doc/planning/cli-git-zfs-worktree-design-proposal.md`,
 //!  "ZED reconciliation and mount safety",
 //!  "Requests,
@@ -19,8 +17,7 @@
 //!  This file holds the directory and the record's own name,
 //!  and the refusals,
 //!  the write,
-//!  the read and the withdrawal each sit in the file named for the job they
-//!  do,
+//!  the read and the withdrawal each sit in the file named for the job they do,
 //!  so a reader can hold one job at a time.
 //!
 //! In TS you'd write (pseudocode):
@@ -150,8 +147,7 @@ impl ReadinessFile {
     /// replacing the earlier one atomically.
     /// Why:
     ///   The directory is made when a fresh boot has none,
-    ///  the text is proved readable by the route's own reader before a byte is
-    ///  written,
+    ///  the text is proved readable by the route's own reader before a byte is written,
     ///  and every way out after the staging sibling was made removes it,
     ///  so this process's next publish is never blocked by its own failure.
     ///

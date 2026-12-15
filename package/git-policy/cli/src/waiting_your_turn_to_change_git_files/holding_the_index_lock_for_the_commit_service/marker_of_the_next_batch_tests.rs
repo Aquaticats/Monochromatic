@@ -230,25 +230,20 @@ static FLUSH_MAY_FINISH: std::sync::atomic::AtomicBool = std::sync::atomic::Atom
 /// The longest a held flush waits to be let go.
 /// Why:
 ///  A control that expects a landing to wait for the flush lets it go only after the lock is taken,
-/// and a landing that waits
-///  would hold the flush's gate forever;
+/// and a landing that waits would hold the flush's gate forever;
 /// the ceiling ends such a run instead of hanging it,
-/// and it is far past the
-///  cold staging a landing does on this disk (a flush of its own marker,
+/// and it is far past the cold staging a landing does on this disk (a flush of its own marker,
 /// which waits on the whole filesystem's dirty data),
-/// so
-///  a control that reads the held marker's file as still being written is reading a fact and not a race.
+/// so a control that reads the held marker's file as still being written is reading a fact and not a race.
 const HOLD_CEILING: Duration = Duration::from_secs(120);
 
 /// What:
 ///  Waits for the commit,
 /// then for the control to let this flush go,
-/// which is what makes "the flush was still running when the lock was
-///  taken" a fact and not a race against a clock.
+/// which is what makes "the flush was still running when the lock was taken" a fact and not a race against a clock.
 /// Why:
 ///   The flush is not asked of this disk:
-/// a flush here waits on the whole filesystem's dirty data and was measured past
-///  a minute under this host's load,
+/// a flush here waits on the whole filesystem's dirty data and was measured past a minute under this host's load,
 /// which no control's bound can hold.
 ///
 /// In TS you'd write (pseudocode):
@@ -342,11 +337,9 @@ fn held_failing_flush(_: &std::fs::File) -> std::io::Result<()> {
 /// and a landing waited for it on the commit's path
 ///  (`lock_stage_kind=pre`,
 /// 9 to 13 s measured 2026-11-10);
-/// the owner's bar is that a commit through the wrapper is not five
-///  seconds slower than native Git,
+/// the owner's bar is that a commit through the wrapper is not five seconds slower than native Git,
 /// so a landing stands aside from a flush still running instead.
-/// The flush is held until the commit
-///  is waiting for it,
+/// The flush is held until the commit is waiting for it,
 /// so the commit provably came during the flush.
 ///
 /// In TS you'd write (pseudocode):
@@ -838,13 +831,11 @@ fn a_link_in_the_place_of_the_flushed_file_is_not_placed() {
 /// What:
 ///  A commit that comes to a flush which then fails takes the lock the ordinary way,
 /// without waiting for that flush,
-/// and the failed flush removes
-///  its own file beside the landing.
+/// and the failed flush removes its own file beside the landing.
 /// Why:
 ///   The lock is taken while the flush is still running,
 /// which the marker's file in the directory shows;
-/// a landing that
-///  waited for the flush would find the file already gone.
+/// a landing that waited for the flush would find the file already gone.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -896,13 +887,11 @@ fn a_commit_that_comes_to_a_failing_flush_stages_its_own_without_joining_it() {
 
 /// What:
 ///  A marker for another batch that is still being flushed is left to finish rather than waited for,
-/// and it is removed once it is
-///  finished.
+/// and it is removed once it is finished.
 /// Why:
 ///   The commit's own path may not wait for the disk,
 /// and the marker is not the commit's;
-/// the file stays until it is safe to
-///  remove,
+/// the file stays until it is safe to remove,
 /// which is after its flush.
 ///
 /// In TS you'd write (pseudocode):
@@ -964,8 +953,7 @@ fn percentile(
 /// Measurement,
 /// not a control:
 /// what the lock path of a commit costs without and with the marker made ahead,
-/// under the load
-/// the host has.
+/// under the load the host has.
 /// The arms alternate in one directory on one disk,
 /// with a second cold arm as the same-binary control for the spread.
 /// Run it by name with `--run-ignored all --no-capture`;

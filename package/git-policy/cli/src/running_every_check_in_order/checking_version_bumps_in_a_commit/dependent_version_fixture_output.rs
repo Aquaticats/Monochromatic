@@ -1,6 +1,5 @@
 //! What:
-//! Render the native planner's results as the canonical texts the incumbent's driver
-//!       writes:
+//! Render the native planner's results as the canonical texts the incumbent's driver writes:
 //! failures by class,
 //! plans with their exact manifest bytes,
 //! and findings.

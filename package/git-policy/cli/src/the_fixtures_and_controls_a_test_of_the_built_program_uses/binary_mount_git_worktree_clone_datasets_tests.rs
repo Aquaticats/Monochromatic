@@ -13,8 +13,7 @@
 //!  a link to `libzfs` would make the wrapper unstartable on a machine without OpenZFS
 //!  and would put a CDDL library into a release that is not under that licence.
 //!  The root modes are modes of this one file now,
-//!  so the arms start it under the
-//!  installed ZED history event's name or through the words
+//!  so the arms start it under the installed ZED history event's name or through the words
 //!  (`doc/decision/cli-git-zfs-one-program-only-the-root-modes-join-the-wrapper.md`).
 //!  The device-absent arm states its environment before it claims anything:
 //!  on a host whose kernel has `/dev/zfs` it prints that it skipped,
@@ -228,8 +227,7 @@ fn the_matcher_names_a_planted_cddl_library_and_nothing_else() {
 /// request refuses at the start-time gate before the mode is entered.
 ///
 /// The device is stated absent first:
-/// on a host whose kernel loaded OpenZFS the gate may pass there and the mode
-/// answers its own step instead,
+/// on a host whose kernel loaded OpenZFS the gate may pass there and the mode answers its own step instead,
 /// which the dispatch controls read with a gate that answers without a kernel
 /// (`handler_mode_dispatch_tests`).
 #[test]

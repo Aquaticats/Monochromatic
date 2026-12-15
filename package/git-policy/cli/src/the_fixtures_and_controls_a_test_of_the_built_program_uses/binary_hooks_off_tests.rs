@@ -1,6 +1,5 @@
 //! Binary-level controls for traditional hooks never running through the wrapper,
-//! and for what `git monochromatic-git-policy-cli doctor`
-//!  says about the shims `git lfs` writes.
+//! and for what `git monochromatic-git-policy-cli doctor` says about the shims `git lfs` writes.
 //! A hook file in the hooks directory writes a marker when it runs.
 //! Forwarded commands,
 //! the commit path,
@@ -9,8 +8,7 @@
 //!  never exists,
 //! so no marker appears;
 //! hooks defined in the configuration still run,
-//! and a `-c core.hooksPath` the
-//!  caller writes brings a directory back.
+//! and a `-c core.hooksPath` the caller writes brings a directory back.
 //! Real Git started directly is the positive control for every marker.
 
 use super::commit::{

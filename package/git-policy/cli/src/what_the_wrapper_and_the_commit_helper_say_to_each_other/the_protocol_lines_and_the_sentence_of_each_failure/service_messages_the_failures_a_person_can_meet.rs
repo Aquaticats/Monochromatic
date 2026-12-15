@@ -180,8 +180,7 @@ pub enum ClientFailure {
     /// The worktree switched from `branch` to `now` while the commit was prepared;
     /// the message the person wrote,
     /// if any,
-    /// is
-    ///  saved in `file`.
+    /// is saved in `file`.
     BranchSwitched {
         branch: String,
         now: String,
@@ -213,8 +212,7 @@ pub enum ClientFailure {
         blocker: Option<String>,
     },
     /// The client stopped waiting and could not confirm the service withdrew the request;
-    /// `blocker` is what the service last said it
-    ///  was stuck in,
+    /// `blocker` is what the service last said it was stuck in,
     /// such as a branch write that has not returned.
     WithdrawalUnconfirmed { blocker: Option<String> },
     /// The person interrupted the command with `signal` while it waited,

@@ -38,8 +38,7 @@ fn refusal(
 
 /// Every optional policy is off when the file does not list it,
 /// and the refusal names the policy,
-/// the file and the
-///  key that turns it on at the policy's own default severity.
+/// the file and the key that turns it on at the policy's own default severity.
 #[test]
 fn an_unlisted_optional_policy_is_refused_with_the_key_that_turns_it_on() {
     let defaults: PolicyConfig = PolicyConfig::defaults();

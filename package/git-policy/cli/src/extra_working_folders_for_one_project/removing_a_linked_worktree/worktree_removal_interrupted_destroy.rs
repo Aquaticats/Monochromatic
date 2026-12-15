@@ -3,22 +3,17 @@
 //!  so that no removal is left half done by a kill or a failed step.
 //! Why:
 //!  The served removal destroys the subvolume first and removes the registration after it,
-//! and the registration is emptied and
-//!  removed through its own held descriptor and proof,
+//! and the registration is emptied and removed through its own held descriptor and proof,
 //! which can fail where Git's unlinks would not.
 //! A command killed in that window,
 //!  or one whose step failed,
 //! leaves a worktree Git reports as missing but registered,
-//! and `git worktree add` at that
-//!  path then refuses until someone runs `git worktree prune`.
+//! and `git worktree add` at that path then refuses until someone runs `git worktree prune`.
 //! The destroy is therefore recorded before the kernel call,
-//! in a
-//!  folder of the common Git directory,
+//! in a folder of the common Git directory,
 //! and every wrapped command finishes what such a record names:
-//! the registration is removed
-//!  once its records are copied into the removal snapshot the rescue route settles,
-//! so an unshown push failure in it is
-//!  shown rather than destroyed with it.
+//! the registration is removed once its records are copied into the removal snapshot the rescue route settles,
+//! so an unshown push failure in it is shown rather than destroyed with it.
 //! A record whose worktree is still there is dropped:
 //! the destroy did not happen,
 //!  so nothing is removed.
@@ -110,17 +105,13 @@ pub(crate) fn record_path(
 /// Why:
 ///   The record is written before the kernel call,
 /// so a kill before the call leaves the worktree where it was,
-/// and it is
-///  marked once the call returned,
+/// and it is marked once the call returned,
 /// so only that mark proves the files are gone.
-/// Without the distinction an absent
-///  pathname would be read as destruction,
+/// Without the distinction an absent pathname would be read as destruction,
 /// which it is not:
 /// a person can move an intact worktree,
-/// and emptying its
-///  registration leaves its `.git` file pointing at nothing.
-/// A record that cannot be written costs the automatic finish and
-///  nothing else,
+/// and emptying its registration leaves its `.git` file pointing at nothing.
+/// A record that cannot be written costs the automatic finish and nothing else,
 /// so the removal goes on and says so in the diagnostic log.
 ///
 /// In TS you'd write (pseudocode):
@@ -139,13 +130,11 @@ pub fn record_destroy(
 /// What:
 ///  `record_destroy`,
 /// with the owner the record names instead of this process,
-/// so a control can write the record of a removal that
-///  has ended.
+/// so a control can write the record of a removal that has ended.
 ///  `None` writes this process.
 /// Why:
 ///   Recovery leaves a record alone while its owner may still be running,
-/// and a control that simulates a killed removal has to
-///  write one whose owner is gone.
+/// and a control that simulates a killed removal has to write one whose owner is gone.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -193,11 +182,9 @@ pub fn record_destroy_with_owner(
 /// Why:
 ///   A record written before the call says only that a destroy was intended.
 /// The mark is written after the call,
-///  over
-/// the same name,
+///  over the same name,
 /// always as a whole file,
-/// so a later command has either the intent or the proof and never a torn
-///  record.
+/// so a later command has either the intent or the proof and never a torn record.
 /// A mark that cannot be written costs the automatic finish and nothing else.
 ///
 /// In TS you'd write (pseudocode):
@@ -260,21 +247,15 @@ pub fn record_destroyed(
 ///   A removal hands its subvolume to the service by renaming it out of the worktree,
 /// and the record's proof
 ///  that the files left the worktree's path was written only after that rename:
-/// a command killed in between
-///  left a record that said only that a destroy was intended,
+/// a command killed in between left a record that said only that a destroy was intended,
 /// with nothing at the worktree's path,
-/// and the
-///  next command could neither finish the registration nor prove the files had gone,
-/// so it reported the state
-///  once and left a registration the person had to prune (a review finding,
+/// and the next command could neither finish the registration nor prove the files had gone,
+/// so it reported the state once and left a registration the person had to prune (a review finding,
 /// F4).
-/// With the place written before
-///  the rename,
+/// With the place written before the rename,
 /// the same kill leaves a record whose target is gone and whose leaving place is named,
-/// and the
-///  next command finishes the registration the delete of that place belongs to.
-/// A record that cannot be read or written
-///  costs that finish and nothing else,
+/// and the next command finishes the registration the delete of that place belongs to.
+/// A record that cannot be read or written costs that finish and nothing else,
 /// and the rename goes on as before.
 ///
 /// In TS you'd write (pseudocode):

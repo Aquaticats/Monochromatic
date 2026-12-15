@@ -92,8 +92,7 @@ fn a_line_is_read_as_a_message_and_a_closed_connection_as_none() {
 
 /// A line that is not a message reads as none,
 /// which is what the empty line of a closed connection is too:
-/// the check that a
-/// read took some bytes,
+/// the check that a read took some bytes,
 /// before decoding,
 /// changes no result,
 /// because the empty line decodes to nothing by itself.
@@ -598,8 +597,7 @@ fn a_commit_that_landed_before_the_signal_came_stays_landed() {
 /// so a later attempt that gives up cannot say the commit was not made — that verdict removes the scratch tree a
 ///  landing still reads and invites the person to make the commit twice.
 ///  The control has the stand-in read the first request whole and answer nothing,
-/// then take the second connection and read
-///  nothing at all,
+/// then take the second connection and read nothing at all,
 /// so the client's second write fills the connection's buffers and ends at its silence bound.
 ///
 /// In TS you'd write (pseudocode):

@@ -5,8 +5,7 @@
 //! Why:
 //!  The step reaches a socket and a manager in production,
 //! so the seam is what a control can check:
-//! the line of a held
-//!  record must read the same whether or not a service answers,
+//! the line of a held record must read the same whether or not a service answers,
 //! and nothing may reach a real service from a control.
 //!
 //! In TS you'd write (pseudocode):
@@ -31,8 +30,7 @@ use std::path::{
 /// Why:
 ///   A released record stays in `pending` in that case,
 /// and the next service to look makes it,
-/// so the silence loses
-///  nothing.
+/// so the silence loses nothing.
 #[test]
 fn a_caller_with_no_service_asks_nobody() {
     let woken: RefCell<Vec<PathBuf>> = RefCell::new(Vec::new());

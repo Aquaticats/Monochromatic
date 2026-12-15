@@ -1,7 +1,6 @@
 //! Controls for the btrfs ioctl wrappers:
 //! the request-number encoding and structure sizes (everywhere),
-//! and one real
-//!  call of each ioctl on a btrfs fixture (where btrfs exists;
+//! and one real call of each ioctl on a btrfs fixture (where btrfs exists;
 //! elsewhere reported by the fixture helper).
 
 use super::*;
@@ -43,8 +42,7 @@ use std::path::PathBuf;
 /// type 0x94,
 /// numbers 14,
 /// 15 and 23,
-/// a 4096-byte
-///  argument) under the asm-generic encoding that x86,
+/// a 4096-byte argument) under the asm-generic encoding that x86,
 /// arm,
 /// arm64,
 /// riscv,
@@ -61,8 +59,7 @@ const WIDE_VALUES: &[u64] = &[0x9000_940e, 0x9000_940f, 0x9000_9417];
 
 /// The positive control of the encoding:
 /// the same function reproduces `libc::FICLONE`,
-/// which `libc` defines as
-///  `_IOW(0x94, 9, int)` for each architecture,
+/// which `libc` defines as `_IOW(0x94, 9, int)` for each architecture,
 /// before the btrfs numbers are trusted.
 #[test]
 fn the_encoding_reproduces_the_clone_request() {
@@ -73,8 +70,7 @@ fn the_encoding_reproduces_the_clone_request() {
 }
 
 /// Each encoding gives the numbers the kernel headers give under it,
-/// and the one for the architecture this is built for
-///  gives the constants the code uses.
+/// and the one for the architecture this is built for gives the constants the code uses.
 #[test]
 fn the_request_numbers_equal_the_header_values_of_every_encoding() {
     for (layout, expected) in [
@@ -231,11 +227,9 @@ fn off_btrfs_the_ioctls_report_a_missing_feature() {
 
 /// One real call of each ioctl:
 /// create makes a subvolume root,
-/// snapshot makes a second one that holds the source's
-///  files and shares its data,
+/// snapshot makes a second one that holds the source's files and shares its data,
 /// and destroy removes it (by the ioctl where the mount allows it,
-/// else the ioctl is refused
-///  with `EPERM` and `rmdir` removes the empty subvolume).
+/// else the ioctl is refused with `EPERM` and `rmdir` removes the empty subvolume).
 #[test]
 fn btrfs_create_snapshot_and_destroy_each_work_once() {
     let Some(root) = btrfs_fixture("fs-ioctl-real") else {
@@ -602,8 +596,7 @@ fn btrfs_a_subvolume_with_a_nested_subvolume_is_not_destroyed_in_one_step() {
 
 /// The two requests added for the destroy by id,
 /// as `_IOW` and `_IOWR` compute them under each encoding (type 0x94,
-/// numbers
-///  63 and 18,
+/// numbers 63 and 18,
 /// a 4096-byte argument):
 /// the asm-generic encoding,
 /// the wide one,
@@ -646,8 +639,7 @@ fn the_requests_for_the_destroy_by_id_equal_the_header_values_of_every_encoding(
 /// the destroy by id removes the one whose id it is given,
 ///  through a directory of the filesystem that is not its parent,
 /// and leaves the other (where the mount allows it;
-/// else
-///  the kernel refuses with `EPERM`,
+/// else the kernel refuses with `EPERM`,
 /// which also shows the request was understood and the id resolved).
 #[test]
 fn btrfs_the_destroy_by_id_removes_the_subvolume_whose_id_it_is_given() {

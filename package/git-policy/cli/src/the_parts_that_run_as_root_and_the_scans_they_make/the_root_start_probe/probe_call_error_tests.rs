@@ -1,10 +1,8 @@
 //! What:
-//!  Controls that one failed call's errno reaches the record's closed
-//!  vocabulary,
+//!  Controls that one failed call's errno reaches the record's closed vocabulary,
 //!  and a number the build does not name stays unnamed.
 //! Why:
-//!  An invented word would make the record read as if a call answered
-//!  something it did not.
+//!  An invented word would make the record read as if a call answered something it did not.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts

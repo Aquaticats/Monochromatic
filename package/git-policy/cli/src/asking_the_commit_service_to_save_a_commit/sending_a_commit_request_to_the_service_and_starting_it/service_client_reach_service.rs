@@ -112,13 +112,10 @@ use std::time::Instant;
 ///  because it is the better program and it is running (`service_release_order.rs`).
 /// A release text this build cannot order is not proven newer,
 /// so its service is asked to leave and the person is told which two texts could not be read against each other.
-/// The asking is bounded by
-///  the start wait from the first ask (the same wait the manager's start gets),
+/// The asking is bounded by the start wait from the first ask (the same wait the manager's start gets),
 /// because the retiring service still accepts connections until it has exited,
-/// and
-///  each connection it accepts in that time is asked again.
-/// A service of a newer protocol cannot be asked (it refuses a
-///  message it cannot read as its own),
+/// and each connection it accepts in that time is asked again.
+/// A service of a newer protocol cannot be asked (it refuses a message it cannot read as its own),
 /// so that ends the command.
 /// A service that is still there at the bound it was given ends the command with the words for another release,
 /// and the next command asks it to retire again.

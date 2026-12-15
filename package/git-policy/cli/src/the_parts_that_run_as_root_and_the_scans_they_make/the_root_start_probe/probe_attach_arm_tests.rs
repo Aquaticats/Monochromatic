@@ -3,8 +3,7 @@
 //!  a source no pool names is refused at the exclusive create with `ENOENT`,
 //!  and the failure names that step.
 //! Why:
-//!  The record must attribute a missing dataset or snapshot to the arm and the
-//!  call rather than inventing a cause,
+//!  The record must attribute a missing dataset or snapshot to the arm and the call rather than inventing a cause,
 //!  and this control runs only where a `zfs` context can be opened at all,
 //!  which the guest arms cover.
 //!

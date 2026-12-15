@@ -4,18 +4,14 @@
 //!  and every remedy that applies.
 //! Why:
 //!  Converting a checkout swaps its directory under every process and worktree,
-//! so the migration starts only when the
-//!  filesystem,
+//! so the migration starts only when the filesystem,
 //! the checkout and the state left by an earlier run allow it.
-//! The conditions are those of the proven
-//!  script (`doc/handover/cli-git-subvolume-migration-script.md`,
+//! The conditions are those of the proven script (`doc/handover/cli-git-subvolume-migration-script.md`,
 //! "Refusals") with the rest of the owner's rules:
 //!  nothing is spawned,
 //! and a refusal is text a person can act on.
-//! A condition checks only metadata (the dry run reads
-//!  `.git` and `.git/worktrees/*/gitdir`,
-//! and lists every directory of the tree once to count its entries for the free-space
-//!  check,
+//! A condition checks only metadata (the dry run reads `.git` and `.git/worktrees/*/gitdir`,
+//! and lists every directory of the tree once to count its entries for the free-space check,
 //! without opening a file).
 //!
 //! In TS you'd write (pseudocode):

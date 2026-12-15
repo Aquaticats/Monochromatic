@@ -112,8 +112,7 @@
 //!   removed as the last witness.
 //!
 //! - `removal_resume_live_intent.rs`:
-//!   whether a standing plan's clone still has the intent a removal may go on
-//!   from.
+//!   whether a standing plan's clone still has the intent a removal may go on from.
 //!
 //! - `removal_settle.rs`:
 //!   the Git settle of one removal.
@@ -133,8 +132,7 @@
 //!   made by the wrapper before it asks the handler for anything.
 //!
 //! - `removal_stop_sentences_for_the_holders.rs`:
-//!   the two sentences a removal prints when a fresh scan still finds the clone
-//!   held.
+//!   the two sentences a removal prints when a fresh scan still finds the clone held.
 //!
 //! - `the_clones_absence.rs`:
 //!   the absence proof a head destroy's word rests on:
@@ -205,8 +203,7 @@
 //!   after the last refusal.
 //!
 //! - `the_self_cancelling_seam.rs`:
-//!   what a removal that a holder stops asks of the answer that puts the clone
-//!   back,
+//!   what a removal that a holder stops asks of the answer that puts the clone back,
 //!   and which stop points this build reaches.
 //!
 //! - `the_sentences_of_a_plan_write_and_the_unmount.rs`:

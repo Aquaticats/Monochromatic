@@ -5,8 +5,7 @@
 //! Why:
 //!  The walk in `subvolume_sync_directory_visit.rs` decides what to copy;
 //! this file does the copying of one entry,
-//! with the recopy loop for
-//!  a file that changes under the copy.
+//! with the recopy loop for a file that changes under the copy.
 //! The bookkeeping for files with several names is `subvolume_sync_copy_link_record.rs`,
 //! and this file depends on the shared pieces
 //!  in `subvolume_sync_pass_state_and_checks.rs` and nothing from the walk's file.

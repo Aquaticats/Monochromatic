@@ -133,8 +133,7 @@ const CANNOT_START: &str = "cannot start";
 ///  `status`,
 ///  `commit`,
 ///  `add`,
-///  `reset` and `stash` each ended with
-///  "could not start ... to read the repository location" before any forward).
+///  `reset` and `stash` each ended with "could not start ... to read the repository location" before any forward).
 ///  The two are one arm of the entry's answer and one spelling of a query Git answers itself,
 ///  so the control shows the forward and not the announced answer of `--version`.
 ///

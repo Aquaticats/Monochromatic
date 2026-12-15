@@ -44,8 +44,7 @@ fn only_a_conflict_needs_the_person() {
 
 /// `builtin/receive-pack.c` `"pre-receive hook declined"`,
 /// shown by `transport.c` `print_ref_status` as `[remote rejected]`;
-/// the
-/// `remote:` line is the hook's own output.
+/// the `remote:` line is the hook's own output.
 const PRE_RECEIVE_DECLINED: &str = "remote: protected: pushes to main need a review        \nTo /srv/remote.git\n ! [remote rejected] main -> main (pre-receive hook declined)\nerror: failed to push some refs to '/srv/remote.git'\n";
 
 /// A `pre-receive` hook that printed nothing and refused,
@@ -66,8 +65,7 @@ const A_DECLINE_WITH_NO_REMOTE_LINE: &str = "To /srv/remote.git\n ! [remote reje
 ///  `doc/troubleshooting/github-lfs-integrity-rejection.md`,
 ///  the section "A refused push of `main` on 2026-11-27T17:43:56-05:00,
 ///  cleared by a push by hand",
-///  whose record holds these three lines for
-///  `0f69dbfe932f8c95605e5f523538ee80253b7e2b`,
+///  whose record holds these three lines for `0f69dbfe932f8c95605e5f523538ee80253b7e2b`,
 ///  and the same lines for the thirteen refusals of `2026-11-27T01:26:26-05:00`.
 ///  A bare repository's own `pre-receive` hook printing the same two lines gives this refusal's bytes back,
 ///  which is the shape the controls of `the_background_commit_helper/after_commit_work_of_the_service/service_push_retry_tests.rs` run.
@@ -108,8 +106,7 @@ const A_DELETION_REFUSED_AS_PROTECTED: &str = "remote: error: GH006: Cannot dele
 /// and a plain `git push origin main` of the same commit two minutes later landed it
 ///  (`doc/troubleshooting/github-protected-branch-refusal-that-cleared.md`).
 /// The `GH006` line is the only part of it that says the refusal is the hosting service's protected-branch rule:
-/// the reason beside it is the
-///  position where any server writes its own words,
+/// the reason beside it is the position where any server writes its own words,
 /// and the reason after the code is empty.
 const GITHUB_PROTECTED_BRANCH: &str = "remote: error: GH006: Protected branch update failed for refs/heads/main.\nremote: \nTo https://github.com/Aquaticats/Monochromatic\n ! [remote rejected]       main -> main (protected branch hook declined)\nerror: failed to push some refs to 'https://github.com/Aquaticats/Monochromatic'\n";
 
@@ -484,8 +481,7 @@ fn a_server_hook_decline_is_not_tried_again() {
 /// (`doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`,
 /// "A push GitHub refuses with GH009:
 /// keep trying";
-/// option C of
-/// `doc/planning/cli-git-push-refused-by-the-server-with-gh009.md`).
+/// option C of `doc/planning/cli-git-push-refused-by-the-server-with-gh009.md`).
 ///   The words it is matched on are GitHub's own code and sentence for it:
 /// the reason beside them,
 ///  `pre-receive hook declined`,
@@ -616,11 +612,9 @@ fn an_offline_failure_is_still_tried_again() {
 
 /// An HTTP 5xx answer of the LFS server is outside our control,
 /// like a network that is down:
-/// the push that met it ends with the
-///  program's words and the wrapper's explanation,
+/// the push that met it ends with the program's words and the wrapper's explanation,
 /// and no final failure is read from them,
-/// so the plan tries the push again by
-///  itself (pick 12 of the shipped-limits audit,
+/// so the plan tries the push again by itself (pick 12 of the shipped-limits audit,
 /// the coordinator's under the owner's delegation,
 /// open to the owner's veto).
 #[test]

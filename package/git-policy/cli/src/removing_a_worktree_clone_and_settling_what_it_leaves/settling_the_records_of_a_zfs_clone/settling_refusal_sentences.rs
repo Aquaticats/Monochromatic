@@ -33,8 +33,7 @@ use crate::removing_a_worktree_clone_and_settling_what_it_leaves::settling_the_r
 };
 
 /// What:
-///  The words a stop prints about a destruction plan that names this clone and
-///  cannot be read.
+///  The words a stop prints about a destruction plan that names this clone and cannot be read.
 /// Why:
 ///  A refusal about such a plan sends a person to this command,
 ///  so this command's own stop names the plan's file and what the plan's reader
@@ -60,10 +59,8 @@ fn the_plan_nobody_could_read(plan: &ThePlanNobodyCouldRead) -> String {
 ///  that nothing was settled,
 ///  and what a person does in each of the two absences the pool can answer.
 /// Why:
-///  One force and two forces refuse this plan when the pool answers for no clone
-///  of the record,
-///  so the release has no route and the sentence must say so and say what a
-///  person does then;
+///  One force and two forces refuse this plan when the pool answers for no clone of the record,
+///  so the release has no route and the sentence must say so and say what a person does then;
 ///  a listing the pool refused proves nothing of the sort
 ///  (issue 6675).
 fn the_plan_nobody_could_read_stop_sentence(

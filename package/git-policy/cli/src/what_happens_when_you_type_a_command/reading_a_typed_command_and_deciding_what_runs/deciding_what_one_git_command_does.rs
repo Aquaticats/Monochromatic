@@ -4,11 +4,9 @@
 //! Why:
 //!  The executable stays thin:
 //!  it gathers process facts,
-//!  asks this module for an
-//!      action,
+//!  asks this module for an action,
 //!  and performs it.
-//!  The decision itself is testable without replacing
-//!      the test process.
+//!  The decision itself is testable without replacing the test process.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -147,8 +145,7 @@ pub const EARLIER_COMMAND_WORD_NOTICE: &str = "monochromatic-git-policy-cli: `gi
 ///       `&Path` borrows this executable's path for the message.
 /// Why:
 ///   Forwarding again would bounce between the two wrappers forever;
-///  stopping
-///       names this executable so the user can fix PATH.
+///  stopping names this executable so the user can fix PATH.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -174,14 +171,10 @@ fn forwarded_to_self(own_executable: &Path) -> Action {
 /// Why:
 ///   Order matters.
 ///  The recursion check runs before anything else.
-///  Wrapper controls
-///       written before the subcommand are removed first,
-///  because Git's own reading of
-///       the arguments stops at them and would hide the subcommand from every later
-///       decision.
+///  Wrapper controls written before the subcommand are removed first,
+///  because Git's own reading of the arguments stops at them and would hide the subcommand from every later decision.
 ///  The management namespace is answered by the wrapper.
-///  Every other
-///       command goes through the wrapped-command lifecycle with real Git behind it.
+///  Every other command goes through the wrapped-command lifecycle with real Git behind it.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

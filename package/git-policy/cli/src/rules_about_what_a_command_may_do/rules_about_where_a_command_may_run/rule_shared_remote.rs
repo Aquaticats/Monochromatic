@@ -4,16 +4,12 @@
 //! and which settings it would change.
 //! Why:
 //!  One `.git/config` is shared by the main checkout and every linked worktree,
-//!  so a `remote set-url` run in a
-//!       worktree changes the push address of every other checkout;
-//!  once it made every push of the main checkout
-//!       fail and nothing recorded which command did it
+//!  so a `remote set-url` run in a worktree changes the push address of every other checkout;
+//!  once it made every push of the main checkout fail and nothing recorded which command did it
 //!       (`package/git-policy/cli/SPEC.md`,
 //!  "The remote settings every worktree shares";
-//!  the questions file's section "A push URL changed from a
-//!       worktree" left for it on 2026-11-19).
-//!  This file decides from the arguments alone which spelling of `git remote` and
-//!  `git config` writes that file;
+//!  the questions file's section "A push URL changed from a worktree" left for it on 2026-11-19).
+//!  This file decides from the arguments alone which spelling of `git remote` and `git config` writes that file;
 //!  it starts no process and reads no file.
 //!
 //! In TS you'd write (pseudocode):
@@ -26,8 +22,7 @@
 /// Why:
 ///   Which spelling is an option,
 /// a scope or a subcommand is Git's grammar,
-///  and each command's module
-///       already holds that answer.
+///  and each command's module already holds that answer.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -54,8 +49,7 @@ use std::path::PathBuf;
 ///  `&str` is borrowed text baked into the program.
 /// Why:
 ///   Callers and transcripts identify the finding by this stable code,
-///  which `event_hints.rs` lists as
-///       carrying its own hint.
+///  which `event_hints.rs` lists as carrying its own hint.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -68,8 +62,7 @@ pub const SHARED_REMOTE_SETTINGS_CODE: &str = "shared-remote-settings";
 ///  `&[u8]` borrows its bytes.
 /// Why:
 ///   `remote.origin.url` and `remote "origin"` are two spellings of the same section,
-///  and Git
-///       compares section names without case.
+///  and Git compares section names without case.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -79,8 +72,7 @@ const REMOTE_SECTION: &[u8] = b"remote";
 
 /// What:
 ///  Every `git remote` subcommand that writes the shared configuration.
-///  `&[(&[u8], &str)]` is a list of the spelling Git dispatches to and the word a
-///       diagnostic prints.
+///  `&[(&[u8], &str)]` is a list of the spelling Git dispatches to and the word a diagnostic prints.
 /// Why:
 ///   The other subcommands read (`get-url`,
 ///  `show`) or update remote-tracking refs (`prune`,
@@ -108,10 +100,8 @@ const WRITING_SUBCOMMANDS: &[(&[u8], &str)] = &[
 /// Why:
 ///   A remote subcommand,
 ///  one configuration key and a whole section are different things to say,
-///  and
-///       the refusal names the one it is about;
-///  an editor session names none of them and can change
-///       any of them.
+///  and the refusal names the one it is about;
+///  an editor session names none of them and can change any of them.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -133,19 +123,15 @@ pub enum SharedRemoteWrite {
 }
 
 /// What:
-///  The write a command would make to the remote settings every worktree of the repository
-///  shares,
+///  The write a command would make to the remote settings every worktree of the repository shares,
 /// and the file it names for it.
 ///  `Option<PathBuf>` is the path the command named,
 ///  when it named one.
 /// Why:
 ///   One `.git/config` is shared by the main checkout and every linked worktree,
-///  while a
-///       `git config --file` may name that file or a file of its own;
-///  only a caller that knows the
-///       working directory can resolve the path,
-///  so the decision reports it and the caller compares it with
-///       `$GIT_COMMON_DIR/config`.
+///  while a `git config --file` may name that file or a file of its own;
+///  only a caller that knows the working directory can resolve the path,
+///  so the decision reports it and the caller compares it with `$GIT_COMMON_DIR/config`.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -166,8 +152,7 @@ pub struct SharedRemoteChange {
 /// Why:
 ///   Git matches the subcommand words exactly,
 ///  without abbreviation,
-///  so one byte comparison per
-///       word is the whole reading.
+///  so one byte comparison per word is the whole reading.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -189,10 +174,8 @@ fn writing_subcommand(word: &[u8]) -> Option<&'static str> {
 ///  `&[u8]` borrows the token Git reads as a name.
 /// Why:
 ///   A key is written `section.subsection.name` and a section `section.subsection`,
-///  so the section
-///       is the bytes before the first dot;
-///  Git compares section names without case and keeps the subsection's
-///       case,
+///  so the section is the bytes before the first dot;
+///  Git compares section names without case and keeps the subsection's case,
 ///  so `Remote.Origin.URL` writes the same section as `remote.origin.url`.
 ///
 /// In TS you'd write (pseudocode):
@@ -213,8 +196,7 @@ fn names_remote_section(token: &[u8]) -> bool {
 ///  its subsection and its name.
 /// Why:
 ///   `split` takes the predicate itself,
-///  so the test is a named function instead of a closure that
-///       captures nothing.
+///  so the test is a named function instead of a closure that captures nothing.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -229,8 +211,7 @@ fn is_dot(byte: &u8) -> bool {
 ///  for a diagnostic that names it.
 /// Why:
 ///   A key or section name is normally text;
-///  `String::from_utf8_lossy` keeps a name that
-///       is not text readable instead of hiding the refusal.
+///  `String::from_utf8_lossy` keeps a name that is not text readable instead of hiding the refusal.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -247,8 +228,7 @@ fn token_text(token: &OsString) -> String {
 ///  `&mut` borrows the cursor that walks it.
 /// Why:
 ///   A key is written `section.name` and a section `section.name`,
-///  so the section is what both
-///       readings compare,
+///  so the section is what both readings compare,
 ///  and a token that names another section is not this rule's.
 ///
 /// In TS you'd write (pseudocode):
@@ -275,14 +255,12 @@ fn remote_token<'region>(
 /// Why:
 ///   Only a write to the repository's own file,
 ///  or to the one `--file` names,
-///  is shared by
-///       every worktree,
+///  is shared by every worktree,
 ///  and only a key,
 ///  a section and an edit change a remote setting;
 ///  a read,
 ///  a per-worktree file,
-///  the per-user file and a file the command names are none of this rule's
-///       business.
+///  the per-user file and a file the command names are none of this rule's business.
 ///  An edit names no setting and can change a remote one,
 ///  so it is refused as one.
 ///
@@ -344,8 +322,7 @@ fn config_write(
 ///   A region Git refuses writes nothing,
 ///  so its refusal is the answer and no measure is made;
 ///       every other command word is none of this rule's business.
-///  A write to a file the command names is decided
-///       by the caller,
+///  A write to a file the command names is decided by the caller,
 ///  which alone knows where the command runs.
 ///
 /// In TS you'd write (pseudocode):

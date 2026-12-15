@@ -9,8 +9,7 @@
 //!  the pair is only safe beside a gate that carries `ExecReload=`,
 //!  and the service names the mount unit by its escaped path,
 //!  which is the one spelling a drop-in on a learned unit is read under.
-//!  A control that checked the unescaped path would pass on a machine where
-//!  the pair is installed and inert.
+//!  A control that checked the unescaped path would pass on a machine where the pair is installed and inert.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts

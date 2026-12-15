@@ -3,18 +3,15 @@
 //! the invocation,
 //! how it can stop,
 //! what it came to,
-//! the selection
-//!  the command line makes,
+//! the selection the command line makes,
 //! and the policy checks over the private index.
 //! Why:
 //!  The preparation (`service_prepare.rs`) and the commit command (`commit_command.rs`) pass these between them.
-//! The
-//!  transaction that once landed a commit itself,
+//! The transaction that once landed a commit itself,
 //! with its registry,
 //! recovery and replay,
 //! is gone:
-//! the resident service is the
-//!  only writer of a commit (`doc/planning/cli-git-resident-service.md`,
+//! the resident service is the only writer of a commit (`doc/planning/cli-git-resident-service.md`,
 //! "Landing every command line").
 //!
 //! In TS you'd write (pseudocode):
@@ -60,8 +57,7 @@ use std::path::Path;
 /// Why:
 ///   The steps share one identity,
 /// one parsed commit region and one configuration;
-/// passing them together keeps a
-///   step from reading another invocation's state.
+/// passing them together keeps a step from reading another invocation's state.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -94,8 +90,7 @@ pub struct CommitInvocation<'a> {
 /// Why:
 ///   The incumbent's boundary maps each to a different ending:
 /// Git's own exit code with no wrapper text,
-/// a message
-///   with exit status 1,
+/// a message with exit status 1,
 /// a finding with exit status 2,
 /// or a verbatim stop text.
 ///
@@ -215,8 +210,7 @@ pub struct TransactionResult {
     /// when the transaction landed one.
     pub landed_oid: Option<String>,
     /// Whether the Git configuration read when the commit began holds LFS keys,
-    /// so the commit's auto-push must upload
-    ///  LFS objects first;
+    /// so the commit's auto-push must upload LFS objects first;
     /// `false` when nothing landed.
     pub uses_lfs: bool,
 }
@@ -294,12 +288,10 @@ pub fn decide_selection(
 /// What:
 ///  Rebuild the shipped checks over the private commit index:
 /// rule facts stay real,
-/// the candidates come from the
-///  private index against the recorded base.
+/// the candidates come from the private index against the recorded base.
 /// Why:
 ///   The incumbent's rules ask real Git about the real index,
-/// while the content policies read what the transaction
-///   corrects.
+/// while the content policies read what the transaction corrects.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

@@ -1,8 +1,7 @@
 //! What:
 //!  Argument and output-shape controls for the one location query.
 //! Why:
-//!  Whether a command runs from the repository root is read from the last line of this
-//!      query.
+//!  Whether a command runs from the repository root is read from the last line of this query.
 //!  A misread line turns a subdirectory into the root,
 //!  or the reverse.
 //!

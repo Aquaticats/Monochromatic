@@ -57,8 +57,7 @@ pub const INCOMPLETE_STATUS: u8 = 2;
 
 /// What:
 ///  One finding the linter reported and could not fix.
-///  `u64` holds the one-based
-///       line and column the linter gives.
+///  `u64` holds the one-based line and column the linter gives.
 /// Why:
 ///   The policy reports it with the incumbent's words,
 ///  naming the rule as configured.
@@ -103,12 +102,10 @@ pub struct LintRun {
 
 /// What:
 ///  The selected rule a finding code names.
-///  `&[MarkdownRule]` borrows the rules the
-///       configuration selected.
+///  `&[MarkdownRule]` borrows the rules the configuration selected.
 /// Why:
 ///   The linter prefixes every Markdown rule with `markdown/`;
-///  a code of a rule the
-///       one-rule configuration did not select means the linter ran something else.
+///  a code of a rule the one-rule configuration did not select means the linter ran something else.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -213,8 +210,7 @@ fn add_finding_bytes(
 
 /// What:
 ///  Interpret one finished in-process run over `input`.
-///  `Result<LintRun, String>` is the
-///       usable run,
+///  `Result<LintRun, String>` is the usable run,
 ///  or the reason it cannot be used,
 ///  for the person who ran the command.
 /// Why:

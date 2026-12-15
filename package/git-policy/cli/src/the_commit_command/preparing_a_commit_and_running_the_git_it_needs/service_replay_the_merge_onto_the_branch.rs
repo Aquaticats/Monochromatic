@@ -94,8 +94,7 @@ fn merge_at(
 /// are one Git run.
 /// A conflict is looked at again for the paths whose captured bytes
 ///  already contain what landed (the person's worktree held the other commit's edit when this one was run),
-/// which the
-///  merge alone reports as a conflict on adjacent edits;
+/// which the merge alone reports as a conflict on adjacent edits;
 /// only paths still in conflict after that are a conflict.
 ///
 /// In TS you'd write (pseudocode):

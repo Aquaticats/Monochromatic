@@ -1,6 +1,5 @@
 //! Controls for the steps after real Git returned:
-//! the snapshot rung serves a clean source with or without a tree
-//!  difference and prints Git's line;
+//! the snapshot rung serves a clean source with or without a tree difference and prints Git's line;
 //! every refusal destroys the stage and completes the worktree with `reset --hard`;
 //!  `--quiet` is honored on both;
 //! and no step runs a hook.
@@ -132,8 +131,7 @@ fn recording_runner(
 /// Run Git without a checkout the way the lifecycle does,
 /// then the ladder's `finish`;
 /// return the result,
-/// the steps and
-///  what was printed.
+/// the steps and what was printed.
 fn add_through_the_ladder(
     repo: &Path,
     root: &Path,
@@ -395,8 +393,7 @@ fn btrfs_quiet_prints_no_line() {
 
 /// A destination that holds more than Git's pointer is not served:
 /// the stage is destroyed,
-/// `reset --hard` completes the
-///  worktree with the work tree and git directory Git gives its own checkout,
+/// `reset --hard` completes the worktree with the work tree and git directory Git gives its own checkout,
 /// and nothing is carried.
 #[test]
 fn btrfs_a_refused_step_destroys_the_stage_and_completes_the_checkout_like_git() {
@@ -458,8 +455,7 @@ fn btrfs_a_refused_step_destroys_the_stage_and_completes_the_checkout_like_git()
 
 /// A failing `reset --hard` gives its status to the person,
 /// as Git's own would,
-/// and the worktree and its registration stay as
-///  they are for the person to finish or remove.
+/// and the worktree and its registration stay as they are for the person to finish or remove.
 #[test]
 fn btrfs_a_failing_checkout_step_gives_its_status() {
     let Some(root) = btrfs_fixture("finish-reset-fails") else {
@@ -612,8 +608,7 @@ fn btrfs_a_failing_checkout_after_a_refused_clone_rung_leaves_the_worktree_and_i
 
 /// A snapshot of the main checkout empties nothing itself:
 /// the trash the leave-out made travels out of the ladder,
-/// so the lifecycle
-///  empties it beside the package repair of the new worktree.
+/// so the lifecycle empties it beside the package repair of the new worktree.
 #[test]
 fn btrfs_a_snapshot_hands_its_trash_to_the_caller_instead_of_emptying_it() {
     let Some(root) = btrfs_fixture("finish-trash-handed-over") else {
@@ -662,15 +657,12 @@ fn btrfs_a_snapshot_hands_its_trash_to_the_caller_instead_of_emptying_it() {
 
 /// What:
 ///  A trash whose record cannot be written is emptied before the rung returns,
-/// and no trash nothing names travels
-///  on to the hand-over.
+/// and no trash nothing names travels on to the hand-over.
 /// Why:
 ///   The record is the only thing that empties a trash after the command,
-/// so a record that cannot be written leaves
-///  the trash with nothing that would ever remove it;
+/// so a record that cannot be written leaves the trash with nothing that would ever remove it;
 /// the add pays the emptying itself in that case,
-/// which no
-///  ordinary add reaches.
+/// which no ordinary add reaches.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -753,19 +745,15 @@ fn a_trash_whose_record_cannot_be_written_is_emptied_before_the_rung_returns() {
 
 /// What:
 ///  The manifest of a snapshot's trash is a durable record by the time the rung returns,
-/// so a command killed after the
-///  worktree is published still leaves a trash the service empties.
+/// so a command killed after the worktree is published still leaves a trash the service empties.
 /// Why:
 ///   The manifest is what says which directories the leave-out may delete,
-/// and the trash's name alone cannot
-///  reconstruct it.
+/// and the trash's name alone cannot reconstruct it.
 /// A record first written by the hand-over that runs after the copy and its repairs leaves every kill
 ///  between the swap and that step with a trash nothing will ever empty,
-/// which is disk the person has to find
-///  themselves.
+/// which is disk the person has to find themselves.
 /// The record is written the moment the trash stands in the published worktree,
-/// and the rung still empties
-///  nothing.
+/// and the rung still empties nothing.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -830,8 +818,7 @@ fn btrfs_a_snapshot_records_its_trash_before_the_rung_returns() {
 }
 
 /// A source file whose bytes were written again after the source was proven clean keeps the snapshot:
-/// the entry the stat data
-///  cannot vouch for is settled by content,
+/// the entry the stat data cannot vouch for is settled by content,
 /// so Git's own checkout never runs.
 #[test]
 fn btrfs_a_source_file_written_again_with_its_own_bytes_keeps_the_snapshot() {
@@ -1080,8 +1067,7 @@ fn an_error_from_a_failed_swap_back_does_not_own_the_stage() {
 
 /// When the records cannot be written,
 /// the add still succeeds:
-/// the marker only keeps a later report from calling a whole
-///  worktree interrupted,
+/// the marker only keeps a later report from calling a whole worktree interrupted,
 /// and nothing is deleted either way.
 /// The fixture's sparse anchor puts the source above the clone rung's size limit,
 /// so the clone rung serves the add on purpose.
@@ -1144,12 +1130,10 @@ fn btrfs_an_add_whose_records_cannot_be_written_still_succeeds_and_keeps_everyth
 /// A worktree that was moved away after the add was bound,
 /// with another worktree made at its path,
 /// is never reset:
-/// the fallback
-///  checkout verifies the binding and stops,
+/// the fallback checkout verifies the binding and stops,
 /// the replacement keeps its edits,
 /// the moved worktree keeps its registration,
-/// and the
-///  add fails with a report.
+/// and the add fails with a report.
 /// The fixture's sparse anchor puts the source above the clone rung's size limit,
 /// so the clone rung serves the add on purpose.
 #[test]
@@ -1229,8 +1213,7 @@ fn btrfs_a_fallback_never_resets_a_replacement_at_the_destination() {
 }
 
 /// A checkout that succeeded while the worktree was being moved and replaced is not taken for the add's:
-/// the status is a
-///  failure,
+/// the status is a failure,
 /// the replacement is untouched by anything the wrapper does afterwards,
 /// and no completion marker is written.
 /// The fixture's sparse anchor puts the source above the clone rung's size limit,
@@ -1296,8 +1279,7 @@ fn btrfs_a_checkout_that_ran_against_a_replacement_is_not_taken_for_the_adds() {
 }
 
 /// A registration replaced after the add was bound stops the clone rung before it writes anything:
-/// the destination keeps only
-///  Git's pointer,
+/// the destination keeps only Git's pointer,
 /// and the clones never reach the replacement's neighbourhood.
 #[test]
 fn btrfs_the_clone_rung_writes_nothing_when_the_registration_was_replaced() {
@@ -1450,8 +1432,7 @@ fn btrfs_a_converting_path_is_written_by_git_and_the_snapshot_rung_is_clean() {
 /// What:
 ///  The same control for a source whose conversion comes from the configuration rather than from an attributes rule:
 ///  `core.autocrlf=true` set after the files were committed,
-///  which is the class the conversion controls call
-///  `a_config_rule_gone_after_the_add_is_written_by_git`'s neighbour.
+///  which is the class the conversion controls call `a_config_rule_gone_after_the_add_is_written_by_git`'s neighbour.
 /// Why:
 ///   The fence reads `core.autocrlf` from the source's configuration,
 /// and the snapshot rung carries the source's bytes either way,

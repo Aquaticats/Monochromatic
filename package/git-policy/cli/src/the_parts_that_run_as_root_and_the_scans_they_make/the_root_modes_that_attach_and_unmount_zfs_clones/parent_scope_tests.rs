@@ -6,8 +6,7 @@
 //!  and an empty name.
 //! Why:
 //!  The filter compares a delivery against these two names,
-//!  and a name that resolved to a pool with no dataset would accept or drop
-//!  events the route never meant
+//!  and a name that resolved to a pool with no dataset would accept or drop events the route never meant
 //!  (`doc/planning/cli-git-zfs-lost-last-event-triggers-design.md`,
 //!  veto entry V2).
 //!

@@ -9,8 +9,7 @@
 //!  reads included,
 //!  and a pool name in a configuration can outlive the pool,
 //!  so each of the three is a check a person reads before anything below it,
-//!  and the device path and the pool's name travel with the answer so a
-//!  finding names what to check.
+//!  and the device path and the pool's name travel with the answer so a finding names what to check.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -67,8 +66,7 @@ pub enum DeviceState {
 ///  The device the route reads the pool through,
 ///  and what the caller's look at it answered.
 /// Why:
-///  One value carries the path so a finding names the device a person must
-///  check,
+///  One value carries the path so a finding names the device a person must check,
 ///  rather than a word like "the device".
 ///
 /// In TS you'd write (pseudocode):
@@ -88,8 +86,7 @@ pub struct DeviceFacts {
 ///  Whether the route's device is there and this account may open it.
 /// Why:
 ///  Every other pool read stands on this one,
-///  and the design's preflight asks for the account's own access rather than
-///  root's.
+///  and the design's preflight asks for the account's own access rather than root's.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -128,10 +125,8 @@ pub fn check_device(facts: &DeviceFacts) -> CheckOutcome {
 ///  in the three states a report keeps apart.
 /// Why:
 ///  The gate's own two outcomes are a compatible layout and a refusal,
-///  and a refusal at the device or identity step proves nothing about the
-///  layout,
-///  so that case is unknown here rather than a second finding about a device
-///  the device check already names
+///  and a refusal at the device or identity step proves nothing about the layout,
+///  so that case is unknown here rather than a second finding about a device the device check already names
 ///  (`doc/decision/cli-git-zfs-runtime-layout-checker.md`).
 ///
 /// In TS you'd write (pseudocode):
@@ -161,14 +156,12 @@ pub enum AbiFacts {
 }
 
 /// What:
-///  Whether the loaded module's layout matches the contract this build writes
-///  requests from.
+///  Whether the loaded module's layout matches the contract this build writes requests from.
 /// Why:
 ///  A mismatch disables every raw request,
 ///  reads included,
 ///  so a person must see it before anything else about the pool,
-///  and the release text is reported beside the verdict because nothing
-///  compares it with a rule.
+///  and the release text is reported beside the verdict because nothing compares it with a rule.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -215,8 +208,7 @@ pub fn check_abi(facts: &AbiFacts) -> CheckOutcome {
 ///  and what a read of the pool itself answered.
 /// Why:
 ///  A pool name in a configuration can outlive the pool,
-///  and the design's preflight asks whether the pool is there before any
-///  dataset below it is judged.
+///  and the design's preflight asks whether the pool is there before any dataset below it is judged.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

@@ -1,14 +1,11 @@
 //! What:
-//!  Whether the worktree an interrupted add copies its ignored state from is still somewhere a worktree could
-//!  stand,
+//!  Whether the worktree an interrupted add copies its ignored state from is still somewhere a worktree could stand,
 //! and the words for the one it is not.
 //! Why:
 //!  The listing that decides whether a source is registered runs inside the source's own directory,
-//! so a
-//!  source that was removed or replaced by a file cannot even be asked.
+//! so a source that was removed or replaced by a file cannot even be asked.
 //! That answer is about the source and not about the copy,
-//! so the pass that finishes the copy reads it from
-//!  here,
+//! so the pass that finishes the copy reads it from here,
 //! and a refusal that could change still leaves the records for the next command.
 //!
 //! In TS you'd write (pseudocode):
@@ -43,11 +40,9 @@ pub(crate) fn source_is_no_worktree_reason(source: &Path) -> String {
 /// Why:
 ///   A source that is gone,
 /// or one replaced by a file,
-/// is provably no worktree and no copy can ever be made from
-///  it,
+/// is provably no worktree and no copy can ever be made from it,
 /// while a directory that cannot be read proves nothing and is asked again by the next command.
-/// A source that
-///  is gone needs this answer because the registered-root listing cannot start in it.
+/// A source that is gone needs this answer because the registered-root listing cannot start in it.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

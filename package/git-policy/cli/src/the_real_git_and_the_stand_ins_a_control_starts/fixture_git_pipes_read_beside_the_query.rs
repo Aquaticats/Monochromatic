@@ -118,8 +118,7 @@ pub(crate) fn draining<R: Read + Send + AsRawFd + 'static>(
 ///  no process is left that holds a writing end of it.
 /// Why:
 ///  A pipe's end is the kernel's news:
-/// it arrives when the last writing end closes and stays there until
-///  someone asks,
+/// it arrives when the last writing end closes and stays there until someone asks,
 /// so a thread of this process that a loaded host wakes late still finds it instead of missing it.
 /// Asking the pipe is what makes this answer about the query and whatever it started,
 /// and not about when this process's own threads ran.

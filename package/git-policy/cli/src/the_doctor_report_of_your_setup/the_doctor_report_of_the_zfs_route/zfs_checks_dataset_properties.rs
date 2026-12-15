@@ -5,10 +5,8 @@
 //!  and each clone attached under the container's properties.
 //! Why:
 //!  A clone inherits `mountpoint` from its own parent,
-//!  so a container that inherits `legacy` from an ancestor hands each clone
-//!  the wrong source,
-//!  a clone that lost `mountpoint=legacy` could be mounted by the system's own
-//!  generator,
+//!  so a container that inherits `legacy` from an ancestor hands each clone the wrong source,
+//!  a clone that lost `mountpoint=legacy` could be mounted by the system's own generator,
 //!  and one that gained `setuid` or `devices` widens what its mount exposes,
 //!  so every failure names the dataset and the one property to fix.
 //!
@@ -50,8 +48,7 @@ use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_th
     value_of,
 };
 /// Where a property's value comes from,
-/// which tells a container that set `legacy` on itself from one that inherits
-/// it.
+/// which tells a container that set `legacy` on itself from one that inherits it.
 use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::local_user_property::{
     PropertyReading,
     read_local_property,
@@ -61,8 +58,7 @@ use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_
 ///  as a finding or nothing.
 /// Why:
 ///  The checkout,
-///  the container and each clone hold the same facts in a
-///  different shape,
+///  the container and each clone hold the same facts in a different shape,
 ///  so one comparison answers all three and a new property is one arm rather
 ///  than three.
 ///

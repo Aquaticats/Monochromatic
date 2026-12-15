@@ -39,8 +39,7 @@
 //! a commit at its process limit failed on 2026-11-25 saying nothing at all,
 //!  because its refusal waited in a queue that no thread would ever write (issue 6476).
 //!  That answer is the queue's own (`lines_written_by_a_thread.rs`),
-//!  because the service's log lines
-//!  meet the same refusal from the same limit;
+//!  because the service's log lines meet the same refusal from the same limit;
 //!  this file asks for it,
 //!  and names what its lines are for.
 //!  One line of the queue's is said here rather than by its caller:
@@ -52,8 +51,7 @@
 //!  so the notice is said where every diagnostic line is said,
 //!  through this file's own `write`,
 //!  and a caller that hands a line in by any path says it the same way.
-//!  Its words are
-//!  `the_words_of_a_diagnostic_line_and_the_lines_this_thread_wrote.rs`,
+//!  Its words are `the_words_of_a_diagnostic_line_and_the_lines_this_thread_wrote.rs`,
 //!  which the door over them shares.
 //!
 //! In TS you'd write (pseudocode):
@@ -379,8 +377,7 @@ fn say_the_reader_stopped(
 ///  and answers what the stream holds now.
 /// Why:
 ///   A line is not always text a `&str` can hold:
-///  a Git a commit asked for its own refusal prints bytes a path or a message of the person's may put
-///  outside UTF-8,
+///  a Git a commit asked for its own refusal prints bytes a path or a message of the person's may put outside UTF-8,
 ///  and decoding them would change what they read,
 ///  so the queue keeps bytes and this face takes them as they came.
 ///  `Written` says every byte of the line is in the stream,

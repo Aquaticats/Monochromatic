@@ -1,18 +1,15 @@
 //! What:
 //!  Controls for the plan:
 //! no request for an empty set,
-//! one request when the set
-//!  fits,
+//! one request when the set fits,
 //! the largest fitting prefix per chunk when it does not,
-//! the sort that
-//!  makes a plan repeatable,
+//! the sort that makes a plan repeatable,
 //! and the refusals a single name or a repeated name earns.
 //! Why:
 //!  The split is the piece's own decision and its control must fail without it:
 //!  the split controls assert every chunk's exact encoded size against the
 //!  budget and assert that one more name would not have fitted,
-//! so a plan that sent
-//!  the whole set in one request,
+//! so a plan that sent the whole set in one request,
 //! or one name per request,
 //! fails them.
 //!
@@ -155,8 +152,7 @@ fn the_boundary_is_the_encoded_request() {
     );
 }
 
-/// One name larger than the whole budget is refused before any request is
-/// made.
+/// One name larger than the whole budget is refused before any request is made.
 #[test]
 fn one_name_over_the_budget_is_refused_before_any_request() {
     let set: Vec<String> = five();

@@ -1,20 +1,17 @@
 //! What:
 //!  The client's wait for the commit service,
 //! with a fake service that sends exactly what a control says:
-//! heartbeats through
-//!  a long batch,
+//! heartbeats through a long batch,
 //! heartbeats that stop,
 //! a service that never starts and one that starts late.
 //! Why:
 //!  A wait that ended on nothing but the service's work would break the owner's rules
 //!  "You should (almost) never be waiting."
-//! and "Commits should never
-//!  fail.";
+//! and "Commits should never fail.";
 //! so the service's silence,
 //! the manager saying the start failed,
 //! and the start and answer ceilings each end the wait.
-//! A control that runs a real service
-//!  cannot make it stall on cue,
+//! A control that runs a real service cannot make it stall on cue,
 //! so the service here is a listener that follows a script.
 //!
 //! In TS you'd write (pseudocode):
@@ -210,8 +207,7 @@ fn client(
 }
 
 /// A service that keeps sending beats through a wait many times longer than the silence bound is waited for,
-/// and its answer
-/// is taken;
+/// and its answer is taken;
 /// the wait has no limit of the client's own.
 #[test]
 fn a_service_that_keeps_sending_heartbeats_through_a_long_batch_is_waited_for() {
@@ -259,8 +255,7 @@ fn a_service_that_keeps_sending_heartbeats_through_a_long_batch_is_waited_for() 
 ///  whether the landing has begun.
 /// Why:
 ///   The client knows only that no answer has come and that no place was named:
-/// the landing may be waiting behind
-///  another program's `index.lock`,
+/// the landing may be waiting behind another program's `index.lock`,
 /// so words that say the service has not started on the commit would be false.
 #[test]
 fn a_commit_the_service_named_no_place_for_is_told_the_service_has_not_said_where_it_stands() {
@@ -323,8 +318,7 @@ const ANSWERED_WHILE_THE_STREAM_IS_HELD: Duration = Duration::from_secs(10);
 /// Why:
 ///   The review of this notice names the sequence:
 /// a reader that stops draining must not hold the commit's own thread,
-/// which is the
-///  only thread that reads the answer,
+/// which is the only thread that reads the answer,
 /// withdraws a request at its ceiling and keeps the scratch directory fresh.
 struct StalledStream {
     /// Says that a line reached the stream and is now held there.
@@ -381,8 +375,7 @@ fn kept_within(kept: &Arc<Mutex<Vec<u8>>>) -> String {
 /// and the line it said reaches that stream when the reader takes it.
 /// Why:
 ///   The standing notice is written between two reads of the service's answer,
-/// so a reader that stopped draining it must cost
-///  the commit nothing:
+/// so a reader that stopped draining it must cost the commit nothing:
 /// the answer is still read,
 /// the command ends with it,
 /// and the line goes when the reader resumes.
@@ -458,8 +451,7 @@ fn a_commit_whose_notice_stream_stopped_taking_lines_still_lands() {
 ///  A place named by a service whose connection then ended is not printed as the place of the wait that follows.
 /// Why:
 ///   The place belongs to the batch of the service that named it,
-/// and the request is sent again to a service that decides its own
-///  batch;
+/// and the request is sent again to a service that decides its own batch;
 /// printing the old place turns an earlier service's batch into a false statement about this wait.
 #[test]
 fn a_place_from_a_service_that_went_away_is_not_printed_as_the_current_one() {
@@ -600,12 +592,10 @@ fn a_place_the_service_names_before_the_wait_matters_prints_nothing() {
 
 /// What:
 ///  A commit the service places after it has waited says how many commits go before it,
-/// and the record holds the place the service
-///  named.
+/// and the record holds the place the service named.
 /// Why:
 ///   `positions` stayed empty in every record of the incident,
-/// so the place a service names is what this control proves reaches both
-///  the person and the timing record.
+/// so the place a service names is what this control proves reaches both the person and the timing record.
 #[test]
 fn a_commit_the_service_places_after_a_wait_says_how_many_go_before_it() {
     let name: String = address("placed");
@@ -674,11 +664,9 @@ fn a_commit_the_service_places_after_a_wait_says_how_many_go_before_it() {
 /// the client says how long it has been quiet,
 /// says that the same commit is being sent again,
 /// asks again with the same request,
-/// and meets a
-/// service that accepts and greets nothing,
+/// and meets a service that accepts and greets nothing,
 /// which is the same silence;
-/// it ends with the plain failure that says whether the
-/// commit may have been made and what to do.
+/// it ends with the plain failure that says whether the commit may have been made and what to do.
 /// Why the notice names the seconds:
 ///  a service that is busy and one that has stopped look the same from the client,
 ///  and the person decides whether to wait or to run something else,
@@ -773,8 +761,7 @@ fn always_activating(
 /// Why:
 ///  An answer belongs to one control.
 ///  Two statics of this whole file once carried this word,
-/// and the two controls that set them slept while the other's
-///  value was wanted,
+/// and the two controls that set them slept while the other's value was wanted,
 /// so a threaded run failed one of them (issue 6484,
 ///  `doc/troubleshooting/git-policy-cli-two-heartbeat-controls-share-one-manager-switch.md`).
 ///  A fake manager of this file asks no session bus,
@@ -966,12 +953,10 @@ fn a_service_that_starts_late_is_waited_for_while_the_manager_does_not_say_faile
 }
 
 /// A unit the manager reports `inactive`,
-/// while the socket refuses the client's connection and nothing starts
-/// it,
+/// while the socket refuses the client's connection and nothing starts it,
 /// is started by the client's request to the manager at the first such answer,
 /// without waiting the start wait;
-/// the client
-/// goes on waiting and the service then answers.
+/// the client goes on waiting and the service then answers.
 /// A unit the manager reports `activating` is never asked to start.
 #[test]
 fn an_inactive_unit_is_asked_to_start_at_once_and_an_activating_one_is_not() {
@@ -1072,8 +1057,7 @@ fn a_manager_that_cannot_be_asked_leaves_the_wait_to_the_start_wait() {
 /// A command that waits on the service keeps its scratch directory from aging out:
 /// the sweep that removes entries older than
 /// `SCRATCH_STALE_AFTER` finds a waiter's directory fresh however long the wait lasts,
-/// and removes the same directory of a
-/// command that is no longer waiting (the positive control).
+/// and removes the same directory of a command that is no longer waiting (the positive control).
 #[test]
 fn a_waiting_command_keeps_its_scratch_directory_from_being_swept() {
     let name: String = address("keeps-scratch");
@@ -1164,8 +1148,7 @@ const CEILING_PATIENCE: Duration = Duration::from_secs(15);
 const SHORT_CEILING: Duration = Duration::from_millis(500);
 
 /// Runs the client on a thread and returns what it ended with and printed,
-/// or nothing when it was still waiting after
-///  `CEILING_PATIENCE`.
+/// or nothing when it was still waiting after `CEILING_PATIENCE`.
 fn client_within_patience(
     config: ClientConfig
 ) -> Option<(Result<Submitted, ClientFailure>, String)> {
@@ -1181,8 +1164,7 @@ fn client_within_patience(
 /// A fake service for the ceiling controls:
 /// the first connection is greeted,
 /// reads the request and beats for ever;
-/// the second is
-///  greeted and reads the line that asks for the withdrawal,
+/// the second is greeted and reads the line that asks for the withdrawal,
 /// which it returns with the answer `reply` gives (nothing:
 /// no answer).
 fn serve_a_wait_and_a_withdrawal(
@@ -1224,8 +1206,7 @@ fn serve_a_wait_and_a_withdrawal(
 /// A wait that passes the answer ceiling,
 /// with the service still sending heartbeats,
 /// is withdrawn:
-/// the client asks the service to
-/// withdraw the request of its identity on a new connection,
+/// the client asks the service to withdraw the request of its identity on a new connection,
 /// and when the service says it did,
 /// the command ends with the error
 /// that says the commit will not land later and what to run.
@@ -1261,8 +1242,7 @@ fn a_wait_past_the_answer_ceiling_withdraws_the_request_and_ends_with_the_error(
 /// The race:
 /// the commit landed just as the bound passed.
 /// The service answers the withdrawal with the landed commit,
-/// and the
-/// command reports success,
+/// and the command reports success,
 /// not the error.
 #[test]
 fn a_commit_that_landed_as_the_bound_passed_is_reported_as_landed() {
@@ -1293,8 +1273,7 @@ fn a_commit_that_landed_as_the_bound_passed_is_reported_as_landed() {
 }
 
 /// A service that does not answer the withdrawal ends the wait at the withdrawal's own ceiling,
-/// with the error that says it is not
-/// known whether the commit was made.
+/// with the error that says it is not known whether the commit was made.
 #[test]
 fn a_withdrawal_the_service_does_not_answer_ends_at_its_own_ceiling() {
     let name: String = address("ceiling-unconfirmed");
@@ -1317,8 +1296,7 @@ fn a_withdrawal_the_service_does_not_answer_ends_at_its_own_ceiling() {
 }
 
 /// A start the manager reports as under way (`activating`) is waited for only until the start ceiling,
-/// then ends with the plain
-/// failure that names the log.
+/// then ends with the plain failure that names the log.
 #[test]
 fn a_start_that_never_finishes_ends_at_the_start_ceiling() {
     let name: String = address("start-ceiling");
@@ -1379,8 +1357,7 @@ fn serve_a_withdrawal_that_says_the_request_is_inside_the_write(
 /// The notice that the request is inside the write reaches the client only on the connection it opened to ask for its withdrawal,
 /// because the write began within a minute of the answer ceiling (sol-1:
 /// the seven-second path was missed):
-/// the client does what a
-/// client that heard it earlier does,
+/// the client does what a client that heard it earlier does,
 /// and ends at its answer ceiling plus the extra wait,
 /// not at the withdrawal's ceiling.
 #[test]
@@ -1697,8 +1674,7 @@ fn said_after_a_quiet_wait_then_the_queued_lines(
 /// Why:
 ///   The words wait for the wait that matters,
 /// but that wait can be over before the client reads them:
-/// a client the machine held stopped read its
-///  answer only after it had spoken,
+/// a client the machine held stopped read its answer only after it had spoken,
 /// and a commit that landed printed "this commit is inside a write of the commit service".
 #[test]
 fn a_landing_already_queued_behind_the_words_of_a_write_is_not_called_inside_a_write() {

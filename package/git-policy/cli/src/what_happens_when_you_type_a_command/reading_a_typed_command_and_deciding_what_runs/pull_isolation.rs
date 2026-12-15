@@ -140,8 +140,7 @@ pub enum PullStep {
 /// Why:
 ///   That is the command `run_merge` starts,
 /// so the isolated merge,
-/// the lock wait and the second pass handle it as they
-///  handle a typed merge.
+/// the lock wait and the second pass handle it as they handle a typed merge.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -174,16 +173,13 @@ fn merge_forward(
 /// What:
 ///  Decide what to do with a `git pull`,
 /// and run its fetch when the merge half can be completed here;
-/// `real_index` is the index
-///  the working tree update waits on.
+/// `real_index` is the index the working tree update waits on.
 /// Why:
 ///   Everything before the fetch decides from the command line,
 /// the settings and the repository's state,
-/// so a pull this
-///  cannot mirror starts nothing;
+/// so a pull this cannot mirror starts nothing;
 /// after the fetch,
-/// a `FETCH_HEAD` that does not list exactly one head goes back to native
-///  Git's whole pull,
+/// a `FETCH_HEAD` that does not list exactly one head goes back to native Git's whole pull,
 /// which fetches again and words the refusal itself.
 ///
 /// In TS you'd write (pseudocode):

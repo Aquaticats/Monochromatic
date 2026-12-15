@@ -68,8 +68,7 @@ use std::path::PathBuf;
 ///  whatever the run's environment holds
 ///  (issue 6586).
 ///  The name carries the crate's test-only prefix,
-///  so the ban on a release file reading such a variable
-///  covers it too.
+///  so the ban on a release file reading such a variable covers it too.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

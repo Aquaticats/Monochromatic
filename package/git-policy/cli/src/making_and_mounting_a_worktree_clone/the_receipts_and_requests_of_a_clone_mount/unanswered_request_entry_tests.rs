@@ -5,8 +5,7 @@
 //!  and each field a reader refuses.
 //! Why:
 //!  The entry is what tells a later command that a clone still waits,
-//!  so a field this route would misread is a trigger lost or a request acted
-//!  on twice
+//!  so a field this route would misread is a trigger lost or a request acted on twice
 //!  (`doc/planning/cli-git-zfs-lost-last-event-triggers-design.md`,
 //!  "The record:
 //! one file per clone").

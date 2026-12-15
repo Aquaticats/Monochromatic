@@ -1,8 +1,7 @@
 //! What:
 //!  Commits whose options are a form real Git refuses,
 //!  through the built wrapper and the resident service:
-//!  each is refused with the status and the words the real Git of this host
-//!  prints,
+//!  each is refused with the status and the words the real Git of this host prints,
 //!  and leaves no commit,
 //!  no reference and no record of the commit service.
 //! Why:
@@ -177,8 +176,7 @@ fn a_staged_change(
 }
 
 /// What:
-///  Run one commit command line as real Git and through the wrapper in two
-///  repositories in the same state,
+///  Run one commit command line as real Git and through the wrapper in two repositories in the same state,
 ///  and require the same status and the same words,
 ///  with nothing changed in the wrapped one.
 /// Why:
@@ -470,8 +468,7 @@ fn wrapped_here(
 /// Why:
 ///  A row that names a directory may have more than one repository below it,
 ///  and what must stay unchanged is the whole tree:
-///  the composition that landed a commit in an unrelated repository changed a
-///  tree this way.
+///  the composition that landed a commit in an unrelated repository changed a tree this way.
 ///  The holder records are the wrapper's own account of the Gits it started
 ///  (`waits_logs_names_and_checksums_used_everywhere/the_proof_that_says_which_process_holds_a_lock/lock_holder_records.rs`),
 ///  which a later pass removes once every process it names is gone,

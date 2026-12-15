@@ -133,8 +133,7 @@ fn an_unusable_value_falls_back_to_the_class_default() {
 }
 
 /// A bulk step may run longer than a query step and is announced no sooner,
-/// and no first notice comes after the step
-///  would already have been stopped.
+/// and no first notice comes after the step would already have been stopped.
 #[test]
 fn the_object_class_is_the_more_patient_one_and_every_notice_precedes_its_bound() {
     assert!(OBJECT_QUIET_WINDOW > PLUMBING_QUIET_WINDOW);

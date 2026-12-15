@@ -1,7 +1,6 @@
 //! What:
 //!  The management grammar's two ZFS route words:
-//!  `cancel-worktree-removal <slot>` and
-//!  `settle-worktree-clone-record <slot> --confirm-removal-of <slot>
+//!  `cancel-worktree-removal <slot>` and `settle-worktree-clone-record <slot> --confirm-removal-of <slot>
 //!  --confirm-clone-guid <digits>`,
 //!  and the answer each prints.
 //! Why:

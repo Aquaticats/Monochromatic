@@ -1,11 +1,9 @@
 //! What:
 //!  Which directory the rollback deletes as the migration's stage,
-//! and the refusal when that directory is not the subvolume the migration
-//!  made.
+//! and the refusal when that directory is not the subvolume the migration made.
 //! Why:
 //!  The rollback's removal falls back to deleting a plain directory when the name holds no subvolume,
-//! so a directory
-//!  somebody else put there would be deleted with whatever it holds;
+//! so a directory somebody else put there would be deleted with whatever it holds;
 //! the journal names the subvolume the migration made,
 //!  and only that one is deleted,
 //! whatever the name holds now.
@@ -27,8 +25,7 @@ use std::path::PathBuf;
 ///   An exchange that began and did not finish leaves the checkout holding the subvolume this migration made and the
 ///  stage's name holding the original directory;
 /// the rollback renames the original aside,
-/// swaps the trees back and deletes
-///  the subvolume from the checkout's place,
+/// swaps the trees back and deletes the subvolume from the checkout's place,
 /// so the object it will delete is the one the checkout holds now.
 /// Every other state deletes what stands at the stage's name.
 ///
@@ -54,8 +51,7 @@ fn stage_that_the_rollback_deletes(run: &Run<'_>) -> PathBuf {
 /// the rollback deletes only the subvolume the migration created.
 /// Why:
 ///   The removal falls back to deleting a plain directory when the name holds no subvolume,
-/// so a directory that
-///  replaced the stage would be deleted with whatever it holds;
+/// so a directory that replaced the stage would be deleted with whatever it holds;
 /// and a journal that records no identity names no subvolume at all,
 /// so nothing can be shown to be the one this rollback deletes.
 ///

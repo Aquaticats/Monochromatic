@@ -1,8 +1,7 @@
 //! What:
 //!  A claim,
 //! kept in memory and taken with one compare-and-swap,
-//! on a file name that a thread of this process is publishing by the
-//!  checked rename;
+//! on a file name that a thread of this process is publishing by the checked rename;
 //! a second thread that wants the same name waits for the claim to end,
 //! for a bounded time.
 //! Why:
@@ -13,51 +12,39 @@
 //!  nothing better.
 //! Two threads of one service,
 //! the landing thread and a connection thread deciding one request,
-//! could both
-//!  pass the check and both rename,
+//! could both pass the check and both rename,
 //! each then believing it made the file.
-//! The owner kept that fallback for two programs on such a
-//!  disk ("Keep the fallback (Recommended)",
+//! The owner kept that fallback for two programs on such a disk ("Keep the fallback (Recommended)",
 //! 2026-11-07),
-//! and the coordinator settled the same-process case from the owner's
-//!  rules ("Use as few locks as possible.",
+//! and the coordinator settled the same-process case from the owner's rules ("Use as few locks as possible.",
 //! an atomic claim first;
 //! `doc/planning/git-policy-cli-full-tokio.md`,
-//! "Safe file
-//!  saving:
+//! "Safe file saving:
 //! the publish replaced",
 //! "Settled by the coordinator",
 //! item 1):
 //! the race is inside one process,
-//! so the process can
-//!  settle it by itself,
+//! so the process can settle it by itself,
 //! in memory and without a file.
 //! Two programs on such a disk can still overwrite each other;
-//! nothing
-//!  in memory reaches them.
+//! nothing in memory reaches them.
 //!  The claims are slots of a fixed table picked by a hash of the path.
-//! A claim is one atomic word taken by compare-and-swap and
-//!  given back when its guard drops,
+//! A claim is one atomic word taken by compare-and-swap and given back when its guard drops,
 //! a panic included,
 //! so no thread that dies holding one leaves a name closed.
-//! It is not
-//!  lock-free for a thread that finds the word taken:
-//! that thread sleeps on the word until the holder gives the name back and
-//!  wakes it (a futex wait on Linux,
+//! It is not lock-free for a thread that finds the word taken:
+//! that thread sleeps on the word until the holder gives the name back and wakes it (a futex wait on Linux,
 //! so no timer,
 //! no polling and no `thread::sleep`),
 //! the one wait this design needs,
-//! so that
-//!  the loser can read the winner's file whole afterwards;
+//! so that the loser can read the winner's file whole afterwards;
 //! the lock-inventory guard `checking_the_source_tree_against_the_rules/service_lock_inventory_tests.rs`
 //!  names mutexes,
 //! read-write locks,
 //! condition variables and `flock`,
 //! and this is none of them.
-//! Two different names that hash
-//!  to one slot wait for each other for the few microseconds a check and a rename take;
-//! that is slower for that pair and never
-//!  wrong.
+//! Two different names that hash to one slot wait for each other for the few microseconds a check and a rename take;
+//! that is slower for that pair and never wrong.
 //!  A wait is bounded ("nothing should ever wait forever"):
 //! past the bound the caller gets an error and nothing was published,
 //!  which is the one answer that cannot let two threads win.
@@ -90,16 +77,13 @@ use std::time::{
 };
 
 /// How many names can be claimed independently:
-/// a power of two far above the threads that publish at once (the service answers
-///  bursts of 128 clients,
+/// a power of two far above the threads that publish at once (the service answers bursts of 128 clients,
 /// and each decision holds its claim for a check and a rename),
 /// so two names seldom share a slot.
-/// No
-///  measurement picked it;
+/// No measurement picked it;
 /// it only has to exceed the threads a service has at once,
 /// and a shared slot costs a wait,
-/// not a
-///  wrong answer.
+/// not a wrong answer.
 const SLOT_COUNT: usize = 256;
 
 /// The word of a slot when no thread holds a name that hashes to it.
@@ -110,8 +94,7 @@ const HELD: u32 = 1;
 
 /// The word of a slot while one thread holds a name and another thread has gone to sleep on the word,
 /// or is about to;
-/// the holder's
-///  release then wakes one sleeper.
+/// the holder's release then wakes one sleeper.
 const HELD_WITH_A_SLEEPER: u32 = 2;
 
 /// The claims,
@@ -175,8 +158,7 @@ fn wake_one_sleeper(_slot: &AtomicU32) {}
 ///  A wake,
 /// the word changing before the sleep,
 /// a signal and the bound all return alike;
-/// the caller looks at the word again and at
-///  the clock,
+/// the caller looks at the word again and at the clock,
 /// so none of them needs telling apart.
 ///
 /// In TS you'd write (pseudocode):
@@ -229,12 +211,10 @@ fn slot_of(path: &Path) -> usize {
 
 /// What:
 ///  Hold the name `path` against every other thread of this process that publishes it by the checked rename,
-/// waiting at most
-///  `wait_at_most` for a holder that is there already.
+/// waiting at most `wait_at_most` for a holder that is there already.
 /// Why:
 ///   The check and the rename that follow are then one step to any other thread of the process.
-/// The error is `TimedOut` and means
-///  nothing was claimed,
+/// The error is `TimedOut` and means nothing was claimed,
 /// so the caller publishes nothing.
 ///
 /// In TS you'd write (pseudocode):

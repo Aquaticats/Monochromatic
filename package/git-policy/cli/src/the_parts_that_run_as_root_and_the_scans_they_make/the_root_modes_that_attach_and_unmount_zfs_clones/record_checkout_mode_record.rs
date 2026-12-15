@@ -50,8 +50,7 @@ pub const WRITING_NAME: &str = ".git-worktree-clone-checkout.writing";
 ///  The five facts the route reads out of one checkout.
 /// Why:
 ///  They are written together and compared together,
-///  so a record that agrees about the path and disagrees about the GUID cannot
-///  be answered as if it agreed.
+///  so a record that agrees about the path and disagrees about the GUID cannot be answered as if it agreed.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

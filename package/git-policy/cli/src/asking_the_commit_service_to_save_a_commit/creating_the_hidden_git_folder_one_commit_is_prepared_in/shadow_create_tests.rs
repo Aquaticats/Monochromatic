@@ -659,8 +659,7 @@ fn concurrent_creators_of_the_shared_parents_all_succeed() {
 /// as the wrapper starts it.
 /// Why:
 ///   The owner's rule is that no Git start of the wrapper or the service gets `--quiet` or `-q`;
-/// the reftable shadow is the
-///  one whose tables only Git writes,
+/// the reftable shadow is the one whose tables only Git writes,
 /// so it is made by a start of `init`,
 /// which is looked at.
 ///
@@ -771,8 +770,7 @@ const _: () = assert!(
 /// the repository,
 /// its capture,
 /// and the transaction directory.
-///  The shim hangs a start by the attempt number the wrapper hands it in
-/// `INIT_ATTEMPT_VARIABLE`,
+///  The shim hangs a start by the attempt number the wrapper hands it in `INIT_ATTEMPT_VARIABLE`,
 /// so no file a start writes decides which of its own starts it hangs:
 /// a start the ceiling ends before it writes anything is still the attempt it was,
 /// and the start made after it is still the second.
@@ -819,13 +817,11 @@ fn reftable_with_hanging_init(
 }
 
 /// A shadow whose `init` was ended at its ceiling is thrown away and made again in a fresh directory,
-/// never run again in the partial
-/// one:
+/// never run again in the partial one:
 /// the experiment found a cut `init` does not run twice to the same state in place (50 of 104 second runs ended with
 /// different reftable tables),
 /// and after the partial directory is discarded the second run equals an uncut one (104 of 104;
-/// the owner's
-/// "Never cut a branch write (Recommended)":
+/// the owner's "Never cut a branch write (Recommended)":
 /// a step that cannot run twice has no ceiling unless it is restartable like this).
 ///  The cut covers the first start alone.
 /// The start made again is real Git,
@@ -925,8 +921,7 @@ fn a_shadow_whose_init_is_cut_every_time_fails_after_the_attempts_and_leaves_not
 
 /// Which outcomes of a start of `init` are retried in a fresh directory (sol-1 round 4):
 /// a start ended at its ceiling,
-/// a start the system
-/// refused as a finished command with Git's words,
+/// a start the system refused as a finished command with Git's words,
 /// and a start the system refused before the command ran (`EAGAIN`,
 /// which reaches here
 /// as an I/O error of kind `WouldBlock`).

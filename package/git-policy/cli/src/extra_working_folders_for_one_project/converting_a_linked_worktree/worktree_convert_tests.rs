@@ -1,7 +1,6 @@
 //! The conversion of a linked worktree into a subvolume on the stand-in platform (any filesystem):
 //! the whole sequence,
-//! every
-//! refusal,
+//! every refusal,
 //! a kill at every phase followed by a rerun,
 //! the abandon,
 //! and the guarantee that nothing foreign is deleted.
@@ -103,8 +102,7 @@ fn assert_nothing_left(worktree: &Path) {
 /// The state every successful conversion ends in:
 /// a subvolume at the same path with the same bytes,
 /// a clean quick status,
-/// a
-///  registration Git still lists,
+/// a registration Git still lists,
 /// and an index that describes the new files.
 fn assert_converted(
     platform: &PlainPlatform,
@@ -357,8 +355,7 @@ fn skipped_with(
 /// modified,
 /// an index lock,
 /// a foreign converting directory,
-/// a
-///  process inside,
+/// a process inside,
 /// and a worktree registered inside.
 #[test]
 fn each_refusal_leaves_the_worktree_untouched() {
@@ -575,8 +572,7 @@ fn a_kill_at_every_phase_is_finished_by_a_rerun() {
 }
 
 /// Abandoning before the swap destroys only the subvolume this command created and leaves the original whole;
-/// after the swap
-///  there is nothing to undo,
+/// after the swap there is nothing to undo,
 /// and a rerun finishes.
 #[test]
 fn abandon_undoes_before_the_swap_and_refuses_after() {
@@ -656,8 +652,7 @@ fn abandon_undoes_before_the_swap_and_refuses_after() {
 
 /// What:
 ///  A process that enters the stage after the first holder scan keeps the stage:
-///  the scan immediately before the destroy
-///  sees it,
+///  the scan immediately before the destroy sees it,
 ///  so the window between the check and the kernel call is one check wide.
 /// Why:
 ///   That window cannot be closed without a lock,
@@ -724,8 +719,7 @@ fn a_process_that_enters_the_stage_after_the_scan_keeps_it() {
 /// refuses it.
 /// Why:
 ///   Binding the destroy to the checked object needs a destroy that takes a descriptor,
-/// which the platform does not
-///  offer,
+/// which the platform does not offer,
 /// so the look is placed as late as it can be and the replacement is kept.
 #[test]
 fn a_replacement_that_arrives_after_the_scan_of_a_leftover_stage_is_kept() {
@@ -787,8 +781,7 @@ fn a_replacement_that_arrives_after_the_scan_of_a_leftover_stage_is_kept() {
 ///  so a directory someone put there instead is kept and the reason is said.
 /// Why:
 ///   Without that proof the suffix alone would let the command delete a directory of the person's own files,
-/// and a
-///  stage moved aside and replaced is exactly how a person changes their mind about a leftover copy.
+/// and a stage moved aside and replaced is exactly how a person changes their mind about a leftover copy.
 #[test]
 fn an_abandon_keeps_a_replacement_that_took_the_leftover_stage_name() {
     let (parent, _root, worktree) = quiet_worktree("convert-abandon-replaced-stage");
@@ -1006,8 +999,7 @@ fn an_abandon_reaches_the_stage_that_a_removal_left_behind() {
 }
 
 /// The final removal deletes the directory the journal recorded and nothing else:
-/// a different directory at the converting
-///  name is left alone,
+/// a different directory at the converting name is left alone,
 /// the run says it is not finished,
 /// and the journal stays so that the next run can finish it.
 #[test]
@@ -1158,8 +1150,7 @@ fn bind_socket_in(
 }
 
 /// A copy that leaves an entry out of the stage says which entry and why,
-/// so the silence cannot hide what
-///  the conversion does not carry.
+/// so the silence cannot hide what the conversion does not carry.
 #[test]
 fn a_copy_that_leaves_a_socket_out_says_so() {
     let (parent, _root, worktree) = quiet_worktree("convert-socket");
@@ -1178,8 +1169,7 @@ fn a_copy_that_leaves_a_socket_out_says_so() {
 
 /// A socket in the worktree stops the conversion before the swap,
 /// naming the entry,
-/// and a person who deletes
-///  it finishes the conversion by running the command again.
+/// and a person who deletes it finishes the conversion by running the command again.
 #[test]
 fn a_socket_stops_a_conversion_before_the_swap_and_deleting_it_finishes() {
     let (parent, _root, worktree) = quiet_worktree("convert-socket-stop");
@@ -1221,15 +1211,12 @@ fn a_socket_stops_a_conversion_before_the_swap_and_deleting_it_finishes() {
 /// What:
 ///  The refusal a socket causes is a state `--abandon` ends:
 /// the stage is a copy that was never exchanged,
-/// so abandoning it removes the stage and its
-///  journal and leaves the worktree,
+/// so abandoning it removes the stage and its journal and leaves the worktree,
 /// with its socket,
 /// exactly as it was.
 /// Why:
-///   The refusal is worth nothing to a person if the only copy of their worktree cannot be
-/// let go of;
-/// this
-///  proves the abandon works after it rather than leaving the claim and the stage behind.
+///   The refusal is worth nothing to a person if the only copy of their worktree cannot be let go of;
+/// this proves the abandon works after it rather than leaving the claim and the stage behind.
 #[test]
 fn a_conversion_refused_over_a_socket_can_still_be_abandoned() {
     let (parent, _root, worktree) = quiet_worktree("convert-socket-abandon");
@@ -1280,8 +1267,7 @@ fn a_conversion_refused_over_a_socket_can_still_be_abandoned() {
 }
 
 /// A socket that reaches the old tree after the swap names the entry to delete,
-/// and the conversion finishes once it
-///  is gone;
+/// and the conversion finishes once it is gone;
 /// nothing else is asked of the person.
 #[test]
 fn a_socket_left_in_the_old_tree_names_the_entry_to_delete() {
@@ -1327,11 +1313,9 @@ fn a_socket_left_in_the_old_tree_names_the_entry_to_delete() {
 ///  A stage container that reaches the old tree after the swap does not keep it.
 /// Why:
 ///   Another command filling a stage inside the worktree can finish after the proving pass,
-/// so the old tree holds a
-///  container the installed tree never had;
+/// so the old tree holds a container the installed tree never had;
 /// the comparison demanded it and kept the old tree on every run,
-/// asking the
-///  person to settle a version that exists on one side only.
+/// asking the person to settle a version that exists on one side only.
 #[test]
 fn a_stage_container_left_in_the_old_tree_does_not_keep_it() {
     let (parent, _root, worktree) = quiet_worktree("convert-stage-past");
@@ -1365,8 +1349,7 @@ fn a_stage_container_left_in_the_old_tree_does_not_keep_it() {
 
 /// On a real btrfs filesystem the same conversion creates a real subvolume (root inode 256),
 /// clones the file data,
-/// keeps the
-///  registration and the index fast;
+/// keeps the registration and the index fast;
 /// elsewhere the control prints its one loud line and returns.
 #[test]
 fn btrfs_a_real_conversion_makes_a_subvolume_and_clones_file_data() {
@@ -1422,10 +1405,8 @@ fn btrfs_a_real_conversion_makes_a_subvolume_and_clones_file_data() {
 /// Why:
 ///   The stage holds a whole worktree's ignored state,
 /// credentials included,
-/// and a conversion that carried it
-///  would leave that state in a worktree on another branch with nothing naming it.
-/// The container belongs to the
-///  command filling it,
+/// and a conversion that carried it would leave that state in a worktree on another branch with nothing naming it.
+/// The container belongs to the command filling it,
 /// which removes it at its own path,
 /// so it is left out and goes with the old tree.
 #[test]
@@ -1563,8 +1544,7 @@ fn a_stage_folder_another_command_emptied_does_not_block_the_removal() {
 }
 
 /// What:
-///  A stage container a live command is filling below an exchanged worktree is not the old tree's to
-///  delete:
+///  A stage container a live command is filling below an exchanged worktree is not the old tree's to delete:
 ///  the conversion keeps the old tree,
 ///  says which stage holds it,
 ///  and leaves the payload where it is.
@@ -1573,8 +1553,7 @@ fn a_stage_folder_another_command_emptied_does_not_block_the_removal() {
 /// so its payload is that command's work.
 /// The claim names the container below the worktree,
 /// which is the name the exchange moved the old tree away from,
-/// so a reader that trusted only the claim's own path would find nothing and delete the live stage with
-///  the tree.
+/// so a reader that trusted only the claim's own path would find nothing and delete the live stage with the tree.
 #[test]
 fn a_live_stage_inside_the_old_tree_keeps_it() {
     let (parent, _root, worktree) = quiet_worktree("convert-live-stage");
@@ -1637,8 +1616,7 @@ fn a_live_stage_inside_the_old_tree_keeps_it() {
 ///  a rerun finishes the conversion even though its claim is still recorded.
 /// Why:
 ///   The swap moves the whole worktree aside,
-/// and a container another command is filling below it would stop naming
-///  anything that command could write to,
+/// and a container another command is filling below it would stop naming anything that command could write to,
 /// so refusing before the exchange is the only way its add can finish.
 #[test]
 fn a_live_stage_inside_the_worktree_stops_the_conversion_before_the_swap() {

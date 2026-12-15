@@ -681,8 +681,7 @@ fn a_commit_request_carries_the_version_that_names_its_tree() {
 
 /// The retire message round trips,
 /// and is accepted from a client of another protocol version,
-/// which is how a service of
-///  another protocol is replaced;
+/// which is how a service of another protocol is replaced;
 /// a commit from that client is still refused.
 #[test]
 fn retire_round_trips_and_crosses_protocol_versions() {
@@ -696,8 +695,7 @@ fn retire_round_trips_and_crosses_protocol_versions() {
 }
 
 /// A retire written for a service of another protocol version carries that version,
-/// which is what a service of an earlier
-///  release requires of it,
+/// which is what a service of an earlier release requires of it,
 /// and this build's reader accepts it too.
 #[test]
 fn retire_is_written_in_the_version_the_service_announced() {
@@ -980,8 +978,7 @@ fn a_prebuilt_commit_is_named_whole_and_never_with_a_tree() {
 
 /// An amend names its tree and nothing else does:
 /// the two fields survive encoding together,
-/// and a request that has one
-///  without the other is refused.
+/// and a request that has one without the other is refused.
 #[test]
 fn an_amend_carries_its_tree_and_only_an_amend_does() {
     let mut amend: CommitRequest = request();
@@ -1016,8 +1013,7 @@ fn an_amend_carries_its_tree_and_only_an_amend_does() {
 
 /// A work message carries the review key when it has one and nothing otherwise;
 /// a key of another type is refused,
-/// and no
-/// printed form of the message shows the key.
+/// and no printed form of the message shows the key.
 #[test]
 fn a_work_message_carries_the_review_key_and_hides_it_when_printed() {
     const SECRET: &str = "test-key-not-a-secret";
@@ -1236,8 +1232,7 @@ fn a_commit_request_names_its_worktrees_git_directory() {
 }
 
 /// A request that changes as many paths as one may,
-/// each path as long as the 99th percentile of the paths of this repository's
-///  commits,
+/// each path as long as the 99th percentile of the paths of this repository's commits,
 /// still fits the line the service accepts;
 /// so the change bound and the line bound agree for ordinary paths.
 #[test]
@@ -1412,8 +1407,7 @@ fn a_withdrawal_round_trips_and_a_hostile_identity_is_refused() {
 /// `waiting` notice it is (type and text unchanged);
 /// and a `waiting` line without the field,
 /// which is all an older service sends,
-/// is a
-/// plain `Waiting`.
+/// is a plain `Waiting`.
 /// The protocol version stays,
 /// because neither side needs the other to know the field.
 #[test]

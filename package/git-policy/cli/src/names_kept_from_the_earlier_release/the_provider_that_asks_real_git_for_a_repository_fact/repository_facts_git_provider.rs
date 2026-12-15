@@ -44,11 +44,9 @@ use std::path::{
 ///  `usize` is the unsigned integer of counts.
 /// Why:
 ///   It owns copies of the executable path,
-///  the caller's global options and the child
-///       environment additions,
+///  the caller's global options and the child environment additions,
 ///  so it can be handed around without borrowing rules.
-///  The
-///       query count lets a test prove how many Git processes an invocation started.
+///  The query count lets a test prove how many Git processes an invocation started.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -76,8 +74,7 @@ pub struct GitFacts {
 
 /// What:
 ///  Build a provider that has asked nothing yet.
-///  `&Path` and `&[...]` borrow the
-///       caller's values;
+///  `&Path` and `&[...]` borrow the caller's values;
 ///  the provider keeps its own copies.
 /// Why:
 ///   Creating a provider costs no process;
@@ -106,8 +103,7 @@ pub fn git_facts(
 
 /// What:
 ///  Say that real Git could not be started for a fact.
-///  `&std::io::Error` borrows the
-///       operating system's error.
+///  `&std::io::Error` borrows the operating system's error.
 /// Why:
 ///   The message names the executable and the fact,
 ///  so the reader knows what failed.
@@ -133,8 +129,7 @@ impl GitFacts {
     /// What:
     ///  Run one captured Git query after the caller's global options and count it.
     ///       `&mut self` lends the provider for writing;
-    ///  `Vec<OsString>` is the owned
-    ///       argument list,
+    ///  `Vec<OsString>` is the owned argument list,
     ///  already starting with the global options.
     /// Why:
     ///   Every fact goes through here,

@@ -3,20 +3,15 @@
 //! as one step of a round.
 //! Why:
 //!  A snapshot the wrapper makes ahead is the one kind of work there that a person's command is waiting for,
-//! and
-//!  `BTRFS_IOC_SNAP_CREATE_V2` waits for a btrfs transaction commit of the whole filesystem,
-//! so it runs before the upkeep and
-//!  every kind that frees space,
+//! and `BTRFS_IOC_SNAP_CREATE_V2` waits for a btrfs transaction commit of the whole filesystem,
+//! so it runs before the upkeep and every kind that frees space,
 //! on a thread of the process's blocking pool,
 //! and it settles the words for its own kind.
 //! A retryable answer settles nothing:
 //! the record keeps its claim,
-//! and the claim's lease running
-//!  out is what queues it again with one more try,
-//! so a volume that was busy or full is asked again rather than
-//!  dropped.
-//! The step sits in a
-//!  file of its own so the drain of the round stays readable and short.
+//! and the claim's lease running out is what queues it again with one more try,
+//! so a volume that was busy or full is asked again rather than dropped.
+//! The step sits in a file of its own so the drain of the round stays readable and short.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -42,11 +37,9 @@ use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::log_lines_o
 /// Why:
 ///   The claims go back to the set they came from,
 /// so nothing here locks it,
-/// and a claim that another instance took
-///  over is left to that instance.
+/// and a claim that another instance took over is left to that instance.
 /// A record this service may not act on is one the round already refused,
-/// so every item
-///  here is acceptable.
+/// so every item here is acceptable.
 /// A retryable answer settles nothing,
 /// because the condition it named can pass:
 /// the claim keeps its lease,

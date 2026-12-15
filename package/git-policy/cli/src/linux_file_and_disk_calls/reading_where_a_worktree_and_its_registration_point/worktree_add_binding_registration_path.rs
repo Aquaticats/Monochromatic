@@ -84,8 +84,7 @@ pub(crate) fn recorded_destination(
 ///   Both bases are canonical directories opened without a link,
 /// so the text decides,
 /// as Git's own resolution does;
-/// a link
-///  in the result is refused where the result is opened.
+/// a link in the result is refused where the result is opened.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -116,8 +115,7 @@ pub(crate) fn resolve_lexically(
 /// Why:
 ///   The destination is a canonical path,
 /// so `.` and `..` in a relative pointer resolve by their text;
-/// a link anywhere in the
-///  result is then caught by opening it as a canonical root,
+/// a link anywhere in the result is then caught by opening it as a canonical root,
 /// and no alias is ever followed to find the registration.
 ///
 /// In TS you'd write (pseudocode):
@@ -148,8 +146,7 @@ pub(crate) fn pointer_target(
 /// Why:
 ///   Git drops every trailing `\n` and `\r` (`read_gitfile_gently`,
 /// `setup.c`) and keeps the rest,
-/// so a path that
-///  holds a newline stays whole and a pointer written with CRLF names the same place.
+/// so a path that holds a newline stays whole and a pointer written with CRLF names the same place.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

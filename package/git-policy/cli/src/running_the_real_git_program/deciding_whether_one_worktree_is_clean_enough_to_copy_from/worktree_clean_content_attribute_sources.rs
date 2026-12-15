@@ -1,13 +1,11 @@
 //! What:
 //!  The environment and the attribute files a content check reads:
 //! where the system and global attributes files are,
-//! what
-//!  `.gitattributes` lines convert content,
+//! what `.gitattributes` lines convert content,
 //! and which macros lead to such attributes.
 //! Why:
 //!  Git rewrites a file's bytes on the way into the index when an attribute converts it,
-//! so a file can be proven equal to its
-//!  committed bytes only when no attribute that applies to it converts anything.
+//! so a file can be proven equal to its committed bytes only when no attribute that applies to it converts anything.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -71,8 +69,7 @@ pub struct ConversionEnvironment {
     pub alternate_attribute_source: Option<String>,
     /// The variables the facts were read from,
     /// which the configuration listing reads its `GIT_CONFIG_COUNT` entries from too,
-    /// so
-    ///  one environment decides every fact;
+    /// so one environment decides every fact;
     /// empty for a stand-in that names none.
     pub variables: Vec<(OsString, OsString)>,
 }
@@ -119,12 +116,10 @@ impl ConversionEnvironment {
 ///  and the place the wrapper records what it learned about that Git in.
 /// Why:
 ///   Git rewrites a file's bytes on the way into the index where an attribute converts them,
-/// so a file is only proven unchanged under the
-///  attributes Git would apply.
+/// so a file is only proven unchanged under the attributes Git would apply.
 /// The facts are learned from the forward-target variable,
 /// which names the Git this command resolved itself,
-/// never from
-///  the wrapper's own environment,
+/// never from the wrapper's own environment,
 /// which does not carry it.
 /// The variables are the ones a child of this context runs with:
 /// this process's own with the context's overlay over them,
@@ -191,8 +186,7 @@ fn sets_variable(
 ///  given the path its caller learned from that Git.
 /// Why:
 ///   `GIT_ATTR_NOSYSTEM` is read as Git reads a boolean environment variable (empty is false);
-/// the file is where the
-///  executable says it is,
+/// the file is where the executable says it is,
 /// never derived from the system configuration path,
 /// which `GIT_CONFIG_SYSTEM` moves alone.
 ///  A gate that says the file is read and a caller that learned nothing is `Unknown`,
@@ -306,8 +300,7 @@ pub fn converts(
 /// directly or through other macros.
 /// Why:
 ///   Reverse edges (attribute name to the macros that mention it) and a queue visit every definition once,
-/// whatever the order of
-///  the lines,
+/// whatever the order of the lines,
 /// so a long chain costs work in proportion to its length.
 ///
 /// In TS you'd write (pseudocode):

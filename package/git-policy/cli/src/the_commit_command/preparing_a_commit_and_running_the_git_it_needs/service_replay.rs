@@ -1,23 +1,19 @@
 //! What:
 //!  The retry of a commit the service sent back because a path it names changed on the branch since its base:
-//! the change
-//!  the first preparation captured is merged onto the branch as it is now,
+//! the change the first preparation captured is merged onto the branch as it is now,
 //! and the worktree is not read again.
 //! Why:
 //!  A commit lands the bytes that were there when the person ran the command (`doc/decision/cli-git-concurrent-commits.md`,
 //!  "Serial landing";
 //! `SPEC.md`:
 //! "Cli-git never re-prepares a commit from current worktree bytes").
-//! Preparing again from
-//!  the worktree landed bytes written after the command,
+//! Preparing again from the worktree landed bytes written after the command,
 //! and bytes another command meant.
-//! The merge base is the
-//!  preparation base,
+//! The merge base is the preparation base,
 //! and a path the other commits changed that the captured change already contains is kept as captured
 //!  (the same subsumption rule the earlier landing path applies,
 //! `replay_subsumption.rs`).
-//! The first merge is one Git
-//!  run;
+//! The first merge is one Git run;
 //! the subsumption runs only for the paths that conflicted,
 //! so a retry that merges cleanly costs three runs here:
 //!  `write-tree` for the captured tree,

@@ -2,12 +2,10 @@
 //!  The request one attempt of a commit sends to the service:
 //!  the amended commit landing as a new one,
 //! the commit Git builds,
-//! or the
-//!  commit the service builds from the changes the preparation captured.
+//! or the commit the service builds from the changes the preparation captured.
 //! Why:
 //!  The commit loop reached its line bound,
-//! and this decision is the one stretch of it that reads only values the loop already
-//!  holds,
+//! and this decision is the one stretch of it that reads only values the loop already holds,
 //! so it stands in a file of its own and the loop calls it.
 //!  It also reports the message Git typed into the commit it built,
 //!  which the loop keeps for the person when the branch moves and the commit cannot be made.

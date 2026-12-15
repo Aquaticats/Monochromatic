@@ -7,8 +7,7 @@
 //!  the first claim after a boot makes its own directory,
 //!  and a name that is no slot is refused.
 //! Why:
-//!  The design lets parallel handlers sweep at once but forbids conflicting
-//!  actions on the same mount
+//!  The design lets parallel handlers sweep at once but forbids conflicting actions on the same mount
 //!  (`doc/planning/cli-git-zfs-worktree-design-proposal.md`,
 //!  "Requests,
 //! results and ordering").
@@ -116,8 +115,7 @@ fn the_claim_directory_and_file_take_their_modes() {
 /// Why:
 ///  The claims live under `/run`,
 ///  so every boot starts with no directory,
-///  and a first sweep whose claim refused would mount nothing until an
-///  earlier mode made it.
+///  and a first sweep whose claim refused would mount nothing until an earlier mode made it.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -317,13 +315,11 @@ fn the_record_names_this_process_by_its_birth() {
 /// What:
 ///  A name that is no slot name is refused before any file is opened,
 ///  a directory owned by another account is refused,
-///  and a directory with another mode is given the designed one before the
-///  claim is taken.
+///  and a directory with another mode is given the designed one before the claim is taken.
 /// Why:
 ///  The claim makes and proves its directory exactly as `prepare` does,
 ///  so a fresh boot's absent directory,
-///  a foreign owner and a wrong mode each answer the way the receipts and
-///  readiness writers answer them:
+///  a foreign owner and a wrong mode each answer the way the receipts and readiness writers answer them:
 ///  the owner is the trust boundary and is never changed,
 ///  while the mode is the claim's own to set.
 #[test]
@@ -363,8 +359,7 @@ fn a_foreign_name_or_directory_is_refused() {
 }
 
 /// A claim record this route did not write is refused and named,
-/// and a link at the claim directory's path is refused without changing the
-/// folder it names.
+/// and a link at the claim directory's path is refused without changing the folder it names.
 #[test]
 fn a_foreign_claim_record_or_a_linked_directory_is_refused() {
     let directory: SlotClaimDirectory = claims("claim-record");

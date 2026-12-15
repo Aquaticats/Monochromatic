@@ -6,24 +6,19 @@
 //!  its mount point,
 //!  and whether it is a shared mount.
 //! Why:
-//!  Two of the sweep's decisions rest on the checkout's mount rather than on a
-//!  written name:
+//!  Two of the sweep's decisions rest on the checkout's mount rather than on a written name:
 //!  the origin a clone may name is a snapshot of the checkout's own dataset
 //!  (`doc/decision/cli-git-zfs-step-8-sweep-choices.md`,
 //!  "The datasets the sweep acts on"),
 //!  and the design requires a verified,
-//! not-shared immediate parent before the
-//!  route acts on a clone
+//! not-shared immediate parent before the route acts on a clone
 //!  (`doc/planning/cli-git-zfs-worktree-design-proposal.md`,
 //!  "Mounts held by other namespaces",
-//!  which measured the move refusing `EINVAL` under a shared checkout and
-//!  passing once the checkout was private).
-//!  A mount whose `shared:` tag is present delivers mounts made on it to another
-//!  namespace,
+//!  which measured the move refusing `EINVAL` under a shared checkout and passing once the checkout was private).
+//!  A mount whose `shared:` tag is present delivers mounts made on it to another namespace,
 //! so the checkout is not ready there;
 //!  other non-shared propagation was not measured and is left as it is.
-//!  The table is read through the repository's own mountinfo parser rather than
-//!  by a second reader of the same file.
+//!  The table is read through the repository's own mountinfo parser rather than by a second reader of the same file.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -60,8 +55,7 @@ pub const ZFS_FILE_SYSTEM_TYPE: &str =
 /// Why:
 ///  The dataset,
 /// the type and the propagation travel together,
-///  so a caller asking about the origin reads the same mount the propagation
-///  check judged.
+///  so a caller asking about the origin reads the same mount the propagation check judged.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

@@ -6,8 +6,7 @@
 //! Why:
 //!  The owner's rule is that auto-push must land (`SPEC.md`,
 //! "Merges and commits never fail").
-//! A push stopped by the stall
-//!  window,
+//! A push stopped by the stall window,
 //! by the network,
 //! by an LFS server error or by a reference lock passes by itself,
 //! so the service tries again on its own,
@@ -20,14 +19,12 @@
 //! which ends its plan on the first refusal
 //!  (`push_address_that_cannot_be_a_remote.rs`).
 //! Nothing waits for the next commit:
-//! the work
-//!  loop is woken when the pause is over.
+//! the work loop is woken when the pause is over.
 //! The list is owned by the service's work loop and kept on disk beside the instance's
 //!  journal (`push_retry_store.rs`),
 //! so a restarted service rebuilds it;
 //! the person's failure record is not the plan,
-//! since the
-//!  person's next command shows it and removes it.
+//! since the person's next command shows it and removes it.
 //! The workers of a round write and remove the plan's own files,
 //! each on the thread that decided its branch's push needs a new try or none,
 //! and the loop only changes the list it reads,
@@ -37,8 +34,7 @@
 //! and reads the journal again after a pause that doubles with each read whose job outlasted its ceiling,
 //! because that read is still holding a place of the blocking bound.
 //! What a failed push's own words mean (whether it is final,
-//! whether it is counted)
-//! and the words the person reads are in `push_retry_failure.rs`;
+//! whether it is counted) and the words the person reads are in `push_retry_failure.rs`;
 //! the first of Git's own lines that gives a reason for a failure is in `push_retry_cause_line.rs`.
 //!
 //! In TS you'd write (pseudocode):
@@ -139,14 +135,12 @@ impl PushRetries {
     /// What:
     ///  A list for a service that starts now,
     /// whose plan is kept in `directory`:
-    /// the plan the service that stopped before this one
-    ///  left there is rebuilt,
+    /// the plan the service that stopped before this one left there is rebuilt,
     /// each branch due after its pause counted from now,
     /// and a journal that could not be read is read again after a pause.
     /// Why:
     ///   A pause that was running when the service stopped starts again,
-    /// so a service restarted in a loop does not push every few
-    ///  seconds;
+    /// so a service restarted in a loop does not push every few seconds;
     /// the try number is kept,
     /// so the pauses go on growing.
     ///  A read that met a file it could not read leaves pushes it did not see,

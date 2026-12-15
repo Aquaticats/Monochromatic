@@ -202,8 +202,7 @@ fn a_nested_git_add_inside_rebase_does_not_deadlock() {
 }
 
 /// A foreign program's `index.lock` is Git's refusal:
-/// the wrapped `git add` ends with the status and the words native
-///  `git add` gives for the same lock,
+/// the wrapped `git add` ends with the status and the words native `git add` gives for the same lock,
 /// does not wait for it,
 /// and leaves it where it is.
 #[test]

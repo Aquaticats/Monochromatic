@@ -66,8 +66,7 @@ pub struct ToClear<'a> {
 /// What:
 ///  Whether one run of the recipe may delete a registration's `modules` folder.
 /// Why:
-///  That folder is where `git submodule update` keeps each submodule's own
-///  repository,
+///  That folder is where `git submodule update` keeps each submodule's own repository,
 ///  and Git refuses a worktree holding one before it reads any gitlink
 ///  (`validate_no_submodules` in `check_clean_worktree`,
 ///  Git's `builtin/worktree.c`).
@@ -275,8 +274,7 @@ pub(super) fn remove_the_ref_store(registration: &std::fs::File) -> std::io::Res
 ///  Whether `name` below `folder` is a directory,
 ///  read without following a symbolic link.
 /// Why:
-///  The check below refuses a run that would delete a folder where a submodule's own
-///  repository stands;
+///  The check below refuses a run that would delete a folder where a submodule's own repository stands;
 ///  a link of that name is unlinked as a link,
 ///  which deletes no file of whatever it names,
 ///  so the repository a link reaches is never gone with the registration.
@@ -297,13 +295,11 @@ fn is_a_directory_below(
 }
 
 /// What:
-///  The refusal of a run that may not delete a registration's `modules` folder while
-///  one stands,
+///  The refusal of a run that may not delete a registration's `modules` folder while one stands,
 ///  asked before the first name is removed.
 /// Why:
 ///  That folder is a submodule's own repository,
-///  and a recipe that found it after the first steps had gone would leave a
-///  half-cleared registration behind,
+///  and a recipe that found it after the first steps had gone would leave a half-cleared registration behind,
 ///  which is one only a person can finish.
 ///  So the question is asked first,
 ///  and a run that may not delete the folder changes nothing at all.

@@ -69,8 +69,7 @@ fn holder_field(who: &String) -> String {
 /// Why:
 ///   Text values are written in Rust's quoted form,
 /// which has no raw newline or unescaped quote,
-/// so the line stays one line
-///  whatever a client sent;
+/// so the line stays one line whatever a client sent;
 /// the numbers are whole milliseconds.
 ///
 /// In TS you'd write (pseudocode):

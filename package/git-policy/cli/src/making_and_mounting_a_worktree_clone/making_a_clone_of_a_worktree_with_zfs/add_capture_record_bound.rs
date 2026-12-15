@@ -4,17 +4,13 @@
 //!  the keys the fixed part writes,
 //!  and the widest form of each value.
 //! Why:
-//!  The bound is the index's own entry count times one line's widest form plus
-//!  the fixed lines,
+//!  The bound is the index's own entry count times one line's widest form plus the fixed lines,
 //!  and no separate total is shipped,
-//!  exactly as the design
-//!  says
+//!  exactly as the design says
 //!  (`doc/planning/cli-git-zfs-dirty-main-restore-on-rung-1-design.md`,
 //!  "What 'the captured source' is").
-//!  `add_capture_record.rs` writes and reads the record and would go over the
-//!  file-size limit carrying these,
-//!  and `add_capture_record_fields.rs` refuses one field at a time from the
-//!  widths named here.
+//!  `add_capture_record.rs` writes and reads the record and would go over the file-size limit carrying these,
+//!  and `add_capture_record_fields.rs` refuses one field at a time from the widths named here.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -26,8 +22,7 @@ use super::add_capture::MAXIMUM_PATH_BYTES;
 /// The first line of a capture,
 /// naming the grammar's version.
 /// Version 2 carries the C3 and C4 digests a dirty source needs;
-/// a version 1
-/// record holds none,
+/// a version 1 record holds none,
 /// so it is refused rather than read as one that does.
 pub const CAPTURE_HEADER: &str =
     "# monochromatic-git-policy-cli zfs worktree add capture, version 2";

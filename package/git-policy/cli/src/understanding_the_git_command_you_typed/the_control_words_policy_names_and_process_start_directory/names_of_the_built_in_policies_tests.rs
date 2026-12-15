@@ -47,8 +47,7 @@ fn registry_order_and_names_are_stable() {
     );
 }
 
-/// Every policy's default severity is pinned to the `defaultSeverity` of the definition it came
-/// from.
+/// Every policy's default severity is pinned to the `defaultSeverity` of the definition it came from.
 /// Those definitions were
 ///  `package/git-policy/cli/src/policy-engine/{require-root,linked-worktree,branch-worktree,add-explicit,final-newline}-policy.ts`,
 /// `package/git-policy/cli/src/optional/markdown-lint/index.ts`,

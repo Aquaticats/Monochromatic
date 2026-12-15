@@ -10,8 +10,7 @@
 //!  the scratch directory and the two index files,
 //!  and the pathspec file the private index reads.
 //! Why:
-//!   Every later step of the preparation reads these and none of them changes after the
-//!  capture,
+//!   Every later step of the preparation reads these and none of them changes after the capture,
 //!  so one function that reads them,
 //!  and one record that carries them,
 //!  keep `service_prepare.rs` to the steps that do the work;
@@ -67,8 +66,7 @@ use std::path::{
 /// Why:
 ///   The selection,
 /// the capture and the scratch directory are read once,
-///  so a step that came later cannot read a different answer than the one the person's
-///  command line gave.
+///  so a step that came later cannot read a different answer than the one the person's command line gave.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

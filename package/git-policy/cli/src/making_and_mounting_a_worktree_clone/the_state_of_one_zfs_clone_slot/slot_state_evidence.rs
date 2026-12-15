@@ -161,8 +161,7 @@ pub fn evidence(readings: &SlotReadings) -> Vec<String> {
 ///  read against the clone dataset.
 /// Why:
 ///  The class turns on this reading,
-///  so the report prints the clone's rows and the slot's own mount instead of a
-///  summary,
+///  so the report prints the clone's rows and the slot's own mount instead of a summary,
 ///  and a person can see whether the slot is the clone,
 ///  another mount,
 ///  or empty.

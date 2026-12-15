@@ -8,12 +8,10 @@
 //!  `kept-references` lists the references the wrapper keeps commits on,
 //!  with what the next pruning would take,
 //!  and runs one pruning with `--prune`;
-//!  `cancel-worktree-removal` and `settle-worktree-clone-record` are the ZFS
-//!  route's two words,
+//!  `cancel-worktree-removal` and `settle-worktree-clone-record` are the ZFS route's two words,
 //!  each reading its own operands;
 //!  `trust`,
-//!  `untrust` and
-//!      `status` are retired with executable configuration and only explain that.
+//!  `untrust` and `status` are retired with executable configuration and only explain that.
 //!  An invocation naming two commands is refused for its stray argument rather than guessed at.
 //!
 //! In TS you'd write (pseudocode):
@@ -52,8 +50,7 @@ use crate::removing_a_worktree_clone_and_settling_what_it_leaves::cancelling_a_z
     parse_cancel_arguments,
 };
 /// What:
-///  `OsString` is owned operating-system text of raw OS bytes (sibling `String`
-///       must be UTF-8).
+///  `OsString` is owned operating-system text of raw OS bytes (sibling `String` must be UTF-8).
 /// Why:
 ///   The command word and every operand are the exact bytes the caller gave.
 ///
@@ -67,8 +64,7 @@ use std::ffi::OsString;
 ///  Parse the arguments after `git monochromatic-git-policy-cli` into one action or refusal.
 /// Why:
 ///   The leading command name selects one grammar,
-///  so an invocation naming two
-///       commands is refused for its stray argument rather than guessed at.
+///  so an invocation naming two commands is refused for its stray argument rather than guessed at.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

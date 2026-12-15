@@ -97,8 +97,7 @@ pub(crate) fn gather_here(real_index: &Path) -> std::io::Result<Option<Evidence>
 /// Write `bytes` to `out`,
 /// then flush it only if the write succeeded;
 /// the callers ignore the result,
-/// because a closed terminal
-///  is not a reason to stop the command the person asked for.
+/// because a closed terminal is not a reason to stop the command the person asked for.
 pub(crate) fn write_then_flush<W: Write + ?Sized>(
     out: &mut W,
     bytes: &[u8],
@@ -134,15 +133,11 @@ pub enum IndexLook {
 /// looked at once and never waited for.
 /// Why:
 ///  A merge that is saved on its record and its side ref has nothing of itself in the checkout,
-/// so a lock cannot be in
-///  its way:
+/// so a lock cannot be in its way:
 /// the next command finishes the merge once the lock is free.
-/// Waiting cost every command (a `git rev-parse HEAD`
-///  included) the whole ceiling again for as long as the lock stood,
-/// and a lock a killed Git left never goes by
-///  itself (finding 3 of the merge-and-pull audit of 2026-11-09).
-/// The holder is classified exactly as the wait
-///  classifies it,
+/// Waiting cost every command (a `git rev-parse HEAD` included) the whole ceiling again for as long as the lock stood,
+/// and a lock a killed Git left never goes by itself (finding 3 of the merge-and-pull audit of 2026-11-09).
+/// The holder is classified exactly as the wait classifies it,
 /// so a lock a gone process left is treated the same way by both.
 ///
 /// In TS you'd write (pseudocode):

@@ -2,8 +2,7 @@
 //!  The pure core of the index-against-`HEAD` check used by the commit-only transform.
 //! Why:
 //!  The caller runs real Git;
-//!  this module only says which command to run and what its
-//!      exit status means,
+//!  this module only says which command to run and what its exit status means,
 //!  so the decision is testable without a process.
 //!
 //! In TS you'd write (pseudocode):
@@ -70,8 +69,7 @@ pub fn index_query_arguments(global_prefix: &[OsString]) -> Vec<OsString> {
 /// What:
 ///  Interpret the query's exit status.
 ///  `Option<i32>` is "an exit code,
-///  or nothing when
-///       a signal ended the process";
+///  or nothing when a signal ended the process";
 ///  `i32` is the platform's exit-code integer type.
 /// Why:
 ///   Only the two documented codes are answers;

@@ -66,8 +66,7 @@ pub(crate) type Held = Option<Vec<u8>>;
 /// or it is larger than a conflicted file can be.
 /// Why:
 ///   Opening a named pipe for reading waits for a writer that may never come,
-/// and a writer that holds one open without
-///  writing takes that wait into the read,
+/// and a writer that holds one open without writing takes that wait into the read,
 /// so neither the pass nor the command that runs it would ever finish.
 ///  The type is taken from the open handle
 /// (`open_plain_file`),
@@ -145,8 +144,7 @@ pub(crate) struct Kept {
 /// a path that holds bytes nobody read,
 ///  or that cannot be read at all,
 /// says nothing about whether the worktree still holds what the merge was computed from,
-/// so it
-///  is a case of its own and the pass leaves it.
+/// so it is a case of its own and the pass leaves it.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -169,11 +167,9 @@ enum Stillness {
 /// beside what the merge was computed from.
 /// Why:
 ///   Another command that resolved the conflict and staged it leaves a stage 0 entry where the merge read three stages,
-/// and a file a person
-///  edited is not the file Git left;
+/// and a file a person edited is not the file Git left;
 /// either way the merged bytes were computed from something else.
-/// A file that could not be compared in either
-///  read is neither:
+/// A file that could not be compared in either read is neither:
 /// two failures say nothing about whether the bytes are the same.
 ///
 /// In TS you'd write (pseudocode):
@@ -209,8 +205,7 @@ fn stillness(
 /// Why:
 ///   The person's own resolution,
 /// a commit another session made,
-/// or any other command may touch the conflict between the read and the
-///  install;
+/// or any other command may touch the conflict between the read and the install;
 /// the pass then leaves that path exactly as it is and says which one it was.
 ///
 /// In TS you'd write (pseudocode):

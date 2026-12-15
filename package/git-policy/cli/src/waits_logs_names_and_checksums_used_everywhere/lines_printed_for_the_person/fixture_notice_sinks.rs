@@ -132,8 +132,7 @@ impl std::io::Write for ActionSink {
 ///  A stream that refuses every byte it is given,
 ///  as a closed terminal does.
 /// Why:
-///  A control whose subject is a notice the person could not be shown
-///  needs a stream that says so,
+///  A control whose subject is a notice the person could not be shown needs a stream that says so,
 ///  both where `Notice::show` is handed a writer directly
 ///  and where the thread that writes standard error is given one.
 ///  One stand-in answers both,

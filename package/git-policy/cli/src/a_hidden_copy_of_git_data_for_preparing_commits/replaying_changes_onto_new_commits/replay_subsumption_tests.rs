@@ -1,7 +1,6 @@
 //! Controls for subsumption:
 //!  the synthetic-base record formats,
-//! and the per-path outcome of a real repository scenario
-//!  with identical,
+//! and the per-path outcome of a real repository scenario with identical,
 //! one-sided,
 //! far-apart,
 //! delete-against-modify,

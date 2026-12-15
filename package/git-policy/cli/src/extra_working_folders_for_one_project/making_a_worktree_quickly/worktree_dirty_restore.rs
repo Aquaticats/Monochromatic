@@ -1,48 +1,36 @@
 //! What:
 //!  The restore of a snapshot of a main checkout that had uncommitted changes:
-//! make the copy's index and files equal the
-//!  tree of the new worktree's `HEAD` and prove it in the stage.
+//! make the copy's index and files equal the tree of the new worktree's `HEAD` and prove it in the stage.
 //! Why:
 //!  `git worktree add` from a checkout with changes makes a worktree that holds the committed files and nothing of the changes.
 //!  The snapshot carries the changes,
 //! so the copy is reset the way Git's own `reset --hard` would reset it,
-//! from the index the
-//!  snapshot carries:
+//! from the index the snapshot carries:
 //! that index still records the files as they were before they were edited,
-//! so the reset rewrites exactly the
-//!  edited,
+//! so the reset rewrites exactly the edited,
 //! deleted and staged paths and leaves the rest.
 //! Untracked files that no ignore rule covers go,
 //! ignored files stay:
 //! the `clean` runs
 //!  before the reset,
 //! while the stage still carries the source's ignore rules,
-//! so a commit that ignores
-//!  less than the source does cannot put the person's cache,
-//! local configuration or environment file in the
-//!  way of the rule that decides what goes.
-//! The stage then holds what the ignored-state copy hands over on
-//!  every other filesystem (`SPEC.md`,
+//! so a commit that ignores less than the source does cannot put the person's cache,
+//! local configuration or environment file in the way of the rule that decides what goes.
+//! The stage then holds what the ignored-state copy hands over on every other filesystem (`SPEC.md`,
 //! "Linked-worktree ignored-state synchronization"),
-//! and the proof
-//!  counts those paths as carried instead of as untracked.
+//! and the proof counts those paths as carried instead of as untracked.
 //!  Both Git runs are the ladder's own steps on the new worktree (its Git directory and its stage),
-//! started as real Git
-//!  children by the lifecycle's runner,
-//! so no policy of the wrapper that guards a person's `reset` or `clean` applies to
-//!  them.
+//! started as real Git children by the lifecycle's runner,
+//! so no policy of the wrapper that guards a person's `reset` or `clean` applies to them.
 //! The reset rewrites a path whose file Git's own stat check can see changed;
 //! an edit of the same size,
 //!  made in the same second as the entry that recorded the file,
 //! keeps every field that check compares,
-//!  so the files the index's stat data cannot vouch for are read and compared with the blobs their
-//! entries name,
+//!  so the files the index's stat data cannot vouch for are read and compared with the blobs their entries name,
 //! and those whose bytes differ are removed before the reset,
-//! which then writes the commit's bytes
-//!  there.
+//! which then writes the commit's bytes there.
 //! The proof runs before the stage is swapped in;
-//! a proof that fails ends the rung and Git's own checkout makes the
-//!  worktree.
+//! a proof that fails ends the rung and Git's own checkout makes the worktree.
 //! The main checkout is read only to be snapshotted and listed,
 //! and is never written.
 //!
@@ -104,8 +92,7 @@ const TAG: &str = "worktreeDirtyRestore";
 /// in words.
 /// Why:
 ///   The walk over the stage names what it cannot read,
-/// and a step that fails ends the rung rather than
-///  guessing.
+/// and a step that fails ends the rung rather than guessing.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -130,26 +117,20 @@ fn the_reason_of(
 
 /// What:
 ///  Remove from the stage the tracked files the index's stat data cannot vouch for,
-/// so that the reset writes the
-///  commit's bytes there,
+/// so that the reset writes the commit's bytes there,
 /// and answer how many were removed.
 /// Why:
 ///   `git read-tree --reset -u` rewrites a path whose file it can see changed,
-/// and an edit that keeps a file's
-///  size,
+/// and an edit that keeps a file's size,
 /// its modification time and the second of its change time is not one it can see:
-/// removing the
-///  file is what makes the reset write it again.
-/// The stage is the wrapper's own snapshot of a checkout the main checkout
-///  keeps,
+/// removing the file is what makes the reset write it again.
+/// The stage is the wrapper's own snapshot of a checkout the main checkout keeps,
 /// and the copy is published only after the restore proved it,
 /// so no byte of a person's is destroyed here;
 ///  a file the walk could not judge is removed too,
-/// which costs a write of the commit's content and never publishes the
-///  snapshot's.
+/// which costs a write of the commit's content and never publishes the snapshot's.
 /// A step that cannot finish ends the rung,
-/// which destroys the stage and lets Git's own checkout make the
-///  worktree.
+/// which destroys the stage and lets Git's own checkout make the worktree.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

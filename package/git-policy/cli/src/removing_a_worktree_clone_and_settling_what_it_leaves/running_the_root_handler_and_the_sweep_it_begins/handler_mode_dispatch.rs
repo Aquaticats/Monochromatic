@@ -125,11 +125,9 @@ fn say(line: &str) {
 ///  once.
 /// Why:
 ///   `SPEC.md` states that the modes' refusals open with the words,
-///  and a mode's own sentence may name its cause first while another already
-///  opens with them;
+///  and a mode's own sentence may name its cause first while another already opens with them;
 ///  every mode's refusal passes through `report`,
-///  so this is the one place that adds them where they are missing and never
-///  twice.
+///  so this is the one place that adds them where they are missing and never twice.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -172,11 +170,9 @@ fn report(outcome: Result<String, String>) -> i32 {
 
 /// What:
 ///  Run the compatibility gate before a mode that will make requests,
-///  and answer
-///  with the gate's line when it refuses.
+///  and answer with the gate's line when it refuses.
 /// Why:
-///  No mode may send a raw request before the loaded module's declaration is
-///  compared,
+///  No mode may send a raw request before the loaded module's declaration is compared,
 ///  and a refusal is the whole answer:
 ///  the mode is not entered,
 ///  so it opens nothing,
@@ -205,23 +201,19 @@ fn behind_the_gate(
 
 /// What:
 ///  Run the start probe behind the gate,
-///  and answer
-///  with the skip line and a skipped record when the gate refuses.
+///  and answer with the skip line and a skipped record when the gate refuses.
 /// Why:
 ///  The probe's own mode is entered only on a compatible verdict,
-///  and a refusal leaves the record saying the probe was skipped and that
-///  nothing was mounted,
+///  and a refusal leaves the record saying the probe was skipped and that nothing was mounted,
 ///  because the gate's refusal authorizes no mount
 ///  (`doc/planning/cli-git-zfs-start-probe-design.md`,
 ///  "Who runs it,
 /// and where").
 ///  The mode still exits successfully:
-/// a skipped probe is a verdict in the
-///  record,
+/// a skipped probe is a verdict in the record,
 /// never a failed unit.
 /// The place and the configuration path are arguments,
-/// so a control runs the refused branch against a fixture directory and never
-/// writes under `/run`.
+/// so a control runs the refused branch against a fixture directory and never writes under `/run`.
 fn behind_the_gate_for_the_probe(
     gate: &dyn BeforeRequests,
     place: &RecordPlace,
@@ -246,10 +238,8 @@ fn behind_the_gate_for_the_probe(
 ///  the record under `/run`,
 ///  the scratch tree,
 ///  the private mount namespace and the attach it proves,
-///  so an account is refused before the gate is asked and before anything is
-///  written,
-///  and its status is the refusal status rather than the zero a probe that
-///  reached its own end answers.
+///  so an account is refused before the gate is asked and before anything is written,
+///  and its status is the refusal status rather than the zero a probe that reached its own end answers.
 ///  The effective user is an argument because a control cannot set it:
 ///  a control drives the not-root refusal without root,
 ///  and the program passes the user the kernel reports.
@@ -344,8 +334,7 @@ impl DispatchPlaces {
 ///  Refuse a start the words or the one name could not honour,
 ///  before the modes' grammar sees it.
 /// Why:
-///   A person who typed a word under the installed name reads why that name
-///  answers no word but its own,
+///   A person who typed a word under the installed name reads why that name answers no word but its own,
 ///  and a person who typed the group word alone reads which mode word it needs;
 ///  the usage follows either refusal,
 ///  and the status is the one every refusal answers,
@@ -394,10 +383,8 @@ pub fn run(arguments: &[OsString]) -> i32 {
 ///  Read one invocation and run it behind the given gate.
 /// Why:
 ///   The release path's gate reads this machine's kernel files and device,
-///  so a
-///  control hands in a gate that answers without them,
-///  and the order the modes run
-///  in stays the one the release path takes.
+///  so a control hands in a gate that answers without them,
+///  and the order the modes run in stays the one the release path takes.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -442,8 +429,7 @@ fn answer_a_delivery(
 /// Why:
 ///   The installed places hold this machine's configuration,
 ///  store and `/run` folders,
-///  so a control hands in fixtures and no mode reads or writes anything the
-///  machine owns;
+///  so a control hands in fixtures and no mode reads or writes anything the machine owns;
 ///  the gate is an argument for the same reason.
 ///
 /// In TS you'd write (pseudocode):

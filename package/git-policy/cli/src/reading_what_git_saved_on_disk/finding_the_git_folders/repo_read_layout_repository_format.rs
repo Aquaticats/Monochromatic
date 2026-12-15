@@ -38,8 +38,7 @@ pub(crate) const WORKTREE_CONFIG_NAME: &str = "config.worktree";
 /// the last entry decides,
 /// as a boolean.
 ///  A repository whose configuration names no `core.repositoryformatversion` has no format at all to Git,
-/// so the
-///  extension is off there.
+/// so the extension is off there.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -90,8 +89,7 @@ pub(crate) fn format_of(entries: &[ConfigEntry]) -> Option<(ObjectFormat, bool)>
 ///  `None` when the file cannot be read or parsed.
 /// Why:
 ///   Git reads `<git dir>/config.worktree` (the worktree's own Git directory,
-/// not the common one) after the common
-///  file,
+/// not the common one) after the common file,
 /// and only when `extensions.worktreeConfig` is on;
 /// a missing file is an empty file.
 ///

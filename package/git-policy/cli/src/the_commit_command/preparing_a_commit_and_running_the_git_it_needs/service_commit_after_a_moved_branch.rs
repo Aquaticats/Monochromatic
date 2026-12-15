@@ -5,8 +5,7 @@
 //! and which of them end the command with the message the person has to read.
 //! Why:
 //!  Nothing landed on the attempt's tree,
-//! so every answer here either prepares the commit again on the branch as it
-//!  is now or names why it cannot,
+//! so every answer here either prepares the commit again on the branch as it is now or names why it cannot,
 //! and `service_commit.rs` keeps the loop that runs it.
 //!  No rule here refuses a commit for another session's commit
 //! ("Commits should never fail."),
@@ -46,10 +45,8 @@ use std::time::Instant;
 ///  One attempt that the service sent back because the branch moved,
 /// and what the command has carried from the attempts before it.
 /// Why:
-///  The rebuild rules read what the first preparation found and what every
-///  attempt changed,
-/// so the state a rule may write is named here instead of being reached
-///  through the loop that owns it.
+///  The rebuild rules read what the first preparation found and what every attempt changed,
+/// so the state a rule may write is named here instead of being reached through the loop that owns it.
 pub(crate) struct MovedBranch<'a> {
     /// The command line the person ran.
     pub invocation: &'a CommitInvocation<'a>,

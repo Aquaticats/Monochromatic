@@ -1,12 +1,10 @@
 //! Binary-level controls for a push whose scope the wrapper cannot establish:
-//! the engine failure's hint names the real
-//! cause,
+//! the engine failure's hint names the real cause,
 //! and only the case where content is missing keeps the hint about missing content.
 //!
 //! What:
 //!  Each case makes a push that Git's dry run accepts but whose scan range the wrapper cannot read,
-//! and requires the
-//!  failure event's message and hint to be those of its cause.
+//! and requires the failure event's message and hint to be those of its cause.
 //! Why:
 //!  One engine-failure code covers causes the person answers differently.
 //! A hint chosen by the code alone told a person

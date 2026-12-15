@@ -63,8 +63,7 @@ pub fn progress_text(
 /// What:
 ///  Read one progress file's four values.
 /// Why:
-///  A half-written or foreign file is refused by its own grammar rather than
-///  read as a counter,
+///  A half-written or foreign file is refused by its own grammar rather than read as a counter,
 ///  which is what keeps a torn file from reading as a dead handler.
 ///
 /// # Errors

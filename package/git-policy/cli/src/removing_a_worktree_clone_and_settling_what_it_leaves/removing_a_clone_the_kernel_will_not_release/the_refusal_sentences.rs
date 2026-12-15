@@ -11,8 +11,7 @@
 //! Why:
 //!  The design fixes each text whole,
 //!  and a person reads the sentence rather than a word,
-//!  so each is built here with its values filled and every path quoted as a
-//!  shell word
+//!  so each is built here with its values filled and every path quoted as a shell word
 //!  (`doc/planning/cli-git-zfs-forced-removal-holders-ended-and-caller-spared-design.md`,
 //!  "The refusal,
 //!  and what it leaves").
@@ -27,8 +26,7 @@
 //!  (`AGENTS.md` rule `SYB`,
 //!  and `checking_the_source_tree_against_the_rules/every_sentence_that_names_a_process_shows_it_tests.rs`,
 //!  which holds both of these sentences to it).
-//!  The sentence about a command whose control-group line names no unit is
-//!  built here too (`the_refusal_text`),
+//!  The sentence about a command whose control-group line names no unit is built here too (`the_refusal_text`),
 //!  because a sentence is a line a person reads and this module holds all of them;
 //!  the read it names is `the_requesters_unit.rs`'s,
 //!  and the act's own caller asks it.
@@ -128,10 +126,8 @@ pub enum WhyNotStopped<'a> {
 ///  so the two read differently and the reason is built once here.
 ///  The unit half's reason says that this command may not end the job that asked it,
 ///  and not that a removal never ends those tasks:
-///  the child this command detaches does end them where a read shows one holding
-///  the clone,
-///  and a second-pass read of `0.6.1-alpha.60` found the sentence claiming a rule
-///  the code does not keep
+///  the child this command detaches does end them where a read shows one holding the clone,
+///  and a second-pass read of `0.6.1-alpha.60` found the sentence claiming a rule the code does not keep
 ///  (its finding L6).
 ///  The above half names the third case beside the manager and the enclosing unit:
 ///  a group printed with a part that climbs out of the root of the command's own control-group namespace
@@ -237,8 +233,7 @@ pub(super) fn the_job_to_end_and_the_line_again(
 /// Why:
 ///  It names the process and the reason the removal never ends it,
 ///  and then the one act that frees the folder.
-///  The command's name is shown through the escape for the parenthesis the
-///  sentence puts around it,
+///  The command's name is shown through the escape for the parenthesis the sentence puts around it,
 ///  so no name a process chose closes that parenthesis,
 ///  starts a line or moves the cursor.
 pub fn caller_holds_in_its_working_directory(
@@ -273,8 +268,7 @@ pub fn caller_holds_in_its_working_directory(
 /// Why:
 ///  Leaving the folder does not release a namespace's copy,
 ///  which is the one thing a person would otherwise try first.
-///  The command's name is shown through the escape for the parenthesis the
-///  sentence puts around it,
+///  The command's name is shown through the escape for the parenthesis the sentence puts around it,
 ///  so no name a process chose closes it,
 ///  starts a line or moves the cursor.
 pub fn the_callers_namespace_holds(
@@ -388,8 +382,7 @@ pub fn a_locked_holder(
 ///  How far the removal had got when it refused,
 ///  which decides what its sentence may say was already changed.
 /// Why:
-///  A refusal the account's own reads make before the unmount leaves the worktree mounted at its slot
-///  with no plan,
+///  A refusal the account's own reads make before the unmount leaves the worktree mounted at its slot with no plan,
 ///  and the same refusal made again by the act after the plan leaves the clone unmounted;
 ///  a sentence built for one state is false in the other,
 ///  and a person's next act depends on which state they are in.

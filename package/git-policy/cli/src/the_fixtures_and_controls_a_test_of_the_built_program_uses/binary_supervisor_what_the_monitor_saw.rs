@@ -28,8 +28,7 @@ pub fn is_watching(pid: u32) -> bool {
 }
 
 /// How many looks of the monitor found a task of the command `pid` waiting for the disk:
-/// a control that wants a slow
-///  volume to have been in the way reads it after the command ended.
+/// a control that wants a slow volume to have been in the way reads it after the command ended.
 pub fn disk_wait_looks(pid: u32) -> u32 {
     let Ok(watched) = i32::try_from(pid) else {
         return 0;
@@ -40,8 +39,7 @@ pub fn disk_wait_looks(pid: u32) -> u32 {
 }
 
 /// How many looks the monitor has taken of the command `pid`:
-/// a control that waits for the monitor to have judged a command
-///  a number of times counts them instead of the clock.
+/// a control that waits for the monitor to have judged a command a number of times counts them instead of the clock.
 pub fn looks_of(pid: u32) -> u32 {
     let Ok(watched) = i32::try_from(pid) else {
         return 0;

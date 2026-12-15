@@ -8,8 +8,7 @@
 //!  as the foreign holder keeps the lock (found by the concurrent end-to-end scenarios `foreign-index-lock-holder` and
 //!  `foreign-index-lock-unproven`).
 //! The service therefore takes the lock first and waits for a holder without polling:
-//! for as
-//!  long as a holder proven alive,
+//! for as long as a holder proven alive,
 //! or an owner nothing proves alive,
 //! keeps the lock.
 
@@ -170,8 +169,7 @@ pub(super) fn service_with_arguments(
 /// It names `b.txt`,
 /// and only `b.txt`:
 /// `--all` would stage every change in the worktree,
-/// including the file the control
-///  commits while the editor is open,
+/// including the file the control commits while the editor is open,
 /// so the control's own change would land in the foreign commit and the landing that is
 ///  built again after the branch moved would meet the same file changed on both sides and refuse the commit
 ///  (`concurrent-commit/replay-conflict`,
@@ -230,11 +228,9 @@ pub(super) fn foreign_commit(
 /// started once its lock exists.
 /// Why:
 ///   The commit that is to wait for the lock may reach it at any time on a loaded host;
-/// a holder that lets go after a fixed time
-///  can be gone before it does.
+/// a holder that lets go after a fixed time can be gone before it does.
 /// This holder lets go only after the test has seen the commit waiting and created the file,
-/// and
-///  it lets go on its own if the test ends first,
+/// and it lets go on its own if the test ends first,
 /// so the wait never depends on how fast the host runs the commit.
 pub(super) fn foreign_commit_until_released(
     fixture: &Fixture,
@@ -257,8 +253,7 @@ pub(super) fn foreign_commit_until_released(
 ///  Check that the foreign holder's commit changes only the file the control leaves alone.
 /// Why:
 ///   The control writes its own file while the holder's editor is open,
-/// and a holder that stages the whole worktree would land that
-///  change too,
+/// and a holder that stages the whole worktree would land that change too,
 /// so the commit built again after the branch moved would conflict with the holder on a file the control never meant to share.
 /// The control then failed with `left: Some(1)`,
 /// `right: Some(0)` and the wrapper's `replay-conflict` finding (2026-11-08).
@@ -288,8 +283,7 @@ fn assert_the_holder_changed_only_its_own_file(
 
 /// The holder keeps the lock for longer than the old five tries of a tenth of a second:
 /// the commit waits,
-/// lands on top of the
-///  holder's commit with an index that shows both,
+/// lands on top of the holder's commit with an index that shows both,
 /// and the holder's own commit succeeds.
 #[test]
 fn a_commit_waits_for_a_foreign_commit_that_holds_the_index_and_lands_on_top_of_it() {
@@ -347,15 +341,13 @@ const RELEASED_HOLD_SECONDS: u32 = 0;
 
 /// The notices of the holder a control reads before it lets the holder go:
 /// at one notice a second,
-/// more seconds of waiting than
-///  the second an owner nothing proves alive used to be given,
+/// more seconds of waiting than the second an owner nothing proves alive used to be given,
 /// so a wait that lasts past that second is what the control reads.
 const NOTICES_BEYOND_BACKOFF: usize = 4;
 
 /// The holder is proven alive (Git's lock PID file names it),
 /// so the commit waits for it until the holder lets go,
-/// with
-///  the holder named,
+/// with the holder named,
 /// and lands on top of the holder's commit when the holder lets go:
 /// nothing fails,
 /// nothing is given up.
@@ -423,14 +415,12 @@ fn a_foreign_holder_proven_alive_is_waited_for_until_it_lets_go_and_the_commit_l
 
 /// The notice interval of the service in the heartbeat control:
 /// far beyond the control,
-/// so no notice of the wait reaches the
-///  client after the first,
+/// so no notice of the wait reaches the client after the first,
 /// and only heartbeats keep it from hearing nothing.
 const QUIET_NOTICE_SECONDS: &str = "3600";
 
 /// How long the foreign holder keeps the lock after the queued request has been told to wait:
-/// more than twice the silence bound
-///  the client under test is given,
+/// more than twice the silence bound the client under test is given,
 /// so only a service that goes on sending heartbeats keeps the client from calling it stopped.
 const HOLD_AFTER_NOTICE: Duration = Duration::from_secs(8);
 
@@ -467,8 +457,7 @@ impl std::io::Write for SignalOnNotice {
 /// waits it out,
 /// and the commit lands.
 /// This is the control of the service's side of the heartbeat;
-/// the fake services of `binary_service_heartbeat_tests.rs` are
-///  the control of the client's side.
+/// the fake services of `binary_service_heartbeat_tests.rs` are the control of the client's side.
 #[test]
 fn the_service_sends_heartbeats_to_a_request_that_waits_behind_a_long_foreign_hold() {
     use git_policy_cli::asking_the_commit_service_to_save_a_commit::sending_a_commit_request_to_the_service_and_starting_it::service_client_send_and_wait::submit;

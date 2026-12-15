@@ -1,6 +1,5 @@
 //! What:
-//!  What `git monochromatic-git-policy-cli settle-worktree-clone-record`
-//!  answers through the management grammar:
+//!  What `git monochromatic-git-policy-cli settle-worktree-clone-record` answers through the management grammar:
 //!  every way its words or its two confirming values are wrong,
 //!  and one run of the command over the release's own reads.
 //! Why:
@@ -9,12 +8,10 @@
 //!  and this file is the management word that reaches it:
 //!  the grammar parses the three values
 //!  (`removing_a_worktree_clone_and_settling_what_it_leaves::settling_the_records_of_a_zfs_clone::settling_request`),
-//!  and the run is the command's own six reads over the live pool and this
-//!  process's mount table,
+//!  and the run is the command's own six reads over the live pool and this process's mount table,
 //!  which is what its guest arm hands in.
 //!  Its report goes on standard output,
-//!  where a management command's report belongs and where a shell's pipeline
-//!  reads it.
+//!  where a management command's report belongs and where a shell's pipeline reads it.
 //!  The command has no `--help`:
 //!  its grammar is one operand and two flags,
 //!  so `--help` is a usage refusal that prints the line a person copies,
@@ -46,8 +43,7 @@ use std::path::PathBuf;
 /// What:
 ///  The answer the `settle-worktree-clone-record` word prints.
 /// Why:
-///  The grammar hands in what it parsed and what it could learn about where the
-///  command runs,
+///  The grammar hands in what it parsed and what it could learn about where the command runs,
 ///  so a wrong word is answered before any record is read,
 ///  and a right one runs the command's own order.
 ///

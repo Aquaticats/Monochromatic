@@ -69,10 +69,8 @@ pub enum LogFold {
     Folded,
     /// A program still has the moved log open for writing,
     /// or the rounds of this command ran out while it kept growing:
-    /// every byte
-    ///  added so far is in the current log and the journal says where the next command continues,
-    /// so no line is lost and none
-    ///  is added twice.
+    /// every byte added so far is in the current log and the journal says where the next command continues,
+    /// so no line is lost and none is added twice.
     LeftForALaterCommand,
     /// Another process holds the fold of this log,
     /// or the earlier log vanished under another process's rename.
@@ -175,8 +173,7 @@ pub fn numbered_copies(
 }
 
 /// Whether the bytes of a round are already in the current log at or after the recorded place,
-/// or in an older copy that the
-///  log's rotation made of it since.
+/// or in an older copy that the log's rotation made of it since.
 pub(crate) fn round_already_added(
     parent: &Path,
     current: &str,
@@ -201,8 +198,7 @@ pub(crate) fn round_already_added(
 /// Why:
 ///   The log is a file of lines,
 /// and the next writer starts its line where the file ends.
-/// The append mode makes the write land at
-///  the end whatever other programs appended meanwhile,
+/// The append mode makes the write land at the end whatever other programs appended meanwhile,
 /// and the sync makes the bytes durable before the moved log is removed.
 ///
 /// In TS you'd write (pseudocode):
@@ -267,8 +263,7 @@ pub(crate) fn grown_past(
 /// Why:
 ///   A program that opened the log before the move may write more lines to it,
 /// so the log cannot be removed now.
-/// The next
-///  command resumes from this record and adds only what grew since,
+/// The next command resumes from this record and adds only what grew since,
 /// which a record of the last real round would not say.
 ///
 /// In TS you'd write (pseudocode):

@@ -3,8 +3,7 @@
 //!  the dataset whose `ready` snapshot is the source,
 //!  and the checkout the walk opens read-only.
 //! Why:
-//!  The project answered on 2026-11-22 that a missing configuration file no
-//!  longer leaves the route blocked
+//!  The project answered on 2026-11-22 that a missing configuration file no longer leaves the route blocked
 //!  (`doc/decision/cli-git-zfs-start-probe.md`,
 //!  "Answer of 2026-11-22:
 //! the probe needs no configuration file"):
@@ -20,11 +19,9 @@
 //!  and a file that is there and unreadable,
 //!  unparsable or of the wrong type is still a refusal,
 //!  because it won a precedence it cannot fill.
-//!  The project answered on 2026-11-21 that both names sit inside one
-//!  `startProbe` object,
+//!  The project answered on 2026-11-21 that both names sit inside one `startProbe` object,
 //!  as `dataset` and `checkout`,
-//!  so the root-owned configuration holds one object rather than two flat
-//!  keys.
+//!  so the root-owned configuration holds one object rather than two flat keys.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -59,8 +56,7 @@ use std::path::{
 
 /// The object the sweep's names sit in,
 /// whose clone-container key the probe reads too,
-/// so that a clone in the container this run uses is no instance of the
-/// checkout for either program
+/// so that a clone in the container this run uses is no instance of the checkout for either program
 /// (`doc/decision/cli-git-zfs-step-8-sweep-choices.md`,
 /// "Four further answers on the look-up with no configuration file").
 pub const CLONE_MOUNTS_KEY: &str = crate::your_settings_for_this_wrapper::the_settings_file_cli_git_config_jsonc::handler_configuration_keys::CLONE_MOUNTS_KEY;
@@ -74,8 +70,7 @@ pub const PARENT_KEY: &str = crate::your_settings_for_this_wrapper::the_settings
 ///  Both keys are one JSONC member,
 ///  and the parse and the key lookup are the repository's own single reader of
 ///  that file,
-///  so a missing file and a missing key cannot be worded twice and the two
-///  readers of the configuration cannot drift
+///  so a missing file and a missing key cannot be worded twice and the two readers of the configuration cannot drift
 ///  (`package/git-policy/cli/src/waits_logs_names_and_checksums_used_everywhere/text_time_and_records_written_like_javascript/jsonc_member_text.rs`).
 ///
 /// In TS you'd write (pseudocode):
@@ -93,8 +88,7 @@ fn text_at_key(
 ///  The clone container this run uses,
 ///  which a row inside is no instance of the checkout for.
 /// Why:
-///  The project's first answer of 2026-11-22 has the probe read the sweep's
-///  container key as well as its own object:
+///  The project's first answer of 2026-11-22 has the probe read the sweep's container key as well as its own object:
 ///  a clone the account makes inside the container this run uses must not count
 ///  as a second mounted checkout.
 ///  The probe reads it only to know which container to ignore;
@@ -117,8 +111,7 @@ fn clone_container_in_use(document: &str) -> Option<String> {
 ///  or nothing when it is not there.
 /// Why:
 ///   The file is read once,
-///  so both keys come from the same bytes and a file changed between the two
-///  reads cannot make them disagree,
+///  so both keys come from the same bytes and a file changed between the two reads cannot make them disagree,
 ///  and a file that is not there is no longer a refusal.
 ///  The probe runs as root and the file names the datasets the route acts on,
 ///  so it is opened without following a link and refused unless this program's
@@ -159,12 +152,9 @@ pub fn read_configuration(path: &Path) -> Result<Option<String>, SourceRefusal> 
 ///  when the table itself was where the path came from.
 /// Why:
 ///   The mount table answers both halves of one row at once:
-///  the path the walk starts at and the dataset whose pool the design's probe
-///  name sits in.
-///  Keeping the row's own dataset here is what lets the source be told from one
-///  read of the table rather than two,
-///  and a second read of system state for an answer already in hand is work added
-///  to the boot's own path.
+///  the path the walk starts at and the dataset whose pool the design's probe name sits in.
+///  Keeping the row's own dataset here is what lets the source be told from one read of the table rather than two,
+///  and a second read of system state for an answer already in hand is work added to the boot's own path.
 ///   A path the file names carries no dataset,
 ///  because the file named a folder and not a row,
 ///  so the table is read there for the one answer only the table has.
@@ -189,8 +179,7 @@ pub struct ProbeCheckout {
 /// Why:
 ///   The probe opens this folder and nothing else,
 ///  and a file that names it wins over what the table would be searched for,
-///  while a table that matches none or several is refused rather than guessed
-///  at.
+///  while a table that matches none or several is refused rather than guessed at.
 ///  The row the table answered is kept whole (`ProbeCheckout`),
 ///  because its dataset is the pool the design's probe name needs and asking the
 ///  table again for the row it just answered is a second read of the same state.
@@ -235,10 +224,8 @@ pub fn checkout_path(
 ///  The one mounted instance of the design's checkout dataset,
 ///  kept as the row it is.
 /// Why:
-///  The row carries the path the walk starts at and the dataset the design's
-///  probe name sits in,
-///  so one read of the table answers both keys the look-up needs and the second
-///  read only repeated the first.
+///  The row carries the path the walk starts at and the dataset the design's probe name sits in,
+///  so one read of the table answers both keys the look-up needs and the second read only repeated the first.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -273,8 +260,7 @@ fn found_checkout(
 ///  and otherwise the design's own name in the pool that holds the checkout.
 /// Why:
 ///   The worker reads no property and no directory at start,
-///  so this is the whole of the probe's knowledge about its source before the
-///  attach,
+///  so this is the whole of the probe's knowledge about its source before the attach,
 ///  and the pool is the only part of the design's name the checkout supplies.
 ///
 /// # Errors
@@ -316,13 +302,11 @@ pub fn source_name(
 }
 
 /// What:
-///  The design's probe dataset for a checkout whose dataset the file did not
-///  name.
+///  The design's probe dataset for a checkout whose dataset the file did not name.
 /// Why:
 ///   The design's name fixes the path below the pool,
 ///  so the checkout's dataset is what supplies the pool,
-///  and a checkout on no dataset of the design's leaf name is refused with the
-///  entry that settles it.
+///  and a checkout on no dataset of the design's leaf name is refused with the entry that settles it.
 ///
 /// # Errors
 /// The checkout's dataset could not be told,

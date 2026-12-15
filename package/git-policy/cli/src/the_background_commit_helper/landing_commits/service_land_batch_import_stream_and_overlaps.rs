@@ -1,16 +1,13 @@
 //! What:
 //!  The `fast-import` stream that makes one commit per request of a batch,
 //! the marks it exports,
-//! and the
-//!  tests of which requests of a batch touch the same paths.
+//! and the tests of which requests of a batch touch the same paths.
 //! Why:
 //!  A landing writes the batch's commits with one `fast-import` run,
-//! so a name that is not text is
-//!  quoted as bytes rather than as a spelling two names can share,
+//! so a name that is not text is quoted as bytes rather than as a spelling two names can share,
 //! and a later request that touches a path an
 //!  earlier one also touches would replace that member's bytes in the stream,
-//! which is why the two are
-//!  compared here.
+//! which is why the two are compared here.
 //! The stream and the comparisons are
 //!  this file rather than `service_land_git_steps_and_import_stream.rs` to keep both under the
 //!  file-size limit (`AGENTS.md`,
@@ -244,11 +241,9 @@ pub(crate) fn changes_overlap_members(
 ///  from the paths each base changed since.
 /// Why:
 ///  Both faces fold the same listing through this one function,
-/// so a request is left out for the same reason whichever
-///  face read the history:
+/// so a request is left out for the same reason whichever face read the history:
 /// a request whose paths changed on the branch since its base,
-/// and one that an
-///  earlier request of the batch overlaps unless it captured the worktree later.
+/// and one that an earlier request of the batch overlaps unless it captured the worktree later.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

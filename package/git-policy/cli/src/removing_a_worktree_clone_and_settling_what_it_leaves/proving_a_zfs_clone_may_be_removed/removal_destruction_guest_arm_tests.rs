@@ -22,10 +22,8 @@
 //!  a harness that cannot see the loss cannot show that the refusal avoids it (rule `QPC`).
 //!  This arm drives the destruction half the library offers,
 //!  because the whole order's own arm is `removal_completion_guest_arm_tests`.
-//!  The windows the design reaches with its pause route are reached here from the arm's own
-//!  seams:
-//!  the check's reader answers the first check from an unmarked pool and every later read from
-//!  a marked one,
+//!  The windows the design reaches with its pause route are reached here from the arm's own seams:
+//!  the check's reader answers the first check from an unmarked pool and every later read from a marked one,
 //!  and the device marks the origin after the batch's request,
 //!  which is the same moment the pause route would hold the removal at.
 //!  The unmount is a scripted answer here,
@@ -166,8 +164,7 @@ impl RemovalUnmount for ADoneUnmount {
 ///  The project's first check refuses the mark that appeared after the look,
 ///  and the look ran inside the entry,
 ///  so the arm sets the mark at the first read the check makes,
-///  which is after the entry returned and before any of the check's own three reads of that
-///  pass.
+///  which is after the entry returned and before any of the check's own three reads of that pass.
 struct MarkingReader<'a> {
     live: &'a ZfsDatasetReader,
     fixture: &'a LivePoolFixture,

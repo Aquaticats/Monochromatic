@@ -7,13 +7,11 @@
 //! Why:
 //!  A sweep that guessed a parent dataset,
 //!  a checkout dataset or a checkout would act on another dataset's children,
-//!  and the project answered on 2026-11-22 that everything works by default with
-//!  no configuration file
+//!  and the project answered on 2026-11-22 that everything works by default with no configuration file
 //!  (`doc/decision/cli-git-zfs-step-8-sweep-choices.md`,
 //!  "With no configuration file").
 //!  Each control scripts the text of a mount table,
-//!  so the rule that reads rows is the release rule and nothing on this machine
-//!  is read.
+//!  so the rule that reads rows is the release rule and nothing on this machine is read.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -104,8 +102,7 @@ impl Fixture {
     }
 }
 
-/// No file at all finds the checkout as the one mounted instance of the design's
-/// leaf name,
+/// No file at all finds the checkout as the one mounted instance of the design's leaf name,
 /// and takes the container beside it.
 #[test]
 fn no_file_finds_the_mounted_checkout_and_both_design_names() {
@@ -120,8 +117,7 @@ fn no_file_finds_the_mounted_checkout_and_both_design_names() {
     assert_eq!(refusal_free.parent_dataset, PARENT);
 }
 
-/// An empty object names nothing and finds both datasets and the checkout the
-/// same way a missing file does.
+/// An empty object names nothing and finds both datasets and the checkout the same way a missing file does.
 #[test]
 fn an_empty_object_finds_them_too() {
     let configuration: SweepConfiguration = parse_configuration(
@@ -135,8 +131,7 @@ fn an_empty_object_finds_them_too() {
     assert_eq!(configuration.parent_dataset, PARENT);
 }
 
-/// A file holding only the start probe's object finds the checkout and both
-/// datasets as a missing file does,
+/// A file holding only the start probe's object finds the checkout and both datasets as a missing file does,
 /// and its checkout entry has to agree with the one the table gives.
 #[test]
 fn a_file_holding_only_the_start_probe_object_finds_the_checkout() {
@@ -166,8 +161,7 @@ fn a_file_holding_only_the_start_probe_object_finds_the_checkout() {
     );
 }
 
-/// A file naming both datasets and no checkout takes the checkout path from the
-/// one mount of the dataset it names.
+/// A file naming both datasets and no checkout takes the checkout path from the one mount of the dataset it names.
 #[test]
 fn a_file_naming_both_datasets_and_no_checkout_takes_the_path_from_its_mount() {
     let without_checkout: String = format!(
@@ -414,8 +408,7 @@ fn a_leaf_name_only_a_subtree_bind_mount_carries_is_refused_and_listed() {
     );
 }
 
-/// A mount table this process cannot read is refused rather than read as a
-/// machine with no checkout.
+/// A mount table this process cannot read is refused rather than read as a machine with no checkout.
 #[test]
 fn a_table_that_cannot_be_read_is_refused() {
     let unreadable: ScriptedMountTable = ScriptedMountTable::unreadable("permission denied");
@@ -546,8 +539,7 @@ fn a_file_naming_another_container_ignores_its_clone_row() {
     assert_eq!(configuration.checkout_dataset, CHECKOUT_DATASET);
 }
 
-/// A clone row inside the designed container counts once the file names another
-/// container,
+/// A clone row inside the designed container counts once the file names another container,
 /// which this run does not use,
 /// and the sweep refuses on several as the project's first answer accepts.
 #[test]
@@ -612,8 +604,7 @@ fn a_commented_document_with_a_trailing_comma_answers_both_probe_keys() {
     assert_eq!(configuration.checkout, PathBuf::from(CHECKOUT));
 }
 
-/// A file that names a dataset the table mounts once wins over the design's own
-/// leaf name the table also holds.
+/// A file that names a dataset the table mounts once wins over the design's own leaf name the table also holds.
 #[test]
 fn a_named_dataset_wins_over_the_leaf_name_the_table_holds() {
     let two_datasets: ScriptedMountTable = ScriptedMountTable::holding(&[
@@ -669,8 +660,7 @@ fn a_container_that_cannot_be_named_beside_a_pool_name_is_refused() {
     );
 }
 
-/// A file that is not JSONC is refused as such rather than as a file that names
-/// nothing.
+/// A file that is not JSONC is refused as such rather than as a file that names nothing.
 #[test]
 fn a_document_that_does_not_parse_is_refused() {
     let refusal: ConfigurationRefusal = parse_configuration(
@@ -690,8 +680,7 @@ fn a_document_that_does_not_parse_is_refused() {
     );
 }
 
-/// A value of the wrong type is refused as not text rather than read as an entry
-/// the file left out.
+/// A value of the wrong type is refused as not text rather than read as an entry the file left out.
 #[test]
 fn a_value_of_another_type_is_refused_as_not_text() {
     let numbered: String = format!(r#"{{ "{CLONE_MOUNTS_KEY}": {{ "{PARENT_KEY}": 7 }} }}"#);

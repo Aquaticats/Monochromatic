@@ -4,8 +4,7 @@
 //!  and a replaced,
 //!  rewritten,
 //!  stale or foreign entry that is never trusted.
-//!  Every control that copies or rewrites a fixture Git hands its body to
-//!  `run_the_body_in_a_child_of_its_own`,
+//!  Every control that copies or rewrites a fixture Git hands its body to `run_the_body_in_a_child_of_its_own`,
 //!  so it is the only test of the process that writes that file:
 //!  the copy is opened for writing in the process that makes it,
 //!  a `fork` by another thread of a threaded run duplicates that descriptor into a child

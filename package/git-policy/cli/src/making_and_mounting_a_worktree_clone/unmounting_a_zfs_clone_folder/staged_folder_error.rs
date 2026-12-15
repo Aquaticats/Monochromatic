@@ -17,8 +17,7 @@ use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_
 ///  Why a record could not be read,
 ///  written or compared.
 /// Why:
-///  A malformed or oversized record is treated as unrecorded rather than as
-///  authority,
+///  A malformed or oversized record is treated as unrecorded rather than as authority,
 ///  and each refusal names the field a person would look at.
 ///
 /// In TS you'd write (pseudocode):

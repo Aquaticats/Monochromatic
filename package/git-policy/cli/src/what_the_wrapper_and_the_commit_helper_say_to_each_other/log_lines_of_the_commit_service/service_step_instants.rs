@@ -11,8 +11,7 @@
 //!   So each step of a request calls one of the functions here with a scope that belongs to one fixture and nothing else
 //!   (the socket a client reaches,
 //!  the directory a service keeps its records in,
-//!  or the journal and the repository a
-//!   request names),
+//!  or the journal and the repository a request names),
 //!   and a control reads the entries of its own scopes,
 //!   with the monotonic clock the operating system hands this process,
 //!   in the order they were reached.
@@ -23,8 +22,7 @@
 //!  so the scope is what keeps two controls apart:
 //!  every entry of one fixture carries a path only that fixture holds.
 //!  A control that read the ledger without a scope would read other controls' steps,
-//!  which is why
-//!  `steps_of_the_scopes` takes the scopes it may read rather than offering the whole ledger.
+//!  which is why `steps_of_the_scopes` takes the scopes it may read rather than offering the whole ledger.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts

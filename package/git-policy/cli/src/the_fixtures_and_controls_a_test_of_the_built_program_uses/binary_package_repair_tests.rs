@@ -3,15 +3,13 @@
 //! after `git worktree add` the commit service starts pnpm and Cargo in the new worktree (fixture tools,
 //! then the real ones),
 //! never for `--no-checkout` or the opt-out,
-//! and a
-//!  tool that fails or is missing leaves the add successful,
+//! and a tool that fails or is missing leaves the add successful,
 //! with the add naming what it handed over and a missing tool's line naming the command to run.
 //! Why:
 //!  The owner's rule is that a new worktree works under every configuration of every package manager the repository uses.
 //!  pnpm's links and Cargo's build state are wrong at a new location,
 //! so the controls check the effect a person sees:
-//! a
-//!  `node_modules` entry that resolves,
+//! a `node_modules` entry that resolves,
 //! a build that names the worktree's own paths,
 //! and the source left as it was.
 //!  Where no commit service answers,
@@ -1068,8 +1066,7 @@ fn add_without_waiting_for_the_after_commit_work(
 /// pnpm is started in the new worktree,
 /// and only there,
 /// with the offline and frozen-lockfile switches;
-/// the source is not a
-///  directory it runs in.
+/// the source is not a directory it runs in.
 /// The commit service starts it once the add has returned,
 /// so the record below is read after this harness waited for that work to settle.
 #[test]
@@ -1513,8 +1510,7 @@ fn quiet_runs_the_repair_and_says_nothing_about_success() {
 /// not the add's.
 /// What this control reads is that first run:
 /// a failed tool is answered with a retry the code bounds at the record's claim lease (`CLAIM_LEASE`,
-/// 120 seconds) for up to
-/// `MAX_TRIES` tries,
+/// 120 seconds) for up to `MAX_TRIES` tries,
 /// so waiting for the repair to settle would read the retries,
 /// and the control waits for the first attempt's record instead (`wait_for_pnpm_runs`).
 #[test]
@@ -1569,8 +1565,7 @@ fn a_failing_pnpm_never_fails_the_add() {
 /// the add succeeds and the line says what to run.
 ///  The run's PATH holds the wrapper's directory and a directory with only real Git,
 /// never the system directories,
-/// because
-///  an image whose package manager installed a real pnpm into `/usr/bin` would otherwise not lack one.
+/// because an image whose package manager installed a real pnpm into `/usr/bin` would otherwise not lack one.
 #[test]
 fn a_missing_pnpm_never_fails_the_add() {
     let fixture: Fixture = fixture("repair-pnpm-missing");
@@ -1733,8 +1728,7 @@ fn on_path(name: &str) -> Option<PathBuf> {
 }
 
 /// The first `pnpm` on the test process's PATH that is pnpm itself and not the repository's shadow of it,
-/// which looks for a
-///  real pnpm further along the PATH and finds none in the fixture's.
+/// which looks for a real pnpm further along the PATH and finds none in the fixture's.
 fn real_pnpm() -> Option<PathBuf> {
     let search: std::ffi::OsString = std::env::var_os("PATH")?;
     return std::env::split_paths(&search)
@@ -1791,8 +1785,7 @@ fn run_tool(
 
 /// A workspace whose one dependency is a local tarball,
 /// installed with the global virtual store outside the tree:
-/// the
-///  layout whose links climb out of the tree by a fixed number of levels.
+/// the layout whose links climb out of the tree by a fixed number of levels.
 fn pnpm_repository(fixture: &Fixture) -> PathBuf {
     let repo: PathBuf = repository(fixture, OsStr::new("repo"));
     std::fs::create_dir_all(fixture.root.join("home")).expect("home");
@@ -1860,8 +1853,7 @@ fn pnpm_repository(fixture: &Fixture) -> PathBuf {
 /// With real pnpm:
 /// a copy of the install at another depth has a dead entry,
 /// and after the add the entry resolves,
-/// both in a
-///  worktree under the source and in one outside it,
+/// both in a worktree under the source and in one outside it,
 /// with the source left as it was.
 #[test]
 fn real_pnpm_relinks_a_global_virtual_store_install() {
@@ -1969,8 +1961,7 @@ fn real_pnpm_relinks_a_global_virtual_store_install() {
 const REGISTRY_CRATE: &str = "itoa-1.0.18";
 
 /// The person's Cargo home when its offline cache holds `REGISTRY_CRATE`,
-/// which lets a fixture depend on a registry crate
-///  without the network.
+/// which lets a fixture depend on a registry crate without the network.
 fn cargo_home_with_registry_crate() -> Option<PathBuf> {
     let home: PathBuf = std::env::var_os("CARGO_HOME")
         .map(PathBuf::from)
@@ -1991,8 +1982,7 @@ fn cargo_home_with_registry_crate() -> Option<PathBuf> {
 
 /// A Cargo workspace of two path-dependent crates,
 /// built once in the source.
-/// `external` keys the build directory by workspace
-///  path outside the tree,
+/// `external` keys the build directory by workspace path outside the tree,
 /// as the person's `~/.cargo/config.toml` does;
 /// otherwise Cargo's default layout applies.
 fn cargo_repository(
@@ -2100,8 +2090,7 @@ fn compiled(
 }
 
 /// Link the person's Rust toolchain into the fixture's PATH directory and share only the registry of their Cargo home,
-/// or say
-///  loudly why the controls cannot run.
+/// or say loudly why the controls cannot run.
 fn prepare_cargo(
     fixture: &Fixture,
     name: &str,
@@ -2150,8 +2139,7 @@ fn prepare_cargo(
 
 /// With real Cargo,
 /// in each layout and in a worktree under the source and one outside it:
-/// the worktree's crates rebuild with
-///  the worktree's own paths,
+/// the worktree's crates rebuild with the worktree's own paths,
 /// a second build compiles nothing,
 /// an edit in the worktree rebuilds,
 /// and the source is untouched.
@@ -2371,12 +2359,10 @@ fn a_build_started_at_once_is_correct_and_the_add_starts_no_clean() {
     remove(&fixture);
 }
 
-/// The line an add answers for the filling it leaves to the commit service names where its progress
-/// shows.
+/// The line an add answers for the filling it leaves to the commit service names where its progress shows.
 /// Why:
 ///   A line saying that work happens after the command returns,
-/// and not where to look for what became
-/// of it,
+/// and not where to look for what became of it,
 /// is not a line a person can act on (`SPEC.md`,
 /// "Package-manager repair of a new worktree").
 #[test]
@@ -2658,8 +2644,7 @@ fn kept_lock_copies(repo: &Path) -> Vec<Vec<u8>> {
 /// With real Cargo and a committed `Cargo.lock` that no longer matches a manifest (the state of several workspaces of this
 ///  repository),
 /// the clean needs Cargo to resolve and Cargo would rewrite the lock;
-/// the add must leave the tracked file as
-///  checked out,
+/// the add must leave the tracked file as checked out,
 /// so `git status` of the new worktree stays clean,
 /// must keep the bytes that rewrite displaced,
 /// and must not report a failure.

@@ -7,8 +7,7 @@
 //! and a probe the account may not make reads as alive,
 //!  so recovery never touches a merge that may be live;
 //! the walk has a file of its own because that decision,
-//! the settles it drives and the lines it
-//!  writes are not the decision about one record's state
+//! the settles it drives and the lines it writes are not the decision about one record's state
 //! (`merge_isolation_recovery.rs`).
 //!
 //! In TS you'd write (pseudocode):
@@ -120,8 +119,7 @@ fn a_record_this_command_cannot_read(
 
 /// What:
 ///  Whether the worktree's Git directory holds an intent record that recovery must look at:
-/// one whose owner is
-///  dead,
+/// one whose owner is dead,
 /// or one that cannot be read.
 /// Why:
 ///   The common case needs one failed directory read and no lock.

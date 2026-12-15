@@ -6,8 +6,7 @@
 //! which host a destination or a text names,
 //! and the one word that replaces a secret in it.
 //! Why:
-//!  The mask in `lfs_output_mask.rs` and the host names a refusal prints
-//! read a URL through these same rules,
+//!  The mask in `lfs_output_mask.rs` and the host names a refusal prints read a URL through these same rules,
 //! and the two files pass the package's length limit only apart.
 //! A host comes out of the same authority rule the mask uses,
 //! so a token in front of it is never part of what is returned.
@@ -22,8 +21,7 @@ pub const CREDENTIALS_MASK: &str = "<credentials>";
 /// Whether the mask this module writes starts at `offset` of `text`.
 /// Why:
 ///   Masking runs again on text that was already masked,
-///  because the attempt the auto-push records is masked where it is made and
-///  once more where it is written down;
+///  because the attempt the auto-push records is masked where it is made and once more where it is written down;
 ///  and the mask holds the `>` and `<` this module reads as the end of a URL,
 ///  so a second pass that did not know it over its own mask would cut the URL short and
 ///  print the mask again beside it (`?token=<credentials><credentials>`) or drop a host.
@@ -42,8 +40,7 @@ fn mask_starts_at(
 /// with any userinfo left out.
 /// Why:
 ///   A refusal that says which server asked for a login is actionable,
-/// and one that repeats the destination as typed would carry the token of an
-///  `lfs.url` written with one.
+/// and one that repeats the destination as typed would carry the token of an `lfs.url` written with one.
 /// A destination with no URL authority (a remote name,
 /// a local path,
 /// `file://`) has no host to name,

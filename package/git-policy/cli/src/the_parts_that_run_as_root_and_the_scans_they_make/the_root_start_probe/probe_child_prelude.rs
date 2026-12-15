@@ -3,8 +3,7 @@
 //!  join a process group of its own,
 //!  ask for a parent-death signal,
 //!  recheck the parent that signal follows,
-//!  move its two pipe ends below its sweep and close every descriptor above
-//!  them,
+//!  move its two pipe ends below its sweep and close every descriptor above them,
 //!  and end in `_exit`.
 //! Why:
 //!  Every one of these is a rule the design states for the probe's children and
@@ -12,10 +11,8 @@
 //!  (`doc/planning/cli-git-zfs-start-probe-design.md`,
 //!  "The pipes and parent-death signals each child owns").
 //!  A child that skipped the sweep holds a pipe or a lock its parent closed,
-//!  a child that skipped the recheck misses a parent that died before the
-//!  signal was set,
-//!  and a child that returned through the parent's frames would run a second
-//!  copy of the mode.
+//!  a child that skipped the recheck misses a parent that died before the signal was set,
+//!  and a child that returned through the parent's frames would run a second copy of the mode.
 //!  The sweep keeps the two ends at 3 and 4,
 //!  which is the order every child follows.
 //!
@@ -88,10 +85,8 @@ pub fn parent_id() -> libc::pid_t {
 ///  Close every descriptor numbered `first` or higher.
 /// Why:
 ///  The runtime,
-/// a caller and the mode itself may hold descriptors a child
-///  inherited,
-///  and a copy of a pipe end or a lock descriptor in a child that outlives its
-///  parent holds that pipe or lock open.
+/// a caller and the mode itself may hold descriptors a child inherited,
+///  and a copy of a pipe end or a lock descriptor in a child that outlives its parent holds that pipe or lock open.
 ///
 /// # Errors
 /// The call refused.

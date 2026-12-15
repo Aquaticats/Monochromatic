@@ -434,8 +434,7 @@ pub fn claim_stage_for_creation(
 ///  Claims a stage name as `claim_stage` does and also records the destination of the `git worktree add` it serves.
 /// Why:
 ///   Real Git registers the worktree before the stage is swapped in,
-/// so a process killed in between leaves a registered
-///  worktree with no checkout;
+/// so a process killed in between leaves a registered worktree with no checkout;
 /// the next recovery names it to the person with the commands that finish or discard it.
 ///
 /// In TS you'd write (pseudocode):
@@ -453,8 +452,7 @@ pub fn claim_stage_for_add(
 ///  Claims a stage name for an add on behalf of a named owner.
 /// Why:
 ///   The add's records stay whole while their owner runs and are settled once it is dead;
-/// a control names a dead owner to
-///  stand for an add that was killed.
+/// a control names a dead owner to stand for an add that was killed.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -475,10 +473,8 @@ pub fn claim_stage_for_add_as(
 /// published whole by a rename and flushed by nobody.
 /// Why:
 ///   The destination alone says nothing about where the ignored state would come from,
-/// so a command killed before its copy ran
-///  would leave a worktree no later command could fill.
-/// The source and which of its ignored paths the copy takes go into the record beside the
-///  destination,
+/// so a command killed before its copy ran would leave a worktree no later command could fill.
+/// The source and which of its ignored paths the copy takes go into the record beside the destination,
 /// so the next command makes the copy the add owed.
 /// The record exists before real Git runs,
 /// which is what a killed command needs;

@@ -1,15 +1,11 @@
 //! What:
 //! `mono/dependent-version-bump` through the built executable:
-//! `git monochromatic-git-policy-cli check`
-//!       reports the dependents of a raised manifest,
-//! `git monochromatic-git-policy-cli fix` bumps them in the
-//!       worktree,
-//! and a narrow fix changes an unselected dependent only when it matches
-//!       `HEAD`.
+//! `git monochromatic-git-policy-cli check` reports the dependents of a raised manifest,
+//! `git monochromatic-git-policy-cli fix` bumps them in the worktree,
+//! and a narrow fix changes an unselected dependent only when it matches `HEAD`.
 //! Why:
 //! These are the commands the release workflow will run;
-//! the controls read the
-//!      events,
+//! the controls read the events,
 //! the worktree and the index exactly as a person would see them.
 //!
 //! In TS you'd write (pseudocode):
@@ -103,8 +99,7 @@ pub(super) fn publish_set(names: &[&str]) -> String {
 }
 
 /// A committed workspace of `@s/a` and its dependents `@s/b` and `@s/c`,
-/// configured for
-/// the policy,
+/// configured for the policy,
 /// with `@s/a` raised to `1.1.0` in the worktree.
 fn workspace(fixture: &Fixture) -> PathBuf {
     let repo: PathBuf = repository(fixture, OsStr::new("repo"));
@@ -253,8 +248,7 @@ fn app_workspace(fixture: &Fixture) -> PathBuf {
 }
 
 /// A tagged workload key ends the check with the line that holds it,
-/// instead of hiding the
-///       publishable package the other workload already listed a name beside.
+/// instead of hiding the publishable package the other workload already listed a name beside.
 #[test]
 fn a_tagged_key_stops_the_check_by_line() {
     let fixture: Fixture = fixture("dependent-version-tagged-key");
@@ -418,8 +412,7 @@ fn a_version_raising_commit_lands_without_a_publish_set() {
 }
 
 /// A check reports both dependents with a fix available and exits 1;
-/// `fix --all` bumps
-/// both in one pass without changing the index;
+/// `fix --all` bumps both in one pass without changing the index;
 /// the check is then clean.
 #[test]
 fn check_reports_and_fix_bumps_every_dependent() {
@@ -479,8 +472,7 @@ fn check_reports_and_fix_bumps_every_dependent() {
 }
 
 /// A fix of the raised manifest alone bumps the clean dependents it did not select,
-/// and
-/// refuses one whose worktree copy changed,
+/// and refuses one whose worktree copy changed,
 /// changing nothing.
 #[test]
 fn a_narrow_fix_changes_unselected_dependents_only_when_they_match_head() {
@@ -537,8 +529,7 @@ fn a_narrow_fix_changes_unselected_dependents_only_when_they_match_head() {
 /// with the policy enabled and that manifest a candidate,
 /// stages it and says nothing:
 /// the pre-forward trigger plans only for `commit`,
-/// as the
-/// incumbent does,
+/// as the incumbent does,
 /// so the command is never refused.
 #[test]
 fn add_of_a_raised_manifest_is_not_refused() {
@@ -620,8 +611,7 @@ fn a_staged_deletion_does_not_block_the_check() {
 }
 
 /// Under `GIT_LITERAL_PATHSPECS=1`,
-/// a direct check that names one raised manifest reports
-/// its dependents exactly as plain mode does:
+/// a direct check that names one raised manifest reports its dependents exactly as plain mode does:
 /// the listing and the staging read the pathspec alike.
 #[test]
 fn literal_pathspecs_check_a_named_manifest_like_plain_mode() {
@@ -680,8 +670,7 @@ fn literal_pathspecs_check_all_like_plain_mode() {
 /// A configuration nested deeper than the generated one stops the policy with a
 /// diagnostic naming the first line past its deepest key,
 /// instead of reading it and judging:
-/// the reader's block recursion is bounded by that
-///       indentation,
+/// the reader's block recursion is bounded by that indentation,
 /// so no input can grow the stack.
 #[test]
 fn a_configuration_deeper_than_the_generated_one_stops_the_check() {
@@ -739,8 +728,7 @@ fn committed_manifest(
     );
 }
 
-/// A wrapped commit of a hand-raised manifest carries its dependents' patch bumps in the
-/// same commit,
+/// A wrapped commit of a hand-raised manifest carries its dependents' patch bumps in the same commit,
 /// through the whole chain,
 /// and brings their worktree copies to the committed bytes:
 /// both copies still matched `HEAD`,
@@ -798,8 +786,7 @@ fn a_commit_adds_and_updates_the_dependents_of_a_hand_bump() {
     remove(&fixture);
 }
 
-/// A dependent whose worktree copy no longer matches `HEAD` holds an edit the commit does
-/// not carry:
+/// A dependent whose worktree copy no longer matches `HEAD` holds an edit the commit does not carry:
 /// the commit keeps that copy,
 /// leaves the dependent out of the commit,
 /// lands the dependents it can,
@@ -871,8 +858,7 @@ fn a_commit_leaves_a_dependent_whose_worktree_copy_changed() {
 
 /// A dependent whose manifest is staged but not part of the commit is left behind:
 /// the landing writes the commit's entry into the real index,
-/// so adding it would replace what the person
-///  staged.
+/// so adding it would replace what the person staged.
 /// The commit lands with only the hand bump,
 /// the staging survives,
 /// and the report names both.
@@ -946,8 +932,7 @@ fn a_commit_leaves_behind_a_dependent_the_real_index_already_changes() {
 
 /// An index commit carries the same ripple:
 /// the mode that names no paths stages the raised manifest,
-/// and the dependents join the
-///  commit from the private index all the same.
+/// and the dependents join the commit from the private index all the same.
 #[test]
 fn an_index_commit_adds_and_updates_the_dependents_of_a_hand_bump() {
     let fixture: Fixture = fixture("dependent-version-index-commit");

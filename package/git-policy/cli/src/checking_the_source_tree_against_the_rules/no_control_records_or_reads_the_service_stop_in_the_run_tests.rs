@@ -5,8 +5,7 @@
 //! Why:
 //!  `process/stop_of_the_service_noticed_by_its_children.rs` keeps the signal the handler recorded,
 //!  the pipe it wakes the shutdown through,
-//!  the level every waiter reads and the count of unfinished work
-//!  in statics of the whole process,
+//!  the level every waiter reads and the count of unfinished work in statics of the whole process,
 //!  and `cargo test` runs a crate's tests as threads of one process.
 //!  So a control that records a stop refuses every push,
 //!  query and step another thread of the run starts,
@@ -14,8 +13,7 @@
 //!  measured on 2026-11-27,
 //!  a threaded run of `push::` failed 110 of its 600 tests
 //!  and a threaded run of `process::` failed eleven,
-//!  and a threaded run of the stop's own module answered
-//!  `test result: FAILED. 2 passed; 8 failed`
+//!  and a threaded run of the stop's own module answered `test result: FAILED. 2 passed; 8 failed`
 //!  (issues 6530 and 6531).
 //!  The container gate starts each test in a process of its own,
 //!  so the gate cannot show it.

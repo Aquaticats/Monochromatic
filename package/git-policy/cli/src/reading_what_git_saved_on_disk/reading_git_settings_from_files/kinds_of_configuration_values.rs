@@ -6,8 +6,7 @@
 //!  and the shapes a section has of its own.
 //! Why:
 //!  `repo_read_config_typed.rs` checks whether a value is one Git accepts silently;
-//! the table it checks against is data and
-//!  lookup that do not use the checking code,
+//! the table it checks against is data and lookup that do not use the checking code,
 //! so they sit in a file of their own.
 //!
 //! In TS you'd write (pseudocode):
@@ -89,8 +88,7 @@ pub(crate) enum Kind {
     /// never bare.
     CommentText,
     /// A refspec `[+]refs/<name>:refs/<name>` whose names are plain and whose wildcards match;
-    /// every other form is
-    ///  left to Git,
+    /// every other form is left to Git,
     /// which checks a refspec against its full rules.
     Refspec,
     /// `core.fsmonitor`:
@@ -113,8 +111,7 @@ pub(crate) enum Kind {
     /// Any other text is an active target (a file,
     /// a directory,
     /// a descriptor,
-    /// `true` for standard
-    ///  error),
+    /// `true` for standard error),
     /// and Git then writes trace output the in-process readers do not (`trace2/tr2_dst.c`,
     /// `tr2_dst_get_trace_fd`).
     TraceTarget,

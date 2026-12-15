@@ -4,14 +4,12 @@
 //! its next step,
 //! and the jittered wait it prescribes.
 //! Why:
-//!  A caller that retries a lock the way Git retries its own waits on the same
-//!  schedule,
+//!  A caller that retries a lock the way Git retries its own waits on the same schedule,
 //! so it neither hammers the lock nor starves behind it.
 //! Waiting for a foreign `index.lock` is gone:
 //! a command
 //!  that cannot take Git's `index.lock` ends as native Git ends it,
-//! and the commit service's landing retries it a bounded
-//!  number of times itself.
+//! and the commit service's landing retries it a bounded number of times itself.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts

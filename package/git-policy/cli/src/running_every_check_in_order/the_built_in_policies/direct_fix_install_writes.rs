@@ -1,14 +1,11 @@
 //! What:
 //!  The file-system primitives a direct fix installs with:
-//!  the swap that puts a corrected file in
-//!       place and leaves what it displaced readable,
+//!  the swap that puts a corrected file in place and leaves what it displaced readable,
 //!  and the replacement written beside the file.
 //! Why:
 //!  `direct_fix_install.rs` decides the protocol and stays under the file-size limit;
-//!  these two
-//!       operations are the only places a worktree file is written or swapped,
-//!  so a reader sees every way
-//!       the worktree can change in one file.
+//!  these two operations are the only places a worktree file is written or swapped,
+//!  so a reader sees every way the worktree can change in one file.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -30,14 +27,10 @@ use std::path::Path;
 ///  Swap the two files `first` and `second` name in one step.
 /// Why:
 ///   A rename replaces a file without reading what it replaced,
-///  so bytes another writer
-///       put there after the fix read the file are lost;
-///  `RENAME_EXCHANGE` puts the corrected
-///       file in place and leaves the displaced one readable,
-///  so the bytes that were really there are
-///       compared after they can no longer be overwritten,
-///  and the same call puts them back when they
-///       differ.
+///  so bytes another writer put there after the fix read the file are lost;
+///  `RENAME_EXCHANGE` puts the corrected file in place and leaves the displaced one readable,
+///  so the bytes that were really there are compared after they can no longer be overwritten,
+///  and the same call puts them back when they differ.
 ///  Both names must exist and share a directory.
 ///
 /// In TS you'd write (pseudocode):
@@ -91,31 +84,23 @@ pub fn exchange(
 
 /// What:
 ///  Write `bytes` to a new file at `path`,
-///  then give it the permission bits and owner of the
-///       file it will replace.
+///  then give it the permission bits and owner of the file it will replace.
 /// Why:
 ///   The file must not exist yet,
 ///  so no other file is overwritten,
-///  and a replacement keeps what the
-///       person's file had:
-///  a replacement created at `0644` would publish a file kept at `0600` to
-///       every local user,
-///  and dropping the executable bits or the set-uid and set-gid bits would
-///       change how the file runs.
+///  and a replacement keeps what the person's file had:
+///  a replacement created at `0644` would publish a file kept at `0600` to every local user,
+///  and dropping the executable bits or the set-uid and set-gid bits would change how the file runs.
 ///  The owner is restored only where the system lets this process set it
 ///       (a file created by the running user is already theirs),
-///  and a failure to restore it fails the
-///       write:
+///  and a failure to restore it fails the write:
 ///  a replacement that belongs to another account is a file handed over,
-/// not a
-///       correction.
+/// not a correction.
 ///  What a replacement carries is the permission bits,
-///  the owner and every extended attribute the file
-///       listed;
+///  the owner and every extended attribute the file listed;
 ///  it does not carry the inode number,
 ///  the birth time or a share of a hard link,
-///  whose other
-///       name keeps the bytes it had (`SPEC.md` names each limit).
+///  whose other name keeps the bytes it had (`SPEC.md` names each limit).
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -162,13 +147,10 @@ pub(crate) fn write_new(
 ///  and the extended attributes it carries outside its bytes.
 /// Why:
 ///  A new file carries the umask's mode and the running user's identity;
-///  both must be
-///       replaced by the destination's,
+///  both must be replaced by the destination's,
 ///  or the fix publishes a private file and changes who may write it.
-///  An
-///       extended attribute is the person's data that no commit holds,
-///  so a replacement that did not
-///       carry it would delete the only copy (`direct_fix_install_attributes.rs`).
+///  An extended attribute is the person's data that no commit holds,
+///  so a replacement that did not carry it would delete the only copy (`direct_fix_install_attributes.rs`).
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -195,11 +177,9 @@ impl Kept {
     ///  The mode and owner of the file a replacement stands in for.
     /// Why:
     ///   Mode and owner are what the file's description carries;
-    ///  the extended attributes come from the file
-    ///       itself (`attributes_of`),
+    ///  the extended attributes come from the file itself (`attributes_of`),
     ///  so this reads no attribute and never guesses one.
-    ///  A caller that
-    ///       judges a file reads its attributes beside this
+    ///  A caller that judges a file reads its attributes beside this
     ///  (`direct_fix_install_judging::state_of`).
     ///
     /// In TS you'd write (pseudocode):
@@ -240,16 +220,14 @@ impl Kept {
 impl Kept {
     /// What:
     ///  Whether what a file carries now is the state `kept` names,
-    ///  apart from the security labels the
-    ///       kernel and its policy assign.
+    ///  apart from the security labels the kernel and its policy assign.
     /// Why:
     ///  A label is assigned by the system,
     /// not written by a person:
     ///  a fix carries it when the system lets it
     ///  and warns when it cannot,
     ///  so a replacement that lacks the label the file had is still this fix's own file.
-    ///  Comparing
-    ///       labels would keep a journal holding the fix's own bytes and would report a correction as the
+    ///  Comparing labels would keep a journal holding the fix's own bytes and would report a correction as the
     ///       person's save.
     ///
     /// In TS you'd write (pseudocode):
@@ -277,41 +255,29 @@ impl Kept {
 /// Why:
 ///  `fchmod`,
 ///  `fchown` and `fsetxattr` act on the descriptor,
-///  so no other process can swap the name between
-///       the write and the change.
+///  so no other process can swap the name between the write and the change.
 ///  The order is the owner first,
-///  the extended attributes second and the permission bits
-///       last:
+///  the extended attributes second and the permission bits last:
 ///  changing a file's owner clears its set-user-id and set-group-id bits on Linux,
 ///  even
-///       when the owner and the group stay the same (`chmod 4755 f; chown $(id -u):$(id -g) f`
-///  leaves
-///       `755`,
+///       when the owner and the group stay the same (`chmod 4755 f; chown $(id -u):$(id -g) f` leaves `755`,
 ///  measured on this host on 2026-11-09),
-///  and setting an access-control list sets the
-///       group's permission bits from the list's mask,
+///  and setting an access-control list sets the group's permission bits from the list's mask,
 ///  so restoring the bits first would lose them.
-///  An owner
-///       this process may not give is a failure:
+///  An owner this process may not give is a failure:
 ///  the replacement would belong to the user running the fix,
-///  which
-///       silently hands the person's file to another account.
-///  An extended attribute this process may not
-///       set is a failure too:
+///  which silently hands the person's file to another account.
+///  An extended attribute this process may not set is a failure too:
 ///  the person's data would be gone with no word,
 ///  so the whole write is refused
 ///       and the original file is never replaced
 ///  (`direct_fix_install_attributes.rs`).
-///  The owner comparison is
-///       against what the new file actually carries,
+///  The owner comparison is against what the new file actually carries,
 ///  read from its own descriptor,
-///  never against this process's own
-///       credentials:
+///  never against this process's own credentials:
 ///  a directory with its set-group-ID bit gives every new file that directory's group,
-///  so a
-///       file created here can belong to a group this process is not in,
-///  and comparing with the process
-///       would skip the very change that has to be made.
+///  so a file created here can belong to a group this process is not in,
+///  and comparing with the process would skip the very change that has to be made.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -393,20 +359,14 @@ fn keep_what_the_old_file_had(
 ///  Why writing a replacement failed.
 /// Why:
 ///   An owner this process may not give is its own answer:
-///  the person must be told that the file
-///       would change hands,
+///  the person must be told that the file would change hands,
 ///  which is not the same as a full disk or a read-only directory.
-///  An extended
-///       attribute this process may not set is its own answer too:
-///  the file carries data outside its bytes that a
-///       replacement could not keep,
-///  so the person is told which attribute it was and that nothing was
-///       changed.
+///  An extended attribute this process may not set is its own answer too:
+///  the file carries data outside its bytes that a replacement could not keep,
+///  so the person is told which attribute it was and that nothing was changed.
 ///  An attribute the replacement cannot be rid of is a third answer:
-///  a directory's default
-///       access-control list was copied onto the replacement,
-///  so installing it would grant an account access
-///       the person's file never granted.
+///  a directory's default access-control list was copied onto the replacement,
+///  so installing it would grant an account access the person's file never granted.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

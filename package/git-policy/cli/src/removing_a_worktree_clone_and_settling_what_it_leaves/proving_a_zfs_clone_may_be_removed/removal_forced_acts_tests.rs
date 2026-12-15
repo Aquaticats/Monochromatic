@@ -44,8 +44,7 @@ fn a_forced_run_past_a_plan_names_the_file_and_the_act() {
 }
 
 /// What:
-///  A clone destroyed without a proof is reported by the dataset's name and by
-///  both GUIDs,
+///  A clone destroyed without a proof is reported by the dataset's name and by both GUIDs,
 ///  because the report is the only trace of it.
 #[test]
 fn a_clone_destroyed_without_a_proof_is_reported_by_both_guids() {
@@ -64,8 +63,7 @@ fn a_clone_destroyed_without_a_proof_is_reported_by_both_guids() {
 ///  and a lock that cannot be deleted stops the removal.
 /// Why:
 ///  Two forces ask for the deletion,
-///  and a file that stays where the removal asked to delete it must not be
-///  reported as deleted.
+///  and a file that stays where the removal asked to delete it must not be reported as deleted.
 #[test]
 fn the_locks_deletion_answers_what_it_did() {
     let root: PathBuf = fixture("forced-lock-deletion");

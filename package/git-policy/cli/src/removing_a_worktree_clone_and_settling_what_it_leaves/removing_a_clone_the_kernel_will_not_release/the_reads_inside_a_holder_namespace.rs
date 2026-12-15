@@ -4,14 +4,12 @@
 //!  the row it answers at the slot,
 //!  and the seam a control states instead.
 //! Why:
-//!  `setns(CLONE_NEWNS)` from a thread of a multithreaded process is refused
-//!  `EINVAL`,
+//!  `setns(CLONE_NEWNS)` from a thread of a multithreaded process is refused `EINVAL`,
 //!  so the design forks one single-threaded child per holder namespace
 //!  (`mount_namespace_child.rs`),
 //!  and the child reads `/proc/self/mountinfo` where it stands.
 //!  A control has no namespace to enter,
-//!  so the read is a trait the release answers with that child and a control
-//!  with a table it wrote.
+//!  so the read is a trait the release answers with that child and a control with a table it wrote.
 //!  The handler's own namespace needs no child at all:
 //!  it reads the same file where this process already stands,
 //!  which is why the file's own name stands here once.
@@ -91,11 +89,9 @@ pub(crate) struct ARefusedNamespaceRead {
 /// What:
 ///  The read of one holder namespace's mount table from inside that namespace.
 /// Why:
-///  Entering a mount namespace needs a single-threaded child and a real
-///  namespace descriptor,
+///  Entering a mount namespace needs a single-threaded child and a real namespace descriptor,
 ///  which no control has,
-///  so the read is a seam the release answers with a forked child and a control
-///  with a table it wrote.
+///  so the read is a seam the release answers with a forked child and a control with a table it wrote.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -122,8 +118,7 @@ pub(crate) trait TheReadsInsideAHolderNamespace {
 ///  one forked child per holder namespace,
 ///  which enters it and reads `/proc/self/mountinfo` there.
 /// Why:
-///  `setns(CLONE_NEWNS)` from a thread of a multithreaded process is refused
-///  `EINVAL`,
+///  `setns(CLONE_NEWNS)` from a thread of a multithreaded process is refused `EINVAL`,
 ///  so the design forks one single-threaded child per namespace
 ///  (`mount_namespace_child.rs`),
 ///  and the child hands the table back in its report.
@@ -182,8 +177,7 @@ impl TheReadsInsideAHolderNamespace for TheChildThatEntersAHolderNamespace {
 ///  with the mount number of the topmost mount at the slot.
 /// Why:
 ///  The child's report carries the table as it stands,
-///  and the number it names is the row the kernel printed last for that path
-///  there,
+///  and the number it names is the row the kernel printed last for that path there,
 ///  which is the mount a later read compares.
 ///
 /// In TS you'd write (pseudocode):
@@ -215,8 +209,7 @@ fn the_table_and_the_row(slot: &Path) -> ActReport {
 ///  The readers' own mount namespace as the kernel spells it,
 ///  or nothing when it could not be read.
 /// Why:
-///  The scan tells its own namespace's mounts from the ones another namespace
-///  holds by this identity,
+///  The scan tells its own namespace's mounts from the ones another namespace holds by this identity,
 ///  and a read that answers nothing reports every namespace as a holder rather
 ///  than missing one.
 ///
@@ -234,8 +227,7 @@ pub(super) fn the_readers_own_namespace() -> Option<String> {
 ///  One holder namespace as the scan wrote it,
 ///  in the shape the weighing asks about.
 /// Why:
-///  The weighing reads the tasks of a namespace and checks each against the
-///  namespace the scan named,
+///  The weighing reads the tasks of a namespace and checks each against the namespace the scan named,
 ///  so the mounts it holds and the task whose table was read travel with it.
 ///
 /// In TS you'd write (pseudocode):

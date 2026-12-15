@@ -4,10 +4,8 @@
 //! Why:
 //!  A reply that is cut short,
 //!  names another object,
-//!  or never arrives must be a typed
-//!      failure that closes the reader,
-//!  so that no later request can be answered from a
-//!      stream that is out of step.
+//!  or never arrives must be a typed failure that closes the reader,
+//!  so that no later request can be answered from a stream that is out of step.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -79,8 +77,7 @@ fn wait_until_exited(process: u32) {
 
 /// A process that reads a request and never answers is announced while the reader waits,
 /// stopped at the bound,
-/// and the
-///  reader reports the bound and closes,
+/// and the reader reports the bound and closes,
 /// so no later request waits on a dead stream.
 #[test]
 fn a_process_that_never_answers_is_announced_then_stopped_at_the_bound() {

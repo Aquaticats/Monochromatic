@@ -3,13 +3,10 @@
 //! and the rule for judging an owner that lives in another one.
 //! Why:
 //!  A PID means something only inside its PID namespace.
-//! A wrapper in a container that probes a host owner's PID
-//!  finds no process (or an unrelated one),
-//! so it would judge a live owner dead and recover or retire what the owner
-//!  still holds (issues 1781 and 1784).
+//! A wrapper in a container that probes a host owner's PID finds no process (or an unrelated one),
+//! so it would judge a live owner dead and recover or retire what the owner still holds (issues 1781 and 1784).
 //! A record therefore names its namespace,
-//! and an owner of another namespace is
-//!  judged by the age of its record instead of by the PID.
+//! and an owner of another namespace is judged by the age of its record instead of by the PID.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -34,31 +31,26 @@ use std::time::{
 /// owner,
 /// 2026-11-04,
 /// "Refuse and name it (Recommended)"),
-/// because the age proves no
-///  death,
+/// because the age proves no death,
 /// and a crashed foreign owner's record is removed by the person with the `rm` the error gives.
 ///  Three kinds of record are judged by this age.
 /// A merge's intent record (`merge_isolation_journal.rs`,
 /// `write_merge_intent`,
 ///  written once and synced per merge) and a claim file (`single_owner_claim.rs`,
 /// `write_private`,
-/// written once) are not
-///  rewritten while the owner works,
+/// written once) are not rewritten while the owner works,
 /// so the age is the owner's whole hold;
-/// the item path of a worktree add is judged by its own
-///  modification time (`worktree_copy_owner.rs`,
+/// the item path of a worktree add is judged by its own modification time (`worktree_copy_owner.rs`,
 /// `is_alive`),
 /// which the add's work can move,
-/// so its age is at most the add's
-///  length.
+/// so its age is at most the add's length.
 /// The patience should outlast the longest such hold;
 /// the owner chose a shorter one than the longest add measured here,
 /// and "Limit" below says what that costs.
 ///  Basis:
 /// twice `MERGE_LOCK_CEILING` (one minute,
 /// `wait_ceilings.rs`),
-/// the longest a merge waits for a foreign `index.lock` with its
-///  record already written,
+/// the longest a merge waits for a foreign `index.lock` with its record already written,
 /// so two minutes:
 /// the owner,
 /// 2026-11-10,
@@ -66,24 +58,20 @@ use std::time::{
 /// It is derived,
 /// not written as a number,
 /// so the two cannot drift apart again:
-/// it was
-///  an hour because it was twice the 30 minute live lock wait of `wait_limit.rs`,
+/// it was an hour because it was twice the 30 minute live lock wait of `wait_limit.rs`,
 /// a file that no longer exists,
-/// and then 20 minutes because it was twice the unmeasured ten minutes of a
-///  lock ceiling,
+/// and then 20 minutes because it was twice the unmeasured ten minutes of a lock ceiling,
 /// which no wait took any more and which this release deleted
 /// (`doc/planning/cli-git-shipped-limits-audit.md`,
 /// "The lock ceiling and the three waits it fed").
-/// The owner's
-///  rule (2026-11-03,
+/// The owner's rule (2026-11-03,
 /// "nothing should ever wait forever or indefinitely") bounded those waits instead.
 /// Measured:
 /// the longest hold of a lock the commit service's journal records is the `lock_hold_ms` of
 ///  119,721 ms (4,386 `answered` lines,
 /// 2026-11-02T04:01:38-05:00 to 2026-11-08T18:49:55-05:00),
 /// a hold of the index,
-/// which leaves 239 ms
-///  inside this patience.
+/// which leaves 239 ms inside this patience.
 /// That figure is the closest proxy there is:
 /// the journal times the service's own holds,
 /// and no log keeps the age of a record of another namespace.
@@ -101,8 +89,7 @@ use std::time::{
 /// so nothing it holds is lost,
 /// and the person who knows the owner is gone removes the record with the `rm` the error gives.
 ///  That refusal is what a worktree add of another namespace meets when its item path stands still past this age,
-/// and the longest
-///  add measured here (539.7 s) is longer than it.
+/// and the longest add measured here (539.7 s) is longer than it.
 /// If `MERGE_LOCK_CEILING` changes,
 /// this value follows it;
 /// revisit the margin then
@@ -140,8 +127,7 @@ pub fn current_pid_namespace() -> Option<String> {
 /// Why:
 ///   Without both names nothing proves the PID space differs,
 /// so the PID probe keeps its old meaning;
-/// a record
-///  written before this field existed carries no name.
+/// a record written before this field existed carries no name.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -323,8 +309,7 @@ pub enum ForeignRefusal {
 /// expiry no longer authorizes a command to treat a foreign owner as dead
 ///  and to recover,
 /// take over or remove what it holds.
-/// The age is a length that nothing bounds (a write that cannot be run twice may
-///  run past any number,
+/// The age is a length that nothing bounds (a write that cannot be run twice may run past any number,
 /// and a step the wrapper left running outlives the wrapper),
 /// so it proves no death.
 /// A file time later than this reader's clock is no age either:
@@ -333,8 +318,7 @@ pub enum ForeignRefusal {
 /// and it says nothing about the owner (audit of 2026-11-09,
 /// finding 2).
 /// The command stops,
-/// changes
-///  nothing,
+/// changes nothing,
 /// and says which record it found and what a person checks before removing it.
 ///
 /// In TS you'd write (pseudocode):
@@ -357,8 +341,7 @@ impl RefusedForeignRecord {
     /// the record file,
     /// the owner's PID and namespace,
     /// why the record is refused,
-    /// that the owner may be live in
-    ///  another container or a Git process left running,
+    /// that the owner may be live in another container or a Git process left running,
     /// and the exact `rm`.
     /// Why:
     ///   The person must be able to decide,
@@ -411,8 +394,7 @@ impl RefusedForeignRecord {
 /// finished once it is gone,
 /// refused once that age is past it,
 /// and refused as soon as its own time cannot be trusted,
-/// and
-///  nothing for a record of this namespace or of none,
+/// and nothing for a record of this namespace or of none,
 /// which the PID decides.
 /// A record that is gone is finished:
 /// its owner removed it,

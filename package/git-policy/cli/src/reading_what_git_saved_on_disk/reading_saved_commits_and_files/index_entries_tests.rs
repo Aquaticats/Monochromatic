@@ -139,11 +139,9 @@ fn what_cannot_be_read_is_declined() {
 }
 
 /// An index that Git extended for a file system monitor and an untracked cache (the `FSMN` and `UNTR` extensions,
-/// which a user
-/// with `core.fsmonitor` and `core.untrackedCache` has) is read,
+/// which a user with `core.fsmonitor` and `core.untrackedCache` has) is read,
 /// and its entries are the listing's.
-/// A hook that answers "nothing
-/// changed" writes the extension without starting the built-in daemon.
+/// A hook that answers "nothing changed" writes the extension without starting the built-in daemon.
 #[test]
 fn an_index_with_the_monitor_and_untracked_cache_extensions_is_read() {
     let root = fixture("repo-read-index-monitor");
@@ -234,8 +232,7 @@ fn extension_body(
 }
 
 /// The index Git writes with `index.threads` set,
-/// with `change` applied to the `IEOT` body and the
-/// trailing SHA-1 resealed.
+/// with `change` applied to the `IEOT` body and the trailing SHA-1 resealed.
 fn with_ieot_body(
     written: &[u8],
     change: impl Fn(&mut [u8], usize),

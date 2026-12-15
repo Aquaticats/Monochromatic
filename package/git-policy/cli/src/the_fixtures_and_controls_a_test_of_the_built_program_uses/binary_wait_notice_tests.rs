@@ -10,8 +10,7 @@
 //! A control of a repeated notice reads the wrapper's standard error line by line and ends the wait on the notice that
 //!  counts,
 //! so the count holds however slowly a loaded host runs the wrapper;
-//! a control of the backoff only asks for a
-//!  notice before the refusal,
+//! a control of the backoff only asks for a notice before the refusal,
 //! which the wait guarantees.
 //! Every control runs the built executable on a disposable repository with the host's Git.
 
@@ -140,8 +139,7 @@ fn lines_with<'text>(
 
 /// What:
 ///  Run `command` with standard error read line by line,
-/// and run `on_count` once when `count` lines containing `needle`
-///  have been read.
+/// and run `on_count` once when `count` lines containing `needle` have been read.
 /// Why:
 ///   The action ends the wait the notices describe (it releases the lock the commit waits for),
 ///  so the wait stops on the counted notice and not on a timer.
@@ -196,14 +194,12 @@ const STANDING_SECONDS: &str = "1";
 
 /// What:
 ///  A commit whose landing waits behind another process's `index.lock` is told only what the client knows:
-/// that the
-///  service has not said where it stands,
+/// that the service has not said where it stands,
 /// and not that the service has not started on it.
 /// Why:
 ///   The landing has started by then:
 /// the line that names the holder is the landing's own,
-/// so words that say the service has not
-///  begun on the commit are false.
+/// so words that say the service has not begun on the commit are false.
 /// What the client knows is that no answer has come and that the service named no place.
 #[test]
 fn a_commit_that_waits_is_told_the_service_has_not_said_where_it_stands() {
@@ -245,8 +241,7 @@ fn a_commit_that_waits_is_told_the_service_has_not_said_where_it_stands() {
 }
 
 /// A commit that waits for a live `index.lock` holder repeats the line that names it,
-/// with the elapsed time and without any
-///  time at which it gives up;
+/// with the elapsed time and without any time at which it gives up;
 /// the second notice makes the holder let go,
 /// and the commit then lands.
 #[test]
@@ -330,14 +325,12 @@ fn a_commit_waits_on_a_live_index_lock_holder_until_it_lets_go() {
 /// The notices a control waits for before it lets the holder go:
 /// more seconds of waiting,
 /// at one notice a second,
-/// than the
-///  second an owner nothing proves alive used to be given,
+/// than the second an owner nothing proves alive used to be given,
 /// so a wait that lasts past that second is what the control reads.
 const LONG_WAIT_NOTICES: usize = 4;
 
 /// A commit that waits for an `index.lock` nobody can be proven to hold says so,
-/// and a lock that goes during the backoff lets
-///  the commit land.
+/// and a lock that goes during the backoff lets the commit land.
 #[test]
 fn a_commit_waiting_for_an_unproven_index_lock_lands_when_it_goes() {
     let fixture: Fixture = fixture("wait-notice-index-unproven");
@@ -365,8 +358,7 @@ fn a_commit_waiting_for_an_unproven_index_lock_lands_when_it_goes() {
 /// A commit that waits for an `index.lock` nobody can be proven to hold waits for it like one proven alive:
 /// through more notices
 ///  than the second it used to be given,
-/// each saying what is known and naming the file to remove if no program is using the
-///  repository,
+/// each saying what is known and naming the file to remove if no program is using the repository,
 /// and it lands when the lock goes.
 /// The person's own `git commit` with its editor open holds the lock the same way.
 #[test]

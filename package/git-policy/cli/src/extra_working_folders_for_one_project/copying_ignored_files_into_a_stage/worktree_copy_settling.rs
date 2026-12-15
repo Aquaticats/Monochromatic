@@ -1,24 +1,18 @@
 //! What:
 //!  The settling of a staged copy against the source it was copied from:
 //! the passes that compare the two trees,
-//! that copy one entry again when it
-//!  changed under the copy,
+//! that copy one entry again when it changed under the copy,
 //! and that leave an entry in its source and name it when it will not hold still.
 //! Why:
-//!  A main checkout that builds and runs agents rewrites and removes its ignored files
-//!  constantly,
+//!  A main checkout that builds and runs agents rewrites and removes its ignored files constantly,
 //! so a copy taken over seconds always meets a source that moved:
-//! a file that went away has nothing
-//!  left to copy,
+//! a file that went away has nothing left to copy,
 //! and a cache file that changed is worth one more copy.
-//! Failing the whole add for that
-//!  costs the person a worktree with no ignored state and a branch they did not ask for,
-//! twice in an hour
-//!  on the owner's machine (2026-11-09),
+//! Failing the whole add for that costs the person a worktree with no ignored state and a branch they did not ask for,
+//! twice in an hour on the owner's machine (2026-11-09),
 //! so an entry that keeps changing is left where it is,
 //! in its source,
-//! and
-//!  named,
+//! and named,
 //! never deleted and never installed half-copied.
 //!
 //! In TS you'd write (pseudocode):
@@ -57,12 +51,9 @@ use std::path::{
 ///  How many more times one entry that changed under the copy is copied before it is left in its source.
 /// Why:
 ///   The changes this exists for are a build rewriting one stamp or cache file,
-/// which settles within the
-///  next copy;
-/// two more tries cover a writer that is a moment behind the copy without turning a
-///  churning tree into a long loop.
-/// The coordinator's suggestion under the owner's requirement that an add does not
-///  fail for ignored churn,
+/// which settles within the next copy;
+/// two more tries cover a writer that is a moment behind the copy without turning a churning tree into a long loop.
+/// The coordinator's suggestion under the owner's requirement that an add does not fail for ignored churn,
 /// open to the owner's veto.
 ///
 /// In TS you'd write (pseudocode):
@@ -76,8 +67,7 @@ const SETTLING_RETRIES: usize = 2;
 /// Why:
 ///   A pass drops or copies again at least one entry,
 /// so the loop ends on its own;
-/// this ceiling keeps a
-///  checkout whose ignored tree churns faster than the copy can prove it from costing an unbounded
+/// this ceiling keeps a checkout whose ignored tree churns faster than the copy can prove it from costing an unbounded
 ///  number of walks ("nothing should ever wait forever or indefinitely").
 ///
 /// In TS you'd write (pseudocode):
@@ -91,13 +81,11 @@ const MOST_PASSES: usize = 6;
 /// the two roots,
 /// the manifest,
 /// the stamps the copy took,
-/// the rule the
-///  staged walk used,
+/// the rule the staged walk used,
 /// and the clone request.
 /// Why:
 ///   One value names the inputs,
-/// and the entries and their stamps travel together because a pass
-///  filters both.
+/// and the entries and their stamps travel together because a pass filters both.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -136,8 +124,7 @@ pub struct SettlingRequest<'a> {
 /// and the names that hold something a worktree cannot copy.
 /// Why:
 ///   The caller installs exactly these entries and tells the person about the others;
-/// nothing left out is
-///  deleted from the source.
+/// nothing left out is deleted from the source.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -169,14 +156,11 @@ pub struct Settled {
 /// a name a build replaced with a named pipe,
 ///  a socket or a device node holds none of the bytes the listing promised,
 /// and the new worktree lacks it,
-/// so it is
-///  named with the entries the walk itself left out.
+/// so it is named with the entries the walk itself left out.
 /// The look is asked after the copy answered,
-/// because only the filesystem knows whether the
-///  entry went away or became something else;
+/// because only the filesystem knows whether the entry went away or became something else;
 /// it reads the name and never opens it,
-/// so a named pipe no process
-///  writes to answers at once.
+/// so a named pipe no process writes to answers at once.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -205,20 +189,16 @@ fn split_gone(
 
 /// What:
 ///  Compare the stage with the source until the two agree about every entry the stage holds,
-/// copying an
-///  entry that changed again and dropping one the source no longer has.
+/// copying an entry that changed again and dropping one the source no longer has.
 /// Why:
 ///   The stage may only be installed for what the source held at the instant it was compared,
-/// and an
-///  entry the source removed has nothing to install.
-/// An entry that changed after the last retry stays in its
-///  source,
+/// and an entry the source removed has nothing to install.
+/// An entry that changed after the last retry stays in its source,
 /// named,
 /// rather than failing an add whose worktree Git already made.
 /// A name that now holds a socket,
 /// a named pipe or a device node is named with the entries no worktree can hold,
-/// because
-///  the new worktree lacks it and nothing else says which entry became one.
+/// because the new worktree lacks it and nothing else says which entry became one.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -316,8 +296,7 @@ pub fn settle_the_copy(request: SettlingRequest<'_>) -> Result<Settled, Worktree
 /// Why:
 ///   Every pass drops or copies again at least one entry,
 /// so the loop would end on its own;
-/// the
-///  ceiling is what stops a source that churns faster than the copy can prove it from walking forever.
+/// the ceiling is what stops a source that churns faster than the copy can prove it from walking forever.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -344,12 +323,10 @@ fn next_pass(
 /// after removing what the last attempt put there.
 /// Why:
 ///   `copy_file_exclusive_with` creates its destination exclusively,
-/// so the staged copy of an entry that
-///  changed has to go before it can be copied again;
+/// so the staged copy of an entry that changed has to go before it can be copied again;
 /// the source is only ever read.
 /// A directory's only mutable property is its mode and its content belongs to the entries below it,
-/// so a
-///  changed directory has its mode applied once this pass copied the leaves,
+/// so a changed directory has its mode applied once this pass copied the leaves,
 /// never its staged tree removed:
 ///  a removal there would take the staged children with it and re-copy nothing into their place.
 ///
@@ -407,8 +384,7 @@ fn copy_again(
 ///  Drop the given entries from the manifest and the stage.
 /// Why:
 ///   An entry the stage does not hold is no entry of the manifest,
-/// and one the source no longer holds
-///  leaves nothing to install;
+/// and one the source no longer holds leaves nothing to install;
 /// the stage file goes so the staged tree names only what will be installed.
 ///
 /// In TS you'd write (pseudocode):
@@ -438,8 +414,7 @@ fn leave_out(
 /// Why:
 ///   The passes filter the manifest and its stamps together,
 /// so each answer is an index into both;
-/// a path that is
-///  already gone has none.
+/// a path that is already gone has none.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -464,10 +439,8 @@ fn index_of_path(
 /// Why:
 ///   The stage is this command's private folder,
 /// and an entry that was never copied has nothing there;
-/// a
-///  directory the source removed takes the staged children it holds with it,
-/// because the stage keeps one tree
-///  per directory entry,
+/// a directory the source removed takes the staged children it holds with it,
+/// because the stage keeps one tree per directory entry,
 /// and `remove_file` on a directory fails with `EISDIR`.
 ///
 /// In TS you'd write (pseudocode):

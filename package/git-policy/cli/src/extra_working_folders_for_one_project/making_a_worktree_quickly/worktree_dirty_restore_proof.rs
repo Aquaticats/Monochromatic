@@ -26,12 +26,10 @@ use std::path::Path;
 /// What:
 ///  Whether a name Git lists as untracked is one the restore carried through:
 /// the same name,
-/// or a file below a
-///  carried directory.
+/// or a file below a carried directory.
 /// Why:
 ///   A carried directory is one name ending in `/`,
-/// while a path inside it is listed whole when a tracked file
-///  of the new tree also lives there,
+/// while a path inside it is listed whole when a tracked file of the new tree also lives there,
 /// so the prefix decides for the rest of one directory.
 ///
 /// In TS you'd write (pseudocode):
@@ -54,10 +52,8 @@ fn is_carried(
 ///  Whether a name Git lists as untracked is a whole directory that holds a path the restore carried.
 /// Why:
 ///   `--directory` collapses a directory whose every path is untracked into that one name,
-/// so
-///  `cache/private/token` carried by the restore is reported as `cache/`;
-/// the name matches no carried
-///  path and its content decides,
+/// so `cache/private/token` carried by the restore is reported as `cache/`;
+/// the name matches no carried path and its content decides,
 /// which needs the same query without the collapse.
 ///
 /// In TS you'd write (pseudocode):
@@ -83,8 +79,7 @@ fn holds_carried(
 ///  Whether a name lies below one of the directories Git reported as one collapsed name.
 /// Why:
 ///   Only the paths inside such a directory are judged when the collapse is opened;
-/// every other name was
-///  carried already.
+/// every other name was carried already.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -104,12 +99,10 @@ fn lies_below(
 
 /// What:
 ///  Prove that the stage equals what Git's checkout of the target commit makes,
-/// plus the ignored paths the
-///  restore carried:
+/// plus the ignored paths the restore carried:
 /// the index equals the commit's tree,
 /// Git shows no untracked file besides those,
-/// and no tracked file
-///  differs from the index.
+/// and no tracked file differs from the index.
 /// Why:
 ///   The restore trusts Git's reset and clean;
 /// the proof asks Git again from the other side,
@@ -117,8 +110,7 @@ fn lies_below(
 ///  (a path the reset skipped,
 /// a directory the clean could not remove) ends the rung instead of reaching the person.
 /// A carried path is what the source ignored and the new commit does not,
-/// which the person keeps and the
-///  ignored-state copy hands over on every other filesystem.
+/// which the person keeps and the ignored-state copy hands over on every other filesystem.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

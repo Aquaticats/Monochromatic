@@ -2,8 +2,7 @@
 //!  Argument builders,
 //!  disposable real-Git fixtures and table oracles for unit tests.
 //! Why:
-//!  Every command module is checked against the Git 2.56.0 binary in the verification
-//!      image,
+//!  Every command module is checked against the Git 2.56.0 binary in the verification image,
 //!  inside a fresh directory,
 //!  never against the real home or global configuration.
 //!
@@ -119,12 +118,10 @@ pub(crate) fn fixture(name: &str) -> PathBuf {
 ///  Writers append whole lines without a lock,
 /// and a writer that sees no newline at the end because another is half-way through
 ///  a write starts its own line on a fresh one,
-/// which leaves an empty line between records (`append_line` says readers skip
-///  it).
+/// which leaves an empty line between records (`append_line` says readers skip it).
 /// A line without its newline is a record still being written,
 /// so a reader does not parse it.
-/// A file that is missing
-///  holds no record.
+/// A file that is missing holds no record.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -232,8 +229,7 @@ pub(crate) fn git_with_input(
 use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture_repository_makers::repository;
 
 /// Create a fixture whose repository has `tracked.txt` committed;
-///  returns the fixture
-/// directory to remove and the repository root.
+///  returns the fixture directory to remove and the repository root.
 pub(crate) fn repository_with_tracked_file(name: &str) -> (PathBuf, PathBuf) {
     let directory: PathBuf = fixture(name);
     let root: PathBuf = repository(directory.as_path(), "repository");

@@ -8,8 +8,7 @@ use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_
 
 /// A subvolume made through the platform is a subvolume root,
 /// a directory beside it is not,
-/// and a path that is not there is
-///  an error;
+/// and a path that is not there is an error;
 /// the platform reports what the kernel did,
 /// so a platform that always said yes or no would fail here.
 #[test]
@@ -48,8 +47,7 @@ fn btrfs_the_platform_creates_a_subvolume_and_tells_it_from_a_directory() {
 
 /// The platform returns the kernel's error for a path that is not there,
 /// on any filesystem:
-/// asking whether it is a subvolume
-///  root is an error,
+/// asking whether it is a subvolume root is an error,
 /// and creating a subvolume below a parent that does not exist is an error that creates nothing.
 /// A platform
 ///  that answered `Ok` to either would fail here without a btrfs fixture.
@@ -70,8 +68,7 @@ fn the_platform_reports_the_error_for_a_path_that_is_not_there() {
 
 /// A directory made the ordinary way is not a subvolume root,
 /// on any filesystem;
-/// a platform that answered `true` would fail
-///  here,
+/// a platform that answered `true` would fail here,
 /// and the creation of a subvolume where the filesystem has none is refused by the kernel and leaves nothing behind.
 #[test]
 fn an_ordinary_directory_is_no_subvolume_root_whatever_the_filesystem() {
@@ -99,8 +96,7 @@ fn an_ordinary_directory_is_no_subvolume_root_whatever_the_filesystem() {
 
 /// The variables of a disposable home:
 /// the cache of the compiled-in paths goes inside the fixture,
-/// and the process
-///  environment (which has no forward-target variable) is not consulted.
+/// and the process environment (which has no forward-target variable) is not consulted.
 fn disposable_variables(root: &Path) -> Vec<(std::ffi::OsString, std::ffi::OsString)> {
     return vec![
         (
@@ -115,10 +111,8 @@ fn disposable_variables(root: &Path) -> Vec<(std::ffi::OsString, std::ffi::OsStr
 }
 
 /// A platform that names the real Git learns where that Git reads its system configuration and attributes files from,
-/// though
-///  neither the process environment nor the variables it was given carry the forward-target variable;
-/// a platform that names
-///  none cannot know,
+/// though neither the process environment nor the variables it was given carry the forward-target variable;
+/// a platform that names none cannot know,
 /// so the content decision stays on the refusing side.
 #[test]
 fn the_platform_learns_the_system_files_from_the_git_it_forwards_to() {
@@ -198,8 +192,7 @@ fn a_platform_settled_early_reads_the_facts_the_late_answer_gives() {
 
 /// A variable the caller already set to name a Git wins over the one resolved,
 /// as it does for every other reader,
-/// and the
-///  environment the facts were read from is the one the configuration listing reads its entries from.
+/// and the environment the facts were read from is the one the configuration listing reads its entries from.
 #[test]
 fn the_environment_the_facts_come_from_is_the_one_kept() {
     let root = crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture("platform-keeps-environment");

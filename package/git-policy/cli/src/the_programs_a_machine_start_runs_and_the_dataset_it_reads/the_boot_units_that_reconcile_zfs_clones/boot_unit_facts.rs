@@ -4,14 +4,11 @@
 //!  where it is written and the whole text written there.
 //! Why:
 //!  Every text is built from the same few facts,
-//!  and a value the kernel or systemd would read as something else must be
-//!  refused before a unit file exists:
-//!  a checkout path carrying a space is two words on a line whose first word is
-//!  a program,
+//!  and a value the kernel or systemd would read as something else must be refused before a unit file exists:
+//!  a checkout path carrying a space is two words on a line whose first word is a program,
 //!  and a drop-in folder under a name no unit has is read by nothing.
 //!  The refusal names the input and the way forward,
-//! so a setup run fails where
-//!  a person can fix the input rather than at the next boot
+//! so a setup run fails where a person can fix the input rather than at the next boot
 //!  (`doc/decision/cli-git-zfs-step-19-boot-mount-provider-and-ordering-choices.md`,
 //!  V3 and V7).
 //!
@@ -38,8 +35,7 @@ use std::path::{
 /// ```
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub enum UnitTextRefusal {
-    /// A path the text must name is not UTF-8 or carries a byte systemd would
-    /// split on.
+    /// A path the text must name is not UTF-8 or carries a byte systemd would split on.
     PathNotOneWord {
         /// Which value it is,
         /// as the sentence names it.
@@ -55,15 +51,13 @@ pub enum UnitTextRefusal {
         /// The word as the caller gave it.
         word: String,
     },
-    /// A nested dataset's unit slug is empty or carries a character a unit name
-    /// does not take.
+    /// A nested dataset's unit slug is empty or carries a character a unit name does not take.
     Slug {
         /// The slug as the caller gave it.
         slug: String,
     },
     /// A path is not absolute,
-    /// so the unit would name a path relative to whatever directory a reader
-    /// stood in.
+    /// so the unit would name a path relative to whatever directory a reader stood in.
     PathNotAbsolute {
         /// Which value it is.
         what: &'static str,
@@ -123,11 +117,9 @@ impl UnitTextRefusal {
 
 /// What:
 ///  The facts the gate,
-/// the provider drop-in and the propagation pair are
-///  built from.
+/// the provider drop-in and the propagation pair are built from.
 /// Why:
-///  the checkout is the path the gate's `RequiresMountsFor=` names and the mount
-///  unit the propagation pair binds to;
+///  the checkout is the path the gate's `RequiresMountsFor=` names and the mount unit the propagation pair binds to;
 ///  the root file is the program every `Exec` line starts;
 ///  and the key unit is the generator's own where a machine has one,
 ///  whose absence removes the two lines that would otherwise wait forever.
@@ -170,8 +162,7 @@ impl CheckoutBootFacts {
 ///  One dataset whose mountpoint lies inside the checkout,
 ///  which gets a unit of its own ordered after the gate.
 /// Why:
-///  `zfs mount -a` mounts such a dataset before the checkout or under a shared
-///  one,
+///  `zfs mount -a` mounts such a dataset before the checkout or under a shared one,
 /// so V4 sets it `canmount=noauto` and V9 gives it a unit that starts only
 ///  after the gate proved the checkout
 ///  (`doc/decision/cli-git-zfs-step-19-boot-mount-provider-and-ordering-choices.md`,
@@ -223,8 +214,7 @@ impl NestedDatasetMount {
 ///  its absolute path and the whole text that belongs there.
 /// Why:
 ///  the setup and the controls write the same files,
-///  and a control that rebuilt a text of its own would assert nothing about the
-///  text a machine gets.
+///  and a control that rebuilt a text of its own would assert nothing about the text a machine gets.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -259,8 +249,7 @@ pub fn check_path(
 ///
 /// Why:
 ///  a caller that must write the path on a line reads it once here,
-/// so no
-///  second check can disagree with the first.
+/// so no second check can disagree with the first.
 ///
 /// # Errors
 /// Not absolute,

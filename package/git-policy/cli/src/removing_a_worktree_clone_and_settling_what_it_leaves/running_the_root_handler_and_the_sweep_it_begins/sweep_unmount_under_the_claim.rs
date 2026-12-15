@@ -14,8 +14,7 @@
 //!  "Receipts for refusals";
 //!  `doc/planning/cli-git-zfs-slot-identity-store-per-slot-files-design.md`,
 //!  "The sweep plan step 8").
-//!  The answer to an unmount is its own file because it is not the answer to a
-//!  mount,
+//!  The answer to an unmount is its own file because it is not the answer to a mount,
 //!  and each has to stay short enough to read whole
 //!  (rule `MXL`).
 //!
@@ -63,10 +62,8 @@ use std::path::Path;
 ///  and leave the durable intent as it is.
 /// Why:
 ///  The design answers every request with a receipt,
-///  and an unmount that this build cannot carry out is answered rather than by
-///  silence the caller reads as a timeout;
-///  the project's receipt rule files nothing for a refusal but an unavailable
-///  key,
+///  and an unmount that this build cannot carry out is answered rather than by silence the caller reads as a timeout;
+///  the project's receipt rule files nothing for a refusal but an unavailable key,
 ///  so the answer is the sweep's line and the handler's journal,
 ///  and the durable intent stands for plan step 9.
 ///

@@ -1,6 +1,5 @@
 //! Controls for the rollback and for the deletion of the old tree:
-//! the rollback from every state the migration can be
-//!  stopped in,
+//! the rollback from every state the migration can be stopped in,
 //! the deepest-first removal of nested subvolumes with and without the kernel's destroy call,
 //! the refusals,
 //!  and the deletion of the old tree with and without unreadable files.
@@ -284,8 +283,7 @@ fn assert_original_again(
 
 /// A finished migration is undone:
 /// a file written to the new root since is carried back,
-/// the nested subvolumes are
-///  removed deepest first through the destroy call,
+/// the nested subvolumes are removed deepest first through the destroy call,
 /// and the journal is gone.
 #[test]
 fn a_finished_migration_is_rolled_back_with_newer_files_and_nested_subvolumes_deepest_first() {
@@ -385,8 +383,7 @@ fn a_rollback_stopped_at_each_step_is_finished_by_the_next_run() {
 
 /// A rollback killed right after its own exchange,
 /// before the rename or the journal record,
-/// must not swap the trees
-///  a second time:
+/// must not swap the trees a second time:
 /// that would put the new subvolume back in the checkout's place and delete the original directory.
 #[test]
 fn a_rollback_killed_right_after_its_exchange_does_not_exchange_again() {
@@ -421,12 +418,10 @@ fn a_rollback_killed_right_after_its_exchange_does_not_exchange_again() {
 
 /// What:
 ///  A migration stopped after its exchange is protected by the identity of the tree it installed,
-///  so a rollback refuses a
-///  directory put at the checkout's path and deletes nothing.
+///  so a rollback refuses a directory put at the checkout's path and deletes nothing.
 /// Why:
 ///   Recording the identity only at verification left every step between the exchange and the end unrecorded,
-/// and a
-///  replacement's own files were carried back over and then deleted with the new subvolume.
+/// and a replacement's own files were carried back over and then deleted with the new subvolume.
 #[test]
 fn a_migration_stopped_after_its_exchange_refuses_a_replaced_checkout_in_a_rollback() {
     let platform: PlainPlatform = PlainPlatform::new();
@@ -488,12 +483,10 @@ fn a_migration_stopped_after_its_exchange_refuses_a_replaced_checkout_in_a_rollb
 
 /// What:
 ///  A rollback resumed after its rename deletes only the directory the journal recorded installing,
-///  so a directory put at
-///  the new subvolume's name while the command was down is kept and named.
+///  so a directory put at the new subvolume's name while the command was down is kept and named.
 /// Why:
 ///   The resumed path renames the installed subvolume to that name and then deletes it,
-/// so an existence check alone
-///  would delete whatever the person put there.
+/// so an existence check alone would delete whatever the person put there.
 #[test]
 fn a_rollback_resumed_after_its_rename_keeps_a_directory_put_at_the_new_names_path() {
     let platform: PlainPlatform = PlainPlatform::new();
@@ -612,10 +605,8 @@ fn a_rollback_resumed_after_its_exchange_keeps_a_subvolume_put_at_the_new_names_
 ///  so a directory put at the old tree's name while the command was down is kept and named.
 /// Why:
 ///   A kill after the exchange leaves the journal one step behind,
-/// and the resumed run used to rename whatever `old_path`
-///  held to the new subvolume's name and delete it,
-/// which destroyed a directory the migration never made with no
-///  other process running.
+/// and the resumed run used to rename whatever `old_path` held to the new subvolume's name and delete it,
+/// which destroyed a directory the migration never made with no other process running.
 #[test]
 fn a_rollback_resumed_after_its_exchange_keeps_a_directory_put_at_the_old_trees_name() {
     let platform: KillAfterExchange = KillAfterExchange {
@@ -704,8 +695,7 @@ fn a_rollback_killed_after_the_rename_before_the_record_is_finished() {
 }
 
 /// A migration run again while a rollback has swapped the trees is refused and changes nothing:
-/// only the rollback can
-///  finish the job.
+/// only the rollback can finish the job.
 #[test]
 fn a_migration_is_refused_while_a_rollback_is_half_done() {
     let platform: KillAfterExchange = KillAfterExchange {
@@ -933,8 +923,7 @@ fn the_old_tree_of_an_unfinished_migration_is_not_deleted() {
 
 /// Files this user could not read exist only in the old tree:
 /// the deletion is refused with both remedies,
-/// and the
-///  explicit discard deletes them with the tree.
+/// and the explicit discard deletes them with the tree.
 #[test]
 fn unreadable_files_hold_back_the_deletion_unless_discarded() {
     if running_as_root() {
@@ -990,15 +979,12 @@ fn unreadable_files_hold_back_the_deletion_unless_discarded() {
 ///  The unreadable-file list is replaced whole,
 /// never rewritten in place.
 /// Why:
-///  The late-writes pass of `--remove-old` records a file it finds unreadable by rewriting the
-/// list;
+///  The late-writes pass of `--remove-old` records a file it finds unreadable by rewriting the list;
 ///  the old writer truncated the file and then wrote it,
 /// so a kill between the two left an empty list,
 ///  which the next run read as "nothing was recorded" and deleted what it protected.
-/// A replaced file
-///  leaves the earlier record whole for a reader that opened it,
-/// and a kill leaves either the old record or the
-///  new one.
+/// A replaced file leaves the earlier record whole for a reader that opened it,
+/// and a kill leaves either the old record or the new one.
 #[test]
 fn rewriting_the_unreadable_list_replaces_it_and_never_truncates_it() {
     if running_as_root() {
@@ -1067,8 +1053,7 @@ fn rewriting_the_unreadable_list_replaces_it_and_never_truncates_it() {
 }
 
 /// A file that exists only in the new subvolume and that this user may not read cannot be carried back:
-/// the rollback is
-///  refused before the exchange,
+/// the rollback is refused before the exchange,
 /// nothing is deleted,
 /// and the explicit discard deletes it with the subvolume.
 #[test]
@@ -1120,8 +1105,7 @@ fn a_rollback_does_not_destroy_an_unreadable_file_that_only_the_new_subvolume_ho
 
 /// A manifest of unreadable files that cannot be read is not an empty manifest:
 /// the deletion stops,
-/// and the old tree
-///  with the files only it holds stays.
+/// and the old tree with the files only it holds stays.
 #[test]
 fn an_unreadable_manifest_stops_the_deletion_instead_of_counting_as_empty() {
     if running_as_root() {
@@ -1200,8 +1184,7 @@ fn set_seconds(
 /// What a process that kept a descriptor in the old tree wrote after the catch-up is carried into the checkout before the
 ///  old tree is deleted:
 /// a changed file and a new file;
-/// a file that was deleted from the checkout on purpose stays
-///  deleted.
+/// a file that was deleted from the checkout on purpose stays deleted.
 #[test]
 fn writes_to_the_old_tree_after_the_catch_up_are_carried_before_it_is_deleted() {
     let platform: PlainPlatform = PlainPlatform::new();
@@ -1256,12 +1239,10 @@ fn writes_to_the_old_tree_after_the_catch_up_are_carried_before_it_is_deleted() 
 
 /// What:
 ///  A subtree the carry refused because the checkout holds another kind of entry there holds back the deletion,
-///  and the refusal
-///  names that entry.
+///  and the refusal names that entry.
 /// Why:
 ///   The carry keeps the destination's file,
-/// so the old tree's directory and everything in it is the only copy of those
-///  files,
+/// so the old tree's directory and everything in it is the only copy of those files,
 /// and deleting the tree would lose it with no race and no kill.
 #[test]
 fn a_subtree_the_carry_refused_as_a_type_conflict_holds_back_the_deletion() {
@@ -1701,8 +1682,7 @@ fn a_checkout_replaced_after_the_identity_check_never_receives_the_carry() {
 
 /// What:
 ///  A checkout replaced by hand since the migration is not the directory the migration installed,
-///  so neither `--remove-old` nor
-///  `--rollback` acts on it:
+///  so neither `--remove-old` nor `--rollback` acts on it:
 /// one would write the old tree's newer files into a directory the migration never recorded and
 ///  then delete the old tree,
 /// the other would swap the trees of another directory.
@@ -1865,8 +1845,7 @@ fn a_rollback_empties_a_subvolume_that_holds_read_only_directories() {
 
 /// Nested subvolumes inside nested subvolumes are destroyed deepest first,
 /// and the top one last,
-/// whatever order the
-///  directory listing returns them in.
+/// whatever order the directory listing returns them in.
 #[test]
 fn subvolumes_nested_several_levels_deep_are_destroyed_deepest_first() {
     let platform: Recording = recording(false);
@@ -2016,8 +1995,7 @@ fn a_rollback_does_not_delete_a_directory_that_replaced_the_staged_subvolume() {
 /// in the words the real rollback uses.
 /// Why:
 ///   The preview answered the refusals of the mode it previews,
-/// but the stage-type guard lives in the rollback
-///  itself,
+/// but the stage-type guard lives in the rollback itself,
 /// so the preview promised a restore the real command refuses,
 /// on state it could have read.
 #[test]
@@ -2087,12 +2065,10 @@ fn a_rollback_preview_names_the_stage_that_is_not_a_subvolume() {
 /// Why:
 ///  The guard required only a subvolume root,
 /// and the removal destroys whatever subvolume the name holds,
-/// so a
-///  subvolume another process made there,
+/// so a subvolume another process made there,
 /// holding bytes that exist nowhere else,
 /// was destroyed.
-/// The journal
-///  records the identity of the stage it made,
+/// The journal records the identity of the stage it made,
 /// which tells the two apart.
 #[test]
 fn a_rollback_does_not_delete_another_subvolume_placed_at_the_stage() {
@@ -2136,10 +2112,8 @@ fn a_rollback_does_not_delete_another_subvolume_placed_at_the_stage() {
 ///  A rollback preview of a migration stopped before the exchange is not refused,
 ///  because the real rollback can perform it.
 /// Why:
-///   The preview answered the rollback's refusals without first requiring that the migration exchanged
-/// the trees,
-///  so it reported the missing old tree of a stop that never had one and refused a rollback the real
-///  mode finishes.
+///   The preview answered the rollback's refusals without first requiring that the migration exchanged the trees,
+///  so it reported the missing old tree of a stop that never had one and refused a rollback the real mode finishes.
 #[test]
 fn a_rollback_preview_before_the_exchange_is_not_refused() {
     let platform: PlainPlatform = PlainPlatform::new();
@@ -2211,11 +2185,9 @@ fn forget_the_recorded_stage(journal: &Path) {
 ///  A rollback deletes no subvolume when the journal records no identity for the one the migration made.
 /// Why:
 ///   The identity of the stage reaches the journal in a write of its own,
-/// so a kill before it leaves a journal that records the
-///  creation and no identity,
+/// so a kill before it leaves a journal that records the creation and no identity,
 /// and a journal written before this release records none of the values at all;
-/// the rollback read a missing
-///  identity as permission and destroyed whatever subvolume stood at the stage's name,
+/// the rollback read a missing identity as permission and destroyed whatever subvolume stood at the stage's name,
 /// with the data it held.
 #[test]
 fn a_rollback_refuses_a_stage_the_journal_records_no_identity_for() {
@@ -2264,13 +2236,10 @@ fn a_rollback_refuses_a_stage_the_journal_records_no_identity_for() {
 ///  A rollback preview of a migration stopped right after the exchange is not refused.
 /// Why:
 ///   In that state the stage's name holds the original plain directory and the checkout holds the new subvolume;
-/// the real
-///  rollback renames the original directory aside,
+/// the real rollback renames the original directory aside,
 /// swaps the trees back and only then deletes the subvolume,
-/// which is the
-///  one the journal recorded.
-/// The preview examined the stage's name as it stood and refused a rollback the real
-///  command performs.
+/// which is the one the journal recorded.
+/// The preview examined the stage's name as it stood and refused a rollback the real command performs.
 #[test]
 fn a_rollback_preview_after_the_exchange_is_not_refused() {
     let platform: PlainPlatform = PlainPlatform::new();

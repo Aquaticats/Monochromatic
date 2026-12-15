@@ -6,8 +6,7 @@
 //!  elsewhere,
 //!  or behind something else at the slot.
 //! Why:
-//!  The command writes no second request where the clone already stands at its slot with a
-//!  `mount` request standing,
+//!  The command writes no second request where the clone already stands at its slot with a `mount` request standing,
 //!  and it reports that the removal was already cancelled
 //!  (`doc/planning/cli-git-zfs-cancelled-or-interrupted-removal-and-cancel-command-design.md`,
 //!  its "The act" section).

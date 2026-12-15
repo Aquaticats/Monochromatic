@@ -2,8 +2,7 @@
 //! real state unchanged,
 //! the shadow's shape,
 //! no hook of any kind run,
-//! and no shadow
-//!  left behind.
+//! and no shadow left behind.
 
 use super::*;
 use crate::reading_what_a_commit_would_save::reading_the_bytes_a_commit_would_save::object_names_and_modes::CandidateMode;
@@ -720,8 +719,7 @@ fn each_preparation_failure_displays_its_own_words() {
 /// `HEAD` at the base,
 /// the upstream,
 /// the `onbranch:` include,
-/// and its
-///  own Git directory.
+/// and its own Git directory.
 #[test]
 fn the_shadow_shows_head_upstream_include_and_git_dir() {
     let root: PathBuf = fixture("commit-preparation-shadow-view");
@@ -777,8 +775,7 @@ fn a_commit_whose_signer_never_answers(root: &Path) -> (Fixture, Vec<OsString>, 
 /// A configured hook for every hook event,
 /// whatever its name,
 /// does not run in the native commit,
-/// and the commit
-///  succeeds:
+/// and the commit succeeds:
 /// the shadow's own config switches every event off.
 #[cfg(unix)]
 #[test]
@@ -1691,8 +1688,7 @@ fn a_scratch_commit_the_kernel_never_releases_is_ended_with_a_message() {
 ///  even when the system refused the notice's thread.
 /// Why:
 ///   The bound the step ran under is the wait's own when no notice thread kept it,
-///  and a stop that named the shorter ceiling would say the wrapper ended a step at a bound it had
-///  already passed.
+///  and a stop that named the shorter ceiling would say the wrapper ended a step at a bound it had already passed.
 ///  The refusal is the system's answer at a process's thread limit,
 ///  and a control plants it,
 ///  as the ceiling's own controls do.

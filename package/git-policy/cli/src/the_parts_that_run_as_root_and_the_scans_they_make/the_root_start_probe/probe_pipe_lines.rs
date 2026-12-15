@@ -25,8 +25,7 @@ use std::os::fd::RawFd;
 ///  Write every byte of one line to a descriptor.
 /// Why:
 ///  A status line is small and must arrive whole or not at all,
-///  and a partial write would leave a reader waiting for the rest of a line it
-///  cannot parse.
+///  and a partial write would leave a reader waiting for the rest of a line it cannot parse.
 ///
 /// # Errors
 /// The write answered an error.

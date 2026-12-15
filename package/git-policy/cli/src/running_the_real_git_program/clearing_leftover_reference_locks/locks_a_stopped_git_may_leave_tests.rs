@@ -6,8 +6,7 @@
 //! and a stopped child's lifetime,
 //! a lock born in it and an empty file all fit a live
 //!  writer of another Git as well (finding S-1 of the cross-vendor review of 2026-11-03T11:33:50-05:00).
-//! Each schedule that
-//!  deleted such a lock is pinned,
+//! Each schedule that deleted such a lock is pinned,
 //! on disposable repositories and real short-lived processes.
 //!
 //! In TS you'd write (pseudocode):
@@ -307,8 +306,7 @@ fn the_repository_is_found_from_the_working_directory_or_the_environment() {
 
 /// The reviewer's schedule:
 /// a foreign writer without `core.lockfilePid` creates the lock while the child lives,
-/// its lock
-///  descriptor is closed,
+/// its lock descriptor is closed,
 /// and it keeps the lock empty for as long as it likes while the child's tree has ended.
 #[test]
 fn a_live_foreign_writers_empty_lock_stays() {
@@ -328,8 +326,7 @@ fn a_live_foreign_writers_empty_lock_stays() {
 
 /// A pid file that is older than the lock names an earlier holder;
 /// the lock beside it is another writer's,
-/// whose own pid
-///  file Git could not create because this one was in the way.
+/// whose own pid file Git could not create because this one was in the way.
 #[test]
 fn a_lock_made_after_a_pid_file_that_names_an_ended_member_stays() {
     let repo: Repo = repo("stopped-locks-older-pid-file");

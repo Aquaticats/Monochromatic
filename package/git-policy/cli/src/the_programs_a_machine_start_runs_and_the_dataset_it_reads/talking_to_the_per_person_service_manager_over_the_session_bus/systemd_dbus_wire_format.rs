@@ -10,8 +10,7 @@
 //! Why:
 //!  The connection code in `systemd_dbus.rs` sends and receives bytes through it;
 //! the format needs no socket,
-//! so it stays
-//!  testable by bytes alone and is a file `systemd_dbus.rs` uses.
+//! so it stays testable by bytes alone and is a file `systemd_dbus.rs` uses.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -245,11 +244,9 @@ fn text_of(read: (String, usize)) -> String {
 }
 
 /// The string at `at` and the offset after its end byte,
-/// or nothing when it is cut short or the byte after the text is not
-///  the end byte a D-Bus string carries.
+/// or nothing when it is cut short or the byte after the text is not the end byte a D-Bus string carries.
 /// Callers pass only the bytes of the region the string must lie in,
-/// so an end byte
-///  beyond that region is not found.
+/// so an end byte beyond that region is not found.
 pub(crate) fn read_text(
     bytes: &[u8],
     at: usize,
@@ -270,8 +267,7 @@ pub(crate) fn read_text(
 /// The string a variant at `at` holds,
 /// or nothing when it holds another type,
 /// is cut short,
-/// or has a signature that does
-///  not end with its end byte.
+/// or has a signature that does not end with its end byte.
 fn read_variant_text(
     bytes: &[u8],
     at: usize,
@@ -302,8 +298,7 @@ pub(crate) fn aligned(
 /// Why:
 ///   Only the type,
 /// the error name and the first string of the body matter;
-/// a header field of a kind this reader does not
-///  know ends the walk of the header,
+/// a header field of a kind this reader does not know ends the walk of the header,
 /// which is safe because the fields it needs come first in what the manager sends or
 ///  are looked for before any unknown kind.
 ///

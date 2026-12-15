@@ -9,8 +9,7 @@
 //!  and the sentence the wrapper prints names the two ways to add the key it does not touch.
 //! The push's failure record and the upload's explanation share the sentence,
 //! so the two faces cannot say different things about one refusal,
-//! and these readings live beside the rest of the module's texts so that each file passes the
-//! length limit.
+//! and these readings live beside the rest of the module's texts so that each file passes the length limit.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -119,8 +118,7 @@ pub fn reads_as_a_strict_host_key_refusal(text: &str) -> bool {
 ///  and `Host key for ... has changed and you have requested strict checking.`,
 ///  lines 1358 to 1360),
 ///  a key a `@revoked` line marks (the `HOST_REVOKED` case,
-///  lines 1287 to 1303)
-///  or a `RevokedHostKeys` file lists (lines 1552 to 1556),
+///  lines 1287 to 1303) or a `RevokedHostKeys` file lists (lines 1552 to 1556),
 ///  and a certificate that does not fit the host (`Certificate invalid: ...`,
 ///  `sshkey.c`).
 ///  So a refusal this release has never seen keeps OpenSSH's words rather than gaining a sentence that may mislead.
@@ -229,8 +227,7 @@ fn names_a_host_key_outside_quotes(folded: &str) -> bool {
 /// `logit` and `fatal` print their message alone at any log level,
 /// and a debug line that names a host key or a certificate is either news about the key
 /// (`Server host key: ...`,
-/// `sshconnect.c` at `V_10_6_P2` lines 1523 to 1539)
-/// or the certificate retry's own note (lines 1308 to 1317),
+/// `sshconnect.c` at `V_10_6_P2` lines 1523 to 1539) or the certificate retry's own note (lines 1308 to 1317),
 /// which `fail:` follows by dropping the certificate for the plain key (lines 1473 to 1486).
 fn is_a_debug_line(folded: &str) -> bool {
     for prefix in OPENSSH_DEBUG_LINE_PREFIXES {

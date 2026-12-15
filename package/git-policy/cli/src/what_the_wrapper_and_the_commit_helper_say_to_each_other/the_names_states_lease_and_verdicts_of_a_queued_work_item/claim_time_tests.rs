@@ -202,8 +202,7 @@ fn a_reading_round_trips_through_its_text() {
 }
 
 /// The reading of this host now is in one boot with itself,
-/// so elapsed time between two of them is the monotonic clock's and
-/// never negative.
+/// so elapsed time between two of them is the monotonic clock's and never negative.
 #[test]
 fn two_readings_of_this_host_agree_on_the_boot() {
     let first: ClaimTime = ClaimTime::read();
@@ -221,8 +220,7 @@ fn two_readings_of_this_host_agree_on_the_boot() {
 
 /// A reading written by a release before machine IDs (three parts) still decodes,
 /// as a reading with no machine,
-/// and is
-/// judged by its lease:
+/// and is judged by its lease:
 /// a different boot of the judge's does not end it.
 #[test]
 fn a_reading_in_the_old_three_part_form_decodes_and_is_judged_by_its_lease() {

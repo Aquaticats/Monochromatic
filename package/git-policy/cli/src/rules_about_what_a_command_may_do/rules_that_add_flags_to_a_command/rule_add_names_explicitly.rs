@@ -4,17 +4,13 @@
 //! Why:
 //!  `git add .`,
 //!  `git add -A` and `git add -u` sweep up every changed path,
-//!  including
-//!      ones the caller never looked at,
+//!  including ones the caller never looked at,
 //!  so one commit stops describing one change.
 //!  Git reads a pathspec by its own grammar,
-//!  and a fixed list of spellings cannot name every
-//!      form that reaches the whole tree,
-//!  so the policy asks the repository what a
-//!      spelling selects and rejects the ones that select everything.
+//!  and a fixed list of spellings cannot name every form that reaches the whole tree,
+//!  so the policy asks the repository what a spelling selects and rejects the ones that select everything.
 //!  This file decides from the arguments and that one measurement;
-//!  it reads no
-//!      file and starts no process.
+//!  it reads no file and starts no process.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -23,8 +19,7 @@
 
 /// What:
 ///  `use` brings names from sibling files into this file;
-///  `super::` means "the parent
-///       module",
+///  `super::` means "the parent module",
 ///  where every sibling file of this crate is declared.
 /// Why:
 ///   Which tokens stage in bulk comes from Git's own option table and pathspec grammar of `git add`.
@@ -46,8 +41,7 @@ use crate::understanding_the_git_command_you_typed::reading_options_the_way_git_
 use crate::understanding_the_git_command_you_typed::what_each_git_command_accepts::global_arguments::command_tokens;
 /// What:
 ///  `OsString` is owned operating-system text of raw bytes.
-///  Sibling the reader might
-///       expect:
+///  Sibling the reader might expect:
 ///  `String`,
 ///  which must be valid UTF-8.
 /// Why:
@@ -62,8 +56,7 @@ use std::ffi::OsString;
 
 /// What:
 ///  The finding code of an add-explicit rejection.
-///  `&str` is borrowed text baked into the
-///       program.
+///  `&str` is borrowed text baked into the program.
 /// Why:
 ///   Callers identify the finding by this stable code.
 ///
@@ -198,8 +191,7 @@ pub enum BulkScope {
 /// Why:
 ///   A selection is always a subset of the worktree's paths,
 ///  so two equal counts are two equal sets,
-///  and the counts tell "everything" from "everything this directory holds"
-///  without naming a path.
+///  and the counts tell "everything" from "everything this directory holds" without naming a path.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -387,8 +379,7 @@ fn swept_up(
 /// What:
 ///  Decide from the question and the measurement:
 ///  the rejection text,
-///  or nothing to let the command
-///       through.
+///  or nothing to let the command through.
 ///  `Option<&StagedSelection>` is the measurement when one was made.
 /// Why:
 ///   A flag stages every changed path whatever the repository holds,

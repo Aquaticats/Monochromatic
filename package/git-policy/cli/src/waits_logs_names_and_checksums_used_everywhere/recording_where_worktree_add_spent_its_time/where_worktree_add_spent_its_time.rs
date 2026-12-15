@@ -1,25 +1,21 @@
 //! What:
 //!  The record of where one wrapped `git worktree add` spent its time,
 //! step by step,
-//! appended to a size-capped file in the
-//!  common Git directory beside the commit timing record.
+//! appended to a size-capped file in the common Git directory beside the commit timing record.
 //! Why:
 //!  An add that took thirteen seconds could not be split afterwards without a `strace` that distorted it.
-//! Each step is a
-//!  stretch of the command (a walk of the source,
+//! Each step is a stretch of the command (a walk of the source,
 //! a Git run,
 //! the snapshot call,
 //! a durable write),
-//! timed on the monotonic
-//!  clock;
+//! timed on the monotonic clock;
 //! a step inside another is taken out of the outer one,
 //! so the steps are disjoint and what none covers is reported
 //!  as `otherMs`.
 //! The record goes to the file only,
 //! in one append when the command ends,
 //! with no flush to disk,
-//! and it
-//!  never changes what the add does.
+//! and it never changes what the add does.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -66,11 +62,9 @@ pub const ADD_TIMING_FILE: &str = WORKTREE_ADD_TIMING_LOG.current;
 /// Why:
 ///   The repair of package managers runs its tools on worker threads,
 /// which the thread's own steps cannot see;
-/// the sum over
-///  threads says how much work a step held,
+/// the sum over threads says how much work a step held,
 /// and the step that waited for it says how long the add waited.
-/// The body runs in
-///  place between `begin_work` and `end_work`,
+/// The body runs in place between `begin_work` and `end_work`,
 /// so it reads the caller's variables without a closure to carry them.
 ///
 /// In TS you'd write (pseudocode):
@@ -128,8 +122,7 @@ pub fn note_work(
 /// Why:
 ///   The command's result never depends on the record:
 /// a file that cannot be written is only a debug line.
-/// The directory is
-///  never created and nothing is flushed to disk,
+/// The directory is never created and nothing is flushed to disk,
 /// so the record costs one `write`.
 ///
 /// In TS you'd write (pseudocode):

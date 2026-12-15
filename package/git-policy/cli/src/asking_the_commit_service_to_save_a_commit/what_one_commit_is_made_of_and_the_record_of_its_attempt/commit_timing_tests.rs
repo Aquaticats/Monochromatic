@@ -6,8 +6,7 @@
 //! Why:
 //!  A record that loses a phase,
 //! counts one stretch twice or breaks its line cannot split a slow commit;
-//! one that fails the
-//!  command it describes,
+//! one that fails the command it describes,
 //! or creates a directory that was not there,
 //! would be a new way to break work.
 //!
@@ -456,8 +455,7 @@ fn a_branch_name_with_delimiters_stays_one_line() {
 ///  and the null a committed one states.
 /// Why:
 ///  The record stated where the time went and not why the commit stopped,
-/// so a policy that correctly refused content read exactly like a machine
-///  failure the owner's rules forbid,
+/// so a policy that correctly refused content read exactly like a machine failure the owner's rules forbid,
 /// and the one record of a stopped build left nobody able to say which it was.
 #[test]
 fn a_commit_that_did_not_land_states_what_stopped_it() {
@@ -586,8 +584,7 @@ fn epoch_milliseconds() -> u128 {
 }
 
 /// The stamp is the wall clock at the start of the command,
-/// so the record can be found among the service's journal lines by
-///  time:
+/// so the record can be found among the service's journal lines by time:
 /// a reading taken between two readings of the system clock lies between them,
 /// in the field and in the line.
 #[test]
@@ -693,8 +690,7 @@ fn the_line_carries_the_request_identity_that_joins_it_to_the_service() {
 
 /// The record states when it was written,
 /// in the form every other record of the wrapper uses,
-/// and a level so that a
-/// command that stopped stands out from one that landed or ended.
+/// and a level so that a command that stopped stands out from one that landed or ended.
 #[test]
 fn the_line_states_its_end_time_and_a_level() {
     let root: PathBuf = fixture("timing-time-level");
@@ -713,8 +709,7 @@ fn the_line_states_its_end_time_and_a_level() {
 
 /// The record states the longest quiet gap of the steps that ended by themselves,
 /// and every step's gap by name,
-/// with a step that
-///  was ended for being quiet listed apart and left out of the longest.
+/// with a step that was ended for being quiet listed apart and left out of the longest.
 #[test]
 fn the_record_carries_the_quiet_gaps_of_the_steps() {
     let root: PathBuf = fixture("timing-quiet");
@@ -890,8 +885,7 @@ fn the_record_states_the_preparations_own_work_by_name() {
 /// Why:
 ///   The landing runs in the resident service,
 /// so the record of the commit said nothing about it,
-/// and a landing that held the index for a second
-///  under a queue of others could only be found in a second file.
+/// and a landing that held the index for a second under a queue of others could only be found in a second file.
 #[test]
 fn the_record_states_what_the_landing_spent_and_held() {
     let root: PathBuf = fixture("commit-timing-landing");

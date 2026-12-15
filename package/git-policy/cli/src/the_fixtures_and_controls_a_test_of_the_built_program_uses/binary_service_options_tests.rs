@@ -1,14 +1,12 @@
 //! What:
 //!  The command lines that only shape the message or the identity,
 //! landed through the service,
-//! compared field by field
-//!  with the commit native `git commit` makes of the same input.
+//! compared field by field with the commit native `git commit` makes of the same input.
 //! Why:
 //!  A service commit that differs from the native one in any stored field (tree,
 //! message,
 //! author,
-//! committer) would be a
-//!  silent change of what a person's `-F`,
+//! committer) would be a silent change of what a person's `-F`,
 //! `--author`,
 //! `--date`,
 //! `--trailer` or `--cleanup` means.

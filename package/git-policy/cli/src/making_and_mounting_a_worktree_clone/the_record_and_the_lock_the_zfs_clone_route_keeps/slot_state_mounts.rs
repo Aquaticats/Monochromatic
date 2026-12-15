@@ -1,22 +1,18 @@
 //! What:
-//!  What one process's mount table says about a slot and about the clone
-//!  dataset a binding record names:
+//!  What one process's mount table says about a slot and about the clone dataset a binding record names:
 //!  whether the clone's own root is mounted at its slot,
 //!  somewhere else,
 //!  or not at all,
 //!  and whether something else stands at the slot instead.
 //! Why:
-//!  A known unmounted clone and an add that has not mounted yet look the same
-//!  from the slot's directory alone,
+//!  A known unmounted clone and an add that has not mounted yet look the same from the slot's directory alone,
 //!  so the read that tells them apart is the mount table
 //!  (`doc/planning/cli-git-zfs-worktree-design-proposal.md`,
 //!  "Unmounted,
 //! pruned or moved worktrees").
-//!  The rows come from the repository's own reader of
-//!  `/proc/self/mountinfo`,
+//!  The rows come from the repository's own reader of `/proc/self/mountinfo`,
 //!  and a control hands in the text of a table it wrote,
-//!  so no control reads this machine's mounts and the rule that compares a row
-//!  with a slot is the same code in both.
+//!  so no control reads this machine's mounts and the rule that compares a row with a slot is the same code in both.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -35,8 +31,7 @@ use std::path::Path;
 /// Why:
 ///  A table that could not be read proves neither that the clone is mounted
 ///  nor that it is not,
-///  and a reader that treated the refusal as absence would report an unmounted
-///  clone over a mounted one.
+///  and a reader that treated the refusal as absence would report an unmounted clone over a mounted one.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -79,8 +74,7 @@ pub fn read_mount_rows(mounts: &dyn MountedDatasets) -> MountRows {
 ///  which is what the slot's own directory shows.
 /// Why:
 ///  A mount of another dataset,
-///  a bind mount or a filesystem that is no ZFS dataset all stand at the slot
-///  without being the clone,
+///  a bind mount or a filesystem that is no ZFS dataset all stand at the slot without being the clone,
 ///  and the slot's own row is what tells them from an empty underlay.
 ///
 /// In TS you'd write (pseudocode):
@@ -129,8 +123,7 @@ pub enum CloneMount {
         /// The clone's instance in words.
         described: String,
     },
-    /// The clone dataset is mounted on a folder a removal derived for a staging
-    /// folder,
+    /// The clone dataset is mounted on a folder a removal derived for a staging folder,
     /// which is where an unmount a killed earlier run asked for left it.
     AtTheStagingFolder {
         /// The clone's instance in words.
@@ -156,10 +149,8 @@ pub enum CloneMount {
 ///  A row is an instance of the clone only when its source is the clone dataset
 ///  and its root is the dataset's own root,
 ///  which the proposal's mount rules already fix for every reader;
-///  a bind mount of a subtree shows a deeper root and is something else at the
-///  slot rather than the clone.
-///  The staging folder is the one place a clone mounted away from its slot came
-///  from a removal,
+///  a bind mount of a subtree shows a deeper root and is something else at the slot rather than the clone.
+///  The staging folder is the one place a clone mounted away from its slot came from a removal,
 ///  so the reader that tells the two apart is the folder's own name
 ///  (`making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::staging_folder_component`).
 ///

@@ -1,9 +1,7 @@
 //! Controls for the sentence that says why an add was not a snapshot:
-//! each cause is told in its own words with the remedy that
-//! fits it,
+//! each cause is told in its own words with the remedy that fits it,
 //! a real source in each state produces the cause its state has,
-//! a path cannot carry control characters into the
-//! line,
+//! a path cannot carry control characters into the line,
 //! and a filesystem that is not btrfs gets no sentence.
 
 use super::*;
@@ -148,8 +146,7 @@ fn btrfs_a_merge_in_progress_is_an_unfinished_operation() {
 
 /// A file written in the second the index was written cannot be vouched for by the index,
 /// though nothing changed:
-/// `git status`
-///  is the remedy,
+/// `git status` is the remedy,
 /// and the sentence does not claim a change.
 #[test]
 fn btrfs_a_file_as_new_as_the_index_is_a_stale_record_and_not_a_change() {
@@ -186,8 +183,7 @@ fn btrfs_a_file_as_new_as_the_index_is_a_stale_record_and_not_a_change() {
 
 /// An ordinary directory on btrfs is told to be converted,
 /// with the command that fits main or a linked worktree;
-/// a source on
-///  another filesystem gets no sentence.
+/// a source on another filesystem gets no sentence.
 #[test]
 fn btrfs_a_source_that_is_no_subvolume_is_told_to_convert_and_another_filesystem_gets_nothing() {
     let Some(root) = btrfs_fixture("slow-cheap") else {
@@ -230,8 +226,7 @@ fn btrfs_a_source_that_is_no_subvolume_is_told_to_convert_and_another_filesystem
 /// A feature a snapshot does not reproduce,
 /// and a snapshot that failed,
 /// are told in the check's own words,
-/// and no sentence
-///  names an internal step.
+/// and no sentence names an internal step.
 #[test]
 fn unsupported_features_and_failures_are_told_in_the_checks_words() {
     let unsupported: SlowRoute = explain_unsupported("core.sparseCheckout is set");
@@ -253,8 +248,7 @@ fn unsupported_features_and_failures_are_told_in_the_checks_words() {
 /// its exit code,
 /// what Git said,
 /// and both remedies (read its error,
-/// or wait for a
-///  running command);
+/// or wait for a running command);
 /// with a stale index and a failing status the sentence names the failure and never "out of date".
 #[test]
 fn a_failed_status_is_told_with_its_error_and_the_remedies() {

@@ -2,8 +2,7 @@
 //!  Controls for the least traffic a push's connection must carry and still count as progress,
 //!  through the built wrapper and a local smart-HTTP server of this file's own.
 //! Why:
-//!  A server that keeps the connection alive and moves a byte now and then used to hold a typed
-//!  push for ever,
+//!  A server that keeps the connection alive and moves a byte now and then used to hold a typed push for ever,
 //!  because every byte reset both silence windows
 //! (the audit's F14 for a dripped answer,
 //! and F3 for the keepalive a server sends while its `pre-receive` hook never answers).
@@ -14,10 +13,8 @@
 //! (`SPEC.md`,
 //! "The least traffic that counts as progress").
 //!  Each control here runs the push after a commit through the wrapper's own service,
-//! with the floor and the connected window a
-//!  control can shorten,
-//! against a loopback server that serves Git's own `git http-backend` and relays its answer at a
-//!  chosen pace:
+//! with the floor and the connected window a control can shorten,
+//! against a loopback server that serves Git's own `git http-backend` and relays its answer at a chosen pace:
 //!       a hung hook whose only traffic is Git's keepalive,
 //!       a dripped answer,
 //!       an upload the server reads a few bytes at a time,
@@ -26,8 +23,7 @@
 //! which the floor must not cut sooner than the connected window does.
 //!  Every stop is checked for what it left:
 //! a pipe every process of the command inherits reports when the last holder ended,
-//! so a
-//!  stopped upload that left a helper behind fails the control.
+//! so a stopped upload that left a helper behind fails the control.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -150,8 +146,7 @@ struct Pace {
     write_pause: Duration,
     /// Whether the ref advertisement is written whole:
     /// it is what the push's handshake reads before any transfer,
-    /// and a handshake dripped a byte at a time
-    ///  would hold a control for minutes before the phase it means to measure.
+    /// and a handshake dripped a byte at a time would hold a control for minutes before the phase it means to measure.
     whole_advertisement: bool,
 }
 
@@ -296,8 +291,7 @@ fn read_line(stream: &mut TcpStream) -> String {
 /// Why:
 ///   The pacing has to be on the socket itself:
 /// buffered reads would pull the whole body into this process at once,
-/// and a
-///  server that reads slowly is exactly what a slow line looks like to a push.
+/// and a server that reads slowly is exactly what a slow line looks like to a push.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -402,12 +396,10 @@ fn end_backend(child: &std::process::Child) {
 ///   The answer is streamed so the keepalives a `receive-pack` sends while its hook runs reach the client as they do
 ///  from a real server,
 /// and a push the wrapper stopped closes its connection,
-/// which is the signal that ends the
-///  backend,
+/// which is the signal that ends the backend,
 /// the hook it started and this thread together.
 ///  The client is watched by its own end of the connection:
-/// a read of it that answers nothing at all is a client that
-///  closed it,
+/// a read of it that answers nothing at all is a client that closed it,
 /// and nothing else is read from it after the request.
 ///
 /// In TS you'd write (pseudocode):
@@ -528,13 +520,11 @@ fn relay_answer(
 ///  Answer one connection:
 /// one request,
 /// its body read at a pace,
-/// and the answer `git http-backend` gives relayed at a
-///  pace.
+/// and the answer `git http-backend` gives relayed at a pace.
 /// Why:
 ///   The backend is Git's own,
 /// so the remote side of a push is Git's,
-/// and only the pace of the two directions is this
-///  file's.
+/// and only the pace of the two directions is this file's.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -740,10 +730,8 @@ fn world(
 /// Why:
 ///   The push runs in the fixture's commit service,
 /// and the service is started by the first wrapped command of the fixture,
-/// so
-///  the tripwire must be armed on that command:
-/// a pipe every process of the service inherits reports when the last of
-///  them has ended,
+/// so the tripwire must be armed on that command:
+/// a pipe every process of the service inherits reports when the last of them has ended,
 /// which is how a helper left behind by a stopped push is seen at all.
 ///
 /// In TS you'd write (pseudocode):
@@ -799,8 +787,7 @@ fn commit_and_push(
 ///  The name the service gives the push record of `commit` on `branch`.
 /// Why:
 ///   A push has no signal a control could block on,
-/// so the record it leaves in the work directory is how a control knows it
-///  ended,
+/// so the record it leaves in the work directory is how a control knows it ended,
 /// and the record's own name carries the branch and the commit it is about.
 ///
 /// In TS you'd write (pseudocode):
@@ -834,8 +821,7 @@ fn push_record_id(
 ///   A push runs after the command that committed returned,
 /// so the command's own output cannot say how it ended,
 ///  and the whole queue cannot be waited for:
-/// a stopped push leaves the after-commit maintenance of its commit behind its
-///  retry pause,
+/// a stopped push leaves the after-commit maintenance of its commit behind its retry pause,
 /// which is a wait no control of this rule needs.
 ///
 /// In TS you'd write (pseudocode):
@@ -869,8 +855,7 @@ fn wait_for_the_push_record(
 /// Why:
 ///   The notice is written after the commit returned,
 /// so it is read only once the push's own record is there,
-/// and never
-///  by waiting for the whole queue.
+/// and never by waiting for the whole queue.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -923,8 +908,7 @@ fn carried_bytes_in(report: &str) -> u64 {
 ///   The owner's rule is that a stopped push changes nothing locally and never claims a delivery,
 /// and a stop
 ///  that left a helper running or a lock held would hold the pushes queued behind it,
-/// which is what the
-///  audit's F3 observed.
+/// which is what the audit's F3 observed.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -1059,14 +1043,12 @@ fn a_server_whose_hook_never_answers_is_ended_at_the_connected_window() {
 /// Why:
 ///   This is the audit's F3 exactly:
 /// the keepalive packets of a `receive-pack` reach the client through the pipe to it,
-///  and the meter
-/// took each of them for work,
+///  and the meter took each of them for work,
 /// so the stall window never ran out and the push was held for over 167 seconds.
 ///  The control beside it is the same run with `receive.keepAlive` at 0,
 /// which ends at the stall window as it always
 ///  did (`a_silent_phase_after_the_upload_is_not_cut_by_the_floor` holds the other side:
-/// a phase of no bytes at
-///  all is not cut sooner).
+/// a phase of no bytes at all is not cut sooner).
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

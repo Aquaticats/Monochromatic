@@ -32,12 +32,10 @@ use std::path::{
 /// because it was killed between the creation and the line that names it.
 /// Why:
 ///   A leftover of that kind is the conversion's own,
-/// and leaving it there blocks the worktree with a refusal no command can
-///  lift:
+/// and leaving it there blocks the worktree with a refusal no command can lift:
 /// the journal says the phase that creates the stage,
 /// holds no identity yet,
-/// and the name holds
-///  nothing,
+/// and the name holds nothing,
 /// which is the one state that window can leave.
 /// Anything that holds even one entry may be somebody's copy and is never adopted.
 ///

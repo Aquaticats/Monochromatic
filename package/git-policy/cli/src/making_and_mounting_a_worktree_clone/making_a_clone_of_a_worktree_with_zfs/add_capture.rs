@@ -1,17 +1,13 @@
 //! What:
-//!  The frozen capture of a clean source the clone route proves its clone
-//!  against:
+//!  The frozen capture of a clean source the clone route proves its clone against:
 //!  the index's bytes by size and digest,
-//!  and every tracked path's
-//!  kind,
+//!  and every tracked path's kind,
 //!  size,
 //!  times and execute bit.
 //! Why:
 //!  A snapshot and a clone are taken after the capture,
-//!  so a write between the
-//!  two would otherwise reach the new worktree unproven.
-//!  The proof reads the
-//!  clone's own files and no Git run against its copied administration
+//!  so a write between the two would otherwise reach the new worktree unproven.
+//!  The proof reads the clone's own files and no Git run against its copied administration
 //!  (`doc/planning/cli-git-zfs-dirty-main-restore-on-rung-1-design.md`,
 //!  "The frozen proof",
 //!  parts C1,
@@ -20,21 +16,15 @@
 //!  the index's bytes,
 //!  every tracked path's facts,
 //!  and the commit the caller's add checks out.
-//!  Step 11 adds
-//!  the two digests a dirty source needs (C3 and C4):
-//!  the content of every path
-//!  the index's stat data cannot vouch for,
-//!  and the content of every path in the
-//!  racy set,
+//!  Step 11 adds the two digests a dirty source needs (C3 and C4):
+//!  the content of every path the index's stat data cannot vouch for,
+//!  and the content of every path in the racy set,
 //!  which is the set a same-tick write can hide in.
 //!  A path the source has deleted is recorded as absent and carries no digest,
-//!  because there are no bytes to digest and the proof's kind comparison is what
-//!  refuses such a path coming back.
+//!  because there are no bytes to digest and the proof's kind comparison is what refuses such a path coming back.
 //!  Every path is read below a held handle of the source root,
-//!  one plain name
-//!  at a time,
-//!  so a directory swapped for a link while the capture runs is an
-//!  error and not a detour.
+//!  one plain name at a time,
+//!  so a directory swapped for a link while the capture runs is an error and not a detour.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -55,8 +45,7 @@ use std::os::unix::ffi::OsStrExt;
 use std::path::Path;
 
 /// The widest path one captured entry may name,
-/// which the kernel's `PATH_MAX`
-/// allows without its terminator.
+/// which the kernel's `PATH_MAX` allows without its terminator.
 pub const MAXIMUM_PATH_BYTES: usize = 4095;
 
 /// What:
@@ -104,8 +93,7 @@ impl CapturedKind {
 ///  One tracked path's facts at the capture.
 /// Why:
 ///  Every field is compared with the clone's own file,
-///  and the refusal names
-///  the path and the field that differed.
+///  and the refusal names the path and the field that differed.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -135,11 +123,9 @@ pub struct CapturedEntry {
 
 /// What:
 ///  One path's content digest at the capture,
-///  for the entries the index's stat data cannot vouch for (C3) and the entries
-///  in the racy set (C4).
+///  for the entries the index's stat data cannot vouch for (C3) and the entries in the racy set (C4).
 /// Why:
-///  A write between the capture and the snapshot that leaves every compared
-///  field equal is caught by the bytes alone,
+///  A write between the capture and the snapshot that leaves every compared field equal is caught by the bytes alone,
 ///  and these digests are the bytes.
 ///
 /// In TS you'd write (pseudocode):
@@ -159,8 +145,7 @@ pub struct CapturedDigest {
 ///  The index's own facts at the capture.
 /// Why:
 ///  D1 compares the clone's copied index with these,
-///  so any write to the index
-///  between the capture and the snapshot refuses.
+///  so any write to the index between the capture and the snapshot refuses.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -180,8 +165,7 @@ pub struct CapturedIndex {
 ///  Everything one capture holds.
 /// Why:
 ///  The capture is the record a resumed add proves its clone from,
-///  so it names
-///  the add by nonce and the repository and source it was taken in.
+///  so it names the add by nonce and the repository and source it was taken in.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -258,8 +242,7 @@ const REGULAR_MODE: u32 = 0o100_000;
 ///  in words naming the path and the reason.
 /// Why:
 ///  A refusal here ends the add before the snapshot,
-///  with nothing mutated but
-///  the claim,
+///  with nothing mutated but the claim,
 ///  the slot and the registration,
 ///  and the person needs the path.
 pub type CaptureRefusal = String;
@@ -268,8 +251,7 @@ pub type CaptureRefusal = String;
 ///  Take the frozen capture of a clean source.
 /// Why:
 ///  It runs immediately before the snapshot,
-///  and every read is below a held
-///  handle of the source root.
+///  and every read is below a held handle of the source root.
 ///
 /// # Errors
 /// A tracked path is not a regular file or a link,
@@ -372,8 +354,7 @@ pub fn capture_the_source(input: &CaptureInput<'_>) -> Result<Capture, CaptureRe
 ///  read in one linear pass with a fixed buffer.
 /// Why:
 ///  A tracked file may be any size,
-///  and the capture streams it rather than
-///  holding it.
+///  and the capture streams it rather than holding it.
 ///
 /// # Errors
 /// The file cannot be opened without a link,
@@ -405,8 +386,7 @@ fn digest_the_file(
 ///  One entry's facts as the words the record writes after `entry=`.
 /// Why:
 ///  The record is the durable half of the capture,
-///  so the writer and the reader
-///  share one spelling.
+///  so the writer and the reader share one spelling.
 pub fn entry_words(entry: &CapturedEntry) -> String {
     let target: String = match entry.link_target.as_deref() {
         Some(bytes) => bytes_as_hexadecimal(bytes),
@@ -429,8 +409,7 @@ pub fn entry_words(entry: &CapturedEntry) -> String {
 ///  One digest's facts as the words the record writes after `digest=`.
 /// Why:
 ///  The record is the durable half of the capture,
-///  so the writer and the reader
-///  share one spelling.
+///  so the writer and the reader share one spelling.
 pub fn digest_words(digest: &CapturedDigest) -> String {
     return format!(
         "{} {}",

@@ -23,34 +23,28 @@ use std::time::Duration;
 /// 3,438 ms,
 /// the largest `ref_ms` of 1,302 `answered`
 ///  entries of the service journal (`journalctl --user SYSLOG_IDENTIFIER=cli-git-service`,
-/// 2026-11-02T09:01:38Z to
-///  2026-11-03T15:11:58Z;
+/// 2026-11-02T09:01:38Z to 2026-11-03T15:11:58Z;
 /// 1 entry above 2,000 ms and 2 at or above 1,000 ms;
 /// median 2 ms,
 /// 99th percentile 64 ms).
-/// The step starts
-///  Git,
+/// The step starts Git,
 /// takes the reference lock,
 /// fills it and renames it,
 /// so a lock a live Git holds is gone within it.
-/// Real Git on a
-///  throwaway repository,
+/// Real Git on a throwaway repository,
 /// traced with `strace`,
 /// held a lock for at most 2.8 ms (7,700 updates,
 /// load average 3 to 14),
-/// so this
-///  is the loaded tail,
+/// so this is the loaded tail,
 /// not the common case.
 pub const LONGEST_LIVE_REF_STEP: Duration = Duration::from_millis(3438);
 
 /// How many times the longest live reference step the margin allows:
 /// twice,
-/// because the longest of a sample understates the
-///  tail (one entry of 1,302 reached 3,438 ms,
+/// because the longest of a sample understates the tail (one entry of 1,302 reached 3,438 ms,
 /// so the next sample may reach more).
 /// Option B of the question on the margin,
-/// "twice
-///  the sample maximum,
+/// "twice the sample maximum,
 /// seven seconds",
 /// picked by the coordinator under the owner's delegation,
 /// open to the owner's veto
@@ -74,8 +68,7 @@ pub const MARGIN: Duration = Duration::from_secs(
 
 /// The file system types a lock may sit on:
 /// disks and memory of this machine.
-/// A network or user-space file system can be
-///  written by a Git on another machine,
+/// A network or user-space file system can be written by a Git on another machine,
 /// whose process numbers mean nothing here.
 pub(crate) const LOCAL_FILE_SYSTEMS: &[&str] = &[
     "btrfs", "ext4", "xfs", "f2fs", "tmpfs", "overlay", "zfs", "bcachefs",

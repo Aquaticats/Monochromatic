@@ -3,8 +3,7 @@
 //! an input reaches Git through the private file,
 //! a failure names the command,
 //! and the same query asked of the synchronous face from inside the runtime is refused,
-//! which is why
-//!  this face exists.
+//! which is why this face exists.
 #![cfg(unix)]
 
 use super::*;
@@ -46,8 +45,7 @@ fn a_query_awaited_on_the_runtime_gives_gits_answer() {
 ///  The same query asked of the synchronous face from inside the runtime is refused.
 /// Why:
 ///   The control above would pass for the wrong reason if the synchronous face also worked there:
-/// this shows the two faces differ
-///  in exactly the way the asynchronous one is written for.
+/// this shows the two faces differ in exactly the way the asynchronous one is written for.
 #[test]
 fn the_synchronous_face_of_the_same_query_is_refused_from_inside_the_runtime() {
     let root: PathBuf = fixture("transaction-git-awaiting-sync-refused");
@@ -140,8 +138,7 @@ fn a_failure_awaited_on_the_runtime_names_the_command() {
 }
 
 /// A branch write made by a landing task is waited for without a bound,
-/// as the owner's "Never cut a branch write (Recommended)"
-///  says,
+/// as the owner's "Never cut a branch write (Recommended)" says,
 /// and the ref it moves is moved.
 #[test]
 fn a_branch_write_awaited_in_a_landing_task_moves_the_ref() {
@@ -237,17 +234,13 @@ fn a_run_leaves_no_descriptor_open() {
 }
 
 /// What:
-///  A branch write of the landing asked of the **synchronous** face from inside
-///  the runtime still lands.
+///  A branch write of the landing asked of the **synchronous** face from inside the runtime still lands.
 /// Why:
-///  This is why the synchronous face was not turned into a bridge over the
-///  asynchronous one:
+///  This is why the synchronous face was not turned into a bridge over the asynchronous one:
 /// a step with an `Unbounded` bound makes no pipes,
-/// and the pipes are the only reason the
-///  synchronous face enters the runtime,
+/// and the pipes are the only reason the synchronous face enters the runtime,
 /// so a bridge would have turned a working path into `RuntimeError::Nested`.
-/// The control fails if a later change
-///  makes the synchronous face enter the runtime for every bound.
+/// The control fails if a later change makes the synchronous face enter the runtime for every bound.
 #[test]
 fn a_branch_write_of_the_landing_asked_of_the_synchronous_face_inside_the_runtime_still_lands() {
     let root: PathBuf = fixture("transaction-git-awaiting-sync-branch-write");

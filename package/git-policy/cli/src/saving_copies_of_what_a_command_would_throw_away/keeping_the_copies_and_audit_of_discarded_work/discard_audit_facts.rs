@@ -1,16 +1,13 @@
 //! What:
 //!  The named facts one audit record carries beside the fields every record has,
-//!  as the JSON object
-//!       appended to its line.
+//!  as the JSON object appended to its line.
 //! Why:
 //!  A record about a form that is only recorded,
 //!  or about an exemption the environment chose,
-//!  has to
-//!       name what the decision saw (a worktree,
+//!  has to name what the decision saw (a worktree,
 //!  a branch,
 //!  the variable that exempted it),
-//!  and a typed pair keeps
-//!       the line valid JSON without a second reader.
+//!  and a typed pair keeps the line valid JSON without a second reader.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -27,12 +24,10 @@ use crate::waits_logs_names_and_checksums_used_everywhere::text_time_and_records
 /// Why:
 ///   A record about a form that is only recorded,
 ///  or about an exemption the environment chose,
-///  has to
-///       name what the decision saw (a worktree,
+///  has to name what the decision saw (a worktree,
 ///  a branch,
 ///  the variable that exempted it),
-/// and a typed pair keeps the
-///  line valid JSON without a second reader.
+/// and a typed pair keeps the line valid JSON without a second reader.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -74,8 +69,7 @@ impl AuditFact {
 /// Why:
 ///   The object is additive:
 ///  a reader that ignores unknown fields is unaffected,
-/// and the line stays one
-///  valid JSON record.
+/// and the line stays one valid JSON record.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

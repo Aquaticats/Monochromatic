@@ -5,11 +5,9 @@
 //!  a directory that is not there answering "no record yet",
 //!  and each proof the reader makes before it believes a byte.
 //! Why:
-//!  Two runs write the same facts about one instance and the last whole
-//!  record must stand,
+//!  Two runs write the same facts about one instance and the last whole record must stand,
 //!  so the rename is the only way a record is replaced,
-//!  and a reader must refuse a directory or a file it cannot prove root
-//!  published.
+//!  and a reader must refuse a directory or a file it cannot prove root published.
 //!  A control hands in a fixture directory it owns,
 //!  so the release place under `/run` is exercised by the guest arm alone.
 //!
@@ -33,8 +31,7 @@ use std::os::unix::fs::PermissionsExt;
 ///  One answer to publish,
 ///  with the fields that make two publishes tellable apart.
 /// Why:
-///  A control reads back the record it published and must know it read that
-///  one and not the earlier,
+///  A control reads back the record it published and must know it read that one and not the earlier,
 ///  so the numbers and the outcome are the ones a second publish changes.
 ///
 /// In TS you'd write (pseudocode):

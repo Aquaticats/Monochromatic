@@ -3,20 +3,16 @@
 //! and the add's claim of one instead of a snapshot of its own.
 //! Why:
 //!  One `BTRFS_IOC_SNAP_CREATE_V2` forces a btrfs transaction commit on the caller's thread,
-//! and waits for the
-//!  source's writeback first (`doc/planning/git-policy-cli-btrfs-transaction-waits.md`,
+//! and waits for the source's writeback first (`doc/planning/git-policy-cli-btrfs-transaction-waits.md`,
 //! "A worktree add"):
 //! on this volume it took 7,443.8 ms at the median,
-//! 18,006.2 ms at the ninetieth percentile and 39,828.5 ms at its
-//!  worst,
+//! 18,006.2 ms at the ninetieth percentile and 39,828.5 ms at its worst,
 //! while an add that finds a snapshot ready only renames one directory there ("Step 2:
-//! snapshots made
-//!  ahead").
+//! snapshots made ahead").
 //! The commit service of the repository makes them on its own time,
 //! from a work item the add writes
 //! (`worktree_snapshot_ahead_job.rs`),
-//! so it is the service's thread that waits for the commit and not the
-//!  person's.
+//! so it is the service's thread that waits for the commit and not the person's.
 //! The owner's bound for an add is 60 s ("60s is fine for adding worktrees") and nothing may wait indefinitely,
 //! so an add waited no longer than `SNAPSHOT_AHEAD_CEILING` for a copy.
 //! The owner answered "Fresh snapshot every add" on 2026-11-11 when he was asked to keep that copy
@@ -26,8 +22,7 @@
 //!
 //! A snapshot made ahead is a copy of the source as it was when the service made it,
 //! so an add may not trust it:
-//! the
-//!  files the new worktree receives must equal the source's index,
+//! the files the new worktree receives must equal the source's index,
 //! and an entry that fell behind it would give a
 //!  worktree whose tracked files carry an older state beside freshly recorded stat data,
 //! which Git would then report
@@ -35,11 +30,9 @@
 //! Every candidate is therefore proven by the same walk the add makes over its own snapshot
 //! (`worktree_snapshot_index_step.rs`,
 //! `prove_the_copy`) before it is renamed into the stage name;
-//! one that fails the
-//!  proof is handed to the service for deletion and the next candidate is tried.
+//! one that fails the proof is handed to the service for deletion and the next candidate is tried.
 //! A source with uncommitted changes is not served this way at all:
-//! its snapshot's own index is one instant with its
-//!  files,
+//! its snapshot's own index is one instant with its files,
 //! so that snapshot has to be taken on the add's own path.
 //!
 //! In TS you'd write (pseudocode):
@@ -104,20 +97,16 @@ pub const POOL_FOLDER: &str = "ahead";
 /// What:
 ///  The folder the snapshots the wrapper makes ahead of an add stand in:
 /// `<git-dir>/monochromatic-git-policy-cli/ahead`,
-/// beside the work
-///  queue of the same repository.
+/// beside the work queue of the same repository.
 /// Why:
 ///   Two things must hold of a snapshot that waits for an add,
 /// and this folder is what makes both true:
-/// the
-///  destination's parent is inside the source worktree and may be anything Git does not ignore,
-/// so a copy of the whole
-///  source standing there would list as untracked until an add took it;
+/// the destination's parent is inside the source worktree and may be anything Git does not ignore,
+/// so a copy of the whole source standing there would list as untracked until an add took it;
 /// and a name inside the Git directory is never untracked,
 ///  in any worktree of the repository,
 /// whatever the person's ignore rules say.
-/// It is also one btrfs filesystem with the
-///  source root,
+/// It is also one btrfs filesystem with the source root,
 /// because it is inside it,
 /// so the ioctl that makes an entry there can share every data block with the source.
 ///
@@ -135,8 +124,7 @@ pub fn pool_folder(git_dir: &Path) -> PathBuf {
 /// Why:
 ///   The three answers decide three different things:
 /// the proof travels on to the index step,
-/// no answer means the
-///  add takes its own snapshot,
+/// no answer means the add takes its own snapshot,
 /// and a ceiling ends the snapshot rung and lets the rung after it make the worktree.
 #[derive(Debug)]
 pub enum AheadLook {
@@ -164,8 +152,7 @@ pub enum AheadLook {
 ///  The item that has the service delete one snapshot ahead this add proved stale,
 /// or has kept too long.
 /// Why:
-///   The destroy is a btrfs call that takes the filesystem's
-/// `subvol_sem` write lock against every snapshot in flight,
+///   The destroy is a btrfs call that takes the filesystem's `subvol_sem` write lock against every snapshot in flight,
 /// so it is the service's work and never the person's,
 /// as a removed worktree's subvolume already is
 /// (`worktree_remove_hand_over.rs`).
@@ -205,8 +192,7 @@ pub fn deletion_item(
 ///  snapshot in flight,
 /// so it is the service's work and never the person's,
 /// as a removed worktree's subvolume already is.
-/// A
-///  reason here is never the add's failure:
+/// A reason here is never the add's failure:
 /// the names stay in the folder and a later add hands them over again.
 ///
 /// In TS you'd write (pseudocode):
@@ -229,14 +215,11 @@ pub fn hand_over_to_the_service(
 /// Why:
 ///   The records are written before the service is told,
 /// so a control asserts them without a service,
-/// and one
-///  record that cannot be written is said and does not stop the others.
+/// and one record that cannot be written is said and does not stop the others.
 /// A record the service already gave up on is queued again rather than left in `failed`:
-/// the id of the
-///  delete of one path is that path,
+/// the id of the delete of one path is that path,
 /// so every later add names the same record,
-/// and a queue that only answers
-///  "already there" would never delete that copy.
+/// and a queue that only answers "already there" would never delete that copy.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

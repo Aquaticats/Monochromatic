@@ -1,17 +1,14 @@
 //! What:
 //!  A commit with named paths while a revert,
 //! a cherry-pick or a merge is in progress,
-//! through the built wrapper and the
-//!  resident service,
+//! through the built wrapper and the resident service,
 //! compared with real Git on an identically prepared repository.
 //! Why:
 //!  The wrapper must accept what real Git accepts and refuse what it refuses,
 //! with the same status,
-//! the same words and the
-//!  same repository afterwards.
+//! the same words and the same repository afterwards.
 //! A commit that concludes a sequencer state is built by real Git in a scratch repository;
-//! the
-//!  options the wrapper adds there must never follow the `--` the person typed,
+//! the options the wrapper adds there must never follow the `--` the person typed,
 //! where Git reads every token as a path.
 //!  The paths include names that look like options (`-dash.txt`,
 //! `--quiet`,
@@ -368,8 +365,7 @@ fn command_lines(fixture: &Fixture) -> Vec<(&'static str, Vec<String>)> {
 
 /// One state,
 /// every command line:
-/// the wrapper through the service and real Git agree on everything the person can see and
-///  everything left behind,
+/// the wrapper through the service and real Git agree on everything the person can see and everything left behind,
 /// and a commit real Git takes lands through the service.
 fn agrees_with_git(state: State) {
     let label: String = format!("sequencer-{}", state.label());

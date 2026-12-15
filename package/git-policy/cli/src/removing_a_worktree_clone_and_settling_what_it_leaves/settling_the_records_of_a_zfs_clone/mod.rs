@@ -2,8 +2,7 @@
 //!  The settling command a state names,
 //!  which this release's management grammar admits:
 //!  `git monochromatic-git-policy-cli settle-worktree-clone-record <slot>
-//!  --confirm-removal-of <slot> --confirm-clone-guid <the last four decimal
-//!  digits of cloneGuid=>`.
+//!  --confirm-removal-of <slot> --confirm-clone-guid <the last four decimal digits of cloneGuid=>`.
 //! Why:
 //!  A binding whose recorded clone is gone and whose absence the pool cannot
 //!  prove keeps its slot refusing the next add,
@@ -13,8 +12,7 @@
 //!  "A slot whose recorded clone is gone and cannot be proved gone").
 //!  The design that states the command,
 //!  its six reads,
-//!  its two modes and its refusal is
-//!  `doc/planning/cli-git-zfs-add-binding-record-design.md`,
+//!  its two modes and its refusal is `doc/planning/cli-git-zfs-add-binding-record-design.md`,
 //!  "The settling command" and its veto entries V21 and V23.
 //!  This release's management grammar admits the command,
 //!  and the sentences that name it send a person to it.

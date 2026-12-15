@@ -8,16 +8,13 @@
 //!  a check that re-derived its own expectation from the live objects would agree with any
 //!  substitution (`doc/planning/cli-git-zfs-deferred-destroy-checks-design.md`,
 //!  "Where the planned identities come from").
-//!  A plan that lacks one of these fields is a refusal rather than a check with a missing
-//!  expectation,
+//!  A plan that lacks one of these fields is a refusal rather than a check with a missing expectation,
 //!  and the refusal names the field and the plan's own file,
-//!  so a person knows which record
-//!  to look at.
+//!  so a person knows which record to look at.
 //!  This folder reads no plan itself:
 //!  the plan's grammar and reader belong to the removal
 //!  (`doc/planning/cli-git-zfs-removal-destruction-plan-record-design.md`),
-//!  so a caller hands the fields it read and this type decides whether they are
-//!  enough.
+//!  so a caller hands the fields it read and this type decides whether they are enough.
 //!  The cause a check answers with sits here too,
 //!  because every cause names the identities above and the file that plans them
 //!  is the one that answers a plan lacking a field,

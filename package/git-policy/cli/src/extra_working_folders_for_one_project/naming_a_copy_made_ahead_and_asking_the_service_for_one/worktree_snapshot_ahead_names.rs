@@ -52,8 +52,7 @@ use std::time::{
 ///   The name says what the directory is to a person reading the worktrees folder,
 /// and it is the same prefix on every filesystem,
 ///  so one listing finds a source's entries wherever they are.
-/// It has neither the stage prefix nor the shape a removal renames a
-///  subvolume to,
+/// It has neither the stage prefix nor the shape a removal renames a subvolume to,
 /// so nothing that reads those names takes an entry for its own.
 ///
 /// In TS you'd write (pseudocode):
@@ -70,14 +69,11 @@ pub const AHEAD_PREFIX: &str = ".cli-git-worktree-ahead-";
 ///  the median while adds started 2.8 s apart at the tenth percentile of the gap between two
 /// (`doc/planning/git-policy-cli-btrfs-transaction-waits.md`,
 /// "Step 2"),
-/// so 2.7 snapshots' worth of adds can arrive
-///  inside one snapshot's cost.
+/// so 2.7 snapshots' worth of adds can arrive inside one snapshot's cost.
 /// The fourteen the worst measured call would need are not kept,
-/// because
-///  every entry pins the blocks of each file the source rewrites after it,
+/// because every entry pins the blocks of each file the source rewrites after it,
 /// on a volume that is 95 percent full;
-/// the
-///  ceiling and the rung after the snapshot are what covers that case instead.
+/// the ceiling and the rung after the snapshot are what covers that case instead.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -90,13 +86,10 @@ pub const AHEAD_KEPT: usize = 3;
 /// Why:
 ///   A snapshot pins the blocks of every file the source rewrites after it,
 /// and nothing else would ever remove one,
-/// so a
-///  repository whose adds stopped must not keep them for good.
-/// Ten minutes is longer than the measured gap between two
-///  adds except an idle night ("Step 2"),
+/// so a repository whose adds stopped must not keep them for good.
+/// Ten minutes is longer than the measured gap between two adds except an idle night ("Step 2"),
 /// and every add removes what it finds older here,
-/// so an active
-///  repository never reaches it.
+/// so an active repository never reaches it.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -108,8 +101,7 @@ pub const AHEAD_OLDEST: Duration = Duration::from_secs(10 * 60);
 ///  How often the wait looks in the folder again.
 /// Why:
 ///   Short enough that an add takes a snapshot the moment the service publishes one,
-/// and long enough that the look
-///  costs one listing rather than the processor.
+/// and long enough that the look costs one listing rather than the processor.
 /// It is also the delay the wait adds to an entry that arrived between two looks.
 ///
 /// In TS you'd write (pseudocode):
@@ -126,12 +118,10 @@ pub(crate) const POLL: Duration = Duration::from_millis(25);
 /// and one worktrees folder can hold the snapshots of an add run from the main
 ///  checkout beside those of an add run from a linked worktree.
 /// An add must never claim a copy of another tree,
-/// and the
-///  name is the whole test for that,
+/// and the name is the whole test for that,
 /// so no record has to be read.
 /// Sixteen digits are 64 bits of the digest,
-/// which two
-///  paths of one machine do not reach,
+/// which two paths of one machine do not reach,
 /// and they keep the name short enough to read.
 ///
 /// In TS you'd write (pseudocode):
@@ -148,8 +138,7 @@ pub(crate) fn ahead_key(root: &Path) -> String {
 /// `at` milliseconds after the epoch.
 /// Why:
 ///   The time is in the name so the newest entry is found by sorting the names,
-/// and the random part keeps two
-///  services of one repository from choosing one name.
+/// and the random part keeps two services of one repository from choosing one name.
 /// The key is what makes the name one source's own.
 ///
 /// In TS you'd write (pseudocode):
@@ -251,8 +240,7 @@ fn newest_first(
 /// Why:
 ///   The newest is the one most likely to still equal the source's index,
 /// so it is proven first;
-/// an older one is
-///  proven only when the newer ones were claimed or failed.
+/// an older one is proven only when the newer ones were claimed or failed.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -287,13 +275,11 @@ pub(crate) fn candidates(
 /// What:
 ///  The names of the snapshots ahead in `folder` this add keeps no longer:
 /// everything after the newest `AHEAD_KEPT`,
-/// and everything older than
-///  `AHEAD_OLDEST`.
+/// and everything older than `AHEAD_OLDEST`.
 /// Why:
 ///   Every add leaves the pool no larger,
 /// and one that claimed nothing must still not keep a growing pile,
-/// while an
-///  entry no add claimed for ten minutes is one nothing needs.
+/// while an entry no add claimed for ten minutes is one nothing needs.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -320,8 +306,7 @@ pub(crate) fn over_kept(
 ///  Whether a copy made `made` milliseconds after the epoch is older than an add keeps.
 /// Why:
 ///   The age is the one number that decides whether a copy a repository is not adding to stays,
-/// and one named
-///  relation keeps the rule in one place.
+/// and one named relation keeps the rule in one place.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

@@ -85,8 +85,7 @@ pub(crate) const TAG: &str = "scratch";
 ///  far longer than any command of the wrapper runs,
 /// so a live process never loses a file.
 /// Measured:
-/// the longest command in the
-///  commit timing log (1,051 commits,
+/// the longest command in the commit timing log (1,051 commits,
 /// 2026-11-02T09:01:37Z to 2026-11-03T15:10:12Z) took 750.6 s and the longest worktree add in the
 ///  add timing log (48 adds) 539.7 s;
 /// a day is about a hundred times the longest.
@@ -95,8 +94,7 @@ pub(crate) const TAG: &str = "scratch";
 /// twice `MERGE_LOCK_CEILING`) is far under a day.
 /// A wait for a live program's lock ends at a ceiling:
 /// one minute (`LANDING_LOCK_CEILING`,
-/// `MERGE_LOCK_CEILING`)
-///  or ten for the service's own hold (`SERVICE_HOLD_CEILING`,
+/// `MERGE_LOCK_CEILING`) or ten for the service's own hold (`SERVICE_HOLD_CEILING`,
 /// `wait_ceilings.rs`),
 /// so no command that waits on one comes near this age.
 ///  Kept as the coordinator's pick under the owner's delegation,

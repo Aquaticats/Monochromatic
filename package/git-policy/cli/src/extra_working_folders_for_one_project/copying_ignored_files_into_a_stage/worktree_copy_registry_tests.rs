@@ -311,8 +311,7 @@ fn binding_of(
 
 /// Two worktrees registered around one command are told apart by their destinations:
 /// each find returns only its own,
-/// so a
-/// command never copies into a worktree another add registered while it ran.
+/// so a command never copies into a worktree another add registered while it ran.
 #[test]
 fn concurrent_registrations_are_told_apart_by_destination() {
     let root: PathBuf = fixture("registry-find-two");
@@ -358,8 +357,7 @@ fn concurrent_registrations_are_told_apart_by_destination() {
 
 /// A directory whose `.git` file points at an administrative directory of another repository,
 /// or at nothing,
-/// is no
-/// registration of this one.
+/// is no registration of this one.
 #[test]
 fn a_foreign_or_dangling_pointer_is_not_a_registration() {
     let root: PathBuf = fixture("registry-pointer-foreign");

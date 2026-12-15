@@ -22,13 +22,10 @@ use crate::the_background_commit_helper::running_the_steps_of_one_zfs_add_one_af
 use std::path::PathBuf;
 
 /// What:
-///  The restore runs while the private index stands and stops as soon as the
-///  publication took that name away.
+///  The restore runs while the private index stands and stops as soon as the publication took that name away.
 /// Why:
-///  A restore pointed at a private name that the publication removed would read
-///  an empty index,
-///  so the state the publication leaves must be told from the
-///  one before it.
+///  A restore pointed at a private name that the publication removed would read an empty index,
+///  so the state the publication leaves must be told from the one before it.
 ///  The exchange is past the restore for the same reason.
 ///
 /// In TS you'd write (pseudocode):

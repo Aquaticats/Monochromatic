@@ -7,8 +7,7 @@
 //!  one mount's row,
 //!  and the holder scans a busy mount is answered with.
 //! Why:
-//!  A control that built these facts twice would let one copy drift from the
-//!  grammar the pass reads,
+//!  A control that built these facts twice would let one copy drift from the grammar the pass reads,
 //!  so the folder's tests share one set beside the doubles that answer them.
 //!  Nothing here is part of the release executable.
 //!

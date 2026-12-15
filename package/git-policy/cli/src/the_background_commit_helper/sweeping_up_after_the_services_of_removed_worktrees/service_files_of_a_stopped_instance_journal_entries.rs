@@ -173,8 +173,7 @@ fn reason_of_a_kept_file(name: &str) -> &'static str {
 /// Why:
 ///   The copy is named `<batch>.cleanup` (`conclusion_state_copy.rs`),
 /// and it is a copy the service made:
-/// the
-///  worktree's own state files are what the cleanup removes,
+/// the worktree's own state files are what the cleanup removes,
 /// and this journal belongs to a worktree that is gone.
 ///  A folder whose name only ends that way is not one:
 /// the batch number before it is digits and nothing else.

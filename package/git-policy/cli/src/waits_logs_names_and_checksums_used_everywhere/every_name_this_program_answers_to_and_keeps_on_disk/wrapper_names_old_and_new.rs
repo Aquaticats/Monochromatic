@@ -11,8 +11,7 @@
 //! An older install,
 //! a settings file in a repository that has
 //!  not been renamed and a folder an older release wrote must all keep working,
-//! so each place that reads or writes one of
-//!  these names takes the pair from here and never spells either half itself.
+//! so each place that reads or writes one of these names takes the pair from here and never spells either half itself.
 //!  The prefix a commit's scratch tree is made under stands here with the program's other names,
 //!  and reaches the sweep through the names this program hands it
 //!  (`SCRATCH_PLACES` below,

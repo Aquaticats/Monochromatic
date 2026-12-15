@@ -48,20 +48,16 @@ fn same_after_resolving(
 /// or one of the per-worktree directories below it.
 /// Why:
 ///   A trash's record is written under the repository's common directory,
-/// because one repository's service
-///  empties its trashes one at a time and a record is drained where it was read;
-/// the worktree that holds the
-///  trash is a linked one,
-/// so its pointer names `<common>/worktrees/<name>` and never the common directory
-///  itself.
+/// because one repository's service empties its trashes one at a time and a record is drained where it was read;
+/// the worktree that holds the trash is a linked one,
+/// so its pointer names `<common>/worktrees/<name>` and never the common directory itself.
 /// The proof is still a proof:
 /// the pointer names a directory the record's Git directory contains,
 /// and the
 ///  emptying then opens every step below the worktree without following a link and compares the trash's identity.
 /// A path
 ///  that resolves to the same place is accepted as well,
-/// so a repository whose paths are reached through a link is not
-///  refused.
+/// so a repository whose paths are reached through a link is not refused.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -85,8 +81,7 @@ fn points_into(
 
 /// Check that the worktree at `repository` is the one whose administrative directory is `git_dir`:
 /// its `.git` file,
-/// read
-///  below the held root,
+/// read below the held root,
 /// points at that directory.
 /// It is visible to this folder because the step that opens the trash
 ///  (`worktree_trash_dispose_the_trash_held_open.rs`) asks for it first.

@@ -10,8 +10,7 @@
 //!  "Same rule for both"),
 //!  and the two ways a typed removal reaches real Git are the copy run and the plain forward the
 //!  `--no-worktree-copy` skip leaves:
-//!  a guard asked only of the first would leave the second deleting a commit only
-//!  the worktree's `HEAD` names.
+//!  a guard asked only of the first would leave the second deleting a commit only the worktree's `HEAD` names.
 //!  Every arm reads the worktree after the command,
 //!  so a step that removed it fails here.
 //!
@@ -164,8 +163,7 @@ fn a_typed_unforced_removal_through_the_executable_keeps_git_work() {
 ///  and a removal carrying it is one the copy run does not carry out.
 ///  Two measurements settle what happens there:
 ///  without the ask this route now makes,
-///  the command reached Git with the word in it and Git answered
-///  `unknown option 'no-worktree-copy'` with status 129,
+///  the command reached Git with the word in it and Git answered `unknown option 'no-worktree-copy'` with status 129,
 ///  so no removal ran;
 ///  with it,
 ///  this program's own refusal answers first,

@@ -2,36 +2,29 @@
 //!  How a commit headed for the service notices that the content it prepared was removed from the repository before it
 //!  landed:
 //! the policy read that fails on a missing object,
-//! the check of the request's objects after the service could not
-//!  land it,
+//! the check of the request's objects after the service could not land it,
 //! and the numbered phase markers a test uses to remove content at a chosen instant.
 //! Why:
 //!  A commit's blobs,
 //! trees and commit object are unreferenced until the branch moves,
-//! and `git gc --prune=now` deletes every
-//!  unreferenced object at once.
+//! and `git gc --prune=now` deletes every unreferenced object at once.
 //! The Git manual for `git gc` (the installed 2.56.0 manual and
 //!  <https://git-scm.com/docs/git-gc>,
 //! section NOTES,
 //! checked 2026-11-01) says:
-//! "when git gc runs concurrently with another
-//!  process,
+//! "when git gc runs concurrently with another process,
 //! there is a risk of it deleting an object that the other process is using but hasn't created a reference to.
 //!  This may just cause the other process to fail or may corrupt the repository if the other process later adds a
 //!  reference to the deleted object",
 //! and for the option itself:
 //! "--prune=now prunes loose objects regardless of their age
 //!  and increases the risk of corruption if another process is writing to the repository concurrently".
-//! Git's own
-//!  mitigation is the two-week grace of the default `--prune` date,
+//! Git's own mitigation is the two-week grace of the default `--prune` date,
 //! which `--prune=now` removes.
-//! This commit path therefore
-//!  says plainly what happened and what to do (`ClientFailure::ContentPruned`),
-//! instead of showing a policy event for a
-//!  machine or a failure of the service.
+//! This commit path therefore says plainly what happened and what to do (`ClientFailure::ContentPruned`),
+//! instead of showing a policy event for a machine or a failure of the service.
 //! It does not prepare the commit again:
-//! the bytes the command captured are what is
-//!  gone,
+//! the bytes the command captured are what is gone,
 //! and reading the worktree again would commit whatever it holds by then.
 //!
 //! In TS you'd write (pseudocode):
@@ -121,12 +114,10 @@ pub fn content_was_removed(events: &[PolicyEvent]) -> bool {
 /// What:
 ///  Whether an object the request depends on (a blob it names,
 /// the tree of an amend with everything below it,
-/// the commit
-///  Git built) is gone from the object store the client wrote it to.
+/// the commit Git built) is gone from the object store the client wrote it to.
 /// Why:
 ///   When the service cannot land a request it answers with a general failure;
-/// whether the cause is removed content is
-///  something only the objects can say.
+/// whether the cause is removed content is something only the objects can say.
 /// A store the in-process reader declines (a replace ref,
 ///  a reftable ref store) is asked of Git,
 /// which is what the service's own answer was read against;
@@ -253,17 +244,13 @@ fn is_loose(
 ///  Whether any object the requests of a batch depend on is gone from the repository's object store.
 /// Why:
 ///   The landing asks this before it imports anything or moves the branch:
-/// `fast-import` dies on a missing blob and leaves a
-///  crash report in the Git directory,
+/// `fast-import` dies on a missing blob and leaves a crash report in the Git directory,
 /// and Git moves a branch to a commit whose objects are gone without looking.
-/// Loose
-///  objects are found with one lookup each;
+/// Loose objects are found with one lookup each;
 /// the packs are opened only when an object is not loose.
-/// A store the in-process
-///  reader declines is asked of Git,
+/// A store the in-process reader declines is asked of Git,
 /// which is the question's owner;
-/// a decline taken as an answer imported over missing
-///  content and left `fast_import_crash_<pid>` behind.
+/// a decline taken as an answer imported over missing content and left `fast_import_crash_<pid>` behind.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -354,8 +341,7 @@ pub fn batch_content_missing(
 /// numbering the files by how often this process reached the phase.
 /// Why:
 ///   A commit prepared again reaches each phase again,
-/// and a test that removes content at the phase must be able to answer
-///  each time separately (`<phase>-<n>.reached`,
+/// and a test that removes content at the phase must be able to answer each time separately (`<phase>-<n>.reached`,
 /// `<phase>-<n>.release`).
 ///
 /// In TS you'd write (pseudocode):

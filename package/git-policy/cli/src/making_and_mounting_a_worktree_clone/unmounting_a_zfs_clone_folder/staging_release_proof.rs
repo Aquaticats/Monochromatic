@@ -27,8 +27,7 @@ use crate::waits_logs_names_and_checksums_used_everywhere::opening_only_a_plain_
 use std::fs::File;
 use std::path::Path;
 
-/// The root answer is replaced when a cancellation writes a new mount
-/// request.
+/// The root answer is replaced when a cancellation writes a new mount request.
 /// Capture the matching unmount answer before that transition.
 pub(crate) fn recorded_answer(guid: DatasetGuid) -> Result<Option<CloneMountReceipt>, String> {
     return ReceiptsFolder::live()
@@ -36,8 +35,7 @@ pub(crate) fn recorded_answer(guid: DatasetGuid) -> Result<Option<CloneMountRece
         .map_err(|error| return error.message());
 }
 
-/// The writer and permissions are checked on the descriptor that supplies
-/// the bytes.
+/// The writer and permissions are checked on the descriptor that supplies the bytes.
 /// UID zero belongs to the root handler.
 /// A report read without this check cannot justify deletion.
 fn recorded_folder(
@@ -50,15 +48,13 @@ fn recorded_folder(
     return record_from_text(&text, guid).map_err(|error| return error.message());
 }
 
-/// The answer may have been superseded by the new mount by the time we
-/// check the folder.
+/// The answer may have been superseded by the new mount by the time we check the folder.
 /// Never substitute that mount for the unmount answer.
 pub(crate) type SavedAnswer = Result<Option<CloneMountReceipt>, String>;
 
 /// A completed unmount has no mounted identity.
 /// For a cancelled removal,
-/// only the busy rollback records the mounted clone and restoration of the
-/// slot.
+/// only the busy rollback records the mounted clone and restoration of the slot.
 /// A bind left behind will also stop the live mount-table check.
 fn settled_answer(
     answer: &CloneMountReceipt,
@@ -88,11 +84,9 @@ fn settled_answer(
 }
 
 /// A different boot invalidates the namespace numbers.
-/// It does not excuse
-/// a different folder,
+/// It does not excuse a different folder,
 /// claim or record.
-/// All successful paths still require
-/// a complete fresh mount table,
+/// All successful paths still require a complete fresh mount table,
 /// the held identity and an empty directory.
 fn check_answer(
     claim: &StagingClaim,
@@ -138,8 +132,7 @@ fn check_answer(
 }
 
 /// Recheck the exact record at the last destructive boundary.
-/// The live
-/// caller keeps the claim reserved throughout the mount read and rmdir.
+/// The live caller keeps the claim reserved throughout the mount read and rmdir.
 pub(super) fn verify_release(
     cache: &File,
     claim: &StagingClaim,

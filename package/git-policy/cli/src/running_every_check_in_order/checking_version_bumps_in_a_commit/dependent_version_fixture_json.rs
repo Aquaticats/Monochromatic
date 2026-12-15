@@ -1,14 +1,11 @@
 //! What:
 //! Read differential fixtures and write canonical results,
-//! for the tests that
-//!       compare the native planner with the incumbent.
+//! for the tests that compare the native planner with the incumbent.
 //! Why:
-//! Both implementations read the same case files and write one canonical JSON text
-//!      per case:
+//! Both implementations read the same case files and write one canonical JSON text per case:
 //! keys in a fixed order,
 //! no spaces,
-//! strings quoted as `JSON.stringify`
-//!      quotes them,
+//! strings quoted as `JSON.stringify` quotes them,
 //! bytes as lower-case hexadecimal.
 //! Equal texts are equal results.
 //!

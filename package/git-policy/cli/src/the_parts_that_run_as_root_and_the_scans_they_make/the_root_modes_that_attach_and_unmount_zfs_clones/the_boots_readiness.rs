@@ -3,8 +3,7 @@
 //!  the withdrawal that removes it before anything is drained,
 //! and the decision of what the record it withdrew proves this boot verified.
 //! Why:
-//!  The shutdown unit's `ExecStopPost` runs
-//!  "including after a failed or interrupted start",
+//!  The shutdown unit's `ExecStopPost` runs "including after a failed or interrupted start",
 //!  so the pass may run in a boot whose handler published nothing,
 //!  whose pool or checkout never became ready,
 //!  or with a record an earlier boot left
@@ -13,8 +12,7 @@
 //! A mount is unmounted only when this boot's own record says the pool and the
 //!  checkout were ready and the configuration names the same two places:
 //!  a record that says otherwise proves nothing,
-//!  and a record that disagrees with the configuration is a state a person
-//!  repairs rather than one a pass guesses at
+//!  and a record that disagrees with the configuration is a state a person repairs rather than one a pass guesses at
 //!  (`crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::clone_mount_readiness_admission`:
 //!  a record from another boot,
 //!  pool or checkout admits nothing).
@@ -72,8 +70,7 @@ pub(crate) struct BootsReadiness {
 ///   A missing or unreadable record is an answer rather than a failure:
 ///  the pass changes nothing,
 ///  and the line it answers says why,
-///  which is what an operator needs on a machine whose boot pass never
-///  finished
+///  which is what an operator needs on a machine whose boot pass never finished
 /// (`doc/planning/cli-git-zfs-checkout-boot-mount-provider-and-ordering-design.md`,
 ///  "A failed prerequisite authorizes no attachment").
 ///
@@ -99,12 +96,10 @@ pub(crate) enum Verified {
 /// Why:
 ///   The withdrawal is the pass's first act,
 ///  so no attach is admitted from the moment the pass starts,
-///  and a refusal here is the only answer that stops the pass before it reads
-///  anything else
+///  and a refusal here is the only answer that stops the pass before it reads anything else
 ///  (`doc/planning/cli-git-zfs-worktree-design-proposal.md`,
 ///  "Boot and shutdown unit":
-///  "Withdraw readiness and close admission to new ZED attaches before
-///  draining in-flight slot operations").
+///  "Withdraw readiness and close admission to new ZED attaches before draining in-flight slot operations").
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -152,10 +147,8 @@ fn owner_of(places: &ShutdownUnmountPlaces) -> u32 {
 /// What:
 ///  What this boot's record proves about the mounts standing now.
 /// Why:
-///   Only a record that names this boot and says the pool and the checkout
-///  were ready authorizes the pass to unmount,
-///  and a record whose names disagree with the configuration is a refusal
-///  rather than an absence,
+///   Only a record that names this boot and says the pool and the checkout were ready authorizes the pass to unmount,
+///  and a record whose names disagree with the configuration is a refusal rather than an absence,
 ///  because the two say which place a person looks at
 /// (`crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::clone_mount_readiness_admission`).
 ///
@@ -165,8 +158,7 @@ fn owner_of(places: &ShutdownUnmountPlaces) -> u32 {
 /// ```
 ///
 /// # Errors
-/// The record and the configuration name different pools or different
-/// checkouts.
+/// The record and the configuration name different pools or different checkouts.
 pub(crate) fn what_the_record_verified(
     readiness: &BootsReadiness,
     configuration: &SweepConfiguration,

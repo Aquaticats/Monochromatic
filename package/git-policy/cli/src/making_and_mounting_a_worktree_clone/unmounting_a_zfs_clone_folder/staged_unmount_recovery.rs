@@ -5,8 +5,7 @@
 //!  the mount the folder's own name lands on,
 //!  and the one call each reading takes.
 //! Why:
-//!  The decision lets a later sweep finish an interrupted unmount from the
-//!  record:
+//!  The decision lets a later sweep finish an interrupted unmount from the record:
 //!  a clone staged on the bind is unmounted there,
 //!  and a bind left over an empty folder is unbound
 //!  (`doc/decision/cli-git-zfs-staging-under-cache.md`,

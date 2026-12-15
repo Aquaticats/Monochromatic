@@ -30,8 +30,7 @@ use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_
 /// so these controls read the held records alone.
 /// Why:
 ///   The line is what they are about;
-/// whether Git already holds the commit is asked of Git in
-///  `held_push_commit_on_the_remote_tests.rs`.
+/// whether Git already holds the commit is asked of Git in `held_push_commit_on_the_remote_tests.rs`.
 fn nothing_asked() -> crate::pushing_after_a_commit_and_pushing_by_hand::pushing_what_the_commit_service_saved::held_push_commit_on_the_remote::NothingAsked{
     return crate::pushing_after_a_commit_and_pushing_by_hand::pushing_what_the_commit_service_saved::held_push_commit_on_the_remote::NothingAsked;
 }

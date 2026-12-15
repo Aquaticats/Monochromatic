@@ -1,25 +1,19 @@
 //! What:
 //!  The `rulesFile` option of `security/forbidden-strings`:
-//!  which files in the
-//!       repository hold the scanner's private rules,
-//!  each written relative to the
-//!       repository's top level.
+//!  which files in the repository hold the scanner's private rules,
+//!  each written relative to the repository's top level.
 //!  This module checks one path;
 //!  `config_policies.rs` reads the string and array forms and calls it for each path.
 //! Why:
 //!  The user decided on 2026-10-05 that configuration names the rules file first,
-//!  then
-//!      `FORBIDDEN_STRINGS_RULES`,
+//!  then `FORBIDDEN_STRINGS_RULES`,
 //!  then the default file.
 //!  A configured name is checked
 //!      when the configuration is read:
-//!  it must stay inside the repository by its words
-//!      alone,
-//!  so a configuration cannot point the scanner at a file elsewhere on the
-//!      machine.
+//!  it must stay inside the repository by its words alone,
+//!  so a configuration cannot point the scanner at a file elsewhere on the machine.
 //!  A name that is missing on disk is not a configuration error;
-//!  loading
-//!      the rules reports it when the policy runs.
+//!  loading the rules reports it when the policy runs.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -41,8 +35,7 @@ use crate::waits_logs_names_and_checksums_used_everywhere::answering_the_byte_qu
 /// What:
 ///  Why a `rulesFile` value was refused.
 ///  `#[derive(...)]` generates copying,
-///  debug
-///       printing and `==`.
+///  debug printing and `==`.
 /// Why:
 ///   The configuration error names the key and explains this one reason.
 ///
@@ -105,8 +98,7 @@ pub fn rules_file_refusal_reason(refusal: RulesFileRefusal) -> &'static str {
 ///  Whether `text` starts with an ASCII letter and a colon,
 ///  as `C:` does.
 /// Why:
-///   Joining such a value to the repository's top level on Windows would name
-///       another volume.
+///   Joining such a value to the repository's top level on Windows would name another volume.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -120,17 +112,14 @@ fn starts_with_drive(text: &str) -> bool {
 
 /// What:
 ///  Check one `rulesFile` value.
-///  `Result<(), RulesFileRefusal>` is "accepted" or the
-///       first reason it is not.
+///  `Result<(), RulesFileRefusal>` is "accepted" or the first reason it is not.
 /// Why:
 ///   A value that is relative,
 ///  uses `/` between non-empty components,
 ///  and has no `.`
 ///       or `..` component names a file inside the repository on every platform,
-///  whatever
-///       the file system later holds.
-///  The checks run in a fixed order so the first
-///       reason reported is the same on every platform.
+///  whatever the file system later holds.
+///  The checks run in a fixed order so the first reason reported is the same on every platform.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

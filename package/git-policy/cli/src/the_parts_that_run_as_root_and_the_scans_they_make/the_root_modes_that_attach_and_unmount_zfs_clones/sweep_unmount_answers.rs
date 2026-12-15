@@ -1,8 +1,7 @@
 //! What:
 //!  The dataset GUID read and the refusal answer the unmount arm needs.
 //! Why:
-//!  They are the unmount's own and the sweep's answer file is over its code
-//!  bound;
+//!  They are the unmount's own and the sweep's answer file is over its code bound;
 //! one file per part keeps both readable.
 //!
 //! In TS you'd write (pseudocode):

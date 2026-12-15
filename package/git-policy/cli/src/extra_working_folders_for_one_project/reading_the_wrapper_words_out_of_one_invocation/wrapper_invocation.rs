@@ -6,11 +6,9 @@
 //!  Detecting a control and removing it must be one act.
 //!  This module is the only place
 //!      that removes wrapper tokens:
-//!  positions come from Git's own option table of the
-//!      command where one is ported,
+//!  positions come from Git's own option table of the command where one is ported,
 //!  and are deleted by position,
-//!  so a control never
-//!      reaches Git and a message,
+//!  so a control never reaches Git and a message,
 //!  value or path that spells a control is never removed.
 //!
 //! In TS you'd write (pseudocode):
@@ -20,12 +18,10 @@
 
 /// What:
 ///  `use` brings names from sibling files into this file;
-///  `super::` means "the parent
-///       module",
+///  `super::` means "the parent module",
 ///  where every sibling file of this crate is declared.
 /// Why:
-///   Each command module reads its region with Git's table and reports where wrapper
-///       tokens sat;
+///   Each command module reads its region with Git's table and reports where wrapper tokens sat;
 ///  this module only collects those positions and deletes them.
 ///
 /// In TS you'd write (pseudocode):
@@ -79,8 +75,7 @@ use crate::understanding_the_git_command_you_typed::the_control_words_policy_nam
 use crate::understanding_the_git_command_you_typed::the_control_words_policy_names_and_process_start_directory::names_of_the_built_in_policies::PolicyId;
 /// What:
 ///  `OsString` is owned operating-system text of raw bytes.
-///  Sibling the reader might
-///       expect:
+///  Sibling the reader might expect:
 ///  `String`,
 ///  which must be valid UTF-8.
 /// Why:
@@ -96,16 +91,13 @@ use crate::running_the_real_git_program::reading_one_git_setting_the_way_git_rea
 
 /// What:
 ///  How the tokens after the subcommand were read.
-///  An `enum` is a closed set of named
-///       alternatives;
+///  An `enum` is a closed set of named alternatives;
 ///  `Refused` carries Git's refusal.
-///  `#[derive(...)]` asks the compiler
-///       to generate copying,
+///  `#[derive(...)]` asks the compiler to generate copying,
 ///  debug printing and `==`.
 /// Why:
 ///   The caller must know whether controls were found with Git's own grammar,
-///  only at
-///       the start of the region,
+///  only at the start of the region,
 ///  or not at all because Git refuses the command.
 ///
 /// In TS you'd write (pseudocode):
@@ -120,8 +112,7 @@ pub enum RegionReading {
     /// The command's Git 2.56.0 option table read the whole region.
     Table,
     /// No table is ported for this command:
-    ///  only the tokens directly after the subcommand
-    /// word,
+    ///  only the tokens directly after the subcommand word,
     ///  which no option can claim as its value,
     ///  were examined.
     LeadingOnly,
@@ -132,8 +123,7 @@ pub enum RegionReading {
 
 /// What:
 ///  One invocation with its wrapper controls taken out.
-///  A `struct` is a record with
-///       named fields;
+///  A `struct` is a record with named fields;
 ///  `Vec<OsString>` is an owned argument list.
 /// Why:
 ///   Every later stage reads these arguments,
@@ -159,13 +149,11 @@ pub struct StrippedInvocation {
 
 /// What:
 ///  What a command's own escape hatch means,
-///  the hatch being the first entry of the
-///       flag list its module builds.
+///  the hatch being the first entry of the flag list its module builds.
 /// Why:
 ///   `git commit` has a hatch for a fixed transform,
 ///  not for a policy;
-///  the other
-///       commands' hatches escape a policy;
+///  the other commands' hatches escape a policy;
 ///  some commands have none.
 ///
 /// In TS you'd write (pseudocode):
@@ -206,8 +194,7 @@ struct TableControls {
 ///       `Vec::<usize>::new()` is an empty owned list (`usize` is the list index type).
 /// Why:
 ///   `push`,
-///  `status` and `config` report every wrapper token with the caller's own
-///       list index,
+///  `status` and `config` report every wrapper token with the caller's own list index,
 ///  so nothing is an own hatch.
 ///
 /// In TS you'd write (pseudocode):
@@ -227,8 +214,7 @@ fn without_own_hatch(other: Vec<WrapperOccurrence>) -> TableControls {
 /// What:
 ///  Read the region with the command's Git table,
 ///  when one is ported.
-///  `&[u8]` borrows
-///       the subcommand word's bytes;
+///  `&[u8]` borrows the subcommand word's bytes;
 ///  `&[&[u8]]` borrows the control spellings.
 ///       `Result<Option<T>, E>` is "Git's refusal,
 ///  or a reading,
@@ -310,8 +296,7 @@ fn read_table(
 ///       `&mut Controls` lends the record for writing.
 /// Why:
 ///   An own hatch and a general control are deleted the same way;
-///  only their recorded
-///       effect differs.
+///  only their recorded effect differs.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -344,14 +329,11 @@ fn record_table_controls(
 /// Why:
 ///   The first token after the subcommand word,
 ///  and each token after a control,
-///  cannot
-///       be the value of an option,
+///  cannot be the value of an option,
 ///  whatever the command's grammar is.
 ///  Further on,
-///  only a
-///       ported table can tell an option from a value,
-///  so the scan stops at the first
-///       token that is not a control.
+///  only a ported table can tell an option from a value,
+///  so the scan stops at the first token that is not a control.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -378,8 +360,7 @@ fn leading_controls(
 ///  Record and return the control positions of a command that has no ported table.
 /// Why:
 ///   `git worktree add` and `git worktree move` take the worktree-copy opt-out,
-///  which
-///       callers write after the second word.
+///  which callers write after the second word.
 ///  That word is a subcommand,
 ///  so the token
 ///       after it cannot be an option's value either,
@@ -409,12 +390,10 @@ fn untabled_controls(
 
 /// What:
 ///  Remove every wrapper control from one invocation.
-///  `&[OsString]` borrows the
-///       arguments after the program name.
+///  `&[OsString]` borrows the arguments after the program name.
 /// Why:
 ///   Controls before the subcommand go first,
-///  because Git's global-option reader
-///       would otherwise report them as unknown options and every policy decision built
+///  because Git's global-option reader would otherwise report them as unknown options and every policy decision built
 ///       on it would leave the command alone.
 ///  Then the command's own table,
 ///  when ported
@@ -480,8 +459,7 @@ pub fn strip_wrapper_controls(arguments: &[OsString]) -> StrippedInvocation {
 ///  read in one place.
 /// Gotcha:
 ///  The caller must have seen that the invocation names a command;
-///  without one
-///         there is no word and this function panics.
+///  without one there is no word and this function panics.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

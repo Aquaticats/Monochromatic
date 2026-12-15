@@ -35,10 +35,8 @@ use std::sync::Mutex;
 /// Why:
 ///   See the module description.
 /// `kind` and `free` let a control make the filesystem look unsuitable;
-/// `removal`
-///  decides what `removal_allowed` answers and whether `destroy_subvolume` works;
-/// `real_clone` forwards clones to the
-///  kernel (true on a reflink filesystem only).
+/// `removal` decides what `removal_allowed` answers and whether `destroy_subvolume` works;
+/// `real_clone` forwards clones to the kernel (true on a reflink filesystem only).
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

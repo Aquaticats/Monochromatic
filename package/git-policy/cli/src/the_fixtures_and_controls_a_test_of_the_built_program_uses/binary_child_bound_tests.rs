@@ -9,8 +9,7 @@
 //!  Each control starts a real wrapped commit under `strace` with a delay on the return of every `execve`
 //!  (the start of the wrapper's own Git children),
 //! and a bound shorter than that delay,
-//! so the first step the wrapper
-//!  watches outlasts it;
+//! so the first step the wrapper watches outlasts it;
 //! the invariants are those of the fault tables (`binary_fault_support.rs`).
 //!
 //! In TS you'd write (pseudocode):

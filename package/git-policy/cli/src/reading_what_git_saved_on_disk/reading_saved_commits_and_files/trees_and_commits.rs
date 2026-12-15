@@ -9,8 +9,7 @@
 //!  a tree whose walk goes deeper than the limit,
 //! or that would hold more entries than one list may,
 //!  returns `None` so Git answers.
-//!  A commit's own header fields and subject are
-//!  `the_fields_and_subject_of_a_commit.rs`,
+//!  A commit's own header fields and subject are `the_fields_and_subject_of_a_commit.rs`,
 //!  which this file re-exports,
 //!  so every caller keeps the path it writes.
 //!
@@ -120,8 +119,7 @@ pub fn is_tree_mode(mode: u32) -> bool {
 /// Why:
 ///   Tree order sorts a directory as if its name ended in `/`,
 /// which is the byte order of the full paths,
-/// so the list
-///  is sorted by path and two lists merge by one pass.
+/// so the list is sorted by path and two lists merge by one pass.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -202,8 +200,7 @@ fn tree_entries_named(
 /// Why:
 ///   One commit asks about its base tree a dozen times,
 /// through a database opened afresh by each question;
-/// a tree's name
-///  fixes its content,
+/// a tree's name fixes its content,
 /// so the list is kept by name and handed out again.
 /// The list of a few trees is kept,
 /// the oldest dropped.
@@ -258,8 +255,7 @@ thread_local! {
 ///  with every subtree both sides share left unread.
 /// Why:
 ///   A listing of what a commit changed needs only the paths that differ,
-/// and the repository's trees are mostly equal from
-///  one commit to the next,
+/// and the repository's trees are mostly equal from one commit to the next,
 /// so equal subtree names end the walk there instead of reading every file of a large checkout.
 ///  A name that is a file on one side and a directory on the other appears as a file in one list and as paths below it in
 ///  the other,

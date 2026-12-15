@@ -46,13 +46,11 @@ struct Stub<'a> {
 
 /// What:
 ///  The key a stubbed question is answered by:
-/// the last argument for the three questions the plan asks about
-///  names,
+/// the last argument for the three questions the plan asks about names,
 /// and the first word for the rest.
 /// Why:
 ///   One stub answers both faces of the plan,
-/// and the key has to say which name a question was about without
-///  spelling out a whole command line per case.
+/// and the key has to say which name a question was about without spelling out a whole command line per case.
 fn stub_key(arguments: &[&str]) -> String {
     return match arguments[0] {
         "for-each-ref" | "ls-remote" | "config" => {
@@ -177,8 +175,7 @@ fn an_unconfigured_destination_uses_all_with_the_refs_so_no_tracking_ref_hides_a
 
 /// A configured remote that is fetched from and pushed to the same place uses git-lfs's bounded form:
 /// no `--all`,
-/// so the
-///  objects that the remote's tracking refs reach are skipped and a push that adds none sends no batch request.
+/// so the objects that the remote's tracking refs reach are skipped and a push that adds none sends no batch request.
 #[test]
 fn a_configured_remote_with_one_url_uses_the_bounded_form() {
     let configured: &[(&str, &str)] = &[("remote.origin.url", "https://example.invalid/r.git")];
@@ -213,8 +210,7 @@ fn a_configured_remote_with_one_url_uses_the_bounded_form() {
 
 /// Every destination whose tracking refs may not describe it keeps the full scan:
 /// a push URL (alone or several),
-/// a
-///  `pushInsteadOf` rewrite,
+/// a `pushInsteadOf` rewrite,
 /// a URL or path that is not a configured remote,
 /// a mirror,
 /// and a remote nobody configured.
@@ -441,8 +437,7 @@ fn branch_and_tag_options_expand_and_mirror_uploads_everything() {
 
 /// A bare push takes the remote and branch from Git,
 /// and a configured mirror,
-/// `remote.<name>.push` or
-///  `push.default=matching` decides what it sends.
+/// `remote.<name>.push` or `push.default=matching` decides what it sends.
 #[test]
 fn a_bare_push_resolves_its_remote_and_refs_the_way_git_does() {
     let branch: &[(&str, &str)] = &[
@@ -546,13 +541,11 @@ fn a_bare_push_resolves_its_remote_and_refs_the_way_git_does() {
 /// What:
 ///  A mirror setting is read through Git,
 ///  never from a list of spellings kept in this repository,
-/// and a value Git
-///  cannot read stops the push rather than being planned around.
+/// and a value Git cannot read stops the push rather than being planned around.
 /// Why:
 ///   Git's boolean grammar makes `2`,
 /// `-1` and `0x10` true and the empty value false;
-/// a mirror read as false
-///  publishes the other branches' pointers without their objects.
+/// a mirror read as false publishes the other branches' pointers without their objects.
 #[test]
 fn a_mirror_is_read_through_git_and_never_from_a_list_of_spellings() {
     let mut asked: Vec<String> = Vec::new();
@@ -751,8 +744,7 @@ fn a_failed_query_fails_closed() {
 
 /// A remote with several URLs is uploaded to once per URL,
 /// because Git pushes to every one of them;
-/// a remote with
-///  one URL,
+/// a remote with one URL,
 /// and one with one push URL,
 /// keep the remote's name.
 #[test]
@@ -794,8 +786,7 @@ fn a_remote_with_several_urls_is_uploaded_to_each() {
 
 /// What:
 ///  Whether the destination confirms the tracking refs decides between the bounded form and `--all`,
-/// and each
-///  confirmed ref is a place the object plan may stop at.
+/// and each confirmed ref is a place the object plan may stop at.
 /// Why:
 ///   `refs/remotes/<remote>/*` describe the server the last fetch saw,
 /// which need not be the one this push goes to;
@@ -965,10 +956,8 @@ fn the_destination_itself_decides_whether_the_tracking_refs_are_evidence() {
 ///  A destination this invocation already read answers the question without a query of its own.
 /// Why:
 ///   A typed push's discovery confirms its own updates with one `ls-remote` against the destination;
-/// reading that
-///  answer here is what keeps a typed push at `main`'s connection count
-/// (the integration pass measured a fourth
-///  connection and 1.30 to 1.35 of `main`'s time over SSH).
+/// reading that answer here is what keeps a typed push at `main`'s connection count
+/// (the integration pass measured a fourth connection and 1.30 to 1.35 of `main`'s time over SSH).
 #[test]
 fn a_destination_already_read_answers_without_a_second_query() {
     let url: (&str, &str) = ("remote.origin.url", "https://example.invalid/r.git");
@@ -1062,8 +1051,7 @@ fn a_remote_with_several_push_urls_is_uploaded_to_each() {
 }
 
 /// A destination typed as a path becomes a percent-encoded `file://` URL whether or not it starts with a dot;
-/// a configured
-///  remote with the same name as a directory,
+/// a configured remote with the same name as a directory,
 /// a URL and an scp-style address stay as typed.
 #[test]
 fn a_path_destination_becomes_an_encoded_file_url() {
@@ -1119,8 +1107,7 @@ fn a_path_destination_becomes_an_encoded_file_url() {
 }
 
 /// The first positional is the repository whatever `--repo` says,
-/// and `--repo` and its abbreviations fill in only when
-///  none is typed.
+/// and `--repo` and its abbreviations fill in only when none is typed.
 #[test]
 fn the_repository_is_read_as_git_reads_it() {
     let positional: UploadPlan = plan_of(&["--repo=second", "origin", "main"], &[], &[]);
@@ -1408,8 +1395,7 @@ fn only_the_keys_the_plan_reads_are_taken_from_a_snapshot() {
 /// the same answers and the same failures the synchronous stub gives.
 /// Why:
 ///   The two faces of the plan must ask the same questions and read the same answers,
-/// so one stub answers
-///  both.
+/// so one stub answers both.
 struct StubAwaiting<'a> {
     /// Answers by key.
     answers: &'a [(&'a str, &'a str)],
@@ -1487,8 +1473,7 @@ fn plan_in_awaiting(
 /// for every shape of a push and every way a question can fail.
 /// Why:
 ///   The landing round's push plans its upload as a task,
-/// and a plan that differed would send other objects or
-///  refuse a push the synchronous face allows.
+/// and a plan that differed would send other objects or refuse a push the synchronous face allows.
 #[test]
 fn the_awaited_face_of_the_plan_asks_and_answers_as_the_synchronous_face_does() {
     let answers: &[(&str, &str)] = &[
@@ -1626,8 +1611,7 @@ fn the_awaited_face_of_the_plan_asks_and_answers_as_the_synchronous_face_does() 
 ///  Measured with git-lfs 3.8.1:
 /// `git lfs env` printed `Endpoint=https://alias.invalid/repo.git/info/lfs` for an
 ///  empty alias under `https://127.0.0.1:13/`,
-/// while `git remote get-url --push` printed
-///  `https://127.0.0.1:13/https://alias.invalid/repo.git`.
+/// while `git remote get-url --push` printed `https://127.0.0.1:13/https://alias.invalid/repo.git`.
 ///  An empty *base* is the other half of that test,
 /// and git-lfs applies it:
 ///  the replacement is nothing,
@@ -1636,8 +1620,7 @@ fn the_awaited_face_of_the_plan_asks_and_answers_as_the_synchronous_face_does() 
 ///  Measured with git-lfs 3.8.1:
 /// `lfs.url=https://alias.invalid/https://127.0.0.1:39506/lfs` under an empty base
 ///  `https://alias.invalid/` printed `Endpoint=https://127.0.0.1:39506/lfs`,
-/// while the alias is dropped by an
-///  emptiness test on the base and the plan would then name `alias.invalid`,
+/// while the alias is dropped by an emptiness test on the base and the plan would then name `alias.invalid`,
 /// a host git-lfs never contacts.
 ///
 /// In TS you'd write (pseudocode):

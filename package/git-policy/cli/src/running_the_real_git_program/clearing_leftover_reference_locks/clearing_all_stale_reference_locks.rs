@@ -3,23 +3,18 @@
 //! found,
 //! judged one by one,
 //! removed when their holder is proven gone,
-//! and
-//!  otherwise described with the command that clears them.
+//! and otherwise described with the command that clears them.
 //! Why:
 //!  A Git killed in the middle of a ref update (a terminal closed mid-fetch,
 //! the out-of-memory killer,
-//! a reboot) leaves an
-//!  empty `<ref>.lock` or `packed-refs.lock`,
-//! and every later fetch or push of the same reference then fails with
-//!  "Unable to create ... File exists".
+//! a reboot) leaves an empty `<ref>.lock` or `packed-refs.lock`,
+//! and every later fetch or push of the same reference then fails with "Unable to create ... File exists".
 //! Git writes no process number into a lock and removes none it did not create,
-//! and a
-//!  live Git holds its locks with no descriptor open (`refs/packed-backend.c:1254-1261`,
+//! and a live Git holds its locks with no descriptor open (`refs/packed-backend.c:1254-1261`,
 //! `refs/files-backend.c:2888-2897`),
 //!  so a lock is removed only on a proof (`SPEC.md`,
 //! "Reference locks left by a Git that was killed"):
-//! the process its pid
-//!  file names is gone or was reused,
+//! the process its pid file names is gone or was reused,
 //! or the lock predates the boot.
 //! Everything else is left alone and reported.
 //!  This module extends the sweep of a stopped child's locks (`stopped_git_locks.rs`) to locks no wrapper-started child
@@ -41,13 +36,11 @@ use crate::running_the_real_git_program::clearing_leftover_reference_locks::find
 /// What:
 ///  Judge every reference lock below the given Git directories,
 /// remove the ones whose holder is proven gone,
-/// and report
-///  the rest.
+/// and report the rest.
 /// Why:
 ///   One entry for every caller,
 /// so the person's forwarded `git fetch`,
-/// the commit service's push and the stacked push all
-///  decide by the same rule and word their notices the same way.
+/// the commit service's push and the stacked push all decide by the same rule and word their notices the same way.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

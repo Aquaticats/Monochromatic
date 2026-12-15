@@ -33,8 +33,7 @@ pub struct RandomSourceError(pub String);
 /// Why:
 ///   RFC 9562 version 4:
 ///  the version nibble is 4 and the variant bits are `10`,
-///  exactly
-///       what `randomUUID` produces;
+///  exactly what `randomUUID` produces;
 ///  the formatting is pure so tests can fix the input.
 ///
 /// In TS you'd write (pseudocode):
@@ -96,8 +95,7 @@ fn random_source_error(error: getrandom::Error) -> RandomSourceError {
 /// as `randomUUID` prints it.
 /// Why:
 ///   The scratch directories of a commit are named by such an identifier,
-/// and a path is recognized as one of them only by that
-///  layout.
+/// and a path is recognized as one of them only by that layout.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

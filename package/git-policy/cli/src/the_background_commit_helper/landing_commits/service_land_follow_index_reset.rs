@@ -1,8 +1,7 @@
 //! What:
 //!  The entries a landing installs in the worktree's index:
 //! the paths a commit changed,
-//! the pathspecs a reset
-//!  reads them as,
+//! the pathspecs a reset reads them as,
 //! and the one step that resets them,
 //! with a synchronous face and an awaited one.
 //! Why:
@@ -11,8 +10,7 @@
 //! as bytes,
 //! so a name that is not UTF-8,
 //! a long list and a gitlink need no special case.
-//! The paths and the step are
-//!  this file rather than `service_land_follow.rs` to keep both under the file-size limit
+//! The paths and the step are this file rather than `service_land_follow.rs` to keep both under the file-size limit
 //! (`AGENTS.md`,
 //! `MXL`),
 //! and no other step of the follow-up changes.
@@ -94,8 +92,7 @@ pub(super) async fn reset_once_awaiting(
 /// and the failure code when it refused it.
 /// Why:
 ///  Both faces read the reset through this one function,
-/// so a refusal reaches the caller with the same code whichever face ran
-///  it,
+/// so a refusal reaches the caller with the same code whichever face ran it,
 /// and the list of paths a reset left changed is recorded once.
 ///
 /// In TS you'd write (pseudocode):
@@ -117,11 +114,9 @@ fn reset_answered(output: GitOutput) -> Result<(), FailureCode> {
 ///  whatever shape the paths take.
 /// Why:
 ///  A listed list is its own pathspecs on the command line,
-/// a named list and a derived list are fed as a
-///  NUL-separated pathspec file,
+/// a named list and a derived list are fed as a NUL-separated pathspec file,
 /// and a list that holds no name resets nothing,
-/// because `reset` with no path would
-///  reset the whole index.
+/// because `reset` with no path would reset the whole index.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -303,8 +298,7 @@ pub fn reset_entries(
 /// and the entries a repair of the landing's own update resets are
 ///  reset from the worktree's command once that command is a task.
 /// An empty list changes nothing on both faces,
-/// and the reset
-///  itself is the synchronous face's,
+/// and the reset itself is the synchronous face's,
 /// so the two install one index.
 ///
 /// In TS you'd write (pseudocode):

@@ -21,8 +21,7 @@
 use std::path::Path;
 
 /// Where the worktrees of a repository stand:
-/// the branch the asking worktree has checked out and every branch any
-///  worktree has checked out.
+/// the branch the asking worktree has checked out and every branch any worktree has checked out.
 #[derive(Clone, Debug, Default, Eq, PartialEq)]
 pub struct Worktrees {
     /// The branch reference the command's worktree has checked out;
@@ -99,8 +98,7 @@ pub(super) fn is_for(
 /// Why:
 ///   The name is Git's abbreviation in the repository as it is when the notice is shown,
 /// asked of Git once per shown notice;
-/// the
-///  state the question needs (the Git context,
+/// the state the question needs (the Git context,
 /// the directories) is a small struct that implements this.
 ///
 /// In TS you'd write (pseudocode):

@@ -4,8 +4,7 @@
 //!  a finding outranks a pass,
 //!  and every line a person acts on is printed.
 //! Why:
-//!  A comparison that could not read the whole configuration must never report
-//!  a pass over it,
+//!  A comparison that could not read the whole configuration must never report a pass over it,
 //!  and a finding nobody prints a correction for leaves the drift in place,
 //!  so the precedence and the line shape are proved on built answers.
 //!

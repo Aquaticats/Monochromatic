@@ -4,8 +4,7 @@
 //!  as JSONC text for the linter library's in-process entry.
 //! Why:
 //!  The plan's contract (`doc/planning/unified-linter.md`,
-//! section "Distribution and consumers")
-//!  is a one-rule configuration of the policy's own,
+//! section "Distribution and consumers") is a one-rule configuration of the policy's own,
 //!  so a configuration the repository keeps for its own linting never changes what the commit-time policy does.
 //!  Each rule runs at `warn`,
 //!  so a finding the fixes leave is a warning finding and the run counts as usable,
@@ -74,8 +73,7 @@ fn member(
 ///  `&[String]` borrows the policy's exclude patterns.
 /// Why:
 ///   The LFS rule takes the patterns as its own `exclude` option,
-///  as the installed
-///       wrapper passed them to the linter it ran (`--lfs-image-exclude`).
+///  as the installed wrapper passed them to the linter it ran (`--lfs-image-exclude`).
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

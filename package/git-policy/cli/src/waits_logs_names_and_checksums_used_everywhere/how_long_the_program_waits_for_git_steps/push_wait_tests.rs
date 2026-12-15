@@ -1,16 +1,13 @@
 //! Controls for the push clock's wait on a slow remote,
-//! on probe processes that hold a real TCP connection to a listener the
-//!  test controls,
+//! on probe processes that hold a real TCP connection to a listener the test controls,
 //! some with a process below them under the name of a Git subcommand (`send-pack`,
 //! `pack-objects`).
 //! Why:
 //!  A push whose remote has not answered shows nothing to `/proc/<pid>/io`,
 //! the processor or the process state.
-//! The clock must
-//!  keep waiting while the connection to the remote is open,
+//! The clock must keep waiting while the connection to the remote is open,
 //! whatever phase the push is in and however long it takes,
-//! count the
-//!  bytes of the socket as progress,
+//! count the bytes of the socket as progress,
 //! and stop as before when the connection is closed and when there is no connection at all.
 //!  Each case is a real process and a real connection.
 //!
@@ -116,8 +113,7 @@ fn die_with_the_parent() {
 /// it does nothing
 ///  unless the variable names a port.
 /// It connects (`std` sends and receives with `send` and `recv`,
-/// which `rchar` and `wchar`
-///  do not count),
+/// which `rchar` and `wchar` do not count),
 /// starts the process it is asked to start under a Git subcommand's name,
 /// and then holds or trickles.
 #[test]
@@ -265,8 +261,7 @@ fn assert_stalled_at_the_window(
 }
 
 /// The bytes of a connected socket are progress when nothing else moves:
-/// a probe that only `send`s a byte at a time shows no
-///  `rchar`,
+/// a probe that only `send`s a byte at a time shows no `rchar`,
 /// no `wchar` and no processor time worth a tick,
 /// and the meter must still count what its socket carried.
 #[test]
@@ -290,8 +285,7 @@ fn the_bytes_of_a_socket_are_progress_when_nothing_else_moves() {
 
 /// A push that holds its connection (a `send-pack` below it) is waiting for the remote:
 /// the clock does not stop it,
-/// however many
-///  windows pass,
+/// however many windows pass,
 /// and it reports the wait.
 #[test]
 fn a_push_that_sent_its_pack_and_holds_its_connection_is_waiting_not_stalled() {
@@ -358,8 +352,7 @@ fn a_wait_ends_when_the_connection_closes_and_the_stall_window_runs_again() {
 
 /// A connection that has not yet seen a pack sent (no `send-pack`,
 /// no `pack-objects`:
-/// a server that has not answered the first
-///  request) is an open connection all the same:
+/// a server that has not answered the first request) is an open connection all the same:
 /// the push waits for the remote and is not stopped for time.
 #[test]
 fn a_connected_push_is_waited_for_before_any_pack_was_sent() {
@@ -375,8 +368,7 @@ fn a_connected_push_is_waited_for_before_any_pack_was_sent() {
 }
 
 /// A pack still being made (a `pack-objects` below the push) with the connection open is waited for as well:
-/// what the code can
-///  observe is the open connection,
+/// what the code can observe is the open connection,
 /// not the phase of the push.
 #[test]
 fn a_connected_push_is_waited_for_while_its_pack_is_made() {

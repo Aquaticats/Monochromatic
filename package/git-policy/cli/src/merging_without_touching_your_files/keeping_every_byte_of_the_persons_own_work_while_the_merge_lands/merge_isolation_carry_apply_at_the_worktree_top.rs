@@ -7,11 +7,9 @@
 //! Why:
 //!   The worktree's own shapes are read from the top of the worktree,
 //!  where a relative directory option of the invocation does not reach:
-//!  a `-C repo` applied to a request that already runs in the worktree would name the
-//!  worktree twice,
+//!  a `-C repo` applied to a request that already runs in the worktree would name the worktree twice,
 //!  and every read of a path would answer about a place that stands nowhere.
-//!  What a step does with these readings is
-//!  `merge_isolation_carry_apply_clear_and_restore.rs`
+//!  What a step does with these readings is `merge_isolation_carry_apply_clear_and_restore.rs`
 //!  and `merge_isolation_carry_apply.rs`.
 //!
 //! In TS you'd write (pseudocode):
@@ -43,8 +41,7 @@ use std::path::Path;
 ///  Whether a worktree state is one the capture or the change explains.
 /// Why:
 ///   Anything else was written after this command judged the path,
-/// and replacing it would discard that
-///  edit.
+/// and replacing it would discard that edit.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

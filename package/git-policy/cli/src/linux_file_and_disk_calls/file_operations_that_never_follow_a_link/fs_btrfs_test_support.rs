@@ -1,16 +1,13 @@
 //! What:
 //!  The fixture root that the controls of the btrfs primitives and of the subvolume migration need,
-//! and the loud
-//!  report where there is none.
+//! and the loud report where there is none.
 //! Why:
 //!  The real btrfs ioctls need a btrfs filesystem under the fixture root.
 //! The container gate's fixture root is a tmpfs the container makes,
-//! which is never a btrfs
-//!  filesystem,
+//! which is never a btrfs filesystem,
 //!  so they cannot run there.
 //! A control that silently passed there would claim coverage it does not have,
-//! so a control that
-//!  needs btrfs fails with the reason unless the run states that the absence is known,
+//! so a control that needs btrfs fails with the reason unless the run states that the absence is known,
 //!  through the variable whose name the caller passes in,
 //!  which the gate image sets;
 //! with the variable it prints one line per control that did not run,
@@ -31,8 +28,7 @@ use std::path::PathBuf;
 /// What:
 ///  The two variables the run states a btrfs fixture root through,
 ///  which the program's own test support names:
-///  the one that acknowledges "this run has no btrfs fixture root"
-///  and the one that moves every fixture root.
+///  the one that acknowledges "this run has no btrfs fixture root" and the one that moves every fixture root.
 /// Why:
 ///  Both names are the program's,
 ///  and a library that wrote one itself could not stand beside another program's run,
@@ -118,14 +114,12 @@ pub(crate) fn removal_allowed(root: &std::path::Path) -> bool {
 ///  End the filesystem's running transaction,
 ///  so every write made before this call is committed.
 /// Why:
-///   A subvolume created in the transaction that still runs already reports that transaction's id as its
-/// generation,
+///   A subvolume created in the transaction that still runs already reports that transaction's id as its generation,
 /// and a snapshot made before the transaction ends carries the same id,
 /// so a control that reads a generation and later compares a snapshot's creation transaction against
 ///  it can prove nothing at all.
 /// A repository outside a control has been committed many times,
-/// and a control that kills a
-///  worktree add inside its first transaction is testing a state no repository is in.
+/// and a control that kills a worktree add inside its first transaction is testing a state no repository is in.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

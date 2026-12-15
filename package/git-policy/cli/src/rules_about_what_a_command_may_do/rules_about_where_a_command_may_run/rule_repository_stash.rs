@@ -3,13 +3,10 @@
 //! as one Git query and its reading.
 //! Why:
 //!  `git stash drop` and `git stash clear` delete entries of `refs/stash`,
-//!  one stash that every worktree
-//!       of the repository shares,
+//!  one stash that every worktree of the repository shares,
 //!  so the cleanliness of the worktree the command runs in says nothing about them.
-//!  One
-//!       reference has to exist for either to delete anything,
-//!  so that reference is the whole question and it costs
-//!       no worktree walk.
+//!  One reference has to exist for either to delete anything,
+//!  so that reference is the whole question and it costs no worktree walk.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -26,12 +23,10 @@ pub const STASH_REFERENCE: &str = "refs/stash";
 /// What:
 ///  The arguments of the stash query,
 /// after the invocation's global options.
-///  `Vec<OsString>` is an owned list
-///       of byte-preserving text.
+///  `Vec<OsString>` is an owned list of byte-preserving text.
 /// Why:
 ///   `--verify` asks about that one reference and nothing else,
-///  `--quiet` keeps Git from printing
-///       anything when it is absent,
+///  `--quiet` keeps Git from printing anything when it is absent,
 /// and neither reads the worktree.
 ///
 /// In TS you'd write (pseudocode):
@@ -53,8 +48,7 @@ pub fn stash_query_arguments(global_prefix: &[OsString]) -> Vec<OsString> {
 /// status 1 means none,
 ///  and anything else is a question Git could not answer.
 ///  `Result<bool, String>` is "the answer,
-/// or why Git could
-///       not give one".
+/// or why Git could not give one".
 /// Why:
 ///   A safety check must not read a failure as "no stash",
 /// which would let a clear run.

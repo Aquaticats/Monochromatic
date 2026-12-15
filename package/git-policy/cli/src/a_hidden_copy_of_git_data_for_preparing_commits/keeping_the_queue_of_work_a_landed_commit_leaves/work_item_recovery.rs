@@ -1,8 +1,7 @@
 //! What:
 //!  The recovery half of the work-item record:
 //! the claims whose lease ran out go back to `pending` (or to `failed`),
-//! and a
-//!  killed recovery's leftovers are removed.
+//! and a killed recovery's leftovers are removed.
 //! Why:
 //!  A consumer killed at any instruction is noticed by its lease,
 //! never by a process id;
@@ -45,8 +44,7 @@ use std::time::{
 
 /// The most a stray temporary file of a recovery may age before a recovery removes it.
 /// Measured:
-/// the longest wrapper command in the
-///  commit timing log (1,051 commits,
+/// the longest wrapper command in the commit timing log (1,051 commits,
 /// 2026-11-02T09:01:37Z to 2026-11-03T15:10:12Z) took 750.6 s and the longest worktree add in the
 ///  add timing log (48 adds,
 /// 2026-11-03T08:55Z to 15:06Z) 539.7 s,
@@ -88,8 +86,7 @@ pub fn requeue_expired(
 /// Why:
 ///   An item that reaches `failed` through recovery was never settled by a handler,
 /// so nothing recorded a notice for it;
-/// the
-///  caller needs the items to tell the person.
+/// the caller needs the items to tell the person.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -110,8 +107,7 @@ pub struct Recovered {
 /// Why:
 ///   The recovery takes its expiry test as a value,
 /// so a control can stand in for it;
-/// the state the test needs (the reading and the
-///  lease) is a small struct that implements this.
+/// the state the test needs (the reading and the lease) is a small struct that implements this.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -200,8 +196,7 @@ pub(crate) fn requeue_expired_reporting_telling(
 /// or nothing when no claim is held.
 /// Why:
 ///   An instance that finds claims it may not take yet has nothing to wake it when they run out,
-/// so the service asks when to
-///  look again;
+/// so the service asks when to look again;
 /// without this,
 /// work whose holder died would wait for the next commit.
 ///
@@ -259,28 +254,22 @@ fn stamp_of_entry(
 
 /// What:
 ///  Take each claim whose reading `expired` accepts,
-/// by renaming the exact file name that was looked at into `recovering`
-///  under a generation of its own,
+/// by renaming the exact file name that was looked at into `recovering` under a generation of its own,
 /// then return it to `pending` with one more try,
 /// or to `failed` at `max_tries`.
-/// Returns how
-///  many were moved.
+/// Returns how many were moved.
 /// Why:
 ///   The look and the take are separate moments,
-/// and in between another instance may have returned the same claim and claimed
-///  it again,
+/// and in between another instance may have returned the same claim and claimed it again,
 /// or its holder may have renewed it.
 /// Both change the name,
-/// so the take of the old name finds nothing and takes
-///  nothing:
+/// so the take of the old name finds nothing and takes nothing:
 /// the rename is the only check and it is atomic.
 /// The file in `recovering` is this instance's alone,
 /// so its record
 ///  is rewritten there whole (a temporary file renamed over it) and the item reaches `pending` by one rename;
-/// a recovery
-///  killed anywhere leaves the item in exactly one place,
-/// and an item left in `recovering` runs out its lease and is
-///  recovered like a claim,
+/// a recovery killed anywhere leaves the item in exactly one place,
+/// and an item left in `recovering` runs out its lease and is recovered like a claim,
 /// which costs it one more try.
 ///
 /// In TS you'd write (pseudocode):
@@ -306,8 +295,7 @@ pub(crate) fn requeue_with(
 /// and a control stands in for it to see when it is called;
 /// a value keeps that step out of the recovery itself.
 /// The answer says whether the person was told:
-/// a
-///  push is not settled while its notice could not be written.
+/// a push is not settled while its notice could not be written.
 ///  A word kept for a later telling outlives the words themselves,
 ///  because a pass killed between the notice and the move is told again by the next one;
 ///  it is taken back only here,
@@ -406,8 +394,7 @@ fn remove_stray_temporary(
 
 /// Returns the claim file `name` of `state` to `pending` or `failed`;
 /// nothing when another instance moved it first,
-/// otherwise
-/// the item when it was given up on (moved to `failed` for want of tries).
+/// otherwise the item when it was given up on (moved to `failed` for want of tries).
 fn recover(
     work_dir: &Path,
     state: &str,

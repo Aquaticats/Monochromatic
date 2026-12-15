@@ -79,8 +79,7 @@ pub(crate) const STAT_WALK_BREAK_EVEN_ENTRIES: usize = 32;
 /// with what the walk of every entry needs.
 /// Why:
 ///   A worker borrows its slice of the caller's entries without copying them,
-/// and the slices together are the one linear walk
-///  over the index.
+/// and the slices together are the one linear walk over the index.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -217,11 +216,9 @@ pub(crate) fn stale_paths_in_slice(slice: EntrySlice<'_>) -> Vec<Vec<u8>> {
 /// Why:
 ///  Below the break-even measured for this walk,
 /// creating the threads costs more than the walk they share,
-/// and the budget
-///  leaves the CPU margin of the host free and honours a container's quota.
+/// and the budget leaves the CPU margin of the host free and honours a container's quota.
 /// No ceiling bounds it:
-/// no measurement found the stat calls flattening at a number of threads the
-///  budget gives.
+/// no measurement found the stat calls flattening at a number of threads the budget gives.
 ///  Each worker copies nothing,
 /// so `SLICE_MEMORY`,
 /// the conservative per-worker bound of the file-tree jobs,
@@ -252,8 +249,7 @@ pub(crate) fn workers_for(entries: usize) -> usize {
 /// Why:
 ///   A worker that panicked judged no entry,
 /// and an entry nothing judged is one Git's refresh decides,
-/// so the answer is
-///  the whole index there.
+/// so the answer is the whole index there.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

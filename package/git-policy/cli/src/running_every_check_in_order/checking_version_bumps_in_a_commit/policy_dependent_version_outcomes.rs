@@ -132,8 +132,7 @@ pub(crate) fn planner_candidate(candidate: &LayerCandidate) -> Candidate {
 ///  coded by its cause.
 /// Why:
 ///   Content that could not be read is `content-unavailable`;
-///  content the planner
-///       cannot use is `policy-incomplete`.
+///  content the planner cannot use is `policy-incomplete`.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -151,8 +150,7 @@ pub(crate) fn plan_failure(error: &PlanError) -> PolicyOutcome {
 
 /// What:
 ///  The engine's finding for a planner finding.
-///  A finding with a patch says a fix is
-///       available on every lifecycle,
+///  A finding with a patch says a fix is available on every lifecycle,
 ///  as the installed wrapper's stage says.
 /// Why:
 ///   The person sees the dependent,
@@ -226,16 +224,13 @@ pub(crate) fn candidate_path(candidate: &Candidate) -> Vec<u8> {
 
 /// What:
 ///  The correction a direct fix applies for one bump,
-///  after checking a file the fix
-///       did not select.
+///  after checking a file the fix did not select.
 ///  `Err` is the outcome that ends the check instead.
 /// Why:
 ///   A selected file is corrected from its candidate bytes.
-///  An unselected one must hold
-///       `HEAD`'s blob in the index and the worktree;
+///  An unselected one must hold `HEAD`'s blob in the index and the worktree;
 ///  then its candidate bytes are `HEAD`'s,
-///       and the installer's check that the worktree still holds them repeats the
-///       precondition at install time.
+///       and the installer's check that the worktree still holds them repeats the precondition at install time.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

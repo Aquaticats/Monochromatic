@@ -5,8 +5,7 @@
 //! Why:
 //!  The words this file compares against are the mount handler's,
 //!  copied from the arm that files them,
-//!  so a rename there has to be seen here rather than in a removal that
-//!  silently stops refusing to cancel.
+//!  so a rename there has to be seen here rather than in a removal that silently stops refusing to cancel.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -19,8 +18,7 @@ use super::{
     is_the_handlers_rollback,
 };
 
-/// The two words the mount handler files beside an unmount a busy mount rolled
-/// back.
+/// The two words the mount handler files beside an unmount a busy mount rolled back.
 const THE_HANDLERS_ROLLBACK_WORDS: &[&str] = &["bind-gone", "bind-present"];
 
 #[test]

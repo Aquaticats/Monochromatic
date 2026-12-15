@@ -3,8 +3,7 @@
 //! rebase,
 //! cherry-pick or revert that Git stopped with a conflict:
 //!  each conflict that command created is re-merged from the index stages,
-//! and a file whose every part resolves is
-//!  written to the worktree,
+//! and a file whose every part resolves is written to the worktree,
 //! staged as resolved,
 //! and listed on standard error and in the journal.
 //! Why:
@@ -13,8 +12,7 @@
 //! so a file the person is resolving by
 //!  hand (it is still unmerged when a later command fails on it) is never replaced,
 //! and it reads the stage blobs,
-//! never the
-//!  marked-up worktree file,
+//! never the marked-up worktree file,
 //! so `merge.conflictStyle` does not matter.
 //! Git's exit status is kept:
 //! the operation is not finished,
@@ -118,8 +116,7 @@ use crate::combining_two_versions_of_the_same_file::rerunning_a_merge_word_by_wo
 /// Why:
 ///   See the module comment.
 /// Every outcome that is not a resolution goes to the diagnostic log with its reason,
-/// and the
-///  operation's own output and status stand.
+/// and the operation's own output and status stand.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -354,13 +351,11 @@ pub(crate) fn resolve_after(
 
 /// What:
 ///  The words of `branch.<name>.mergeoptions` for the branch that is checked out,
-/// which Git parses before the command line of a
-///  merge (`builtin/merge.c` lines 1387 to 1409),
+/// which Git parses before the command line of a merge (`builtin/merge.c` lines 1387 to 1409),
 /// or nothing when the value cannot be read as Git reads it.
 /// Why:
 ///   A merge or a pull applies the setting to the merge it runs,
-/// so the finish reads the same words and applies them to the
-///  options it reads;
+/// so the finish reads the same words and applies them to the options it reads;
 /// `--no-commit` there stops the finished merge as a clean one stops.
 ///   A detached `HEAD` has no branch and so no setting (`merge.c` lines 1388 to 1394).
 ///

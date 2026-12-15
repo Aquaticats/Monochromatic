@@ -125,8 +125,7 @@ pub struct KeptWorktree {
 /// Why:
 ///   The files are gone and the registration is not,
 /// which is neither a removed worktree nor one left in place,
-/// and a
-///  person who read either of those would look for a worktree that is not there or skip a registration that still
+/// and a person who read either of those would look for a worktree that is not there or skip a registration that still
 ///  is.
 ///
 /// In TS you'd write (pseudocode):

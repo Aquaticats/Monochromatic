@@ -5,8 +5,7 @@
 //!  and a forced deletion (`-D`) does
 //!       that to a branch nothing else contains.
 //!  The owner chose to let Git run as it always did and record what the deletion cost,
-//!  so this file
-//!       names the branches Git 2.56.0 would delete and no more.
+//!  so this file names the branches Git 2.56.0 would delete and no more.
 //!  A form that creates or reads writes nothing.
 //!
 //! In TS you'd write (pseudocode):
@@ -60,14 +59,11 @@ pub struct BranchDeletion {
 /// Why:
 ///   The region is read with the same option table and tokenizer every other `git branch` fact uses,
 ///  so every spelling Git accepts is read and no list of spellings can fall behind it:
-///  `--remote` is
-///  the abbreviation Git accepts for `--remotes`,
+///  `--remote` is the abbreviation Git accepts for `--remotes`,
 ///  `-rD` is one cluster,
-///  and the value of `-u` is never
-///  a name.
+///  and the value of `-u` is never a name.
 ///  `--delete-merged` deletes only branches a merged branch already contains,
-///  so it is not a
-///  deletion this reader records.
+///  so it is not a deletion this reader records.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -97,8 +93,7 @@ pub fn branch_deletion(region: &[OsString]) -> Option<BranchDeletion> {
 /// or nothing".
 /// Why:
 ///   The linked-worktree policy asks only whether the region deletes at all,
-/// so it keeps the shape it was
-///  written against.
+/// so it keeps the shape it was written against.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

@@ -31,12 +31,10 @@ use std::path::{
 ///  A stand-in for the kernel of one removal,
 ///  with one action that runs after the destroy removed the folder.
 /// Why:
-///  A program of this wrapper writing into a worktree after its add returned is what puts the
-///  folder back,
+///  A program of this wrapper writing into a worktree after its add returned is what puts the folder back,
 ///  and a control cannot time a real writer against a real destroy;
 ///  this action stands where that write lands,
-///  so the folder comes back at every run of the
-///  control instead of twice in eight.
+///  so the folder comes back at every run of the control instead of twice in eight.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -177,14 +175,12 @@ fn run(
 }
 
 /// What:
-///  The tree a writer of this program leaves when it writes into a worktree whose own directories
-///  are made again:
+///  The tree a writer of this program leaves when it writes into a worktree whose own directories are made again:
 ///  `node_modules/.pnpm-store/v11/files`,
 ///  the shape the report of 2026-11-13 left behind.
 /// Why:
 ///  A real install writes this with its own directories made for it,
-///  so this is what a control has
-///  to leave at the name to stand where that write lands.
+///  so this is what a control has to leave at the name to stand where that write lands.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -214,8 +210,7 @@ fn the_records(common_dir: &Path) -> TheRecordsPresent<'_> {
 }
 
 /// What:
-///  A removal whose destroy is followed by a writer that makes the folder again ends with the
-///  folder gone,
+///  A removal whose destroy is followed by a writer that makes the folder again ends with the folder gone,
 ///  and with nothing the writer left.
 /// Why:
 ///  This is the promise of issue 6298:
@@ -324,8 +319,7 @@ fn something_this_program_did_not_write_that_stays_makes_the_removal_answer_with
 ///  what met the removal when it tried again,
 ///  and the command that ends the state.
 /// Why:
-///  A person told only that "something" is writing into a folder cannot decide whether to wait or
-///  to end it,
+///  A person told only that "something" is writing into a folder cannot decide whether to wait or to end it,
 ///  and a folder of thousands of entries has to stay one line;
 ///  this is the whole of the line the promise of issue 6298 asks for,
 ///  read from the words alone.
@@ -431,10 +425,8 @@ fn the_words_name_the_folder_what_it_holds_the_writer_the_meeting_and_the_comman
 ///  and name nothing for a worktree the queue does not hold.
 /// Why:
 ///  The relink is the writer the report of 2026-11-13 names:
-///  its tool is `pnpm install` in the new
-///  worktree,
-///  and a write whose own directories are made again leaves
-///  `node_modules/.pnpm-store/v11` behind.
+///  its tool is `pnpm install` in the new worktree,
+///  and a write whose own directories are made again leaves `node_modules/.pnpm-store/v11` behind.
 ///  The words are only worth reading if they name that record,
 ///  so the reader is proved against a real queue.
 #[test]
@@ -494,8 +486,7 @@ fn the_queue_names_the_relink_of_a_worktree_the_removal_is_about() {
 /// Why:
 ///  This is the reproduction of the second-pass read's M1:
 ///  after a removal that ended well the look took whatever stood at the name,
-///  and a folder another session or a person made in the window after Git's exit
-///  was deleted without a word.
+///  and a folder another session or a person made in the window after Git's exit was deleted without a word.
 ///  A command whose whole reason to exist is that it never discards a person's data
 ///  may take only what its own records show that one of its own writers left.
 ///  Nothing here is a writer of this program:
@@ -624,8 +615,7 @@ fn a_record_that_names_no_name_keeps_what_it_cannot_account_for() {
 ///  What a record shows goes,
 ///  as it did before this change,
 ///  and the copy's journal is the record that names the most;
-///  the kept folder is what stops a command from emptying a person's file out of a writer's own
-///  folder,
+///  the kept folder is what stops a command from emptying a person's file out of a writer's own folder,
 ///  which deleting only the recorded names would do.
 #[test]
 fn a_folder_the_record_names_is_taken_and_a_folder_it_does_not_is_kept() {

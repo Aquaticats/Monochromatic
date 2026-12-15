@@ -8,8 +8,7 @@
 //!  and every read stops at the claim's own bound
 //!  (`doc/planning/cli-git-zfs-staging-under-cache-design.md`,
 //!  "The staging claim").
-//!  The file's own calls stand apart from the claim's facts and from the
-//!  reader of its text,
+//!  The file's own calls stand apart from the claim's facts and from the reader of its text,
 //!  so the route that touches the folder is read in one file.
 //!
 //! In TS you'd write (pseudocode):
@@ -37,8 +36,7 @@ use std::io::Write;
 
 /// Hold just this GUID's file while comparing and changing a standing claim.
 /// An atomic replacement changes the inode,
-/// so recheck the name after taking
-/// the nonblocking lock.
+/// so recheck the name after taking the nonblocking lock.
 /// Another removal or sweep never waits for this one.
 pub(crate) fn hold_claim(
     claims: &File,
@@ -73,8 +71,7 @@ pub(crate) fn hold_claim(
 }
 
 /// An unparseable token proves no death.
-/// The general copy queue uses a
-/// different recovery rule for its own old records.
+/// The general copy queue uses a different recovery rule for its own old records.
 pub(crate) fn owner_has_ended(
     claim: &StagingClaim,
     path: &Path,

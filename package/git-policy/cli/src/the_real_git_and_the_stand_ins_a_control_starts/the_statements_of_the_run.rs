@@ -5,8 +5,7 @@
 //! Why:
 //!  The library that makes this program's fixtures names no part of this program
 //!  (`doc/where-the-test-helpers-of-the-wrapper-went-2026-12-08.md`),
-//!  so the six `CLI_GIT_` variable names and the four PID-namespace control names
-//!  live here,
+//!  so the six `CLI_GIT_` variable names and the four PID-namespace control names live here,
 //!  in the test support of the program that reads them
 //!  (`doc/planning/cli-git-source-layout-target-tree.md`,
 //!  line 1836:

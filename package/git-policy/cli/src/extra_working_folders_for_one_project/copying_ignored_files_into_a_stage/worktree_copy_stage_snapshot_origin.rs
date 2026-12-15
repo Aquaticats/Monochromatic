@@ -4,14 +4,12 @@
 //! and the last transaction a snapshot made before the journal write could have used.
 //! Why:
 //!  An object's identity cannot be read before the object exists,
-//! so a kill between the creation of a snapshot and the record of its identity
-//!  leaves a record that names no object.
+//! so a kill between the creation of a snapshot and the record of its identity leaves a record that names no object.
 //! A btrfs subvolume root is the shape that creation makes,
 //! and it is the shape a snapshot another party took
 //!  before this record has too,
 //! with every entry below the recorded instant and none of the wrapper's own,
-//! so the shape alone let a reaping delete a person's
-//!  snapshot and the only copy of a file it held.
+//! so the shape alone let a reaping delete a person's snapshot and the only copy of a file it held.
 //! The filesystem writes two facts of its own into every subvolume,
 //! which no other party can forge at will:
 //!  the subvolume it is a snapshot of,
@@ -95,8 +93,7 @@ fn origin_on_one_filesystem(
 ///   A source that is no btrfs subvolume cannot be snapshotted,
 /// and a journal directory that cannot be read answers no transaction;
 /// the record then names no origin,
-/// and a folder a kill leaves is
-///  reported instead of removed,
+/// and a folder a kill leaves is reported instead of removed,
 /// which is the safe direction.
 /// A source that is itself a nested subvolume reads like any other:
 /// the request answers 1 for it,
@@ -163,8 +160,7 @@ fn words_for_an_unreadable_snapshot(
 /// A manual directory answers with the subvolume that holds it,
 /// which is not a snapshot of that source;
 /// another party's snapshot answers with its own creation transaction,
-/// which is at or
-///  below the recorded one.
+/// which is at or below the recorded one.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

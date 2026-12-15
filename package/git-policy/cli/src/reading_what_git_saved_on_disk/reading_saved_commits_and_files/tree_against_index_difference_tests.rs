@@ -1,11 +1,9 @@
 //! Controls for the comparison of a tree with an index beside its cache-tree:
-//! the answers equal real Git's in every state of the
-//!  cache-tree (valid everywhere,
+//! the answers equal real Git's in every state of the cache-tree (valid everywhere,
 //! invalid along a path,
 //! absent,
 //! naming another tree than the one compared),
-//! the directories that
-//!  are equal are not read,
+//! the directories that are equal are not read,
 //! and every state the cache-tree says nothing of is read in full or declined.
 
 use super::*;
@@ -48,8 +46,7 @@ use std::path::{
 /// A repository of `directories` directories,
 /// each `d<n>/sub/f.txt`,
 /// in two commits (the second edits `d1/sub/f.txt`),
-/// with the
-/// objects packed,
+/// with the objects packed,
 /// so `HEAD~1` is a tree the cache-tree of the committed index does not name.
 fn committed_repository(
     root: &Path,
@@ -283,8 +280,7 @@ fn the_answers_equal_git_in_every_state_of_the_cache_tree() {
 
 /// A path that became a directory,
 /// an intent-to-add entry and an unmerged path stay with Git or equal it:
-/// the cache-tree says
-/// nothing of them.
+/// the cache-tree says nothing of them.
 #[test]
 fn states_the_cache_tree_says_nothing_of_are_read_in_full_or_left_to_git() {
     let root = fixture("repo-read-cached-odd");
@@ -399,8 +395,7 @@ fn a_sparse_index_is_left_to_git() {
 }
 
 /// With one staged file the directories that did not change are not read:
-/// the entries decoded are those of the trees along the
-/// changed path,
+/// the entries decoded are those of the trees along the changed path,
 /// not one per directory,
 /// and the answer still equals Git's.
 /// Positive control:
@@ -494,8 +489,7 @@ fn the_directories_the_cache_tree_proves_equal_are_not_read() {
 
 /// A node whose count is not the number of index entries below the directory is not trusted:
 /// the walk declines,
-/// and the caller
-/// reads the whole tree.
+/// and the caller reads the whole tree.
 #[test]
 fn a_count_that_does_not_match_the_index_declines_the_walk() {
     let root = fixture("repo-read-cached-count");
@@ -552,8 +546,7 @@ fn a_count_that_does_not_match_the_index_declines_the_walk() {
 }
 
 /// A matching cache-tree must not hide a tree object that is gone:
-/// Git reads the tree it compares with and fails when it is
-/// missing,
+/// Git reads the tree it compares with and fails when it is missing,
 /// so the readers decline (both diff paths,
 /// both object formats) and Git gives the error.
 #[test]
@@ -607,8 +600,7 @@ fn a_root_tree_that_is_gone_is_not_hidden_by_a_matching_cache_tree() {
 
 /// A split index and a sparse index are left to Git on both diff paths,
 /// in SHA-1 and SHA-256 repositories:
-/// the reader declines
-/// the extensions it does not read,
+/// the reader declines the extensions it does not read,
 /// and the cache-tree is never consulted for them.
 #[test]
 fn split_and_sparse_indexes_are_left_to_git_in_both_object_formats() {

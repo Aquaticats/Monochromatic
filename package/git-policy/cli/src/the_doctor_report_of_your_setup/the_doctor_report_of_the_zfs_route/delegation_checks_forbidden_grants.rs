@@ -2,16 +2,13 @@
 //!  The lineage-changing grants the account holds,
 //!  the ones it would come to hold through a creation-time entry,
 //!  the ones a named set it can hold carries,
-//!  and the route permissions that stand in named sets rather than in a direct
-//!  grant.
+//!  and the route permissions that stand in named sets rather than in a direct grant.
 //! Why:
 //!  The removal's threat boundary is exactly this set,
 //!  so each grant is named with the command that removes it:
-//!  a creation-time permission is copied onto every dataset its creator makes
-//!  below the dataset that carries it,
+//!  a creation-time permission is copied onto every dataset its creator makes below the dataset that carries it,
 //!  a set's member reaches whoever holds the set,
-//!  and a permission granted through a set is not the direct grant the design
-//!  names,
+//!  and a permission granted through a set is not the direct grant the design names,
 //!  which leaves the effective delegation unproved rather than passed.
 //!
 //! In TS you'd write (pseudocode):
@@ -40,8 +37,7 @@ use super::delegation_reply::{
     names_a_set,
     set_memberships,
 };
-/// The grants of a route permission that reach the account through the
-/// required places,
+/// The grants of a route permission that reach the account through the required places,
 /// used to recognize a permission the check must look at.
 pub(super) fn is_route_permission(permission: &str) -> bool {
     if FORBIDDEN_PERMISSIONS.contains(&permission) {
@@ -53,8 +49,7 @@ pub(super) fn is_route_permission(permission: &str) -> bool {
 }
 
 /// The create-time grants of a forbidden permission,
-/// which the kernel copies onto every dataset their creator makes below the
-/// dataset that carries them.
+/// which the kernel copies onto every dataset their creator makes below the dataset that carries them.
 pub(super) fn creation_time_forbidden(facts: &DelegationFacts) -> Vec<String> {
     return facts
         .grants
@@ -79,11 +74,9 @@ pub(super) fn creation_time_forbidden(facts: &DelegationFacts) -> Vec<String> {
 /// What:
 ///  The forbidden permissions a named set the account can come to hold carries,
 ///  each naming the set,
-///  the holder and the command that takes the permission
-///  out of the set.
+///  the holder and the command that takes the permission out of the set.
 /// Why:
-///  A set's member is a grant the account holds through the holder that passes
-///  the set on,
+///  A set's member is a grant the account holds through the holder that passes the set on,
 ///  so it is judged exactly as a direct grant of the same permission.
 pub(super) fn held_set_forbidden(facts: &DelegationFacts) -> Vec<String> {
     return set_memberships(facts)
@@ -105,15 +98,12 @@ pub(super) fn held_set_forbidden(facts: &DelegationFacts) -> Vec<String> {
 }
 
 /// What:
-///  The route permissions that stand in a named set rather than in a direct
-///  grant,
+///  The route permissions that stand in a named set rather than in a direct grant,
 ///  each naming the set,
-///  who holds it and the command that takes the
-///  permission out of it.
+///  who holds it and the command that takes the permission out of it.
 /// Why:
 ///  The design grants each required permission to the account itself,
-///  so a permission that reaches the account through a set is not the shape
-///  the design decides,
+///  so a permission that reaches the account through a set is not the shape the design decides,
 ///  and a set nobody in the reply holds still leaves the route's permissions
 ///  unproved because the check cannot say what a later grant of it would do.
 pub(super) fn unproved_named_sets(facts: &DelegationFacts) -> Vec<String> {

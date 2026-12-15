@@ -233,8 +233,7 @@ pub(crate) fn stage_into_the_private_index(
 ///   A pass can propose a correction only for a path the private index holds against the recorded base,
 ///  so a commit that names its files knew no correction until `git add` had staged all of them.
 ///  An element that names a directory,
-///  a pattern or a pathspec mode is Git's to match and leaves the whole route to
-///  the start that answered before,
+///  a pattern or a pathspec mode is Git's to match and leaves the whole route to the start that answered before,
 ///  as does any other decline this reader takes
 ///  (`commit_index_named_worktree_entries.rs`).
 ///

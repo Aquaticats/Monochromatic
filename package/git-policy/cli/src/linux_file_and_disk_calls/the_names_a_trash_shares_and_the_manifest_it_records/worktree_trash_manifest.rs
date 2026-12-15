@@ -1,13 +1,11 @@
 //! What:
 //!  What a snapshot's leave-out made and moved,
 //! with identities:
-//! the trash directory it created and each directory it
-//!  renamed into it,
+//! the trash directory it created and each directory it renamed into it,
 //! as the text a work item carries and the handler reads back.
 //! Why:
 //!  A name of forty hexadecimal digits proves nothing about who made a directory.
-//! Only what the leave-out itself created or
-//!  moved may be deleted,
+//! Only what the leave-out itself created or moved may be deleted,
 //! so the leave-out writes down the identity of every object it put in the trash and the disposal
 //!  deletes an object only when it is still the one written down.
 //!
@@ -29,8 +27,7 @@ const SEPARATOR: char = ';';
 /// Why:
 ///   The disposal needs no scan of the directory it empties:
 /// the manifest says which directory is the trash,
-/// and which
-///  entries of it are the leave-out's.
+/// and which entries of it are the leave-out's.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -46,8 +43,7 @@ pub struct TrashManifest {
     pub trash: ObjectId,
     /// The identity of each directory moved into the trash,
     /// in the order moved;
-    /// the entry at index `i` is named by
-    ///  `entry_name(i)`.
+    /// the entry at index `i` is named by `entry_name(i)`.
     pub entries: Vec<ObjectId>,
 }
 

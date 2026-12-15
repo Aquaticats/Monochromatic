@@ -6,18 +6,15 @@
 //!  set that mount private through the descriptor,
 //!  and read this process's own mount table.
 //! Why:
-//!  Every one of them is a call no control on a person's machine may make
-//!  answer:
+//!  Every one of them is a call no control on a person's machine may make answer:
 //!  a mount is changed and a table is read,
-//!  so the release implementation makes the calls and a control hands in its
-//!  own answers
+//!  so the release implementation makes the calls and a control hands in its own answers
 //!  (`doc/planning/cli-git-zfs-private-propagation-after-replacement-mount-design.md`,
 //!  "The tests a build must have",
 //!  whose every test states which answer its double gives).
 //!  The set is a `mount_setattr(2)` on the descriptor and never a path:
 //!  the project refused a path fallback,
-//! because a path would act on whatever
-//!  stands there at that moment (choice V4).
+//! because a path would act on whatever stands there at that moment (choice V4).
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -56,8 +53,7 @@ const NO_PATH: [libc::c_char; 1] = [0];
 ///  Why one call of the step could not be made.
 /// Why:
 ///  The step names the act that refused in its record,
-///  so each answer is the act's own error rather than one sentence a caller
-///  has to parse.
+///  so each answer is the act's own error rather than one sentence a caller has to parse.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

@@ -7,8 +7,7 @@
 //! each using only files listed before it:
 //!
 //! - `a_locked_holders_own_unit.rs`:
-//!   the reads that tell whether a locked holder runs in a service unit of this
-//!   account's own user manager,
+//!   the reads that tell whether a locked holder runs in a service unit of this account's own user manager,
 //!   and so whether a stop of that unit may end it.
 //! - `descriptor_calls.rs`:
 //!   the descriptor-relative opens,
@@ -64,8 +63,7 @@
 //!   the bounded text that carries them,
 //!   and why no report came back.
 //! - `mount_namespace_child.rs`:
-//!   the single-threaded child that enters one holder namespace and runs one
-//!   piece of the act there.
+//!   the single-threaded child that enters one holder namespace and runs one piece of the act there.
 //! - `the_line_the_child_says_its_session_in.rs`:
 //!   the one line the detached child writes to the parent that forked it:
 //!   the session and the group it leads and the directory it changed to,
@@ -168,8 +166,7 @@
 //!   and for way 7 stop the parent propagating and make the directory.
 //! - `the_tasks_a_holder_namespace_has.rs`:
 //!   the tasks of one holder namespace,
-//!   and which of them something shows to hold the clone through its working
-//!   directory,
+//!   and which of them something shows to hold the clone through its working directory,
 //!   its root,
 //!   an open file or a mapping.
 //! - `the_live_process_table.rs`:
@@ -189,8 +186,7 @@
 //!   the account its status names,
 //!   and the table a socket's address is read from.
 //! - `the_path_holders_the_commands_namespace_has.rs`:
-//!   the words a path holder of the command's own mount namespace is spoken
-//!   in:
+//!   the words a path holder of the command's own mount namespace is spoken in:
 //!   the read that showed it holding the clone,
 //!   the row one holder is answered as,
 //!   what one read of this account's processes came to,
@@ -317,8 +313,7 @@
 //! ```ts
 //! // removing_a_clone_the_kernel_will_not_release/index.ts: one `export * from './file'` per module below.
 //! ```
-/// The reads that tell whether a locked holder runs in a service unit of this
-/// account's own user manager,
+/// The reads that tell whether a locked holder runs in a service unit of this account's own user manager,
 /// and so whether a stop of that unit may end it.
 pub mod a_locked_holders_own_unit;
 

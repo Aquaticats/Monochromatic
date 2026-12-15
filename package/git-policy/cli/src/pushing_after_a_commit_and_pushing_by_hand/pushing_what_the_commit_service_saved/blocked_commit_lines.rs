@@ -62,8 +62,7 @@ pub fn branch_name(branch_ref: &str) -> &str {
 /// and that nothing was lost:
 ///  the commit is local,
 /// a person's own `git push` still sends it,
-/// and the push resumes by itself once the commit is off the
-///  branch's way out.
+/// and the push resumes by itself once the commit is off the branch's way out.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

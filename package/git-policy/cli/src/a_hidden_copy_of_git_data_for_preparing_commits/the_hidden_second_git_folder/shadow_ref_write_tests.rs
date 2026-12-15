@@ -295,8 +295,7 @@ fn a_files_detached_head_is_written_where_git_reads_it() {
     remove(root.as_path());
 }
 
-/// A branch that is itself a symbolic ref to another branch keeps its chain in the
-///  shadow,
+/// A branch that is itself a symbolic ref to another branch keeps its chain in the shadow,
 /// and the private target is written where the chain ends,
 /// as the `git update-ref` this replaces wrote it.
 #[cfg(unix)]
@@ -1048,8 +1047,7 @@ struct StoreKind {
 /// Every kind of ref store the sweep builds.
 ///
 /// The list is the point of the control:
-/// the two findings of the review were both
-/// "the reader is not Git on input the fixtures never held",
+/// the two findings of the review were both "the reader is not Git on input the fixtures never held",
 /// so every kind of store a repository can hold is named here,
 /// and the ones no fixture can build on this machine are named in the report instead.
 const STORE_KINDS: &[StoreKind] = &[
@@ -1513,11 +1511,9 @@ fn the_reader_answers_every_kind_of_store_as_git_does_or_declines() {
 ///  Git resolves `refs/bisect`,
 /// `refs/worktree` and `refs/rewritten` to the worktree's own Git directory,
 ///  so a linked worktree never sees the main worktree's copies.
-/// The snapshot read the shared directory's whole `refs` tree and then overlaid the worktree's
-/// own three namespaces,
+/// The snapshot read the shared directory's whole `refs` tree and then overlaid the worktree's own three namespaces,
 /// which kept the shared copies:
-/// a hook in the shadow then saw refs this
-/// worktree does not have,
+/// a hook in the shadow then saw refs this worktree does not have,
 /// and could take the main worktree's state for its own.
 #[cfg(unix)]
 #[test]
@@ -2006,8 +2002,7 @@ enum DrawnExtra {
 ///  the order the chain's names sort in,
 /// and what the names outside it hold,
 ///  so chains inside and beyond Git's depth arrive in orders no fixture names by hand.
-///  A chain longer than Git's depth whose prefix sorts before it is exactly the store
-/// the ordering control proves,
+///  A chain longer than Git's depth whose prefix sorts before it is exactly the store the ordering control proves,
 ///  and drawing it here is what keeps a relation between names from going untested.
 ///
 /// In TS you'd write (pseudocode):
@@ -2082,8 +2077,7 @@ fn write_drawn_store(
 /// A draw that varies the count of names,
 /// the depth of the chain,
 ///  the order its names sort in,
-/// and what the other names hold is what turns "the fixtures happened to agree" into
-///  "these stores agree,
+/// and what the other names hold is what turns "the fixtures happened to agree" into "these stores agree,
 ///  and the seed says which".
 ///  Git answers every store,
 ///  and the snapshot must be that answer byte for byte,

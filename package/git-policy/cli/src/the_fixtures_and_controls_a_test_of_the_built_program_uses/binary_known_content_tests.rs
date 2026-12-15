@@ -24,8 +24,7 @@ use std::ffi::OsStr;
 use std::path::PathBuf;
 
 /// A rename of a file that already holds a forbidden string lands,
-/// and the decision is logged with the masked
-///  pathname,
+/// and the decision is logged with the masked pathname,
 /// the blob and the parent commit;
 /// the same rename with one byte changed is stopped and nothing lands.
 #[test]

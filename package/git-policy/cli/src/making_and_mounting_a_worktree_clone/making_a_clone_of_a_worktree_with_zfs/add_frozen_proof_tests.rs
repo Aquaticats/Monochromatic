@@ -2,8 +2,7 @@
 //!  the unchanged tree passes,
 //!  a tracked write,
 //!  an index write,
-//!  and a path that came back
-//!  are each refused with the path and the field named.
+//!  and a path that came back are each refused with the path and the field named.
 
 use super::prove_the_clone;
 use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture;

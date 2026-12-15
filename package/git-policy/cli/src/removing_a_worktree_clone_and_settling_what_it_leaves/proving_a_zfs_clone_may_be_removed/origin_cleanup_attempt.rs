@@ -14,8 +14,7 @@
 //!  The request names exactly one snapshot and carries no `defer` key,
 //!  because a deferred name would mark a foreign origin for later reaping.
 //!  A promote moves the recorded snapshot under another dataset,
-//!  so a dataset whose origin is at or above the recorded group proves nothing and blocks as
-//!  `unproved`.
+//!  so a dataset whose origin is at or above the recorded group proves nothing and blocks as `unproved`.
 //!  The identity proof and the counts each sit in the file named for them,
 //!  and this file holds the order the seven steps run in,
 //!  so a reader can hold one decision at a time.

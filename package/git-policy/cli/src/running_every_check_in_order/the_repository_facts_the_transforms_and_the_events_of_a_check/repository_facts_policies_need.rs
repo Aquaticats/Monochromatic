@@ -1,18 +1,14 @@
 //! What:
 //!  The repository facts policies and fixed transforms need,
-//!  behind one small
-//!       interface,
+//!  behind one small interface,
 //!  with the provider that asks real Git.
 //! Why:
 //!  The rule cores decide from arguments alone and name the fact they still need.
 //!      This module fetches those facts lazily and at most once:
-//!  an invocation whose rules
-//!      need nothing starts no Git process,
-//!  and several rules that need the repository's
-//!      location share one query.
+//!  an invocation whose rules need nothing starts no Git process,
+//!  and several rules that need the repository's location share one query.
 //!  Tests drive the rules with a scripted provider.
-//!  The provider that asks real Git holds its own values and one query in
-//!  `repository_facts_git_provider.rs`.
+//!  The provider that asks real Git holds its own values and one query in `repository_facts_git_provider.rs`.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -57,13 +53,11 @@ use crate::rules_about_what_a_command_may_do::rules_about_what_a_commit_may_cont
 };
 /// What:
 ///  `use` brings names from sibling files into this file;
-///  `super::` means "the parent
-///       module",
+///  `super::` means "the parent module",
 ///  where every sibling file of this crate is declared.
 /// Why:
 ///   Each fact has a pure core that builds its query and reads its answer;
-///  this module
-///       only runs the query.
+///  this module only runs the query.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -108,8 +102,7 @@ use crate::running_the_real_git_program::the_repository_locations_and_worktree_c
 };
 /// What:
 ///  `OsStr`/`OsString` are borrowed/owned operating-system text of raw bytes.
-///  Sibling
-///       the reader might expect:
+///  Sibling the reader might expect:
 ///  `&str`/`String`,
 ///  which must be valid UTF-8.
 /// Why:
@@ -130,8 +123,7 @@ use std::path::{
 };
 
 /// What:
-///  `impl RepositoryFacts for GitFacts` provides the interface's methods for the
-///       real-Git provider.
+///  `impl RepositoryFacts for GitFacts` provides the interface's methods for the real-Git provider.
 /// Why:
 ///   Each method is one query whose arguments and reading belong to a pure core.
 ///

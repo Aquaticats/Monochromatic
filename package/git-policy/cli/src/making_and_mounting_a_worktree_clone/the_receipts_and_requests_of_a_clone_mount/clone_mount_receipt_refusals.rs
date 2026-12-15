@@ -11,8 +11,7 @@
 //!  (`doc/planning/cli-git-zfs-worktree-design-proposal.md`,
 //!  "Requests,
 //! results and ordering").
-//!  The words tell the caller where the handler's own account is and that
-//!  nothing acted on the file.
+//!  The words tell the caller where the handler's own account is and that nothing acted on the file.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -28,8 +27,7 @@ use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_
 ///   A receipt is read by a caller that then acts on its answer,
 ///  so every deviation has a named cause and nothing is defaulted:
 ///  a wrong key order,
-///  a value that does not fit its field and a missing or extra line are all
-///  refusals.
+///  a value that does not fit its field and a missing or extra line are all refusals.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

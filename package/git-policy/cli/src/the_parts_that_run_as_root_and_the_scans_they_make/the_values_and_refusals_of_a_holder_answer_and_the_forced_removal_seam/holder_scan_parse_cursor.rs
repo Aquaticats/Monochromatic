@@ -87,8 +87,7 @@ impl<'a> Cursor<'a> {
     }
 
     /// One canonical decimal count of the lines that follow it,
-    /// refused before any line is read under it when more are claimed than are
-    /// there.
+    /// refused before any line is read under it when more are claimed than are there.
     pub(crate) fn section_count(
         &mut self,
         key: &'static str,

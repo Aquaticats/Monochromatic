@@ -7,14 +7,12 @@
 //!  A replay runs after the lock the landing held was given up or lost,
 //! so another program may have staged into the index since.
 //!  A replay is made only over the very index file the landing saw under its lock (`service_land_start.rs`),
-//! under the lock the
-//!  restart takes,
+//! under the lock the restart takes,
 //! and the head is checked again under that lock;
 //! every other case leaves the index as its writers left it,
 //!  says so in the service's log,
 //! and finishes what does not touch the index.
-//! The live landing and the restart share the one
-//!  routine that finishes a batch,
+//! The live landing and the restart share the one routine that finishes a batch,
 //! so an alternate index and the conclusion state are settled the same way by both
 //!  (`doc/planning/cli-git-main-commit-within-native-plus-five.md`,
 //! "A replay only over the index the landing saw").
@@ -109,8 +107,7 @@ enum JournalOwner {
     /// An earlier helper's,
     /// which may be alive:
     /// its landing writes the intent before it moves the branch,
-    /// so "unlanded" may be
-    ///  "about to land",
+    /// so "unlanded" may be "about to land",
     /// and the intent stays for that helper's own start-up recovery.
     EarlierHelper,
 }
@@ -135,22 +132,17 @@ pub fn recover(context: &LandContext) -> Vec<RecoveryReport> {
 
 /// What:
 ///  Finishes or drops the open batches of the worktree one instance serves,
-/// found in a journal that other worktrees' batches
-///  may share.
+/// found in a journal that other worktrees' batches may share.
 /// Why:
 ///   The single service of the releases before one service per worktree kept one journal for every worktree,
-/// in the directory
-///  above each instance's own,
-/// and an instance takes over the batches of its worktree there (found by the Git directory the
-///  intent records,
+/// in the directory above each instance's own,
+/// and an instance takes over the batches of its worktree there (found by the Git directory the intent records,
 /// which an index outside it,
 /// as `GIT_INDEX_FILE` names one,
 /// cannot change;
-/// an intent that records none is
-///  resolved from its repository).
+/// an intent that records none is resolved from its repository).
 /// A development run may also give several instances one journal.
-/// Whatever belongs to
-///  another worktree is left to its instance,
+/// Whatever belongs to another worktree is left to its instance,
 /// and a record that cannot be read is not any instance's to remove.
 ///
 /// In TS you'd write (pseudocode):
@@ -167,24 +159,19 @@ pub fn recover_instance(
 /// What:
 ///  `recover_instance` over a journal an earlier helper may still be writing:
 /// a batch that landed is finished as before,
-/// and a
-///  batch that looks as if it never landed is left on disk,
+/// and a batch that looks as if it never landed is left on disk,
 /// never dropped.
 /// Why:
 ///   A live landing writes its intent,
 /// then waits for the index lock,
 /// then moves the branch.
-/// A drop in that window removes the
-///  record of a commit that lands a moment later,
-/// and the person's index shows it reverted if the helper dies before it
-///  installs the index.
+/// A drop in that window removes the record of a commit that lands a moment later,
+/// and the person's index shows it reverted if the helper dies before it installs the index.
 /// A finish is safe against a live landing:
 /// it never moves the branch,
-/// its index replay needs the lock and
-///  the records the landing writes,
+/// its index replay needs the lock and the records the landing writes,
 /// and two finishes end in one `.done`.
-/// The earlier helper drops what is still unlanded when it
-///  starts again.
+/// The earlier helper drops what is still unlanded when it starts again.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -213,8 +200,7 @@ use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::log_lines_o
 ///  and the intent when it can.
 /// Why:
 ///  A settlement rewrites a batch's intent before it moves the branch and removes the record once nothing is owed,
-/// so
-///  a decision about the batch has to read the record again rather than reuse a copy parsed before the settlement;
+/// so a decision about the batch has to read the record again rather than reuse a copy parsed before the settlement;
 ///  the
 ///  three answers are told apart because "gone" means the batch is finished and "unreadable" means nothing may be removed.
 ///

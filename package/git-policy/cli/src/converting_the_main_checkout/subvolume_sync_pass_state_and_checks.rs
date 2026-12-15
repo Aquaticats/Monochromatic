@@ -2,14 +2,12 @@
 //!  The pieces every step of a tree sync shares:
 //! the options and the statistics,
 //! the work stack's entries,
-//! the open destination
-//!  directory,
+//! the open destination directory,
 //! the state of one pass,
 //! and the small checks and removals that compare or clear one entry.
 //! Why:
 //!  `subvolume_sync.rs` holds the walk and `subvolume_sync_copy_one_entry.rs` holds the copying of one entry;
-//! both need these
-//!  types and checks,
+//! both need these types and checks,
 //! and neither may depend on the other's file,
 //! so they live in a file that depends on neither.
 //!
@@ -56,8 +54,7 @@ pub(crate) const COPY_ATTEMPTS: u32 = 3;
 ///  `&'a [PathBuf]` borrows the list of excluded paths for the pass.
 /// Why:
 ///   The excluded paths (relative to the tree roots) are neither copied nor deleted:
-/// the lock files the migration
-///  itself holds are the use.
+/// the lock files the migration itself holds are the use.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -124,8 +121,7 @@ pub struct SyncStats {
     /// Attributes that could not be set.
     pub losses: AttributeLosses,
     /// Update-only pass:
-    /// destination entries kept because they may hold newer work and the source has an entry of
-    ///  another type there,
+    /// destination entries kept because they may hold newer work and the source has an entry of another type there,
     /// or the destination directory was replaced;
     /// relative paths.
     pub conflicts: Vec<PathBuf>,
@@ -151,11 +147,9 @@ pub struct SyncStats {
 ///  Exempt from a citation under `LQM` (class:
 /// display cap):
 /// it limits how much text a message,
-/// log field or record
-///  names,
+/// log field or record names,
 /// and no command result or duration depends on it.
-/// Classed once in `doc/planning/cli-git-shipped-limits-
-///  audit.md`,
+/// Classed once in `doc/planning/cli-git-shipped-limits- audit.md`,
 /// "Exempt limits";
 /// the coordinator's pick under the owner's delegation,
 /// open to the owner's veto.
@@ -211,22 +205,19 @@ pub(crate) struct Pass<'a> {
     /// Relative paths of the copies made of each source file that has several names,
     /// by (device,
     /// inode).
-    /// Several copies
-    ///  exist when the destination cannot link across a boundary (two subvolumes).
+    /// Several copies exist when the destination cannot link across a boundary (two subvolumes).
     pub(crate) links: HashMap<(u64, u64), Vec<PathBuf>>,
     /// The source folders that held another command's stage container,
     /// so a folder that holds nothing else can be
     ///  recognised when its own turn comes and is not left in the destination.
     /// Empty on nearly every pass,
-    /// which is what
-    ///  keeps the question free for a tree with no container in it.
+    /// which is what keeps the question free for a tree with no container in it.
     pub(crate) stage_holders: HashSet<PathBuf>,
 }
 
 /// Whether the destination entry already equals the source file:
 /// a regular file with the same size,
-/// modification
-///  time and permission bits (owner is not compared,
+/// modification time and permission bits (owner is not compared,
 /// because an unprivileged copy cannot set a foreign owner).
 pub(crate) fn file_is_equal(
     copy: &Metadata,
@@ -310,12 +301,10 @@ pub(crate) fn is_replaced(error: &std::io::Error) -> bool {
 /// What:
 ///  Settle a read of the source that may find the entry gone:
 /// a vanished entry is counted and skipped,
-/// any other failure
-///  is returned.
+/// any other failure is returned.
 /// Why:
 ///   A source that is in use changes while it is copied.
-/// An entry removed between the listing and the read is not an
-///  error of the copy,
+/// An entry removed between the listing and the read is not an error of the copy,
 /// but every other failure (a permission,
 /// a read error) is,
 /// and the report counts the first kind.
@@ -349,8 +338,7 @@ impl Pass<'_> {
     }
 
     /// Whether a destination entry that is not a match for the source entry may be replaced.
-    /// An update-only pass keeps a
-    ///  directory and any entry not older than the source,
+    /// An update-only pass keeps a directory and any entry not older than the source,
     /// and lists it.
     pub(crate) fn replace_allowed(
         &mut self,

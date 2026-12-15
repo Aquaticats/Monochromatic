@@ -10,8 +10,7 @@
 //! Why:
 //!  The proof reads `/dev/zfs`,
 //!  and a promotion is a real pool's own lineage change:
-//!  a promoted clone's transferred snapshots are history the checkout still
-//!  depends on,
+//!  a promoted clone's transferred snapshots are history the checkout still depends on,
 //!  and item 11 measured that destroying one is a loss no promotion restores
 //!  (`doc/planning/cli-git-zfs-measurements-owed-before-acceptance.md`,
 //!  items 11,
@@ -19,11 +18,9 @@
 //!  The host controls answer every seam with a scripted value,
 //!  so only this arm shows the order's own writes on the answers a kernel gives,
 //!  and the removal's readiness proof is the handler's own:
-//!  a sweeper runs beside the wrapper and files the `unmount` receipt the removal
-//!  waits for,
+//!  a sweeper runs beside the wrapper and files the `unmount` receipt the removal waits for,
 //!  and the fixture gives the handler what it opens before that receipt:
-//!  the account's `.cache` as a dataset of the guest's pool and the root-owned
-//!  `user-cache` pin that records it,
+//!  the account's `.cache` as a dataset of the guest's pool and the root-owned `user-cache` pin that records it,
 //!  because the handler opens the checkout owner's `.cache` and checks the pin
 //!  before it moves the clone.
 //!  It runs where `CLI_GIT_ZFS_REMOVAL_REFUSAL_GUEST` names a disposable guest,
@@ -193,8 +190,7 @@ fn shown(path: &Path) -> &str {
 ///  the way a person's shell starts it.
 /// Why:
 ///  Plan step 14's wiring is the removal's command path itself,
-///  so the arm proves the refusal a person meets rather than the function
-///  behind it.
+///  so the arm proves the refusal a person meets rather than the function behind it.
 fn wrapper_git(
     checkout: &Path,
     arguments: &[&str],
@@ -354,8 +350,7 @@ fn createtxg_of(
 ///  and every bookmark it holds.
 /// Why:
 ///  The removal's third check compares the clone's live GUIDs with these,
-///  so the fixture must be the add's own record rather than a hand-written
-///  list,
+///  so the fixture must be the add's own record rather than a hand-written list,
 ///  and the transferred snapshot a promotion moves carries one of these GUIDs.
 fn write_the_origin_inventory(
     place: &Place,
@@ -543,10 +538,8 @@ fn the_plan_folder_holds(common: &Path) -> usize {
 ///  and it reads the pin to prove the mount at `.cache` is that dataset's root
 ///  (`making_and_mounting_a_worktree_clone/unmounting_a_zfs_clone_folder/user_cache_pin.rs`,
 ///  `open_cache` and `read_pin`).
-///  The wrapper makes the per-clone staging folder under this dataset before it
-///  asks for the unmount,
-///  so the folder the wrapper writes and the mount the handler reads are the
-///  same one.
+///  The wrapper makes the per-clone staging folder under this dataset before it asks for the unmount,
+///  so the folder the wrapper writes and the mount the handler reads are the same one.
 fn make_the_cache_and_pin(
     sbin: &str,
     pool: &str,
@@ -596,8 +589,7 @@ fn make_the_cache_and_pin(
 /// Why:
 ///  Each arm is a pool's own fact the host controls cannot make,
 ///  and each changes the pool and not the records,
-///  so a refusal that wrote nothing is visible in the folder and the property
-///  beside it.
+///  so a refusal that wrote nothing is visible in the folder and the property beside it.
 #[test]
 fn zfs_removal_refusal_guest() {
     if !in_the_guest() {

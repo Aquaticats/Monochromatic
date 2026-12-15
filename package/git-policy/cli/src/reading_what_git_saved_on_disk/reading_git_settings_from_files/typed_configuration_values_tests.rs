@@ -3,8 +3,7 @@
 //! whichever key and command carries it;
 //!  every spelling the proof accepts is one real Git runs silently with;
 //! and every key Git documents,
-//! set to each
-//!  kind of malformed value,
+//! set to each kind of malformed value,
 //! either makes the readers decline or leaves them equal to Git on all eleven query shapes.
 
 use super::*;
@@ -1052,8 +1051,7 @@ impl Drop for StopsMonitor {
 }
 
 /// `core.fsmonitor` is a switch for the built-in monitor daemon or the path of a hook program Git runs:
-/// the true words are
-/// accepted,
+/// the true words are accepted,
 /// with the false spellings,
 /// and every other value is left to Git.
 #[test]
@@ -1086,8 +1084,7 @@ fn core_fsmonitor_accepts_the_switch_words_and_nothing_that_names_a_program() {
 }
 
 /// A user whose own configuration file holds `core.fsmonitor = true` keeps the location reader answering,
-/// and the location it
-/// gives is the one Git gives under the same file.
+/// and the location it gives is the one Git gives under the same file.
 #[test]
 fn a_user_level_fsmonitor_true_keeps_the_layout_reader_answering() {
     let trial = Trial::new("repo-read-typed-monitor-layout");
@@ -1168,8 +1165,7 @@ fn readers_equal_git_under(
 }
 
 /// With the built-in monitor daemon running and an index it has extended,
-/// every query shape the readers answer is what Git
-/// prints under the same user file.
+/// every query shape the readers answer is what Git prints under the same user file.
 /// The daemon is stopped when the test ends.
 #[test]
 fn the_query_readers_equal_git_under_a_user_level_fsmonitor_true() {
@@ -1220,15 +1216,13 @@ fn the_query_readers_equal_git_under_a_user_level_fsmonitor_true() {
 
 /// The monitor cannot start (a directory sits where its socket would go):
 /// real Git says nothing about it,
-/// on stderr or in its
-/// exit status,
+/// on stderr or in its exit status,
 /// so the readers' silence is Git's.
 /// Run against Git 2.56.0 on 2026-11-02,
 /// `ls-files --stage`,
 /// `diff-index --cached`,
 /// `diff --cached` and `status --short` each printed nothing on stderr and exited 0 with the socket path a directory,
-/// a regular
-/// file or a dangling link,
+/// a regular file or a dangling link,
 /// while the trace showed `daemon failed to start` and `could not start IPC thread pool`.
 #[test]
 fn the_query_readers_equal_git_when_the_monitor_cannot_start() {
@@ -1264,8 +1258,7 @@ fn the_query_readers_equal_git_when_the_monitor_cannot_start() {
 /// and a bad value dies or warns there.
 /// The proof types both,
 /// so a malformed value declines the repository whatever the file system,
-/// though Git on a local file
-/// system is silent about it (a remote file system cannot be made in a test,
+/// though Git on a local file system is silent about it (a remote file system cannot be made in a test,
 /// so Git's source is the evidence:
 /// `check_remote` in `fsmonitor-settings.c` and `fsmonitor_ipc__get_path` in `compat/fsmonitor/fsm-ipc-unix.c`).
 #[test]
@@ -1300,8 +1293,7 @@ fn a_malformed_dependent_fsmonitor_key_declines_with_the_true_word() {
 /// Configuration can turn Git's Trace2 output on without any `GIT_TRACE2*` variable (the environment guard declines those):
 /// a user-level target of `2` makes Git write its trace to standard error,
 /// which the readers do not,
-/// so an active target
-/// declines the repository,
+/// so an active target declines the repository,
 /// and an inactive one (`0`,
 /// `false`,
 /// empty) leaves the readers answering with Git silent.

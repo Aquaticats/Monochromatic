@@ -60,8 +60,7 @@ use std::path::Path;
 ///  Where one holder namespace keeps the clone,
 ///  as that namespace spells it.
 /// Why:
-///  A sentence that named only the namespace's number would not say which
-///  folder the clone stood in.
+///  A sentence that named only the namespace's number would not say which folder the clone stood in.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

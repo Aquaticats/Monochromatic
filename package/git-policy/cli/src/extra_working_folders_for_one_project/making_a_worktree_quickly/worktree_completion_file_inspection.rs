@@ -2,14 +2,12 @@
 //!  The descriptor-bound look at one added path's worktree copy:
 //! its identity,
 //! whether it still holds the original bytes,
-//! the
-//!  landed bytes or something else,
+//! the landed bytes or something else,
 //!  whether it is still the copy that was read,
 //! and the result of installing every added path.
 //! Why:
 //!  A copy is replaced only while it still holds the original bytes,
-//! so every replacement starts from an inspection that
-//!  reads through an open descriptor and never follows a link,
+//! so every replacement starts from an inspection that reads through an open descriptor and never follows a link,
 //!  and the check before the replacement compares the copy's identity,
 //!  because its bytes were read a moment earlier.
 //!

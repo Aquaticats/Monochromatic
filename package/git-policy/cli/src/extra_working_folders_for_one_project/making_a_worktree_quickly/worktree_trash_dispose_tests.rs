@@ -61,8 +61,7 @@ fn read_identity(trash: &std::fs::File) -> crate::linux_file_and_disk_calls::fil
 ///  so a file another process moved onto it is kept and reported.
 /// Why:
 ///   The look that proves the file is the trash's manifest and the unlink are two steps,
-/// and nothing in the
-///  kernel makes them one;
+/// and nothing in the kernel makes them one;
 /// a file renamed onto the name between them is a file the emptying never read,
 ///  so it is left where it is and the trash directory with it,
 /// which is what the code promises for anything it cannot prove it made.

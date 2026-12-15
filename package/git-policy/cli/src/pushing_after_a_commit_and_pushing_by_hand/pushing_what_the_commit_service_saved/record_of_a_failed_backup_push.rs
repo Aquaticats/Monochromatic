@@ -2,32 +2,26 @@
 //!  The record of a backup push that failed after its commit was saved,
 //! and the rule for when the wrapper shows it:
 //!  the resident service writes one record per failed push under the Git directory of the worktree whose commit it was,
-//! a
-//!  later wrapper command in that worktree shows each record once on standard error,
+//! a later wrapper command in that worktree shows each record once on standard error,
 //! and a later push of the same branch
 //!  that succeeds removes the records of that branch.
 //! Why:
 //!  The push runs in the service after the commit command returned,
-//! so nothing is attached to the command that could
-//!  print its failure;
+//! so nothing is attached to the command that could print its failure;
 //! without a record the person would never learn that their backup push was refused
 //!  (`doc/planning/cli-git-resident-service.md`,
 //! "After-commit work").
 //! Records are plain files in the worktree's
 //!  own Git directory so the check on every command is one directory read that finds nothing when nothing failed.
-//! A record holds
-//!  the branch,
+//! A record holds the branch,
 //! the whole commit name and Git's words with credentials already masked;
-//! the wrapper words the notice when it
-//!  shows it,
+//! the wrapper words the notice when it shows it,
 //! so the commit name is abbreviated the way Git abbreviates it in the repository as it is then.
-//! A record is removed only once its words have been
-//!  written out,
+//! A record is removed only once its words have been written out,
 //! and only while the file still holds the text that was worded,
 //! so a command killed before it prints loses nothing and a
 //!  record the service replaced meanwhile is kept for the person.
-//! Records are
-//!  shown on standard error only,
+//! Records are shown on standard error only,
 //! and not at all to a command whose output a program reads (`--porcelain`,
 //! `-z`,
 //!  plumbing),
@@ -114,14 +108,11 @@ use std::path::{
 /// replacing an earlier record of the same commit on the same branch.
 /// Why:
 ///   The service settles such a push as done because nothing is left for it to retry,
-/// and the person would otherwise never
-///  learn that the backup does not exist.
+/// and the person would otherwise never learn that the backup does not exist.
 /// The name is the failure record's,
-/// so a later successful push of the branch removes
-///  it with the failures.
+/// so a later successful push of the branch removes it with the failures.
 /// The record is replaced in one rename,
-/// so a kill between one try and the next leaves the record that was there
-///  rather than none.
+/// so a kill between one try and the next leaves the record that was there rather than none.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -197,8 +188,7 @@ pub(crate) fn record_no_remote_at_the_address(
 ///  The reason is cleaned before it is written,
 /// so no credential reaches the disk.
 /// The record is replaced in one rename,
-/// so a kill while a second try writes its record leaves the first record whole
-///  rather than none.
+/// so a kill while a second try writes its record leaves the first record whole rather than none.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -234,8 +224,7 @@ pub fn record_push_failure(
 
 /// What:
 ///  Leaves the record of a push that was lost with its worktree,
-/// unless a record of that commit on that branch is already
-///  there.
+/// unless a record of that commit on that branch is already there.
 /// Why:
 ///   An existing record holds Git's own words about a failed push,
 /// which say more than this one does.
@@ -269,16 +258,14 @@ pub fn record_lost_push(
 
 /// What:
 ///  Reads the records that are for the asking worktree (all of them when no worktree is given),
-/// oldest name
-///  first,
+/// oldest name first,
 /// words each with the commit named by `abbreviate`,
 /// and answers what the person is to be shown.
 /// Why:
 ///   A record is shown once,
 /// to the worktree whose commit it is about;
 /// another worktree's command leaves it where it is,
-/// and nothing is
-///  removed here:
+/// and nothing is removed here:
 /// the removal waits until the words are out,
 /// which only the caller knows.
 ///  When nothing failed the notice directory does not exist,
@@ -394,8 +381,7 @@ fn read_records_from(
 /// Why:
 ///   The claim is read after the rename,
 /// so the words are made from exactly the text this command holds;
-/// a claim that
-///  cannot be read is left where it is for a later command.
+/// a claim that cannot be read is left where it is for a later command.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

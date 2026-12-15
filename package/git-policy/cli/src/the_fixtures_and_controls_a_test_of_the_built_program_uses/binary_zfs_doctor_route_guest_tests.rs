@@ -1785,8 +1785,7 @@ fn the_machines_facts() -> MachineRouteFacts {
 /// Why:
 ///  The route's staging claims stand under the repository's common directory,
 ///  and this arm creates none,
-///  so the check reports the absent folder rather than a report about a path
-///  nobody read.
+///  so the check reports the absent folder rather than a report about a path nobody read.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

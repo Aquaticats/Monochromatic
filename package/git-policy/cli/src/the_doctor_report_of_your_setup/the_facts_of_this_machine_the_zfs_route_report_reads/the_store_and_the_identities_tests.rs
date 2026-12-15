@@ -10,10 +10,8 @@
 //! Why:
 //!  The store is what every attach compares against,
 //!  and its checks report a misfiled record,
-//!  a name the grammar refuses and a folder whose identity moved as three
-//!  different findings,
-//!  so each answer must be read from a folder a control wrote and never from
-//!  this machine's store.
+//!  a name the grammar refuses and a folder whose identity moved as three different findings,
+//!  so each answer must be read from a folder a control wrote and never from this machine's store.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -70,12 +68,10 @@ fn the_layout(fixture: &TheFixturesReaders) -> SweepConfiguration {
 ///  and walks the live folders the records name.
 /// Why:
 ///  These are the pass an attach needs,
-///  and a control that saw only the listing would not prove the walks reach the
-///  folder the record names.
+///  and a control that saw only the listing would not prove the walks reach the folder the record names.
 ///  The slot's walk opens the store under root control,
 ///  which a fixture's folder cannot answer,
-///  so this control shows the walk refusing that term and the guest arm proves
-///  the pass.
+///  so this control shows the walk refusing that term and the guest arm proves the pass.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -140,8 +136,7 @@ fn a_store_of_the_release_s_writer_answers_the_records_and_the_live_folders() {
 ///  A staging name and a stranger's dot name are listed with their ages,
 ///  and neither is read as a slot's record.
 /// Why:
-///  A staging name is never a record and a stranger's dot entry is reported and
-///  left in place,
+///  A staging name is never a record and a stranger's dot entry is reported and left in place,
 ///  so a listing that read either would report a misfiled record nobody wrote.
 ///
 /// In TS you'd write (pseudocode):
@@ -245,8 +240,7 @@ fn a_record_filed_under_another_name_is_misfiled() {
 ///  and no check an unknown.
 /// Why:
 ///  A machine the route was never set up on lists nothing,
-///  which is a state a person reads as "nothing here" rather than a read that
-///  failed.
+///  which is a state a person reads as "nothing here" rather than a read that failed.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -275,13 +269,11 @@ fn a_store_that_is_not_there_answers_no_entry_and_no_unknown() {
 }
 
 /// What:
-///  A store another account could write answers the four checks that read its
-///  listing an unknown naming the refusal,
+///  A store another account could write answers the four checks that read its listing an unknown naming the refusal,
 ///  and the parent's record an unreadable answer.
 /// Why:
 ///  A folder the account could rewrite decides nothing,
-///  so the four checks report unknown rather than the pass an empty listing
-///  gets.
+///  so the four checks report unknown rather than the pass an empty listing gets.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

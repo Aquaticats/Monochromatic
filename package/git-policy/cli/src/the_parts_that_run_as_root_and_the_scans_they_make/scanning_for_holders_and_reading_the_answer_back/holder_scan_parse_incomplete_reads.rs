@@ -43,8 +43,7 @@ use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_values_and_re
     TABLE_UNREADABLE_WORD,
     TASK_ENDED_WORD,
 };
-/// The refusal one incomplete read's line makes when it does not fit its
-/// cause.
+/// The refusal one incomplete read's line makes when it does not fit its cause.
 fn incomplete_refusal(value: &str) -> HolderScanRefusal {
     return HolderScanRefusal::Value {
         key: INCOMPLETE_KEY,

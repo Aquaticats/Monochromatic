@@ -1,7 +1,6 @@
 //! Controls for the choice of rung:
 //! a plan on an eligible source claims a stage and runs Git without a checkout;
-//! a plan on
-//!  any other source prepares an empty subvolume;
+//! a plan on any other source prepares an empty subvolume;
 //! no plan prepares nothing;
 //! and a failed Git is settled quietly.
 
@@ -82,8 +81,7 @@ fn can_clone_a_file(root: &Path) -> bool {
 /// in path order.
 /// Why:
 ///   Byte equality with Git's own checkout is the promise both size rules make,
-/// and a name list alone would
-///  miss the bytes a conversion or a clone could change.
+/// and a name list alone would miss the bytes a conversion or a clone could change.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -187,13 +185,11 @@ fn no_plan_means_the_persons_run() {
 /// removed again when Git failed.
 /// What:
 ///  The source is an ordinary directory on btrfs in the middle of a merge,
-/// so the snapshot rung refuses it for its filesystem and
-///  both rungs refuse it for the unfinished operation,
+/// so the snapshot rung refuses it for its filesystem and both rungs refuse it for the unfinished operation,
 ///  and the reason the person reads is the structural one.
 /// Why:
 ///  An untracked file was this fixture's source while a source with changes ended the clone rung;
-/// a source with changes
-///  now clones the paths its proof settles,
+/// a source with changes now clones the paths its proof settles,
 ///  so the fixture needs a state no rung can serve
 ///  (`doc/decision/cli-git-clone-rung-partial-clone-of-a-dirty-source.md`).
 #[test]
@@ -309,8 +305,7 @@ fn btrfs_a_clean_ordinary_source_gets_the_clone_rung_and_a_subvolume() {
 }
 
 /// An eligible source claims its stage name and runs Git without a checkout;
-/// a failed Git releases the claim and leaves
-///  the destination as Git left it.
+/// a failed Git releases the claim and leaves the destination as Git left it.
 #[test]
 fn btrfs_an_eligible_source_runs_git_without_a_checkout_and_a_failure_releases_the_claim() {
     let Some(root) = btrfs_fixture("run-snapshot") else {
@@ -415,8 +410,7 @@ fn btrfs_a_dirty_subvolume_source_is_snapshotted_and_a_merging_one_keeps_its_rea
 
 /// A stage is destroyed only while the name still holds the object this process made:
 /// another directory at the name,
-/// and a
-///  stage that was never identified,
+/// and a stage that was never identified,
 /// are left in place.
 #[test]
 fn btrfs_a_stage_is_discarded_only_while_it_is_the_one_that_was_made() {
@@ -614,8 +608,7 @@ fn a_dirty_source_gets_the_clone_rung_where_files_can_be_cloned() {
 ///   The index this rung installs holds no stat data for a path the fence hands to Git,
 /// and the tree difference refuses such an entry,
 ///  so the rung would end after its copies and pay Git's whole checkout over them,
-///  as the "Limitations" section of
-///  `doc/planning/cli-git-clone-rung-conversion-fence.md` says.
+///  as the "Limitations" section of `doc/planning/cli-git-clone-rung-conversion-fence.md` says.
 /// The attributes are read before the claim,
 ///  so the fence's own answer and one name-only read settle it here.
 ///
@@ -714,9 +707,7 @@ fn a_target_tree_that_changes_a_fenced_path_is_skipped_before_anything_is_claime
 /// and the add's worktree equals Git's own checkout byte for byte.
 /// Why:
 ///   The size limit exists because a clone of too little data costs more than Git's write of it;
-/// a
-///  control that only checked the reason would stay green if the limit moved to Git's checkout for another
-/// reason,
+/// a control that only checked the reason would stay green if the limit moved to Git's checkout for another reason,
 ///  and one that only checked the route would not show that the person gets Git's result.
 /// Removing the limit makes the rung clone the fixture and the worktree holds a shared extent,
 ///  which this control's byte comparison alone would not catch,
@@ -942,8 +933,7 @@ fn a_source_below_the_size_limit_is_cloned_where_the_filesystem_has_no_whole_tre
 ///   The cut exists because the write step costs one run a path,
 /// so the shape must be above the size limit or the
 ///  size limit would be the one that declined it and this control would stay green with the cut removed;
-/// the
-///  fixture's files are sparse,
+/// the fixture's files are sparse,
 ///  so being above the limit costs it no disk.
 ///
 /// In TS you'd write (pseudocode):

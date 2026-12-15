@@ -1,7 +1,6 @@
 //! Controls for the configured-hook report:
 //! which hooks the snapshot names,
-//! what the warning says and that it never
-//!  blocks.
+//! what the warning says and that it never blocks.
 
 use super::*;
 use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture_notice_sinks::SharedSink;
@@ -53,8 +52,7 @@ impl Write for RefusingStream {
 /// Hooks group by name,
 /// events accumulate in order,
 /// an empty event resets the list as Git does,
-/// and a command alone
-/// still names a hook.
+/// and a command alone still names a hook.
 #[test]
 fn hooks_group_by_name_with_their_events_and_commands() {
     let snapshot: ConfigSnapshot = listing_snapshot(&[
@@ -185,8 +183,7 @@ fn the_writer_emits_one_line_or_nothing() {
 /// Why:
 ///  Git reads `hook.<name>.enabled` with its own boolean reader,
 /// which parses `00` as zero;
-/// the report kept
-///  every value it had not modelled,
+/// the report kept every value it had not modelled,
 /// and told the person to remove a hook that never runs.
 #[test]
 fn a_hook_disabled_with_a_numeric_false_is_not_reported() {
@@ -203,8 +200,7 @@ fn a_hook_disabled_with_a_numeric_false_is_not_reported() {
 ///  The configured-hook warning reaches standard error while another thread holds its shared lock.
 /// Why:
 ///  The write runs on a thread of its own and is abandoned at its ceiling;
-/// a worker still waiting inside a write
-///  through the shared handle would keep that lock,
+/// a worker still waiting inside a write through the shared handle would keep that lock,
 /// and the commit's next synchronous write would wait for it with no end.
 #[cfg(unix)]
 #[test]
@@ -269,13 +265,10 @@ fn a_hook_whose_every_event_the_author_switched_off_is_not_reported() {
 ///  A switch the wrapper supplied does not hide a hook the person configured.
 /// Why:
 ///   Every real-Git start of the wrapper carries `-c hook.<event>.enabled=false`,
-/// and a Git child inherits the same values
-///  through `GIT_CONFIG_PARAMETERS`,
+/// and a Git child inherits the same values through `GIT_CONFIG_PARAMETERS`,
 /// so a wrapped command inside one reads them in the `command` scope.
-/// Those are the wrapper's
-///  suppression and not the person's choice,
-/// so a hook dropped because of them is a configured hook that doctor never names and a
-///  commit never warns about.
+/// Those are the wrapper's suppression and not the person's choice,
+/// so a hook dropped because of them is a configured hook that doctor never names and a commit never warns about.
 #[test]
 fn a_switch_the_wrapper_supplied_does_not_hide_the_persons_hook() {
     let suppressed: ConfigSnapshot = listing_snapshot(&[

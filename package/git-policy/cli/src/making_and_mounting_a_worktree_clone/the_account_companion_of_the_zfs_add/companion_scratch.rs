@@ -6,12 +6,10 @@
 //!  the sweep of the directories a killed run left,
 //!  and its removal.
 //! Why:
-//!  The companion mounts its tmpfs inside a directory of its own under
-//!  `$XDG_RUNTIME_DIR`,
+//!  The companion mounts its tmpfs inside a directory of its own under `$XDG_RUNTIME_DIR`,
 //!  never under the checkout,
 //! the slot tree,
-//! the staging folder or the clone
-//!  parent,
+//! the staging folder or the clone parent,
 //! so no path mount or unmount touches the tree the plan's rule forbids
 //!  (`doc/planning/cli-git-zfs-start-probe-design.md`,
 //!  "The account companion",
@@ -136,8 +134,7 @@ impl RuntimeFolder {
     /// Why:
     ///  A control proves the words an unset variable prints,
     ///  and the words a name that is no directory prints,
-    ///  by passing the name rather than by changing the environment of the process
-    ///  it runs in.
+    ///  by passing the name rather than by changing the environment of the process it runs in.
     ///
     /// # Errors
     /// Nothing is named,
@@ -187,8 +184,7 @@ impl RuntimeFolder {
 ///  after sweeping what a killed run left.
 /// Why:
 ///  The sweep runs on every add rather than on a clock,
-///  so a directory a kill left is removed by the next add that can prove it
-///  dead.
+///  so a directory a kill left is removed by the next add that can prove it dead.
 ///
 /// # Errors
 /// A directory could not be made.
@@ -213,8 +209,7 @@ pub fn make_run_directory(runtime: &RuntimeFolder) -> Result<RunDirectory, Scrat
 ///  which the parent does only after it has reaped its child.
 /// Why:
 ///  A child a signal cannot end keeps its namespace and its mount,
-///  so a directory removed before the wait returns would detach a live mount
-///  from that namespace.
+///  so a directory removed before the wait returns would detach a live mount from that namespace.
 pub fn remove_run_directory(run: &RunDirectory) {
     let _removed: std::io::Result<()> = std::fs::remove_dir_all(run.root.as_path());
 }

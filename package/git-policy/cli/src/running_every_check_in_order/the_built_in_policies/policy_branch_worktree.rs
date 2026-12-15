@@ -1,12 +1,10 @@
 //! What:
 //!  The branch-worktree-only check:
 //!  a new branch starts in its own linked worktree,
-//!  not in the current
-//!       one.
+//!  not in the current one.
 //! Why:
 //!  Explicit creation is rejected from the arguments;
-//!  a bare name is rejected only when Git would create a
-//!       branch for it from the one remote that has it,
+//!  a bare name is rejected only when Git would create a branch for it from the one remote that has it,
 //!  which is the one fact this check asks.
 //!
 //! In TS you'd write (pseudocode):

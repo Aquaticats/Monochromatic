@@ -2,11 +2,9 @@
 //!  The clone-local sweep nonce:
 //!  its text,
 //!  its parse,
-//!  and the reading that separates a nudge from an inherited value and from a
-//!  malformed one.
+//!  and the reading that separates a nudge from an inherited value and from a malformed one.
 //! Why:
-//!  The design lets a waiter change
-//!  `org.monochromatic:git-worktree-clone-mount-sweep-nonce` as often as it
+//!  The design lets a waiter change `org.monochromatic:git-worktree-clone-mount-sweep-nonce` as often as it
 //!  needs on the verified managed clone it waits for,
 //!  and says the nudge is not a mount instruction
 //!  (`doc/planning/cli-git-zfs-worktree-design-proposal.md`,
@@ -15,8 +13,7 @@
 //!  So this value is only a nonce:
 //!  it names no operation,
 //!  no dataset and no path,
-//!  and a reader cannot mistake it for a request even when a caller writes an
-//!  intent's text into it.
+//!  and a reader cannot mistake it for a request even when a caller writes an intent's text into it.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -42,8 +39,7 @@ use monochromatic_zfs_request_to_openzfs_kernel_device::NvList;
 ///  Why a value is not a sweep nonce.
 /// Why:
 ///   The change was not a nudge the handler can read,
-///  and the caller needs to know which shape was wrong without the message
-///  suggesting the change was a mount request.
+///  and the caller needs to know which shape was wrong without the message suggesting the change was a mount request.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -76,8 +72,7 @@ impl NudgeRefusal {
 /// Why:
 ///   Only a local value is a nudge;
 ///  an inherited one belongs to an ancestor and is ignored,
-///  and a malformed one is named rather than treated as a nudge or as
-///  silence.
+///  and a malformed one is named rather than treated as a nudge or as silence.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -102,8 +97,7 @@ pub enum NudgeReading {
 ///  The text one nonce is written as in the sweep property.
 /// Why:
 ///   The value is the nonce alone,
-///  so a change can never be read as an operation even if a caller wanted it
-///  to be one.
+///  so a change can never be read as an operation even if a caller wanted it to be one.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -144,8 +138,7 @@ pub fn parse_sweep_nonce(text: &str) -> Result<RequestNonce, NudgeRefusal> {
 ///  an absence or a refusal.
 /// Why:
 ///   The handler may act on a local nudge and on nothing else,
-///  and the same property reader the intent uses keeps the two decisions
-///  consistent.
+///  and the same property reader the intent uses keeps the two decisions consistent.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

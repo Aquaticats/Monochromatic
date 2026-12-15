@@ -1,34 +1,26 @@
 //! What:
 //!  The facts one audit line carries about a `git worktree remove`:
 //!  the directory it names,
-//!  whether the
-//!       person forced it,
+//!  whether the person forced it,
 //!  the `HEAD` the removed worktree had,
 //!  and how many tracked paths differed from it.
 //! Why:
 //!  The owner chose "Log only" for this command,
-//!  with the note that agents are just as likely to run
-//!       `rm -rf`,
+//!  with the note that agents are just as likely to run `rm -rf`,
 //!  and asked for one line naming the worktree,
 //!  whether `--force` was given,
-//!  and what the
-//!       removal took,
+//!  and what the removal took,
 //!  without making the removal slow.
 //!  So the line records what a removal can read cheaply:
-//!  the target's
-//!       `HEAD` from two file reads,
+//!  the target's `HEAD` from two file reads,
 //!  and the number of tracked paths that differ,
-//!  from one `git status` that reads the
-//!       index and never walks the untracked or ignored files,
+//!  from one `git status` that reads the index and never walks the untracked or ignored files,
 //!  read under a two-second bound
-//!       (`CHANGED_PATHS_CEILING`)
-//!  so a disk other sessions are hammering cannot hold the removal.
-//!  What it does not
-//!       count,
+//!       (`CHANGED_PATHS_CEILING`) so a disk other sessions are hammering cannot hold the removal.
+//!  What it does not count,
 //! it says it does not count,
 //!  so a reader is never told the worktree was clean,
-//!  and a read the bound
-//!       ends leaves the count out.
+//!  and a read the bound ends leaves the count out.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -86,31 +78,25 @@ const COUNTED_TRACKED_ONLY: &str = "tracked changes only";
 ///  more than any `gitdir:` line or `HEAD`.
 /// Why:
 ///   A record is written before a removal and never holds one up,
-///  so the read is bounded as well as
-///       non-blocking.
+///  so the read is bounded as well as non-blocking.
 const POINTER_BYTES: u64 = 4096;
 
 /// The longest the one Git read of a removal's audit line may hold the removal,
 ///  whatever the read shows.
 /// Why:
 ///   The count is a best-effort fact about what the removal takes,
-///  and the owner asked for it
-///       "without making the removal slow";
+///  and the owner asked for it "without making the removal slow";
 ///  the read is a whole `git status` of the target,
-///  which parses the
-///       index and stats every tracked path,
+///  which parses the index and stats every tracked path,
 ///  so a disk other sessions are hammering makes it take seconds.
-///  Measured
-///       on 2026-11-11 on a linked worktree of this repository's size
+///  Measured on 2026-11-11 on a linked worktree of this repository's size
 ///  (23,194 tracked paths,
 ///  3.1 MB index):
 ///       0.29 to 0.43 s with a warm page cache,
 ///  in six runs over two fixtures,
-///  and more than 5 s
-///       under the load of other sessions,
+///  and more than 5 s under the load of other sessions,
 ///  where the removal printed the wait notice for this read.
-///  Two
-///       seconds is 4.6 times the warm figure,
+///  Two seconds is 4.6 times the warm figure,
 ///  and that is the whole bound the removal pays for this fact:
 ///       the read is started with this ceiling and the wait for its answer ends its tree there
 ///  (`git_metadata.rs`,
@@ -122,25 +108,20 @@ const POINTER_BYTES: u64 = 4096;
 ///       wrapper is given to go before it is handed to a reaper
 ///  (`STOP_GRACE`),
 ///  and nothing waits for it after that.
-///  A read the bound ends
-///       answers nothing and the line leaves the count out,
+///  A read the bound ends answers nothing and the line leaves the count out,
 ///  which is what a fact Git could not answer does here.
 const CHANGED_PATHS_CEILING: Duration = Duration::from_secs(2);
 
 /// What:
 ///  The Git directory a linked worktree's `.git` names,
 ///  read as Git resolves it:
-///  a relative
-///       pointer is relative to the worktree that holds it.
+///  a relative pointer is relative to the worktree that holds it.
 ///  `Option<PathBuf>` is "the directory or nothing".
 /// Why:
 ///   A `.git` that is a directory names a main worktree,
 ///  which a removal never names,
-///  and a pointer that is not
-///       `gitdir:` is one Git refuses;
-///  resolving a relative pointer against the process's directory
-///  would read
-///       another worktree's facts or none.
+///  and a pointer that is not `gitdir:` is one Git refuses;
+///  resolving a relative pointer against the process's directory would read another worktree's facts or none.
 ///  The line is read as bytes and the path it names is built from them,
 ///  because a Git directory whose own path is not UTF-8 is still the one this worktree uses.
 ///  Only the trailing line breaks Git's own reader takes are taken,
@@ -169,8 +150,7 @@ fn worktree_git_directory(target: &Path) -> Option<PathBuf> {
 /// Why:
 ///   Opening a FIFO with no writer waits for ever,
 ///  and this read happens before a removal the person asked for:
-///  the type is checked
-///  first and the open cannot wait,
+///  the type is checked first and the open cannot wait,
 ///  so a best-effort fact never holds the command.
 ///  The bytes are returned as they are,
 ///  because the path the file names may hold bytes that are not UTF-8.
@@ -196,11 +176,9 @@ fn read_pointer_file(path: &Path) -> Option<Vec<u8>> {
 ///  A file opened for reading without waiting for anything.
 /// Why:
 ///   A path can be replaced by a FIFO between the type check and this open,
-///  and a blocking open of a
-///       FIFO with no writer never returns;
+///  and a blocking open of a FIFO with no writer never returns;
 ///  `O_NONBLOCK` makes that open fail instead,
-///  and a read of a
-///       pipe with no bytes ready fails rather than waiting.
+///  and a read of a pipe with no bytes ready fails rather than waiting.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -223,8 +201,7 @@ fn open_without_waiting(path: &Path) -> std::io::Result<std::fs::File> {
 /// Why:
 ///   Two file reads cost nothing beside a removal,
 ///  and they name the branch or commit the worktree was on,
-///  which is
-///       what brings the work back.
+///  which is what brings the work back.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -246,22 +223,17 @@ pub fn worktree_head(target: &Path) -> Option<String> {
 
 /// What:
 ///  How many tracked paths differ from `HEAD` in the worktree at `target`,
-/// or nothing when Git
-///  cannot answer.
+/// or nothing when Git cannot answer.
 /// Why:
 ///   This is the one fact worth a Git start,
 ///  and it is the cheapest one:
-///  `--untracked-files=no`
-///       reads the index and the tracked files,
-///  and no reading of ignored files is added because walking a large
-///       ignored tree is what would make a removal slow.
+///  `--untracked-files=no` reads the index and the tracked files,
+///  and no reading of ignored files is added because walking a large ignored tree is what would make a removal slow.
 ///  The query names the target with its own `-C`,
-///  so the invocation's
-///       global options cannot point it at another repository.
+///  so the invocation's global options cannot point it at another repository.
 ///  It is read under `CHANGED_PATHS_CEILING`,
 ///  which is the whole bound on it and on the removal that waits for it,
-///  so a status that takes seconds answers nothing
-///       instead of holding the removal the line describes.
+///  so a status that takes seconds answers nothing instead of holding the removal the line describes.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -303,8 +275,7 @@ pub fn changed_paths(
 /// Why:
 ///   A trailing newline leaves one empty piece,
 ///  which is not an entry,
-///  and `filter` hands the predicate a
-///       reference to the piece.
+///  and `filter` hands the predicate a reference to the piece.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -317,13 +288,11 @@ fn is_entry(line: &&[u8]) -> bool {
 /// What:
 ///  The facts one record of a removed worktree carries,
 /// best effort:
-///  a fact Git could not answer is left out
-///  rather than reported as an answer.
+///  a fact Git could not answer is left out rather than reported as an answer.
 ///  `Path` is the resolved target and `&OsStr` its spelling as the person typed it.
 /// Why:
 ///   A record that cannot be completed must not stop the removal the person asked for,
-///  and a fact that is absent is
-///       honest where a guessed one is not.
+///  and a fact that is absent is honest where a guessed one is not.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -355,8 +324,7 @@ pub fn removal_facts(
 ///  or nothing when Git cannot be asked.
 /// Why:
 ///   Git resolves the name of a removal against the worktrees the repository registers,
-///  and that list is
-///       the only place the resolved path can come from.
+///  and that list is the only place the resolved path can come from.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -393,8 +361,7 @@ const WORKTREE_FIELD: &[u8] = b"worktree ";
 ///  Whether `short` names the components `long` ends with.
 /// Why:
 ///   Git accepts a unique path suffix of a registered worktree,
-///  so `topic` names
-///  `/r/worktrees/topic` without naming `/r/main/topic`.
+///  so `topic` names `/r/worktrees/topic` without naming `/r/main/topic`.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -421,8 +388,7 @@ fn ends_with_components(
 /// Why:
 ///   The same directory can be spelled with `..`,
 ///  a link or an absolute path,
-///  and the record has to
-///       name the worktree that spelling means.
+///  and the record has to name the worktree that spelling means.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -445,8 +411,7 @@ fn same_directory(
 ///  One path component as owned operating-system text.
 /// Why:
 ///   Comparing two paths component by component needs owned parts,
-/// and a named function keeps the
-///  comparison free of a closure.
+/// and a named function keeps the comparison free of a closure.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -460,16 +425,14 @@ fn part_text(part: &std::ffi::OsStr) -> OsString {
 ///  The path of the worktree a `git worktree remove` names,
 ///  as Git resolves it:
 ///  the named path,
-///  or the one registered worktree its
-///  components end.
+///  or the one registered worktree its components end.
 ///  `&OsStr` is the name as the person typed it and `&Path` the directory Git works in.
 /// Why:
 ///   A removal by a name Git resolves as a suffix
 ///  (`git worktree remove topic` for
 ///       `/r/worktrees/topic`) read against the command's own directory would describe a directory that is not
 ///  a worktree at all:
-///  the record then counted the enclosing main worktree and claimed the removal took
-///  nothing.
+///  the record then counted the enclosing main worktree and claimed the removal took nothing.
 ///  Every read of the target has to happen before Git removes it,
 ///  so the resolution is one list of the registered worktrees,
 ///  asked first.

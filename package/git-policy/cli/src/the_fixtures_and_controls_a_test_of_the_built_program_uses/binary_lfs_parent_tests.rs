@@ -3,8 +3,7 @@
 //! as a child,
 //! before the push;
 //! the wrapper is never started for it,
-//! the push
-//!  carries no hook,
+//! the push carries no hook,
 //! and the parent that ran the child prints the explanation,
 //! so no output text or trace is read.
 
@@ -173,8 +172,7 @@ fn a_remote_refusal_is_not_blamed_on_the_upload_even_when_it_imitates_the_explan
 }
 
 /// Another configured `pre-push` hook of the caller does not run (the wrapper runs no configured hook),
-/// so its failure
-///  can neither stop the push nor be blamed on the upload.
+/// so its failure can neither stop the push nor be blamed on the upload.
 #[test]
 fn another_configured_pre_push_hook_does_not_run_and_is_not_blamed_on_the_upload() {
     let fixture: Fixture = fixture("lfs-parent-other-hook");
@@ -294,8 +292,7 @@ fn a_forced_push_that_is_never_integrated_still_has_a_parent_that_explains() {
 }
 
 /// A bare push resolves its remote and branch from the repository's configuration,
-/// and `-C` selects the directory the
-///  upload runs in.
+/// and `-C` selects the directory the upload runs in.
 #[test]
 fn a_bare_push_and_a_directory_option_select_the_remote_branch_and_directory() {
     let fixture: Fixture = fixture("lfs-parent-bare");

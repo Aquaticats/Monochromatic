@@ -1,13 +1,11 @@
 //! What:
 //!  The reading of a configured push refspec and the judgement of what the refspecs make of one branch:
-//! which remote names
-//!  receive it,
+//! which remote names receive it,
 //! which pattern or negative refspec applies,
 //! and the refusal when two refspecs collide.
 //! Why:
 //!  `auto_push_destination.rs` decides where a plain push goes and asks Git for the local refs;
-//! the judgement itself only
-//!  reads refspec text and a list of ref names,
+//! the judgement itself only reads refspec text and a list of ref names,
 //! so it sits in a file of its own that does not use the destination file.
 //!
 //! In TS you'd write (pseudocode):
@@ -44,8 +42,7 @@ pub(crate) struct Refspec {
 /// `HEAD`,
 /// short names,
 /// object names,
-/// deletions and the
-///  `:` of matching depend on more than the local ref names,
+/// deletions and the `:` of matching depend on more than the local ref names,
 /// so they are never guessed at.
 ///
 /// In TS you'd write (pseudocode):
@@ -152,10 +149,8 @@ pub(crate) enum Judged {
 /// Why:
 ///   Git matches every explicit refspec first (a source that is not a local ref,
 /// or two sources for one destination,
-/// fail
-///  the whole push),
-/// then lets each local ref take the first matching pattern unless an earlier pairing already took its
-///  destination,
+/// fail the whole push),
+/// then lets each local ref take the first matching pattern unless an earlier pairing already took its destination,
 /// then drops the destinations a negative refspec names.
 ///  The `%(push:remoteref)` atom of `git for-each-ref` maps one branch alone,
 /// so it misses all three and cannot be used.

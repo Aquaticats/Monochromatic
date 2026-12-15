@@ -3,8 +3,7 @@
 //! a live owner,
 //! a released claim,
 //! an owner that died,
-//! an owner whose PID was
-//!  reused,
+//! an owner whose PID was reused,
 //! several claimants at once,
 //! the removal of older generations,
 //! and records that are not claims.
@@ -102,8 +101,7 @@ fn a_live_owner_stops_the_next_claimant() {
 /// A released claim,
 /// by `release` or by dropping,
 /// is taken by the next claimant as the next generation,
-/// and the older
-///  generation is removed.
+/// and the older generation is removed.
 #[test]
 fn a_released_claim_is_replaced_by_the_next_generation() {
     let directory: PathBuf = fixture("claim-released");
@@ -264,11 +262,9 @@ fn a_file_that_is_not_a_claim_stops_the_claimant_untouched() {
 }
 
 /// Found by the audit of the names the rename changed:
-/// a claim file an earlier release wrote starts with its own spelling of the
-///  first line,
+/// a claim file an earlier release wrote starts with its own spelling of the first line,
 /// and the files are named as before (`cli-git-convert.owner.N`),
-/// so a released or dead claim of the earlier release
-///  must be replaced like any other,
+/// so a released or dead claim of the earlier release must be replaced like any other,
 /// and a live one must still stop the claimant.
 /// Writing stays in the current spelling.
 #[test]
@@ -359,8 +355,7 @@ fn the_text_of_a_claim_round_trips() {
 
 /// A claimant whose listing went stale,
 /// because another command took a newer generation before this one published,
-/// withdraws
-///  what it published and reports the live owner instead of holding the item beside it.
+/// withdraws what it published and reports the live owner instead of holding the item beside it.
 #[test]
 fn a_claimant_with_a_stale_listing_withdraws_when_a_newer_generation_exists() {
     let directory: PathBuf = fixture("claim-stale-listing");
@@ -447,8 +442,7 @@ fn a_claim_of_another_namespace_whose_time_is_ahead_is_refused_and_named_and_not
 /// (Recommended)"):
 /// taking the claim stops with an error that names the claim file,
 /// the owner and its namespace,
-/// its age and the
-/// `rm`,
+/// its age and the `rm`,
 /// and the claim is left as it was,
 /// with no newer generation made.
 #[test]

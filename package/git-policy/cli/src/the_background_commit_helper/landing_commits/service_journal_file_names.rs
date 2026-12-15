@@ -38,8 +38,7 @@ pub const DONE_EXTENSION: &str = "done";
 pub const TEMPORARY_EXTENSION: &str = "tmp";
 
 /// Extension of the empty file that holds a batch number for the service landing it,
-/// from the moment the number is taken until
-///  the landing ends;
+/// from the moment the number is taken until the landing ends;
 /// never read as an intent.
 pub const CLAIM_EXTENSION: &str = "claim";
 

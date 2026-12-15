@@ -12,10 +12,8 @@
 //! Why:
 //!  The owner's answer of 2026-12-02 built this stop,
 //!  and the design's own order puts it after the last refusal a read can make,
-//!  so a control that showed only the stop would not show that a removal which
-//!  refuses stops nothing.
-//!  Every manager here is a stand-in and every task is a child this control
-//!  started and ends itself,
+//!  so a control that showed only the stop would not show that a removal which refuses stops nothing.
+//!  Every manager here is a stand-in and every task is a child this control started and ends itself,
 //!  so no control asks this machine's manager for anything
 //!  (`AGENTS.md`,
 //!  "Own every child,
@@ -324,8 +322,7 @@ fn the_work<'a>(
 }
 
 /// What:
-///  A locked holder that is this account's own service unit has that unit stopped
-///  through the manager,
+///  A locked holder that is this account's own service unit has that unit stopped through the manager,
 ///  and the two lines name the unit,
 ///  the copy that went with it and the command
 ///  that starts it again.
@@ -397,13 +394,10 @@ fn a_locked_unit_of_the_accounts_own_manager_is_stopped_and_the_removal_goes_on(
 }
 
 /// What:
-///  A stop the manager refused has the unit's tasks ended through the signal
-///  stage,
-///  and the sentence says which of the three states it met and what became of the
-///  task.
+///  A stop the manager refused has the unit's tasks ended through the signal stage,
+///  and the sentence says which of the three states it met and what became of the task.
 /// Why:
-///  The owner's answer ends a unit's processes only where the stop fails or the
-///  service comes back,
+///  The owner's answer ends a unit's processes only where the stop fails or the service comes back,
 ///  so a person has to read which one happened before starting the unit again.
 #[test]
 fn a_stop_that_is_refused_ends_the_units_tasks_and_says_which_happened() {
@@ -460,8 +454,7 @@ fn a_stop_that_is_refused_ends_the_units_tasks_and_says_which_happened() {
 ///  and the sentence names the state the stop met as that one.
 /// Why:
 ///  A unit with `Restart=` holds the clone again after a stop it survived,
-///  and the design's third state names that cause rather than a stop that
-///  simply failed.
+///  and the design's third state names that cause rather than a stop that simply failed.
 #[test]
 fn a_unit_the_manager_brought_back_has_its_tasks_ended_and_says_so() {
     let blocker: Blocker = a_task_that_has_gone();
@@ -502,13 +495,11 @@ fn a_unit_the_manager_brought_back_has_its_tasks_ended_and_says_so() {
 }
 
 /// What:
-///  An act whose holders include no locked unit of this account's own manager
-///  stops nothing,
+///  An act whose holders include no locked unit of this account's own manager stops nothing,
 ///  asks no manager and reads no line.
 /// Why:
 ///  An ordinary two-force removal is the act it was,
-///  and a stop that ran for a holder of another kind would ask a manager for a
-///  unit nothing read.
+///  and a stop that ran for a holder of another kind would ask a manager for a unit nothing read.
 #[test]
 fn an_act_with_no_locked_unit_stops_nothing_and_asks_no_manager() {
     let asked: Cell<usize> = Cell::new(0);
@@ -536,13 +527,11 @@ fn an_act_with_no_locked_unit_stops_nothing_and_asks_no_manager() {
 }
 
 /// What:
-///  A locked holder that is no service unit of this account's own manager is
-///  treated exactly as before:
+///  A locked holder that is no service unit of this account's own manager is treated exactly as before:
 ///  this act stops nothing for it and it is left to the signal stage.
 /// Why:
 ///  Such a holder has no manager to stop it through,
-///  so the design's own refusal for it stands and this round changes nothing
-///  about it.
+///  so the design's own refusal for it stands and this round changes nothing about it.
 #[test]
 fn a_locked_holder_that_is_no_unit_of_the_accounts_manager_is_left_to_the_signal_stage() {
     let asked: Cell<usize> = Cell::new(0);
@@ -570,8 +559,7 @@ fn a_locked_holder_that_is_no_unit_of_the_accounts_manager_is_left_to_the_signal
 ///  and the refusal names what the read answered.
 /// Why:
 ///  The stop asks a manager for a unit of this account alone,
-///  so a task that has left one is a state the removal refuses rather than
-///  guesses at.
+///  so a task that has left one is a state the removal refuses rather than guesses at.
 #[test]
 fn a_line_that_names_no_unit_of_this_account_refuses_before_any_stop() {
     let asked: Cell<usize> = Cell::new(0);
@@ -1356,8 +1344,7 @@ fn a_live_state_letter_is_no_change_and_an_ended_process_is() {
 ///  A stand-in for the act's whole stop,
 ///  which records whether it was asked and answers one line.
 /// Why:
-///  A control that shows the order needs to know whether the stop was reached at
-///  all,
+///  A control that shows the order needs to know whether the stop was reached at all,
 ///  and it may ask no manager itself.
 ///
 /// In TS you'd write (pseudocode):
@@ -1529,8 +1516,7 @@ fn a_holder_the_never_end_set_spares_stops_nothing() {
 }
 
 /// What:
-///  A locked holder that is a task of the unit the command itself runs in is
-///  refused by name,
+///  A locked holder that is a task of the unit the command itself runs in is refused by name,
 ///  and nothing is stopped.
 /// Why:
 ///  The command may not stop the unit it prints into,
@@ -1668,8 +1654,7 @@ fn a_locked_unit_of_the_commands_own_unit_names_the_line_to_run_again_and_stops_
 }
 
 /// What:
-///  A locked unit the act may stop has its stop asked once the act's own refusals
-///  have passed,
+///  A locked unit the act may stop has its stop asked once the act's own refusals have passed,
 ///  and the stop's line stands in front of the lines of what was ended.
 /// Why:
 ///  The position and the order are the owner's answer itself,
@@ -1703,8 +1688,7 @@ fn a_locked_unit_the_act_may_stop_has_its_line_after_every_refusal_passed() {
 }
 
 /// What:
-///  A stopped unit files exactly one journal entry whose fields are the
-///  `unit-stopped` line's own facts.
+///  A stopped unit files exactly one journal entry whose fields are the `unit-stopped` line's own facts.
 /// Why:
 ///  The project made the journal the record of who a forced removal ended,
 ///  and a unit this removal stopped is such an ending,
@@ -1779,8 +1763,7 @@ fn a_stopped_unit_files_one_entry_whose_fields_are_the_lines() {
 /// Why:
 ///  Each task ended after a stop that failed is an ending the record has to carry,
 ///  and the state the stop met,
-///  the tasks and the read afterwards are what a person
-///  asks of it.
+///  the tasks and the read afterwards are what a person asks of it.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

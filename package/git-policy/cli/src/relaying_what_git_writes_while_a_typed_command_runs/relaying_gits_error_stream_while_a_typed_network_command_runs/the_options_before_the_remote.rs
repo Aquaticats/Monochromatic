@@ -100,8 +100,7 @@ pub fn remote_operand(
 ///  Git's own option table for one of the four commands.
 /// Why:
 ///  The table decides which token is a value and which is the remote,
-///  and a wrong guess relays a command whose remote is not
-///  ssh;
+///  and a wrong guess relays a command whose remote is not ssh;
 ///  the rows mirror `git <command> -h` of Git 2.56.1.
 ///
 /// In TS you'd write (pseudocode):

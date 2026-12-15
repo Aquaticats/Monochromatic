@@ -83,8 +83,7 @@ fn the_traces_live_in_the_wrappers_own_record_home() {
 ///  A clone that filed no answer reads as nothing,
 ///  which is the ordinary answer of every slot a forced act never touched.
 /// Why:
-///  A reader that refused on the absent file would stop every command of a repository whose
-///  removal was never forced.
+///  A reader that refused on the absent file would stop every command of a repository whose removal was never forced.
 #[test]
 fn a_clone_that_filed_no_answer_reads_as_nothing() {
     let common: PathBuf = fixture("forced-act-traces-absent");

@@ -173,8 +173,7 @@ pub fn merge_stops(
 /// What:
 ///  Read the arguments after the subcommand of a cherry-pick or revert,
 /// by exact spelling,
-/// and say whether they continue a
-///  sequence (`--continue`,
+/// and say whether they continue a sequence (`--continue`,
 /// `--skip`),
 /// whose options Git saved.
 /// Why:
@@ -226,8 +225,7 @@ pub fn pick_stops(region: &[OsString]) -> Option<(Stops, bool)> {
 /// Why:
 ///   `--continue` takes the options of the first command (`save_opts`,
 /// `sequencer.c` lines 3734 to 3760);
-/// the lines of the
-///  file are `name = value` under `[options]`.
+/// the lines of the file are `name = value` under `[options]`.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

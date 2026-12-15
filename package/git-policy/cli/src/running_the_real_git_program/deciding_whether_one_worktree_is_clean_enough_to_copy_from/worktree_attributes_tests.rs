@@ -1,8 +1,7 @@
 //! Controls for the byte-level lexer and matcher of attributes lines:
 //! Git's blanks and NUL rule,
 //! the byte order mark,
-//! ASCII
-//!  case folding only,
+//! ASCII case folding only,
 //! and "may apply" for every spelling the matcher does not model.
 
 use super::*;
@@ -42,8 +41,7 @@ fn only_ascii_letters_fold() {
 
 /// A pattern without a slash matches the name at any depth below its directory,
 /// one with a slash is anchored there,
-/// and a
-///  spelling the matcher does not model answers yes.
+/// and a spelling the matcher does not model answers yes.
 #[test]
 fn a_pattern_applies_by_name_or_by_path_below_its_directory() {
     assert!(may_apply(b"*.dat", b"", b"deep/er/data.dat"));

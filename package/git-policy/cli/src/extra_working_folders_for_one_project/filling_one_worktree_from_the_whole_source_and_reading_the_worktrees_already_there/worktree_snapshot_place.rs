@@ -173,21 +173,17 @@ pub struct PlaceSeams<'a> {
 /// Why:
 ///   `RENAME_EXCHANGE` leaves no instant at which the destination is missing or incomplete;
 /// the old destination,
-/// a
-///  directory with Git's `.git` file,
+/// a directory with Git's `.git` file,
 /// ends up at the stage name for `settle_displaced`.
-/// The names are looked up in the held
-///  parent;
+/// The names are looked up in the held parent;
 /// the destination must be the directory Git made,
 /// and a directory that is not is swapped back.
-/// When the swap back
-///  fails,
+/// When the swap back fails,
 /// the error says the stage name no longer holds the snapshot,
 /// so the caller does not remove what is there.
 /// The success is the object the destination names afterwards:
 /// the snapshot,
-/// whose identity the
-///  reservation of the destination takes,
+/// whose identity the reservation of the destination takes,
 /// because the directory Git made is not there any more.
 ///
 /// In TS you'd write (pseudocode):

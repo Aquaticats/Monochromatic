@@ -1,16 +1,13 @@
 //! What:
 //!  The index locks the migration holds:
-//! one `index.lock` file for the main index and one for the index of each linked
-//!  worktree,
+//! one `index.lock` file for the main index and one for the index of each linked worktree,
 //! each carrying a token that names this migration.
 //! Why:
 //!  Git writes an index by creating `index.lock` exclusively,
 //! writing it and renaming it over `index`.
-//! A migration that
-//!  swaps the checkout directory under such a writer,
+//! A migration that swaps the checkout directory under such a writer,
 //! or copies a half-written lock into the new tree,
-//! damages the
-//!  index.
+//! damages the index.
 //! So the migration creates the lock files itself,
 //! in the old tree before its last copy and in the new tree
 //!  before the exchange,
@@ -21,31 +18,24 @@
 //! never exempted from the refusals,
 //! and never removed.
 //!  The linked worktrees' administrative directories live inside `.git`,
-//! so their locks and indexes travel with the
-//!  main checkout whether or not the worktree directory is inside it.
+//! so their locks and indexes travel with the main checkout whether or not the worktree directory is inside it.
 //!
 //! Why these locks stay:
 //!  They are Git's own protocol for writing an index,
 //! not a lock of this wrapper's invention:
-//! Git creates `index.lock`
-//!  exclusively and treats its presence as "an index writer is active",
-//! so no design that leaves the name alone can keep
-//!  Git out of an index while the checkout directory is exchanged.
+//! Git creates `index.lock` exclusively and treats its presence as "an index writer is active",
+//! so no design that leaves the name alone can keep Git out of an index while the checkout directory is exchanged.
 //! Each lock covers one index (never the repository),
-//! is
-//!  created with `O_EXCL` and never waited for (a foreign lock stops the migration with the file named),
+//! is created with `O_EXCL` and never waited for (a foreign lock stops the migration with the file named),
 //! and is held from
 //!  before the last copy to the end of the index rewrite,
-//! which is the span in which a Git writer could be lost in the
-//!  exchange.
+//! which is the span in which a Git writer could be lost in the exchange.
 //! Which command may migrate a checkout at all is not decided here:
-//! `single_owner_claim.rs` decides that
-//!  without a lock.
+//! `single_owner_claim.rs` decides that without a lock.
 //! Owner rule:
 //! concurrency is lock-free first;
 //! a lock that must stay covers the smallest unit,
-//! with its
-//!  reason beside it.
+//! with its reason beside it.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -67,8 +57,7 @@ const LOCK_NAME: &str = "index.lock";
 ///  The text written into every lock file of this migration.
 /// Why:
 ///   The journal's start time is unique to the migration and survives a kill,
-/// so a rerun recognises the locks of the
-///  run it resumes and nobody else's.
+/// so a rerun recognises the locks of the run it resumes and nobody else's.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

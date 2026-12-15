@@ -5,20 +5,16 @@
 //!  The manual-push policies must scan exactly what Git would publish,
 //! so the probe asks Git:
 //!  `git push --dry-run --porcelain` reports each destination and ref update (`manual_push_porcelain`),
-//! the local
-//!  objects come from that report or from one `rev-parse`,
+//! the local objects come from that report or from one `rev-parse`,
 //! and `git ls-remote --refs` confirms each destination value.
 //!  A remote ref that changed between negotiation and confirmation stops the probe.
 //!  No program of ours is started for this,
 //! and no hook or shell text is written:
-//! an earlier version recorded Git's
-//!  update lines with a shell hook (`doc/planning/cli-git-no-self-invocation.md`).
+//! an earlier version recorded Git's update lines with a shell hook (`doc/planning/cli-git-no-self-invocation.md`).
 //!  Every Git child here is bounded by the query deadline,
 //! so a remote that never answers cannot hold the push.
-//!  What one destination's confirmation holds sits in
-//! `manual_push_probe_confirmation.rs`,
-//!  and the steps that confirm every destination side by side in
-//! `manual_push_probe_destination_blocks.rs`,
+//!  What one destination's confirmation holds sits in `manual_push_probe_confirmation.rs`,
+//!  and the steps that confirm every destination side by side in `manual_push_probe_destination_blocks.rs`,
 //!  so each file fits the package's length limit (`rust/max-lines`);
 //!  this file re-exports their faces so no caller changes.
 //!
@@ -82,8 +78,7 @@ use std::ffi::OsString;
 
 /// The bytes one query holds at its peak:
 /// `MEASURED_WHOLE_HISTORY_QUERY` rounded up to a power of two.
-/// The coordinator's pick
-///  under the owner's delegation,
+/// The coordinator's pick under the owner's delegation,
 /// open to the owner's veto (`doc/planning/cli-git-shipped-limits-audit.md`,
 /// "Parallelism caps
 ///  and memory estimates").
@@ -100,13 +95,11 @@ use crate::pushing_after_a_commit_and_pushing_by_hand::working_out_what_a_typed_
 /// What:
 ///  One manual-push discovery:
 ///  the updates the destination confirmed,
-///  and the destination's branches when the push went to
-///  exactly one destination.
+///  and the destination's branches when the push went to exactly one destination.
 /// Why:
 ///   The manual-push policies read the updates,
 /// and the Git LFS upload plan reads the branches,
-/// and
-///  both come from the one connection the confirmation makes.
+/// and both come from the one connection the confirmation makes.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -125,12 +118,10 @@ pub struct ProbedPush {
 /// What:
 ///  Discover the exact updates the push would send,
 /// confirmed against each destination,
-/// and the destination's
-///  branches.
+/// and the destination's branches.
 /// Why:
 ///   A typed push already asks the destination for its refs once;
-/// carrying those answers to the upload
-///  plan is what keeps a typed push at `main`'s connection count.
+/// carrying those answers to the upload plan is what keeps a typed push at `main`'s connection count.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -154,8 +145,7 @@ pub fn probe_manual_push_and_destination(
 /// confirmed against each destination.
 /// Why:
 ///   The lifecycle's candidates and published-set reads both start from these updates;
-/// a caller that
-///  also plans an upload takes `probe_manual_push_and_destination`,
+/// a caller that also plans an upload takes `probe_manual_push_and_destination`,
 /// which reads the same connection.
 ///
 /// In TS you'd write (pseudocode):
@@ -338,8 +328,7 @@ pub fn probe_manual_push_and_destination_on(
 /// each as a bounded query run with the global options in front.
 /// Why:
 ///   The resolver asks through the `GitQuery` trait;
-/// the Git context and the global options a question needs are two borrowed
-///  values,
+/// the Git context and the global options a question needs are two borrowed values,
 /// so a struct stands where a closure that captured them stood.
 ///
 /// In TS you'd write (pseudocode):

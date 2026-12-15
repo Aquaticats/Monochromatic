@@ -9,8 +9,7 @@
 //!  because the age of an entry is the only evidence a collection has
 //!  (`a_private_scratch_folder_and_the_stale_entries_a_sweep_removes.rs`),
 //!  and a client that is gone renews nothing.
-//!  So a request that waited longer than that age would lose the tree it lands on
-//!  to the collection a landing starts
+//!  So a request that waited longer than that age would lose the tree it lands on to the collection a landing starts
 //!  (`service_repository_scratch_sweep.rs`),
 //!  and the cleanup that follows its branch move would find neither the tree nor a copy of it
 //!  (`remove_conclusion_state`,

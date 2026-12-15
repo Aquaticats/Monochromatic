@@ -6,8 +6,7 @@
 //!  so the pool,
 //!  the checkout dataset and the table reading are stated once.
 //!  A run on this machine prints one `SKIPPED` line and returns,
-//!  so the recipe that pulls the log can tell an arm that ran from one that
-//!  did not.
+//!  so the recipe that pulls the log can tell an arm that ran from one that did not.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -84,8 +83,7 @@ impl Fixture {
     /// Why:
     ///  The arm makes a mount and reads a pool as root,
     ///  which no control on a person's machine may do,
-    ///  so the arm returns with one `SKIPPED` line unless the guest's own
-    ///  name is this machine's.
+    ///  so the arm returns with one `SKIPPED` line unless the guest's own name is this machine's.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts

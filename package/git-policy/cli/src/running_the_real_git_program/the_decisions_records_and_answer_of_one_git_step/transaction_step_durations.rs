@@ -5,18 +5,15 @@
 //! kept until a timing record takes them.
 //! Why:
 //!  A timing record that names only phases cannot say which step spent a slow phase:
-//! on 2026-11-07 a commit spent 241 s in its
-//! build phase,
+//! on 2026-11-07 a commit spent 241 s in its build phase,
 //! which runs real Git in a scratch repository,
-//! and the record held no entry for that step (the quiet ledger keeps
-//! the longest quiet gap of a step,
+//! and the record held no entry for that step (the quiet ledger keeps the longest quiet gap of a step,
 //! not how long it ran).
 //! The name is the program and the subcommand (`git commit`),
 //! never a path,
 //! a message,
 //! an option value or the environment,
-//! so a
-//! record carries nothing the person typed.
+//! so a record carries nothing the person typed.
 //! The list is bounded (`MAX_STEP_RUNS`) and says how many entries it dropped,
 //! so a record never grows with the work.
 //!
@@ -42,21 +39,17 @@ use std::time::{
 /// The most steps one record lists.
 ///
 /// Measured on 2026-11-07 with `strace` over ten commits of the shaped repository (`native:perf --trace-directory`):
-/// a commit starts
-/// 10 Git processes in the client and 7 in the service,
+/// a commit starts 10 Git processes in the client and 7 in the service,
 /// 17 in all.
-/// A landing that loses its branch is prepared again at most
-/// `LANDING_ATTEMPTS` (3) times,
+/// A landing that loses its branch is prepared again at most `LANDING_ATTEMPTS` (3) times,
 /// so the most one commit starts is 3 times 17,
 /// 51;
 /// 64 is the next power of two above it.
-/// The record
-/// names how many steps went unlisted,
+/// The record names how many steps went unlisted,
 /// so a longer run is counted,
 /// not lost silently.
 /// At about 70 bytes an entry,
-/// 64 entries are
-/// under 4.5 KiB,
+/// 64 entries are under 4.5 KiB,
 /// a small share of the one mebibyte the timing file holds.
 pub const MAX_STEP_RUNS: usize = 64;
 
@@ -219,8 +212,7 @@ pub fn step_time_between(
 /// a digit,
 /// a space,
 /// a hyphen or an underscore replaced by `?`,
-/// so a name can
-///  never carry a path,
+/// so a name can never carry a path,
 /// an option value or a separator of the log line.
 /// The note of a failed step (`git_step_failure.rs`) is written with it too,
 /// so both records name a step the same way.
@@ -355,8 +347,7 @@ pub fn steps_json(figures: &[StepFigure]) -> String {
 /// Why:
 ///   The service's lines are `key=value` words;
 /// the name has no semicolon,
-/// at sign or plus because it is a program and a
-///  subcommand of Git.
+/// at sign or plus because it is a program and a subcommand of Git.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

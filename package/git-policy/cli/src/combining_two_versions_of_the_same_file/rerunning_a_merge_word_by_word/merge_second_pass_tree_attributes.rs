@@ -68,8 +68,7 @@ pub struct AttributeProbe<'a> {
 /// What:
 ///  The value of `attr.tree`,
 /// read in process when the readers take the repository and from Git when they decline it;
-/// `None` when
-///  neither can say,
+/// `None` when neither can say,
 /// and `Some(None)` when it is not configured.
 /// Why:
 ///   The in-process reader declines an environment that holds a `GIT_*` variable it does not know (`GIT_EDITOR` is one many
@@ -140,11 +139,9 @@ async fn configured_attribute_tree(probe: &AttributeProbe<'_>) -> Option<Option<
 ///  whether a file sets the key or not;
 /// a value no tree resolves to is ignored,
 /// as a configured one is,
-/// and is told apart from
-///  none at all here.
+/// and is told apart from none at all here.
 /// `--config-env` takes its value from the environment,
-/// and Git stops before it reads anything when
-///  the variable it names is not there,
+/// and Git stops before it reads anything when the variable it names is not there,
 /// so that case is told apart from "nothing names the key".
 ///
 /// In TS you'd write (pseudocode):
@@ -242,12 +239,10 @@ enum AttributeChoice {
 ///  (`attr.c`,
 /// `compute_default_attr_source`,
 /// lines 1202 to 1231);
-/// a value of the configuration that does not resolve to a tree
-///  is ignored,
+/// a value of the configuration that does not resolve to a tree is ignored,
 /// as Git ignores it,
 /// while one of the other two that does not resolve is an error of Git's own.
-/// A layout or a
-///  configuration the in-process readers decline counts as a person's choice that cannot be seen.
+/// A layout or a configuration the in-process readers decline counts as a person's choice that cannot be seen.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -318,12 +313,10 @@ async fn attribute_choice(probe: &AttributeProbe<'_>) -> AttributeChoice {
 
 /// What:
 ///  The variable pair that makes a merge from objects read the attributes of `tip`,
-/// only where Git itself would read no
-///  attribute tree.
+/// only where Git itself would read no attribute tree.
 /// Why:
 ///   So the first side's tip is named only when none of the three sources applies:
-/// the person's choice is never
-///  overridden.
+/// the person's choice is never overridden.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -347,8 +340,7 @@ pub async fn attribute_tree_variables(
 /// entered on the runtime once.
 /// Why:
 ///   The isolated merge,
-/// the commit replay merge and the shadow replay read the attribute tree
-/// on a thread of their own,
+/// the commit replay merge and the shadow replay read the attribute tree on a thread of their own,
 /// and the face above is refused there only inside the runtime;
 /// the choice,
 /// the questions and the words are the awaited face's,
@@ -400,16 +392,12 @@ fn any_attributes_conflict(conflicts: &[Conflict]) -> bool {
 ///  Where the second pass of a merge from objects reads the `merge` attribute of its candidates.
 /// Why:
 ///   The tree the merge produced carries the `.gitattributes` of both sides as the merge left them,
-/// so a rule the
-///  merge itself introduces applies to the files of that same merge;
-/// reading the first side's tip alone let such a
-///  file be merged by word and committed.
+/// so a rule the merge itself introduces applies to the files of that same merge;
+/// reading the first side's tip alone let such a file be merged by word and committed.
 /// The tree is named only where the person named none,
-/// and only when the merge
-///  left no `.gitattributes` conflicted:
+/// and only when the merge left no `.gitattributes` conflicted:
 /// a conflicted one holds Git's markers,
-/// and a rule read from
-///  between them is no side's rule.
+/// and a rule read from between them is no side's rule.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

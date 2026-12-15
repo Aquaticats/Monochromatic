@@ -1,5 +1,4 @@
-//! Controls for the shared write steps and the switch a control uses to keep
-//! its writes in the page cache,
+//! Controls for the shared write steps and the switch a control uses to keep its writes in the page cache,
 //! for the extent that switch covers inside the command and the conversion,
 //! for the writer that replaces a link at a name and never writes through it,
 //! and for the refusal of the syncs' count to a control that does not own its process.
@@ -124,8 +123,7 @@ fn a_write_that_keeps_its_bytes_in_memory_writes_all_of_them() {
 /// or nothing where this system has no such handle.
 /// Why:
 ///   A regular file reads back from the page cache whether or not its flush ran,
-/// so the bytes alone never say which
-///  branch of the write step was taken;
+/// so the bytes alone never say which branch of the write step was taken;
 /// this handle answers differently to the two,
 /// which is what tells them apart.
 fn handle_that_cannot_be_flushed() -> Option<std::fs::File> {
@@ -172,8 +170,7 @@ fn the_switch_decides_whether_a_write_is_flushed() {
 /// Why:
 ///   The switch belongs to the calling thread,
 /// so a nested call on a platform that flushes has to turn the flushes back on;
-/// the
-///  platform records what a flush of `procfs`,
+/// the platform records what a flush of `procfs`,
 /// which refuses one,
 /// answered there.
 fn flushing(
@@ -267,8 +264,7 @@ fn a_conversion_on_a_platform_that_flushes_flushes_inside_one_that_skips() {
 ///  and the file it points at keeps its bytes.
 /// Why:
 ///   A plain write follows the link and truncates the target,
-/// so a link planted at a list's name would let the command
-///  overwrite a file of the person's own.
+/// so a link planted at a list's name would let the command overwrite a file of the person's own.
 #[test]
 fn a_link_at_the_targets_name_is_replaced_and_its_target_is_untouched() {
     let root: PathBuf = fixture("file-write-link");
@@ -335,8 +331,7 @@ fn a_write_that_cannot_be_put_in_place_leaves_nothing_behind() {
 ///  The counts belong to the whole process,
 ///  and two controls of a threaded run that take them read each other's work and set each other's to nothing
 ///  (issue 6496);
-///  the refusal is what makes a control that forgot its child fail here
-///  instead of passing on a count it never made.
+///  the refusal is what makes a control that forgot its child fail here instead of passing on a count it never made.
 #[test]
 #[should_panic(expected = "belongs to the whole process")]
 fn taking_the_sync_counts_outside_a_child_of_the_control_is_refused() {

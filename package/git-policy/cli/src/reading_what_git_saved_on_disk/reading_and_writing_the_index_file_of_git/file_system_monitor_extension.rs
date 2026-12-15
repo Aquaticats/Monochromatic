@@ -8,12 +8,10 @@
 //! Why:
 //!  When fsmonitor is on,
 //! Git keeps the extension across an index write and rebuilds its bitmap from the entries:
-//! an entry
-//!  it just made is not marked valid,
+//! an entry it just made is not marked valid,
 //! so it is listed as dirty,
 //! and the positions follow the entries that remain.
-//! The token
-//!  is kept as read;
+//! The token is kept as read;
 //! nothing here asks the monitor anything.
 //!
 //! In TS you'd write (pseudocode):
@@ -45,8 +43,7 @@ pub struct Fsmonitor {
 
 /// The extension from its bytes,
 /// or `None` for a form Git would reject;
-/// its bitmap may name at most `entries` entries (Git
-///  stops with an error on a longer one,
+/// its bitmap may name at most `entries` entries (Git stops with an error on a longer one,
 /// `assert_index_minimum`).
 pub fn read_fsmonitor(
     data: &[u8],

@@ -115,8 +115,7 @@ fn event(path: &str) -> EventPath {
 }
 
 /// Every kind of finding the rule reports reaches the engine with its kebab-case code,
-/// the file and the rule's own
-///  sentence,
+/// the file and the rule's own sentence,
 /// and a clean manifest reports nothing.
 #[test]
 fn every_kind_of_finding_reaches_the_engine() {

@@ -93,8 +93,7 @@ fn a_long_option_resolves_the_way_gits_parser_does() {
 
 /// The table of options is the list `git worktree add -h` prints,
 /// so it cannot drift from Git:
-/// every option Git lists is in
-/// the table with the same letter,
+/// every option Git lists is in the table with the same letter,
 /// name and value,
 /// and the table lists nothing Git does not.
 #[test]
@@ -185,8 +184,7 @@ fn the_option_table_matches_what_git_prints_for_dash_h() {
 
 /// An exact name wins over a longer name it is a prefix of,
 /// even when the longer name comes first;
-/// the real table has no such
-/// pair,
+/// the real table has no such pair,
 /// so a table that has one shows the rule.
 #[test]
 fn an_exact_name_wins_over_the_names_it_is_a_prefix_of() {

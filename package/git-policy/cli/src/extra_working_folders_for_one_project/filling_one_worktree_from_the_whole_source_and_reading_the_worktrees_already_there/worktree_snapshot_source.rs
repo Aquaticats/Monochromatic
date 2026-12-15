@@ -1,23 +1,18 @@
 //! What:
 //!  Whether the creating worktree can be the source of a snapshot for a new worktree,
 //! decided before real Git runs,
-//! and
-//!  everything the snapshot needs to know about it.
+//! and everything the snapshot needs to know about it.
 //! Why:
 //!  A snapshot copies the whole subvolume,
-//! so the source must be a subvolume root on the same filesystem as the
-//!  destination,
+//! so the source must be a subvolume root on the same filesystem as the destination,
 //! clean,
 //! and free of every feature whose result would differ from Git's checkout:
 //! a sparse checkout,
-//! a
-//!  worktree-specific configuration,
+//! a worktree-specific configuration,
 //! a submodule,
-//! and a nested linked worktree that is an ordinary directory (a
-//!  snapshot carries its files,
+//! and a nested linked worktree that is an ordinary directory (a snapshot carries its files,
 //! and removing them one by one costs more than the checkout saves).
-//! Each refusal returns
-//!  its reason in words;
+//! Each refusal returns its reason in words;
 //! the caller logs it and falls to the next rung without a word to the person.
 //!
 //! In TS you'd write (pseudocode):
@@ -142,8 +137,7 @@ pub fn registered_roots(common_dir: &Path) -> Vec<PathBuf> {
 /// if any.
 /// Why:
 ///   A nested worktree that is a subvolume appears in a snapshot as an empty directory;
-/// an ordinary directory would be
-///  carried with all its files.
+/// an ordinary directory would be carried with all its files.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -164,8 +158,7 @@ fn nested_ordinary_worktree(nested: &[PathBuf]) -> Option<PathBuf> {
 /// Why:
 ///   A recorded path reached through a link names a directory the snapshot carries as a link,
 /// not as a stub;
-/// the
-///  snapshot rung leaves such a source to the next rung.
+/// the snapshot rung leaves such a source to the next rung.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -186,20 +179,14 @@ fn nested_through_link(nested: &[PathBuf]) -> Option<PathBuf> {
 ///  timed as the work `trashIgnored`.
 /// Why:
 ///   The answer decides whether another command's stage container is renamed into a trash in one step
-/// or removed in the
-///  foreground,
+/// or removed in the foreground,
 /// and a linked worktree has the same ignore rules as the checkout it was made from.
-/// The
-///  repository's own exclude line is written before the question is asked,
-/// so the answer does not depend on what the
-///  target commit ignores:
-/// an add whose target commit ignores nothing under `.claude/` still gets a trash it can set aside
-///  at once,
+/// The repository's own exclude line is written before the question is asked,
+/// so the answer does not depend on what the target commit ignores:
+/// an add whose target commit ignores nothing under `.claude/` still gets a trash it can set aside at once,
 /// and the standing trash is still unstageable (`worktree_trash_exclude_line.rs`).
-/// A line that cannot be
-///  written leaves the question to the ignore rules the repository already has,
-/// and a `false` answer removes the directories
-///  in the foreground,
+/// A line that cannot be written leaves the question to the ignore rules the repository already has,
+/// and a `false` answer removes the directories in the foreground,
 /// which is the safe shape the person already had.
 ///
 /// In TS you'd write (pseudocode):
@@ -242,8 +229,7 @@ fn ignore_line_written(common_dir: &Path) -> bool {
 ///  `trash_location_ignored_timed` with the Git child awaited on the runtime.
 /// Why:
 ///   The question is one of the three the source check asks on a task of the runtime,
-/// beside the configuration read and the
-///  cleanliness check;
+/// beside the configuration read and the cleanliness check;
 /// the run's bound and quiet window are the synchronous face's.
 ///
 /// In TS you'd write (pseudocode):
@@ -265,13 +251,11 @@ async fn trash_location_ignored_timed_awaiting(
 /// What:
 ///  Check the creating worktree for everything a copy of its files needs,
 /// from the cheapest check to the dearest,
-/// and
-///  collect what the later steps use;
+/// and collect what the later steps use;
 /// the refusal is the error.
 /// Why:
 ///   The dear checks (the clean check starts one Git run) happen once for both rungs,
-/// and only after a cheap check let a
-///  rung through.
+/// and only after a cheap check let a rung through.
 /// The kind of the refusal lets the ladder tell the person the cause in fitting words.
 ///
 /// In TS you'd write (pseudocode):
@@ -288,14 +272,12 @@ pub fn source_refusal(
 /// What:
 ///  `source_refusal`,
 /// except that a main checkout with only ordinary uncommitted changes is a source too,
-/// carrying the list of
-///  its changes;
+/// carrying the list of its changes;
 /// every other refusal stays.
 /// Why:
 ///   The ladder snapshots such a source and restores the copy to the new worktree's `HEAD`;
 /// the clone rung takes the same source and clones the paths its proof settles while Git writes the rest,
-/// and the other
-///  callers of the clean answer see clean sources only.
+/// and the other callers of the clean answer see clean sources only.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -313,8 +295,7 @@ type TrashAndCleanVerdicts = (bool, Result<CleanSource, CleanRefusal>);
 
 /// What:
 ///  `read whether the trash location is ignored` and `check the cleanliness of the source` on a task of the runtime:
-/// the trash question awaited
-///  through its child and the cleanliness check awaited through its own two waits.
+/// the trash question awaited through its child and the cleanliness check awaited through its own two waits.
 /// Why:
 ///   The two read different things and write nothing;
 /// the verdicts are read in the order the checks have always had.
@@ -335,14 +316,12 @@ async fn check_trash_and_cleanliness_awaiting(
 /// What:
 ///  The three checks the source needs before it can be copied:
 /// the configuration read,
-/// the ignore rule of the trash
-///  location and the cleanliness of the files,
+/// the ignore rule of the trash location and the cleanliness of the files,
 /// each a wait of this task where Git is asked.
 /// Why:
 ///   The three read different things and write nothing,
 /// so they run beside each other;
-/// the filesystem proof inside the
-///  cleanliness check is a job of the blocking pool (`worktree_clean.rs`),
+/// the filesystem proof inside the cleanliness check is a job of the blocking pool (`worktree_clean.rs`),
 /// so no walk of the source holds the Git waits open.
 ///
 /// In TS you'd write (pseudocode):
@@ -363,8 +342,7 @@ async fn the_checks_of_the_source(
 /// for the state where no runtime can be built.
 /// Why:
 ///   The owner's rule is "Commits should never fail.",
-/// so an add whose checks cannot share the runtime still gets the same three
-///  answers and the same refusals;
+/// so an add whose checks cannot share the runtime still gets the same three answers and the same refusals;
 /// nothing runs beside anything,
 /// which is the only difference.
 ///
@@ -476,8 +454,7 @@ fn checked_source(
 /// Why:
 ///   The restore starts from the index the snapshot carries,
 /// which is one instant with the files;
-/// a linked worktree's index
-///  lies outside its directory and is not in the snapshot.
+/// a linked worktree's index lies outside its directory and is not in the snapshot.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -552,13 +529,11 @@ pub fn snapshot_blocker(source: &SnapshotSource) -> Option<String> {
 /// What:
 ///  Decide whether the creating worktree of a planned add can be the snapshot source:
 /// the cheap refusals,
-/// the shared
-///  checks,
+/// the shared checks,
 /// then what only a snapshot minds.
 /// Why:
 ///   The ladder asks the three in turn so the clone rung can share the dear checks;
-/// this is the whole question for the
-///  snapshot alone.
+/// this is the whole question for the snapshot alone.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

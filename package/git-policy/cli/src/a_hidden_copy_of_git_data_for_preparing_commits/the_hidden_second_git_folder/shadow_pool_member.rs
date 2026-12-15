@@ -17,8 +17,7 @@
 //!  a file another command wrote since the fill
 //!  (`FETCH_HEAD`,
 //! a log generation,
-//! a worktree)
-//!  is state no commit reads,
+//! a worktree) is state no commit reads,
 //! so it neither makes a member wrong nor refuses one.
 //! Everything here is a read:
 //! the comparison costs no directory-entry creation on the volume a commit already waits on.
@@ -364,14 +363,12 @@ fn reset_link_questions() {
 ///   Every file of a member is compared byte for byte:
 /// its config and alternates name paths,
 ///  and the worktree's configuration can hold one too,
-/// so two files that differ only in bytes that are not UTF-8
-///  decode to the same text and would be judged equal.
+/// so two files that differ only in bytes that are not UTF-8 decode to the same text and would be judged equal.
 /// A member that kept the older one would hand a commit the editor,
 /// the hook
 ///  or the command the person has since changed.
 /// A missing entry is a difference the caller refuses,
-/// not an error it has to tell from a
-///  real one.
+/// not an error it has to tell from a real one.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

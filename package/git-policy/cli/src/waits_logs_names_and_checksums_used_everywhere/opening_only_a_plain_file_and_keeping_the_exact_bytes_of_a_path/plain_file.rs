@@ -1,25 +1,20 @@
 //! What:
 //!  Reading a file only when it is a plain one:
 //! opened without blocking and without following a link,
-//! refused when
-//!  the open handle is a named pipe,
+//! refused when the open handle is a named pipe,
 //! a device or a directory,
 //! and never read past a limit;
 //! and writing one the same way.
 //! Why:
 //!  Opening a named pipe for reading waits for a writer that may never come,
-//! and a command that waits while it
-//!  owns a checkout or a worktree blocks every other command that wants it,
+//! and a command that waits while it owns a checkout or a worktree blocks every other command that wants it,
 //! with nothing said and no end.
-//! A
-//!  file beside a checkout can be made by any process that may write that directory,
+//! A file beside a checkout can be made by any process that may write that directory,
 //! and a `.git`,
-//! a
-//!  registration's `gitdir`,
+//! a registration's `gitdir`,
 //! a journal and a list of files are all read this way,
 //! and a name the wrapper writes inside a directory of its own is written this way,
-//! so the type is taken from the open
-//!  handle:
+//! so the type is taken from the open handle:
 //! a name swapped for a link or a pipe between a check and the open cannot redirect the read or the write,
 //!  and the read is bounded by the caller's limit.
 //! A file a person names in a configuration is read through a link
@@ -46,15 +41,13 @@ use std::path::Path;
 /// so no record beside a checkout decides how much memory a command reads.
 ///  The measurement beside the value,
 /// on this repository on 2026-11-09:
-/// its `.git/config` is 74,878 bytes and
-///  its longest registration `gitdir` 122;
+/// its `.git/config` is 74,878 bytes and its longest registration `gitdir` 122;
 /// and on 2026-11-25 its `.git/config` had grown to 164,616 bytes,
 /// its `.git/FETCH_HEAD` was 183,958 bytes,
 ///  a linked worktree's `commondir` was 6 bytes
 /// and a `HEAD` file 21 to 81.
 ///  A list of unreadable files has no measurement:
-/// it holds one path per entry the migration
-///  could not read.
+/// it holds one path per entry the migration could not read.
 /// A worktree's `.git` file is read with the smaller `GIT_FILE_LIMIT`
 ///  (`worktree_convert_inspection.rs`).
 pub const SMALL_FILE_LIMIT: u64 = 1 << 20;
@@ -67,8 +60,7 @@ pub const GIT_FILE_LIMIT: u64 = 1 << 16;
 ///  shared by both opens so the two read alike.
 /// Why:
 ///   A person meets this text when a rules file is not one,
-/// and it names what the path
-///  holds instead.
+/// and it names what the path holds instead.
 const NOT_A_PLAIN_FILE: &str = "it is not a plain file (a named pipe, a device or a directory)";
 
 /// What:
@@ -85,8 +77,7 @@ enum Links {
     NotFollowed,
     /// The name may hold a link to the file,
     /// which is read:
-    /// a link of a person's own is the path a
-    /// configuration means.
+    /// a link of a person's own is the path a configuration means.
     Followed,
 }
 
@@ -144,8 +135,7 @@ pub fn open_without_blocking(path: &Path) -> std::io::Result<std::fs::File> {
 ///  and refused when the open handle is not a plain file.
 /// Why:
 ///   One body decides what a plain file is,
-/// so the two opens differ in their flags alone and neither can
-///  be read as a pipe or a directory.
+/// so the two opens differ in their flags alone and neither can be read as a pipe or a directory.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -187,8 +177,7 @@ fn require_plain(file: std::fs::File) -> std::io::Result<std::fs::File> {
 ///  a device or a directory.
 /// Why:
 ///   A caller that reads the file line by line needs the handle,
-/// and the type is taken from it so a name
-///  swapped for a pipe between a check and the open cannot redirect the read.
+/// and the type is taken from it so a name swapped for a pipe between a check and the open cannot redirect the read.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -283,8 +272,7 @@ fn read_bounded(
 /// What:
 ///  The bytes of the plain file at `path`,
 /// opened without blocking and without following a link,
-/// refused when it is
-///  anything else or larger than `limit`.
+/// refused when it is anything else or larger than `limit`.
 /// Why:
 ///   See the module description.
 ///
@@ -302,18 +290,14 @@ pub fn read_plain_file(
 /// What:
 ///  The bytes of the plain file `path` names,
 ///  opened without blocking and following a link,
-///  refused when the open handle is
-///  anything but a plain file or larger than `limit`.
+///  refused when the open handle is anything but a plain file or larger than `limit`.
 /// Why:
 ///   A rules file is named in a configuration by a person,
 ///  who may keep it behind a link of their own:
-/// following that
-///  link is the path the configuration means,
-/// while opening a named pipe for reading waits for a writer that may never
-///  come.
+/// following that link is the path the configuration means,
+/// while opening a named pipe for reading waits for a writer that may never come.
 /// The type is taken from the open handle here too,
-/// so a name swapped for a pipe after a look cannot be
-///  read at all.
+/// so a name swapped for a pipe after a look cannot be read at all.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -423,8 +407,7 @@ fn opened_for_writing(path: &Path) -> std::io::Result<std::fs::File> {
 /// Why:
 ///   See the module description:
 /// a write through a link loses the file it points at,
-/// and one to a named pipe
-///  waits for a reader that may never come.
+/// and one to a named pipe waits for a reader that may never come.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

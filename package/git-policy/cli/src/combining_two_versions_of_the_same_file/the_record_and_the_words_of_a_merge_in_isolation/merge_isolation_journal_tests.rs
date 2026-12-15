@@ -111,21 +111,17 @@ fn a_malformed_intent_is_refused() {
 
 /// What:
 ///  A record that ended is removed without flushing its directory,
-///  and a record the power loss brings back names a
-///  merge the branch already holds,
+///  and a record the power loss brings back names a merge the branch already holds,
 ///  which recovery only loses again.
 /// Why:
 ///  The flush after the removal was a third of the merge's fsyncs,
 /// and it sits on the path the person waits for:
-/// a
-///  merge that needs no resolution took 22 to 41 seconds in a measured disk stall where real Git took 9 to 16
+/// a merge that needs no resolution took 22 to 41 seconds in a measured disk stall where real Git took 9 to 16
 ///  milliseconds (finding 1 of the merge-and-pull audit of 2026-11-09).
 ///  It buys no safety:
-/// a record that comes back after a power loss names a merge whose commit the branch already
-///  holds,
+/// a record that comes back after a power loss names a merge whose commit the branch already holds,
 /// and `settle_failed_merge` drops it as already landed (`a_landed_merge_only_loses_its_record`),
-/// or
-///  one whose branch moved,
+/// or one whose branch moved,
 ///  which it settles the same way a later command always could.
 ///
 /// In TS you'd write (pseudocode):
@@ -206,8 +202,7 @@ fn a_record_is_written_listed_and_removed() {
 ///  including a path that is not text.
 /// Why:
 ///  A merge interrupted with the checkout cleared is finished from these bytes,
-/// so a path that lost one byte would
-///  put the person's work at a name nothing reads.
+/// so a path that lost one byte would put the person's work at a name nothing reads.
 #[test]
 fn a_capture_round_trips() {
     use std::ffi::OsStr;
@@ -256,8 +251,7 @@ fn a_capture_round_trips() {
 ///  A record whose capture is damaged is refused,
 ///  rather than read as a merge with nothing carried.
 /// Why:
-///   Reading damage as absence would make the merge replace the person's paths with no copy of their
-///  bytes.
+///   Reading damage as absence would make the merge replace the person's paths with no copy of their bytes.
 #[test]
 fn a_damaged_capture_is_refused() {
     let capture: Capture = Capture {

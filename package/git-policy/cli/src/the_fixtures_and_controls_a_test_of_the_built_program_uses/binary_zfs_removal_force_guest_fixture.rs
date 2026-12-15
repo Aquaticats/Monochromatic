@@ -1,8 +1,7 @@
 //! What:
 //!  One arm's fixture for the forced removal's guest work:
 //!  a pool made from a file,
-//!  the design's checkout above it with one real registration and one real
-//!  clone,
+//!  the design's checkout above it with one real registration and one real clone,
 //!  and the names every arm of this file's siblings reads.
 //! Why:
 //!  Every claim these arms make is a pool's own answer,
@@ -19,10 +18,8 @@
 //!  Each arm takes its own pool and its own checkout,
 //!  so an arm that died leaves the next one a machine it cannot see.
 //!  What the pool answers an arm is `binary_zfs_removal_force_guest_pool.rs`,
-//!  how a person's wrapper is started is
-//!  `binary_zfs_removal_force_guest_wrapper.rs`,
-//!  and the records an add leaves are
-//!  `binary_zfs_removal_force_guest_records.rs`.
+//!  how a person's wrapper is started is `binary_zfs_removal_force_guest_wrapper.rs`,
+//!  and the records an add leaves are `binary_zfs_removal_force_guest_records.rs`.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -103,8 +100,7 @@ pub(super) fn shown(path: &Path) -> &str {
 ///  registration,
 ///  clone and records.
 /// Why:
-///  An arm names the pool it destroys and the checkout whose records the
-///  wrapper reads,
+///  An arm names the pool it destroys and the checkout whose records the wrapper reads,
 ///  and the two must be the ones the clone was made in.
 ///
 /// In TS you'd write (pseudocode):
@@ -140,8 +136,7 @@ impl Arm {
     ///  and the records an add leaves.
     /// Why:
     ///  A removal refuses a slot whose records it cannot read,
-    ///  so a fixture that skipped the binding or the origin-side inventory would
-    ///  prove nothing about the pool.
+    ///  so a fixture that skipped the binding or the origin-side inventory would prove nothing about the pool.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -302,11 +297,9 @@ impl Arm {
     /// Why:
     ///  A real add leaves the registration's pointer at the slot
     ///  (`making_and_mounting_a_worktree_clone::making_a_clone_of_a_worktree_with_zfs::add_exchange`),
-    ///  so a command at the slot follows that pointer and writes the
-    ///  registration's index.
+    ///  so a command at the slot follows that pointer and writes the registration's index.
     ///  A fixture that left the copy gave the slot a second index,
-    ///  and a reading
-    ///  about the slot's changes then described the copy rather than the state
+    ///  and a reading about the slot's changes then described the copy rather than the state
     ///  Git's own removal meets (issue 6674).
     ///
     /// In TS you'd write (pseudocode):

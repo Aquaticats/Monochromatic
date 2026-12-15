@@ -8,11 +8,9 @@
 //! Why:
 //!  The classification and the report take plain values,
 //!  and this file is the one place those values come from the machine,
-//!  so a control can script every source and the release path reads the same
-//!  code.
+//!  so a control can script every source and the release path reads the same code.
 //!  The intent is a property of the clone dataset,
-//!  so reading it is a raw ZFS request and every such request passes the
-//!  compatibility gate first
+//!  so reading it is a raw ZFS request and every such request passes the compatibility gate first
 //!  (`doc/decision/cli-git-zfs-runtime-layout-checker.md`,
 //!  "Any version,
 //! layout decides"),
@@ -98,8 +96,7 @@ pub trait CloneIntentReads {
 ///  then the binding's own `/dev/zfs` handle.
 /// Why:
 ///  Both wrapped ZFS programs run the gate before their first request,
-///  and this reader is the account-run wrapper's second reader of a clone's
-///  properties,
+///  and this reader is the account-run wrapper's second reader of a clone's properties,
 ///  so it takes the same gate as the writer and opens no device before it.
 ///
 /// In TS you'd write (pseudocode):
@@ -179,8 +176,7 @@ fn registration_stands(record: &BindingRecord) -> Option<bool> {
 /// Why:
 ///  The property lives on the clone dataset,
 ///  so the question has an answer only from `phase=cloned` on,
-///  and the report uses it only for a clone the record says was mounted or
-///  filled:
+///  and the report uses it only for a clone the record says was mounted or filled:
 ///  an add's earlier phases have no clone,
 ///  and a fallback's intent belongs to the add's own list of commands.
 ///
@@ -208,10 +204,8 @@ fn asked_intent(
 ///  read from the machine.
 /// Why:
 ///  A caller asks one question and gets the whole report's input,
-///  and each source's refusal travels with the reading instead of ending the
-///  call,
-///  because the design's answer to a source it cannot read is a state it names
-///  rather than a guess.
+///  and each source's refusal travels with the reading instead of ending the call,
+///  because the design's answer to a source it cannot read is a state it names rather than a guess.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -263,10 +257,8 @@ pub fn read_slot(
 ///  Every reading one slot's state is decided from,
 ///  read from this machine's own sources.
 /// Why:
-///  A report that prints one slot's state asks the live pair the add and the
-///  removal already hold,
-///  and a caller outside this folder cannot name the mounted-dataset folder
-///  the pair's mount half comes from,
+///  A report that prints one slot's state asks the live pair the add and the removal already hold,
+///  and a caller outside this folder cannot name the mounted-dataset folder the pair's mount half comes from,
 ///  so the pair is made here with `LiveGate` and `LiveMountedDatasets` rather
 ///  than at each reader.
 ///
@@ -306,12 +298,10 @@ pub(crate) fn the_mounts_on_this_machine() -> LiveMountedDatasets {
 }
 
 /// What:
-///  Whether the record filed under `slot` names a path other than the one the
-///  command stands at.
+///  Whether the record filed under `slot` names a path other than the one the command stands at.
 /// Why:
 ///  The read above and the classification must compare the same paths,
-///  or one of them would ask the pool about a worktree that is not the one the
-///  command names.
+///  or one of them would ask the pool about a worktree that is not the one the command names.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

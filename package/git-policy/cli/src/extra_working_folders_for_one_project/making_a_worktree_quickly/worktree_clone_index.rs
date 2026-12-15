@@ -9,8 +9,7 @@
 //! so it must refuse the written paths' stat data and take nothing else away,
 //!  and it must not exist under the worktree's own name while Git still has those paths to write
 //! (`worktree_clone_conversion_beside_the_clone.rs`);
-//! the module lives here so `worktree_clone.rs` stays under the
-//!  line limit.
+//! the module lives here so `worktree_clone.rs` stays under the line limit.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -98,8 +97,7 @@ impl StatLookup for StatsMadeByTheClones<'_> {
 /// and the install writes no fresh fields over them,
 /// so the published index never vouches for a path Git still has to write.
 /// The step is the install's own,
-/// so the fence before the clone and the fence beside it
-///  record it alike.
+/// so the fence before the clone and the fence beside it record it alike.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

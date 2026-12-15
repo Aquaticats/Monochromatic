@@ -6,8 +6,7 @@
 //!  renaming one entry over another,
 //!  and syncing a directory.
 //! Why:
-//!  Every name these calls take is resolved against a descriptor the caller
-//!  proved,
+//!  Every name these calls take is resolved against a descriptor the caller proved,
 //!  so a path replaced after the proof cannot steer a write,
 //!  and the two callers,
 //!  the act on a holder's namespace and the progress file beside the receipt,
@@ -146,8 +145,7 @@ pub fn open_file_below(
 ///  never over an existing name and never through a link.
 /// Why:
 ///  A staging name has one writer at a time,
-///  and anything already there is another run's file rather than this run's
-///  to truncate.
+///  and anything already there is another run's file rather than this run's to truncate.
 ///
 /// # Errors
 /// The entry exists,
@@ -283,8 +281,7 @@ pub fn rename_at(
 /// What:
 ///  Sync a directory so a rename inside it survives a crash.
 /// Why:
-///  A file whose whole point is to outlive the process that wrote it is
-///  durable only after its directory is synced.
+///  A file whose whole point is to outlive the process that wrote it is durable only after its directory is synced.
 ///
 /// # Errors
 /// The call refused.

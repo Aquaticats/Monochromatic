@@ -6,11 +6,9 @@
 //! Why:
 //!  The promise a record makes is the plan's,
 //!  so the plan is written before those words exist,
-//!  and a plan that cannot be kept leaves the record with Git's own words
-//!  alone;
+//!  and a plan that cannot be kept leaves the record with Git's own words alone;
 //!  one function is the only place a retry is planned,
-//!  so the round and the steps of a repository that is gone or unreachable
-//!  word it the same way.
+//!  so the round and the steps of a repository that is gone or unreachable word it the same way.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -59,24 +57,19 @@ pub(crate) struct PlannedRetry {
 /// What:
 ///  Plan the next try of a push that failed for a reason that can pass,
 /// say so in the journal,
-/// and give the words the person's
-///  failure record carries.
+/// and give the words the person's failure record carries.
 /// Why:
 ///   The journal line names the cause,
-/// which is the first of Git's own lines that gives a reason rather than
-///  the remote it pushed to (`cause_line`),
+/// which is the first of Git's own lines that gives a reason rather than the remote it pushed to (`cause_line`),
 /// the number of the try that is planned and the pause before it,
-/// so the service's quiet
-///  between tries is explained;
+/// so the service's quiet between tries is explained;
 /// the person's record says the service keeps trying,
 /// so they do not push by hand for nothing,
-/// and for a
-///  cause the service gives a fixed number of tries it says how many there are.
+/// and for a cause the service gives a fixed number of tries it says how many there are.
 ///  The plan is asked of the service loop (`Replanning`),
 /// which owns it,
 /// and it is written before those words exist:
-/// the promise a record makes
-///  is the plan's,
+/// the promise a record makes is the plan's,
 /// so a plan that cannot be kept leaves the record with Git's own words alone.
 ///
 /// In TS you'd write (pseudocode):
@@ -170,8 +163,7 @@ pub(crate) async fn planned_retry(
 ///   Whether the push was refused decides what its record may say about the remote:
 /// a refusal proves nothing of the commit reached it,
 /// while a stall,
-/// an offline failure or a held lock proves
-///  neither that it did nor that it did not.
+/// an offline failure or a held lock proves neither that it did nor that it did not.
 ///  It is read from the server's own code and words (`lfs_integrity_refusal`),
 /// and never from the push's status,
 /// because a status says only that the push failed.

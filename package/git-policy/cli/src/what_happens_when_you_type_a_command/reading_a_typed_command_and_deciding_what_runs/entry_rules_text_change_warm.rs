@@ -4,22 +4,18 @@
 //! `checkout`,
 //! `switch`,
 //! `rebase`,
-//! `reset`)
-//! the client compares the text of the forbidden-strings rules files it would load before and after,
+//! `reset`) the client compares the text of the forbidden-strings rules files it would load before and after,
 //! and asks the commit service
 //! that already runs to compile the new text when it differs.
 //! Why:
 //!  The first commit after such a command meets rules text with no compiled form in the shared cache and compiles it itself,
 //! 1.7 s of processor time and about 20 s under load.
 //! Only these commands read the files (a command that cannot change the worktree adds nothing),
-//! a command whose rules text did
-//! not change sends nothing,
+//! a command whose rules text did not change sends nothing,
 //! and no service is ever started for this (`service_warm_request.rs`).
 //! Each rules file is opened without blocking and through a link,
-//! so a named pipe at a rules name ends the
-//!  command with a line naming the path instead of holding it for ever,
-//! and a file past `SMALL_FILE_LIMIT` is not
-//!  marked at all.
+//! so a named pipe at a rules name ends the command with a line naming the path instead of holding it for ever,
+//! and a file past `SMALL_FILE_LIMIT` is not marked at all.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -146,8 +142,7 @@ enum NoDigest {
 /// says what was found there,
 /// and says what follows for the command.
 /// Why:
-///   A command that cannot read the rules text says so instead of leaving the person with a
-/// file that does nothing;
+///   A command that cannot read the rules text says so instead of leaving the person with a file that does nothing;
 /// the commit that reads the rules itself then reports what it finds.
 ///
 /// In TS you'd write (pseudocode):

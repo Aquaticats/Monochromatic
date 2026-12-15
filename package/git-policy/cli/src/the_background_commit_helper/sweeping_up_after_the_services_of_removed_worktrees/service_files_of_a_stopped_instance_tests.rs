@@ -217,8 +217,7 @@ fn the_service_keeps_its_own_journal_while_its_own_task_may_still_write_it() {
 }
 
 /// What:
-///  A service whose own journal holds the record of a batch that did not land
-///  keeps that record,
+///  A service whose own journal holds the record of a batch that did not land keeps that record,
 /// the note and the socket file,
 ///  so the sweep names it to the person and nothing is removed on their behalf.
 /// Why:
@@ -470,8 +469,7 @@ fn stamped_record(
 }
 
 /// Set the modification time of one fixture path,
-/// so a control says what a wall clock that moved made a file look like
-/// without waiting for that time to pass.
+/// so a control says what a wall clock that moved made a file look like without waiting for that time to pass.
 fn set_time(
     path: &std::path::Path,
     when: SystemTime,
@@ -1041,16 +1039,12 @@ fn a_missing_journal_and_an_unknown_state_directory_remove_nothing() {
 ///  and the journal is not named to the person for it.
 /// Why:
 ///   The copy is made from the worktree's own scratch state before the branch moves (`conclusion_state_copy.rs`),
-/// and
-///  the service removes it with the batch;
+/// and the service removes it with the batch;
 /// a landing whose cleanup did not run left it behind,
-/// and a stopped instance
-///  belongs to a worktree whose files are gone,
+/// and a stopped instance belongs to a worktree whose files are gone,
 /// so the copy is a copy of nothing a person still has.
-/// A folder
-///  this release did not know kept the journal and told the person to look at it and remove it by hand
-/// (a reported
-///  case,
+/// A folder this release did not know kept the journal and told the person to look at it and remove it by hand
+/// (a reported case,
 /// 2026-11-11T22:37:25-05:00).
 #[test]
 fn the_copy_of_a_batchs_conclusion_state_goes_with_the_journal_of_a_stopped_instance() {

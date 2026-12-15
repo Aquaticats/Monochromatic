@@ -2,8 +2,7 @@
 //!  Classify the worktree an invocation targets for worktree-enforcing policies.
 //! Why:
 //!  Linked-worktree safeguards discipline a person's repositories,
-//!  not the
-//!      disposable clones a tool keeps in its own cache
+//!  not the disposable clones a tool keeps in its own cache
 //!  or in the directory a build step of that tool was given.
 //!
 //! In TS you'd write (pseudocode):
@@ -15,8 +14,7 @@
 use crate::waits_logs_names_and_checksums_used_everywhere::environment_variables_for_git_children::environment_variables_for_git_children::environment_value;
 use crate::running_the_real_git_program::the_repository_locations_and_worktree_command_plans_of_one_command::worktree_identity::WorktreeIdentity;
 /// What:
-///  `OsString` is owned operating-system text of raw OS bytes (sibling `String`
-///       must be UTF-8).
+///  `OsString` is owned operating-system text of raw OS bytes (sibling `String` must be UTF-8).
 /// Why:
 ///   Cache directories come from environment values that need not be UTF-8.
 ///
@@ -37,8 +35,7 @@ use std::path::{
 ///  debug printing and `==`.
 /// Why:
 ///   A bare repository or no repository has no worktree to protect;
-///  an
-///       allowlisted tool cache is exempt;
+///  an allowlisted tool cache is exempt;
 ///  main versus linked decides enforcement.
 ///
 /// In TS you'd write (pseudocode):
@@ -65,10 +62,8 @@ pub enum EffectiveTarget {
 ///  A `struct` is a record with named fields.
 /// Why:
 ///   The exemption is chosen by the invocation's own environment,
-///  so a repository can be exempt because a
-///       variable happens to name it;
-///  a person who is told which variable did that can decide whether the
-///       variable means what they think.
+///  so a repository can be exempt because a variable happens to name it;
+///  a person who is told which variable did that can decide whether the variable means what they think.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -238,8 +233,7 @@ fn uv_cache_dir_on_platform(
 ///       `Option<PathBuf>` is "an owned path or nothing".
 /// Why:
 ///   uv runs destructive Git inside throwaway clones it owns there.
-///  The home
-///       directory is injected so tests never read the real one.
+///  The home directory is injected so tests never read the real one.
 ///  uv's order is `Cache::from_settings` (`crates/uv-cache/src/cli.rs`):
 ///  the flag or the variable,
 ///  then `legacy_user_cache_dir` when that directory exists,
@@ -274,18 +268,15 @@ pub fn uv_cache_dir(
 /// What:
 ///  Resolve mise's data directory the way mise does:
 ///  `MISE_DATA_DIR`,
-///  then
-///       `XDG_DATA_HOME/mise`,
+///  then `XDG_DATA_HOME/mise`,
 ///  then `HOME/.local/share/mise`;
 ///  an empty value counts as unset.
 ///       `Option<&Path>` is "a borrowed home directory or nothing";
 ///       `Option<PathBuf>` is "an owned path or nothing".
 /// Why:
-///   mise keeps each tool plugin as a Git clone under `plugins/` there and updates it with a
-///       forced checkout,
+///   mise keeps each tool plugin as a Git clone under `plugins/` there and updates it with a forced checkout,
 /// which the main-worktree rule would reject.
-///  The home directory is injected so
-///       tests never read the real one.
+///  The home directory is injected so tests never read the real one.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -371,8 +362,7 @@ pub fn cargo_build_script_output_dir(
 ///  in the order the wrapper asks them.
 /// Why:
 ///  The owner's answer of 2026-11-11 names `CARGO_BUILD_DIR` first;
-///  `CARGO_BUILD_BUILD_DIR` is Cargo's own environment spelling of the `build.build-dir`
-///  setting;
+///  `CARGO_BUILD_BUILD_DIR` is Cargo's own environment spelling of the `build.build-dir` setting;
 /// and `build.build-dir` defaults to `build.target-dir`,
 ///  which `CARGO_TARGET_DIR` names.
 ///
@@ -407,8 +397,7 @@ const CARGO_BUILD_DIRECTORY_VARIABLES: &[&str] = &[
 ///  (Cargo's config reference),
 /// and `build.build-dir` defaults to `build.target-dir`,
 ///  whose own variable is `CARGO_TARGET_DIR`.
-///  A relative value names nothing because Cargo resolves one against a directory this
-///  invocation cannot know:
+///  A relative value names nothing because Cargo resolves one against a directory this invocation cannot know:
 ///  `CARGO_TARGET_DIR` against Cargo's own working directory,
 ///  and a configuration value against the directory of the file that set it.
 ///  A Git process a build script starts works in that script's package directory,
@@ -466,10 +455,8 @@ pub fn cargo_build_dir(environment: &[(OsString, OsString)]) -> Option<ToolCache
 /// Why:
 ///   The set is a property of installed tooling,
 ///  not of any repository,
-///  so it is
-///       compiled in rather than configured.
-///  Each entry is a directory whose Git clones a tool
-///       creates and discards itself.
+///  so it is compiled in rather than configured.
+///  Each entry is a directory whose Git clones a tool creates and discards itself.
 ///  The Cargo build directory is the widest of them,
 ///  and its own doc states the limit that width costs.
 ///
@@ -509,8 +496,7 @@ pub fn default_allowed_worktree_dirs(
 ///   An exemption covers a whole repository,
 ///  never one directory inside it:
 ///  a linked worktree keeps its Git directory in the main clone
-///  (`<clone>/.git/worktrees/<name>`)
-///  and its files wherever they were added,
+///  (`<clone>/.git/worktrees/<name>`) and its files wherever they were added,
 ///  so a Git directory alone would exempt a checkout standing outside the allowed directory
 ///  and let a guarded form overwrite the work kept there.
 ///  Each allowed directory is resolved through symbolic links first;

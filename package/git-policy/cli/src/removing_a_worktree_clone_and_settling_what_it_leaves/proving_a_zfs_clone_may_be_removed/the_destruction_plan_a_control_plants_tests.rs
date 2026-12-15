@@ -1,8 +1,7 @@
 //! What:
 //!  The controls of the plan a control plants:
 //!  the add's reader and the grammar's own reader are asked what they make of it,
-//!  for the plan a removal's first write leaves and for one whose head word and
-//!  attempt lines a control names.
+//!  for the plan a removal's first write leaves and for one whose head word and attempt lines a control names.
 //! Why:
 //!  The slot-state guest arm planted a hand-written plan in a guest,
 //!  the add's reader refused it,
@@ -117,8 +116,7 @@ fn the_plan_a_control_plants_is_the_one_the_adds_reader_accepts() {
 ///  The same planted plan is the record the design's own grammar reads back,
 ///  field for field.
 /// Why:
-///  The add's reader asks the four fields its stop needs and the grammar asks all
-///  eighteen,
+///  The add's reader asks the four fields its stop needs and the grammar asks all eighteen,
 ///  so a plan that satisfies one may still be a record the removal refuses;
 ///  this control holds the two readers to one record.
 #[test]
@@ -152,8 +150,7 @@ fn the_plan_a_control_plants_is_the_record_the_grammars_reader_answers() {
 }
 
 /// What:
-///  Every one of the five head words a control names is the word both readers
-///  answer.
+///  Every one of the five head words a control names is the word both readers answer.
 /// Why:
 ///  The head word is what the command beside a standing plan follows from,
 ///  so a word a control writes must survive both readers as that same word.

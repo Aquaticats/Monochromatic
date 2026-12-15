@@ -1,5 +1,4 @@
-//! Controls of the settlement of an add whose own snapshot was swapped into place before its command was
-//! killed,
+//! Controls of the settlement of an add whose own snapshot was swapped into place before its command was killed,
 //! and of the copy such an add never owes.
 
 use super::*;
@@ -54,8 +53,7 @@ struct Exchanged {
 /// Why:
 ///   That is the state the exchange leaves.
 /// The claim,
-/// the record of the destination Git made and the record of the snapshot are all written before
-///  the swap,
+/// the record of the destination Git made and the record of the snapshot are all written before the swap,
 /// with the two objects at each other's names.
 ///
 /// In TS you'd write (pseudocode):
@@ -71,8 +69,7 @@ fn exchanged_add(name: &str) -> Exchanged {
 /// which is the record a command writes before its stage exists.
 /// Why:
 ///   The identity is the only thing that names the snapshot,
-/// so a settlement that meets such a record compares
-///  nothing,
+/// so a settlement that meets such a record compares nothing,
 /// and the controls hold what that costs and what it must never cost.
 ///
 /// In TS you'd write (pseudocode):
@@ -85,8 +82,7 @@ fn exchanged_add_without_the_snapshot_identity(name: &str) -> Exchanged {
 
 /// What:
 ///  Whether the scene writes the record of the snapshot's identity,
-/// as the ladder does as soon as its
-///  stage exists,
+/// as the ladder does as soon as its stage exists,
 /// or only the record of the creation,
 /// as it does before the stage exists.
 /// Why:
@@ -107,8 +103,7 @@ enum SnapshotIdentity {
 
 /// What:
 ///  One add killed right after its own snapshot was swapped into the destination,
-/// with the record of the
-///  stage's creation this control asks for.
+/// with the record of the stage's creation this control asks for.
 /// Why:
 ///   Everything but that one write is the scene above,
 /// so the controls differ in the record alone.
@@ -205,8 +200,7 @@ fn exchanged_add_recorded_as(
 /// Why:
 ///   The claim's own field is private to its module,
 /// and the file's name is what every recovery pass reads,
-/// so a
-///  control names it the way those passes do.
+/// so a control names it the way those passes do.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -233,8 +227,7 @@ fn claim_file_beside(common: &Path) -> PathBuf {
 /// Why:
 ///   A settled add keeps none of them,
 /// and a claim that stays keeps all of its own,
-/// so the listing is the whole
-///  answer the next command reads.
+/// so the listing is the whole answer the next command reads.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -272,12 +265,10 @@ fn recovery_words(
 
 /// What:
 ///  The exchange an add's own snapshot made is settled by a command in another worktree,
-/// which owes that
-///  worktree no copy.
+/// which owes that worktree no copy.
 /// Why:
 ///   The snapshot carried the source's whole ignored state,
-/// so the worktree holds everything and no command may
-///  say a copy is still owed;
+/// so the worktree holds everything and no command may say a copy is still owed;
 /// the stage name keeps only Git's empty directory,
 /// which the settlement removes
 ///  and nothing else does.
@@ -333,8 +324,7 @@ fn an_exchange_another_worktree_meets_is_settled_without_a_copy() {
 ///  The same exchange is settled by the command that runs in the worktree it filled.
 /// Why:
 ///   That command is the one that would make a copy,
-/// and it must not stage the source again for state the snapshot already
-///  carried.
+/// and it must not stage the source again for state the snapshot already carried.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -373,8 +363,7 @@ fn an_exchange_the_worktrees_own_command_meets_is_settled_without_a_copy() {
 /// Why:
 ///   The snapshot stands at the destination,
 /// so the exchange is proven without the folder that proved it,
-///  and
-///  the worktree is whole;
+///  and the worktree is whole;
 /// nothing may keep the claim alive for a copy the snapshot carried.
 ///
 /// In TS you'd write (pseudocode):
@@ -403,14 +392,11 @@ fn an_exchange_whose_stage_was_removed_before_the_claim_settled_still_settles() 
 
 /// What:
 ///  A worktree the person removed after the interrupted add is not filled,
-/// and the directory Git made does
-///  not stay at the stage name forever.
+/// and the directory Git made does not stay at the stage name forever.
 /// Why:
 ///   The remedy every notice names is removing the worktree and adding it again;
-/// a stage left by the exchange must not
-///  outlive that remedy,
-/// and nothing in the directory but the pointer Git wrote is removed from
-///  it.
+/// a stage left by the exchange must not outlive that remedy,
+/// and nothing in the directory but the pointer Git wrote is removed from it.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -452,13 +438,11 @@ fn an_exchange_whose_destination_was_removed_settles_the_stage_name() {
 
 /// What:
 ///  An entry another process added to the directory Git made before the kill moves into the worktree,
-/// as
-///  the creating command settles it,
+/// as the creating command settles it,
 /// rather than being removed with the directory.
 /// Why:
 ///   The destination is the worktree the entry belongs to,
-/// and the settle never replaces an entry that is already
-///  there,
+/// and the settle never replaces an entry that is already there,
 /// so nothing a person put in the folder is lost.
 ///
 /// In TS you'd write (pseudocode):
@@ -492,8 +476,7 @@ fn an_entry_added_to_the_directory_git_made_moves_into_the_worktree() {
 
 /// What:
 ///  A folder at the stage name that still holds something besides the pointer Git wrote,
-/// once the worktree it
-///  belonged to is gone,
+/// once the worktree it belonged to is gone,
 /// is named and kept with its claim and records.
 /// Why:
 ///   Only the pointer bytes are proven to be the add's there,
@@ -552,11 +535,9 @@ fn a_folder_holding_more_than_the_pointer_is_kept_and_named() {
 ///   and a kill in the instant between the creation and the record of the identity leaves it beside a claim
 ///   whose exchange ran.
 /// The object at the stage name is the directory Git made,
-/// which is the proof the
-///  exchange ran,
+/// which is the proof the exchange ran,
 /// so the stage name is cleared and the records are settled without a copy;
-/// claiming the
-///  snapshot stands at the destination would be a comparison no record made.
+/// claiming the snapshot stands at the destination would be a comparison no record made.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -605,12 +586,10 @@ fn an_exchange_whose_identity_was_never_recorded_is_settled_without_a_copy() {
 }
 
 /// What:
-///  The same record beside a claim whose stage name a killed command already cleared still settles the
-///  records.
+///  The same record beside a claim whose stage name a killed command already cleared still settles the records.
 /// Why:
 ///   The snapshot stands at the destination and the folder that proved the exchange is gone,
-/// so the
-///  identity is the only evidence the add ever had,
+/// so the identity is the only evidence the add ever had,
 /// and it names nothing.
 /// Its absence must not keep a copy owed
 ///  for a worktree that holds the state or for one that no longer stands.
@@ -646,17 +625,14 @@ fn an_exchange_whose_identity_was_never_recorded_and_whose_stage_was_removed_sti
 
 /// What:
 ///  A folder at the stage name holding a person's entry,
-/// beside a record that names no identity and a
-///  destination that is another directory,
+/// beside a record that names no identity and a destination that is another directory,
 /// is kept and named,
 /// and its entry is never moved into that directory.
 /// Why:
 ///   The record names no snapshot,
 /// so nothing proves what stands at the destination,
-/// and an entry
-///  renamed there would land in whatever worktree or folder that path leads to.
-/// Keeping the folder is the
-///  conservative answer,
+/// and an entry renamed there would land in whatever worktree or folder that path leads to.
+/// Keeping the folder is the conservative answer,
 /// and naming it tells the person how to clear it.
 ///
 /// In TS you'd write (pseudocode):
@@ -711,15 +687,12 @@ fn a_folder_whose_snapshot_no_record_names_is_kept_and_named() {
 
 /// What:
 ///  An add killed before its exchange settles nothing,
-/// even when the record of the stage's creation names no
-///  identity.
+/// even when the record of the stage's creation names no identity.
 /// Why:
 ///   The destination still holds the directory Git made,
-/// which is the one proof that the add never swapped its
-///  snapshot,
+/// which is the one proof that the add never swapped its snapshot,
 /// and the snapshot is still at the stage name.
-/// Settling here would drop the claim that names that folder and
-///  the record of the copy the add still owes,
+/// Settling here would drop the claim that names that folder and the record of the copy the add still owes,
 /// so the reaping's own answers stay its own.
 ///
 /// In TS you'd write (pseudocode):
@@ -793,13 +766,10 @@ fn the_scene_records_the_object_it_made() {
 ///  in their order with the process killed after the first,
 ///  leave a finished add that no command names as owing the ignored state it holds.
 /// Why:
-///   A release removes the record of the object the stage's creation made before the claim's own
-/// records,
-/// so a kill between the two removals leaves the destination holding the snapshot and no record
-/// naming it.
+///   A release removes the record of the object the stage's creation made before the claim's own records,
+/// so a kill between the two removals leaves the destination holding the snapshot and no record naming it.
 ///  The completion marker is what still says the add finished,
-/// so the worktree that holds the
-///  snapshot's whole ignored state is never named as owing a copy or as missing files,
+/// so the worktree that holds the snapshot's whole ignored state is never named as owing a copy or as missing files,
 /// and the claim and its records settle.
 ///
 /// In TS you'd write (pseudocode):

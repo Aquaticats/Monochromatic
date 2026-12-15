@@ -1,8 +1,7 @@
 //! Controls for the push retry's schedule:
 //! the pauses grow and stop growing,
 //! a variable sets the first pause,
-//! a plan is
-//! per branch,
+//! a plan is per branch,
 //! and the plans of the branches waiting for one.
 
 use super::*;

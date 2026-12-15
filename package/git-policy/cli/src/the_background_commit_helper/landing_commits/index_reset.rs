@@ -1,8 +1,7 @@
 //! What:
 //!  `git reset <tree> -- <paths>` on an index held in memory:
 //! for every path the literal pathspecs name,
-//! the entries of the
-//!  index become the entries of the tree,
+//! the entries of the index become the entries of the tree,
 //! as `update_index_from_diff` in `builtin/reset.c` leaves them.
 //! Why:
 //!  A mixed reset with paths compares the tree with the index (`diff_cache` in `diff-lib.c`) and,
@@ -13,15 +12,12 @@
 //! so the next `git status` hashes the file.
 //!  Every extension a change touches follows Git:
 //! the cache-tree is invalidated,
-//! the untracked cache is cleared for the
-//!  path,
+//! the untracked cache is cleared for the path,
 //! removed unmerged entries go to resolve-undo,
 //! and the fsmonitor bitmap lists the new entries as dirty.
-//! A form whose
-//!  result depends on more than that (a file-directory conflict between the tree and the index,
+//! A form whose result depends on more than that (a file-directory conflict between the tree and the index,
 //! a name Git refuses,
-//! a racily
-//!  clean entry that Git would hash from the worktree) returns `None`,
+//! a racily clean entry that Git would hash from the worktree) returns `None`,
 //! so Git answers.
 //!
 //! In TS you'd write (pseudocode):
@@ -254,8 +250,7 @@ impl Edit<'_> {
 }
 
 /// What the reader of the extensions must settle before the entries change:
-/// fsmonitor and the untracked cache as Git's read
-/// leaves them.
+/// fsmonitor and the untracked cache as Git's read leaves them.
 /// `None` for a combination this update does not reproduce.
 fn prepare_extensions(
     index: &mut FullIndex,
@@ -290,11 +285,9 @@ fn prepare_extensions(
 /// What:
 ///  Make the entries of `names` (and below) equal to `tree`'s,
 /// as `git reset <tree> -- <names>` does;
-/// `tree` holds the
-///  tree's entries under those names in path order.
+/// `tree` holds the tree's entries under those names in path order.
 /// `None` when the result is not the plain case described above,
-/// with the
-///  index then in an unspecified state.
+/// with the index then in an unspecified state.
 /// Why:
 ///   `stamp` is the index file's own modification time:
 /// an entry that stays and is not older than it is racily clean by Git's own rule,

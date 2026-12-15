@@ -373,15 +373,12 @@ pub fn the_unit_the_line_names(text: &str) -> Result<TheUnitOfTheLine, NoUnitNam
 }
 
 /// What:
-///  The control-group path one `/proc/<pid>/cgroup` text printed in the
-///  unified hierarchy,
+///  The control-group path one `/proc/<pid>/cgroup` text printed in the unified hierarchy,
 ///  whether or not its last component names a unit.
 /// Why:
-///  The tasks of the requester's own unit are one half of the processes a
-///  removal never ends,
+///  The tasks of the requester's own unit are one half of the processes a removal never ends,
 ///  and a command whose line names no unit still sits in a control group:
-///  this machine's own harness prints
-///  `.../app.slice/claude-code-bash` for every command of one Bash tool,
+///  this machine's own harness prints `.../app.slice/claude-code-bash` for every command of one Bash tool,
 ///  which names no unit and is still the group the removal must spare,
 ///  so the path is read apart from the unit name the same line may not hold.
 ///
@@ -427,10 +424,8 @@ pub(crate) enum NoGroupNamesThisCommand {
 ///  The control-group path this command's own line printed,
 ///  or why the line printed no path.
 /// Why:
-///  The processes a removal never ends are the command's own group and the
-///  tasks of the unit that group names,
-///  and a command inside a harness's bare group has no unit to take tasks
-///  from,
+///  The processes a removal never ends are the command's own group and the tasks of the unit that group names,
+///  and a command inside a harness's bare group has no unit to take tasks from,
 ///  so the group is read on its own.
 ///  A read that fails answers a refusal and never an empty half:
 ///  the set's two other halves are measured from this path,

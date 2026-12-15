@@ -4,26 +4,21 @@
 //! Why:
 //!  An add of this checkout takes seconds on an idle host and tens of seconds on a loaded one:
 //! `git status` beside it,
-//! a
-//!  build,
+//! a build,
 //! and other agents' work all write to the same disk.
 //! Five concurrent adds measured 2026-11-11 took 29.5 to 35.6 seconds each with nothing said,
-//! and one step of
-//!  the bookkeeping alone waited 11.2 seconds inside one `fsync`.
+//! and one step of the bookkeeping alone waited 11.2 seconds inside one `fsync`.
 //! A silent wait cannot be told from a hang,
-//! and the owner's rule is that an add still
-//!  waiting after a few seconds says what it waits for
+//! and the owner's rule is that an add still waiting after a few seconds says what it waits for
 //! ("60s is fine for adding worktrees",
 //! 2026-11-03).
 //! So the step the add is in is published here as it is entered and left,
-//! and a thread of the add's own prints it
-//!  once the wait is long enough,
+//! and a thread of the add's own prints it once the wait is long enough,
 //! then again at the cadence,
 //! until the add ends.
 //! The thread never ends the add and never changes what it does:
 //! the line goes to the standard error,
-//! one write
-//!  per line,
+//! one write per line,
 //! and a write that never returns ends with the process like any other output.
 //!
 //! In TS you'd write (pseudocode):
@@ -160,8 +155,7 @@ pub fn a_step_began(
 /// and one it refuses still leaves a person waiting with nothing said;
 /// the step is Git's own add,
 /// and the clause is what the wrapper knows about the route,
-/// so the
-///  line names both without a second step name nothing else enters.
+/// so the line names both without a second step name nothing else enters.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -195,8 +189,7 @@ const PLAIN_ADD_STEP: &str = "gitAdd";
 /// its start and an optional route clause.
 /// Why:
 ///   One place sets the state the notice reads,
-/// so a step of the ladder can never keep a clause
-///  about a route the add has left.
+/// so a step of the ladder can never keep a clause about a route the add has left.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -339,10 +332,8 @@ fn say_nothing(_line: String) {}
 ///   The add's own entry point hands this function to the notice,
 /// so the line and its failure are one place and no closure carries anything.
 /// `std::io::stderr()` is one handle behind one lock for the whole process,
-/// and a write through it holds that
-///  lock for as long as the write takes:
-/// a notice whose reader stopped draining would hold the stream the add
-///  writes its own reports to,
+/// and a write through it holds that lock for as long as the write takes:
+/// a notice whose reader stopped draining would hold the stream the add writes its own reports to,
 /// and the add would wait behind its own notice
 /// (`standard_error_descriptor.rs`).
 ///
@@ -476,11 +467,9 @@ pub fn notice_line(
 /// with what the wrapper knows about the route it took when that route is the plain one.
 /// Why:
 ///   An add the ladder does not serve still leaves a person waiting,
-/// and the one thing the wrapper can
-///  add is which fact put it on the plain route:
+/// and the one thing the wrapper can add is which fact put it on the plain route:
 /// the line says it is a plain checkout,
-/// and the
-///  clause says why,
+/// and the clause says why,
 /// so the wait is not silent and the route is not a surprise.
 ///
 /// In TS you'd write (pseudocode):

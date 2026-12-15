@@ -1,21 +1,16 @@
 //! What:
 //!  The check's order and its refusals:
-//! a missing device refuses before any file is
-//!  read,
+//! a missing device refuses before any file is read,
 //! an unqualified target refuses the same way,
-//! a device with a module whose
-//!  declaration differs refuses at the difference,
+//! a device with a module whose declaration differs refuses at the difference,
 //! a device with the approved declaration passes
 //!  and reports what it read,
 //! a module whose two identity reads agree passes,
-//! and the retry and the
-//!  cache answer only when their own facts move.
+//! and the retry and the cache answer only when their own facts move.
 //! Why:
 //!  A gate that refused everything would pass every arm that expects a refusal,
-//! so
-//!  the passing arm is the control,
-//! and the device arm is what makes the order observable
-//!  without this machine's kernel.
+//! so the passing arm is the control,
+//! and the device arm is what makes the order observable without this machine's kernel.
 
 use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_paths_and_module_identity_a_compatibility_check_reads::gate_paths::GatePaths;
 use super::gate_target::current_target;

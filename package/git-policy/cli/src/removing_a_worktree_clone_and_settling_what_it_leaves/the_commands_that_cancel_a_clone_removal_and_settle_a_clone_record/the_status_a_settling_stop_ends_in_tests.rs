@@ -166,12 +166,10 @@ fn the_states_that_prevent_the_command() -> Vec<SettlingStop> {
 }
 
 /// What:
-///  That the words and the confirmations end in `2` and every state of the
-///  machine ends in `1`.
+///  That the words and the confirmations end in `2` and every state of the machine ends in `1`.
 /// Why:
 ///  One status per kind is the rule,
-///  and a caller who cannot tell a typo from a refusing machine is the reason
-///  the two exist.
+///  and a caller who cannot tell a typo from a refusing machine is the reason the two exist.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

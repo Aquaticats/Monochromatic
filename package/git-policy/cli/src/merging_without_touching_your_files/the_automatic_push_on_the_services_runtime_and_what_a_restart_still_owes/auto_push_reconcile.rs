@@ -7,23 +7,19 @@
 //!  and runs the merge push it asks for on the caller's own thread between two of them.
 //! Why:
 //!  A rejected `push` of a branch that the remote moved cannot succeed again,
-//! and an ordinary merge in the active
-//!  worktree can be blocked,
+//! and an ordinary merge in the active worktree can be blocked,
 //! or made unsafe,
 //! by another consumer's uncommitted files.
 //!  `git merge-tree --write-tree` and `git commit-tree` read and write only objects,
 //! so the active worktree,
 //!  its index and its untracked files are never touched while merging,
-//! and both histories stay reachable from the
-//!  published tip.
+//! and both histories stay reachable from the published tip.
 //!  Only after the push succeeds is the branch fast-forwarded,
 //! and only where nothing can be lost:
-//! a dirty worktree
-//!  follows too when the move changes none of the files its uncommitted work touches.
+//! a dirty worktree follows too when the move changes none of the files its uncommitted work touches.
 //!  An amended or rebased branch is merged like any other:
 //! nothing already published is lost,
-//! and the replaced
-//!  commits stay in the remote history beside the new ones.
+//! and the replaced commits stay in the remote history beside the new ones.
 //!  The reconcile of an explicit `git push` is here rather than in the awaited file because its
 //!  merge push is a command the top level runs
 //! (`push_stacking.rs`):
@@ -93,8 +89,7 @@ use crate::pushing_after_a_commit_and_pushing_by_hand::pushing_what_the_commit_s
 ///   The loop takes its push as a value so controls can stand in for it;
 /// the state a push needs (the Git context,
 /// the tokens,
-/// the
-///  planner) is a small struct that implements this.
+/// the planner) is a small struct that implements this.
 ///  A pusher travels to the thread that calls it,
 /// so it must be sendable there.
 ///
@@ -195,19 +190,15 @@ pub fn integrate_and_push(
 /// from a command that is not a task of the runtime.
 /// Why:
 ///   Another worktree advancing the remote makes the plain push fail for good,
-/// while both histories are valid and
-///  must both be kept;
+/// while both histories are valid and must both be kept;
 /// the merge is published as a new commit above the local tip,
-/// so the landed commit stays
-///  reachable and nothing is forced.
+/// so the landed commit stays reachable and nothing is forced.
 ///   Once the merge is published,
-/// the branch and its worktree are fast-forwarded to it when that cannot lose or
-///  overwrite anything;
+/// the branch and its worktree are fast-forwarded to it when that cannot lose or overwrite anything;
 /// otherwise they are left as they are and the report says why.
 ///   A push destination Git cannot name,
 /// a conflict,
-/// an exhausted retry budget and every failure of a command are
-///  reported,
+/// an exhausted retry budget and every failure of a command are reported,
 /// and only the first leaves the original rejection unchanged.
 ///   `local` is the commit the push was allowed to send,
 /// fixed before the worktree's verdicts were read:

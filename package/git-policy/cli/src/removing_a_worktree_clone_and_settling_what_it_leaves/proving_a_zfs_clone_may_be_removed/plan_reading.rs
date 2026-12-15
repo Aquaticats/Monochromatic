@@ -7,8 +7,7 @@
 //! Why:
 //!  The reader holds no more than the record's own bytes with no count ceiling:
 //!  stage one reads at most the header bound and requires the declared count,
-//!  stage two refuses a file longer than `10,130 + 361 * count` after the length read and before an
-//!  attempt byte,
+//!  stage two refuses a file longer than `10,130 + 361 * count` after the length read and before an attempt byte,
 //!  then reads at most `361` bytes for each line the record declares
 //!  (`doc/planning/cli-git-zfs-removal-destruction-plan-record-design.md`,
 //!  "The size bound and its basis").
@@ -361,8 +360,7 @@ pub fn read_an_existing_plan(
 ///  One encoded record split where its header region ends,
 ///  so a writer can hand the two regions to the same parse its reader calls.
 /// Why:
-///  The writer's read-back must be evidence about the bytes it staged and not about the value it
-///  started from,
+///  The writer's read-back must be evidence about the bytes it staged and not about the value it started from,
 ///  and the split is the one rule both halves of the reader agree on.
 ///
 /// # Throws

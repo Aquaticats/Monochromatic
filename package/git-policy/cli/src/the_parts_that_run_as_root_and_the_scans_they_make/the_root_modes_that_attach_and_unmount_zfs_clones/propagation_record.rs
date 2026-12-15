@@ -3,19 +3,16 @@
 //!  the fields it carries,
 //!  and the text its file holds.
 //! Why:
-//!  One record answers for one checkout and names the instance it answers
-//!  about,
+//!  One record answers for one checkout and names the instance it answers about,
 //!  so a reader compares it with the live mount instead of trusting it
 //!  (`doc/planning/cli-git-zfs-private-propagation-after-replacement-mount-design.md`,
 //!  "The propagation record").
 //!  A refusal still writes a record,
-//!  with `none` for every field it never reached and `unread` for a count of
-//!  mounts beneath it never looked at,
+//!  with `none` for every field it never reached and `unread` for a count of mounts beneath it never looked at,
 //!  so `doctor` can tell "the step never looked" from "nothing was found".
 //!  The writer proves its own parser,
 //! which sits beside this file,
-//! reads the
-//!  text back before a byte is written.
+//! reads the text back before a byte is written.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -92,8 +89,7 @@ impl PropagationRecord {
     ///  The file's whole text,
     ///  its final newline included.
     /// Why:
-    ///  The writer proves this text readable by this file's own parser before
-    ///  it writes a byte,
+    ///  The writer proves this text readable by this file's own parser before it writes a byte,
     ///  so the text and the grammar are one subject and cannot drift.
     ///
     /// In TS you'd write (pseudocode):

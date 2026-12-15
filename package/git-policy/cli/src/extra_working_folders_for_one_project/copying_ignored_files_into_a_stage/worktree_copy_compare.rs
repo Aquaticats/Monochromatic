@@ -141,8 +141,7 @@ pub fn assert_final_source_equivalence_pruned(
 /// A walk that panicked is the failure the scoped thread's panic was.
 /// The verdict is this branch's:
 /// every difference is named by relative path,
-/// so a caller that may
-///  tolerate one knows which one it was.
+/// so a caller that may tolerate one knows which one it was.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -189,8 +188,7 @@ async fn assert_final_source_equivalence_pruned_awaiting(
 /// which ones changed under the copy,
 /// and which ones appeared after the listing:
 /// a vanished entry has nothing left to copy,
-/// an entry that
-///  keeps changing is retried and then left in its source,
+/// an entry that keeps changing is retried and then left in its source,
 /// and an entry that appeared was never in the listing.
 /// Paths,
 ///  not positions,
@@ -216,12 +214,10 @@ pub struct Differences {
 
 /// What:
 ///  Walk the source and the stage beside each other and compare them with the manifest,
-/// by relative
-///  path.
+/// by relative path.
 /// Why:
 ///   Two walks taken at one instant are the only evidence the stage matches the source,
-/// and a
-///  difference has to be named by its path so the caller can retry or leave out exactly that entry.
+/// and a difference has to be named by its path so the caller can retry or leave out exactly that entry.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -317,12 +313,9 @@ pub async fn differences_from_the_source(
 /// the walks run on the process's runtime and this face waits for them.
 /// Why:
 ///   The staging of one created worktree's ignored state is synchronous,
-/// and its settling loop asks
-///  this question once per pass;
-/// a caller that is itself a task of the runtime awaits
-///  `differences_from_the_source` instead,
-/// because a job of the pool is already inside the runtime and
-///  the synchronous face refuses there.
+/// and its settling loop asks this question once per pass;
+/// a caller that is itself a task of the runtime awaits `differences_from_the_source` instead,
+/// because a job of the pool is already inside the runtime and the synchronous face refuses there.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

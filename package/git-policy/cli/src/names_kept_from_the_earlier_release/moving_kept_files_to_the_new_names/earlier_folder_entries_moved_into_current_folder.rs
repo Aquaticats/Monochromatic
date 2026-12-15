@@ -1,22 +1,18 @@
 //! What:
 //!  Move every entry of a folder an earlier release wrote (`cli-git`) into the folder under the current name,
-//! then remove the
-//!  emptied earlier folder.
+//! then remove the emptied earlier folder.
 //! Where a folder exists in both,
 //! its entries are moved the same way,
 //! one level at a time.
-//! Where a
-//!  file or a link has the same name in both,
+//! Where a file or a link has the same name in both,
 //! the earlier one is kept beside the current one with a fixed suffix.
 //! Why:
 //!  The first release under the new name found the earlier folder alone and renamed it in place;
-//! when both exist the earlier
-//!  folder still holds saved copies,
+//! when both exist the earlier folder still holds saved copies,
 //! work records and notices that nothing reads,
 //! and the owner said "never discard user data".
 //!  Every step is one rename that never replaces,
-//! so a kill at any instruction leaves each entry under exactly one of the two
-//!  names,
+//! so a kill at any instruction leaves each entry under exactly one of the two names,
 //! and the next run moves what is left.
 //! Nothing is copied and nothing is deleted but folders that are empty.
 //!
@@ -57,8 +53,7 @@ pub enum FolderFold {
     },
     /// Every entry moved,
     /// but the emptied earlier folder could not be removed (a read-only Git directory);
-    /// the reason is the
-    ///  operating system's.
+    /// the reason is the operating system's.
     NotRemoved {
         /// The operating system's error,
         /// as text.
@@ -88,13 +83,11 @@ fn kept_beside_name(name: &std::ffi::OsStr) -> std::ffi::OsString {
 ///  Merge the earlier folder of `name` in `parent` into the current one.
 /// Why:
 ///   A work stack of pairs of folders walks the earlier folder and the folders that exist in both,
-/// so the depth is bounded by
-///  the stack,
+/// so the depth is bounded by the stack,
 /// not the call stack.
 /// Folders that were emptied are removed last,
 /// deepest first;
-/// a folder that is not empty (an
-///  earlier program created an entry in it meanwhile,
+/// a folder that is not empty (an earlier program created an entry in it meanwhile,
 /// or an entry kept its place) stays,
 /// and the next run moves the rest.
 ///

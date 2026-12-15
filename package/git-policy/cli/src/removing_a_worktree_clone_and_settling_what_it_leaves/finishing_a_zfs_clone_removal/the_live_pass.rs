@@ -6,8 +6,7 @@
 //! Why:
 //!  The pass is written against four seams,
 //!  and every caller that is not a control hands the live ones,
-//!  so the one place they are chosen sits beside the pass rather than in the
-//!  command that runs it
+//!  so the one place they are chosen sits beside the pass rather than in the command that runs it
 //!  (`doc/planning/cli-git-zfs-removal-destruction-plan-record-design.md`,
 //!  "The finish pass that settles a registration").
 //!  A repository with no plan folder is the healthy state and costs one `stat`:
@@ -42,8 +41,7 @@ use std::path::{
 ///  A command calls it before its own work,
 ///  and a repository with no plan folder costs one `stat` and prints nothing.
 ///  The device is opened only when a plan stands,
-///  and a device that cannot be opened answers one line rather than finishing
-///  nothing silently.
+///  and a device that cannot be opened answers one line rather than finishing nothing silently.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -64,8 +62,7 @@ pub fn finish_the_removal_plans_live(common_dir: &Path) -> Vec<String> {
 ///  so the opener is a seam:
 ///  the release hands the live reader,
 ///  and a control hands one that records it was asked and opens nothing.
-///  The guard in the pass is then shown failing without any run touching the
-///  device.
+///  The guard in the pass is then shown failing without any run touching the device.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -87,8 +84,7 @@ impl TheDatasetReaderOpener for TheLiveDatasetReader {
 
 /// What:
 ///  The pass over the reader opener a caller hands it,
-///  which is the release's own shape of the guard that keeps a forwarded
-///  command off the device.
+///  which is the release's own shape of the guard that keeps a forwarded command off the device.
 /// Why:
 ///  A repository with no plan folder must cost one `stat` and no open,
 ///  and only a control that replaces the opener can show that guard missing

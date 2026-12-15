@@ -5,8 +5,7 @@
 //!  and the keys of the merges whose own process still runs.
 //! Why:
 //!   One decision settles one copy,
-//! and a command that runs the merge recovery makes it for every copy the
-//!  worktree still holds,
+//! and a command that runs the merge recovery makes it for every copy the worktree still holds,
 //! so a copy nothing looks at again never becomes a file the person cannot account for.
 //!  The copies of a merge whose process still runs are not a command's to decide:
 //! that merge kept them because a path it is still writing was in the way,
@@ -78,16 +77,13 @@ use std::sync::Arc;
 ///  and leave alone every copy a merge that still runs owns.
 /// Why:
 ///   A copy is left beside a path one merge touched,
-/// and a later merge that touches another path says nothing
-///  about it,
+/// and a later merge that touches another path says nothing about it,
 /// so without this step the copy is a file no command ends
 ///  (`merge-carry-review-round-2-findings-1`,
 /// its first finding).
 ///  The copies of a merge whose process still runs are not this command's to decide:
-/// that merge kept them because
-///  a path it is still writing was in the way,
-/// and putting one back under it makes Git refuse the checkout the merge was about to
-///  make,
+/// that merge kept them because a path it is still writing was in the way,
+/// and putting one back under it makes Git refuse the checkout the merge was about to make,
 /// so a command that has nothing to do with that merge would fail it (the owner's "Agents should never
 ///  wait on each other on commits or merges",
 /// and `SPEC.md`,
@@ -194,8 +190,7 @@ pub(crate) async fn sweep_kept_copies_awaiting<W: Write + ?Sized>(
 ///  a live merge that put the copy back under the path the merge cleared would make its own checkout fail
 /// (`SPEC.md`,
 ///  "a copy whose merge still runs is left for that merge to finish").
-/// The list a caller built is a reading of the
-///  records,
+/// The list a caller built is a reading of the records,
 /// and a merge that wrote its record after it is not in it,
 /// so the copy's own name is looked up against a reading taken here.
 ///
@@ -234,8 +229,7 @@ pub(crate) fn merges_whose_owner_runs(git_dir: &Path) -> Vec<String> {
 ///  with the change and the capture that say which bytes are the merge's own.
 /// Why:
 ///   The merge's own record and capture are the only evidence that says
-/// whether a copy an earlier release left is the file this merge judged at that
-///  path,
+/// whether a copy an earlier release left is the file this merge judged at that path,
 /// and the path must hold that file before the paths are judged.
 ///
 /// In TS you'd write (pseudocode):

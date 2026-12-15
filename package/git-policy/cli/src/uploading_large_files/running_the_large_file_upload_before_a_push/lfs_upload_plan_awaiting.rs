@@ -7,12 +7,9 @@
 //!   The landing round of the service runs as tasks of the runtime
 //! (`foundation/parallel_runner_on_the_runtime_awaiting.rs`),
 //! and the plan's questions enter the runtime on the synchronous face and are refused from there.
-//! A plan that could be
-//!  worked out two ways would send other objects or refuse a push the synchronous face allows,
-//! so every decision is the
-//!  synchronous face's (`lfs_upload_plan`) and only the questions are awaited here.
-//! The file exists beside the plan because
-//!  the two together are more than one file of the package's length limit
+//! A plan that could be worked out two ways would send other objects or refuse a push the synchronous face allows,
+//! so every decision is the synchronous face's (`lfs_upload_plan`) and only the questions are awaited here.
+//! The file exists beside the plan because the two together are more than one file of the package's length limit
 //! (`rust/max-lines`).
 //!
 //! In TS you'd write (pseudocode):
@@ -70,8 +67,7 @@ use std::path::Path;
 /// awaited by a caller that is itself a task of the runtime.
 /// Why:
 ///   The landing round's push plans its upload as a task,
-/// and every question this plan asks enters the runtime on the synchronous face and is
-///  refused from there.
+/// and every question this plan asks enters the runtime on the synchronous face and is refused from there.
 /// Every decision,
 /// every default and every destination is the synchronous face's,
 /// and only the questions are awaited,

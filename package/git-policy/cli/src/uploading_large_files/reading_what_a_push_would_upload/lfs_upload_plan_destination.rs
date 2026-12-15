@@ -48,8 +48,7 @@ fn file_url(absolute: &Path) -> OsString {
 
 /// What:
 ///  Turn a destination typed in place of a remote name into what `git lfs push` accepts.
-/// A remote name and an URL stay as
-///  they are;
+/// A remote name and an URL stay as they are;
 /// a path (it starts with `/`,
 /// `./` or `../`,
 /// or names an existing file or directory relative to `directory`
@@ -103,10 +102,8 @@ pub(crate) fn lfs_destination(
 ///  and the server of an upload is not the push's destination:
 ///  git-lfs's own order,
 /// read at `lfsapi/endpoint_finder.go:93-140` (`getEndpoint`,
-/// `RemoteEndpoint`)
-///  and `:190-201` (`GitRemoteURL`),
-/// is
-///  `lfs.pushurl`,
+/// `RemoteEndpoint`) and `:190-201` (`GitRemoteURL`),
+/// is `lfs.pushurl`,
 ///  then `lfs.url`,
 ///  then the named remote's `lfspushurl`,
 /// `lfsurl`,
@@ -207,8 +204,7 @@ pub fn lfs_server_of(
 /// `:361-378`),
 ///  so the endpoint it contacts is the unrewritten URL;
 ///  Git does rewrite it (`git remote get-url --push` shows the replacement),
-/// and this table follows git-lfs because
-///  git-lfs is the program that makes the request.
+/// and this table follows git-lfs because git-lfs is the program that makes the request.
 ///  An empty base is kept,
 /// because it is a replacement of nothing and git-lfs applies it:
 ///  the endpoint is the URL with the alias taken off its front,

@@ -155,8 +155,7 @@ fn booleans_convert_as_git_converts_them() {
 /// the oracle being `git config --type=bool`.
 /// Why:
 ///  The lookup answers only when it reproduces Git exactly;
-/// a value it models wrongly says fsmonitor is on when Git
-///  reads it as off,
+/// a value it models wrongly says fsmonitor is on when Git reads it as off,
 /// and keeps a hook the person already disabled.
 #[test]
 fn every_boolean_spelling_agrees_with_real_git() {
@@ -700,8 +699,7 @@ fn a_configuration_git_refuses_gives_no_snapshot() {
 /// the last entry decides alone,
 /// from the default (`committed,-loose-object`) which names no index;
 /// a word names every component it is a prefix of;
-/// the result
-/// is the set without the removed words plus the added ones;
+/// the result is the set without the removed words plus the added ones;
 /// `none` clears the set when it is the whole rest of the value.
 #[test]
 fn core_fsync_names_the_index_as_git_reads_it() {

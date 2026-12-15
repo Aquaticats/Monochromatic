@@ -9,8 +9,7 @@
 //! `do_invalidate_path`).
 //! Why:
 //!  Git marks every directory above a changed path as not valid and drops a subtree that the path names;
-//! an in-process
-//!  index update must leave the extension exactly as that does,
+//! an in-process index update must leave the extension exactly as that does,
 //! or the next `write-tree` would trust a stale tree name.
 //!
 //! In TS you'd write (pseudocode):

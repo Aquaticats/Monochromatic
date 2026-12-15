@@ -1,11 +1,9 @@
 //! What:
 //!  The ZFS datasets this process's own mount table shows mounted,
 //!  and the design names the route finds the checkout,
-//! its container and the
-//!  probe dataset by.
+//! its container and the probe dataset by.
 //! Why:
-//!  The project answered on 2026-11-22 that everything works by default with no
-//!  configuration file:
+//!  The project answered on 2026-11-22 that everything works by default with no configuration file:
 //!  with no file,
 //!  with an empty object,
 //!  or with a file that leaves an entry out,
@@ -26,8 +24,7 @@
 //!  "Where the checkout and the datasets are found").
 //!  It reads and mounts nothing:
 //!  every row comes from the kernel's table,
-//! and a control hands in a table it
-//!  wrote.
+//! and a control hands in a table it wrote.
 //!
 //! Files in this folder,
 //! each using only files listed before it:

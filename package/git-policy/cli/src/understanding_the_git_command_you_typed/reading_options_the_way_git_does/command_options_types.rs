@@ -19,8 +19,7 @@
 
 /// What:
 ///  `enum Arity` lists how an option relates to a value.
-///  An `enum` is a closed set of
-///       named alternatives.
+///  An `enum` is a closed set of named alternatives.
 ///  `#[derive(...)]` asks the compiler to generate copying (`Clone`,
 ///       `Copy`),
 ///  debug printing (`Debug`) and `==` (`Eq`,
@@ -61,8 +60,7 @@ pub enum Arity {
 ///       `Option<u8>` is "a byte or nothing";
 ///  `&'static str` is text baked into the program.
 /// Why:
-///   `id` lets a command module ask about an option by a named constant instead of by
-///       table position.
+///   `id` lets a command module ask about an option by a named constant instead of by table position.
 ///  `u16` (not `usize`) keeps rows small;
 ///  no table has 65 thousand rows.
 ///
@@ -122,8 +120,7 @@ pub const fn row(
 ///  `bool` is true or false.
 /// Why:
 ///   `git stash` keeps unknown options and stops at the first non-option;
-///  most commands
-///       do neither.
+///  most commands do neither.
 ///  `PARSE_OPT_KEEP_DASHDASH` needs no switch:
 ///  the `--` index is always reported.
 ///

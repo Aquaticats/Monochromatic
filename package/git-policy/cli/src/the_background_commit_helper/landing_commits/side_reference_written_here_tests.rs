@@ -412,8 +412,7 @@ fn a_path_that_cannot_be_made_is_left_to_git() {
 ///  A repository whose settings Git's own write would obey keeps Git's write.
 /// Why:
 ///   A reference store that is flushed,
-/// a shared repository's modes and a lock mark this module cannot read are
-///  writes this writer cannot reproduce,
+/// a shared repository's modes and a lock mark this module cannot read are writes this writer cannot reproduce,
 ///  and a configuration read with the caller's own global options proves nothing about the store.
 ///
 /// In TS you'd write (pseudocode):

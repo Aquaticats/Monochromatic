@@ -5,8 +5,7 @@
 //! a test seam and the lock ceiling.
 //! Why:
 //!  The landing (`service_land.rs`) and the recovery of open batches (`service_land_finish.rs`) both take it;
-//! a file that uses
-//!  neither lets each use it without using the other in a circle.
+//! a file that uses neither lets each use it without using the other in a circle.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts

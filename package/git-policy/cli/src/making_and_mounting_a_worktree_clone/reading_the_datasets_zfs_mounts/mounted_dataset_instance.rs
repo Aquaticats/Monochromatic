@@ -14,8 +14,7 @@
 //!  The table is read through the repository's own parser of
 //!  `/proc/self/mountinfo` rather than by a second reader of the same file,
 //!  and a control hands in the text of a table it wrote,
-//! so nothing on a person's
-//!  machine is read by a control.
+//! so nothing on a person's machine is read by a control.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -47,11 +46,9 @@ pub const THE_DATASETS_OWN_ROOT: &str = "/";
 ///  as far as the pool a design name lives in needs it.
 /// Why:
 ///  The probe dataset's pool is a component of the checkout dataset's name,
-///  so a checkout the configuration names without naming its dataset leaves the
-///  pool to the mount the path is on;
+///  so a checkout the configuration names without naming its dataset leaves the pool to the mount the path is on;
 ///  that mount is not always a ZFS dataset,
-/// and saying which mount it is is what
-///  lets a refusal name the filesystem it found.
+/// and saying which mount it is is what lets a refusal name the filesystem it found.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -74,12 +71,10 @@ pub struct MountHoldingAPath {
 ///  the path the mount stands at,
 ///  and the root within the dataset it shows.
 /// Why:
-///  The three fields decide whether a row is an instance of the dataset a caller
-///  looks for:
+///  The three fields decide whether a row is an instance of the dataset a caller looks for:
 ///  the source's last name component,
 ///  the mount point a person is told,
-///  and the root that tells a bind mount of a subtree from a mount of the
-///  dataset itself.
+///  and the root that tells a bind mount of a subtree from a mount of the dataset itself.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -133,8 +128,7 @@ impl MountedDatasetInstance {
 /// Why:
 ///  The release path reads the kernel's table,
 ///  and a control hands in the table it wrote,
-///  so no control reads this machine's mounts and the rule that reads rows is
-///  the same for both.
+///  so no control reads this machine's mounts and the rule that reads rows is the same for both.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

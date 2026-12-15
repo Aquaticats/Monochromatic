@@ -1,7 +1,6 @@
 //! Controls for the cleanliness check against real Git 2.56.0 repositories:
 //! a clean worktree is proven clean,
-//! and each
-//!  kind of difference (content,
+//! and each kind of difference (content,
 //! mode,
 //! type,
 //! deletion,
@@ -482,8 +481,7 @@ fn a_linked_worktree_is_checked_against_its_own_git_directory() {
 }
 
 /// The comparison below a held directory finds a tracked directory that was replaced by a link,
-/// which a walk by path would
-///  follow to a copy;
+/// which a walk by path would follow to a copy;
 /// with the real directories it agrees with the path comparison.
 #[test]
 fn the_comparison_below_a_handle_refuses_a_link_in_place_of_a_directory() {
@@ -584,8 +582,7 @@ fn only_ordinary_changes_are_restorable() {
 }
 
 /// A staged change that comes first in the index does not hide a skip-worktree,
-/// assume-unchanged or submodule entry that
-///  comes later,
+/// assume-unchanged or submodule entry that comes later,
 /// and an operation in progress is never restorable;
 /// an ordinary change is,
 /// and names `HEAD` with no index bytes.
@@ -750,8 +747,7 @@ fn one_walk_judges_the_files_and_returns_their_stat_fields() {
 
 /// A file whose stat data cannot vouch for it,
 /// and whose content still equals its committed blob,
-/// is settled by content instead
-///  of refused,
+/// is settled by content instead of refused,
 /// and the walk returns its stat fields.
 #[test]
 fn one_walk_settles_a_stale_entry_by_content() {
@@ -951,18 +947,14 @@ fn a_worktree_that_is_not_clean_is_still_refused_where_no_thread_can_start() {
 
 /// What:
 ///  An entry that recorded no nanoseconds never proves which bytes its file holds,
-/// and both content walks
-///  settle it by reading the file.
+/// and both content walks settle it by reading the file.
 /// Why:
 ///   Zero is how a Git built without nanosecond support writes the counts it cannot express,
-/// and the stat data
-///  comparison reads zero as "any value":
+/// and the stat data comparison reads zero as "any value":
 /// such an entry equals a file of the same length,
-/// inode and second even after an
-///  edit of the same length,
+/// inode and second even after an edit of the same length,
 /// so a walk that trusted it would certify bytes the committed blob does not name.
-/// The walks
-///  exist to find exactly those files,
+/// The walks exist to find exactly those files,
 /// and the restore then writes the commit's bytes.
 ///
 /// In TS you'd write (pseudocode):

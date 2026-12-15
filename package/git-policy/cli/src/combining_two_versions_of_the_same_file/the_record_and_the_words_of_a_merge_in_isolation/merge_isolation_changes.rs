@@ -1,14 +1,12 @@
 //! What:
 //!  The raw tree differences between the two commits of an isolated merge,
-//! and the state of a worktree path
-//!  against them.
+//! and the state of a worktree path against them.
 //! Why:
 //!  Recovery of a merge killed while Git was updating the worktree must tell,
 //! for each path the merge changes,
 //!  whether the worktree still holds the old content,
 //! already holds the new content,
-//! or holds something
-//!  else that belongs to someone else and must not be overwritten.
+//! or holds something else that belongs to someone else and must not be overwritten.
 //!
 //!  Every read of a worktree file is two faces of one body:
 //! the awaited one a task of the runtime calls,
@@ -165,15 +163,12 @@ pub enum WorktreeState {
 /// the size and the modification time.
 /// Why:
 ///   A file taken aside after the judgement is compared with this,
-/// so the bytes a merge replaces are exactly the
-///  bytes that were judged;
+/// so the bytes a merge replaces are exactly the bytes that were judged;
 /// a file written between the judgement and the take differs here,
-/// and is never
-///  replaced.
+/// and is never replaced.
 /// The inode alone is never compared,
 /// because a freed inode is reused,
-/// so the modification time and the
-///  size go with it.
+/// so the modification time and the size go with it.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -262,8 +257,7 @@ pub fn worktree_path(
 /// or another kind of entry.
 /// Why:
 ///   A file is hashed through Git with its path,
-/// so the clean filters and line-ending rules that apply to it apply
-///  here;
+/// so the clean filters and line-ending rules that apply to it apply here;
 /// a symbolic link is hashed from its target text,
 /// which is what Git records and never the file it points at.
 ///
@@ -307,8 +301,7 @@ pub async fn worktree_state_awaiting(
 /// read as the repository path `path` would be.
 /// Why:
 ///  A take moves a file to a private name beside it,
-/// and its bytes must be judged there with the attributes of the path
-///  it belongs to;
+/// and its bytes must be judged there with the attributes of the path it belongs to;
 /// one function reads both,
 /// so the judgement of a taken file and of a file in place cannot differ.
 ///
@@ -381,12 +374,9 @@ const SYMBOLIC_LINK_MODE: &str = "120000";
 /// Why:
 ///   A link is a file of its own here,
 /// and `git hash-object <path>` opens the file it points at instead,
-/// so both the
-///  judgement of a link and the check of a link that was set aside read the same text.
-/// The take of a link a merge
-///  replaces compared its target's bytes with the link's object because of that follow,
-/// and every retry refused the
-///  saved merge
+/// so both the judgement of a link and the check of a link that was set aside read the same text.
+/// The take of a link a merge replaces compared its target's bytes with the link's object because of that follow,
+/// and every retry refused the saved merge
 ///  (a cross-vendor review of the ninth round,
 /// its sixth finding).
 ///
@@ -430,11 +420,9 @@ pub async fn the_objects_a_link_hashes_to_awaiting(
 ///  from the executable bit the file system holds.
 /// Why:
 ///   Git records exactly two modes for a regular file,
-/// and the bit between them is the one a person changes with
-///  `chmod`;
+/// and the bit between them is the one a person changes with `chmod`;
 /// reading it here is what lets a judgement see an executable bit set while a merge waited,
-/// instead of
-///  comparing the bytes alone and erasing the bit
+/// instead of comparing the bytes alone and erasing the bit
 ///  (a cross-vendor review of the ninth round,
 /// its seventh finding).
 ///  A platform whose permissions carry no such bit is read as non-executable,
@@ -464,8 +452,7 @@ fn mode_of_file(_metadata: &std::fs::Metadata) -> &'static str {
 ///  Whether this repository reads a worktree file's executable bit as part of the file.
 /// Why:
 ///   `core.fileMode` is false where the filesystem cannot keep the bit,
-/// and Git then takes no mode difference at
-///  all;
+/// and Git then takes no mode difference at all;
 /// a judgement that refused one there would stop the recovery of every merge touching an executable path on
 ///  such a filesystem,
 /// which is the kind of failure this route exists to remove.

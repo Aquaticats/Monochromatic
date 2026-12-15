@@ -141,8 +141,7 @@ impl RemovalUnmount for ADoneUnmount {
 }
 
 /// A settle that refuses once,
-/// so this arm reaches the state a kill between the head destroy and the settle leaves
-/// without a signal.
+/// so this arm reaches the state a kill between the head destroy and the settle leaves without a signal.
 struct ARefusingSettle;
 
 impl RegistrationSettle for ARefusingSettle {

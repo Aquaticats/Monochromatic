@@ -6,16 +6,12 @@
 //! Why:
 //!  A descriptor names the object it was opened on,
 //! whatever happens to the path afterwards,
-//! so every check after
-//!  the proof of cleanliness is about these objects and never about the paths that name them.
-//! The lock and the four
-//!  identities are looked at once more immediately before the destroy,
-//! and any difference leaves the removal to Git with
-//!  nothing changed (`worktree_remove.rs`).
+//! so every check after the proof of cleanliness is about these objects and never about the paths that name them.
+//! The lock and the four identities are looked at once more immediately before the destroy,
+//! and any difference leaves the removal to Git with nothing changed (`worktree_remove.rs`).
 //! They live here,
 //! apart from the removal's own steps,
-//! because the checks are
-//!  the whole of what this file does
+//! because the checks are the whole of what this file does
 //! and the removal is long enough without them.
 //!
 //! In TS you'd write (pseudocode):
@@ -50,8 +46,7 @@ use std::path::{
 /// Why:
 ///   A lock is a promise to keep the worktree.
 /// Only an entry that is certainly absent (`NotFound`) means unlocked;
-/// any
-///  other failure to look it up leaves the lock unknown,
+/// any other failure to look it up leaves the lock unknown,
 /// and an unknown lock is not a reason to destroy.
 ///
 /// In TS you'd write (pseudocode):
@@ -72,13 +67,11 @@ pub(crate) fn lock_state(admin: &Path) -> Result<bool, String> {
 
 /// What:
 ///  The directories one removal holds open from before the proof of cleanliness to the destroy,
-/// and the identities they
-///  had when they were looked at.
+/// and the identities they had when they were looked at.
 /// Why:
 ///   A descriptor names the object it was opened on,
 /// whatever happens to the path afterwards;
-/// the identities let the
-///  last look before the destroy tell a swapped name from the held object.
+/// the identities let the last look before the destroy tell a swapped name from the held object.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -202,8 +195,7 @@ pub(crate) fn hold(
 /// Why:
 ///   The proof of cleanliness takes time (it starts Git);
 /// a lock taken,
-/// a directory moved away and another put in its
-///  place,
+/// a directory moved away and another put in its place,
 /// an ancestor replaced by a link,
 /// or a registration replaced in that time must stop the destroy.
 ///

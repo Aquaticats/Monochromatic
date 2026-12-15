@@ -65,11 +65,9 @@ use std::path::PathBuf;
 ///  as many as one pathspec command of the candidate layer.
 ///  Exempt from a citation under `LQM` (class:
 /// chunk size):
-/// it splits one command into several starts of the same
-///  command,
+/// it splits one command into several starts of the same command,
 /// so the result is the same and only the number of starts changes.
-/// Classed once in
-///  `doc/planning/cli-git-shipped-limits-audit.md`,
+/// Classed once in `doc/planning/cli-git-shipped-limits-audit.md`,
 /// "Exempt limits";
 /// the coordinator's pick under the owner's delegation,
 ///  open to the owner's veto.

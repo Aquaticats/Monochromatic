@@ -4,8 +4,7 @@
 //! Why:
 //!  A prompt,
 //! an editor or a script runs `git status --porcelain` or `git rev-parse` often and reads every byte;
-//! the notice
-//!  is meant for the person.
+//! the notice is meant for the person.
 //! The rule sits in a file of its own so `push_failure_notice.rs` stays under the file-size limit.
 //!
 //! In TS you'd write (pseudocode):
@@ -70,8 +69,7 @@ fn asks_for_machine_output(option: &[u8]) -> bool {
 /// Why:
 ///   A prompt,
 /// an editor or a script runs `git status --porcelain` or `git rev-parse` often and reads every byte;
-/// the
-///  record is meant for the person,
+/// the record is meant for the person,
 /// and the first such call would otherwise take it.
 ///
 /// In TS you'd write (pseudocode):

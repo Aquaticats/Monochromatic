@@ -1,30 +1,22 @@
 //! What:
 //!  The empty btrfs subvolume the wrapper makes at the destination of a `git worktree add`,
 //! before real Git runs,
-//! and
-//!  the cleanup of it when Git leaves it empty.
+//! and the cleanup of it when Git leaves it empty.
 //! Why:
 //!  A worktree that is a subvolume is a source of a later snapshot with no migration,
-//! and it is removed in one
-//!  call.
+//! and it is removed in one call.
 //! Git accepts an existing empty directory as the destination and fills it,
-//! and an empty subvolume is an
-//!  empty directory (`doc/planning/cli-git-btrfs-worktree.md`,
+//! and an empty subvolume is an empty directory (`doc/planning/cli-git-btrfs-worktree.md`,
 //! "Creating new worktrees as subvolumes").
-//! Git removes the
-//!  destination again only when it created it and failed late;
+//! Git removes the destination again only when it created it and failed late;
 //! a failure before that point (a branch that exists,
-//! a
-//!  name Git rejects) leaves the directory,
+//! a name Git rejects) leaves the directory,
 //! so the wrapper removes the empty object it made itself.
 //! An empty folder inside a repository is a trap and not a harmless leftover:
-//! a Git command run in it acts on the
-//!  enclosing checkout as if that were the new worktree.
-//! A destination that is
-//!  not on btrfs,
+//! a Git command run in it acts on the enclosing checkout as if that were the new worktree.
+//! A destination that is not on btrfs,
 //! or a subvolume the kernel refuses,
-//! leaves Git to make its ordinary directory without a word to the
-//!  person,
+//! leaves Git to make its ordinary directory without a word to the person,
 //! with one diagnostic line for the log.
 //!
 //! In TS you'd write (pseudocode):
@@ -76,8 +68,7 @@ pub struct CreatedSubvolume {
     /// an empty subvolume when it was created.
     pub path: PathBuf,
     /// What the created subvolume was when it was looked at right after its creation:
-    /// a path proves nothing about which
-    ///  object it names later.
+    /// a path proves nothing about which object it names later.
     /// Absent when it could not be looked at,
     /// in which case settlement leaves it alone.
     pub identity: Option<ObjectId>,
@@ -89,10 +80,8 @@ pub struct CreatedSubvolume {
 ///  `Option<CreatedSubvolume>` is the created subvolume or nothing.
 /// Why:
 ///   The destination must be absent (an existing one is Git's to accept or refuse) and its parent must be on btrfs.
-/// The
-///  creation ioctl is unrestricted for a regular user,
-/// so a refusal is a fault the log keeps and Git's ordinary directory
-///  replaces.
+/// The creation ioctl is unrestricted for a regular user,
+/// so a refusal is a fault the log keeps and Git's ordinary directory replaces.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -165,24 +154,17 @@ pub fn prepare_subvolume_destination(plan: &AddPlan) -> Option<CreatedSubvolume>
 /// before real Git runs.
 /// Why:
 ///   A `git worktree add` that finds its destination unregistered cannot tell,
-/// after its own Git
-///  returned,
+/// after its own Git returned,
 /// whether the registration there is the one its Git made:
-/// a second add at the same path
-///  leaves its registration exactly where this one's would be,
-/// and Git accepts an empty directory any
-///  command prepared.
+/// a second add at the same path leaves its registration exactly where this one's would be,
+/// and Git accepts an empty directory any command prepared.
 /// One exclusive creation of the directory decides it before any Git runs:
-/// the
-///  command that made the directory owns the destination,
-/// every other command finds it there and
-///  copies nothing,
+/// the command that made the directory owns the destination,
+/// every other command finds it there and copies nothing,
 /// and Git's own status then says nothing about ownership.
-/// Nothing waits and no lock
-///  exists:
+/// Nothing waits and no lock exists:
 /// the creation either succeeds or finds the directory,
-/// and a loser never removes what it did not
-///  make.
+/// and a loser never removes what it did not make.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -194,8 +176,7 @@ pub enum Reservation {
     Mine(CreatedSubvolume),
     /// The destination was there already,
     /// so another command made it;
-    /// the identity is what stood there when the reservation was
-    ///  made,
+    /// the identity is what stood there when the reservation was made,
     /// and a different object at the path later is a replacement.
     Anothers(Option<ObjectId>),
     /// Nothing was reserved:
@@ -209,8 +190,7 @@ pub enum Reservation {
 /// or nothing when it cannot be looked at.
 /// Why:
 ///   A destination that stood there before this command's Git is another command's,
-/// and the object that stood
-///  there is what a later replacement is told apart from.
+/// and the object that stood there is what a later replacement is told apart from.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -226,11 +206,9 @@ fn identity_of_entry(path: &Path) -> Option<ObjectId> {
 /// and record what it is.
 /// Why:
 ///   Git accepts an existing empty directory as the destination of `git worktree add` and fills it,
-/// so the
-///  directory this command made is the one its worktree is made in,
+/// so the directory this command made is the one its worktree is made in,
 /// and its identity proves it later.
-/// An
-///  existing directory is another command's reservation:
+/// An existing directory is another command's reservation:
 /// this one copies nothing and says so.
 ///
 /// In TS you'd write (pseudocode):
@@ -284,8 +262,7 @@ pub fn reserve_destination(destination: &Path) -> Reservation {
 /// when it was settled after real Git returned.
 /// Why:
 ///   A destination that still holds something is the one case the person has to be told about,
-/// and only
-///  the settlement knows it;
+/// and only the settlement knows it;
 /// a removed or absent object leaves nothing to say.
 ///
 /// In TS you'd write (pseudocode):
@@ -313,25 +290,19 @@ pub enum CreatedDestinationSettlement {
 ///  `rmdir` removes an empty btrfs subvolume without the `user_subvol_rm_allowed` mount option.
 /// Why:
 ///   Git leaves an empty destination when it failed before it started to fill it,
-/// and a leftover empty folder
-///  inside a repository is acted on by any Git command run in it,
-/// as if the enclosing checkout were the new
-///  worktree;
-/// a leftover empty subvolume would also make the next attempt at the same path look like an accepted empty
-///  directory.
+/// and a leftover empty folder inside a repository is acted on by any Git command run in it,
+/// as if the enclosing checkout were the new worktree;
+/// a leftover empty subvolume would also make the next attempt at the same path look like an accepted empty directory.
 /// A destination that holds anything stays,
 /// whether that is Git's result,
 /// a late failure's,
 /// or another program's:
 /// it is not this command's to remove while something is in it,
 /// and so does an object that another process put at the path:
-/// the
-///  identity recorded at creation must still be the identity of what the name leads to,
-/// and the emptiness is read through
-///  the descriptor of that object.
+/// the identity recorded at creation must still be the identity of what the name leads to,
+/// and the emptiness is read through the descriptor of that object.
 /// The last step names the entry in the held parent,
-/// and `rmdir` removes only an empty
-///  directory,
+/// and `rmdir` removes only an empty directory,
 /// so a swap in that instant could remove only an empty directory,
 /// never data.
 ///

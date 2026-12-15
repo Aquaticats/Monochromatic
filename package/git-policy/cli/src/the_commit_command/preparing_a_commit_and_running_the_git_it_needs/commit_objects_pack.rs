@@ -3,8 +3,7 @@
 //!  written into a single pack file and its index in this process,
 //!  deflated on as many threads as the machine reports.
 //! Why:
-//!  A commit that names the files a policy corrects writes their bytes into the private index before the policies
-//!  run,
+//!  A commit that names the files a policy corrects writes their bytes into the private index before the policies run,
 //!  so the correction is known before anything is staged and each corrected entry is staged once.
 //!  An entry written that way names a blob nothing has written yet,
 //!  and `git write-tree` refuses an index that names an object no store holds.

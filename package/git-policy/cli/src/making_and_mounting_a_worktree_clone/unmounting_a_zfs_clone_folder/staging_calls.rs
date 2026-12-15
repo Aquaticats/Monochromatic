@@ -12,10 +12,8 @@
 //!  (`doc/planning/cli-git-zfs-staging-under-cache-design.md`,
 //!  "The unmount call from staging";
 //!  the two `/proc` readings were accepted without veto).
-//!  The kernel's own calls sit apart from the trait they keep and the words
-//!  they refuse with,
-//!  and the handles and the two `/proc` files they name stand in
-//!  `staging_calls_the_handles`,
+//!  The kernel's own calls sit apart from the trait they keep and the words they refuse with,
+//!  and the handles and the two `/proc` files they name stand in `staging_calls_the_handles`,
 //!  so the `unsafe` of the route is read in one file.
 //!
 //! In TS you'd write (pseudocode):

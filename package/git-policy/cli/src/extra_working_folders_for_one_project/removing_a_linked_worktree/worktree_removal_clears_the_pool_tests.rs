@@ -1,8 +1,7 @@
 //! Controls for the pool a removed worktree's commits were served from:
 //! it goes with the worktree,
 //! and a worktree that is still there,
-//! the main checkout and a pool that is already gone keep
-//!  theirs.
+//! the main checkout and a pool that is already gone keep theirs.
 
 use super::*;
 use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture;
@@ -17,8 +16,7 @@ use std::time::Duration;
 /// its canonical common directory and the pool a linked worktree of it fills.
 /// Why:
 ///   The pool's name is worked out from the administrative directory the removal deletes,
-/// so a control seeds it where the
-///  product looks for it.
+/// so a control seeds it where the product looks for it.
 struct Fixture {
     root: PathBuf,
     common: PathBuf,
@@ -192,13 +190,10 @@ fn a_pool_that_is_already_gone_is_done() {
 /// Why:
 ///   A claim is one rename of a member out of the pool,
 /// and a deletion keeps unlinking through the directory it already opened,
-/// so a
-///  claim that lands after the deletion opened the member loses the ref store the commit wrote there,
-/// and the commit
-///  reports a failure real Git did not have.
+/// so a claim that lands after the deletion opened the member loses the ref store the commit wrote there,
+/// and the commit reports a failure real Git did not have.
 /// The pool is therefore taken out of its own name before anything is deleted,
-/// so a claim
-///  either comes first or finds no pool.
+/// so a claim either comes first or finds no pool.
 #[test]
 fn a_member_a_commit_claims_is_never_taken_with_the_pool() {
     // Granting the member to a commit: what a claim does, and the ref store a commit writes after it.

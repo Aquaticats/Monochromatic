@@ -3,8 +3,7 @@
 //! what a later settle makes of it,
 //!  that a removal still under way is never settled,
 //! that a failure keeps what is left and is told to the person,
-//! and that a
-//!  worktree which stays loses nothing and shows nothing.
+//! and that a worktree which stays loses nothing and shows nothing.
 
 use super::*;
 use crate::a_hidden_copy_of_git_data_for_preparing_commits::keeping_the_queue_of_work_a_landed_commit_leaves::work_item_enqueue::enqueue;
@@ -133,8 +132,7 @@ fn records(repo: &Repo) {
 
 /// A failed push nobody saw and a push still pending,
 /// both under a worktree that is then removed,
-/// are shown by whoever asks
-///  next:
+/// are shown by whoever asks next:
 /// the failure with Git's words,
 /// the pending push as one that may not have finished.
 #[test]
@@ -387,8 +385,7 @@ fn a_snapshot_of_an_earlier_release_whose_path_ends_with_a_line_break_keeps_its_
 /// A removal that did not happen (Git refused,
 /// or a dry run) leaves the worktree,
 /// its records and no notice of loss,
-/// once the
-///  command that took the snapshot has ended.
+/// once the command that took the snapshot has ended.
 #[test]
 fn a_worktree_that_stays_loses_nothing_and_shows_nothing_extra() {
     let repo: Repo = repo("rescue-stays");
@@ -407,8 +404,7 @@ fn a_worktree_that_stays_loses_nothing_and_shows_nothing_extra() {
 }
 
 /// Another command that settles while Git is still removing the worktree does not discard the snapshot:
-/// the registration is
-///  still there,
+/// the registration is still there,
 /// but the command that took the snapshot is still running,
 /// and the originals go with the removal.
 #[test]
@@ -459,8 +455,7 @@ fn a_removal_cut_short_after_the_checkout_was_deleted_settles_the_snapshot() {
 
 /// What:
 ///  A registered worktree whose checkout went while its registration stayed is a removal that will never finish,
-/// so the
-///  snapshot taken for it is settled by the next command instead of sitting there for ever.
+/// so the snapshot taken for it is settled by the next command instead of sitting there for ever.
 /// Why:
 ///   A worktree whose directory is gone cannot run a command,
 /// so nothing would ever show the records its Git directory still holds:
@@ -560,8 +555,7 @@ fn a_worktree_without_records_has_no_snapshot() {
 }
 
 /// A directory for the notices of removed worktrees that cannot be made keeps what the snapshot holds and says so,
-/// for the
-///  notice and for the push alike;
+/// for the notice and for the push alike;
 /// once it can be made,
 /// the next command shows both and the snapshot goes.
 #[test]
@@ -602,8 +596,7 @@ fn notices_that_cannot_be_promoted_stay_in_the_snapshot_and_are_told() {
 }
 
 /// A push that was promoted is not promoted again when another record of the same snapshot had to wait:
-/// it is removed from
-///  the snapshot as it is promoted.
+/// it is removed from the snapshot as it is promoted.
 #[test]
 fn a_promoted_push_is_not_recorded_again_when_the_snapshot_is_tried_again() {
     let repo: Repo = repo("rescue-partial");
@@ -641,8 +634,7 @@ fn a_promoted_push_is_not_recorded_again_when_the_snapshot_is_tried_again() {
 
 /// A snapshot that cannot be made at all is told to the person,
 /// and so is one that could only be made in part,
-/// which keeps
-///  what was copied:
+/// which keeps what was copied:
 /// the push is still shown after the removal though the notice could not be copied.
 #[test]
 fn a_snapshot_that_could_not_be_taken_is_told_and_what_was_copied_is_kept() {
@@ -685,8 +677,7 @@ fn a_snapshot_that_could_not_be_taken_is_told_and_what_was_copied_is_kept() {
 }
 
 /// A second snapshot of a worktree adds to the first and does not replace it,
-/// so records the removal in progress has already
-///  deleted from the worktree are still in the snapshot.
+/// so records the removal in progress has already deleted from the worktree are still in the snapshot.
 #[test]
 fn a_second_snapshot_keeps_what_the_first_copied() {
     let repo: Repo = repo("rescue-twice");
@@ -715,8 +706,7 @@ fn a_second_snapshot_keeps_what_the_first_copied() {
 }
 
 /// An attempt left by an earlier process that had this process's number does not stand for this process:
-/// the snapshot names
-///  the identity of the process that took it now,
+/// the snapshot names the identity of the process that took it now,
 /// so the removal it starts is not read as one that has ended.
 #[test]
 fn an_attempt_left_by_an_earlier_process_of_the_same_number_is_replaced() {
@@ -741,8 +731,7 @@ fn an_attempt_left_by_an_earlier_process_of_the_same_number_is_replaced() {
 }
 
 /// A push record is found in whichever state it is in now:
-/// the service moves it from `pending` to `claimed` between the
-///  listing and the read,
+/// the service moves it from `pending` to `claimed` between the listing and the read,
 /// and a record that finished is in neither.
 #[test]
 fn a_push_record_that_moved_between_states_is_found_where_it_is() {

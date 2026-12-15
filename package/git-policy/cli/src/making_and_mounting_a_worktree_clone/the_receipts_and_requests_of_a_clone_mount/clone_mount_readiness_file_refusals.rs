@@ -92,8 +92,7 @@ pub enum ReadinessFileRefusal {
     },
     /// The record's bytes are not text.
     NotText,
-    /// The writer built a text its own reader does not read back as the same
-    /// record,
+    /// The writer built a text its own reader does not read back as the same record,
     /// so nothing could ever read it.
     NotWhatWasWritten,
     /// The text is not a readiness record this route wrote.

@@ -75,21 +75,17 @@ use std::time::Duration;
 ///   A linter that works is waited for however long it takes (owner,
 /// 2026-11-03:
 /// "Stop only on no progress";
-/// pick 9 of
-///  `doc/planning/cli-git-shipped-limits-audit.md`,
-/// the coordinator's under the owner's delegation and open to the owner's
-///  veto),
+/// pick 9 of `doc/planning/cli-git-shipped-limits-audit.md`,
+/// the coordinator's under the owner's delegation and open to the owner's veto),
 /// and one that shows nothing is a hang.
 ///  Citation:
 /// none,
 /// and **unmeasured as a quiet window**.
 /// Measured on the host with the former child process,
-/// one run takes
-///  about 11 milliseconds warm and 227 cold,
+/// one run takes about 11 milliseconds warm and 227 cold,
 /// and the host has run at load averages of 40 to 90;
 /// those are whole times,
-/// and a
-///  whole time is an upper bound of a quiet gap,
+/// and a whole time is an upper bound of a quiet gap,
 /// not the gap.
 /// The longest quiet gap of every run is now kept in the ledger
 ///  (`quiet_ledger.rs`) and the number waits for it.
@@ -203,8 +199,7 @@ pub fn embedded_linter_with(
 /// Why:
 ///   An abandoned thread cannot be stopped and may still be working or holding memory;
 ///  starting another beside it for each later candidate could pile them up,
-/// so the rest of the command
-///  leaves its Markdown candidates unchecked and says why.
+/// so the rest of the command leaves its Markdown candidates unchecked and says why.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

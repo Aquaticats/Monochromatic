@@ -64,8 +64,7 @@ use std::path::{
 /// or an input/output error".
 /// Why:
 ///   Every step of `copy_conclusion_state` reports its failure as `<step> failed: <error>`,
-/// and a named function
-///  stands where a closure that built that failure stood.
+/// and a named function stands where a closure that built that failure stood.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -85,8 +84,7 @@ fn io_step<T>(
 ///  Turns the result of one recovery-file read into a Git failure that carries the recovery error's text.
 /// Why:
 ///   Reads of optional and present entries report their failure the same way,
-/// and a named function stands where a
-///  closure that unwrapped the error text stood.
+/// and a named function stands where a closure that unwrapped the error text stood.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

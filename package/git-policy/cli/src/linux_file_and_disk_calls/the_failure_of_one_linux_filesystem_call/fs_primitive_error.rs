@@ -33,8 +33,7 @@ use std::path::{
 /// the C API returns a 32-bit signed integer).
 /// Why:
 ///   The operation names the call as the kernel documents it (for example `BTRFS_IOC_SNAP_CREATE_V2`),
-/// so a report
-///  can be searched in the kernel sources.
+/// so a report can be searched in the kernel sources.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -82,11 +81,9 @@ impl PrimitiveError {
     /// Why:
     ///   A ladder rung that gets `true` falls to the next rung;
     /// `false` is reported.
-    /// Not a btrfs filesystem answers an
-    ///  ioctl with `ENOTTY`,
+    /// Not a btrfs filesystem answers an ioctl with `ENOTTY`,
     /// a filesystem without reflinks answers `FICLONE` with `EOPNOTSUPP` or `EINVAL`,
-    /// a clone
-    ///  across filesystems answers `EXDEV`,
+    /// a clone across filesystems answers `EXDEV`,
     /// and an overlay over a layer without the feature answers `ENOSYS`.
     ///
     /// In TS you'd write (pseudocode):
@@ -131,8 +128,7 @@ impl std::error::Error for PrimitiveError {}
 /// Why:
 ///   A path with an interior NUL byte can name no file,
 /// so it fails with `EINVAL` before any call,
-/// instead of
-///  reaching a system call with a truncated name.
+/// instead of reaching a system call with a truncated name.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

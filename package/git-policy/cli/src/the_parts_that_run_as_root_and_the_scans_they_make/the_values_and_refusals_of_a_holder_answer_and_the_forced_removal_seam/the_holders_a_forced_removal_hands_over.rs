@@ -47,8 +47,7 @@
 /// Why:
 ///  The act's line names where a holder keeps the copy,
 ///  and the removal's folder may not name the scan's own folder,
-///  so the kernel's mount number and the path the namespace shows it at
-///  travel as this value.
+///  so the kernel's mount number and the path the namespace shows it at travel as this value.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -70,8 +69,7 @@ pub(crate) struct AHeldMount {
 ///  and the arm has the reads that tell a kind,
 ///  so the two facts travel together and neither side re-reads the other's.
 ///  The namespace's identity and the mounts it holds travel too,
-///  because the act reads the tasks of that namespace and checks each one
-///  against it,
+///  because the act reads the tasks of that namespace and checks each one against it,
 ///  and a line that named only the sentence could not do either.
 ///
 /// In TS you'd write (pseudocode):
@@ -106,8 +104,7 @@ pub struct AHolderTheScanNamed {
 ///  that reach those mounts through a path,
 ///  and a scan of the other namespaces names none of them:
 ///  the mount point is the one path a person recognizes,
-///  and the namespace is what tells a copy in another
-///  namespace from this command's own folder.
+///  and the namespace is what tells a copy in another namespace from this command's own folder.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -436,8 +433,7 @@ pub struct TheActToMake<'a> {
 /// Why:
 ///  The receipt's folder the mount handler writes is root's,
 ///  so an account without privilege cannot file there,
-///  and the child's answer and the lines its own steps made live in the wrapper's own record
-///  home instead.
+///  and the child's answer and the lines its own steps made live in the wrapper's own record home instead.
 ///  The request the answer names is the plan's own unmount nonce,
 ///  which is what the next command matches the answer against:
 ///  a nonce the act made for itself would answer no plan and print nothing.

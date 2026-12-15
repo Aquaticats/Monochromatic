@@ -5,8 +5,7 @@
 //!  never deleting it and never over another record.
 //! Why:
 //!  The record is the only trace of what the interrupted copy was doing,
-//!  and the folder is what keeps it out of every reader's way
-//!  without a person removing anything.
+//!  and the folder is what keeps it out of every reader's way without a person removing anything.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -41,8 +40,7 @@ use std::path::{
 /// Exempt from a citation under `LQM` (class:
 /// retry bound):
 /// each try appends a fresh random identifier,
-/// and a folder holding a thousand records of one name is not a state any
-/// run produces;
+/// and a folder holding a thousand records of one name is not a state any run produces;
 /// the bound keeps a broken random source from looping forever.
 const MOVE_ASIDE_TRIES: usize = 16;
 

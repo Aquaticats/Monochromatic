@@ -4,8 +4,7 @@
 //!  a plan filed under this clone's GUID is this clone's,
 //!  a plan naming this clone's field is a stop and answers its head word,
 //!  a plan that cannot be read stops the add,
-//!  and a file that is not filed under a clone's GUID is foreign and read by
-//!  nobody.
+//!  and a file that is not filed under a clone's GUID is foreign and read by nobody.
 //!  The name check those controls rest on is controlled here,
 //!  because the removal's plan reader calls this one rather than repeating it.
 
@@ -104,8 +103,7 @@ fn plant_a_plan(
 }
 
 /// A planted plan filed under a name that is not its own key,
-/// which is what a foreign entry and a plan whose fields disagree with its name
-/// are.
+/// which is what a foreign entry and a plan whose fields disagree with its name are.
 fn refiled(
     plan: &Path,
     name: &str,
@@ -178,8 +176,7 @@ fn a_plan_naming_this_clone_by_its_field_is_found() {
     );
 }
 
-/// A plan filed under this clone's own GUID is this clone's whatever its fields
-/// say,
+/// A plan filed under this clone's own GUID is this clone's whatever its fields say,
 /// which is the key's own proof.
 #[test]
 fn a_plan_under_this_clones_key_is_this_clones() {
@@ -227,8 +224,7 @@ fn a_plan_naming_the_clones_dataset_is_found() {
     );
 }
 
-/// An attempt line whose outcome left `planned` is a plan that witnesses a
-/// destroy,
+/// An attempt line whose outcome left `planned` is a plan that witnesses a destroy,
 /// which is the fact the cancel command's clause reads.
 #[test]
 fn an_attempt_past_planned_is_not_a_plan_witnessing_nothing() {

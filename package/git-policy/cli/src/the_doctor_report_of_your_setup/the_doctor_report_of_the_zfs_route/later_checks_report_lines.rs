@@ -83,10 +83,8 @@ pub struct LaterCheckFacts<'a> {
 ///  The six report lines,
 ///  in the order the plan lists the checks.
 /// Why:
-///  `route_checks` prints them after every clone's group and nothing else
-///  decides their order,
-///  so two runs of one machine are comparable and a control finds a line by
-///  its check's name.
+///  `route_checks` prints them after every clone's group and nothing else decides their order,
+///  so two runs of one machine are comparable and a control finds a line by its check's name.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

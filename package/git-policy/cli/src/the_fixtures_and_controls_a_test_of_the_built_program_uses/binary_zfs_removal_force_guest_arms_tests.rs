@@ -1,6 +1,5 @@
 //! What:
-//!  The three arms of the forced removal that need a real pool and a real
-//!  mount:
+//!  The three arms of the forced removal that need a real pool and a real mount:
 //!  a clone an interrupted removal left on the staging folder,
 //!  the forced run's live proof and its snapshot batch,
 //!  and a clone the wrapper cannot prove.
@@ -10,10 +9,8 @@
 //!  a snapshot goes before the head that holds it,
 //!  and a reused dataset name answers a GUID the add's record did not record.
 //!  The host controls answer every seam with a scripted value,
-//!  so only these arms show what a person's command does to the guest's own
-//!  datasets,
-//!  and each reads the pool and the records after the command rather than the
-//!  command's words alone.
+//!  so only these arms show what a person's command does to the guest's own datasets,
+//!  and each reads the pool and the records after the command rather than the command's words alone.
 //!  They run where `CLI_GIT_ZFS_REMOVAL_FORCE_GUEST` names the guest,
 //!  printing `SKIP` everywhere else.
 //!
@@ -65,14 +62,10 @@ const THE_RECEIPTS_FOLDER: &str = "/run/git-worktree-clone-mount-results";
 ///  Arm 1:
 ///  a clone an interrupted removal left mounted on its staging folder.
 /// Why:
-///  The project decided that one force unmounts such a clone there and then
-///  destroys it,
-///  and that the forced run acts on the handler's own answer to the unmount it
-///  asks for,
-///  so the arm first shows the pool refusing the destroy while the clone is
-///  mounted,
-///  then the forced command's report and the pool's answer after the handler's
-///  receipt.
+///  The project decided that one force unmounts such a clone there and then destroys it,
+///  and that the forced run acts on the handler's own answer to the unmount it asks for,
+///  so the arm first shows the pool refusing the destroy while the clone is mounted,
+///  then the forced command's report and the pool's answer after the handler's receipt.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -269,16 +262,13 @@ fn zfs_removal_force_guest_the_staging_folder_arm() {
 ///  Arm 2:
 ///  the forced run's live proof and its snapshot batch against a real clone.
 /// Why:
-///  The owner's answer makes a forced run destroy what the pool lists for its
-///  clone,
-///  and the run that reaches the live proof is the one with two forces over a
-///  clone the wrapper cannot prove,
+///  The owner's answer makes a forced run destroy what the pool lists for its clone,
+///  and the run that reaches the live proof is the one with two forces over a clone the wrapper cannot prove,
 ///  so the arm reuses the name its record holds,
 ///  reads the pool's own snapshot list before the command,
 ///  compares it,
 ///  in the pool's order,
-///  with the names the report records as
-///  destroyed,
+///  with the names the report records as destroyed,
 ///  and then reads the pool after the head went.
 ///
 /// In TS you'd write (pseudocode):
@@ -384,8 +374,7 @@ fn zfs_removal_force_guest_the_snapshot_batch_arm() {
 ///  The owner answered that two forces destroy the dataset the record names even
 ///  when the pool's answer does not match it,
 ///  and that nothing can prove afterwards which clone it was.
-///  The arm makes the pool's answer differ from the record's by reusing the
-///  name the way a person or a script can,
+///  The arm makes the pool's answer differ from the record's by reusing the name the way a person or a script can,
 ///  and then reads both GUIDs out of the refusals and out of the report.
 ///
 /// In TS you'd write (pseudocode):
@@ -627,12 +616,10 @@ fn zfs_removal_force_guest_a_reused_names_origin_another_clone_depends_on_arm() 
 }
 
 /// What:
-///  The empty staging folder a removal of this clone derives under the
-///  account's cache,
+///  The empty staging folder a removal of this clone derives under the account's cache,
 ///  and the cache's own descriptor.
 /// Why:
-///  The handler's staged unmount opens the folder from the record's handle and
-///  unmounts what stands on it,
+///  The handler's staged unmount opens the folder from the record's handle and unmounts what stands on it,
 ///  and the folder's name is the clone's GUID,
 ///  so the arm makes the folder the route derives and nothing else:
 ///  the cache dataset and its pin are the fixture's
@@ -772,8 +759,7 @@ fn destroyed_in(said: &str) -> Vec<String> {
 ///  as the guest's own bytes.
 /// Why:
 ///  The forced run verifies this answer before it destroys anything,
-///  so the arm reads the file the handler wrote rather than trusting the
-///  wrapper's own sentence about it.
+///  so the arm reads the file the handler wrote rather than trusting the wrapper's own sentence about it.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

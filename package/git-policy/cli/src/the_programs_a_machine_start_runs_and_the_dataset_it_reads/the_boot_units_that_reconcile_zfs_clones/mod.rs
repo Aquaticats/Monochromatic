@@ -9,8 +9,7 @@
 //!  and the list of files a setup run writes.
 //! Why:
 //!  ZED alone cannot cover boot and shutdown,
-//! so the route installs a
-//!  `Type=oneshot` unit whose `ExecStart` reconciles and whose `ExecStopPost`
+//! so the route installs a `Type=oneshot` unit whose `ExecStart` reconciles and whose `ExecStopPost`
 //!  unmounts what this boot verified
 //!  (`doc/planning/cli-git-zfs-worktree-design-proposal.md`,
 //!  "Boot and shutdown unit").
@@ -25,8 +24,7 @@
 //!  "Which triggers the route adds").
 //!  The texts live in the release code rather than only in a runbook so the
 //!  host can parse and assert every ordering line,
-//! which is this step's host
-//!  half of the plan's split
+//! which is this step's host half of the plan's split
 //!  (`doc/planning/cli-git-zfs-worktree-implementation-plan.md`,
 //!  step 19,
 //!  "The measurements the guest carries and the host keeps").

@@ -3,8 +3,7 @@
 //!  in the pool's own named fields,
 //!  with the history the clone inherited kept apart.
 //! Why:
-//!  The split between a clone's own snapshots and the history it inherited is
-//!  the removal's own rule,
+//!  The split between a clone's own snapshots and the history it inherited is the removal's own rule,
 //!  read from the live creation group,
 //!  so a snapshot counted as the clone's own here is one the removal destroys
 //!  as its own
@@ -44,8 +43,7 @@ use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_
 ///  What one clone and its own snapshots retain,
 ///  in the pool's own named fields.
 /// Why:
-///  The split between a clone's own snapshots and the history it inherited is
-///  the removal's own rule,
+///  The split between a clone's own snapshots and the history it inherited is the removal's own rule,
 ///  read from the live creation group,
 ///  so a snapshot counted as the clone's own here is one the removal destroys
 ///  as its own.

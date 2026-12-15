@@ -76,8 +76,7 @@ pub struct PolicySetting {
 ///  The closed set of Markdown rules the commit-time policy may run.
 /// Why:
 ///   The shipped policy runs the owned linter with a fixed rule list;
-///  an unknown
-///       rule name is a configuration error,
+///  an unknown rule name is a configuration error,
 ///  never a pass-through argument.
 ///
 /// In TS you'd write (pseudocode):
@@ -124,8 +123,7 @@ pub struct MarkdownAutofixOptions {
 ///  its path inside the repository and whether it may be absent.
 /// Why:
 ///   The configuration names several files as an array,
-///  and a gitignored local file must be allowed to be missing
-///       on a fresh clone while a committed shared file must not.
+///  and a gitignored local file must be allowed to be missing on a fresh clone while a committed shared file must not.
 ///       The path is the configuration's own text,
 /// with no comma or `?` syntax,
 ///  because JSON can already say which file is meant.
@@ -146,8 +144,7 @@ pub struct RulesFileEntry {
 
 /// What:
 ///  Validated options of `security/forbidden-strings`.
-///  `Option<Vec<RulesFileEntry>>` is "a
-///       configured list of files or nothing".
+///  `Option<Vec<RulesFileEntry>>` is "a configured list of files or nothing".
 /// Why:
 ///   The scanner is linked into monochromatic-git-policy-cli,
 ///  so the remaining choices are whether its
@@ -164,8 +161,7 @@ pub struct ForbiddenStringsOptions {
     ///  default `true`.
     pub builtin_rules: bool,
     /// The private rules files in the order they are read,
-    ///  each relative to the repository's top level and already checked to
-    /// stay inside it;
+    ///  each relative to the repository's top level and already checked to stay inside it;
     ///  never an empty list;
     ///  when absent,
     ///  `FORBIDDEN_STRINGS_RULES` and then the default file apply.
@@ -202,8 +198,7 @@ pub struct PolicyConfig {
 /// Why:
 ///   `hooks.concurrentCommits` tuned the hook lock,
 /// and the wrapper runs no external hook,
-/// so there is no lock to
-///  tune.
+/// so there is no lock to tune.
 ///  Older files that set it still load:
 /// the value is checked and ignored,
 /// and `git monochromatic-git-policy-cli doctor` says so.
@@ -228,8 +223,7 @@ pub struct HooksConfig {
 ///  unproven.
 /// The commit service waits for a foreign `index.lock` until `LANDING_LOCK_CEILING` passes (one minute,
 ///  `wait_ceilings.rs`),
-/// whether its owner is
-///  proven to hold it or not,
+/// whether its owner is proven to hold it or not,
 /// and reads no such value,
 /// so the key does nothing.
 ///  Older files that set it still load:
@@ -281,8 +275,7 @@ pub struct LandingConfig {
 ///   Concurrent commits cannot be turned off or tuned:
 /// every group is read,
 /// checked and ignored,
-/// so that an older
-///  file still loads.
+/// so that an older file still loads.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -301,8 +294,7 @@ pub struct ConcurrencyConfig {
 /// What:
 ///  The complete validated configuration of one repository.
 /// Why:
-///   A repository without a file and a repository with an empty `{}` file both yield
-///       `CliGitConfig::defaults()`:
+///   A repository without a file and a repository with an empty `{}` file both yield `CliGitConfig::defaults()`:
 ///  a policy that is off unless listed stays off either way.
 ///
 /// In TS you'd write (pseudocode):
@@ -366,15 +358,12 @@ impl ConcurrencyConfig {
 
 /// What:
 ///  The severity of a policy the repository configuration does not name.
-///  `&PolicyDescriptor`
-///       borrows the policy's registry row.
+///  `&PolicyDescriptor` borrows the policy's registry row.
 /// Why:
 ///   The five built-in policies run everywhere at their default severity.
-///  The four
-///       policies that plugins used to provide,
+///  The four policies that plugins used to provide,
 /// and `mono/catalog-specifiers`,
-/// run only where
-///       `monochromatic-git-policy-cli.config.jsonc` names them,
+/// run only where `monochromatic-git-policy-cli.config.jsonc` names them,
 ///  whether or not a file exists,
 ///  so an empty file and no file behave alike.
 ///
@@ -471,8 +460,7 @@ impl PolicyConfig {
 impl CliGitConfig {
     /// What:
     ///  Build the configuration of a repository without `monochromatic-git-policy-cli.config.jsonc`,
-    ///  which
-    ///       is also what an empty `{}` file produces.
+    ///  which is also what an empty `{}` file produces.
     /// Why:
     ///   Parsing starts from these values and replaces only what the file states.
     ///

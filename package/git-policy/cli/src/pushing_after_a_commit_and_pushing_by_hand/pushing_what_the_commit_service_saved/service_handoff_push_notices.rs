@@ -44,10 +44,8 @@ use std::path::{
 /// Why:
 ///   What is known is that the record is held,
 /// that the commit's checks have not cleared it,
-/// and what a
-///  later look found about the command that would have decided them;
-/// the sentence says exactly that and names what sends the
-///  commit,
+/// and what a later look found about the command that would have decided them;
+/// the sentence says exactly that and names what sends the commit,
 /// so a hold is never silent and never waits for something nobody will do.
 ///  The sentence never claims a commit stays local when nothing stops a push:
 /// a record with no verdict holds no branch back (`push_held_back_by_a_blocked_commit.rs`),
@@ -159,10 +157,8 @@ fn pid_text(holder: &str) -> String {
 /// Why:
 ///   The record is the only place the state exists,
 /// so the line cannot disagree with it:
-/// a kill between
-///  writing the record and writing a second file cannot lose the line,
-/// a release cannot leave a stale
-///  one,
+/// a kill between writing the record and writing a second file cannot lose the line,
+/// a release cannot leave a stale one,
 /// and two commands cannot interleave into either.
 /// A release,
 /// a block or a claim removes or moves the record,
@@ -176,8 +172,7 @@ fn pid_text(holder: &str) -> String {
 /// And a record whose own words say what the command that landed the commit
 ///  decided settles from them once that command is proven gone:
 /// a pass becomes a push the service is woken for,
-/// a refusal becomes the
-///  verdict every later push of the branch stops before,
+/// a refusal becomes the verdict every later push of the branch stops before,
 /// and a record with no verdict stays held with the line saying what holds it
 ///  (`transaction_owner.rs`).
 /// While the command still runs,
@@ -299,11 +294,9 @@ pub fn held_push_notices(
 /// from the state it waits in.
 /// Why:
 ///   `done` is the state a settlement already has,
-/// so the record stays known to the queue (a repeat landing adds
-///  nothing) and stops being a thing no round may run.
+/// so the record stays known to the queue (a repeat landing adds nothing) and stops being a thing no round may run.
 /// A move that fails leaves the record where it is,
-/// which costs a line that
-///  is still true of the record and loses nothing.
+/// which costs a line that is still true of the record and loses nothing.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -330,11 +323,9 @@ fn settle_where_a_push_that_was_made_is_kept(
 /// where the queue keeps a push that was made.
 /// Why:
 ///   `done` is the state a settlement already has,
-/// so the record stays known to the queue (a repeat landing adds
-///  nothing) and stops being a thing no round may run.
+/// so the record stays known to the queue (a repeat landing adds nothing) and stops being a thing no round may run.
 /// A move that fails leaves the record held,
-/// which costs a line that is
-///  still true of the record and loses nothing.
+/// which costs a line that is still true of the record and loses nothing.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -372,8 +363,7 @@ fn work_item_of(text: String) -> Option<WorkItem> {
 /// Why:
 ///   A record a service has not taken yet is a queued push,
 /// and the state is the same whether the wrapper was killed between promoting the record and waking the service
-/// or the
-///  service went away before it looked;
+/// or the service went away before it looked;
 /// the bound only keeps the line from naming a push that is merely in flight.
 /// Measured on this host at 2026-11-09T16:40-05:00 (`measure-claim-stamp.ts` and `measure-landing-to-claim.ts`
 /// in `${HOME}/temp/agent/pi-runs/push-delivery-fix/repro`,
@@ -398,28 +388,22 @@ pub const PUSH_QUEUED_AFTER: std::time::Duration = std::time::Duration::from_sec
 ///   A push record in `pending` is a push that has not been made and that a running service takes without any further
 /// commit
 /// (`LOOK_AGAIN_AFTER` in `service_claim_watch.rs`).
-/// A wrapper killed between promoting the record and waking the service
-///  leaves one,
+/// A wrapper killed between promoting the record and waking the service leaves one,
 /// and a service that went away before it looked leaves one;
-/// the command that would have said "the push is
-///  queued" died,
+/// the command that would have said "the push is queued" died,
 /// so the record is the only place the statement can come from,
 /// and every later command reads it from there.
 ///   A record whose commit Git already holds in the branch's upstream ref is a push that was made,
-/// by the service or by
-///  the person's own `git push`,
+/// by the service or by the person's own `git push`,
 /// and nothing waits on it:
 /// the same proof that settles a held record settles it
 ///  (`held_push_commit_on_the_remote.rs`),
 /// so the line and `git status` agree instead of the line outliving the push.
-/// The
-///  records that still wait wake the service,
+/// The records that still wait wake the service,
 /// as a released held record does,
-/// so the command that says a push is queued is also
-///  the command that has the service look at it now.
+/// so the command that says a push is queued is also the command that has the service look at it now.
 ///   One push is named and the rest are counted,
-/// because the person acts on the oldest and the list of a
-///  container's unserved commits has no end.
+/// because the person acts on the oldest and the list of a container's unserved commits has no end.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

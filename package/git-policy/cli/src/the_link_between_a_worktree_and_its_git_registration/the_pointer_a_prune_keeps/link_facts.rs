@@ -9,17 +9,14 @@
 //!  and which copy of the pointer the slot shows.
 //! Why:
 //!  The repair report and the guard before a prune decide from the same facts,
-//!  and two readers that gathered them separately could word one state two
-//!  ways
+//!  and two readers that gathered them separately could word one state two ways
 //!  (`doc/planning/cli-git-zfs-worktree-design-proposal.md`,
 //!  "Unmounted,
 //! pruned or moved worktrees";
 //!  plan step 12).
-//!  A registration that stands with no pointer is the state a repair can put
-//!  right,
+//!  A registration that stands with no pointer is the state a repair can put right,
 //!  a registration Git already pruned is not,
-//!  and only the registration's own files and the slot's `.git` tell them
-//!  apart.
+//!  and only the registration's own files and the slot's `.git` tell them apart.
 //!  The facts are read from the few values a record proves,
 //!  so a control builds them without a pool or an add.
 //!
@@ -84,8 +81,7 @@ pub struct RecordedLink<'a> {
 ///  What one slot's registration and its two pointer copies say.
 /// Why:
 ///  The class follows from these fields alone,
-///  so a control scripts them and the release path reads exactly the same
-///  shape.
+///  so a control scripts them and the release path reads exactly the same shape.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

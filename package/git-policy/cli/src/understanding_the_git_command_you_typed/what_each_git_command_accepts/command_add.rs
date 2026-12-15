@@ -1,12 +1,9 @@
 //! What:
-//!  The complete `git add` option table of Git 2.56.0 and the bulk-staging facts read
-//!       from it.
+//!  The complete `git add` option table of Git 2.56.0 and the bulk-staging facts read from it.
 //! Why:
 //!  The add-explicit policy rejects staging that names no explicit path.
-//!  Git accepts
-//!      `-A` inside any cluster (`-vA`),
-//!  by abbreviation (`--al`) and through
-//!      `--no-ignore-removal`;
+//!  Git accepts `-A` inside any cluster (`-vA`),
+//!  by abbreviation (`--al`) and through `--no-ignore-removal`;
 //!  a list of exact tokens misses those.
 //!
 //! In TS you'd write (pseudocode):
@@ -72,8 +69,7 @@ pub const RESOLVED: u16 = 4;
 /// Why:
 ///   Only `--chmod`,
 ///  `--pathspec-from-file`,
-///  `-U` and `--inter-hunk-context` take a
-///       value;
+///  `-U` and `--inter-hunk-context` take a value;
 ///  every other token after an option is a pathspec.
 ///
 /// In TS you'd write (pseudocode):
@@ -484,8 +480,7 @@ pub struct AddRegion {
 ///  `Option<usize>` is "an index or nothing".
 /// Why:
 ///   `--all` and `--ignore-removal` write one variable in opposite senses,
-///  so they are
-///       applied together in argument order (`ignore_removal_cb`,
+///  so they are applied together in argument order (`ignore_removal_cb`,
 ///  add.c:252-259).
 ///
 /// In TS you'd write (pseudocode):

@@ -19,8 +19,7 @@ use std::ffi::OsString;
 ///  `Vec<OsString>`.
 /// Why:
 ///   The TypeScript rules returned the same array object to mean "unchanged";
-///  Rust
-///       says it with a variant instead of object identity.
+///  Rust says it with a variant instead of object identity.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -36,8 +35,7 @@ pub enum ArgumentRewrite {
 
 /// What:
 ///  Copy `arguments` with `inserted` placed before index `at`.
-///  `&[&str]` borrows a
-///       list of text spellings;
+///  `&[&str]` borrows a list of text spellings;
 ///  `usize` is the list index type.
 /// Why:
 ///   Injected tokens are ASCII flags,

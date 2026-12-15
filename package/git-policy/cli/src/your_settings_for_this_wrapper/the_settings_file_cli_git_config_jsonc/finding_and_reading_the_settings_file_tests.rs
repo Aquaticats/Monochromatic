@@ -2,8 +2,7 @@
 //!  Disposable-directory controls for configuration discovery and reading.
 //! Why:
 //!  The loader must read one regular bounded file,
-//!  report legacy executable
-//!      configuration,
+//!  report legacy executable configuration,
 //!  and never follow links or execute anything.
 //!
 //! In TS you'd write (pseudocode):
@@ -50,8 +49,7 @@ fn rejection(root: &Path) -> String {
         .message;
 }
 
-/// A repository without any configuration file and one with an empty file load the same
-/// settings:
+/// A repository without any configuration file and one with an empty file load the same settings:
 ///  built-ins on,
 ///  the four optional policies off.
 #[test]

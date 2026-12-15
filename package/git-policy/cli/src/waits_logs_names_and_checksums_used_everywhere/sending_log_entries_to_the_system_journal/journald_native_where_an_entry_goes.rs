@@ -19,8 +19,7 @@
 use std::os::linux::net::SocketAddrExt;
 use std::os::unix::net::SocketAddr;
 /// Whether `$JOURNAL_STREAM` names the file with this device and inode,
-/// which is how `systemd.exec(5)` says to tell that
-/// standard error is still the journal:
+/// which is how `systemd.exec(5)` says to tell that standard error is still the journal:
 /// the variable alone is not enough,
 /// because a redirection leaves it set.
 pub fn stream_matches(

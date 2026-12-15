@@ -59,10 +59,8 @@ fn commit_edit(
 
 /// The version records under the fixture's home.
 ///  The cache directory holds one file per kind the wrapper learned for that Git,
-/// and a control about the version
-///  record names its kind rather than counting every other kind beside it:
-/// a host whose Git reports a system attributes file
-///  makes the wrapper record that too.
+/// and a control about the version record names its kind rather than counting every other kind beside it:
+/// a host whose Git reports a system attributes file makes the wrapper record that too.
 fn version_records(fixture: &Fixture) -> Vec<PathBuf> {
     return cache_files(fixture)
         .into_iter()

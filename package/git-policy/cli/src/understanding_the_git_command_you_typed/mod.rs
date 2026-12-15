@@ -2,8 +2,7 @@
 //! Reads the words typed after `git` the way Git reads them,
 //! and the words meant only for this wrapper.
 //! Why:
-//! How a command is read and which words only this wrapper knows
-//! are one subject,
+//! How a command is read and which words only this wrapper knows are one subject,
 //! so they stand together.
 //!
 //! Child folders,

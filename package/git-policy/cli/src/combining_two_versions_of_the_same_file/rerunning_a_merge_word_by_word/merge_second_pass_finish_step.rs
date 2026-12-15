@@ -5,8 +5,7 @@
 //! Why:
 //!  The owner decided on 2026-11-03 ("Finish like a clean merge"):
 //! when every conflicted file resolves,
-//! make the merge
-//!  commit with Git's prepared message,
+//! make the merge commit with Git's prepared message,
 //! or continue the rebase or cherry-pick,
 //! and honour `--no-commit`,
 //! `--squash`,

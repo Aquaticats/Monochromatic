@@ -9,8 +9,7 @@
 //!  The design fixes what a refusal prints and what the record holds
 //!  (`doc/planning/cli-git-zfs-start-probe-design.md`,
 //!  "What a refusal prints" and "The result record and its fingerprint"),
-//!  and a kernel whose gate refused records a skipped probe that enables
-//!  nothing rather than leaving a boot unprobed
+//!  and a kernel whose gate refused records a skipped probe that enables nothing rather than leaving a boot unprobed
 //!  (`doc/decision/cli-git-zfs-start-probe.md`,
 //!  Q4).
 //!  Every word here is written from a value the mode read.
@@ -97,11 +96,9 @@ pub fn verdict_line(
 
 /// What:
 ///  The command a blocked record's reader needs,
-///  where the arm that did not run was asking for a source the pool does not
-///  hold.
+///  where the arm that did not run was asking for a source the pool does not hold.
 /// Why:
-///  The design requires the words a person reads to say which setup command
-///  creates the probe dataset
+///  The design requires the words a person reads to say which setup command creates the probe dataset
 ///  (`doc/planning/cli-git-zfs-start-probe-design.md`,
 ///  "The source:
 /// the probe dataset"),
@@ -139,8 +136,7 @@ fn blocked_hint(report: &ProbeReport) -> String {
 ///  (`doc/planning/cli-git-zfs-start-probe-design.md`,
 ///  "The result record and its fingerprint"),
 ///  so the mode has to recognise the words a person needs a sentence for.
-///  The project's second answer of 2026-11-22 asks for the rows when the
-///  look-up finds none or several
+///  The project's second answer of 2026-11-22 asks for the rows when the look-up finds none or several
 ///  (`doc/decision/cli-git-zfs-step-8-sweep-choices.md`,
 ///  "Four further answers on the look-up with no configuration file"),
 ///  and its fourth asks the empty file's message to say what it is,

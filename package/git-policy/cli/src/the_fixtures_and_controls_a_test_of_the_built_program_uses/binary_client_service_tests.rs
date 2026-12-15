@@ -5,8 +5,7 @@
 //!  The wrapper process prints what the person reads (warnings,
 //! the summary line,
 //! the wait notices),
-//! while the service
-//!  lands the commit;
+//! while the service lands the commit;
 //! each control starts a service of its own at a throwaway socket and runs the built wrapper against it.
 
 use super::commit::{
@@ -230,8 +229,7 @@ fn the_summary_line_of_a_service_commit_has_the_name_length_git_gives() {
 }
 
 /// A commit that Git builds (an option the service does not read) prints one summary line with the same name,
-/// and `--quiet`
-///  prints none,
+/// and `--quiet` prints none,
 /// whoever builds the commit.
 #[test]
 fn a_commit_git_builds_prints_one_summary_line_and_quiet_prints_none() {
@@ -433,8 +431,7 @@ pub(super) fn service_with_git_and_variables_in_log(
 }
 
 /// A service whose Git is the program at `git_program`,
-/// listening where the wrapper looks for it under the runtime directory
-///  of `name`,
+/// listening where the wrapper looks for it under the runtime directory of `name`,
 /// with the variables a control needs of the service's own environment,
 /// and with its standard error given.
 fn service_with_git_and_variables_and_stderr(
@@ -558,8 +555,7 @@ fn stalling_git(fixture: &Fixture) -> (PathBuf, PathBuf, PathBuf) {
 }
 
 /// While the service lands a commit it holds the repository's index;
-/// a wrapped command that writes the index in the same
-///  worktree waits for it,
+/// a wrapped command that writes the index in the same worktree waits for it,
 /// says what it waits for,
 /// and then succeeds,
 /// as it would behind a commit that returned.
@@ -670,8 +666,7 @@ fn an_index_writer_waits_for_the_service_to_finish_landing_and_says_so() {
 }
 
 /// A hold of the service that is far older than any landing is a dead service's leftover:
-/// the wrapped command does not wait for
-///  it as if a commit were in progress,
+/// the wrapped command does not wait for it as if a commit were in progress,
 /// and keeps the behavior it has with a lock nobody can prove alive.
 #[test]
 fn a_stale_mark_of_the_service_is_not_waited_for() {

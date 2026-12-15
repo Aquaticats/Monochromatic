@@ -9,8 +9,7 @@
 //!  so a person edits one thing per line
 //!  (`doc/planning/cli-git-zfs-worktree-design-proposal.md`,
 //!  "What doctor checks and prints",
-//!  which asks for the concrete INI correction or `zfs set` for confirmed
-//!  drift).
+//!  which asks for the concrete INI correction or `zfs set` for confirmed drift).
 //!  A finding without a correction says why none exists:
 //!  a folder inside another dataset cannot be excluded,
 //!  and a store outside recursive coverage is not moved by an INI line.
@@ -33,8 +32,7 @@ use crate::the_doctor_report_of_your_setup::the_doctor_report_of_the_zfs_route::
 /// The configuration carries no section for the recursive ancestor.
 pub const FIELD_ROOT_SECTION: &str = "root-section";
 
-/// The recursive ancestor's section does not cover its children by a word
-/// sanoid reads as true.
+/// The recursive ancestor's section does not cover its children by a word sanoid reads as true.
 pub const FIELD_RECURSION: &str = "recursion";
 
 /// The recursive ancestor's section keeps no template,
@@ -50,8 +48,7 @@ pub const FIELD_EXCLUSION_MOUNT: &str = "exclusion-mount";
 /// The configuration carries no section for one excluded dataset.
 pub const FIELD_EXCLUSION_SECTION: &str = "exclusion-section";
 
-/// One excluded dataset's section stands before a section whose recursion
-/// reaches it.
+/// One excluded dataset's section stands before a section whose recursion reaches it.
 pub const FIELD_SECTION_ORDER: &str = "section-order";
 
 /// One excluded dataset's section does not turn its snapshots off.
@@ -109,10 +106,8 @@ impl CoverageFinding {
 ///  and the fact the check could not prove when one stopped the comparison.
 /// Why:
 ///  An unproved fact outranks a finding,
-///  because a comparison that could not read the whole configuration cannot
-///  claim its list of drifts is complete,
-///  and the answer still carries the findings it did make so the unproved
-///  fact never hides them.
+///  because a comparison that could not read the whole configuration cannot claim its list of drifts is complete,
+///  and the answer still carries the findings it did make so the unproved fact never hides them.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -173,8 +168,7 @@ impl CoverageAnswer {
     ///  and the unproved fact last.
     /// Why:
     ///  The report's one-line answer cannot hold a correction,
-    ///  and setup findings go to standard error without changing `doctor`'s
-    ///  exit status,
+    ///  and setup findings go to standard error without changing `doctor`'s exit status,
     ///  so every line a person acts on is printed here.
     ///
     /// In TS you'd write (pseudocode):

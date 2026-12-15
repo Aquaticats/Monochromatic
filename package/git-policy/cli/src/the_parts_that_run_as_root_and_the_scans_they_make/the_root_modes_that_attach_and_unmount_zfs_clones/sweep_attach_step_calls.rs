@@ -5,8 +5,7 @@
 //!  The real calls mount and unmount a clone,
 //!  which no control on a person's machine may do,
 //!  so each is a trait a control answers and a release type behind it,
-//!  and the step's own order and its mapping of a refusal stay the release code
-//!  in both arms.
+//!  and the step's own order and its mapping of a refusal stay the release code in both arms.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -31,8 +30,7 @@ use crate::making_and_mounting_a_worktree_clone::attaching_a_zfs_clone_folder::{
 /// What:
 ///  The two calls a rollback makes once it has its plan.
 /// Why:
-///  The release path unmounts through the descriptor and reads the canonical
-///  slot back,
+///  The release path unmounts through the descriptor and reads the canonical slot back,
 ///  and a control answers both without a mount,
 ///  so the rule "a rollback is only reported when the slot is proved clear" is
 ///  provable here rather than only in the guest.
@@ -63,8 +61,7 @@ pub trait RollbackCalls {
 ///  The release calls:
 ///  the descriptor-bound unmount and the canonical slot's mount.
 /// Why:
-///  Both act on the kernel's own numbers rather than on a path the account could
-///  have changed.
+///  Both act on the kernel's own numbers rather than on a path the account could have changed.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -103,8 +100,7 @@ impl RollbackCalls for RealRollbackCalls {
 /// Why:
 ///  The real step mounts a real clone,
 ///  which no control on a person's machine may do,
-///  and a control drives the sweep's order against fixture folders with this
-///  seam.
+///  and a control drives the sweep's order against fixture folders with this seam.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -122,8 +118,7 @@ pub trait CloneAttachStep {
 ///  The one mount call the release step makes.
 /// Why:
 ///  The real call mounts a clone and only the guest may run it,
-///  while a control needs the step's own order and its mapping of a refusal to
-///  a retained answer;
+///  while a control needs the step's own order and its mapping of a refusal to a retained answer;
 ///  the seam is the mount alone,
 ///  so the walk,
 ///  the proofs and the rollback stay the release code in both arms.

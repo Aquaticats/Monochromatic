@@ -5,8 +5,7 @@
 //! not about this crate,
 //! so the controls produce it with Git:
 //!  a `git fetch --prune` held by a `reference-transaction` hook at the point where it has taken its locks,
-//! and a
-//!  `git update-ref --stdin` transaction held after `prepare`.
+//! and a `git update-ref --stdin` transaction held after `prepare`.
 //! Nothing here touches a real repository (rule THR).
 //!
 //! In TS you'd write (pseudocode):
@@ -339,8 +338,7 @@ pub fn judge() -> crate::running_the_real_git_program::clearing_leftover_referen
 }
 
 /// Make a new commit and start `git push origin main`,
-/// held at the moment its transaction has taken the lock of the
-///  tracking reference,
+/// held at the moment its transaction has taken the lock of the tracking reference,
 /// which is after the remote has taken the commit.
 pub fn hold_push(stage: &Stage) -> Held {
     git(
@@ -376,8 +374,7 @@ pub fn hold_push(stage: &Stage) -> Held {
 }
 
 /// The command that runs real Git in the stage the way the wrapper's own runners start it:
-/// no system or global
-///  configuration,
+/// no system or global configuration,
 /// the stage as the working directory.
 pub fn plain_git(
     stage: &Stage,

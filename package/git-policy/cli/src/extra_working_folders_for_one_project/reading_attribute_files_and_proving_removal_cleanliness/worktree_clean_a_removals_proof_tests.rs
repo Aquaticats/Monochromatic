@@ -1,17 +1,14 @@
 //! Controls for the cleanliness proof a removal makes:
 //! one repository per state the owner's answer of 2026-11-29 lets a removal pass,
 //! built by real Git,
-//! each proven clean where its files are clean and refused where a person's change
-//! stands,
+//! each proven clean where its files are clean and refused where a person's change stands,
 //! with stock Git's own removal of a plain worktree of the same repository in the
 //! same state beside it for the answer the two are compared against.
 //! Why one control per state and a second one each:
 //!  The proof is what refuses a removal whose files Git would keep,
-//!  so a control that only proved a clean state would pass on a proof that refused
-//!  nothing,
+//!  so a control that only proved a clean state would pass on a proof that refused nothing,
 //! and one that only refused would pass on a proof that took a person's file.
-//!  Issue 6689 measured the nine states where this crate's proof was the stricter
-//!  of Git's own,
+//!  Issue 6689 measured the nine states where this crate's proof was the stricter of Git's own,
 //!  and the four here are the ones the owner answered for,
 //! because their files are clean and only Git's own state is unusual.
 
@@ -67,8 +64,7 @@ struct Twins {
 ///  so a bisect has a range to run in and every commit's tree differs from the last.
 /// Why:
 ///  A bisect needs a commit that is bad and one that is good,
-///  and a rebase stopped on its third step needs three commits above the one it
-///  stopped at.
+///  and a rebase stopped on its third step needs three commits above the one it stopped at.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -97,8 +93,7 @@ fn six_commits(repository: &Path) {
 /// Why:
 ///  The state is built by the same closure at both worktrees,
 ///  so the two differ in nothing but which of them Git's own removal is run on,
-///  and the two names `add` states are the only thing a state needs that the two
-///  worktrees cannot share.
+///  and the two names `add` states are the only thing a state needs that the two worktrees cannot share.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -147,8 +142,7 @@ fn the_twins(
 /// Why:
 ///  This is the answer the state is allowed to have:
 ///  the owner's answer follows Git,
-///  so a state Git refuses is one this proof must
-///  refuse too,
+///  so a state Git refuses is one this proof must refuse too,
 ///  and a state Git deletes without a force is one this proof may prove clean.
 fn stock_gits_removal_of_the_plain_twin(twins: &Twins) -> std::process::Output {
     return git_output(
@@ -163,12 +157,10 @@ fn stock_gits_removal_of_the_plain_twin(twins: &Twins) -> std::process::Output {
 
 /// What:
 ///  The proof's answer for the slot,
-///  on the face a bound slot's removal asks and on the face the copied removal asks
-///  first.
+///  on the face a bound slot's removal asks and on the face the copied removal asks first.
 /// Why:
 ///  The two faces judge the same state by two settles,
-///  and a state the cheap face refuses on its stat data is the one the content face
-///  settles,
+///  and a state the cheap face refuses on its stat data is the one the content face settles,
 ///  so a control reads both and says which refused.
 fn the_proof_of(twins: &Twins) -> (Result<(), CleanRefusal>, Result<(), CleanRefusal>) {
     let places: TheWorktreeToProve<'_> = TheWorktreeToProve {
@@ -384,8 +376,7 @@ fn a_stopped_rebase_with_an_untracked_file_is_refused() {
 ///  no staged entry and no untracked file.
 ///  Git writes an index for a worktree it adds `--orphan`
 ///  (`checkout_worktree` runs `git reset --hard`) and that index holds no entry,
-///  and a worktree whose index file is gone is the same state read by the
-///  operating system's own answer.
+///  and a worktree whose index file is gone is the same state read by the operating system's own answer.
 #[test]
 fn an_unborn_worktree_holding_no_file_is_proven_clean() {
     let twins: Twins = the_twins(
@@ -429,8 +420,7 @@ fn an_unborn_worktree_holding_no_file_is_proven_clean() {
 ///  and so is one holding a staged entry.
 /// Why:
 ///  The owner's answer covers a state whose files are clean,
-///  and every file of an unborn worktree is either an entry of its index or an
-///  untracked file,
+///  and every file of an unborn worktree is either an entry of its index or an untracked file,
 ///  so both are refused before a removal may destroy the worktree.
 #[test]
 fn an_unborn_worktree_holding_a_file_is_refused() {
@@ -466,15 +456,12 @@ fn an_unborn_worktree_holding_a_file_is_refused() {
 }
 
 /// What:
-///  A worktree whose repository keeps its references in reftable tables and whose
-///  files are clean is proven clean:
+///  A worktree whose repository keeps its references in reftable tables and whose files are clean is proven clean:
 ///  Git deletes it without a force.
 /// Why:
 ///  The commit of `HEAD` is in tables this crate's readers do not parse,
-///  so the tree it names is read by the object reader's own proof that the store is
-///  one of those,
-///  and the index is compared with that tree by Git while every tracked file is
-///  judged here.
+///  so the tree it names is read by the object reader's own proof that the store is one of those,
+///  and the index is compared with that tree by Git while every tracked file is judged here.
 #[test]
 fn a_worktree_of_a_reftable_repository_is_proven_clean() {
     let twins: Twins = the_twins_of_a_reftable_repository("removals-proof-reftable");
@@ -569,8 +556,7 @@ fn the_twins_of_a_reftable_repository(name: &str) -> Twins {
 /// Why:
 ///  This is the state the owner's answer may not cover:
 ///  `git status` lists no change to a path the index marks assume-unchanged,
-///  so a proof that asked Git alone would prove a worktree clean while a person's
-///  edit stands in it,
+///  so a proof that asked Git alone would prove a worktree clean while a person's edit stands in it,
 ///  and the removal would destroy that edit.
 ///  The flag is read in process here and refused before Git is asked anything.
 #[test]
@@ -612,13 +598,11 @@ fn a_reftable_worktree_whose_edit_the_index_hides_is_refused() {
 }
 
 /// What:
-///  A worktree of a reftable repository holding a staged change or an untracked file
-///  is refused.
+///  A worktree of a reftable repository holding a staged change or an untracked file is refused.
 /// Why:
 ///  The index is compared with the commit by Git there,
 ///  and this is the answer that comparison exists for:
-///  a staged change is refused as a staged change and an untracked file as an
-///  untracked file,
+///  a staged change is refused as a staged change and an untracked file as an untracked file,
 ///  each by the kind a person ends it in its own way.
 #[test]
 fn a_reftable_worktree_holding_a_change_is_refused() {
@@ -661,13 +645,11 @@ fn a_reftable_worktree_holding_a_change_is_refused() {
 ///  A merge in progress,
 ///  a cherry-pick,
 ///  a revert,
-///  and a held index lock are still refused by
-///  this proof.
+///  and a held index lock are still refused by this proof.
 /// Why:
 ///  The owner's answer names four states and covers no other,
 ///  so every mark outside those four still stops a removal,
-///  and a proof that read through them would destroy a tree whose index is not the
-///  commit's state.
+///  and a proof that read through them would destroy a tree whose index is not the commit's state.
 ///  A revert is planted here for the reason every other mark is:
 ///  it is one of the marks the proof refuses,
 ///  which `worktree_clean_state::IN_PROGRESS` lists,
@@ -727,14 +709,12 @@ fn the_marks_outside_the_four_still_stop_the_proof() {
 ///  (`validate_no_submodules` in `check_clean_worktree`,
 ///  `builtin/worktree.c` at Git `v2.56.1`),
 ///  and this proof judged the index and the files only,
-///  so a removal without a force destroyed a worktree holding the only copy of a
-///  commit a person made in a submodule.
+///  so a removal without a force destroyed a worktree holding the only copy of a commit a person made in a submodule.
 ///  The state is the one a person reaches by initialising a submodule in a worktree
 ///  and then checking out a commit that does not name it:
 ///  `git status` lists nothing,
 ///  the index holds no gitlink,
-///  and `<the registration>/modules/<name>` holds a repository whose remote never
-///  saw the commit.
+///  and `<the registration>/modules/<name>` holds a repository whose remote never saw the commit.
 #[test]
 fn a_worktree_whose_registration_holds_a_submodule_repository_is_refused() {
     let twins: Twins = the_twins(
@@ -820,8 +800,7 @@ fn a_worktree_whose_registration_holds_a_submodule_repository_is_refused() {
 ///  This is the state a proof that reads the index alone cannot see:
 ///  the commit before the submodule names no submodule at all,
 ///  `git status` lists nothing once the cloned folder is gone,
-///  and `<the registration>/modules/lib` holds a repository with a commit the
-///  library's own remote never saw.
+///  and `<the registration>/modules/lib` holds a repository with a commit the library's own remote never saw.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

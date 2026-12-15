@@ -34,8 +34,7 @@ use std::path::Path;
 use std::path::PathBuf;
 
 /// A change refused for lack of ownership is counted and tolerated;
-/// one refused for another reason is an error that
-///  names what was being set;
+/// one refused for another reason is an error that names what was being set;
 /// a change that worked counts nothing.
 #[test]
 fn a_missing_privilege_is_counted_and_any_other_refusal_is_an_error() {
@@ -69,8 +68,7 @@ fn a_missing_privilege_is_counted_and_any_other_refusal_is_an_error() {
 }
 
 /// A named pipe takes its exact permission bits and time through its descriptor,
-/// and a link put where the pipe was
-///  is refused instead of followed.
+/// and a link put where the pipe was is refused instead of followed.
 #[test]
 fn a_named_pipe_is_given_its_attributes_through_its_descriptor() {
     let parent: PathBuf = fixture("attrs-fifo");
@@ -188,8 +186,7 @@ fn running_as_root() -> bool {
 /// An owner this user cannot give is counted as lost,
 /// once,
 /// and the copy keeps its owner;
-/// a copy that already has the
-///  original's owner and group is left alone and counts nothing.
+/// a copy that already has the original's owner and group is left alone and counts nothing.
 #[test]
 fn an_owner_that_cannot_be_given_is_counted_and_an_equal_one_is_not_touched() {
     if running_as_root() {
@@ -212,8 +209,7 @@ fn an_owner_that_cannot_be_given_is_counted_and_an_equal_one_is_not_touched() {
 
 /// A group the user belongs to can be given:
 /// the copy ends in the original's group and nothing is counted lost.
-/// Where the
-///  user belongs to no other group the control reports that it did not run.
+/// Where the user belongs to no other group the control reports that it did not run.
 #[test]
 fn a_group_the_user_belongs_to_is_given_and_not_counted() {
     if running_as_root() {
@@ -275,8 +271,7 @@ fn set_user_attribute(
 
 /// Two paths carry the same attributes when they carry none,
 /// or the same names with the same values,
-/// and differ when a
-///  name or a value differs.
+/// and differ when a name or a value differs.
 #[test]
 fn carried_attributes_are_equal_only_when_names_and_values_agree() {
     let parent: PathBuf = fixture("attrs-equal");

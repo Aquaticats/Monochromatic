@@ -2,13 +2,10 @@
 //!  The record's words and bounds:
 //!  every outcome word and every step word reads back as itself,
 //!  no word is longer than the bound its field carries,
-//!  and the file bound covers a record with every field at its longest and
-//!  four paths named.
+//!  and the file bound covers a record with every field at its longest and four paths named.
 //! Why:
-//!  The record's writer proves its own parser reads the text back before a
-//!  byte is written,
-//!  so a word longer than its field's bound would make every record
-//!  unwritable,
+//!  The record's writer proves its own parser reads the text back before a byte is written,
+//!  so a word longer than its field's bound would make every record unwritable,
 //!  and the bound that matters is the one the writer's own fields need
 //!  (`doc/planning/cli-git-zfs-private-propagation-after-replacement-mount-design.md`,
 //!  "The propagation record",

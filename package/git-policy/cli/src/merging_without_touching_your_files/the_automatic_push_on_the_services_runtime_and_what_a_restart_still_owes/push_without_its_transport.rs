@@ -3,22 +3,18 @@
 //! Why:
 //!  A service holds those settings only in its memory:
 //! `GIT_SSH`,
-//! `GIT_SSH_COMMAND` and `GIT_PROXY_COMMAND` are whole
-//!  command lines that can hold a password,
+//! `GIT_SSH_COMMAND` and `GIT_PROXY_COMMAND` are whole command lines that can hold a password,
 //! so nothing of them is written and a service that restarted has none of
 //!  them (`push_record_waiting_for_its_programs`).
-//! A push whose command chose its transport must then stop rather than
-//!  run through the manager's environment:
+//! A push whose command chose its transport must then stop rather than run through the manager's environment:
 //! that would speak a way its person did not ask for,
-//! and may carry none of
-//!  the credentials the chosen way needs.
+//! and may carry none of the credentials the chosen way needs.
 //!  A value that is not text never reached the service for the same reason,
 //! and the words say which of the two it was,
 //!  so a reader is not sent looking for a restart that never happened.
 //!  The words therefore say what is gone,
 //! that nothing was sent through another transport,
-//! and the one command that
-//!  pushes the branch:
+//! and the one command that pushes the branch:
 //! the same refspec the service would have used,
 //! run from the shell that still has the settings.
 //!
@@ -155,8 +151,7 @@ pub async fn words(
 /// Why:
 ///  The person pastes it,
 /// so every argument is quoted as the shell reads it,
-/// and the arguments are the ones the service's own push would have
-///  run (`push_arguments`),
+/// and the arguments are the ones the service's own push would have run (`push_arguments`),
 /// so the command sends what that push would have sent.
 ///
 /// In TS you'd write (pseudocode):

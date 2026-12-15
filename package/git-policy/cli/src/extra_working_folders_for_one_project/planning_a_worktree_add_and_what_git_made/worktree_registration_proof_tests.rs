@@ -106,8 +106,7 @@ fn the_registration_git_wrote_satisfies_the_proof() {
 /// put their own directory at that path,
 ///  and leave a copy of the old pointer there.
 ///  Only the registration's `gitdir` back-link,
-/// which Git writes beside the registration and which names the
-///  worktree's own pointer,
+/// which Git writes beside the registration and which names the worktree's own pointer,
 /// tells that copy from the worktree the registration belongs to.
 #[test]
 fn a_pointer_without_its_registrations_back_link_is_no_worktree() {

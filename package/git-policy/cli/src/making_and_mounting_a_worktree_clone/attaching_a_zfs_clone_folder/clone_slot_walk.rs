@@ -8,14 +8,12 @@
 //! Why:
 //!  The mount must not resolve a path the account can change and must attach to
 //!  the opened folder rather than to a path,
-//!  so a walk hands its caller the descriptors it proved and the identities it
-//!  compared,
+//!  so a walk hands its caller the descriptors it proved and the identities it compared,
 //!  and the caller acts on those
 //!  (`doc/planning/cli-git-zfs-worktree-design-proposal.md`,
 //!  "Descriptor mount and unmount").
 //!  The steps that fill them are `clone_slot_walk_to_the_parent.rs`,
-//!  `clone_slot_walk_to_the_slot.rs` and
-//!  `clone_slot_walk_after_the_attach.rs`.
+//!  `clone_slot_walk_to_the_slot.rs` and `clone_slot_walk_after_the_attach.rs`.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts

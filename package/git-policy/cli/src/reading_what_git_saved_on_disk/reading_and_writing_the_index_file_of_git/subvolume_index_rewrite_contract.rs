@@ -68,8 +68,7 @@ pub struct StatFields {
 /// Why:
 ///   A declined index is left as copied,
 /// and the reason goes into the report,
-/// so the cost (a slow first status) is
-///  explained.
+/// so the cost (a slow first status) is explained.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -100,8 +99,7 @@ pub enum IndexOutcome {
 /// Why:
 ///   The lookup may keep state (a table the clone filled,
 /// a cursor that keeps its directory open),
-/// and the rewrite stays free of the
-///  file system;
+/// and the rewrite stays free of the file system;
 /// a type that holds the state implements this.
 ///
 /// In TS you'd write (pseudocode):
@@ -157,8 +155,7 @@ impl StatTrust for AcceptEveryStat {
 ///  `Option<usize>` is a value that may be absent.
 /// Why:
 ///   The repository's hash length decides how an all-zero checksum is read,
-/// and the index file's own modification time
-///  decides which entries are racy.
+/// and the index file's own modification time decides which entries are racy.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -178,8 +175,7 @@ pub struct RewriteContext {
 /// as stored.
 /// Why:
 ///   The caller compares them with the file the index was written for,
-/// so an entry is refreshed only when that file is
-///  the one Git recorded and not one that changed since.
+/// so an entry is refreshed only when that file is the one Git recorded and not one that changed since.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

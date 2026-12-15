@@ -38,8 +38,7 @@ fn an_empty_configuration_keeps_the_extensions_and_has_no_monitor() {
 /// `core.fsmonitor` as a true value,
 /// a bare name and a hook path turns the monitor on;
 /// false and empty leave it off;
-/// the last
-/// entry wins.
+/// the last entry wins.
 #[test]
 fn core_fsmonitor_is_read_as_git_reads_it() {
     for (value, expected) in [

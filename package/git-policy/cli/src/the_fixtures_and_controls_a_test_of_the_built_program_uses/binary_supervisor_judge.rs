@@ -48,8 +48,7 @@ pub struct Judge {
     previous: Option<Previous>,
     /// The most processor time any look showed:
     /// a process that is waited for moves its time from itself to its parent,
-    /// so
-    ///  the figure is not monotonic by itself.
+    /// so the figure is not monotonic by itself.
     cpu_peak_ticks: u64,
     /// Processor time of one clock tick,
     /// in nanoseconds.
@@ -74,8 +73,7 @@ impl Judge {
 
     /// Judge one look taken `elapsed` after the command started;
     /// `Some` ends the command.
-    /// `held_by_test` says the test holds
-    ///  the command on purpose (`hold_idle_judgment`),
+    /// `held_by_test` says the test holds the command on purpose (`hold_idle_judgment`),
     /// which suspends the idle rule and nothing else.
     ///  The processor budget and the backstop are checked first,
     /// because they hold whatever the tree is doing.

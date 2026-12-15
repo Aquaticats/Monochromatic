@@ -12,12 +12,10 @@
 //! and for a wait that reaches its bound,
 //!  "Return with an error" with "No,
 //! keep it for a retry (Recommended)":
-//! the commit is withdrawn so that nothing lands later by
-//!  itself,
+//! the commit is withdrawn so that nothing lands later by itself,
 //! the staged changes stay staged,
 //! and the commit is kept on a side ref.
-//! A withdrawal and a landing that start at the
-//!  same moment must agree:
+//! A withdrawal and a landing that start at the same moment must agree:
 //! either the commit landed,
 //! and the client reports success,
 //! or it never will.
@@ -250,12 +248,10 @@ fn open_batches(fixture: &Fixture) -> usize {
 
 /// A request that is queued behind a landing that waits for a foreign lock,
 /// and whose client reaches its bound meanwhile,
-/// is
-/// withdrawn:
+/// is withdrawn:
 /// when the foreign program lets go,
 /// the landing in progress ends,
-/// the withdrawal is answered before the queued request is
-/// looked at,
+/// the withdrawal is answered before the queued request is looked at,
 /// the request never lands,
 /// and a restart of the service lands nothing either.
 #[test]
@@ -325,8 +321,7 @@ fn a_request_withdrawn_at_its_bound_never_lands_not_even_after_a_restart() {
 /// The race:
 /// the withdrawal and a landing of the same request meet,
 /// and the answer is that the commit landed:
-/// the command reports success and
-/// the commit is on the branch exactly once.
+/// the command reports success and the commit is on the branch exactly once.
 /// The bound passes while the foreign program still holds the lock,
 /// and a repeated notice of the wait reaches the client after that bound and before the answer,
 /// so the withdrawal is decided while the landing is in progress:
@@ -379,12 +374,10 @@ fn a_landing_that_starts_as_the_bound_passes_is_reported_as_landed() {
 }
 
 /// The service's own wait for a foreign lock reaches its ceiling before the client's:
-/// the landing is withdrawn before anything
-/// moved,
+/// the landing is withdrawn before anything moved,
 /// the built commit is kept on a side ref that the message names,
 /// the person's staged changes stand,
-/// and the client ends
-/// with the error that names the foreign program and says what to run;
+/// and the client ends with the error that names the foreign program and says what to run;
 /// a restart lands nothing.
 #[test]
 fn a_foreign_lock_that_outlasts_the_service_ceiling_withdraws_the_commit_and_keeps_it() {

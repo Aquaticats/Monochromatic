@@ -3,8 +3,7 @@
 //! the age cut,
 //! the size cut,
 //! the one-day floor under a burst,
-//! the
-//!  settings,
+//! the settings,
 //! the audit line,
 //! the copy just written,
 //! and a writer that saves while a pass runs.
@@ -15,8 +14,7 @@
 //! the one just written,
 //! a directory that is not the wrapper's,
 //! a limit read as zero) is checked,
-//! each with
-//!  a real folder in a fixture and none against this repository's own `.git/monochromatic-git-policy-cli`.
+//! each with a real folder in a fixture and none against this repository's own `.git/monochromatic-git-policy-cli`.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -171,8 +169,7 @@ fn past_the_size_limit_the_oldest_go_first_and_no_more_than_needed() {
 }
 
 /// A copy past the age limit is counted out of the size before the size cut is made,
-/// so it is not removed twice for two
-/// reasons and the size cut takes only what the age cut left over.
+/// so it is not removed twice for two reasons and the size cut takes only what the age cut left over.
 #[test]
 fn the_age_cut_comes_first_and_the_size_cut_counts_what_is_left() {
     let entries: Vec<Stamped> = vec![
@@ -188,8 +185,7 @@ fn the_age_cut_comes_first_and_the_size_cut_counts_what_is_left() {
 }
 
 /// A burst of saves inside one day is out of reach of the size cut however far over the limit it puts the folder:
-/// the
-/// floor is the protection against deleting what was just made.
+/// the floor is the protection against deleting what was just made.
 #[test]
 fn a_burst_of_young_copies_is_never_cut_by_size() {
     let burst: Vec<Stamped> = (0..20)
@@ -266,8 +262,7 @@ fn sizes_take_git_suffixes() {
 
 /// Names read back to the second the wrapper wrote them,
 /// with the number a second save in one second gets;
-/// a name of
-/// another shape is nothing.
+/// a name of another shape is nothing.
 #[test]
 fn a_directory_name_reads_back_to_the_time_it_was_written() {
     let written: i64 = 1_793_628_067_000;
@@ -301,8 +296,7 @@ fn a_directory_name_reads_back_to_the_time_it_was_written() {
 
 /// A pass removes what the plan chooses from a real folder,
 /// leaves directories that are not the wrapper's untouched,
-/// and
-/// leaves one audit line for each removed directory with its time,
+/// and leaves one audit line for each removed directory with its time,
 /// path,
 /// bytes and reason.
 #[test]
@@ -369,8 +363,7 @@ fn a_line_for_a_directory_of_many_copies_lists_a_hundred_and_counts_all() {
 
 /// A save with an old clock is complete and durable when the pass runs,
 /// so it is the one thing the pass cannot remove,
-/// while
-/// the same directory with no `keep` is within reach of the age cut.
+/// while the same directory with no `keep` is within reach of the age cut.
 /// The older copies of the folder are the pass's to judge.
 #[test]
 fn the_copy_just_saved_survives_a_pass_that_would_otherwise_remove_it() {
@@ -417,13 +410,11 @@ fn the_copy_just_saved_survives_a_pass_that_would_otherwise_remove_it() {
 ///   A save is a durable step:
 /// the repository moves and the directories that hold it are flushed.
 /// The count is what the same control cost while a save copied a file instead,
-/// measured on 2026-11-09 at 30
-///  to 82 ms a save against 0.4 ms a pass,
+/// measured on 2026-11-09 at 30 to 82 ms a save against 0.4 ms a pass,
 /// so forty saves cost the disk a hundred and twenty flushes and took one suite run
 ///  to the five-minute limit of the runner (305 s),
 /// for work four overlapping saves already demonstrate:
-/// the pass ran 4,936 times
-///  in the 2.0 s one run's forty saves took,
+/// the pass ran 4,936 times in the 2.0 s one run's forty saves took,
 /// so every save of four is met by hundreds of passes.
 const SAVES: usize = 4;
 

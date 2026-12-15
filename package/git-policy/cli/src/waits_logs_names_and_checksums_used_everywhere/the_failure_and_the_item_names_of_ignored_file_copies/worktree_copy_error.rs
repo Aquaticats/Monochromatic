@@ -90,8 +90,7 @@ pub fn raw_failure(cause: &dyn std::fmt::Display) -> WorktreeCopyError {
 /// so it can stand where a function path is wanted.
 /// Why:
 ///   `map_err` hands its function the error by value;
-/// this lets `.map_err(raw_failure_of)` replace a closure that only
-///  borrowed the error to call `raw_failure`.
+/// this lets `.map_err(raw_failure_of)` replace a closure that only borrowed the error to call `raw_failure`.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

@@ -1,11 +1,9 @@
 //! What:
 //!  Controls for the dependent-version check over real candidates:
-//!  findings on every
-//!       lifecycle,
+//!  findings on every lifecycle,
 //!  corrections on a direct fix,
 //!  files a narrow fix did not select,
-//!  and
-//!       failures by cause.
+//!  and failures by cause.
 //! Why:
 //!  These are the decisions the installed wrapper's policy and its direct fix make;
 //!      each control mirrors one of them.
@@ -77,8 +75,7 @@ fn dependency_block(depended: &str) -> String {
 ///  no forwarded commit and no real index.
 /// Why:
 ///  Every control here but the commit path's own is a direct command,
-///  and one wrapper
-///       keeps that fact out of each call.
+///  and one wrapper keeps that fact out of each call.
 fn check_dependent_version(
     content: &mut ContentState,
     lifecycle: &LifecycleContent,
@@ -126,8 +123,7 @@ fn path_of(name: &str) -> String {
 
 /// A committed workspace of `@s/a`,
 ///  its dependents `@s/b` and `@s/c`,
-///  and the registry
-/// configuration;
+///  and the registry configuration;
 ///  then `@s/a` raised to `1.1.0` in the worktree.
 fn workspace(root: &Path) -> PathBuf {
     return workspace_with(root, Some(&config_text(&["@s/a", "@s/b", "@s/c"])));
@@ -219,8 +215,7 @@ fn bump(
 }
 
 /// A direct check reports each dependent with a fix available and proposes nothing;
-///  a
-/// direct fix proposes each correction;
+///  a direct fix proposes each correction;
 ///  the next pass reads them back and is clean.
 #[test]
 fn direct_check_reports_and_direct_fix_corrects_every_dependent() {
@@ -392,8 +387,7 @@ fn a_narrow_fix_refuses_unselected_dependents_that_differ_from_head() {
 }
 
 /// The outcome of one check of `trigger` over `lifecycle` after `change`,
-///  and the
-/// proposals it left.
+///  and the proposals it left.
 fn checked(
     name: &str,
     change: fn(&Path),
@@ -467,8 +461,7 @@ fn conflict_elsewhere(repo: &Path) {
 
 /// Content the planner cannot use,
 ///  content it cannot read,
-///  and an unsupported dependent
-/// each end the check with their own outcome.
+///  and an unsupported dependent each end the check with their own outcome.
 #[test]
 fn failures_follow_their_cause() {
     let all: LifecycleContent = direct(&[":/"]);
@@ -547,8 +540,7 @@ fn failures_follow_their_cause() {
 }
 
 /// Remove the registry configuration and commit the removal alone,
-/// so the raised manifest
-///  stays in the worktree.
+/// so the raised manifest stays in the worktree.
 fn no_registry_configuration(repo: &Path) {
     git(repo, &["rm", "--quiet", CONFIG_PATH]);
     git(
@@ -580,11 +572,9 @@ fn empty_publish_set(repo: &Path) {
 }
 
 /// A publish set that is missing or empty is not a clean result:
-///  the check fails
-///  with code `policy-incomplete`,
+///  the check fails with code `policy-incomplete`,
 ///  says the ripple could not be judged,
-///  and proposes
-///  nothing.
+///  and proposes nothing.
 #[test]
 fn a_missing_or_empty_publish_set_is_not_clean() {
     let cases: [(&str, fn(&Path), &str); 2] = [
@@ -739,8 +729,7 @@ fn a_commit_proposes_every_clean_dependent() {
     );
 }
 
-/// A commit leaves out only the dependent whose copies hold something the commit does not
-/// carry:
+/// A commit leaves out only the dependent whose copies hold something the commit does not carry:
 /// it proposes the rest,
 /// names the file it left alone,
 /// and states the reason,
@@ -813,8 +802,7 @@ fn a_commit_reports_what_it_cannot_judge_instead_of_failing() {
 }
 
 /// A dependent whose version cannot be bumped automatically is named and left alone;
-///  a
-/// commit never stops for it.
+///  a commit never stops for it.
 #[test]
 fn a_commit_names_a_dependent_it_cannot_bump() {
     let root: PathBuf = fixture("dependent-commit-unsupported");

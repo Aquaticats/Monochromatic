@@ -62,8 +62,7 @@ fn white_space_around_the_text_is_ignored() {
 /// plain text,
 /// a wrong version,
 /// a bad object name,
-/// a bad
-///  size,
+/// a bad size,
 /// keys out of order,
 /// a missing key,
 /// an extra line,
@@ -228,11 +227,9 @@ fn oracle_accepts(
 
 /// The port agrees with the real decoder:
 /// whatever it names as a pointer `git-lfs` accepts,
-/// and whatever `git-lfs` rejects
-///  it does not name;
+/// and whatever `git-lfs` rejects it does not name;
 /// the only accepted texts it does not name are the ones that upload nothing (empty,
-/// size zero) and the
-///  ones it declines (extension lines).
+/// size zero) and the ones it declines (extension lines).
 /// Skipped,
 /// with a note,
 /// on hosts without `git-lfs`,

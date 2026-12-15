@@ -22,8 +22,7 @@
 //!  the folder under `/var/lib` publishes a record as root and reads it back
 //!  (a hard link,
 //! an unlink,
-//! a rename and the folder's `fsync`
-//! on the guest's own `git-policy-cli-store/store` dataset,
+//! a rename and the folder's `fsync` on the guest's own `git-policy-cli-store/store` dataset,
 //! which is a file-backed pool of the guest and not the host's `zpcachyos/ROOT/cos/root`),
 //!  and a writer killed between its bytes and its link leaves one staging entry and no record,
 //!  which the adoption then removes.
@@ -95,8 +94,7 @@ const A_STORE_WRITE_CEILING: Duration = super::supervisor_limits::SHARED.backsto
 /// The variable the guest recipe sets.
 ///
 /// It names the guest this arm may run in,
-/// so a start anywhere else prints that it skipped instead of writing
-/// `/var/lib` on a machine somebody uses.
+/// so a start anywhere else prints that it skipped instead of writing `/var/lib` on a machine somebody uses.
 const GUEST_VARIABLE: &str = "CLI_GIT_ZFS_ADOPTION_GUEST";
 
 /// The status the handler answers a refusal with,
@@ -107,8 +105,7 @@ const EXIT_REFUSED: i32 = 2;
 /// inside the guest.
 ///
 /// The guest recipe runs the arm as root,
-/// so root's own home is the one folder every walk below holds without a
-/// world-writable parent,
+/// so root's own home is the one folder every walk below holds without a world-writable parent,
 /// and no path on the arm's own machine is ever named here.
 const GUEST_SCRATCH_ROOT: &str = "/root";
 

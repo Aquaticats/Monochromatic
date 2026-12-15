@@ -2,13 +2,10 @@
 //! the owner,
 //! 2026-11-04,
 //! "Never cut a branch write (Recommended)",
-//! whose
-//!  option read "a truly hung write keeps the service busy,
-//! and later commits fail at their own 20-minute ceiling with an error
-//!  naming it".
+//! whose option read "a truly hung write keeps the service busy,
+//! and later commits fail at their own 20-minute ceiling with an error naming it".
 //! The write here waits for a release file instead of hanging for good,
-//! so every control ends in seconds and leaves
-//!  no process behind;
+//! so every control ends in seconds and leaves no process behind;
 //! the ceilings of the clients are seconds too.
 
 use super::tests::{
@@ -60,8 +57,7 @@ const SECOND_CEILING: Duration = Duration::from_secs(2);
 
 /// The ceiling the client inside the write gives the service's answer:
 /// past the moment the service tells it,
-/// which is the stuck
-/// threshold of the control plus up to one beat after the write began.
+/// which is the stuck threshold of the control plus up to one beat after the write began.
 const INSIDE_CEILING: Duration = Duration::from_secs(5);
 
 /// The ceiling the second client gives the service's answer to its withdrawal:
@@ -98,8 +94,7 @@ const NOTICE_DUE_BY: Duration = STUCK_AFTER.saturating_mul(30);
 
 /// A Git whose reference update of the landing (`update-ref --stdin`) touches `entered`,
 /// then waits until `release` exists,
-/// then does
-/// what the real one does.
+/// then does what the real one does.
 /// It gives up on its own when the test is gone.
 fn git_that_holds_the_branch_write(world: &World) -> (PathBuf, PathBuf, PathBuf) {
     let entered: PathBuf = world.root.join("write-entered");
@@ -257,8 +252,7 @@ fn client_with_extra_wait(
 
 /// A client running on a thread of its own,
 /// which is waited for no longer than `PATIENCE`,
-/// so a regression that waits for ever
-/// fails the control and does not hang it.
+/// so a regression that waits for ever fails the control and does not hang it.
 pub(super) struct Submitting {
     /// Where the client sends what it ended with and printed.
     ended: std::sync::mpsc::Receiver<(Result<Submitted, ClientFailure>, String)>,
@@ -389,11 +383,9 @@ fn wait_for(path: &Path) {
 /// Waits until the service has finished with the batches it landed:
 /// none is open,
 /// its markers are gone and the index lock is given up.
-/// The service goes on
-/// working in the fixture after the answer (the index build,
+/// The service goes on working in the fixture after the answer (the index build,
 /// the records),
-/// and a fixture removed under it is not empty when the
-/// removal reaches it.
+/// and a fixture removed under it is not empty when the removal reaches it.
 pub(super) fn wait_until_settled(world: &World) {
     let began: Instant = Instant::now();
     loop {
@@ -561,8 +553,7 @@ fn steps_of(
 }
 
 /// A commit queued behind a branch write that does not return is withdrawn at its own ceiling,
-/// in seconds and not after the
-/// withdrawal ceiling,
+/// in seconds and not after the withdrawal ceiling,
 /// with the error naming the write;
 /// the write is never ended;
 /// when it returns,
@@ -745,8 +736,7 @@ fn a_commit_whose_record_folder_was_taken_away_after_the_service_started_still_l
 /// the whole path from the batch to the person.
 /// Why:
 ///   The place was never sent to a lone request before,
-/// so a control that only reads the deciding function does not prove the
-///  settings,
+/// so a control that only reads the deciding function does not prove the settings,
 /// the socket and the client's words line up.
 /// The service's threshold is zero here,
 /// so the place of a batch that begins at once is sent,
@@ -837,8 +827,7 @@ fn a_commit_the_service_takes_is_told_its_place_on_the_wire() {
 /// The commit whose own branch write does not return:
 /// its client reaches its ceiling,
 /// asks to be withdrawn,
-/// and the service cannot
-/// say whether it landed,
+/// and the service cannot say whether it landed,
 /// so the error says the result is not known,
 /// names the write and where the commit is,
 /// and the commit lands
@@ -931,11 +920,9 @@ fn the_error_for_a_commit_behind_a_hung_write_names_the_way_out() {
 }
 
 /// A request whose commit is on the branch but whose batch is still open (the index update did not install,
-/// so the batch waits for a
-/// restart to finish it) is never answered "withdrawn" by a connection thread,
+/// so the batch waits for a restart to finish it) is never answered "withdrawn" by a connection thread,
 /// whatever the landing thread is stuck in:
-/// the landing
-/// thread knows the commit landed and answers "already" when the write returns.
+/// the landing thread knows the commit landed and answers "already" when the write returns.
 /// The finished batches are not enough to tell it:
 /// this one is open.
 /// A request that is neither in flight nor named by any batch is withdrawn,

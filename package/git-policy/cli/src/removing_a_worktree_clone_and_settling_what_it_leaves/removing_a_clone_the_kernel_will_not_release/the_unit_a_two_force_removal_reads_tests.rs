@@ -270,8 +270,7 @@ fn a_command_a_harness_started_is_not_read_as_a_managers() {
 }
 
 /// What:
-///  A command whose parent is the manager itself is read as one the manager
-///  started,
+///  A command whose parent is the manager itself is read as one the manager started,
 ///  whatever its own control-group line says.
 /// Why:
 ///  A unit's main process is the manager's child,

@@ -7,8 +7,7 @@
 //! which writes `To %s` before any reference's line),
 //! so the first line of a failed push's output is where the push went and not why it failed.
 //! A record that named that line as the cause said only the destination:
-//! 20 of the retry lines this host's service wrote on `2026-11-10` for the real worktrees of
-//! `Monochromatic` said
+//! 20 of the retry lines this host's service wrote on `2026-11-10` for the real worktrees of `Monochromatic` said
 //! `cause: To https://github.com/Aquaticats/Monochromatic`,
 //! and the reason was on the line after it
 //! (`doc/planning/git-policy-cli-push-jams-2026-11-10.md`).
@@ -23,8 +22,7 @@
 //! ```
 
 /// The words with which Git names the remote it pushed to,
-/// on a line of their own above the references'
-///  lines.
+/// on a line of their own above the references' lines.
 pub const REMOTE_HEADER: &str = "To ";
 
 /// What:

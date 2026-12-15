@@ -11,8 +11,7 @@
 //! and what became of a reference a removal was asked about.
 //! Why:
 //!  The two faces of that removal
-//! (`service_scratch_ref_of_a_dropped_batch.rs` and
-//! `service_scratch_ref_of_a_dropped_batch_awaiting.rs`)
+//! (`service_scratch_ref_of_a_dropped_batch.rs` and `service_scratch_ref_of_a_dropped_batch_awaiting.rs`)
 //! ask and write through these one each,
 //! so neither can read another reference than the other,
 //! and they sit in a file that decides nothing.
@@ -79,8 +78,7 @@ pub(crate) fn kept_ref(seq: u64) -> String {
 ///  (the owner's rule "never discard user data").
 ///  A name beside the batch's own is free of that lock,
 ///  and it stays in the kept family,
-/// where anyone who looks for a commit the wrapper kept
-///  looks (`worktree_removal_held_commits.rs`).
+/// where anyone who looks for a commit the wrapper kept looks (`worktree_removal_held_commits.rs`).
 ///  `is_side_ref_name` in `transaction_git_step_rerun_and_end_rules.rs` spells the same suffix,
 ///  as it already spells these prefixes,
 /// because that folder may not use this one.
@@ -254,8 +252,7 @@ async fn symbolic_reference_awaiting(
 /// Why:
 ///   `--quiet` makes a missing reference exit 1 with nothing on the standard error;
 /// every other failure (a lock,
-/// a stuck
-///  mount,
+/// a stuck mount,
 /// a store Git cannot open,
 /// a reference file it cannot read) is no answer.
 ///  A symbolic reference is asked about first,
@@ -352,8 +349,7 @@ fn value_answered_by(answered: std::io::Result<GitOutput>) -> RefValue {
 /// saying whether Git took it.
 /// Why:
 ///  Both writes of this file are the wrapper's own side references:
-/// no reflog is written for them and no
-///  symbolic reference is followed.
+/// no reflog is written for them and no symbolic reference is followed.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -385,8 +381,7 @@ pub(crate) async fn write_ref_awaiting(
 ///  Whether Git took a side-reference write.
 /// Why:
 ///  Both faces read the answer through this one function,
-/// so a write that could not be started and a write Git refused are the
-///  same answer for both of them.
+/// so a write that could not be started and a write Git refused are the same answer for both of them.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

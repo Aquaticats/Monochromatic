@@ -77,8 +77,7 @@ pub(crate) const PUSH_LOCK_PAUSE: std::time::Duration = std::time::Duration::fro
 ///  Which branch the auto-push took.
 /// Why:
 ///   `Skipped` covers both "nowhere to back up to" and a setting under which Git pushes the branch nowhere;
-/// the first
-///  exits 0 silently,
+/// the first exits 0 silently,
 /// the second with a note that the person must see.
 ///
 /// In TS you'd write (pseudocode):
@@ -132,8 +131,7 @@ pub struct AutoPushResult {
 ///   A rejection,
 /// a hook refusal or an offline error stays diagnosable only when the full output shows.
 ///   A push whose remote-tracking reference Git could not update exits `0` because the commits were delivered,
-/// so the refusal
-///  is the only sign the local view is stale:
+/// so the refusal is the only sign the local view is stale:
 /// without it `git status` says the branch is ahead of a remote that already has the commits,
 /// and nothing says why.
 ///
@@ -166,8 +164,7 @@ pub fn filter_push_output(
 ///  Where a push of the branch sends it.
 /// Why:
 ///   The commit the push sends is not the branch's tip when a post-commit verdict holds the branch back,
-/// so the destination and the
-///  source are decided apart:
+/// so the destination and the source are decided apart:
 /// the destination is the branch's,
 /// and the source is the branch or the base below the blocked commits.
 ///
@@ -259,8 +256,7 @@ pub(crate) fn refspec_of(
 ///  The `git push` arguments that send `source` to the planned destination.
 /// Why:
 ///   The source is the branch when nothing is blocked and the base below the blocked commits when something is,
-/// and the destination
-///  is the same either way;
+/// and the destination is the same either way;
 /// the arguments are built here so the two cannot be assembled differently.
 ///   A push under `push.default=matching` names no refspec at all:
 /// Git matches the branches itself,
@@ -294,8 +290,7 @@ pub(crate) fn push_arguments(
 /// or nothing when it must send nothing at all.
 /// Why:
 ///   A verdict on the branch's way out is what decides it,
-/// and the one case Git cannot express as a refspec is a push that
-///  matches branches itself:
+/// and the one case Git cannot express as a refspec is a push that matches branches itself:
 /// nothing is sent then,
 /// rather than the whole branch and the blocked commit with it.
 ///
@@ -306,12 +301,10 @@ pub(crate) fn push_arguments(
 ///   A push that no verdict holds back sends the commit the branch named before this push read the worktree's verdicts,
 /// never the branch's reference:
 /// a commit that landed after that reading has no verdict in it,
-/// its own gate may still
-///  refuse it,
+/// its own gate may still refuse it,
 /// and sending the reference would publish it before that answer.
 /// The push that gives a branch its upstream names the branch instead,
-/// because Git sets an upstream
-///  only from a refspec that names a branch;
+/// because Git sets an upstream only from a refspec that names a branch;
 /// the caller that builds the refspec decides that,
 /// and it may name the branch only while the branch still names this commit
 ///  (`refspec_of`).
@@ -370,8 +363,7 @@ pub(crate) fn moved_past_the_pin(
 /// Why:
 ///   The note is the only diagnostic of a push that never ran,
 /// so the result carries it as well,
-/// for the caller that
-///  reports it elsewhere than the sink.
+/// for the caller that reports it elsewhere than the sink.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -431,13 +423,11 @@ pub(crate) fn held_back_result(
 /// Why:
 ///   The reference is written by hand only where the push sends the branch to its own name on the remote the branch tracks,
 /// because that is the one case in which Git updates the branch's upstream ref:
-/// a push that matches the branches
-///  itself,
+/// a push that matches the branches itself,
 /// a push to another destination,
 /// and a push whose remote is not the branch's tracked remote
 ///  (`branch.<name>.pushRemote` and `push.default=current`) all leave that reference to Git,
-/// and writing it there would name a
-///  commit the other remote never received.
+/// and writing it there would name a commit the other remote never received.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -466,10 +456,8 @@ pub(crate) fn pushed_tracking_ref<'a>(
 /// with the line that names what held it back when anything did.
 /// Why:
 ///   A held-back push delivered the commits before the blocked one and is still not the backup the branch needs,
-/// so the
-///  outcome says `HeldBack` and the queue tries the branch again;
-/// the person reads one line that names the commit and the
-///  check,
+/// so the outcome says `HeldBack` and the queue tries the branch again;
+/// the person reads one line that names the commit and the check,
 /// and Git's own lines follow it when there are any.
 ///  `delivered` is the repository's proof that this branch arrived although Git's status says the push failed
 /// (`matching_push_delivered_the_recorded_branch.rs`),

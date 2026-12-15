@@ -9,23 +9,19 @@
 //!  (`zfs-rename(8)`,
 //!  "If a file system's mountpoint property is set to legacy or none,
 //!  the file system is not unmounted even if this option is not given").
-//!  `statmount(2)` answers for one mount by the unique number the kernel never
-//!  reuses while it runs,
+//!  `statmount(2)` answers for one mount by the unique number the kernel never reuses while it runs,
 //!  and its `sb_source` string is the same `show_devname` the table prints,
 //!  read now rather than when the table was copied
 //!  (`fs/namespace.c`,
 //!  `statmount_sb_source`,
-//!  which calls the superblock's `show_devname` exactly as
-//!  `fs/proc_namespace.c` does;
+//!  which calls the superblock's `show_devname` exactly as `fs/proc_namespace.c` does;
 //!  `proc_pid_mountinfo(5)`,
 //!  "the filesystem type and the source").
 //!  `sb_source` arrived in Linux 6.13 and `statmount` itself in 6.8,
-//!  so an older kernel answers nothing here and the sweep reads the live table
-//!  instead,
+//!  so an older kernel answers nothing here and the sweep reads the live table instead,
 //!  which is the call this route made before it kept a copy.
 //!  The unique number comes from `statx(2)`'s `STATX_MNT_ID_UNIQUE`,
-//!  which `statx(2)` documents as "guaranteed to not be reused while the system
-//!  is running" (Linux 6.8 and later).
+//!  which `statx(2)` documents as "guaranteed to not be reused while the system is running" (Linux 6.8 and later).
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -33,14 +29,11 @@
 //! ```
 
 /// The kernel's `statmount(2)` number,
-/// which is 457 both on x86-64 and on the asm-generic numbering aarch64
-/// follows;
-/// every other architecture this package could be built for answers
-/// "unavailable" rather than guess a number.
+/// which is 457 both on x86-64 and on the asm-generic numbering aarch64 follows;
+/// every other architecture this package could be built for answers "unavailable" rather than guess a number.
 ///
 /// Why a control reads it:
-///  the seccomp filter that proves the fallback has to name the call it
-///  refuses,
+///  the seccomp filter that proves the fallback has to name the call it refuses,
 ///  and that number belongs here beside the call this build makes.
 #[cfg(any(target_arch = "x86_64", target_arch = "aarch64"))]
 pub(crate) const STATMOUNT_NUMBER: Option<libc::c_long> = Some(457);
@@ -58,16 +51,13 @@ pub(crate) const STATMOUNT_NUMBER: Option<libc::c_long> = None;
 const MOUNT_NUMBER_REQUEST_BYTES: u32 = 24;
 
 /// The bytes `struct statmount` takes,
-/// which the uapi keeps at 512 by holding the room later fields need in its
-/// spare words
-/// (6.8 ends the structure with `__spare2[50]` and the newest uapi with
-/// `__spare2[43]` plus the fields it took back);
+/// which the uapi keeps at 512 by holding the room later fields need in its spare words
+/// (6.8 ends the structure with `__spare2[50]` and the newest uapi with `__spare2[43]` plus the fields it took back);
 /// the strings the answer carries begin right after it.
 const STATMOUNT_HEADER_BYTES: usize = 512;
 
 /// The most bytes one source string may take,
-/// which is the kernel's dataset-name bound with room for the pool and the
-/// container above it.
+/// which is the kernel's dataset-name bound with room for the pool and the container above it.
 const MAXIMUM_SOURCE_BYTES: usize = 1_024;
 
 /// Where `struct statmount` holds the mask of the fields the kernel filled,
@@ -75,8 +65,7 @@ const MAXIMUM_SOURCE_BYTES: usize = 1_024;
 const MASK_AT: usize = 8;
 
 /// Where `struct statmount` holds the offset of the mount's root string,
-/// which is `/` for a dataset's own mount and the proof that the header size
-/// above names the strings this build reads.
+/// which is `/` for a dataset's own mount and the proof that the header size above names the strings this build reads.
 const MOUNT_ROOT_AT: usize = 104;
 
 /// Where `struct statmount` holds the offset of the source string,
@@ -101,8 +90,7 @@ const THE_ROOT_OF_A_DATASETS_OWN_MOUNT: &str = "/";
 ///  at the shape every kernel from 6.8 reads.
 /// Why:
 ///  The first field is the size the kernel may read,
-///  and the fourth carries the mask of fields asked for rather than a path or
-///  a descriptor,
+///  and the fourth carries the mask of fields asked for rather than a path or a descriptor,
 ///  which is what `statmount(2)` documents for its request.
 ///
 /// In TS you'd write (pseudocode):

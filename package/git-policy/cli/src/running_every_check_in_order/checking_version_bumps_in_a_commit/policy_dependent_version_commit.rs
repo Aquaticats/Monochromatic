@@ -1,21 +1,16 @@
 //! What:
 //!  The work the commit path of `mono/dependent-version-bump` does around the plan:
-//!  the notes
-//!       it leaves,
+//!  the notes it leaves,
 //!  the real-index entries it reads,
 //!  and the correction it applies for one bump.
 //! Why:
 //!  A commit adds the dependents' manifests to itself
 //!  (owner answer of 2026-11-10,
-//!  "A commit adds the dependents'
-//!       manifests and updates them in the worktree when that copy still matches `HEAD`"),
-//!  so it needs the
-//!      checks a direct fix makes,
-//!  and a reporting channel of its own for the dependents it may
-//!      not touch:
+//!  "A commit adds the dependents' manifests and updates them in the worktree when that copy still matches `HEAD`"),
+//!  so it needs the checks a direct fix makes,
+//!  and a reporting channel of its own for the dependents it may not touch:
 //!  a note never stops the command.
-//!  Moving them here keeps the check under the
-//!      folder's line limit without hiding them in it.
+//!  Moving them here keeps the check under the folder's line limit without hiding them in it.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -73,11 +68,9 @@ use std::rc::Rc;
 
 /// What:
 ///  The outcome of a check that decided nothing and says why,
-///  without stopping the
-///       command.
+///  without stopping the command.
 /// Why:
-///   On the commit path a planner that cannot decide must cost the commit its ripple and
-///       never its landing.
+///   On the commit path a planner that cannot decide must cost the commit its ripple and never its landing.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -125,10 +118,8 @@ pub(crate) fn note_of(
 /// Why:
 ///   A copy that holds work the commit does not carry,
 ///  a copy that could not be read,
-///  and a real
-///       index that could not be listed are all reasons to leave the file exactly as it is,
-///  and
-///       all three are reported.
+///  and a real index that could not be listed are all reasons to leave the file exactly as it is,
+///  and all three are reported.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -152,12 +143,9 @@ pub enum LeftBehind {
 ///  and the reason.
 /// Why:
 ///   The person must know which dependent stayed behind and what to do about it,
-///  and
-///       the two ways that happened need different words:
-/// a copy that holds somebody's work asks for that
-///       file to be committed or restored,
-///  while a real index that could not be listed asks for the
-///       read to answer first.
+///  and the two ways that happened need different words:
+/// a copy that holds somebody's work asks for that file to be committed or restored,
+///  while a real index that could not be listed asks for the read to answer first.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -199,15 +187,12 @@ pub(crate) fn left_behind(
 
 /// What:
 ///  The real index's entries for the manifests this commit would add to itself,
-///  or why the one
-///       listing that reads them failed.
+///  or why the one listing that reads them failed.
 /// Why:
 ///   A commit never fails over the ripple,
-///  so a listing that could not run has to reach the
-///       report:
+///  so a listing that could not run has to reach the report:
 ///  carried beside the entries it stands for,
-///  it names every dependent it left
-///       unproved,
+///  it names every dependent it left unproved,
 ///  where an empty map alone would read as an index that holds nothing.
 ///
 /// In TS you'd write (pseudocode):
@@ -225,18 +210,15 @@ pub enum RealIndexListing {
 
 /// What:
 ///  The real index's entries for the manifests this commit would add to itself,
-///  by
-///       pathname,
+///  by pathname,
 ///  or why they could not be read.
 ///  Empty for every lifecycle that adds no path,
-///  and for a
-///       commit whose findings all name paths it selected.
+///  and for a commit whose findings all name paths it selected.
 ///  A location whose repository has no work tree is refused by the listing itself,
 ///  which names the reason instead of answering that the index holds nothing.
 /// Why:
 ///   One Git start lists every added dependent,
-///  and only a commit that adds one reaches
-///       it at all.
+///  and only a commit that adds one reaches it at all.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -274,17 +256,12 @@ pub fn added_entries<F: RepositoryFacts>(
 
 /// What:
 ///  The correction a commit applies for one planned bump,
-///  or why it left the manifest
-///       alone.
+///  or why it left the manifest alone.
 /// Why:
 ///   A manifest the commit already changes is corrected over its candidate bytes;
-///  a
-///       manifest it does not change is added only while every copy of it holds the file
-///       the
-///       bump was computed against.
+///  a manifest it does not change is added only while every copy of it holds the file the bump was computed against.
 ///  A listing that never ran proves none of them,
-///  so every
-///       manifest it would have proved is left behind with that reason
+///  so every manifest it would have proved is left behind with that reason
 ///       (`RealIndexListing`).
 ///
 /// In TS you'd write (pseudocode):

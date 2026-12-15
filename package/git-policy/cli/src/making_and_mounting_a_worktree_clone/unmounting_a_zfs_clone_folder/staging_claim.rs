@@ -4,8 +4,7 @@
 //!  and its record of the folder's identity and the intent's nonce.
 //! Why:
 //!  The claim is what proves the wrapper made a folder,
-//!  and its own suffix keeps every reader of the copy journal's `.stage` and
-//!  `.json` names away from it
+//!  and its own suffix keeps every reader of the copy journal's `.stage` and `.json` names away from it
 //!  (`doc/planning/cli-git-zfs-staging-under-cache-design.md`,
 //!  "The staging claim").
 //!  It lives beside `v1` rather than inside it,

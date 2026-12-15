@@ -60,12 +60,10 @@ pub struct CopyFacts {
     pub creates: bool,
     /// The destination the creating command's line names,
     /// in the form Git records it;
-    /// absent for every other command and for
-    ///  a form of `git worktree add` whose destination is not read.
+    /// absent for every other command and for a form of `git worktree add` whose destination is not read.
     pub destination: Option<PathBuf>,
     /// The destination of a `git worktree add` in a form the cheap-worktree ladder serves;
-    /// absent for every other
-    ///  command and every form the ladder does not know.
+    /// absent for every other command and every form the ladder does not know.
     pub add_plan: Option<AddPlan>,
     /// The directory of a `git worktree remove` in the plain form the wrapper may serve with a subvolume destroy;
     ///  absent for every other command.
@@ -96,8 +94,7 @@ pub struct CopyFacts {
 /// `PathBuf` is an owned file-system path.
 /// Why:
 ///   The destination decides the subvolume to create and the worktree to settle;
-/// the insertion index decides where
-///  `--no-checkout` goes in the arguments real Git receives.
+/// the insertion index decides where `--no-checkout` goes in the arguments real Git receives.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -136,8 +133,7 @@ pub struct AddPlan {
 /// Why:
 ///   The removal needs the worktree's real path;
 /// Git also accepts a unique last component,
-/// which is
-///  found among the registered paths before the name is read as a path.
+/// which is found among the registered paths before the name is read as a path.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

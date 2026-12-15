@@ -250,8 +250,7 @@ fn launcher(
 /// The install runs once,
 /// frozen,
 /// in the worktree with the worktree as the toolchain root,
-/// whether or not the installed tools
-///  already match the lock (the owner accepted an online install during an add),
+/// whether or not the installed tools already match the lock (the owner accepted an online install during an add),
 /// and the summary is reported.
 #[test]
 fn installs_frozen_once_in_the_worktree_and_reports_the_summary() {
@@ -541,8 +540,7 @@ fn a_record_that_is_a_named_pipe_is_left_alone() {
 }
 
 /// What:
-///  A launcher record another command replaces with a named pipe at the moment this release reads it
-///  is left alone,
+///  A launcher record another command replaces with a named pipe at the moment this release reads it is left alone,
 ///  so the add answers instead of waiting for a writer that never comes.
 /// Why:
 ///  Looking at a record's name and opening it are two steps,
@@ -1238,8 +1236,7 @@ fn a_record_a_killed_pass_took_aside_is_put_back_by_the_next_pass() {
 ///   One file has many spellings:
 ///   a link to the worktree,
 ///  a path through a directory and back,
-///  and a bind mount of the same folder all name the same
-///   `chromapm.lock.json`,
+///  and a bind mount of the same folder all name the same `chromapm.lock.json`,
 ///  and only the file's identity tells that from a real copy of another checkout's lock.
 ///   A pass that compares spellings deletes a record an install wrote for a name the lock declares.
 ///

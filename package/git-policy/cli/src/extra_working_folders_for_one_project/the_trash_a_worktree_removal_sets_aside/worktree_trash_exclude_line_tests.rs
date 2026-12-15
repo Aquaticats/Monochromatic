@@ -44,8 +44,7 @@ fn read(
 /// What:
 ///  The line is added once,
 /// the person's own patterns are kept as they were,
-/// and a file that did not end in a newline
-///  still gets the line as a line of its own.
+/// and a file that did not end in a newline still gets the line as a line of its own.
 /// Why:
 ///   `info/exclude` is the person's file;
 /// the wrapper adds one line to it and must never rewrite what is there.
@@ -73,16 +72,13 @@ fn the_line_joins_the_persons_patterns_without_rewriting_them() {
 
 /// What:
 ///  An exclude pattern that is not text is the person's own bytes,
-/// and the line joins them without changing one of
-///  them,
+/// and the line joins them without changing one of them,
 /// so Git goes on ignoring the file the pattern names and `git add --all` stages none of it.
 /// Why:
 ///  `info/exclude` is the person's file,
-/// and a byte that is not UTF-8 can spell a name the person's Git
-///  ignores;
+/// and a byte that is not UTF-8 can spell a name the person's Git ignores;
 /// a text round trip replaces that byte with three others,
-/// which silently unpublishes the pattern and
-///  puts the file it ignored into the next commit.
+/// which silently unpublishes the pattern and puts the file it ignored into the next commit.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -142,8 +138,7 @@ fn a_pattern_that_is_not_text_is_kept_byte_for_byte() {
 
 /// Child of the control below:
 /// ask for the line in a process that may grow no file past its size limit,
-/// so the write is
-///  stopped half way.
+/// so the write is stopped half way.
 #[test]
 #[ignore = "started as a child process, under a file-size limit, by the control of a refused write"]
 fn child_adds_the_line_under_a_file_size_limit() {
@@ -157,16 +152,13 @@ fn child_adds_the_line_under_a_file_size_limit() {
 
 /// What:
 ///  A write the system refuses half way leaves every pattern the person wrote exactly as it was,
-/// and the call
-///  answers the reason instead of claiming the line was added.
+/// and the call answers the reason instead of claiming the line was added.
 /// Why:
 ///   The file is the person's,
-/// and the write that adds one line opens it for truncation before anything is
-///  written;
+/// and the write that adds one line opens it for truncation before anything is written;
 /// a full disk,
 /// a quota or a kill in that window would leave an empty or half-written file,
-/// and every
-///  file it ignored becomes stageable.
+/// and every file it ignored becomes stageable.
 /// The size limit is the privilege-free way to make that write fail after the open
 ///  (measured on this host:
 /// the limit refuses the bytes and the file keeps what it had).
@@ -226,11 +218,9 @@ fn a_repository_with_no_exclude_file_gets_one() {
 /// Why:
 ///   A linked worktree reads `$GIT_COMMON_DIR/info/exclude`,
 /// never its own worktree's,
-/// and that is measured rather than
-///  assumed:
+/// and that is measured rather than assumed:
 /// a line written for the worktree alone leaves the trash stageable.
-/// The trash a target commit could stage is another
-///  command's state,
+/// The trash a target commit could stage is another command's state,
 /// so the proof is `git add --all` itself and not the ignore query alone.
 #[test]
 fn real_git_keeps_a_standing_trash_out_of_the_index_of_a_linked_worktree() {
@@ -294,15 +284,12 @@ fn real_git_keeps_a_standing_trash_out_of_the_index_of_a_linked_worktree() {
 
 /// What:
 ///  A target commit that stops ignoring the trash place does not open it again,
-/// and neither does one that tries to
-///  re-include it.
+/// and neither does one that tries to re-include it.
 /// Why:
 ///   The commit is what changes the ignore rules,
-/// so it must not be able to decide whether another command's state
-///  is stageable.
+/// so it must not be able to decide whether another command's state is stageable.
 /// `info/exclude` outranks nothing a commit can write for a path below a directory it excludes,
-/// and the
-///  measurement is `git add --all` after the commit,
+/// and the measurement is `git add --all` after the commit,
 /// with the trash standing.
 #[test]
 fn a_target_commit_that_stops_ignoring_the_trash_place_cannot_stage_it() {

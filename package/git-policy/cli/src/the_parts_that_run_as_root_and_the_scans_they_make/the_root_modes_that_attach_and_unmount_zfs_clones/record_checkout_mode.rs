@@ -7,21 +7,16 @@
 //!  the record the mode writes,
 //!  and the `--replace` that admits a dataset a legitimate restore moved.
 //! Why:
-//!  `mount-path-descendant` places a mount only under a checkout this record
-//!  names,
+//!  `mount-path-descendant` places a mount only under a checkout this record names,
 //!  and every later step that names a checkout reads it,
-//!  so the record is the one thing that makes "under the checkout" a proof
-//!  rather than a guess
+//!  so the record is the one thing that makes "under the checkout" a proof rather than a guess
 //!  (`doc/planning/cli-git-zfs-root-modes-in-the-one-wrapper-executable-design.md`,
 //!  "The two modes these answers add";
-//!  choice 9 of
-//!  `doc/decision/cli-git-zfs-root-modes-the-eleven-choices-of-the-one-program-design.md`).
+//!  choice 9 of `doc/decision/cli-git-zfs-root-modes-the-eleven-choices-of-the-one-program-design.md`).
 //!  The kernel is asked for every fact and nothing is taken from a written name:
 //!  the mount table says which dataset the checkout is on,
-//!  the dataset's own
-//!  reply says its GUID and mountpoint,
-//!  and the record is compared field by
-//!  field with both before anything is written.
+//!  the dataset's own reply says its GUID and mountpoint,
+//!  and the record is compared field by field with both before anything is written.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts

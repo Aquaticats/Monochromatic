@@ -27,8 +27,7 @@
 //! index,
 //! objects,
 //! conclusion state,
-//! lock files)
-//!  or state no commit reads:
+//! lock files) or state no commit reads:
 //! the wrapper's own logs and folders,
 //! other tools' files,
 //! `FETCH_HEAD`,
@@ -42,8 +41,7 @@
 //!  A named list is what lets a finished shadow stay usable in the pool made ahead:
 //! an entry that appears between the fill and the claim would otherwise make every member refuse
 //! (`shadow_pool_member.rs`).
-//!  On Windows the TypeScript wrapper (deleted on 2026-10-13 in `642b6d72cb`) used junctions and
-//!  copies;
+//!  On Windows the TypeScript wrapper (deleted on 2026-10-13 in `642b6d72cb`) used junctions and copies;
 //!  this port uses directory symbolic links and copies,
 //! because the standard library has no junction API.
 //!
@@ -274,8 +272,7 @@ fn share_replacing_template(
 /// One entry the link step shares with a shadow:
 /// its name,
 /// the real path it links to,
-/// and whether that path is a
-/// directory.
+/// and whether that path is a directory.
 /// Why:
 ///  The link step and the pool's check of a finished member read the same list,
 /// so a member holds exactly the entries a creation would make and nothing else.
@@ -303,8 +300,7 @@ pub struct SharedEntry {
 ///  (`FETCH_HEAD`,
 /// a log generation,
 /// a worktree,
-/// the wrapper's own records)
-///  is no reason to refuse a member.
+/// the wrapper's own records) is no reason to refuse a member.
 ///  A worktree that keeps its own `info` builds its own `info` directory and copies a sparse checkout into it,
 /// so its shadows are made where the commit is and never taken from a pool.
 ///  The store a clean filter writes into is listed whether the repository holds it or not,

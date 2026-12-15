@@ -1,10 +1,8 @@
 //! Controls for the refusals of the migration:
 //! the paths of a layout,
-//! every condition that stops a migration with its
-//!  cause and remedy,
+//! every condition that stops a migration with its cause and remedy,
 //! the leftovers of an earlier run that the journal explains,
-//! and the refusals of the rollback and of
-//!  the deletion of the old tree.
+//! and the refusals of the rollback and of the deletion of the old tree.
 //! They run on the stand-in platform,
 //! so no btrfs is needed.
 
@@ -185,8 +183,7 @@ fn a_missing_root_and_a_non_directory_root_are_refused_alone() {
 
 /// A filesystem that is not btrfs is named (overlayfs separately),
 /// with a remedy;
-/// one that cannot be identified is
-///  reported with the operating system's words.
+/// one that cannot be identified is reported with the operating system's words.
 #[test]
 fn the_filesystem_conditions_are_named() {
     let (parent, layout) = checkout("preflight-filesystem");
@@ -214,8 +211,7 @@ fn the_filesystem_conditions_are_named() {
 }
 
 /// The requirement grows with the entries of the checkout:
-/// one byte under it is refused with the entry count and both
-///  numbers,
+/// one byte under it is refused with the entry count and both numbers,
 /// exactly the requirement is accepted.
 #[test]
 fn free_space_is_compared_with_the_requirement_of_the_entries() {
@@ -316,8 +312,7 @@ fn a_mount_point_and_a_root_on_another_device_are_refused() {
 /// A checkout that is a subvolume already,
 /// with no record of this command,
 /// is not migrated again;
-/// a recorded exchange
-///  explains it.
+/// a recorded exchange explains it.
 #[test]
 fn an_unrecorded_subvolume_root_is_refused_and_a_recorded_one_is_not() {
     let (parent, layout) = checkout("preflight-already");
@@ -373,8 +368,7 @@ fn leftovers_beside_the_checkout_are_refused_unless_the_journal_explains_them() 
 }
 
 /// A `.git` that is not a directory (a linked worktree,
-/// or nothing) is refused with the way forward and nothing else
-///  about Git is asked.
+/// or nothing) is refused with the way forward and nothing else about Git is asked.
 #[test]
 fn a_checkout_without_a_git_directory_is_refused() {
     let (parent, layout) = checkout("preflight-gitfile");
@@ -392,8 +386,7 @@ fn a_checkout_without_a_git_directory_is_refused() {
 }
 
 /// Every in-progress name refuses in the main Git directory and in a linked worktree's administrative directory,
-/// and the
-///  refusal names the file.
+/// and the refusal names the file.
 #[test]
 fn every_in_progress_marker_is_refused_where_git_keeps_it() {
     let (parent, layout) = checkout("preflight-in-progress");
@@ -445,8 +438,7 @@ fn a_bisect_killed_before_its_log_is_refused() {
 }
 
 /// The migration's own locks (the main one and a linked worktree's) are accepted when they hold the journal's token,
-/// and
-///  no other lock is:
+/// and no other lock is:
 /// an empty file,
 /// another migration's token,
 /// or a Git command's text are all someone else's.
@@ -493,8 +485,7 @@ fn the_migrations_own_lock_is_accepted_only_when_it_holds_its_token() {
 /// Unfinished commit-service work in either queue,
 /// of the main Git directory or of a linked worktree's,
 /// is refused;
-/// an
-///  empty queue directory is not.
+/// an empty queue directory is not.
 #[test]
 fn unfinished_service_work_is_refused_in_both_queues() {
     let (parent, layout) = checkout("preflight-queues");
@@ -578,8 +569,7 @@ fn deleting_the_old_tree_needs_a_finished_migration_and_an_old_tree() {
 }
 
 /// Free space only matters where the copy writes btrfs metadata,
-/// so a filesystem that is not btrfs is refused for that and not
-///  also for space,
+/// so a filesystem that is not btrfs is refused for that and not also for space,
 /// and its tree is not listed to be counted.
 #[test]
 fn free_space_is_not_checked_where_the_filesystem_is_not_btrfs() {

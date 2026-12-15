@@ -1,15 +1,12 @@
 //! What:
 //!  What becomes of the destination after real Git refused a creating command:
-//! the folder this command made is taken
-//!  away again while it is empty,
+//! the folder this command made is taken away again while it is empty,
 //! and the one it left because something is in it is named.
 //! Why:
 //!  A destination an empty folder is left at is a trap:
-//! a Git command run in it acts on the enclosing checkout as if that
-//!  were the new worktree,
+//! a Git command run in it acts on the enclosing checkout as if that were the new worktree,
 //! so the person starts work in the main checkout believing they are in a new one.
-//! The folder is only ever this command's to remove while it is still the object the command made and still
-//!  empty,
+//! The folder is only ever this command's to remove while it is still the object the command made and still empty,
 //! and a removal that cannot delete contents covers the rest.
 //!
 //! In TS you'd write (pseudocode):

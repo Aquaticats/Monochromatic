@@ -4,11 +4,9 @@
 //! Why:
 //!  `SPEC.md` "Reconcile and bounds" says the report names the reason,
 //! with the overlapping paths,
-//! and that
-//!  the note names `git merge --ff-only <remote>/<branch>`.
+//! and that the note names `git merge --ff-only <remote>/<branch>`.
 //! The push runs in the service after the commit command returned,
-//! so the words have to
-//!  reach the person through a record the next command shows,
+//! so the words have to reach the person through a record the next command shows,
 //! once.
 //! Everything here is real:
 //! a bare remote,

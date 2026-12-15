@@ -1,11 +1,9 @@
 //! What:
 //!  Disposable fixtures and bounded process helpers for binary-level controls.
 //! Why:
-//!  Every control runs the built executable through a `git`-named link on a
-//!      fixture PATH,
+//!  Every control runs the built executable through a `git`-named link on a fixture PATH,
 //!  with no real home or global Git configuration,
-//!  and a hard time
-//!      bound so a forwarding loop fails the test instead of hanging it.
+//!  and a hard time bound so a forwarding loop fails the test instead of hanging it.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -154,8 +152,7 @@ pub fn bounded(
 /// `nroff`,
 /// `col`,
 /// `groff`,
-/// `troff` and
-///  `grotty` (11 process starts in all,
+/// `troff` and `grotty` (11 process starts in all,
 /// 18 ms warm and 0.7 s cold on the development host,
 /// 3.2 s once under load),
 ///  none of it the wrapper's work.
@@ -172,8 +169,7 @@ pub fn stub_manual_viewer(fixture: &Fixture) {
 /// Expose real Git at `<root>/real/git`,
 ///  a location that is not a conventional one.
 /// Conventional locations are promoted to the front of the candidate list,
-///  which would
-/// hide whether earlier PATH entries were examined and skipped.
+///  which would hide whether earlier PATH entries were examined and skipped.
 pub fn link_real_git(fixture: &Fixture) {
     std::fs::create_dir(fixture.root.join("real")).expect("real directory");
     std::os::unix::fs::symlink(REAL_GIT, fixture.root.join("real/git")).expect("real Git link");
@@ -241,13 +237,11 @@ pub fn decline_in_process_lfs_scan(
 /// Why:
 ///   The push runs in the service's environment,
 /// not in the terminal's,
-/// so a control that sets a variable for the push (a
-///  deadline,
+/// so a control that sets a variable for the push (a deadline,
 /// a marker,
 /// a temporary directory) must set it where the push runs.
 /// The service reads it at its start,
-/// so it is
-///  given before the fixture's first wrapped command.
+/// so it is given before the fixture's first wrapped command.
 ///
 /// # Panics
 ///
@@ -281,21 +275,17 @@ pub fn give_service_environment(
 ///  A push the network,
 /// the LFS server,
 /// a stall or a held lock stopped can pass by itself,
-/// so the service
-///  keeps it in its retry plan and the person is told that the remote may or may not have the commit;
+/// so the service keeps it in its retry plan and the person is told that the remote may or may not have the commit;
 /// only a conflict,
-/// a login
-///  the service does not have or a hook on the server that declined it stops the retry,
-/// and only that wording says the push
-///  failed for good.
+/// a login the service does not have or a hook on the server that declined it stops the retry,
+/// and only that wording says the push failed for good.
 pub fn push_unfinished_words() -> &'static str {
     return git_policy_cli::pushing_after_a_commit_and_pushing_by_hand::pushing_what_the_commit_service_saved::push_failure_notice_words::PUSH_UNFINISHED_NOTE;
 }
 
 /// What a person is told about the push of the commit that `stderr` belongs to:
 /// the command's own report,
-/// and the notices the
-///  service left in the repository at `directory`,
+/// and the notices the service left in the repository at `directory`,
 /// worded as the next command shows them (and taken as it takes them).
 pub fn push_report(
     directory: &Path,
@@ -324,19 +314,15 @@ pub fn push_report(
 }
 
 /// An editor that records that it started and then waits for a minute,
-/// so a commit that opens it sits inside native
-///  `git commit` until a signal arrives.
+/// so a commit that opens it sits inside native `git commit` until a signal arrives.
 /// Hooks are unsupported,
 /// so controls that need the commit to stand still use this.
 ///
 /// The editor catches the signals the controls send and ends with the signal's status,
-/// so no timing decides the
-///  verdict.
-/// A shell that waits for a foreground child ignores `SIGINT` and `SIGQUIT` unless that child dies of the
-///  same signal,
+/// so no timing decides the verdict.
+/// A shell that waits for a foreground child ignores `SIGINT` and `SIGQUIT` unless that child dies of the same signal,
 /// and a shell that is about to `exec` can lose one too (measured:
-/// the editor with `touch` then
-///  `sleep` lost an interrupt,
+/// the editor with `touch` then `sleep` lost an interrupt,
 /// and with `exec sleep` it lost a quit,
 /// at the instant after it announced itself).
 ///  The editor then slept its full minute and ended the commit with status 1 and "Aborting commit due to empty
@@ -346,8 +332,7 @@ pub fn push_report(
 /// so every signal
 ///  that can follow the announcement is caught;
 /// `wait` returns at once on a caught signal;
-/// the sleep has no
-///  terminal and no pipe of the test,
+/// the sleep has no terminal and no pipe of the test,
 /// so a sleep left behind cannot hold the commit's standard error open.
 pub fn stalling_editor(
     fixture: &Fixture,
@@ -393,8 +378,7 @@ pub fn registered_transaction(repo: &Path) -> PathBuf {
 /// and was then killed and reaped.
 /// Why:
 ///   An interrupted copy is a journal or a claim whose owner is gone;
-/// a control builds one with this owner instead of
-///  waiting for a real crash.
+/// a control builds one with this owner instead of waiting for a real crash.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

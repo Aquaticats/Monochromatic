@@ -19,18 +19,15 @@
 //!  Three kinds of silence are why every one of these is a check:
 //!  a wrongly ordered exclusion section is snapshotted,
 //!  `recursive = zfs` cannot leave any child out,
-//!  and a marker that does not implement sanoid's exclusion is still what the
-//!  other snapshotting tools read.
+//!  and a marker that does not implement sanoid's exclusion is still what the other snapshotting tools read.
 //!  The comparison reads values only,
 //!  so no control here touches this machine's configuration,
 //!  its datasets or `/dev/zfs`,
 //!  and nothing on a command path reaches it until step 20 is wired.
-//!  The comparison is split across siblings because this file is over the line
-//!  limit:
+//!  The comparison is split across siblings because this file is over the line limit:
 //!  this one decides the order of the checks,
 //!  `coverage_facts.rs` holds what they are asked with,
-//!  `coverage_settings_not_modelled.rs` finds the settings this build cannot
-//!  judge,
+//!  `coverage_settings_not_modelled.rs` finds the settings this build cannot judge,
 //!  `root_section_findings.rs` judges the recursive ancestor,
 //!  `exclusion_findings.rs` judges one exclusion,
 //!  and `store_coverage_finding.rs` judges where the store is held.
@@ -66,8 +63,7 @@ use crate::the_doctor_report_of_your_setup::what_the_coverage_check_compares_and
 ///  The comparison's answer for one machine.
 /// Why:
 ///  It is the one entry step 20's wiring calls,
-///  so the check's order of decisions cannot differ between a report and a
-///  control.
+///  so the check's order of decisions cannot differ between a report and a control.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -123,8 +119,7 @@ pub fn check_coverage(facts: &CoverageFacts) -> CoverageAnswer {
 /// Why:
 ///  the report holds one line per check plus the lines a person acts on,
 ///  and this comparison already builds both,
-///  so the conversion stands beside the comparison rather than in the report's
-///  folder,
+///  so the conversion stands beside the comparison rather than in the report's folder,
 ///  which would then use this folder back and put the two in a loop
 ///  (`AGENTS.md` rule LYL).
 ///

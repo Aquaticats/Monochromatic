@@ -44,8 +44,7 @@ use crate::relaying_what_git_writes_while_a_typed_command_runs::relaying_gits_er
 ///  One reading decides all three,
 ///  so a caller cannot pair one command's word with another's arguments;
 ///  the global options matter because `-C` moves the directory Git reads the repository in,
-///  and the remote must be read in the
-///  repository the command itself will read.
+///  and the remote must be read in the repository the command itself will read.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -252,8 +251,7 @@ pub fn remote_url(
 ///  or nothing when it refused.
 /// Why:
 ///  The question reads configuration alone and connects to nothing,
-///  and a refused question must keep today's behaviour instead
-///  of a relay over a transport nobody read.
+///  and a refused question must keep today's behaviour instead of a relay over a transport nobody read.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -315,8 +313,7 @@ fn ask_for_a_url(
 ///  `git`,
 ///  `file` or local-path remote must not get a pseudo-terminal or a pipe
 ///   (`doc/decision/cli-git-typed-network-command-relays-at-a-new-host-key.md`,
-///  "Reading first leaves every command ssh does not
-///   carry exactly as it is today").
+///  "Reading first leaves every command ssh does not carry exactly as it is today").
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

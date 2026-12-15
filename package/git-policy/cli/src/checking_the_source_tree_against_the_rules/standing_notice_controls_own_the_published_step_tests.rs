@@ -1,12 +1,10 @@
 //! What:
 //!  The ban on a control publishing,
-//!  ending or reading the step a waiting add's notice names
-//!  in the run's own process:
+//!  ending or reading the step a waiting add's notice names in the run's own process:
 //!  a control that publishes a step or a plainly run add's route,
 //!  starts a notice that prints the step,
 //!  ends the step,
-//!  or reads the published step
-//!  starts a child of its own first.
+//!  or reads the published step starts a child of its own first.
 //! Why:
 //!  `waits_logs_names_and_checksums_used_everywhere/recording_where_worktree_add_spent_its_time/add_standing_notice.rs` keeps the step an add publishes and the route it is on
 //!  in `STANDING`,
@@ -24,8 +22,7 @@
 //!  while `--test-threads=1` on the same module answered `ok. 8 passed; 0 failed` (issue 6533).
 //!  The container gate starts each test in a process of its own,
 //!  so the gate cannot show it.
-//!  A control that starts `run_the_body_in_a_child_of_its_own` first asks its question in a child of the test
-//!  binary,
+//!  A control that starts `run_the_body_in_a_child_of_its_own` first asks its question in a child of the test binary,
 //!  whose record holds nothing but what that control published
 //!  (`testing/process_wide_state_child_test_support.rs`).
 //!  The scan that splits a source into its controls is

@@ -1,8 +1,7 @@
 //! Controls for the walk that finds a mount namespace no task holds:
 //!  a kernel without the call is refused with the design's own word,
 //!  every other refusal is blind,
-//!  the difference between the listed ids and the held ones is the taskless
-//!  set,
+//!  the difference between the listed ids and the held ones is the taskless set,
 //!  a task's namespace answers its id or the kernel has none,
 //!  a table with no task answers no id on every kernel,
 //!  a task that has gone is not blind,
@@ -210,8 +209,7 @@ fn every_other_refusal_is_a_blind_read() {
 ///  whose `ns/mnt` names this process's own mount namespace.
 /// Why:
 ///  The walk reads each task's namespace through its own link,
-///  and a control that read this machine's whole `/proc` would need every
-///  other account's link,
+///  and a control that read this machine's whole `/proc` would need every other account's link,
 ///  which an unprivileged control may not open.
 ///
 /// In TS you'd write (pseudocode):
@@ -328,8 +326,7 @@ fn a_task_that_ended_is_gone_and_not_a_blind_read() {
 /// or the kernel has no such call and the walk refuses with the design's word.
 /// Why:
 ///  The first half is the positive control the guest arm's own answer stands on:
-///  a listing that answered no id would pass every assertion about a difference
-///  between two sets.
+///  a listing that answered no id would pass every assertion about a difference between two sets.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

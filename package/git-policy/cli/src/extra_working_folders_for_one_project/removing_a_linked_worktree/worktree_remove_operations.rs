@@ -3,8 +3,7 @@
 //! behind one trait,
 //!  and the kernel and Git as they are.
 //!  `&self` borrows the implementation read-only;
-//! `dyn RemoveOperations` is how a caller holds "any implementation"
-//!  (a TS interface).
+//! `dyn RemoveOperations` is how a caller holds "any implementation" (a TS interface).
 //! Why:
 //!   The ordering of the checks is the same on any filesystem;
 //! a stand-in lets the controls run it on a plain directory tree,
@@ -146,12 +145,10 @@ pub(crate) const REMOVAL_OPTION: &str = "user_subvol_rm_allowed";
 ///  The operations of one removal that touch the kernel or start Git,
 /// behind one trait.
 ///  `&self` borrows the implementation read-only;
-/// `dyn RemoveOperations` is how a caller holds "any implementation"
-///  (a TS interface).
+/// `dyn RemoveOperations` is how a caller holds "any implementation" (a TS interface).
 /// Why:
 ///   The ordering of the checks is the same on any filesystem;
-/// a stand-in lets the controls run it on a plain
-///  directory tree,
+/// a stand-in lets the controls run it on a plain directory tree,
 /// and swap objects between two steps to prove the identity checks.
 ///
 /// In TS you'd write (pseudocode):
@@ -203,8 +200,7 @@ pub trait RemoveOperations {
     /// Why:
     ///  A stand-in that hands nothing over answers the reason,
     /// and the removal then destroys the subvolume in place as it always did,
-    /// so every
-    ///  control of the deletion keeps working on the destroy below.
+    /// so every control of the deletion keeps working on the destroy below.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -230,8 +226,7 @@ pub trait RemoveOperations {
 pub struct LinuxOperations;
 
 /// Whether an errno from the destroy by id means this kernel lacks the call,
-/// so that the destroy by name below the held
-///  parent is the way left.
+/// so that the destroy by name below the held parent is the way left.
 fn by_id_unavailable(errno: i32) -> bool {
     return errno == libc::ENOTTY || errno == libc::EOPNOTSUPP || errno == libc::EINVAL;
 }

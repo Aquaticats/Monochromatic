@@ -9,8 +9,7 @@
 //! Why:
 //!  These are not policies:
 //!  they have no severity and cannot be configured.
-//!  They add
-//!      `--atomic` to `git push`,
+//!  They add `--atomic` to `git push`,
 //!  `-o` to `git commit`,
 //!  `-c advice.statusHints=false`
 //!      before `git status`,
@@ -18,10 +17,8 @@
 //!      that changes files,
 //!  and `--no-force -f` to an interactive `git clean` whose menu would offer a nested Git repository,
 //!  and the commit-only transform can reject a commit.
-//!  The
-//!      decisions belong to the pure rule cores;
-//!  this module runs them in order and
-//!      fetches the two repository facts commit-only may ask for.
+//!  The decisions belong to the pure rule cores;
+//!  this module runs them in order and fetches the two repository facts commit-only may ask for.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -30,8 +27,7 @@
 
 /// What:
 ///  `use` brings names from sibling files into this file;
-///  `super::` means "the parent
-///       module",
+///  `super::` means "the parent module",
 ///  where every sibling file of this crate is declared.
 /// Why:
 ///   Each transform is one rule core;
@@ -63,8 +59,7 @@ use crate::running_every_check_in_order::the_repository_facts_the_transforms_and
 use crate::reading_what_a_commit_would_save::the_facts_a_policy_asks_and_the_work_a_command_would_throw_away::the_facts_a_repository_reads::RepositoryFacts;
 /// What:
 ///  `OsString` is owned operating-system text of raw bytes.
-///  Sibling the reader might
-///       expect:
+///  Sibling the reader might expect:
 ///  `String`,
 ///  which must be valid UTF-8.
 /// Why:
@@ -78,8 +73,7 @@ use std::ffi::OsString;
 
 /// What:
 ///  The identifier of the commit-only transform in its events.
-///  `&str` is borrowed
-///       text baked into the program.
+///  `&str` is borrowed text baked into the program.
 /// Why:
 ///   A fixed-transform rejection names its transform where a finding names its policy.
 ///
@@ -94,8 +88,7 @@ pub const COMMIT_ONLY_CORE: &str = "commit-only";
 ///  A `struct` is a record with named fields;
 ///       `Vec<T>` is an owned list;
 ///  `bool` is true or false.
-///  `#[derive(...)]` asks the
-///       compiler to generate cloning,
+///  `#[derive(...)]` asks the compiler to generate cloning,
 ///  debug printing and `==`.
 /// Why:
 ///   The caller forwards `arguments` only when no event blocks and `complete` is true.
@@ -122,8 +115,7 @@ pub struct TransformResult {
 
 /// What:
 ///  The result of a transform that could not read a fact.
-///  `&[OsString]` borrows the
-///       stage's input;
+///  `&[OsString]` borrows the stage's input;
 ///  `String` is the owned explanation.
 /// Why:
 ///   A transform that cannot decide stops the command with an engine failure.
@@ -156,8 +148,7 @@ fn incomplete(
 
 /// What:
 ///  Ask for the repository fact a commit-only decision still needs,
-///  and finish the
-///       decision.
+///  and finish the decision.
 ///  `&mut dyn RepositoryFacts` lends "any facts provider" for writing;
 ///       `Result<A, B>` is "either success `A` or failure `B`".
 /// Why:
@@ -197,8 +188,7 @@ fn settle_commit_only(
 ///  `bool` says whether `--no-enforce-only` was given.
 /// Why:
 ///   The hatch skips the transform entirely;
-///  its token is already gone from the
-///       arguments.
+///  its token is already gone from the arguments.
 ///  A region Git itself refuses is left to Git.
 ///
 /// In TS you'd write (pseudocode):
@@ -268,16 +258,14 @@ fn commit_only_stage(
 /// What:
 ///  Apply the four transforms in order.
 ///  `&[OsString]` borrows the arguments,
-///  already
-///       free of wrapper controls.
+///  already free of wrapper controls.
 /// Why:
 ///   The order is the incumbent's:
 ///  atomic push,
 ///  commit-only,
 ///  status hints,
 ///  then ignored files kept,
-///  which reads a region Git's own reading already knows and adds one token
-///       the caller's own options still override.
+///  which reads a region Git's own reading already knows and adds one token the caller's own options still override.
 ///  A rejection or failure of commit-only ends the stage with the stage's input unchanged.
 ///
 /// In TS you'd write (pseudocode):

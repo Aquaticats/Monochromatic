@@ -25,8 +25,7 @@ use std::path::Path;
 /// so attribute calls can use its descriptor.
 /// Why:
 ///   Opening a pipe read-only with `O_NONBLOCK` succeeds at once whether or not a writer exists,
-/// and `O_NOFOLLOW`
-///  refuses a link put in its place.
+/// and `O_NOFOLLOW` refuses a link put in its place.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

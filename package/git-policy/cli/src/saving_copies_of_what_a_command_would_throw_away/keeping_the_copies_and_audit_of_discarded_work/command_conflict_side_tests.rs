@@ -4,8 +4,7 @@
 //! Why:
 //!  A line that qualified by mistake would let a forced,
 //! patched or unreadable form through the guard;
-//! a line that was
-//!  turned away by mistake blocks the command the owner decided to allow.
+//! a line that was turned away by mistake blocks the command the owner decided to allow.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -183,8 +182,7 @@ fn other_commands_never_qualify() {
 
 /// A token that Git takes as the value of `--source`,
 /// `-s` or `--conflict` is not an option:
-/// `-W` there does not make an
-///  index-only restore a worktree restore,
+/// `-W` there does not make an index-only restore a worktree restore,
 /// and `-S` there does not make a worktree restore an index-only one.
 #[test]
 fn an_option_value_is_not_read_as_an_option() {

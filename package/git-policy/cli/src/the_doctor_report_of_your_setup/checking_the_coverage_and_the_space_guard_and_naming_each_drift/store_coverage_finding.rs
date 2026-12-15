@@ -3,10 +3,8 @@
 //!  and the finding when the recursive coverage does not reach it.
 //! Why:
 //!  The design keeps the pnpm store in home and snapshotted,
-//!  so a store held by another dataset is a drift no INI line or property
-//!  ends,
-//!  and a store no measured mount point holds is a fact this build could not
-//!  read rather than a pass.
+//!  so a store held by another dataset is a drift no INI line or property ends,
+//!  and a store no measured mount point holds is a fact this build could not read rather than a pass.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -28,10 +26,8 @@ use crate::the_doctor_report_of_your_setup::what_the_coverage_check_compares_and
 ///  and the finding when recursive coverage does not reach it.
 /// Why:
 ///  The design keeps the pnpm store in home and snapshotted,
-///  so a store held by another dataset is a drift no INI line or property
-///  ends,
-///  and a store no measured mount point holds is a fact this build could not
-///  read rather than a pass.
+///  so a store held by another dataset is a drift no INI line or property ends,
+///  and a store no measured mount point holds is a fact this build could not read rather than a pass.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

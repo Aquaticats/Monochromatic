@@ -1,7 +1,6 @@
 //! Controls that run the migration on the real platform:
 //! the btrfs ioctls,
-//! `FICLONE` and the kernel's exchange on a
-//!  real btrfs filesystem.
+//! `FICLONE` and the kernel's exchange on a real btrfs filesystem.
 //! Each needs a btrfs fixture root;
 //! on the container gate's tmpfs fixture root they print one line each
 //!  and the run states that this is known (`fs_btrfs_test_support`),
@@ -78,8 +77,7 @@ fn cloned_in(
 
 /// The migration on the real platform:
 /// the root and the nested worktree are subvolume roots (inode 256),
-/// file data was
-///  cloned,
+/// file data was cloned,
 /// Git is clean and the old tree is kept.
 #[test]
 fn a_real_migration_makes_subvolumes_and_clones_file_data() {
@@ -121,14 +119,11 @@ fn a_real_migration_makes_subvolumes_and_clones_file_data() {
 /// Why:
 ///   The kill is taken on the real platform,
 /// so the point is two real migrations,
-/// each copying the tree into
-///  subvolumes and rewriting the index:
+/// each copying the tree into subvolumes and rewriting the index:
 /// measured on 2026-11-09 on this host,
-/// one point took 96.7 s and another 175.0 s while the
-///  disk was busy,
+/// one point took 96.7 s and another 175.0 s while the disk was busy,
 /// and the four points in one control took 271.8 s before its third point was reached,
-/// which is the runner's
-///  per-test limit (`slow-timeout` 60 s times `terminate-after` 5 in `.config/nextest.toml`).
+/// which is the runner's per-test limit (`slow-timeout` 60 s times `terminate-after` 5 in `.config/nextest.toml`).
 ///  A control per point keeps each one's cost to its own two migrations,
 /// and no limit is raised for it.
 ///
@@ -190,8 +185,7 @@ fn a_real_migration_resumes_after_a_kill_after_the_catchup() {
 }
 
 /// The rollback on the real platform restores an ordinary directory and removes both subvolumes,
-/// by the destroy call where
-///  the mount allows it and by emptying and `rmdir` where it does not;
+/// by the destroy call where the mount allows it and by emptying and `rmdir` where it does not;
 /// the test checks whichever applies on this mount.
 #[test]
 fn a_real_rollback_removes_the_subvolumes_whatever_the_mount_option_is() {
@@ -266,11 +260,9 @@ fn a_real_deletion_of_the_old_tree_keeps_the_subvolumes() {
 
 /// Two names of one file,
 /// one inside a linked worktree and one outside it,
-/// are valid before the migration and cannot be
-///  linked afterwards (the worktree is a nested subvolume,
+/// are valid before the migration and cannot be linked afterwards (the worktree is a nested subvolume,
 /// and a hard link cannot cross a subvolume):
-/// the migration
-///  copies the second name instead of failing,
+/// the migration copies the second name instead of failing,
 /// and both names keep the content.
 #[test]
 fn a_hard_link_across_a_future_subvolume_boundary_becomes_a_copy_on_a_real_migration() {

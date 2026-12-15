@@ -4,17 +4,14 @@
 //! Why:
 //!  The command's own type states why it stopped,
 //!  and nothing in its folder states what status a caller reads,
-//!  because the round that wires it is the round that decides the stream and
-//!  the status.
-//!  The cancel command's two statuses are the repository's rule for a management
-//!  command
+//!  because the round that wires it is the round that decides the stream and the status.
+//!  The cancel command's two statuses are the repository's rule for a management command
 //!  (`removing_a_worktree_clone_and_settling_what_it_leaves::cancelling_a_zfs_clone_removal::cancel_refusal`):
 //!  a caller's mistake exits `2` and a state that prevents the command exits `1`,
 //!  so the settling command answers its own mistakes the same way and no person
 //!  has to learn two rules for two words of one grammar.
 //!  `SPEC.md` states the same rule for the namespace:
-//!  "Unknown management flags and extra positionals are usage errors with exit
-//!  `2`".
+//!  "Unknown management flags and extra positionals are usage errors with exit `2`".
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -33,8 +30,7 @@ use crate::removing_a_worktree_clone_and_settling_what_it_leaves::cancelling_a_z
 /// Why:
 ///  The words and both values a person types are the caller's,
 ///  so a mistake among them is the same `2` the cancel command answers,
-///  and every state the command refuses is a condition of the machine and
-///  records,
+///  and every state the command refuses is a condition of the machine and records,
 ///  which is `1`.
 ///
 /// In TS you'd write (pseudocode):

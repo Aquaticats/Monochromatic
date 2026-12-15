@@ -9,8 +9,7 @@
 //! so Git itself sees an initial checkout and has nothing to protect
 //!  (`is_index_unborn` in `read-cache.c`,
 //! read by `builtin/checkout.c`).
-//! `git status` lists every file as a staged deletion
-//!  in such a clone,
+//! `git status` lists every file as a staged deletion in such a clone,
 //! and the guard read that as uncommitted work and refused the checkout that
 //!  `libghostty-vt-sys`'s build script runs in its fresh clone of Ghostty.
 //!
@@ -114,8 +113,7 @@ fn a_checkout_is_refused_while_a_tracked_file_is_modified() {
 
 /// A staged deletion of a file that is also gone from the working tree,
 /// in a worktree that has an index,
-/// still refuses the
-/// checkout:
+/// still refuses the checkout:
 /// the index file exists,
 /// so Git itself would protect the deletion and so does the guard.
 #[test]

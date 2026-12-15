@@ -6,23 +6,17 @@
 //! prove the copy equals the original,
 //!  swap the two with one atomic exchange,
 //! refresh the index stat fields,
-//! and remove the old tree only after the swap is
-//!  verified.
+//! and remove the old tree only after the swap is verified.
 //! Why:
 //!  A snapshot of the main checkout shows a nested worktree that is a subvolume as an empty directory,
-//! and one that is an
-//!  ordinary directory as a full copy that must then be removed (0.5 s each).
-//! Converting each ordinary worktree once makes
-//!  every later snapshot skip it for nothing.
+//! and one that is an ordinary directory as a full copy that must then be removed (0.5 s each).
+//! Converting each ordinary worktree once makes every later snapshot skip it for nothing.
 //! The registration is untouched:
-//! the path and the bytes of the `.git` file do
-//!  not change,
+//! the path and the bytes of the `.git` file do not change,
 //! so the administrative directory's back-pointer stays valid.
-//! A journal in the administrative directory
-//!  records the phase,
+//! A journal in the administrative directory records the phase,
 //! so a rerun completes the conversion in place;
-//! nothing is deleted that the journal does not prove
-//!  this command created.
+//! nothing is deleted that the journal does not prove this command created.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -111,8 +105,7 @@ fn new_token() -> String {
 /// Why:
 ///   One function holds the phase order,
 /// so the controls exercise the real sequence;
-/// the platform and the interrupt are
-///  injected so the controls run it on any filesystem and kill it at every phase.
+/// the platform and the interrupt are injected so the controls run it on any filesystem and kill it at every phase.
 /// A real run holds the conversion lock from
 ///  before it reads the journal until it ends.
 ///
@@ -366,8 +359,7 @@ mod ownership_tests;
 /// identities,
 /// the lock,
 /// the journal's files,
-/// the pinned
-///  removal and the refusals by kind.
+/// the pinned removal and the refusals by kind.
 #[cfg(test)]
 #[path = "worktree_convert_safety_tests.rs"]
 mod safety_tests;

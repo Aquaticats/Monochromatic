@@ -249,8 +249,7 @@ pub const SEQUENCER_DIRECTORY: &str = "sequencer";
 /// Why:
 ///   `git rebase --abort` resets to the commit in `rebase-merge/orig-head`
 ///  or `rebase-apply/orig-head`,
-///  and `git cherry-pick --abort` and `git revert --abort` reset to
-///  `sequencer/head` for a sequence.
+///  and `git cherry-pick --abort` and `git revert --abort` reset to `sequencer/head` for a sequence.
 ///  `git merge --abort` reads `HEAD` and `git am --abort` reads `ORIG_HEAD`,
 ///  which are names Git resolves itself and not files of this list.
 ///
@@ -267,8 +266,7 @@ pub const RESTORED_REVISION_NAMES: &[&str] = &[
 /// What:
 ///  Where the commit an abort writes back into the worktree is recorded.
 /// Why:
-///   The ignored-file guard asks which paths of that commit's tree the worktree holds as
-///  ignored files,
+///   The ignored-file guard asks which paths of that commit's tree the worktree holds as ignored files,
 ///  and only `HEAD` and `ORIG_HEAD` are names Git resolves itself;
 ///  a rebase and a pick sequence record the commit in a file inside the Git directory,
 ///  which has to be read.

@@ -5,15 +5,13 @@
 //!  Two readings of the command path name the worktree a command acts on:
 //!  `worktree_move_source::parse_move_source` for `git worktree move`,
 //!  and `worktree_remove_plan::parse_removal_target` for `git worktree remove`.
-//!  A refusal that read only some of Git's own option spellings would let the
-//!  rest reach the slot,
+//!  A refusal that read only some of Git's own option spellings would let the rest reach the slot,
 //!  and Git's parser already answers which words are the operands:
 //!  a word that starts with `-` and has more than that character is an option,
 //!  `--` ends the options and is no operand itself,
 //!  a word of one `-` is an operand,
 //!  and everything else is an operand in the order the person typed it
-//!  (`parse_long_opt` and `parse_options_step` in Git 2.56.1's
-//!  `parse-options.c`;
+//!  (`parse_long_opt` and `parse_options_step` in Git 2.56.1's `parse-options.c`;
 //!  `move` and `remove` declare no option that takes a value,
 //!  and this scan does not read a `prune`:
 //!  prune's own reader takes the value of `--expire <time>` itself,

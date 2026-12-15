@@ -7,14 +7,11 @@
 //! and each says the three things a person needs:
 //!  whether the commit was made,
 //! that their staged changes and working files are as they were,
-//! and the steps that end a
-//!  service that has stopped,
+//! and the steps that end a service that has stopped,
 //! which are the same for all of them
-//! (`service_messages.rs` keeps the failures about the repository
-//!  itself).
+//! (`service_messages.rs` keeps the failures about the repository itself).
 //! They live in a file of their own because the rendering of every failure is at its file's line bound,
-//! as the two ends
-//!  of an interrupted commit are (`service_messages_of_an_interrupted_commit.rs`).
+//! as the two ends of an interrupted commit are (`service_messages_of_an_interrupted_commit.rs`).
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -129,11 +126,9 @@ pub(crate) fn silent() -> String {
 ///  The steps are what ends it,
 /// in the order that ends it,
 /// and each is a command this wrapper and this machine have:
-/// the
-///  status names the address this worktree's service answers at,
+/// the status names the address this worktree's service answers at,
 /// the stop ends that one service,
-/// and the commit is safe to run again because
-///  the request of the failed one cannot land.
+/// and the commit is safe to run again because the request of the failed one cannot land.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -161,8 +156,7 @@ fn steps_for_a_commit_that_was_not_made() -> String {
 /// Why:
 ///  The steps are the same,
 /// and the last one waits until `git log -1` has shown that the commit was not made,
-/// because that
-///  is the one fact the command could not read.
+/// because that is the one fact the command could not read.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

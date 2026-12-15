@@ -557,8 +557,7 @@ fn no_file_of_the_library_names_a_program_stop_or_a_wait_bound() {
 }
 
 /// What:
-///  `THE_LIBRARY_FILES` is each release file the placement data places in
-///  `starting-and-watching-programs` by a row:
+///  `THE_LIBRARY_FILES` is each release file the placement data places in `starting-and-watching-programs` by a row:
 ///  its key under this crate's old `src`,
 ///  and the path it stands at now inside the program watch library's package.
 /// Why:

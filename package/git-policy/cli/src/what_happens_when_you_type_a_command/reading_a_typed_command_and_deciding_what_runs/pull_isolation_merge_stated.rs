@@ -36,8 +36,7 @@ use crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_argumen
 use std::path::Path;
 
 /// The settings that make the wrapper leave the pull to native Git:
-/// they add steps this does not mirror (a stash around the
-/// pull,
+/// they add steps this does not mirror (a stash around the pull,
 /// the update of submodules after it).
 const NATIVE_ONLY_SETTINGS: &[&str] = &[
     "pull.autostash",
@@ -79,8 +78,7 @@ pub enum RebaseStatement {
 ///   Git's pull merges when `--no-rebase` is typed or `pull.rebase` / `branch.<name>.rebase` say no,
 /// or,
 /// with neither set,
-/// when
-///  a way of reconciling is typed (`--ff`,
+/// when a way of reconciling is typed (`--ff`,
 /// `--no-ff`);
 /// with nothing stated it refuses divergent branches with its advice,
 /// and

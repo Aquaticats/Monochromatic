@@ -1,16 +1,13 @@
 //! What:
 //!  The wrapper's side of after-commit work:
-//! leave the push and upkeep records for a commit the service landed and wake
-//!  the service.
+//! leave the push and upkeep records for a commit the service landed and wake the service.
 //! Why:
 //!  The commit returns as soon as it is saved.
-//! The push (which can take as long as the network does) and the upkeep run
-//!  in the service afterwards;
+//! The push (which can take as long as the network does) and the upkeep run in the service afterwards;
 //! a push that fails is reported by the person's next wrapper command (`push_failure_notice.rs`)
 //!  (`doc/planning/cli-git-resident-service.md`,
 //! "After-commit work").
-//! The wrapper starts no program and waits for no
-//!  one:
+//! The wrapper starts no program and waits for no one:
 //! it writes whole files and sends one message.
 //!
 //! In TS you'd write (pseudocode):
@@ -18,8 +15,7 @@
 //! await enqueue(workDir, push); await enqueue(workDir, maintenance); await wake(commonDir);
 //! ```
 //!
-//! The lines this worktree says about the pushes it holds and the pushes it queued
-//! are declared beside this file,
+//! The lines this worktree says about the pushes it holds and the pushes it queued are declared beside this file,
 //! in `service_handoff_push_notices.rs`.
 
 use crate::waits_logs_names_and_checksums_used_everywhere::text_time_and_records_written_like_javascript::utc_time_stamps_like_javascript::now_iso;
@@ -83,8 +79,7 @@ fn environment_variable(name: &str) -> Option<String> {
 /// Why:
 ///   The records are written before the message is sent,
 /// so a service that wakes always finds them;
-/// records that were
-///  written but not announced stay pending and are run by the next wake for the repository.
+/// records that were written but not announced stay pending and are run by the next wake for the repository.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -102,13 +97,11 @@ pub fn hand_over(
 /// What:
 ///  `hand_over` with the standards-review credential given.
 /// The records written to disk never hold it;
-/// the wake message
-///  carries it to the service,
+/// the wake message carries it to the service,
 /// which keeps it in memory for the review.
 /// Why:
 ///   A systemd user service does not inherit the wrapper's environment,
-/// and the credential must not be stored in a work
-///  item,
+/// and the credential must not be stored in a work item,
 /// a unit file or the manager's environment.
 /// The wrapper therefore sends it over the user-only socket.
 ///
@@ -229,8 +222,7 @@ pub fn promote_the_push(
 /// Why:
 ///   A blocked gate keeps the commit local,
 /// and a record left behind would push it at the next wake.
-/// A record another round already
-///  claimed is not reached here:
+/// A record another round already claimed is not reached here:
 /// the gate is what says whether the push may run.
 ///   The verdict keeps the gate's words,
 /// because the queue pushes the branch and not the commit:

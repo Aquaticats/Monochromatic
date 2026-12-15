@@ -3,26 +3,21 @@
 //!  read in the preflight and refused when it is not the decided one.
 //! Why:
 //!  The design's A0 has the shared preflight prove the grants before the claim,
-//!  and the proposal's first step puts "effective grants" in the list a refusal
-//!  must answer
+//!  and the proposal's first step puts "effective grants" in the list a refusal must answer
 //!  (`doc/planning/cli-git-zfs-add-binding-record-design.md`,
 //!  A0;
 //!  `doc/planning/cli-git-zfs-worktree-design-proposal.md`,
 //!  "Add and Git registration" step 1).
 //!  The judgement is `doctor`'s own check and not a second rule:
 //!  one machine's delegation is either the decided shape or it is not,
-//!  and an add that measured it differently from `doctor` would refuse where
-//!  `doctor` passes or the other way round
+//!  and an add that measured it differently from `doctor` would refuse where `doctor` passes or the other way round
 //!  (`crate::health::doctor_zfs_route`,
-//!  "The effective delegation and the
-//!  lineage-changing grants' absence").
+//!  "The effective delegation and the lineage-changing grants' absence").
 //!  The read needs no privilege:
-//!  OpenZFS `zfs-2.4.4` registers `ZFS_IOC_GET_FSACL` with
-//!  `zfs_secpolicy_read`,
+//!  OpenZFS `zfs-2.4.4` registers `ZFS_IOC_GET_FSACL` with `zfs_secpolicy_read`,
 //!  which answers zero in the global zone
 //!  (`module/zfs/zfs_ioctl.c:390` to `:398` and `:7825` to `:7826`),
-//!  so the account reads its own delegation through the device the route has
-//!  already opened.
+//!  so the account reads its own delegation through the device the route has already opened.
 //!  `doctor` does not print this read yet,
 //!  so the refusal does not send a person there:
 //!  it prints the finding's own `zfs allow` or `zfs unallow` command,
@@ -65,14 +60,12 @@ use crate::extra_working_folders_for_one_project::what_one_zfs_add_asks_the_pool
 ///  choice 3C).
 ///  No `destroy` grant is here yet:
 ///  a failed add keeps what it made,
-///  and the settle that destroys the clone and the origin snapshot is plan
-///  step 14's
+///  and the settle that destroys the clone and the origin snapshot is plan step 14's
 ///  (`doc/decision/cli-git-zfs-dirty-main-restore-fallback-proof-window-and-slot.md`,
 ///  "Whether a failed add may finish with Git's own checkout by itself",
 ///  whose fallback the build deferred;
 ///  `crate::the_background_commit_helper::running_the_steps_of_one_zfs_add_one_after_another::add_route_run`,
-///  "the fallback that finishes a failed add with Git's own checkout is step
-///  11's,
+///  "the fallback that finishes a failed add with Git's own checkout is step 11's,
 /// so this release refuses nothing it cannot resume";
 ///  `super::add_source_the_restore_cannot_prove`,
 ///  "the settle that destroys them is plan step 14's").
@@ -98,16 +91,13 @@ pub const THE_ADDS_OWN_STEPS: &[(GrantPlace, &str)] = &[
 /// which the preflight warns about and never refuses for.
 /// Why:
 ///  Removing a clone destroys the clone,
-///  and clearing an origin snapshot after a removal mounts a snapshot of the
-///  checkout and destroys it,
+///  and clearing an origin snapshot after a removal mounts a snapshot of the checkout and destroys it,
 ///  which no step of an add does,
 ///  so a missing one of these is the removal's command and not this add's
 ///  (`doc/planning/cli-git-zfs-worktree-design-proposal.md`,
 ///  "Scoped delegation").
-///  The two `destroy` grants are the pair choice 3C keeps here until the add's
-///  own failure path destroys,
-///  whose settle is plan step 16's Git settle and no command of this release
-///  reaches it.
+///  The two `destroy` grants are the pair choice 3C keeps here until the add's own failure path destroys,
+///  whose settle is plan step 16's Git settle and no command of this release reaches it.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -144,12 +134,10 @@ fn a_removals_own(required: &RequiredGrant) -> bool {
 }
 
 /// What:
-///  Refuse the add unless the account's delegation is the shape the design
-///  scopes,
+///  Refuse the add unless the account's delegation is the shape the design scopes,
 ///  reading it through the device the preflight opened.
 /// Why:
-///  A refused snapshot or clone would report the kernel's own error after the
-///  claim,
+///  A refused snapshot or clone would report the kernel's own error after the claim,
 ///  the first record write and the pool's name were already committed,
 ///  and a grant the design forbids is a fact no later step can repair.
 ///
@@ -171,8 +159,7 @@ pub fn refuse_without_the_decided_grants(
 }
 
 /// What:
-///  The account's effective delegation over the checkout dataset and its sibling
-///  clone container,
+///  The account's effective delegation over the checkout dataset and its sibling clone container,
 ///  as `doctor`'s check reads it.
 /// Why:
 ///  One reply walks the dataset's ancestors,
@@ -181,8 +168,7 @@ pub fn refuse_without_the_decided_grants(
 ///  which is the one the kernel judges.
 ///
 /// # Errors
-/// A delegation read the pool refused or answered in a shape this reader cannot
-/// represent,
+/// A delegation read the pool refused or answered in a shape this reader cannot represent,
 /// and the account's own groups when the kernel will not name them.
 ///
 /// In TS you'd write (pseudocode):
@@ -216,8 +202,7 @@ pub fn read_the_grants(
 ///  except for a missing permission only a removal's steps use,
 ///  which the add warns about and goes on past.
 /// Why:
-///  The finding already names every failing permission with the command that
-///  settles it,
+///  The finding already names every failing permission with the command that settles it,
 ///  so the refusal adds only what to do after that command and changes nothing.
 ///  A missing permission the add never uses would cost a person a root command
 ///  and a second add before their first one finished,
@@ -320,8 +305,7 @@ pub fn refuse_unless_the_decided_ones(facts: &DelegationFacts) -> Result<Vec<Str
 }
 
 /// What:
-///  The facts with one grant of the decided shape for every missing permission
-///  only a removal uses,
+///  The facts with one grant of the decided shape for every missing permission only a removal uses,
 ///  so the check's narrower judgements can be asked about them.
 /// Why:
 ///  The add goes on past those permissions,
@@ -368,8 +352,7 @@ fn the_refusal(line: String) -> StepRefusal {
 ///  The account this process runs as,
 ///  which is the one the kernel judges a delegation against.
 /// Why:
-///  This add's preflight and `doctor`'s delegation check read the same
-///  account,
+///  This add's preflight and `doctor`'s delegation check read the same account,
 ///  so a report and a refusal cannot disagree about whose grants they are
 ///  (`crate::extra_working_folders_for_one_project::printing_the_zfs_route_section_from_one_gather_of_facts::the_machines_route_facts`).
 ///

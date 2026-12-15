@@ -145,8 +145,7 @@ pub(crate) fn identity_of_metadata(from: &std::fs::Metadata) -> [i64; 8] {
 /// Why:
 ///   Nothing is removed on a failure:
 /// a name cannot be checked and unlinked in one step,
-/// and the entry may by then be another
-///  process's,
+/// and the entry may by then be another process's,
 /// so the run keeps what it made and reports it.
 /// The list is what the report names.
 ///
@@ -164,8 +163,7 @@ pub struct Created {
 
 /// The directories this entry's path was walked through,
 /// by their components below the destination (the empty list is the destination),
-/// each
-///  held open so a later file is placed through the directory it was entered by,
+/// each held open so a later file is placed through the directory it was entered by,
 /// whatever its name became.
 /// Only the levels of the entry being cloned are held;
 /// the index is sorted by path,
@@ -178,15 +176,12 @@ pub(crate) type Directories = HashMap<Vec<OsString>, File>;
 ///  and holding the directories on that entry's path.
 /// Why:
 ///   Each component is opened without following a link or crossing a mount,
-/// so the file goes into a directory this run
-///  made or found,
+/// so the file goes into a directory this run made or found,
 /// on the destination's device.
 /// The handles of the directories on the path are kept and reused,
-/// so an entry pays a lookup for each level
-///  above it and no duplicated descriptor,
+/// so an entry pays a lookup for each level above it and no duplicated descriptor,
 /// and the handles the walk left are dropped,
-/// so a run holds one
-///  descriptor per level and never one per directory of the tree.
+/// so a run holds one descriptor per level and never one per directory of the tree.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -250,11 +245,9 @@ pub(crate) fn ensure_parents<'a>(
 /// opened below the held root or reused from the entry before it.
 /// Why:
 ///   Every source file is opened below a handle of the source root without following a link;
-/// consecutive entries of the
-///  sorted index share their directory,
+/// consecutive entries of the sorted index share their directory,
 /// so the walk is made once per directory and not once per file,
-/// and a directory
-///  renamed away during the run is read through the handle taken for it,
+/// and a directory renamed away during the run is read through the handle taken for it,
 /// which the rung's own controls state.
 ///
 /// In TS you'd write (pseudocode):

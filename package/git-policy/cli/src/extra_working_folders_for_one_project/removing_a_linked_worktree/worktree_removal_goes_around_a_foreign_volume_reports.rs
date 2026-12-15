@@ -78,8 +78,7 @@ fn quoted(path: &Path) -> String {
 /// and the ways differ:
 ///  a mount point is released with `umount`,
 ///  which keeps what is mounted there;
-/// a subvolume that is another repository's worktree is removed by that repository's own
-///  command,
+/// a subvolume that is another repository's worktree is removed by that repository's own command,
 ///  which keeps its branch.
 /// `rmdir` is named first because it is the step that needs no decision about what a volume holds:
 ///  the directories it takes hold nothing by then.
@@ -106,8 +105,7 @@ pub(crate) fn freeing_the_path(path: &Path) -> String {
 /// the worktree's own files are gone and Git no longer lists it.
 /// It has to say the rest in the same breath,
 ///  because the path is still taken and a person who reads only "removed" looks for a free path:
-/// what was
-///  left,
+/// what was left,
 ///  that nothing of it was moved or deleted,
 ///  and what frees the path.
 ///
@@ -134,11 +132,9 @@ pub fn around_removal_report(
 ///  as the refusal of a removal beside a volume words it.
 /// Why:
 ///   The report must not tell a person that nothing was removed when a tree in front of it is half gone,
-/// and it must not offer a
-///  remedy that cannot work:
+/// and it must not offer a remedy that cannot work:
 /// what Git reports decides which of the three states the tree is in,
-/// and each has its own
-///  way on.
+/// and each has its own way on.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -149,8 +145,7 @@ pub struct BesideAVolume<'a> {
     /// What Git refuses to delete without `--force`,
     /// as the clean proof worded it.
     pub reason: &'a str,
-    /// Whether a record of this program says an earlier removal of this very worktree emptied it and was cut
-    /// short.
+    /// Whether a record of this program says an earlier removal of this very worktree emptied it and was cut short.
     pub begun: bool,
     /// What Git reports about the tree,
     /// leaving out what stands inside the volumes this removal keeps.
@@ -166,19 +161,14 @@ pub struct BesideAVolume<'a> {
 ///  so Git's own refusal cannot be the answer here.
 /// The report says what this command did,
 /// names the volumes once,
-///  and words the way on by
-/// what the tree in front of it is:
-/// an earlier pass of this program that was cut short is finished by the same command once
-///  its record proves it,
-/// a tree whose entries are only missing is finished by `--force` because nothing else can
-///  prove those deletions,
+///  and words the way on by what the tree in front of it is:
+/// an earlier pass of this program that was cut short is finished by the same command once its record proves it,
+/// a tree whose entries are only missing is finished by `--force` because nothing else can prove those deletions,
 /// and a tree Git reports nothing about is no half-emptied tree at all:
-/// it is refused
-///  in words that say the proof of cleanliness could not settle it and what does end it.
+/// it is refused in words that say the proof of cleanliness could not settle it and what does end it.
 ///  It never claims to be Git's sentence,
 /// because the reason it refuses may be one Git does not judge,
-/// and it never says
-///  nothing was removed when the tree shows otherwise,
+/// and it never says nothing was removed when the tree shows otherwise,
 /// nor that entries are missing when none is.
 /// Every command it prints takes the operand part the person typed,
 ///  through `monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::quoting_bytes_for_a_shell_command::operand_after_the_end_of_options`,
@@ -274,11 +264,9 @@ pub fn refused_beside_a_volume_report(
 ///   The line for a removal whose subvolume was destroyed says the destroy took it in one step and that the
 ///   commit service deletes the files after the command returns.
 /// On this path neither is true:
-/// the pass deleted the files before the command
-///  returned,
+/// the pass deleted the files before the command returned,
 /// no hand-over record was written,
-/// and the root went with one `rmdir` because the volume that had kept it
-///  standing was gone.
+/// and the root went with one `rmdir` because the volume that had kept it standing was gone.
 /// A person who read the destroy's words would look for a queued delete that does not exist,
 /// and
 ///  for a worktree that is a plain directory they would also be told of a subvolume that never was.
@@ -301,8 +289,7 @@ pub fn emptied_around_report(target: &Path) -> String {
 ///  so the worktree is partly emptied and still registered.
 /// Why:
 ///   A step that fails halfway leaves files gone and a registration standing,
-/// and a person told either "removed" or
-///  "nothing was removed" would believe the wrong one.
+/// and a person told either "removed" or "nothing was removed" would believe the wrong one.
 /// The report says which happened,
 /// what stopped it,
 ///  and what finishes it.
@@ -329,12 +316,10 @@ pub fn stopped_around_report(
 ///  The line a landed sweep prints for a worktree it removed and left something in.
 /// Why:
 ///   The sweep removed a person's worktree without being asked,
-/// so its line has to say that the worktree is gone from
-///  Git's records,
+/// so its line has to say that the worktree is gone from Git's records,
 ///  what stayed where it stands,
 ///  and what frees the path:
-/// a person who read only "removed" would try to
-///  add a worktree at a path that is still taken.
+/// a person who read only "removed" would try to add a worktree at a path that is still taken.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

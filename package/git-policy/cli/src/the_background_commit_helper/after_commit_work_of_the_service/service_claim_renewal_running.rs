@@ -73,8 +73,7 @@ pub enum Renewal<'a> {
     Timed,
     /// Nothing renews until the driver is told to,
     /// with the reading it is given;
-    /// a control uses this to be independent of how
-    /// the host schedules threads,
+    /// a control uses this to be independent of how the host schedules threads,
     /// and to let any number of leases pass without waiting.
     Driven(&'a DrivenRenewal),
 }
@@ -133,8 +132,7 @@ impl DrivenRenewal {
 /// nothing in the release executable.
 /// Why:
 ///   A control of "the claims this drain does not hold are left alone"
-/// otherwise sleeps for a few intervals and cannot tell a renewal thread that left them alone
-/// from one that never ran.
+/// otherwise sleeps for a few intervals and cannot tell a renewal thread that left them alone from one that never ran.
 #[cfg(test)]
 pub static RENEWALS_MADE: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
 
@@ -216,8 +214,7 @@ pub static TASKS_STARTED: std::sync::atomic::AtomicUsize = std::sync::atomic::At
 /// Why:
 ///   Dropping stops and joins the thread,
 /// so a drain that returns or unwinds leaves no thread behind,
-/// and a drain that ended
-///  renews nothing.
+/// and a drain that ended renews nothing.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

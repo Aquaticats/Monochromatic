@@ -1,7 +1,6 @@
 //! Controls for the second pass over real merge-tree answers:
 //! the stages parse,
-//! a plain text file whose regions all resolve
-//!  is merged,
+//! a plain text file whose regions all resolve is merged,
 //! and every kind of path the pass must leave alone (both-append,
 //! binary,
 //! added on both sides,
@@ -1159,16 +1158,13 @@ fn a_resolved_record_is_the_index_info_form() {
 /// What:
 ///  Only the configuration options of the global options remain,
 /// in order,
-/// so the second pass keeps the person's settings and no option that would move it away from the top of the
-///  worktree.
+/// so the second pass keeps the person's settings and no option that would move it away from the top of the worktree.
 /// Why:
 ///   The attribute tree is a configuration value whoever sets it:
 /// a `-c`,
-/// a `--config-env` in either of its
-///  forms,
+/// a `--config-env` in either of its forms,
 /// or a `--attr-source` in either of its.
-/// Dropping them made `git check-attr` read another source than the one
-///  the person chose,
+/// Dropping them made `git check-attr` read another source than the one the person chose,
 /// so a file the person's rules exclude was word-merged and committed
 /// (cross-vendor review round 3,
 /// finding 3:

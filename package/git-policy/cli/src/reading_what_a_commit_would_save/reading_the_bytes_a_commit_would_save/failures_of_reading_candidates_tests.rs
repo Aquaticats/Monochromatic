@@ -2,8 +2,7 @@
 //!  Controls for the candidate error value.
 //! Why:
 //!  The cause is what callers branch on and the message is the whole diagnostic,
-//!  so
-//!      constructing and printing the error must carry both unchanged.
+//!  so constructing and printing the error must carry both unchanged.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts

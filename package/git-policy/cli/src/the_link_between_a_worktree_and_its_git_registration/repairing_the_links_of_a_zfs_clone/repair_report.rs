@@ -35,8 +35,7 @@ use crate::the_link_between_a_worktree_and_its_git_registration::the_pointer_a_p
 ///  Which of the four states one link is in.
 /// Why:
 ///  The registration's survival decides what a repair can do,
-///  and the record's bytes decide whether the wrapper can compare the pointer
-///  at all,
+///  and the record's bytes decide whether the wrapper can compare the pointer at all,
 ///  so the four answers are the ones whose words and next command differ.
 ///
 /// In TS you'd write (pseudocode):
@@ -92,8 +91,7 @@ impl LinkRepair {
 /// Why:
 ///  A caller prints one value,
 ///  so the state,
-///  the evidence and the next command cannot come from two
-///  readings.
+///  the evidence and the next command cannot come from two readings.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -270,8 +268,7 @@ fn evidence_line(
 ///  and the one next safe command.
 /// Why:
 ///  Each class answers the question a person has when they read it,
-///  and the pruned arm never suggests that a rebuilt pointer file brings back
-///  what only the registration held.
+///  and the pruned arm never suggests that a rebuilt pointer file brings back what only the registration held.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

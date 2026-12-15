@@ -1,24 +1,19 @@
 //! What:
 //!  The second answer on the paths a partial clone takes:
-//! Git's own live listing of the paths the source has staged against
-//!  its `HEAD`,
+//! Git's own live listing of the paths the source has staged against its `HEAD`,
 //! and the refusal a path on both that list and the clone list earns.
 //! Why:
 //!  The split judges the index the source check copied,
 //! and the source's index can move before the copies,
-//! as
-//!  another session's `git add` moves this machine's main checkout;
-//! a staged path holds another blob than the tree
-//!  names,
+//! as another session's `git add` moves this machine's main checkout;
+//! a staged path holds another blob than the tree names,
 //! so a clone of it would put the person's bytes where the commit's belong,
 //! and no later step sees it:
-//! the
-//!  new index records the stat data of the file the clone made,
+//! the new index records the stat data of the file the clone made,
 //! so `git status` trusts it.
 //! The listing is a second,
 //!  differently built answer for the class where a mistake is worst,
-//! and it lives here so
-//!  `worktree_clone_partial.rs` stays under the file-size limit.
+//! and it lives here so `worktree_clone_partial.rs` stays under the file-size limit.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -41,8 +36,7 @@ use crate::extra_working_folders_for_one_project::filling_one_worktree_from_the_
 /// the error says why the question could not be answered.
 /// Why:
 ///   The split decides which paths are staged from the index it read and the tree it flattened,
-/// and that one
-///  comparison is the only thing between a staged path and a clone;
+/// and that one comparison is the only thing between a staged path and a clone;
 /// Git's own listing is a second,
 ///  differently built answer for the class where a mistake is worst,
 /// and the rung refuses when the two disagree
@@ -104,15 +98,12 @@ pub(crate) fn staged_paths(
 ///  when the two answers agree.
 /// Why:
 ///   A staged path holds another blob than the tree names,
-/// so a clone of it would put the person's bytes where
-///  the commit's belong,
+/// so a clone of it would put the person's bytes where the commit's belong,
 /// and no later step sees it:
-/// the new index records the stat data of the file the clone
-///  made,
+/// the new index records the stat data of the file the clone made,
 /// so `git status` trusts it.
 /// An independent second answer,
-/// whose wiring the control
-///  `a_path_staged_after_the_source_check_is_refused` guards.
+/// whose wiring the control `a_path_staged_after_the_source_check_is_refused` guards.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

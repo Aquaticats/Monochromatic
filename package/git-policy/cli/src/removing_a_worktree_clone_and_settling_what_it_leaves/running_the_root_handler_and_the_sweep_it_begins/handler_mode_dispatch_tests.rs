@@ -3,16 +3,13 @@
 //!  the help and version words answer zero,
 //!  every gated mode word answers the refusal status,
 //!  a refused gate never calls a mode's own work,
-//!  and a probe caller that is not root is refused before the gate or any
-//!  write.
+//!  and a probe caller that is not root is refused before the gate or any write.
 //! Why:
 //!  A boot unit's `ExecStart` and `ExecStopPost` read this status,
 //!  so a mode that refuses while answering zero would report a reconciled boot that never happened
 //!  (`handler_mode_dispatch`).
-//!  Every mode runs from fixture places and behind a gate that answers without
-//!  this machine,
-//!  so a control reads the command line's own decision and never this host's
-//!  configuration,
+//!  Every mode runs from fixture places and behind a gate that answers without this machine,
+//!  so a control reads the command line's own decision and never this host's configuration,
 //!  store,
 //!  mount table or `/dev/zfs`.
 //!
@@ -237,8 +234,7 @@ fn a_refused_gate_keeps_the_mode_unentered_and_says_so() {
 }
 
 /// A refused gate answers a refusal that opens with the words,
-/// because the gate's own sentence names the compatibility check and nothing
-/// ties it to the modes.
+/// because the gate's own sentence names the compatibility check and nothing ties it to the modes.
 #[test]
 fn a_refused_gate_opens_with_the_words() {
     let named: String =
@@ -263,8 +259,7 @@ fn a_refused_gate_opens_with_the_words() {
 ///
 /// The sweep,
 /// the boot reconciliation,
-/// the holder scan and the unbuilt mode
-/// answer their own sentences without the words,
+/// the holder scan and the unbuilt mode answer their own sentences without the words,
 /// and the gate,
 /// the caller's sentence and the two modes that build a prefix answer with them;
 /// the one place every refusal is printed adds them where they are missing.
@@ -340,10 +335,8 @@ fn a_refused_gate_answers_the_refusal_status_and_runs_no_mode() {
 ///  so a passing gate enters them instead of a step's refusal,
 ///  and each answers the mode's own word.
 /// Why:
-///  The two modes plan step 8 builds must not answer as a step that has not
-///  landed,
-///  and a configuration file that is there and holds nothing is refused by the
-///  mode's own read,
+///  The two modes plan step 8 builds must not answer as a step that has not landed,
+///  and a configuration file that is there and holds nothing is refused by the mode's own read,
 ///  so neither opens the device the control's gate would have let it open.
 #[test]
 fn the_sweep_and_the_boot_reconciliation_answer_their_own_work_on_fixture_places() {
@@ -375,8 +368,7 @@ fn the_sweep_and_the_boot_reconciliation_answer_their_own_work_on_fixture_places
     );
 }
 
-/// The probe's own gate refusal writes a skipped record in the place it is
-/// given,
+/// The probe's own gate refusal writes a skipped record in the place it is given,
 /// names the gate's step,
 /// and never reaches the mode's own work.
 #[test]
@@ -396,13 +388,11 @@ fn the_probes_gate_refusal_writes_a_skipped_record_in_the_given_place() {
     assert!(text.contains("skip-reason device"), "{text}");
 }
 
-/// A caller that is not root is refused before the gate is asked and before
-/// anything is written,
+/// A caller that is not root is refused before the gate is asked and before anything is written,
 /// in the sentence the adoption answers with,
 /// and the status is the refusal status.
 ///
-/// The caller's answer is an argument because a control cannot change its own
-/// effective user:
+/// The caller's answer is an argument because a control cannot change its own effective user:
 /// the command line passes the user the kernel reports.
 #[test]
 fn a_start_probe_that_is_not_root_is_refused_before_the_gate_or_any_write() {

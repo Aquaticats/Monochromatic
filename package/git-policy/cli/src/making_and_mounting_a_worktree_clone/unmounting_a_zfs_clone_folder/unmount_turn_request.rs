@@ -48,8 +48,7 @@ pub struct UnmountRequest<'a> {
     pub slot: &'a str,
     /// The intent's nonce.
     /// Why it is a nonce rather than its text:
-    ///  the scan file is bound to it and a person reads that file back under
-    ///  the same value,
+    ///  the scan file is bound to it and a person reads that file back under the same value,
     ///  and every removal is scanned,
     ///  so no caller may hand a string no parse has checked.
     pub nonce: &'a RequestNonce,
@@ -75,8 +74,7 @@ pub struct UnmountRequest<'a> {
     /// or nothing when it carried none this removal may read.
     /// Why:
     ///  The word decides only what the read does with the holders it saw:
-    ///  a forced removal is the count that ends holders and takes their
-    ///  namespaces' copies out,
+    ///  a forced removal is the count that ends holders and takes their namespaces' copies out,
     ///  and the word is the request's only once its nonce is the intent's,
     ///  so an ordinary removal carries nothing and ends no holder.
     pub(crate) force: Option<&'a RequestNonce>,

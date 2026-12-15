@@ -2,14 +2,11 @@
 //!  Scan every eligible candidate of one version through the loaded scanner.
 //! Why:
 //!  This is the whole forbidden-strings check of one policy pass:
-//!  candidate bytes
-//!      come from the candidate store (staged or committed,
+//!  candidate bytes come from the candidate store (staged or committed,
 //!  never the worktree),
-//!  go to
-//!      the scanner in memory,
+//!  go to the scanner in memory,
 //!  and the scanner's own results come back.
-//!  No temporary
-//!      file is written and no process is started per file.
+//!  No temporary file is written and no process is started per file.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -49,8 +46,7 @@ use std::rc::Rc;
 /// Why:
 ///   Either way some file was not checked,
 ///  so the pass has no result.
-///  Keeping the
-///       original failure lets the caller report its own cause.
+///  Keeping the original failure lets the caller report its own cause.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -97,10 +93,8 @@ impl std::error::Error for ScanRunError {}
 ///  A `trait` is an interface.
 /// Why:
 ///   The candidate store reads the version's objects;
-///  a direct fix reads the same
-///       objects with its in-memory corrections laid over them,
-///  and its later passes
-///       must scan the corrected bytes.
+///  a direct fix reads the same objects with its in-memory corrections laid over them,
+///  and its later passes must scan the corrected bytes.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -157,10 +151,8 @@ impl CandidateBytes for CandidateStore {
 ///       `Result<T, E>` is "a value or a failure".
 /// Why:
 ///   Results are returned for clean candidates too,
-///  so the caller can tell
-///       "scanned and clean" from "not scanned".
-///  The first failure ends the pass with
-///       no partial result,
+///  so the caller can tell "scanned and clean" from "not scanned".
+///  The first failure ends the pass with no partial result,
 ///  because a partial result would look like a clean pass.
 ///
 /// In TS you'd write (pseudocode):
@@ -184,18 +176,14 @@ pub fn scan_version(
 
 /// What:
 ///  `scan_version`,
-///  except that a candidate whose content a parent already holds is given to the scanner without
-///       bytes.
+///  except that a candidate whose content a parent already holds is given to the scanner without bytes.
 ///       `&KnownContent` lists those candidates by position.
 /// Why:
 ///   The scanner reads the pathname of every candidate it is given,
-///  so a known candidate still has its
-///       new pathname checked,
+///  so a known candidate still has its new pathname checked,
 ///  and its bytes are neither read from the store nor scanned.
-///  The result list
-///       keeps one entry per eligible candidate,
-///  so "scanned" and "skipped" differ only in the bytes behind
-///       the entry.
+///  The result list keeps one entry per eligible candidate,
+///  so "scanned" and "skipped" differ only in the bytes behind the entry.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

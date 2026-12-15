@@ -4,8 +4,7 @@
 //!  Every arm's subject is the command a person meets,
 //!  so the words are the person's,
 //!  the program is the one the driver built,
-//!  and the environment names no session bus and no runtime directory of this
-//!  account's own.
+//!  and the environment names no session bus and no runtime directory of this account's own.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts

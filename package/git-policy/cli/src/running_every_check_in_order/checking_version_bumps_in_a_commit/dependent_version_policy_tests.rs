@@ -1,8 +1,7 @@
 //! What:
 //! The trigger rule,
 //! the candidate rule and the findings,
-//! with every
-//!       `findDependentBumps` case of `dependent-version-bump-policy.unit.test.ts`.
+//! with every `findDependentBumps` case of `dependent-version-bump-policy.unit.test.ts`.
 //! Why:
 //! The policy decides when a commit is blocked and what its fix adds.
 //!
@@ -204,8 +203,7 @@ fn stays_silent_for_forwarded_commands_other_than_commit() {
 
 /// Ported:
 /// direct fix proposes the bumps;
-/// direct check and other points plan regardless of
-/// the command word.
+/// direct check and other points plan regardless of the command word.
 #[test]
 fn plans_for_direct_commands_whatever_the_command_word() {
     let files: Vec<MemoryFile> = vec![

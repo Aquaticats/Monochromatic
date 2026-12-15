@@ -24,8 +24,7 @@ use std::time::Duration;
 /// How many kept references one pass may remove.
 ///  Sixteen:
 ///  a pass runs after every commit a repository lands,
-/// so a burst larger than this is worked through
-///  by the passes that follow it,
+/// so a burst larger than this is worked through by the passes that follow it,
 /// and no single pass holds the service's upkeep for long.
 ///  Measured:
 /// this repository held five kept references in the 5.7 days before 2026-11-12,
@@ -45,8 +44,7 @@ pub const A_RECORD_OUTLIVES_ITS_REFERENCE_FOR: Duration = Duration::from_secs(60
 ///  Twenty seconds:
 ///  the service's after-commit work starts housekeeping for thirty seconds a round
 ///  (`HOUSEKEEPING_OF_ONE_ROUND`),
-/// and a pass that ends inside that slice leaves the round's own
-///  bound intact.
+/// and a pass that ends inside that slice leaves the round's own bound intact.
 ///  Measured:
 /// a pass over this repository's five kept references is four Git starts
 ///  (a `for-each-ref`,

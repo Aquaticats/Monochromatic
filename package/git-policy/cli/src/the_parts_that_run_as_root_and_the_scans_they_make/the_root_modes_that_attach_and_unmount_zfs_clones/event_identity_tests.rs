@@ -6,8 +6,7 @@
 //!  and an empty value that is no name at all.
 //! Why:
 //!  The filter decides on these two strings alone,
-//!  so the reading has to be right about the names ZED writes and about the
-//!  value that is not a name
+//!  so the reading has to be right about the names ZED writes and about the value that is not a name
 //!  (`doc/planning/cli-git-zfs-lost-last-event-triggers-design.md`,
 //!  veto entry V2).
 //!  The values are handed in through a lookup rather than set in this process,
@@ -37,8 +36,7 @@ const DATASET: &str = "zpcachyos/nosnap/zfsroute-clones/one";
 /// What:
 ///  A lookup that answers the names it was given and nothing else.
 /// Why:
-///   A control hands in its own delivery without touching this process's
-///  environment,
+///   A control hands in its own delivery without touching this process's environment,
 ///  and a variable the control did not name stays absent.
 ///
 /// In TS you'd write (pseudocode):
@@ -57,8 +55,7 @@ fn lookup_of(names: &[(&'static str, &str)]) -> impl Fn(&str) -> Option<OsString
 /// Why:
 ///  a wrong spelling reads nothing and drops every real request in silence,
 ///  so the two names are pinned here against the zedlets installed beside them
-///  (`/etc/zfs/zed.d/all-syslog.sh:24` and
-///  `/etc/zfs/zed.d/history_event-zfs-list-cacher.sh:7,20`,
+///  (`/etc/zfs/zed.d/all-syslog.sh:24` and `/etc/zfs/zed.d/history_event-zfs-list-cacher.sh:7,20`,
 ///  `zfs-utils` 2.4.4-3).
 #[test]
 fn the_two_variables_are_the_ones_the_installed_zedlets_read() {

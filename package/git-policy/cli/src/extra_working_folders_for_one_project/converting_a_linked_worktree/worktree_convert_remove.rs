@@ -1,17 +1,14 @@
 //! What:
 //!  Remove the old tree of a conversion,
 //! but only the directory the journal recorded,
-//! pinned by a descriptor from the moment
-//!  its identity is checked until its last entry is gone.
+//! pinned by a descriptor from the moment its identity is checked until its last entry is gone.
 //! Why:
 //!  A device and inode read from a path say nothing about what the path names a moment later:
 //! another process can rename the
 //!  recorded directory away and put an unrelated one at the name before a recursive delete resolves it again.
-//! The directory
-//!  is opened below its parent without following a link,
+//! The directory is opened below its parent without following a link,
 //! its identity is read from that descriptor,
-//! its entries are removed
-//!  through the descriptor's own path,
+//! its entries are removed through the descriptor's own path,
 //! and the last step removes the name only while it still names the same object and only
 //!  if that object is empty (a directory removal cannot take a tree).
 //!
@@ -54,8 +51,7 @@ pub enum Removal {
     /// for this reason.
     Kept(String),
     /// The old tree holds something the installed tree does not hold in the same form,
-    /// or something this command does not
-    ///  delete;
+    /// or something this command does not delete;
     /// nothing was deleted or copied,
     /// for this reason.
     Differs(String),
@@ -104,8 +100,7 @@ pub fn remove_recorded_old_tree(
 fn do_nothing() {}
 
 /// `remove_recorded_old_tree` with a call right after the directory was pinned and judged to be the old tree,
-/// where a control
-///  moves it away and puts another directory at the name.
+/// where a control moves it away and puts another directory at the name.
 pub fn remove_recorded_old_tree_seamed(
     platform: &dyn Platform,
     parent: &std::fs::File,

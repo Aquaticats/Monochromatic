@@ -9,10 +9,8 @@
 //!  and the exclusive create is the freshness oracle the record relies on
 //!  (`doc/planning/cli-git-zfs-start-probe-design.md`,
 //!  "The arms").
-//!  A kernel older than 6.6 refuses the exclusive command with
-//!  `EOPNOTSUPP`,
-//!  which the arm records as a step that could not run instead of falling back
-//!  to a plain create.
+//!  A kernel older than 6.6 refuses the exclusive command with `EOPNOTSUPP`,
+//!  which the arm records as a step that could not run instead of falling back to a plain create.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -142,8 +140,7 @@ pub fn fsconfig_flag(
 ///  Create the superblock from a context,
 ///  exclusively where the freshness oracle is asked for.
 /// Why:
-///   `FSCONFIG_CMD_CREATE_EXCL` answers `EBUSY` instead of reusing any extant
-///  superblock,
+///   `FSCONFIG_CMD_CREATE_EXCL` answers `EBUSY` instead of reusing any extant superblock,
 ///  which is what proves the attach is a fresh one.
 ///
 /// # Errors
@@ -235,8 +232,7 @@ pub fn move_mount_onto_descriptor(
 /// What:
 ///  Move a mount between two paths.
 /// Why:
-///  Arm 8's child resolves the slot and the move target by path and moves the
-///  mount between them,
+///  Arm 8's child resolves the slot and the move target by path and moves the mount between them,
 ///  which is the probe-private move the design places in this step.
 ///
 /// # Errors

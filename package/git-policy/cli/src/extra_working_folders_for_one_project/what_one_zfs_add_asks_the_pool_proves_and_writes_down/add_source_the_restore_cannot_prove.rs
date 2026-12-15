@@ -9,8 +9,7 @@
 //!  `worktree_dirty_restore.rs`),
 //!  and both shapes end that restore after the snapshot has been taken:
 //!  the clean keeps a repository of its own and the proof names it as untracked,
-//!  and the removal before the reset cannot unlink a directory with the tools it
-//!  holds.
+//!  and the removal before the reset cannot unlink a directory with the tools it holds.
 //!  Nothing of this release settles a failed restore at a slot:
 //!  the claim,
 //!  the locked registration,
@@ -21,8 +20,7 @@
 //!  "What this release does not yet do").
 //!  So the preflight asks these questions before the claim,
 //!  and an add whose source holds one takes the ladder,
-//!  whose failed restore destroys its own stage and falls back to Git's own
-//!  checkout.
+//!  whose failed restore destroys its own stage and falls back to Git's own checkout.
 //!  A clean source is asked nothing:
 //!  the fill restores nothing then.
 //!
@@ -97,8 +95,7 @@ pub fn reasons_the_restore_cannot_prove(
 ///  The paths of the source whose names are printed in a refusal,
 ///  with every control character replaced.
 /// Why:
-///   A path in a sentence a person reads must not carry an escape sequence or
-///   start a line.
+///   A path in a sentence a person reads must not carry an escape sequence or start a line.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -112,8 +109,7 @@ fn shown(path: &[u8]) -> String {
 ///  The first tracked path that holds a directory in the source,
 ///  if any.
 /// Why:
-///   The restore removes the files whose bytes its reset cannot see before it
-///   resets,
+///   The restore removes the files whose bytes its reset cannot see before it resets,
 ///   and it removes each of them as a file or a link.
 ///   A directory at a tracked path cannot be removed that way,
 ///   so the restore ends,
@@ -167,13 +163,11 @@ fn a_directory_where_the_index_records_a_file(
 ///  The reasons the copy's clean would leave an untracked path behind,
 ///  one per Git repository of the source's own that the proof would then name.
 /// Why:
-///   `git clean --force -d` keeps every directory that holds a `.git` entry of
-///   its own (`builtin/clean.c`,
+///   `git clean --force -d` keeps every directory that holds a `.git` entry of its own (`builtin/clean.c`,
 ///  `REMOVE_DIR_KEEP_NESTED_GIT`),
 ///   and the proof lists what it left as still untracked.
 ///   A directory Git lists as untracked is not one the restore carries:
-///  the two listings are Git's own and a directory is either untracked or
-///  ignored,
+///  the two listings are Git's own and a directory is either untracked or ignored,
 ///  so the proof names every such directory and the route declines it.
 ///  Git answers the question with one run,
 ///  the same listing the restore's proof reads,

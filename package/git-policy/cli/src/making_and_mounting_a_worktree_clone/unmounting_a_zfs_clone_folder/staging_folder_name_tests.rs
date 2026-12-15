@@ -2,11 +2,9 @@
 //!  Controls for the one staging component and its two beside-files.
 //! Why:
 //!  The wrapper,
-//! the handler and `doctor` derive the same names from
-//!  one GUID,
+//! the handler and `doctor` derive the same names from one GUID,
 //!  and each reader must tell a folder from a record,
-//! from a claim and from a
-//!  name it did not derive.
+//! from a claim and from a name it did not derive.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts

@@ -4,25 +4,21 @@
 //!  with every word the person typed left out.
 //! Why:
 //!  A record that says `git for-each-ref` took 26 seconds names no question,
-//! and the next reader cannot tell
-//!  the whole listing of every ref from one ref's value.
+//! and the next reader cannot tell the whole listing of every ref from one ref's value.
 //! On 2026-11-12 four commits took 6 to 99 seconds,
-//! and each record named the child by
-//!  its program and subcommand alone
+//! and each record named the child by its program and subcommand alone
 //! (`doc/troubleshooting/cli-git-one-child-of-a-commit-takes-seconds.md`).
 //!  What the record may carry is bounded by what a Git step is asked:
 //! an option says which question the step asked and is kept,
 //!  an object name or a ref name is the repository's own and is kept,
 //! and every other word (a path,
 //! a message,
-//! an editor's file) is the person's and is replaced by
-//!  `an argument`.
+//! an editor's file) is the person's and is replaced by `an argument`.
 //! A value that option carries is never kept,
 //! whatever it is,
 //! so `--message` and `--file` name their value by the same placeholder.
 //! The list is bounded (`NAMED_WORDS_LIMIT`),
-//! so a step asked about ten thousand paths says how many words it left out
-//!  rather than writing them.
+//! so a step asked about ten thousand paths says how many words it left out rather than writing them.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -39,12 +35,10 @@ use std::ffi::OsString;
 ///
 /// Measured on 2026-11-12 over the 29,053 Git steps of this repository's own timing records:
 /// 496 of them ran a second or longer (1.7 percent),
-/// and the longest arguments among those are a `commit` of a handful of words and
-///  a `for-each-ref` of one;
+/// and the longest arguments among those are a `commit` of a handful of words and a `for-each-ref` of one;
 /// 12 words name the question every one of them asked.
 /// The rest is a count,
-/// so a step asked about ten thousand
-///  paths adds the same few bytes as one asked about two.
+/// so a step asked about ten thousand paths adds the same few bytes as one asked about two.
 pub const NAMED_WORDS_LIMIT: usize = 12;
 
 /// The word that stands for a word the person typed.

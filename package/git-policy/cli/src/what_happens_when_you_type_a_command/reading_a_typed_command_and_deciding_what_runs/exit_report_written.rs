@@ -4,8 +4,7 @@
 //! Why:
 //!  Two shapes reach it.
 //! A report of text is written as it stands;
-//! a report of pathnames is written as the bytes it
-//!  is made of,
+//! a report of pathnames is written as the bytes it is made of,
 //! because a pathname is a byte string and its text spelling with replacement characters names a
 //!  different file (`the_doctor_report_of_your_setup/checking_that_your_setup_works/doctor_hook_entries.rs`,
 //! `render_hooks`).

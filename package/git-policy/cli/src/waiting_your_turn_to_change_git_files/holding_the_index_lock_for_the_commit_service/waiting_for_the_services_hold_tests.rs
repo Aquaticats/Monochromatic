@@ -1,8 +1,7 @@
 //! Controls for the wait on the commit service's hold of the index:
 //! who counts as the holder,
 //! the event-driven release,
-//! the
-//!  notice,
+//! the notice,
 //! and the ceiling that ends a wait on a holder proven to run.
 
 use super::*;
@@ -78,8 +77,7 @@ impl Write for ReleaseOnNotice {
 /// which the wait does at its first look.
 /// Why:
 ///   The release follows the look because the look is what triggers it,
-/// so no clock decides whether the wait finds the lock
-///   held.
+/// so no clock decides whether the wait finds the lock held.
 /// The watch is set before this returns,
 /// so an open that follows is not missed.
 fn release_when_opened(lock: &Path) -> std::thread::JoinHandle<()> {
@@ -244,8 +242,7 @@ fn the_services_hold_is_waited_for_until_it_is_released() {
 /// A hold the mark proves to run,
 /// kept past the ceiling,
 /// is given up on:
-/// the line says the command runs now and reports what Git
-/// says,
+/// the line says the command runs now and reports what Git says,
 /// and the lock is not touched.
 #[test]
 fn a_hold_that_outlasts_the_ceiling_ends_the_wait_and_stays() {
@@ -279,8 +276,7 @@ fn a_hold_that_outlasts_the_ceiling_ends_the_wait_and_stays() {
 
 /// Where no watch can be set,
 /// a hold the mark proves to run is polled for until it is released,
-/// where the wait used to return at
-///  once and let the command run into Git's refusal.
+/// where the wait used to return at once and let the command run into Git's refusal.
 #[test]
 fn where_no_watch_can_be_set_the_services_hold_is_polled_for() {
     let root: PathBuf = fixture("index-wait-no-watch-poll");
@@ -322,8 +318,7 @@ fn where_no_watch_can_be_set_the_services_hold_is_polled_for() {
 
 /// A holder the mark proves to run is waited for until it lets go:
 /// the lock is looked at,
-/// notices repeat over many intervals
-///  without ever saying the wait gives up,
+/// notices repeat over many intervals without ever saying the wait gives up,
 /// and the wait ends when the holder lets go.
 #[test]
 fn a_holder_the_mark_proves_to_run_is_waited_for_until_it_lets_go() {
@@ -678,8 +673,7 @@ fn a_hold_of_another_pid_namespace_is_neither_gone_nor_proven() {
 /// is a foreign program's at once.
 /// Why:
 ///  Opening a named pipe for reading waits for a writer that may never come,
-/// so this look held a
-/// wrapped `git add` for ever and every commit behind it
+/// so this look held a wrapped `git add` for ever and every commit behind it
 /// (`doc/troubleshooting/a-fifo-where-a-file-is-expected-ends-no-command.md`).
 #[test]
 fn a_lock_that_is_not_a_plain_file_is_foreign_at_once() {
@@ -730,8 +724,7 @@ fn a_lock_that_is_not_a_plain_file_is_foreign_at_once() {
 /// saying nothing.
 /// Why:
 ///  The look that tells the holders apart is the one that must not wait,
-/// so the wait itself is
-/// held to the same bound here.
+/// so the wait itself is held to the same bound here.
 #[test]
 fn a_command_waits_for_no_hold_of_a_named_pipe() {
     let root: PathBuf = fixture("index-wait-pipe-command");

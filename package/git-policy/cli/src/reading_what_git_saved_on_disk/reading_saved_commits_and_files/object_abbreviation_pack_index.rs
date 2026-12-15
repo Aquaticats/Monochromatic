@@ -2,11 +2,9 @@
 //!  One pack index and one multi-pack-index of an object directory,
 //!  read for the count and the sorted names they hold.
 //! Why:
-//!  The abbreviated name Git prints must be long enough that no other object of the
-//!  repository shares it,
+//!  The abbreviated name Git prints must be long enough that no other object of the repository shares it,
 //! so the abbreviation asks every pack of the root,
-//! and the multi-pack-index that
-//!  covers some of them,
+//! and the multi-pack-index that covers some of them,
 //! for their names.
 //!
 //! In TS you'd write (pseudocode):
@@ -106,8 +104,7 @@ impl SortedNames {
     /// Why:
     ///   The names are sorted,
     /// so the closest ones are the two next to where `target` sits (or sat);
-    /// a name equal to
-    ///  `target` is the object itself and is skipped.
+    /// a name equal to `target` is the object itself and is skipped.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -193,8 +190,7 @@ struct Midx {
 ///   A pack the index covers is counted and searched through it,
 /// not on its own,
 /// as Git does.
-/// A chain of incremental
-///  layers is not modelled.
+/// A chain of incremental layers is not modelled.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

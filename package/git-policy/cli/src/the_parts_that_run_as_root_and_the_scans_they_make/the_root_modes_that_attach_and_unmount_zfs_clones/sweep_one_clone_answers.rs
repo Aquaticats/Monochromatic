@@ -6,8 +6,7 @@
 //!  and the one receipt a request is answered with.
 //! Why:
 //!  The turn itself is `sweep_one_clone.rs`'s,
-//!  and what it files is its own file so the turn stays short enough to read
-//!  whole
+//!  and what it files is its own file so the turn stays short enough to read whole
 //!  (rule `MXL`).
 //!  The project's receipt rule lives with these answers:
 //!  a `done` mount files the identity a caller confirms,
@@ -53,12 +52,10 @@ use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_
 const TAG: &str = "sweepOneCloneAnswers";
 
 /// What:
-///  File the `done` receipt of a clone whose own mount already stands at the
-///  slot.
+///  File the `done` receipt of a clone whose own mount already stands at the slot.
 /// Why:
 ///  The receipt is what a waiting command reads,
-///  and rewriting the same `done` for the same nonce keeps it rather than
-///  replacing it with a refusal,
+///  and rewriting the same `done` for the same nonce keeps it rather than replacing it with a refusal,
 ///  which is what every later sweep of a mounted clone would otherwise do.
 ///
 /// In TS you'd write (pseudocode):
@@ -190,10 +187,8 @@ pub(crate) fn the_first_attach_refusal(
 ///  The file carries one of two shapes and no free text,
 ///  and a rollback or a retained mount is the `verify` step's refusal because
 ///  the mount was made and did not prove where it landed.
-///  A clone whose own mount already stood at its slot is recorded with that
-///  mount's own number and flags,
-///  because the record names the real clone mount at a real slot the probe
-///  compares its own attach with,
+///  A clone whose own mount already stood at its slot is recorded with that mount's own number and flags,
+///  because the record names the real clone mount at a real slot the probe compares its own attach with,
 ///  and its comment in `first_attach_record.rs` says the name goes to the first
 ///  attempt to claim it rather than the first mount this process made.
 ///
@@ -253,8 +248,7 @@ fn the_flags_read_back(mount_id: u64) -> String {
 ///  The design fixes the file's step vocabulary,
 ///  and this build's call words are the receipts' rather than the file's:
 ///  the source write is the design's `fsconfig`,
-///  and the mount number read after the move belongs to the `verify` step that
-///  acts on it.
+///  and the mount number read after the move belongs to the `verify` step that acts on it.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

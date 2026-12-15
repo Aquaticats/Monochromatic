@@ -1,22 +1,16 @@
 //! What:
 //!  The optional `security/forbidden-strings` policy:
-//!  scan every candidate's exact
-//!       bytes and pathname through the linked scanner and report each match,
+//!  scan every candidate's exact bytes and pathname through the linked scanner and report each match,
 //!  redacted.
 //! Why:
 //!  The installed wrapper wrote candidate bytes to temporary files,
-//!  started the
-//!      scanner executable and parsed its standard error.
-//!  Here the same scanner is a
-//!      library:
+//!  started the scanner executable and parsed its standard error.
+//!  Here the same scanner is a library:
 //!  rules are loaded once per invocation,
-//!  only when a candidate can be
-//!      scanned,
-//!  and each finding carries the scanner's masked display path and an
-//!      opaque rule name,
+//!  only when a candidate can be scanned,
+//!  and each finding carries the scanner's masked display path and an opaque rule name,
 //!  never the matched text.
-//!  A scan that could not complete ends
-//!      the policy with the code of its cause,
+//!  A scan that could not complete ends the policy with the code of its cause,
 //!  never as a clean result.
 //!
 //! In TS you'd write (pseudocode):
@@ -104,8 +98,7 @@ use crate::running_every_check_in_order::the_built_in_policies::policy_forbidden
 ///  from Git's answer about where the command runs.
 /// Why:
 ///   The rules file is named relative to it,
-///  as the scanner child's working
-///       directory was under the installed wrapper.
+///  as the scanner child's working directory was under the installed wrapper.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -185,19 +178,15 @@ fn service_git_directory<F: RepositoryFacts>(facts: &mut F) -> Option<PathBuf> {
 
 /// What:
 ///  The candidates whose content a parent commit's tree already holds,
-///  or none when that cannot be
-///       determined.
+///  or none when that cannot be determined.
 ///  `&mut ContentState` lends the prepared candidates;
-///  `&[Vec<u8>]` are the rules files'
-///       own pathnames.
+///  `&[Vec<u8>]` are the rules files' own pathnames.
 /// Why:
 ///   Skipping content is only ever a saving.
 ///  When the parents cannot be listed,
-///  every candidate is
-///       scanned in full as it was before the rule existed,
+///  every candidate is scanned in full as it was before the rule existed,
 ///  and the warning says why,
-///  so a Git failure
-///       can make the policy slower or stricter and never more permissive.
+///  so a Git failure can make the policy slower or stricter and never more permissive.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -231,8 +220,7 @@ fn known_content_or_none(
 /// What:
 ///  Scan every candidate the scanner is given and report each match.
 ///       `&ScannerSettings` borrows where the rules come from;
-///  `&mut ScannerState` lends
-///       the invocation's scanner.
+///  `&mut ScannerState` lends the invocation's scanner.
 /// Why:
 ///   Deleted candidates,
 ///  the rule sources and the rules file itself are not scanned,

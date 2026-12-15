@@ -9,8 +9,7 @@
 //! and it has two faces
 //!  because two callers ask:
 //! the synchronous cleanliness check and its controls,
-//! and the task of the runtime that
-//!  reads it beside the proof of the tracked files.
+//! and the task of the runtime that reads it beside the proof of the tracked files.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -89,8 +88,7 @@ fn untracked_listing(root: &Path) -> GitRequest {
 /// or the refusal the run is.
 /// Why:
 ///   `--directory` stops at the first untracked directory and `--no-empty-directory` leaves out directories without files,
-/// as
-///  `git status` does.
+/// as `git status` does.
 /// The two faces of the scan make their answer here,
 /// so neither can read a run the other refuses.
 ///
@@ -147,8 +145,7 @@ fn untracked_file(
 /// Why:
 ///   The scan runs beside the tracked proof on the runtime,
 /// so its child is awaited there;
-/// the bound and the quiet window
-///  of the run are the synchronous face's (`transaction_git_awaiting.rs`).
+/// the bound and the quiet window of the run are the synchronous face's (`transaction_git_awaiting.rs`).
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -166,8 +163,7 @@ async fn untracked_file_awaiting(
 /// timed as the work `untrackedScan` because it is a wait of its own.
 /// Why:
 ///   The add timing record sums the work of a step by name;
-/// the scan runs beside the tracked proof and is
-///  reported as the work it is.
+/// the scan runs beside the tracked proof and is reported as the work it is.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -188,8 +184,7 @@ pub fn scan_for_untracked_file(
 /// with the child awaited and the time it took still recorded.
 /// Why:
 ///   A task of the runtime cannot start this child through the synchronous face,
-/// which would have to enter the runtime to
-///  register the step's pipes;
+/// which would have to enter the runtime to register the step's pipes;
 /// the timing is written down for a wait as it was for a thread.
 ///
 /// In TS you'd write (pseudocode):

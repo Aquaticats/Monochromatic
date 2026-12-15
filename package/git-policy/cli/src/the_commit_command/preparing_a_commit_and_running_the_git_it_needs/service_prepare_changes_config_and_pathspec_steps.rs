@@ -2,8 +2,7 @@
 //!  The smaller steps of a service preparation:
 //! the changes a commit makes,
 //! whether the configuration needs native Git,
-//! the
-//!  pathspec file the private index reads,
+//! the pathspec file the private index reads,
 //! and the ending of a commit whose corrections removed every change.
 //! Why:
 //!  `service_prepare.rs` holds the preparation itself;
@@ -60,8 +59,7 @@ pub fn zero_object(empty_tree: &str) -> String {
 /// path,
 /// mode and object,
 /// deletions as no object.
-/// Nothing when the
-///  embedded route cannot carry them.
+/// Nothing when the embedded route cannot carry them.
 pub fn changes_of(
     context: &GitContext,
     cwd: &Path,
@@ -170,8 +168,7 @@ pub fn config_signs(snapshot: Option<&ConfigSnapshot>) -> bool {
 
 /// Whether the repository's configuration makes native `git commit` do something the service does not:
 /// sign,
-/// apply a
-///  template or a clean-up mode,
+/// apply a template or a clean-up mode,
 /// use another message encoding or another comment character,
 /// or change trailers.
 pub fn config_needs_native(snapshot: Option<&ConfigSnapshot>) -> bool {
@@ -205,8 +202,7 @@ pub fn config_needs_native(snapshot: Option<&ConfigSnapshot>) -> bool {
 ///  and a spelling with replacement characters would name another file (`path_bytes.rs`).
 /// standard input was read once,
 /// before the first preparation,
-/// and is written
-///  into each preparation's scratch directory,
+/// and is written into each preparation's scratch directory,
 /// because a second read would see nothing.
 ///
 /// In TS you'd write (pseudocode):
@@ -288,8 +284,7 @@ pub(crate) fn the_pathspec_file(
 }
 
 /// The ending of a commit whose corrections removed every change:
-/// the index entries and the worktree copies of the
-///  corrected files are reconciled with the base,
+/// the index entries and the worktree copies of the corrected files are reconciled with the base,
 /// and the command says so and exits 1.
 pub(crate) fn normalized(
     invocation: &CommitInvocation<'_>,

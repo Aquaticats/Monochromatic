@@ -3,10 +3,8 @@
 //!  and which spellings Git accepts before it.
 //! Why:
 //!  `git remote -v set-url origin <url>` writes the same setting as the form without `-v`,
-//!  so the
-//!       reading must skip exactly the options Git skips and stop where Git stops;
-//!  the
-//!       subcommand's own options belong to the subcommand and must not be read as this table's.
+//!  so the reading must skip exactly the options Git skips and stop where Git stops;
+//!  the subcommand's own options belong to the subcommand and must not be read as this table's.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts

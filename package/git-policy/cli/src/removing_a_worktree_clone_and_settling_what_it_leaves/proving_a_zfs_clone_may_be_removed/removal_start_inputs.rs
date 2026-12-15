@@ -5,15 +5,11 @@
 //! Why:
 //!  The start reads the binding,
 //!  the plan and the clone's own absence,
-//!  and whether it may enter at all depends on the force a person's command
-//!  carried,
-//!  so the count travels beside the seams rather than being read again inside the
-//!  start.
+//!  and whether it may enter at all depends on the force a person's command carried,
+//!  so the count travels beside the seams rather than being read again inside the start.
 //!  The two answers are what the rest of the order matches on,
-//!  and they name the values each path carries rather than leaving a caller to
-//!  find them again.
-//!  They live together so `removal_resume.rs` holds the reads and these hold the
-//!  shapes they answer with.
+//!  and they name the values each path carries rather than leaving a caller to find them again.
+//!  They live together so `removal_resume.rs` holds the reads and these hold the shapes they answer with.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -77,10 +73,8 @@ pub enum TheStart {
 /// Why:
 ///  The start reads the binding,
 ///  the plan and the clone's own absence,
-///  and whether it may enter at all depends on the force a person's command
-///  carried,
-///  so the count travels beside the six seams rather than being read again inside
-///  the start.
+///  and whether it may enter at all depends on the force a person's command carried,
+///  so the count travels beside the six seams rather than being read again inside the start.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

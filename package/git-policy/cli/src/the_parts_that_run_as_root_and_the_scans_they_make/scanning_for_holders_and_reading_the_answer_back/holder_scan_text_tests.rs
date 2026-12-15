@@ -231,8 +231,7 @@ fn a_mount_point_that_is_not_text_is_carried_as_the_replacement_character() {
 
 /// A tab and a newline in a mount point are escaped,
 /// and an escape sequence is too,
-/// so an account's own name for a folder cannot forge a line or reach a
-/// terminal.
+/// so an account's own name for a folder cannot forge a line or reach a terminal.
 #[test]
 fn a_tab_a_newline_and_an_escape_sequence_are_escaped() {
     let awkward: PathBuf = PathBuf::from("/srv/tab\there/new\nline/esc\u{1b}[2Jforged");

@@ -3,11 +3,9 @@
 //!  which proves many paths against one worktree held open,
 //!  and the two entry functions that prove one path.
 //! Why:
-//!  A held directory makes every look-up below it immune to a swap of an
-//!  ancestor,
+//!  A held directory makes every look-up below it immune to a swap of an ancestor,
 //!  which a path built from the worktree root is not,
-//!  and the attribute files of each directory and the read budget are kept
-//!  here,
+//!  and the attribute files of each directory and the read budget are kept here,
 //!  so a landing proves every path of one commit against the same worktree,
 //!  the same attributes and the same bound,
 //!  and no closure carries either side's state.
@@ -82,8 +80,7 @@ use std::path::Path;
 /// with its attribute reads charged to the landing's bound.
 /// Why:
 ///   The attributes a path's bytes are judged against are read under the landing's index lock,
-/// so those bytes are part of
-///  what the landing bounds,
+/// so those bytes are part of what the landing bounds,
 /// and a file that does not fit is refused (a refresh) rather than read.
 ///
 /// In TS you'd write (pseudocode):
@@ -131,8 +128,7 @@ fn the_directory(held: &Option<(Vec<OsString>, std::fs::File)>) -> Option<&std::
 /// Why:
 ///   A landing proves many paths against one worktree,
 /// so the held root,
-/// the attribute files of each directory and the read
-///  budget are kept here,
+/// the attribute files of each directory and the read budget are kept here,
 /// and no closure carries either side's state.
 ///
 /// In TS you'd write (pseudocode):
@@ -187,8 +183,7 @@ impl<'a> LandingStat<'a> {
     /// as a handle of the caller's own.
     /// Why:
     ///   A held directory makes every look-up below it immune to a swap of an ancestor,
-    /// which a path built from the
-    ///  worktree root is not.
+    /// which a path built from the worktree root is not.
     /// The handle is duplicated for the caller rather than lent out of the cache:
     /// this method replaces the cache whenever another directory is asked for,
     /// and a borrow of the cache alive across that call panics
@@ -227,11 +222,9 @@ impl<'a> LandingStat<'a> {
     /// so the bound is on the reading;
     /// the file is opened without waiting (`O_NONBLOCK`,
     /// `fs_beneath::open_file_at`),
-    /// so a fifo
-    ///  renamed over the path cannot hold the landing's index lock;
+    /// so a fifo renamed over the path cannot hold the landing's index lock;
     /// the handle is judged by its type and by the inode the first look saw,
-    /// so a swap
-    ///  between the two is refused.
+    /// so a swap between the two is refused.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -282,8 +275,7 @@ impl<'a> LandingStat<'a> {
     ///   Git reads the index's copy when the worktree's is missing (`attr.c`,
     /// `prepare_attr_stack` falls from the file to the index),
     /// measured on Git 2.56.0 on 2026-11-09:
-    /// `git check-attr filter -- a.txt` still answers from the index after the worktree's `.gitattributes` is
-    ///  removed,
+    /// `git check-attr filter -- a.txt` still answers from the index after the worktree's `.gitattributes` is removed,
     /// and a sparse checkout that leaves the file outside its cone reads the index the same way.
     /// A proof that reads only the worktree sees no attributes there,
     /// so the path keeps the zero stat data instead.
@@ -349,8 +341,7 @@ impl<'a> LandingStat<'a> {
     /// or nothing when the file cannot prove it holds the committed bytes.
     /// Why:
     ///  `index_reset.rs` calls this for every entry it writes,
-    /// and the answer decides between the file's stat data and the all-zero
-    ///  value `git reset --no-refresh` writes,
+    /// and the answer decides between the file's stat data and the all-zero value `git reset --no-refresh` writes,
     /// so every doubt keeps the zero value.
     ///
     /// In TS you'd write (pseudocode):

@@ -1,32 +1,25 @@
 //! What:
 //!  The decision,
 //! by content and without a Git process,
-//! whether a tracked file that its index entry's stat data cannot
-//!  vouch for (a racily clean entry,
+//! whether a tracked file that its index entry's stat data cannot vouch for (a racily clean entry,
 //! a stale stat) still equals the committed blob:
-//! hash the file as a blob and compare it
-//!  with the entry's object name,
+//! hash the file as a blob and compare it with the entry's object name,
 //! refusing where a content conversion could make the two differ.
 //! Why:
 //!  Git settles those entries by hashing the file;
 //! stat data alone cannot tell a modified file from a copied or cloned one
 //!  that kept the index's old inode and times.
-//! The hash of the raw bytes is conclusive only when Git's own conversion on the
-//!  way into the index (`filter`,
+//! The hash of the raw bytes is conclusive only when Git's own conversion on the way into the index (`filter`,
 //! `ident`,
 //! `working-tree-encoding`,
-//! or a line-ending conversion that strips a carriage
-//!  return) leaves the bytes alone,
+//! or a line-ending conversion that strips a carriage return) leaves the bytes alone,
 //! so a path such an attribute applies to,
 //! and a file with a carriage return,
-//! are refused
-//!  with that reason instead of guessed.
-//! The file is read through a handle opened below the worktree root without following a
-//!  link,
+//! are refused with that reason instead of guessed.
+//! The file is read through a handle opened below the worktree root without following a link,
 //! its type and mode are judged on that handle,
 //! and its state is compared before and after the read,
-//! so the bytes that
-//!  were hashed are the bytes of the one file that was judged.
+//! so the bytes that were hashed are the bytes of the one file that was judged.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -96,8 +89,7 @@ fn blob_name(
 /// What:
 ///  Everything `reader` yields,
 /// or nothing when it yields more than `limit` bytes;
-/// it is never asked for more than
-///  `limit + 1`.
+/// it is never asked for more than `limit + 1`.
 /// Why:
 ///   A file can grow after its size was looked at;
 /// the bound is on the read,
@@ -311,8 +303,7 @@ impl<'a> ContentJudge<'a> {
     ///   A caller that records a file's stat data must be sure a later reader's trust in that data cannot hide a
     /// difference between the file and the committed bytes;
     /// a clean filter,
-    /// `ident` or a `working-tree-encoding` can make
-    ///  those differ while the raw bytes look equal,
+    /// `ident` or a `working-tree-encoding` can make those differ while the raw bytes look equal,
     /// so such a path is refused here.
     ///
     /// In TS you'd write (pseudocode):
@@ -344,8 +335,7 @@ impl<'a> ContentJudge<'a> {
     /// What:
     ///  The bytes of the file at `place`,
     /// judged to be the one file its entry describes:
-    /// opened below the held directory
-    ///  without following a link,
+    /// opened below the held directory without following a link,
     /// its type and mode judged on the open handle,
     /// and its state the same before and after.
     /// Why:
@@ -436,8 +426,7 @@ impl<'a> ContentJudge<'a> {
     /// Why:
     ///   Where a conversion applies,
     /// or the file has a carriage return,
-    /// the bytes alone prove nothing and the answer is a
-    ///  refusal that says so;
+    /// the bytes alone prove nothing and the answer is a refusal that says so;
     /// a file that really differs says it differs.
     ///
     /// In TS you'd write (pseudocode):

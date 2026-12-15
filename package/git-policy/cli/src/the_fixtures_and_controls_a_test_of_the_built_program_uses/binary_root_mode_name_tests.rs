@@ -13,8 +13,7 @@
 //!  `.git/cli-git-lock-holders/` into the repository it stands in
 //!  (`doc/planning/cli-git-zfs-root-modes-in-the-one-wrapper-executable-design.md`,
 //!  "Every start-time action of today's wrapper").
-//!  The control's green arm is the same link answering the modes' own
-//!  `--help` and the words' `--version`,
+//!  The control's green arm is the same link answering the modes' own `--help` and the words' `--version`,
 //!  and its control is a second link named `git`,
 //!  whose same bare word reaches the wrapper and writes the marker,
 //!  which proves the marker check can see one.
@@ -135,8 +134,7 @@ fn started(
 ///  prints the misuse and the usage,
 ///  and writes no marker into the repository it stands in.
 /// Why:
-///  A stale unit line and a person's guess both start this file with a bare
-///  mode word,
+///  A stale unit line and a person's guess both start this file with a bare mode word,
 ///  and neither may reach Git as root.
 #[test]
 fn a_bare_word_under_the_installed_name_is_refused_and_writes_no_marker() {
@@ -204,8 +202,7 @@ fn the_group_word_alone_is_refused_and_names_the_modes() {
 ///  The two words the installed name answers are the modes' own,
 ///  and the words answer `--version` on the same file.
 /// Why:
-///  A release smoke and a person's check of the installed bytes are this
-///  command,
+///  A release smoke and a person's check of the installed bytes are this command,
 ///  and it carries no word a mode would read.
 #[test]
 fn the_installed_name_answers_help_and_version_and_the_words_answer_version() {
@@ -244,8 +241,7 @@ fn the_installed_name_answers_help_and_version_and_the_words_answer_version() {
 
 /// What:
 ///  A link named `git` is the wrapper,
-///  so the same bare word reaches the wrapper's own entry and writes the
-///  marker.
+///  so the same bare word reaches the wrapper's own entry and writes the marker.
 /// Why:
 ///  This is the control that proves the marker check above can see a marker:
 ///  a check that never sees one would pass a start that ran the whole wrapper.

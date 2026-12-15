@@ -75,19 +75,16 @@ fn abbreviates_a_known_option(
 
 /// What:
 ///  The arguments of a commit Git built,
-/// rewritten so that the message the person already typed is used as it is and no
-///  editor opens.
+/// rewritten so that the message the person already typed is used as it is and no editor opens.
 /// Why:
 ///   After the editor has run the message is fixed,
-/// so a commit built on a tip that has since moved is built again from
-///  `-F <file>` with the message kept verbatim.
+/// so a commit built on a tip that has since moved is built again from `-F <file>` with the message kept verbatim.
 /// A line that takes its author or its parents from another commit (`-c`,
 /// `-C`,
 ///  `--fixup`,
 /// `--squash`,
 /// `--amend`) cannot be rebuilt from the message alone,
-/// and an abbreviated option that may be one of the dropped
-///  ones is not guessed at:
+/// and an abbreviated option that may be one of the dropped ones is not guessed at:
 /// both give nothing.
 /// The caller that can supply what such a line borrowed reads it back from the commit Git built
 ///  (`service_commit_line_reissued.rs`,

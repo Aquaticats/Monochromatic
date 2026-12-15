@@ -1,18 +1,14 @@
 //! What:
-//!  Controls for the forbidden-strings policy over real candidates and a real rules
-//!       file:
+//!  Controls for the forbidden-strings policy over real candidates and a real rules file:
 //!  where the rules come from,
 //!  which candidates are scanned,
-//!  how matches are
-//!       redacted,
+//!  how matches are redacted,
 //!  and how a scan that cannot complete fails.
 //! Why:
 //!  A rules file read from the wrong place,
 //!  a candidate skipped,
-//!  a matched string in a
-//!      message or a failed matcher read as clean would each let a secret through.
-//!  Every
-//!      control loads rules in its own process with a disposable home and cache.
+//!  a matched string in a message or a failed matcher read as clean would each let a secret through.
+//!  Every control loads rules in its own process with a disposable home and cache.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -161,8 +157,7 @@ fn loaded_with(
 
 /// The rules file is the configured one,
 ///  else the variable's,
-///  else the default in the
-/// repository's top level;
+///  else the default in the repository's top level;
 ///  the rules file itself is never scanned.
 #[test]
 fn rules_come_from_the_configuration_the_variable_or_the_default_file() {
@@ -237,8 +232,7 @@ fn rules_sources(work: &Path) {
 }
 
 /// A rules file that is named and missing fails the policy as incomplete;
-///  a missing
-/// default file is tolerated only beside the built-in rules;
+///  a missing default file is tolerated only beside the built-in rules;
 ///  nothing to scan loads nothing.
 #[test]
 fn missing_rules_files_fail_only_when_something_is_scanned() {
@@ -314,8 +308,7 @@ fn missing_rules(work: &Path) {
 
 /// Matches name the masked path and an opaque rule,
 ///  never the matched text;
-///  the bytes are
-/// what the command would stage;
+///  the bytes are what the command would stage;
 ///  the rules load once per invocation.
 #[test]
 fn matches_are_redacted_and_read_from_what_would_be_staged() {
@@ -426,8 +419,7 @@ fn redacted_matches(work: &Path) {
 }
 
 /// A pathname with a line break cannot be inspected:
-///  the policy fails as incomplete and
-/// names no pathname.
+///  the policy fails as incomplete and names no pathname.
 #[test]
 fn an_uninspectable_pathname_fails_the_policy() {
     run_isolated(
@@ -461,8 +453,7 @@ fn line_break(work: &Path) {
 
 /// Failure findings are found before any match is reported,
 ///  whatever their order;
-///  matches
-/// alone are reported in order.
+///  matches alone are reported in order.
 #[test]
 fn failure_findings_take_precedence_over_matches() {
     let matched: CandidateScan = CandidateScan {
@@ -590,8 +581,7 @@ fn a_miss_is_published_by_whoever_was_named_beside_it() {
 ///  A command with no service to ask publishes the compiled rules itself,
 ///  and one whose cache already holds them writes nothing.
 /// Why:
-///   This is the fallback that keeps a machine with no service running from compiling the rules on every
-///   command;
+///   This is the fallback that keeps a machine with no service running from compiling the rules on every command;
 ///  the probe has to answer with a miss before it,
 /// and with the artifact after it.
 #[test]
@@ -655,12 +645,9 @@ fn publishes_itself(work: &Path) {
 ///  Whether the service would compile the very list a command selected,
 ///  for the three shapes a selection has.
 /// Why:
-///   The service resolves the configuration's files and its environment carries no
-///   `FORBIDDEN_STRINGS_RULES`,
-/// so a list the variable named is another text whose artifact never answers
-///   this command's reads;
-/// a repository whose configuration names files keeps the list whatever the
-///   variable says,
+///   The service resolves the configuration's files and its environment carries no `FORBIDDEN_STRINGS_RULES`,
+/// so a list the variable named is another text whose artifact never answers this command's reads;
+/// a repository whose configuration names files keeps the list whatever the variable says,
 /// and that is the usual setup here.
 #[test]
 fn only_a_list_the_configuration_names_is_left_to_the_service() {

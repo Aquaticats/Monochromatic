@@ -7,10 +7,8 @@
 //! Why:
 //!  The wrapper promises Git's own wording for the forms Git refuses,
 //!  and that it never refuses a commit Git makes;
-//!  a lost `--dry-run` once made this question a real commit in another
-//!  repository,
-//!  so the placement is a property of the arguments and not of the cases
-//!  someone thought of.
+//!  a lost `--dry-run` once made this question a real commit in another repository,
+//!  so the placement is a property of the arguments and not of the cases someone thought of.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts

@@ -246,8 +246,7 @@ fn ended_within(child: &mut Child) -> bool {
 ///  A holder that is a task of the removal's own control group takes the detach,
 ///  and the child ends it.
 /// Why:
-///  This is the route the sixth decision gives and the released command did not
-///  reach:
+///  This is the route the sixth decision gives and the released command did not reach:
 ///  a child of the removal's own control group holds the clone,
 ///  so the command may not end it without ending the job that asked,
 ///  and the child of its own session,
@@ -573,10 +572,8 @@ fn a_task_of_the_table(
 ///  Every ancestor of this process written into a fixture table.
 /// Why:
 ///  The act records the requester and walks its chain to the first process,
-///  so a table the act reads must answer for this process and everything above
-///  it;
-///  the records are copied from this machine and the control reads no other
-///  process's world.
+///  so a table the act reads must answer for this process and everything above it;
+///  the records are copied from this machine and the control reads no other process's world.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

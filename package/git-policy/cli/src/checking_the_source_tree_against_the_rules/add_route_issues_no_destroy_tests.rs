@@ -1,10 +1,8 @@
 //! What:
-//!  The check that no release file of the add route names an entry that
-//!  destroys a clone,
+//!  The check that no release file of the add route names an entry that destroys a clone,
 //!  an origin snapshot or a snapshot set.
 //! Why:
-//!  The add's preflight refuses on the six permissions its own steps use and
-//!  warns on the three only a removal uses,
+//!  The add's preflight refuses on the six permissions its own steps use and warns on the three only a removal uses,
 //!  and that split is true only while no step of the add destroys
 //!  (`extra_working_folders_for_one_project::what_one_zfs_add_asks_the_pool_proves_and_writes_down::add_grants`,
 //!  `doc/decision/cli-git-zfs-step-10-reach-plan-text-grants-and-migration-timing.md`,
@@ -18,8 +16,7 @@
 //!  The round that gives the add a destroying failure path,
 //!  or the settle it hands over to,
 //!  is the change that names one of these entries in the add's folder,
-//!  and it moves the two `destroy` grants into the add's own table in the same
-//!  commit,
+//!  and it moves the two `destroy` grants into the add's own table in the same commit,
 //!  removing this check with them and saying so in its round's report.
 //!  A doc line may name an entry without calling it,
 //!  so the check reads masked code:
@@ -48,8 +45,7 @@ const THE_ADD_FOLDER: &str = "worktree_clone_add_route/";
 
 /// One entry that destroys a clone,
 /// an origin snapshot or a snapshot set,
-/// with the file that declares it and the declaration the check reads to prove
-/// the name still exists in the tree.
+/// with the file that declares it and the declaration the check reads to prove the name still exists in the tree.
 struct DestroyingEntry {
     /// The name as a call or an import spells it.
     name: &'static str,
@@ -63,8 +59,7 @@ struct DestroyingEntry {
 }
 
 /// Every entry of this release that destroys a route object.
-/// The three the removal's own steps call are here with the origin cleanup's
-/// attempt and the snapshot batch's request,
+/// The three the removal's own steps call are here with the origin cleanup's attempt and the snapshot batch's request,
 /// because the add must reach none of them.
 const THE_DESTROYING_ENTRIES: &[DestroyingEntry] = &[
     DestroyingEntry {
@@ -145,10 +140,8 @@ fn scan_the_release_tree(
 ///  and every entry the check bans is still declared where it expects.
 /// Why:
 ///  The first is the rule:
-///  the add's grant split refuses six and warns three because the add never
-///  destroys.
-///  The second keeps the check from passing on a tree where an entry was
-///  renamed or deleted,
+///  the add's grant split refuses six and warns three because the add never destroys.
+///  The second keeps the check from passing on a tree where an entry was renamed or deleted,
 ///  which would leave the rule true by accident and the ban naming nothing.
 #[test]
 fn the_add_route_issues_no_destroy() {

@@ -7,12 +7,10 @@
 //!  and the two failures that happen before any child exists.
 //! Why:
 //!  A skip lets the add go ahead,
-//!  because a check that cannot speak about the root attach must not turn the
-//!  managed route off
+//!  because a check that cannot speak about the root attach must not turn the managed route off
 //!  (`doc/decision/cli-git-zfs-start-probe.md`,
 //! Q-a);
-//!  every other failure refuses that add's managed attach and lets the slot take
-//!  the reflink or ordinary Git route.
+//!  every other failure refuses that add's managed attach and lets the slot take the reflink or ordinary Git route.
 //!  The wording is the design's own
 //!  (`doc/planning/cli-git-zfs-start-probe-design.md`,
 //!  "The account companion",
@@ -187,8 +185,7 @@ impl CompanionVerdict {
     /// Why:
     ///  One writer for every ending,
     ///  so no call site decides what a person reads
-    ///  and a refusal the add resolves before the check prints the same way as
-    ///  one the check answers.
+    ///  and a refusal the add resolves before the check prints the same way as one the check answers.
     pub fn report(&self) {
         use std::io::Write as _;
         for line in self.lines() {

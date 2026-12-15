@@ -3,13 +3,11 @@
 //!       scanned again:
 //!  a pure rename or a copy of an existing blob is allowed,
 //!  any changed byte,
-//! any new file and any
-//!       root commit is scanned,
+//! any new file and any root commit is scanned,
 //!  and a merge or push is judged against the parents that were already published.
 //! Why:
 //!  A rename re-lists its file as an addition,
-//!  so scanning the bytes again refused moves of files that
-//!      already sit in history,
+//!  so scanning the bytes again refused moves of files that already sit in history,
 //!  while skipping too much would let new secrets through.
 //!  Every control uses real Git on a disposable repository and a rules file holding one needle.
 //!

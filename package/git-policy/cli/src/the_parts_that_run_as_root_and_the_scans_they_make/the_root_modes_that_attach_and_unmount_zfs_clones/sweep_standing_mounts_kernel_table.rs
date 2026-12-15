@@ -6,8 +6,7 @@
 //!  The kernel raises its namespace event after a mount,
 //!  an unmount,
 //!  a move and a remount or `mount_setattr` that changes flags,
-//!  so a poll before every answer is what tells the reader its copy may be
-//!  wrong;
+//!  so a poll before every answer is what tells the reader its copy may be wrong;
 //!  a poll that cannot be made counts as a change,
 //!  and a control's table is what proves both fail-open paths without a mount.
 //!
@@ -26,16 +25,14 @@ use std::path::Path;
 pub(crate) const TAG: &str = "sweepStandingMounts";
 
 /// What:
-///  One source of the kernel's mount table and the signal that the table
-///  changed.
+///  One source of the kernel's mount table and the signal that the table changed.
 /// Why:
 ///  A control needs to answer with a table it built,
 ///  and the release source is the kernel's own file:
 ///  opening it makes the kernel remember the namespace's event number,
 ///  and `poll` reports a later event as `POLLPRI` or `POLLERR`.
 ///  The descriptor is opened before the first table read,
-///  so a change between the open and the read fires the next poll rather than
-///  being missed.
+///  so a change between the open and the read fires the next poll rather than being missed.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -66,8 +63,7 @@ pub(crate) trait MountTableSource {
 ///  A file that cannot be opened,
 ///  and a poll that refuses or that names no descriptor the kernel knows,
 ///  each count as a change,
-///  so the sweep reads the table again for the next answer instead of trusting
-///  a copy nothing watches
+///  so the sweep reads the table again for the next answer instead of trusting a copy nothing watches
 ///  (the table's own read still tries by path).
 ///
 /// In TS you'd write (pseudocode):

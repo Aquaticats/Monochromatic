@@ -9,8 +9,7 @@
 //!  (`doc/decision/cli-git-zfs-staging-under-cache.md`,
 //!  "Decision").
 //!  The check sits apart from the pin's file and the account's lookup,
-//!  because both sides of the route compare the same two fields and one body
-//!  keeps them from comparing different ones.
+//!  because both sides of the route compare the same two fields and one body keeps them from comparing different ones.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -30,8 +29,7 @@ use std::os::unix::fs::MetadataExt;
 ///  then check that the mount's root is the folder the descriptor holds.
 /// Why:
 ///  The first check is the ordering check,
-///  and the second rejects a mount at `~/.cache` whose root is not the
-///  dataset's root,
+///  and the second rejects a mount at `~/.cache` whose root is not the dataset's root,
 ///  such as a bind of a subdirectory of the same dataset.
 ///
 /// In TS you'd write (pseudocode):

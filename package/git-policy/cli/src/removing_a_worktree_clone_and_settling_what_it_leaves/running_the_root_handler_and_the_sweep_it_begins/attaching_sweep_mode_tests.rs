@@ -4,8 +4,7 @@
 //!  the configuration refusal that comes before anything is opened,
 //!  and the probe's record that a boot without one never passes.
 //! Why:
-//!  A sweep that took a guessed path or guessed a pool would attach another
-//!  checkout's clones,
+//!  A sweep that took a guessed path or guessed a pool would attach another checkout's clones,
 //!  and a host control may not open `/dev/zfs`,
 //!  so what this host proves is the order:
 //!  the configuration,
@@ -96,8 +95,7 @@ fn the_installed_places_are_the_designs() {
 }
 
 /// What:
-///  A run whose configuration is there and cannot be read answers the
-///  configuration's refusal,
+///  A run whose configuration is there and cannot be read answers the configuration's refusal,
 ///  naming the keys to write,
 ///  and opens nothing.
 /// Why:
@@ -135,8 +133,7 @@ fn an_unreadable_configuration_is_refused_before_anything_is_opened() {
 }
 
 /// What:
-///  A configuration that names both keys and a boot with no probe record is
-///  refused by the record,
+///  A configuration that names both keys and a boot with no probe record is refused by the record,
 ///  before the device is opened.
 /// Why:
 ///  No arm of a boot that never probed is evidence about this kernel,
@@ -174,16 +171,14 @@ fn a_boot_with_no_probe_record_is_refused_before_the_device() {
 }
 
 /// What:
-///  A checkout whose mount is shared reaches the propagation step before the run
-///  reads any clone's intent,
+///  A checkout whose mount is shared reaches the propagation step before the run reads any clone's intent,
 ///  and the step's own line leads what the run reports.
 /// Why:
 ///  The project made the gate's first act set the checkout private
 ///  (`doc/decision/cli-git-zfs-step-19-boot-mount-provider-and-ordering-choices.md`,
 ///  "V5:
 ///  the gate makes the checkout private first"),
-///  and a clone mounted beneath a shared checkout is delivered to every other
-///  mount namespace,
+///  and a clone mounted beneath a shared checkout is delivered to every other mount namespace,
 ///  so the step runs at the head of the run rather than beside the sweep.
 ///  The step is handed in,
 ///  so the control reads the mode's order without changing a mount.

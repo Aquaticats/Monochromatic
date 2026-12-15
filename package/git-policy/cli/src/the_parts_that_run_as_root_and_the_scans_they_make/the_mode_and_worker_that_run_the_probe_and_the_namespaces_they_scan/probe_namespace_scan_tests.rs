@@ -6,8 +6,7 @@
 //!  a namespace it expected and the scan did not find is named,
 //!  and a table it cannot read is a refusal rather than a clear result.
 //! Why:
-//!  The arm's first pass requires exactly the worker's and the holder's
-//!  namespaces,
+//!  The arm's first pass requires exactly the worker's and the holder's namespaces,
 //!  and a scan that read no table has proved nothing.
 //!
 //! In TS you'd write (pseudocode):

@@ -1,7 +1,6 @@
 //! What:
 //!  The index step of the snapshot rung:
-//!  compare the copy with the source's index (settling by content the entries its stat data cannot
-//!  vouch for),
+//!  compare the copy with the source's index (settling by content the entries its stat data cannot vouch for),
 //!  install it in the new worktree,
 //!  or keep the snapshot's own index when the source changed under the copy.
 //! Why:
@@ -12,10 +11,8 @@
 //!  left to the restore that follows.
 //! The index an entry was not proven for keeps the stat fields its own index recorded,
 //! never the copy's:
-//!  fields
-//! taken from the file would vouch for bytes no walk proved,
-//! and Git would then take an edit its own check cannot see for
-//!  the entry's content.
+//!  fields taken from the file would vouch for bytes no walk proved,
+//! and Git would then take an edit its own check cannot see for the entry's content.
 //! The code sits in a file of its own so `worktree_snapshot.rs` stays under the line limit,
 //! and that file re-exports what its caller needs.
 //!
@@ -60,8 +57,7 @@ use std::path::Path;
 /// Why:
 ///   A clean source's index is compared with the snapshot;
 /// a source that changed under the copy keeps the snapshot
-///  and is
-/// restored to the new `HEAD` instead of leaving the worktree to Git's own checkout.
+///  and is restored to the new `HEAD` instead of leaving the worktree to Git's own checkout.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -72,20 +68,17 @@ pub enum CopyState {
     /// Every tracked file of the snapshot equals the index the new worktree received.
     Agrees,
     /// The source changed while it was copied,
-    /// so the snapshot's own index was installed and the copy must be
-    ///  restored to the new `HEAD`.
+    /// so the snapshot's own index was installed and the copy must be restored to the new `HEAD`.
     ChangedUnderCopy,
 }
 
 /// What:
 ///  Whether the snapshot carries the index a restore starts from:
 /// the main checkout's own index,
-/// which lies inside its
-///  directory.
+/// which lies inside its directory.
 /// Why:
 ///   A linked worktree's index lies outside its directory and is not in the snapshot;
-/// the clone rung and the Git rung never
-///  look at one.
+/// the clone rung and the Git rung never look at one.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -99,38 +92,30 @@ fn own_index_in_reach(source: &SnapshotSource) -> bool {
 ///  Check the snapshot against the source's index,
 /// then install that index in the new worktree's administrative
 ///  directory with stat fields refreshed and the accelerator extensions of the source dropped;
-/// a source that changed in content keeps the
-///  snapshot and its own index when that index is in reach.
+/// a source that changed in content keeps the snapshot and its own index when that index is in reach.
 /// Why:
 ///   Every tracked file of the snapshot must equal its entry,
-/// which proves the snapshot and the index describe the same
-///  state whatever the source did meanwhile.
+/// which proves the snapshot and the index describe the same state whatever the source did meanwhile.
 /// An entry the stat data cannot vouch for is settled by content,
-/// as the conversion
-///  settles one.
+/// as the conversion settles one.
 /// A file that really changed ends Git's own checkout for a linked worktree's snapshot;
-/// a main checkout's
-///  snapshot is restored to the new `HEAD` from its own index instead,
+/// a main checkout's snapshot is restored to the new `HEAD` from its own index instead,
 /// which is one instant with the copied files.
-/// The
-///  extensions (`UNTR`,
+/// The extensions (`UNTR`,
 /// `FSMN`) name the source's worktree.
 /// What:
 ///  The walk of one copy against a source's index:
 /// the entries that index names,
-/// and the stat fields the copy's files
-///  have now,
+/// and the stat fields the copy's files have now,
 /// by path.
 /// Why:
 ///   The same walk answers two questions:
 /// whether a snapshot a service made ahead is still the source's
 ///  (`worktree_snapshot_ahead.rs`),
 /// and what the new worktree's index records for a copy this add made itself.
-/// One
-///  walk answers both,
+/// One walk answers both,
 /// so a copy that was proven before it was claimed is never walked twice,
-/// and the fields
-///  installed are the ones the verdict was given on.
+/// and the fields installed are the ones the verdict was given on.
 #[derive(Debug)]
 pub struct Proof {
     /// The entries of the source's index,
@@ -143,16 +128,13 @@ pub struct Proof {
 
 /// What:
 ///  Walk the copy at `root` against the source's index and answer the proof,
-/// or the reason the copy is not the
-///  source's.
+/// or the reason the copy is not the source's.
 /// Why:
 ///   Every tracked file of the copy must equal its entry.
-/// An entry the stat data cannot vouch for is settled by
-///  content,
+/// An entry the stat data cannot vouch for is settled by content,
 /// as the conversion settles one;
 /// a file that really differs ends the walk at once,
-/// which is what makes
-///  proving a stale copy cheap.
+/// which is what makes proving a stale copy cheap.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -202,28 +184,21 @@ pub(crate) fn prove_the_copy(
 ///  Check the snapshot against the source's index,
 /// then install that index in the new worktree's administrative
 ///  directory with the stat fields the walk proved and the accelerator extensions of the source dropped;
-/// a source that changed in content keeps the
-///  snapshot and its own index when that index is in reach.
+/// a source that changed in content keeps the snapshot and its own index when that index is in reach.
 /// Why:
 ///   Every tracked file of the snapshot must equal its entry,
-/// which proves the snapshot and the index describe the same
-///  state whatever the source did meanwhile.
+/// which proves the snapshot and the index describe the same state whatever the source did meanwhile.
 /// An entry the stat data cannot vouch for is settled by content,
-/// as the conversion
-///  settles one.
+/// as the conversion settles one.
 /// A file that really changed ends Git's own checkout for a linked worktree's snapshot;
-/// a main checkout's
-///  snapshot is restored to the new `HEAD` from its own index instead,
+/// a main checkout's snapshot is restored to the new `HEAD` from its own index instead,
 /// which is one instant with the copied files.
-/// The
-///  extensions (`UNTR`,
+/// The extensions (`UNTR`,
 /// `FSMN`) name the source's worktree.
-/// A copy that was already proven equal to the index (`proven`) is not walked
-///  again:
+/// A copy that was already proven equal to the index (`proven`) is not walked again:
 /// the fields it was given on are the ones the new index records.
 /// An entry no walk covered keeps the fields its own index recorded,
-/// so Git hashes the file instead of trusting
-///  fields taken from it.
+/// so Git hashes the file instead of trusting fields taken from it.
 /// The paths the conversion fence leaves to Git (`written`) are installed with their stat data zeroed,
 ///  whatever `proven` or the walk recorded for them,
 /// so no step between this install and the fence's own checkout run vouches
@@ -366,11 +341,9 @@ pub(crate) fn install_index(
 /// Why:
 ///   One walk of the snapshot gave the fields of the files it covered;
 /// a source with changes has no walk,
-/// so every
-///  one of its entries keeps the fields its index recorded and Git hashes its file.
+/// so every one of its entries keeps the fields its index recorded and Git hashes its file.
 /// A path the fence leaves to Git keeps the zeroes its seed entry holds,
-/// so the install never writes a
-///  field over one.
+/// so the install never writes a field over one.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -402,8 +375,7 @@ impl StatLookup for WalkedStats<'_> {
 /// read below handles that follow no link.
 /// Why:
 ///   A source with uncommitted changes has no index that was proven equal to its files;
-/// the copy's index and the copy's files
-///  are one instant,
+/// the copy's index and the copy's files are one instant,
 /// whatever the source does next.
 ///
 /// In TS you'd write (pseudocode):

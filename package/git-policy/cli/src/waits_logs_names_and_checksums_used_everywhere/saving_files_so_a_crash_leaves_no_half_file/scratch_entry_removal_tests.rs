@@ -135,8 +135,7 @@ const REMOVALS_A_PLACE_MUST_COME_BACK_BEFORE: usize = 1000;
 ///  (`doc/planning/cli-git-scratch-locations.md`,
 ///  "Why a sweep answered nothing for two stale entries").
 ///  The answer states the promise:
-///  a caller told a removal finished
-///  may start the next sweep without waiting for anything.
+///  a caller told a removal finished may start the next sweep without waiting for anything.
 ///  `a_removal_reported_failed_has_given_its_place_back` states the same of a refused removal.
 #[test]
 fn a_removal_reported_finished_has_given_its_place_back() {

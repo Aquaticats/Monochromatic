@@ -33,8 +33,7 @@ use std::os::unix::fs::{
 ///  The look that decides a removal goes around a volume finds every one of them and deletes nothing.
 /// Why:
 ///  The removal decides on this look,
-///  and a look that widened a directory or removed an entry would change what it judges before the
-///  decision is taken.
+///  and a look that widened a directory or removed an entry would change what it judges before the decision is taken.
 #[test]
 fn btrfs_the_look_reports_every_volume_and_changes_nothing() {
     let Some(root) = btrfs_fixture("walk-look") else {
@@ -200,8 +199,7 @@ fn btrfs_a_volume_is_left_with_the_mode_it_had() {
 ///  and the pass goes on with what it listed beside it.
 /// Why:
 ///  The kernel then refuses the directory as not empty,
-///  and a removal that refused there would leave the worktree half emptied with
-///  a volume in it;
+///  and a removal that refused there would leave the worktree half emptied with a volume in it;
 /// the decision is that such a volume is left and the removal finishes.
 #[test]
 fn btrfs_a_volume_made_after_a_directory_was_listed_is_left_and_the_pass_goes_on() {

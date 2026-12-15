@@ -3,8 +3,7 @@
 //! Why:
 //!  A wrong type,
 //!  an out-of-range number,
-//!  an unknown policy ID or an unknown option
-//!      must fail with a message naming the key,
+//!  an unknown policy ID or an unknown option must fail with a message naming the key,
 //!  and must reject the whole document.
 //!
 //! In TS you'd write (pseudocode):

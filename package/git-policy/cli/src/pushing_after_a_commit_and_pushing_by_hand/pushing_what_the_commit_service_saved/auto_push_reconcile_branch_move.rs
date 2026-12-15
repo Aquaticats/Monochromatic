@@ -5,8 +5,7 @@
 //!  and the window a `git switch` of another command opens between them.
 //! Why:
 //!  `git merge --ff-only` moves the branch `HEAD` names at the instant it runs,
-//!  so a switch that finishes in the window between the check and the merge
-//!  moves a branch this command never checked.
+//!  so a switch that finishes in the window between the check and the merge moves a branch this command never checked.
 //!  Naming the branch removes that window,
 //!  and the step is a value so a control can play the switch inside it
 //!  (`advance_local_branch_moving`).
@@ -95,8 +94,7 @@ impl BranchMove for MoveTheNamedBranch {
 /// and
 ///  that is what the write below must not mistake for its own.
 /// The question is asked either side of the write,
-/// so the window between them is the only
-///  one a switch can still land in.
+/// so the window between them is the only one a switch can still land in.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -172,8 +170,7 @@ fn play_between_look_and_write() {
 /// or nothing when it names none.
 /// Why:
 ///   Putting the merge's files back must name the tree of the commit the checkout shows,
-/// not a branch tip that
-///  may hold the merge already,
+/// not a branch tip that may hold the merge already,
 /// and a revision that names no commit is said rather than guessed at.
 ///
 /// In TS you'd write (pseudocode):
@@ -217,10 +214,8 @@ async fn tree_of(
 /// the branch then moves by compare-and-swap against the tip this command checked,
 /// so a branch that moved meanwhile is refused instead of overwritten.
 ///   The checkout is written only while this worktree still shows the branch that was checked:
-/// a `git switch` that
-///  finished first leaves another branch's files alone and the branch below moves without it,
-/// and one that finished inside the
-///  write gets its files put back,
+/// a `git switch` that finished first leaves another branch's files alone and the branch below moves without it,
+/// and one that finished inside the write gets its files put back,
 /// because the commit a worktree shows is not this command's to rewrite.
 ///
 /// In TS you'd write (pseudocode):

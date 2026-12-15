@@ -89,8 +89,7 @@ pub mod fs_beneath_owned_removal;
 pub mod fs_beneath_permissions;
 
 /// Directory-relative file operations that never follow a link:
-/// the held-handle primitives of the clone rung and of the
-/// snapshot's stub removal.
+/// the held-handle primitives of the clone rung and of the snapshot's stub removal.
 #[cfg(target_os = "linux")]
 // The folder and its one file carry the same name, which the placement data decided
 // (`doc/the-folder-and-its-file-carry-the-same-name-and-clippys-module-inception-rule-2026-12-10.md`).
@@ -125,8 +124,7 @@ pub mod removing_a_folder_tree_after_making_folders_writable;
 pub mod subvolume_remove_around_look;
 
 /// The look that finds every volume below a tree without changing it,
-/// and the pass that empties a tree around
-/// each one it did not make.
+/// and the pass that empties a tree around each one it did not make.
 pub mod subvolume_remove_around;
 
 /// The boundary a removal may not cross,

@@ -4,8 +4,7 @@
 //!  The coordinator picked this fallback under the owner's delegation,
 //! open to the owner's veto
 //!  (`doc/planning/cli-git-no-self-invocation.md`).
-//! Its notice must lead the standard error of every plan that starts
-//!  Git,
+//! Its notice must lead the standard error of every plan that starts Git,
 //! once per command,
 //! and a stop must stay a stop when the record is unusable.
 //!

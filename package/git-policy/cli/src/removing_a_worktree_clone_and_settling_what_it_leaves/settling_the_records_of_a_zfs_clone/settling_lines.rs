@@ -6,8 +6,7 @@
 //!  the exact removals in order,
 //!  and the one sentence about what the wrapper can no longer prove.
 //! Why:
-//!  A command that removes evidence owes the person everything it read before
-//!  the removals are made
+//!  A command that removes evidence owes the person everything it read before the removals are made
 //!  (`doc/planning/cli-git-zfs-add-binding-record-design.md`,
 //!  "The settling command",
 //!  "What it asks the person to confirm").
@@ -34,8 +33,7 @@ use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_
 ///  Everything one run read,
 ///  which the lines print.
 /// Why:
-///  The lines are one list so a refusal and a completed run print the same
-///  evidence,
+///  The lines are one list so a refusal and a completed run print the same evidence,
 ///  and a control asserts a sentence rather than three folders.
 ///
 /// In TS you'd write (pseudocode):
@@ -218,8 +216,7 @@ pub fn evidence_lines(evidence: &TheEvidence<'_>) -> Vec<String> {
 ///  numbered in the order the run makes them.
 /// Why:
 ///  The exact removals in order are what the person confirms,
-///  and a numbered line per step is the order itself rather than a summary of
-///  it.
+///  and a numbered line per step is the order itself rather than a summary of it.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

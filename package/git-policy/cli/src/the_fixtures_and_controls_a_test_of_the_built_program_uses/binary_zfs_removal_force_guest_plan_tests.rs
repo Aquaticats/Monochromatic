@@ -1,6 +1,5 @@
 //! What:
-//!  The arms of the forced removal that begin with a destruction plan whose file
-//!  cannot be read:
+//!  The arms of the forced removal that begin with a destruction plan whose file cannot be read:
 //!  the settling command beside the removal with no force,
 //!  with one force,
 //!  with two forces,
@@ -8,18 +7,14 @@
 //!  where the plan cannot be read and the clone is gone.
 //! Why:
 //!  The project decided that such a plan is refused without force,
-//!  that one force goes past it and destroys the clone and its snapshots from
-//!  the pool's own list,
-//!  and that the settling command prints the plan it finds without acting on one
-//!  it cannot read
+//!  that one force goes past it and destroys the clone and its snapshots from the pool's own list,
+//!  and that the settling command prints the plan it finds without acting on one it cannot read
 //!  (`doc/decision/owner-answers-of-2026-11-28-guests-swap-drives-removal-and-releases.md`,
 //!  "A destruction plan that cannot be read" and "One force").
-//!  Each sentence promises a person a way through a state their own machine
-//!  reached,
+//!  Each sentence promises a person a way through a state their own machine reached,
 //!  so each count of force is its own arm on its own pool:
 //!  a count that destroys is proved by the pool's list,
-//!  and a count that refuses is proved by the plan's bytes and the clone still
-//!  standing.
+//!  and a count that refuses is proved by the plan's bytes and the clone still standing.
 //!  They run where `CLI_GIT_ZFS_REMOVAL_FORCE_GUEST` names the guest,
 //!  printing `SKIP` everywhere else.
 //!
@@ -45,8 +40,7 @@ use std::path::PathBuf;
 ///  and nothing of the pool changes.
 /// Why:
 ///  The refusal's promise is that nothing was removed and Git did not run,
-///  so the arm reads the plan's bytes and the pool's lists after each command
-///  rather than the command's words alone.
+///  so the arm reads the plan's bytes and the pool's lists after each command rather than the command's words alone.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -155,8 +149,7 @@ fn zfs_removal_force_guest_a_plan_that_cannot_be_read_with_no_force_arm() {
 ///  destroys the clone and its snapshots from the pool's own list,
 ///  and deletes the plan's file.
 /// Why:
-///  This is the promise a person with one `--force` is given by the refusal
-///  itself,
+///  This is the promise a person with one `--force` is given by the refusal itself,
 ///  so the arm runs that command and reads the pool afterwards.
 ///
 /// In TS you'd write (pseudocode):
@@ -267,8 +260,7 @@ fn zfs_removal_force_guest_a_plan_that_cannot_be_read_with_two_forces_arm() {
 ///  The state the building round chose to refuse:
 ///  the plan cannot be read and the clone the record names is gone.
 /// Why:
-///  Deleting the plan would erase the only record of what an earlier run
-///  destroyed,
+///  Deleting the plan would erase the only record of what an earlier run destroyed,
 ///  so one force and two alike refuse,
 ///  and the arm reads what a person is left with:
 ///  the settling command refuses the same plan,

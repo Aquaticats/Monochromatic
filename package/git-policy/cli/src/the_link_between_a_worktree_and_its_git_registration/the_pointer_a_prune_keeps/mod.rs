@@ -16,11 +16,9 @@
 //!  The registration names the slot,
 //!  Git's prune reads the slot's `.git`,
 //!  and the add records those exact bytes,
-//!  so a pointer an account deleted or changed is restorable rather than
-//!  guessed,
+//!  so a pointer an account deleted or changed is restorable rather than guessed,
 //!  and the prune stops when nothing can restore it.
-//!  A mounted clone shows its own copy of the pointer at the same path and an
-//!  unmounted one shows the underlay's,
+//!  A mounted clone shows its own copy of the pointer at the same path and an unmounted one shows the underlay's,
 //!  so every reading says which copy it took.
 //!
 //! Files in this folder,
@@ -39,8 +37,7 @@
 //!   the pass over every bound slot before a prune,
 //!   its restores and the slots nothing restores.
 //! - `prune_removes_nothing.rs`:
-//!   whether Git's own parser reads one prune as a command that prunes
-//!   nothing.
+//!   whether Git's own parser reads one prune as a command that prunes nothing.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts

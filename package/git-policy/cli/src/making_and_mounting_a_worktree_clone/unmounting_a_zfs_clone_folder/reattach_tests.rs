@@ -284,11 +284,9 @@ fn a_proof_that_fails_the_parent_refuses() {
 /// What:
 ///  A busy unmount whose reattach may not happen:
 ///  the holder forces `EBUSY`,
-/// and a mount over the slot makes the destination
-///  open refuse before the move.
+/// and a mount over the slot makes the destination open refuse before the move.
 /// Why:
-///  The retained state must be reached by the kernel's busy answer and the
-///  destination's `EXDEV`,
+///  The retained state must be reached by the kernel's busy answer and the destination's `EXDEV`,
 /// not by a timed guess,
 ///  so the test starts and ends its own holder and mounts the cover itself.
 #[test]

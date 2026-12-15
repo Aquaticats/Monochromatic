@@ -2,15 +2,13 @@
 //!  The update itself:
 //!  read the private index and the commit's tree,
 //!  reset the names to the commit,
-//!  record the worktree's stat data where a file proves it holds the commit's
-//!  bytes,
+//!  record the worktree's stat data where a file proves it holds the commit's bytes,
 //!  and write the file back as Git would.
 //! Why:
 //!  Everything the follow-up `git reset --no-refresh` needed is in the
 //!  repository files the wrapper already reads in process,
 //!  and any index form,
-//!  configuration or hook the port does not reproduce returns nothing so the
-//!  caller runs Git's own command,
+//!  configuration or hook the port does not reproduce returns nothing so the caller runs Git's own command,
 //!  which is why every decline below is one `?` rather than a partial write.
 //!
 //! In TS you'd write (pseudocode):

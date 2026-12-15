@@ -2,8 +2,7 @@
 //! what a renewal changes,
 //! what it leaves alone,
 //! what a settlement reaches,
-//! and that
-//! the thread stops.
+//! and that the thread stops.
 
 use super::*;
 use crate::the_background_commit_helper::after_commit_work_of_the_service::service_claim_renewal_running::{
@@ -216,8 +215,7 @@ fn the_held_set_follows_what_is_taken_and_settled() {
 
 /// A claim another instance took over is found gone by the next renewal,
 /// is no longer held,
-/// and its settlement says so and
-/// moves nothing:
+/// and its settlement says so and moves nothing:
 /// not the other instance's new claim of the same item either.
 #[test]
 fn a_claim_taken_over_is_found_gone_and_settles_nothing_of_the_new_claim() {
@@ -262,8 +260,7 @@ fn a_claim_taken_over_is_found_gone_and_settles_nothing_of_the_new_claim() {
 }
 
 /// A holder whose renewal has not run since another instance took its claim and claimed the item again finds,
-/// by the
-/// generation in the file name,
+/// by the generation in the file name,
 /// that the file in `claimed` is not its own:
 /// it is not held,
 /// and its settlement moves nothing.
@@ -302,8 +299,7 @@ fn a_claim_claimed_again_by_another_instance_is_not_this_holders_though_its_id_i
 /// so the task's own ending is the witness that nothing can rename afterwards.
 ///  The names are read after that ending and never across it:
 /// a task that made one more pass before it read the stop was renewing correctly,
-/// and
-///  a name taken before the drop would have compared the claim against a pass that was still allowed to happen.
+/// and a name taken before the drop would have compared the claim against a pass that was still allowed to happen.
 #[test]
 fn a_running_renewal_renews_the_held_claims_until_its_stop_is_awaited() {
     let (root, work_dir, claimed) = claimed_item("renewal-thread", &clock());
@@ -387,8 +383,7 @@ fn a_claim_that_is_not_held_is_not_renewed() {
 }
 
 /// A settlement finds its claim by id and generation,
-/// so a renewal that renamed the file since the claim was taken does not
-/// make the settlement miss it,
+/// so a renewal that renamed the file since the claim was taken does not make the settlement miss it,
 /// and no lock stands between the two.
 #[test]
 fn a_settlement_after_renewals_finds_the_claim_under_whatever_name_it_has() {
@@ -415,8 +410,7 @@ fn a_settlement_after_renewals_finds_the_claim_under_whatever_name_it_has() {
 }
 
 /// A drain and its renewal thread work at once without either waiting:
-/// settlements race renewals driven as fast as the thread
-/// answers,
+/// settlements race renewals driven as fast as the thread answers,
 /// and every claim is settled exactly once,
 /// none lost and none left in `claimed`.
 #[test]
@@ -491,8 +485,7 @@ const RACED_CLAIMS: usize = 40;
 ///  The flag that ends the renewal thread of a control.
 /// Why:
 ///   The flag goes down when the control lets go and also when the control ends however it ends,
-/// so a settlement that fails
-///  cannot leave the scope joining a thread that renews without end.
+/// so a settlement that fails cannot leave the scope joining a thread that renews without end.
 struct StopRenewing<'flag>(&'flag std::sync::atomic::AtomicBool);
 
 impl Drop for StopRenewing<'_> {
@@ -715,8 +708,7 @@ fn dropping_a_renewal_leaves_its_task_to_end_without_waiting_for_it() {
 ///  its verdict would be the host's speed;
 /// the ceiling it compares against is derived from a measurement of a
 ///  check and a rename (`worst_delay_seen_on_this_host.rs`),
-/// and a loaded host fails any wall bound short of that
-///  measurement.
+/// and a loaded host fails any wall bound short of that measurement.
 /// Run it by name with `--run-ignored all --no-capture`.
 #[test]
 #[ignore = "a measurement of the disk, not a control: its bar would be the host's speed"]

@@ -2,10 +2,8 @@
 //!  Grammar controls for `git monochromatic-git-policy-cli` arguments.
 //! Why:
 //!  A malformed invocation must be refused with the right remedy,
-//!  a pathspec must
-//!      never be mistaken for an option or the reverse,
-//!  and retired commands must
-//!      still parse.
+//!  a pathspec must never be mistaken for an option or the reverse,
+//!  and retired commands must still parse.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -455,8 +453,7 @@ fn the_service_command_takes_only_its_four_words() {
 
 /// What:
 ///  That the two ZFS route words are the namespace's own grammar,
-///  so a word inside them answers the command's sentence rather than the
-///  namespace's usage text.
+///  so a word inside them answers the command's sentence rather than the namespace's usage text.
 /// Why:
 ///  This is the change the round makes:
 ///  before it,
@@ -505,8 +502,7 @@ fn the_two_zfs_route_words_are_the_namespaces_own_grammar() {
 ///  That a word inside each of the two commands is answered by that command,
 ///  never by the namespace's usage refusal.
 /// Why:
-///  The namespace's usage refusal exits `2` and prints fourteen lines a person
-///  did not ask about;
+///  The namespace's usage refusal exits `2` and prints fourteen lines a person did not ask about;
 ///  the command's own sentence names the mistake they made.
 ///  Both statuses are `2` here,
 ///  so the assertion is about the answer's own kind and not only its status.
@@ -552,8 +548,7 @@ fn a_word_inside_each_command_is_that_commands_own_answer() {
 ///  That both words are named in the namespace's usage and help.
 /// Why:
 ///  A person who mistypes a word reads where the words are,
-///  and a word the grammar admits but neither text names is a command nobody
-///  finds.
+///  and a word the grammar admits but neither text names is a command nobody finds.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

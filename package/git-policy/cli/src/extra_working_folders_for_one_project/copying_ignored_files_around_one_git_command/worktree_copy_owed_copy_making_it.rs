@@ -70,8 +70,7 @@ use std::path::{
 /// journaling and installation a creating command makes,
 /// so its never-overwrite rule,
 /// its records and its resumption are the proven ones;
-/// this pass adds the
-///  decision that the copy is still owed and that its destination is unchanged.
+/// this pass adds the decision that the copy is still owed and that its destination is unchanged.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

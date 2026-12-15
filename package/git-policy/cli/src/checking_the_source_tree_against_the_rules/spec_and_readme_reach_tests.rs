@@ -3,8 +3,7 @@
 //!  that would reach it has in `SPEC.md` and in `README.md`,
 //!  saying what is built and whether a command reaches it in this release.
 //! Why:
-//!  The release pass found steps 17 to 21 merged with no passage for any of
-//!  them,
+//!  The release pass found steps 17 to 21 merged with no passage for any of them,
 //!  so a reader of either document could not learn that the cancel command,
 //!  the forced arm,
 //!  the route's `doctor` checks,
@@ -40,10 +39,8 @@ struct ReachPassage {
 }
 
 /// The passages this release documents for the pieces built ahead of a command.
-/// The cancel command's entry named its heading as one that said no command
-/// reaches it;
-/// the round that added the two management words edited that entry and the
-/// settling command's beside it,
+/// The cancel command's entry named its heading as one that said no command reaches it;
+/// the round that added the two management words edited that entry and the settling command's beside it,
 /// because both are reached now and the release still owes a reader a passage
 /// for each.
 /// The forced arm's entry is the third shape of that kind:
@@ -117,8 +114,7 @@ const REACH_PASSAGES: &[ReachPassage] = &[
 /// Why:
 ///  The plan's "SPEC.md passages" row asks each step for one,
 ///  and the release that merges a step is the one that owes it;
-///  a passage deleted from one document fails here instead of being found by the
-///  next pass.
+///  a passage deleted from one document fails here instead of being found by the next pass.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

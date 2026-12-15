@@ -235,8 +235,7 @@ fn fixtures_are_created_outside_the_system_temporary_directory() {
 ///  absent when the filesystem cannot report extents.
 /// Why:
 ///  A reflink clone shares every extent with its source (`FIEMAP_EXTENT_SHARED`),
-/// and a clone has no pages in the
-///  page cache,
+/// and a clone has no pages in the page cache,
 /// so starting it reads the executable from disk.
 fn shared_extent_count(path: &Path) -> Option<usize> {
     use std::os::fd::AsRawFd;
@@ -316,8 +315,7 @@ fn a_byte_copy_of_the_wrapper_shares_no_storage_with_the_built_executable() {
 /// A fixture's service keeps running after the thread that started it has ended:
 /// a control that commits in two worktrees from
 ///  two threads starts the services from whichever thread gets there first,
-/// and the other thread's commit must still find its
-///  service.
+/// and the other thread's commit must still find its service.
 /// The kernel sends the parent-death signal when the parent thread ends,
 /// not the parent process,
 /// so a service
@@ -408,8 +406,7 @@ fn a_removal_waits_for_a_directory_that_is_still_gaining_entries() {
 }
 
 /// How long a fixture may take to say that its commit service ended before it listened.
-/// The patience for a service that is
-///  merely slow is a minute,
+/// The patience for a service that is merely slow is a minute,
 /// so anything near it means the fixture waited for a service that was already gone.
 const ENDED_SERVICE_VERDICT: std::time::Duration = std::time::Duration::from_secs(10);
 
@@ -418,13 +415,11 @@ const ENDED_SERVICE_VERDICT: std::time::Duration = std::time::Duration::from_sec
 /// Why:
 ///   Under a memory limit close to what the service needs,
 /// it binds its socket,
-/// cannot start its acceptor thread and exits
-///  within a millisecond.
+/// cannot start its acceptor thread and exits within a millisecond.
 /// The fixture used to poll for a listener until its minute of patience ran out ("never listened"),
 ///  although the service had ended at the start:
 /// a poll that missed that millisecond waited for nothing.
-/// A program placed
-///  in front of the service that ends at once is the same event without the timing.
+/// A program placed in front of the service that ends at once is the same event without the timing.
 #[test]
 fn a_fixture_service_that_ends_before_it_listens_fails_the_start_at_once() {
     let created: Fixture = fixture("service-ends-first");
@@ -487,18 +482,14 @@ const GREETING_PATIENCE: std::time::Duration = std::time::Duration::from_secs(10
 /// Why:
 ///   Ending a service that runs under a tracer reaps the tracer,
 /// which leaves the traced service to die a moment later.
-/// The
-///  fixture's readiness poll connected to that dying listener,
+/// The fixture's readiness poll connected to that dying listener,
 /// reported the new service as listening,
 /// and the new service,
-/// which
-///  cannot take a socket that still answers,
+/// which cannot take a socket that still answers,
 /// ended with its address in use.
 /// Nothing restarts a service in a fixture,
-/// so the
-///  next commit waited out the client's whole start wait and failed with "did not start".
-/// The stand-in here is a listener that
-///  answers nothing and goes away after a moment,
+/// so the next commit waited out the client's whole start wait and failed with "did not start".
+/// The stand-in here is a listener that answers nothing and goes away after a moment,
 /// as the dying service's does.
 #[test]
 fn a_fixture_service_starts_after_an_earlier_service_that_is_still_dying() {
@@ -586,11 +577,9 @@ fn a_fixture_root_that_cannot_be_created_says_what_became_of_it() {
 
 /// A process the binary tests start (a service that is killed,
 /// a wrapper that aborts) may not write a core dump:
-/// each dump
-///  costs the system's core-dump handler processor time and disk writes on a shared disk.
+/// each dump costs the system's core-dump handler processor time and disk writes on a shared disk.
 /// The harness sets the limit;
-/// the
-///  product sets none.
+/// the product sets none.
 #[test]
 fn a_process_a_binary_test_starts_may_not_write_a_core_dump() {
     let fixture: Fixture = fixture("core-limit");
@@ -616,8 +605,7 @@ fn a_process_a_binary_test_starts_may_not_write_a_core_dump() {
 }
 
 /// How long the control below waits for two threads that give the service a variable and then start it,
-/// so a hang fails it and
-///  never holds it.
+/// so a hang fails it and never holds it.
 /// The two calls take well under a second when nothing blocks (a service start and a variable).
 const SERVICE_ENVIRONMENT_PATIENCE: Duration = Duration::from_secs(60);
 
@@ -625,13 +613,11 @@ const SERVICE_ENVIRONMENT_PATIENCE: Duration = Duration::from_secs(60);
 ///  Two threads of one control that each give the fixture's service a variable and then start it do not wait for each other for ever.
 /// Why:
 ///   `service_runtime` holds the service's lock and reads the environment while it starts a service,
-/// and
-///  `give_service_environment` held the environment's lock and then took the service's:
+/// and `give_service_environment` held the environment's lock and then took the service's:
 /// each waited for the lock the other held
 ///  (measured with `gdb` on the hung test process:
 /// one thread in `service_runtime` at the environment lock,
-/// the other in
-///  `give_service_environment` at the service lock,
+/// the other in `give_service_environment` at the service lock,
 /// 3 of 3 runs of the two-worktree LFS control when it passed an environment).
 ///  The threads are the two worktrees' commits of that control.
 #[test]
@@ -821,8 +807,7 @@ fn the_fixture_hands_back_a_service_only_after_it_has_greeted() {
 
 /// A service is serving when it greets a connection,
 /// not when the kernel accepts one:
-/// a listener that has not started its
-/// threads accepts a connection and says nothing,
+/// a listener that has not started its threads accepts a connection and says nothing,
 /// and the fixture must not count it as started (a control that lowered the
 /// service's process limit at that moment ended the service with status 4,
 /// `cannot start the thread for the after-commit work`).

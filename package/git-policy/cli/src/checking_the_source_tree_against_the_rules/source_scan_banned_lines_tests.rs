@@ -19,8 +19,7 @@
 //!  A ban on a name no other use shares is read wherever the line writes it,
 //!  because a type is written in a signature and in a `use` list as often as at a call.
 //!  An excuse names the one use it covers by the line that use is written on,
-//!  because an entry that named only the file and the text excused a second use of that text
-//!  added beside the first.
+//!  because an entry that named only the file and the text excused a second use of that text added beside the first.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -315,8 +314,7 @@ pub(crate) struct MayHold {
 }
 
 /// What:
-///  `lines_holding_one_of(sources, banned)` is every code line of those sources that holds one of
-///  `banned`,
+///  `lines_holding_one_of(sources, banned)` is every code line of those sources that holds one of `banned`,
 ///  once for each text it holds.
 /// Why:
 ///  A comment explains a ban as often as the code it rules on,
@@ -326,8 +324,7 @@ pub(crate) struct MayHold {
 ///  A text is matched wherever it occurs in a line,
 ///  so a ban on a call that a longer name ends in (`link` in `hard_link`)
 ///  is written through `lines_calling_one_of` instead,
-///  and a ban on a name through that or
-///  `lines_naming_one_of`.
+///  and a ban on a name through that or `lines_naming_one_of`.
 pub(crate) fn lines_holding_one_of(
     sources: &[(String, String)],
     banned: &[&'static str],
@@ -448,8 +445,7 @@ fn calls_at(
 /// Why:
 ///  A ban whose subject is a name no other use shares (a socket type,
 ///  a builder,
-///  a random name's function) reads it
-///  everywhere,
+///  a random name's function) reads it everywhere,
 ///  because a type is written in a signature and in a `use` list as often as at a call:
 ///  `use std::os::unix::net::{self, UnixStream};` is a socket by the name it brings in,
 ///  and a ban that read only calls would miss the type position it then appears in.
@@ -457,8 +453,7 @@ fn calls_at(
 ///  so `UnixStreams` is another name.
 /// Gotcha:
 ///  A word that is also an ordinary name (`link`,
-///  `stderr`) is banned through `lines_calling_one_of`
-///  instead:
+///  `stderr`) is banned through `lines_calling_one_of` instead:
 ///  a field named `link` and a local variable named `stderr` are no link and no shared handle.
 pub(crate) fn lines_naming_one_of(
     sources: &[(String, String)],
@@ -642,8 +637,7 @@ pub(crate) fn entries_that_match_nothing(
 ///  and gives each entry to one finding.
 /// Why:
 ///  The two questions a ban asks of its excuse list (what no entry explains,
-///  and which entry is stale) are one
-///  pairing,
+///  and which entry is stale) are one pairing,
 ///  so the pairing is made once and read twice.
 fn the_entry_of_each_finding(
     found: &[HoldingLine],
@@ -736,8 +730,7 @@ fn one_line(line: &str) -> String {
 ///  and every reading of that name that makes no link.
 /// Why:
 ///  The review of release 0.6.1-alpha.50 found that the guard of the commit path missed a rename,
-///  a turbofish and a
-///  function taken as a value (issue 6613),
+///  a turbofish and a function taken as a value (issue 6613),
 ///  and the controls that should have caught them planted none of the three.
 const SPELLINGS_OF_A_CALL: &[&str] = &[
     "let _ = symlink(from, to);",

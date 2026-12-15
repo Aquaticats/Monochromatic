@@ -84,8 +84,7 @@ fn is_doomed(
 /// so the rule is tested without a disk:
 /// first every copy past the age limit;
 /// then,
-/// while the rest is over the
-///  size limit,
+/// while the rest is over the size limit,
 /// the oldest of those that remain.
 /// A directory younger than a day,
 /// and the one named `keep`,

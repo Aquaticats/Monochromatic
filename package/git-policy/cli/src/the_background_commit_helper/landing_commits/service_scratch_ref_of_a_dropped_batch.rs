@@ -5,28 +5,22 @@
 //! and what a landing or a restart does with the scratch reference of a batch that will not land.
 //! Why:
 //!  A landing keeps the objects of its batch reachable with `refs/worktree/cli-git-service/<seq>`,
-//! and the branch write that
-//!  moves the branch deletes that reference in the same transaction.
-//! A service killed inside the batch never reaches
-//!  the deletion,
+//! and the branch write that moves the branch deletes that reference in the same transaction.
+//! A service killed inside the batch never reaches the deletion,
 //! so the reference stays,
 //! holding objects no branch names.
 //! A batch whose landing ends without recording itself in the journal,
-//! and a batch a restart finds open with the branch
-//!  unmoved,
+//! and a batch a restart finds open with the branch unmoved,
 //! will never land,
 //! so each keeps the commit the reference holds on `refs/cli-git/kept/<seq>`
-//!  (where the ceiling of an ended step keeps a commit that was not made) and only then removes the scratch
-//!  reference:
+//!  (where the ceiling of an ended step keeps a commit that was not made) and only then removes the scratch reference:
 //! no commit is lost,
 //! and no reference is left that pins objects for ever.
 //! Each removal has two faces:
 //! the synchronous one a caller on a thread asks,
-//! and
-//!  the awaited one a task of the runtime asks (`clear_after_dropped_batch_awaiting`,
+//! and the awaited one a task of the runtime asks (`clear_after_dropped_batch_awaiting`,
 //! `clear_after_a_failed_landing_awaiting`),
-//! which
-//!  awaits every Git child on the runtime and reads the batch's journal record as a job of the blocking pool.
+//! which awaits every Git child on the runtime and reads the batch's journal record as a job of the blocking pool.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -35,8 +29,7 @@
 //!
 //! This file holds the face a caller on a thread asks,
 //! beside the names and the reader of a reference's value
-//! (`service_scratch_ref_names_and_values.rs`)
-//! and the face a task of the runtime awaits
+//! (`service_scratch_ref_names_and_values.rs`) and the face a task of the runtime awaits
 //! (`service_scratch_ref_of_a_dropped_batch_awaiting.rs`).
 
 //! What:
@@ -49,8 +42,7 @@
 //!  A reference that is the only holder of a commit is never removed,
 //! so every step here reads first and removes only what it proved,
 //! and the face a task of the runtime awaits
-//! (`service_scratch_ref_of_a_dropped_batch_awaiting.rs`)
-//! answers the same way,
+//! (`service_scratch_ref_of_a_dropped_batch_awaiting.rs`) answers the same way,
 //! pinned by `the_awaited_clearing_answers_what_the_synchronous_one_answers`.
 //!
 //! In TS you'd write (pseudocode):
@@ -80,19 +72,16 @@ use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::log_lines_o
 
 /// What:
 ///  Removes the scratch reference of a batch that will not land,
-/// after the commit it holds is on the batch's
-///  kept reference.
+/// after the commit it holds is on the batch's kept reference.
 /// Why:
 ///   The caller has decided that the batch never landed and never will (the branch is neither at the batch's commit
 ///  nor below it,
 /// or the intent that would let a restart land it was not written),
 /// so the only thing the scratch reference still does is keep the batch's objects alive.
-/// Its commit is
-///  kept first,
+/// Its commit is kept first,
 /// because a reference that is the only holder of a commit is not removed:
 /// a keep Git refused,
-/// a kept
-///  reference that cannot be read,
+/// a kept reference that cannot be read,
 /// and a kept reference that already names another commit all leave the scratch reference
 ///  where it is.
 ///

@@ -17,8 +17,7 @@
 //!  "What it builds").
 //!  A name's current state is the outcome on its highest attempt number,
 //!  which is the record's own merge rule,
-//!  so the rule is applied by [`recorded_outcomes`] and never restated by a
-//!  check that reads the same plan.
+//!  so the rule is applied by [`recorded_outcomes`] and never restated by a check that reads the same plan.
 //!  A plan that does not read is unknown and never an absence:
 //!  it may hold the only record of a snapshot an earlier run destroyed.
 //!
@@ -42,8 +41,7 @@ use std::path::PathBuf;
 ///  What stands at the plan's own file name for one clone.
 /// Why:
 ///  "No plan",
-///  "a plan that reads" and "a file that does not read" are three
-///  answers with three readers:
+///  "a plan that reads" and "a file that does not read" are three answers with three readers:
 ///  the first is the healthy state,
 ///  the second is a removal in flight or one that was killed,
 ///  and the third proves nothing about any snapshot.
@@ -97,8 +95,7 @@ pub struct RemovalPlanFacts {
 ///  One snapshot name and the outcome its own history ends on.
 /// Why:
 ///  The plan's lines,
-///  the clone's own snapshots and the blocked removal's
-///  report all read the same merge rule,
+///  the clone's own snapshots and the blocked removal's report all read the same merge rule,
 ///  so one value carries it and no caller re-derives it.
 ///
 /// In TS you'd write (pseudocode):
@@ -148,8 +145,7 @@ impl RecordedSnapshot {
 ///  One line per name is what a person compares with `zfs list`,
 ///  and the merge rule belongs here rather than at each reader,
 ///  so the plan's report,
-///  the clone's snapshot line and the blocked removal
-///  cannot disagree about one name.
+///  the clone's snapshot line and the blocked removal cannot disagree about one name.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -185,11 +181,9 @@ pub fn recorded_outcomes(plan: &DestructionPlan) -> Vec<RecordedSnapshot> {
 ///  or the pass that says no removal is in flight.
 /// Why:
 ///  A standing plan is a state a person must see:
-///  it says which snapshots a removal already asked about and what the kernel
-///  answered,
+///  it says which snapshots a removal already asked about and what the kernel answered,
 ///  and it is the only record that outlives a killed removal.
-///  The line names the head's word so the settle's refusals have something to
-///  compare with,
+///  The line names the head's word so the settle's refusals have something to compare with,
 ///  and it names no recovery command this release does not have.
 ///
 /// In TS you'd write (pseudocode):

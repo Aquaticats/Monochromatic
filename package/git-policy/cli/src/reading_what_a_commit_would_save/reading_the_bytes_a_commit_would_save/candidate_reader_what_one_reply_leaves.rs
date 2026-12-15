@@ -36,17 +36,14 @@ use crate::reading_what_a_commit_would_save::reading_the_bytes_a_commit_would_sa
 /// What:
 ///  `Rc<T>` is a shared,
 ///  read-only handle to one heap value,
-///  counted so the value
-///       lives until its last handle is gone (siblings:
+///  counted so the value lives until its last handle is gone (siblings:
 ///  `Box<T>`,
 ///  a single owner,
-///  and
-///       `Arc<T>`,
+///  and `Arc<T>`,
 ///  the thread-safe form).
 /// Why:
 ///   A blob answered here is held by the reader and by its caller;
-///  copying large files for
-///       each holder would double their memory.
+///  copying large files for each holder would double their memory.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

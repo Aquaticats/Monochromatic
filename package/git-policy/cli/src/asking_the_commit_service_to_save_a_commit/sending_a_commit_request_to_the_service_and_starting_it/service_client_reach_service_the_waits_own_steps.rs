@@ -61,22 +61,17 @@ use std::time::{
 /// Why:
 ///   With a manager to ask,
 /// the wait ends when the service greets,
-/// when the manager has said twice in a
-///  row that the unit failed,
+/// when the manager has said twice in a row that the unit failed,
 /// or at `START_CEILING` (one minute).
-/// A unit the manager calls `failed` is asked to be
-///  reset and started once,
+/// A unit the manager calls `failed` is asked to be reset and started once,
 /// and a unit it calls `inactive` is asked to start at the first answer,
-/// because nothing else
-///  repairs either state.
+/// because nothing else repairs either state.
 /// When an earlier release gave up the address after a retirement request,
 /// a command that knows how to start its own service starts the replacement once.
 /// Where the manager cannot be asked it ends at the start wait,
 /// as it always did.
-/// Once a service
-///  has greeted during this command (`service_seen`),
-/// a service that then greets nothing within the silence bound is the
-///  one that stopped,
+/// Once a service has greeted during this command (`service_seen`),
+/// a service that then greets nothing within the silence bound is the one that stopped,
 /// and that ends the wait.
 ///
 /// In TS you'd write (pseudocode):
@@ -371,16 +366,14 @@ pub(crate) fn reach(
 /// whichever is shorter.
 /// Why:
 ///   A read that lasts the whole start wait spends the entire wait inside one socket read,
-/// so the loop that
-///  says what the wait is for never gets to say it:
+/// so the loop that says what the wait is for never gets to say it:
 /// a commit against a service stopped inside its own process printed nothing for ten
 ///  seconds and then named a cause that was not true
 /// (`~/.claude/../sonnet-audits/integration-tip-never-stuck/report.md`,
 /// finding 3 of the after-alpha.9 audit).
 /// The bound itself does not move:
 /// what is left of the start wait caps the last attempt,
-/// so the wait still ends at the
-///  bound it was granted.
+/// so the wait still ends at the bound it was granted.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -402,8 +395,7 @@ fn greeting_patience_without_a_manager(
 /// worded from what the wait proved.
 /// Why:
 ///  `DidNotStart` was printed here where the service had started and then stopped inside its own process,
-/// which sent the person to a
-///  log that holds nothing about it;
+/// which sent the person to a log that holds nothing about it;
 /// an address nothing listens on and an address whose connections go unanswered are two different
 ///  states with two different next steps.
 ///

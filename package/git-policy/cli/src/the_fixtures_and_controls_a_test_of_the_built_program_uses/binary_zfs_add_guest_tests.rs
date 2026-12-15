@@ -6,24 +6,20 @@
 //!  what each kill leaves,
 //!  the pool's full answer at the snapshot,
 //!  and the two arms a boot and a power cut split in half:
-//!  T27's record read after the guest rebooted and after its dataset was
-//!  exported and imported,
+//!  T27's record read after the guest rebooted and after its dataset was exported and imported,
 //!  and T28's flushed write read back after the guest lost power.
 //! Why:
 //!  The route writes a real registration,
 //!  a real snapshot,
-//!  a real clone and a
-//!  real mount,
+//!  a real clone and a real mount,
 //!  so no control on a person's machine may run it:
 //!  these arms run only where `CLI_GIT_ZFS_ADD_GUEST` names a disposable guest
 //!  (`package/zfs/request-to-openzfs-kernel-device/e2e/run-fixture.ts`,
 //!  the `zfs-add-*` steps,
 //!  on OpenZFS 2.4.4 in an `mvm` Ubuntu guest).
 //!  A run without the variable prints `SKIP` and returns,
-//!  and the driver's
-//!  suite step refuses to count that as a pass.
-//!  The arm mounts the clone with the kernel's own `mount` as root rather than
-//!  through the handler's attach:
+//!  and the driver's suite step refuses to count that as a pass.
+//!  The arm mounts the clone with the kernel's own `mount` as root rather than through the handler's attach:
 //!  the attach is step 4's arm,
 //!  already green,
 //!  and this step's subject is the order from the claim to the fill.
@@ -49,12 +45,10 @@
 ///  and `Answer` and `LineBound` are what it takes and answers.
 /// Why:
 ///  the bound a site of this file gets is a `Duration` beside the wait,
-///  and the wait's own reading
-///  of a command's line states none,
+///  and the wait's own reading of a command's line states none,
 ///  so the bound is passed whole;
 ///  `main`'s re-export removal names each item at the module that defines it,
-///  so the two names
-///  come from the file that defines them and the wait from the file that holds it.
+///  so the two names come from the file that defines them and the wait from the file that holds it.
 use crate::support_observation_bound::wait_under_bound;
 use crate::support_observation_bound_what_the_wait_answers_with::{
     Answer,
@@ -154,8 +148,7 @@ const COMMAND_CEILING: Duration = crate::supervisor_limits::SHARED.backstop;
 ///  and `Child::try_wait` reaps the add on the turn it ended,
 ///  which leaves the bounded wait beside it with no process whose start time it can read.
 ///  `/proc/<pid>/stat`'s third field is the process's state,
-///  and `Z` (a zombie) or `X` (gone) is a process that has
-///  ended and is not yet reaped.
+///  and `Z` (a zombie) or `X` (gone) is a process that has ended and is not yet reaped.
 ///  A record that is not there is an ending too:
 ///  the process left and nothing of it is left to wait for.
 ///
@@ -439,8 +432,7 @@ impl Fixture {
     }
 
     /// The folder the wrapper is linked into,
-    /// outside the checkout so the
-    /// source stays clean.
+    /// outside the checkout so the source stays clean.
     fn bin_folder(&self) -> PathBuf {
         return PathBuf::from("/root/zfs-add-bin");
     }
@@ -453,8 +445,7 @@ impl Fixture {
 
     /// The session's runtime folder,
     /// which the account companion keeps its scratch in,
-    /// made beside the home folder so the add's own environment is the one a
-    /// session gives it.
+    /// made beside the home folder so the add's own environment is the one a session gives it.
     fn runtime_folder(&self) -> PathBuf {
         let folder: PathBuf = PathBuf::from("/root/zfs-add-runtime");
         std::fs::create_dir_all(folder.as_path()).expect("the runtime folder");
@@ -955,8 +946,7 @@ impl Fixture {
     ///  information the wrapper reads.
     ///  The driver installs its own modules for that guest.
     ///  A guest with an explicit release loads its own module on each boot.
-    ///  Check it before any pool
-    ///  command and never try to replace it with files from the Ubuntu recipe.
+    ///  Check it before any pool command and never try to replace it with files from the Ubuntu recipe.
     fn load_the_module(&self) {
         let loaded: String = std::fs::read_to_string("/sys/module/zfs/version")
             .unwrap_or_default()
@@ -1601,17 +1591,14 @@ impl Fixture {
 ///  T9,
 ///  in the guest where a real clone and a real mount exist:
 ///  an add from a main checkout with uncommitted edits and a `HEAD` other than
-///  the commit it asks for makes a worktree equal to Git's own checkout of that
-///  commit,
+///  the commit it asks for makes a worktree equal to Git's own checkout of that commit,
 ///  carrying the ignored files and none of the edits.
 /// Why:
 ///  This is plan step 11's own subject,
-///  and the interim it replaces sent such an
-///  add to Git's own checkout:
+///  and the interim it replaces sent such an add to Git's own checkout:
 ///  a route that restored nothing would pass a test
 ///  that only asserted the add succeeded,
-///  so the arm compares the tree with what
-///  Git's checkout of the same commit holds and asserts each kind of change was
+///  so the arm compares the tree with what Git's checkout of the same commit holds and asserts each kind of change was
 ///  undone.
 ///  The clean control is the same fixture and the same commit with no edits,
 ///  so a failure names whether the dirt or the route is what refused.

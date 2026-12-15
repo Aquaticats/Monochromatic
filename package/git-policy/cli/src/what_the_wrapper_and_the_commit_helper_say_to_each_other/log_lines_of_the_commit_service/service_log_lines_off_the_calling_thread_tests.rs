@@ -7,8 +7,7 @@
 //! its thread and the stream they write are one for the process,
 //! `give_the_thread` puts a control's stream in the one place they write,
 //!  `queued()` and `dropped_so_far()` read the one queue every control of the run hands lines to,
-//!  and a control whose reader goes
-//! ends that thread for good.
+//!  and a control whose reader goes ends that thread for good.
 //! A run that shares one process between them therefore fails them:
 //! measured on 2026-11-26 on `main`'s code at `4674e5b44a`,
 //!  a threaded run of this module failed 5 of its 6 controls (`1 passed; 5 failed`),

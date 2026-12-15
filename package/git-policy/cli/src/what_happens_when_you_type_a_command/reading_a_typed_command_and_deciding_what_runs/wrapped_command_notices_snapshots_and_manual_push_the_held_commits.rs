@@ -186,8 +186,7 @@ pub(super) fn show_held_commits<F: RepositoryFacts>(
 /// Why:
 ///   Both kinds of command settle from one call,
 /// so a silent one cannot settle less than a speaking one,
-/// and the remote
-///  question and the wake are made the same way for both.
+/// and the remote question and the wake are made the same way for both.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

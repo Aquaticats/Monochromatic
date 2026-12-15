@@ -5,8 +5,7 @@
 //!  `shown_so_it_cannot_rewrite_the_line` once per name for the wrapping that sentence uses.
 //! Why:
 //!  A process sets its own name (`/proc/<pid>/comm`,
-//!  and the `comm` field of `/proc/<pid>/stat`)
-//!  to any bytes it likes,
+//!  and the `comm` field of `/proc/<pid>/stat`) to any bytes it likes,
 //!  and a command line is its own text too:
 //!  an escape in it moves the cursor or erases the line,
 //!  a line break starts a line this program never wrote,
@@ -613,8 +612,7 @@ fn every_sentence_that_names_a_process_shows_it_for_the_wrapping_it_uses() {
 ///  No release source interpolates a name another program chose into a `format!` without the escape.
 /// Why:
 ///  This is the half of the ban that sees a sentence nobody listed:
-///  a new sentence that reads `comm` or a command line and writes it into a line
-///  is the finding,
+///  a new sentence that reads `comm` or a command line and writes it into a line is the finding,
 ///  whatever file it is in.
 ///
 /// In TS you'd write (pseudocode):
@@ -690,8 +688,7 @@ fn the_scan_finds_a_planted_sentence_that_does_not_show_its_name() {
 ///  The second file is the positive control:
 ///  a null over a fixture the scan cannot read at all would prove nothing,
 ///  and this one shows the same run reports the raw interpolation beside it.
-///  A round that teaches the scan the local should turn this control into one that
-///  expects `reader.rs:3` too.
+///  A round that teaches the scan the local should turn this control into one that expects `reader.rs:3` too.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

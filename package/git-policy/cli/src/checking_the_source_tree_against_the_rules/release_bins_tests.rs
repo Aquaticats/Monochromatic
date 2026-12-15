@@ -15,8 +15,7 @@
 //!  (`doc/decision/cli-git-zfs-one-program-only-the-root-modes-join-the-wrapper.md`).
 //!  The release job,
 //!  the release list,
-//!  the toolchain lock and this list are checked against the same manifest by
-//!  `bin/native-release-bins.unit.test.ts`,
+//!  the toolchain lock and this list are checked against the same manifest by `bin/native-release-bins.unit.test.ts`,
 //!  which reads files outside this crate.
 //!  A `path` that moved would leave the entry pin reading a file the release does not build,
 //!  which no reader of the names caught before this assertion.

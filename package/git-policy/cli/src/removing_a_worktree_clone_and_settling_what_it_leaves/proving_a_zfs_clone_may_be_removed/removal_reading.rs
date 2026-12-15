@@ -29,8 +29,7 @@
 //!  mismatched or unexplained clone with the proof's own sentence.
 //!  The first write,
 //!  the intent and the unmount are switched on by plan step 16's wiring,
-//!  which replaces this call in the removal's command path with
-//!  `removal_entry::enter_the_removal`;
+//!  which replaces this call in the removal's command path with `removal_entry::enter_the_removal`;
 //!  until then no command of this release reaches that entry.
 //!
 //! In TS you'd write (pseudocode):
@@ -54,8 +53,7 @@ use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_
 ///  read from the add's records and the live pool,
 ///  with nothing written and nothing unmounted.
 /// Why:
-///  A command that cannot finish a removal still owes the person what the removal it refused would
-///  have done,
+///  A command that cannot finish a removal still owes the person what the removal it refused would have done,
 ///  and every one of these values is a fact the proof read rather than a promise.
 ///
 /// In TS you'd write (pseudocode):

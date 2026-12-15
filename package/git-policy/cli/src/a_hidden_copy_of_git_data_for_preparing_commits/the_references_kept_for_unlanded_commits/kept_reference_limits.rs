@@ -9,8 +9,7 @@
 //!  ("Keep the reference,
 //! auto prune by size and age",
 //!  `doc/handover/cli-git-rust-implementation.md`,
-//!  the answer of 2026-11-12T11:58:45-05:00)
-//!  that the wrapper prunes them by itself and named no values.
+//!  the answer of 2026-11-12T11:58:45-05:00) that the wrapper prunes them by itself and named no values.
 //!  The values below are proposed from one reading of this repository
 //!  (the commands and numbers are in `kept_references_reading.rs`
 //!  and in `doc/troubleshooting/cli-git-kept-references-are-pruned-by-size-and-age.md`),
@@ -35,8 +34,7 @@ const TAG: &str = "keptReferenceLimits";
 ///
 /// Measured on this host on 2026-11-12,
 /// read-only,
-/// with
-/// `git for-each-ref refs/cli-git/ --format='%(refname) %(objectname) %(creatordate:iso-strict)'`
+/// with `git for-each-ref refs/cli-git/ --format='%(refname) %(objectname) %(creatordate:iso-strict)'`
 /// and `git rev-list --count <commit> --not --branches --remotes --tags`:
 /// this repository held five kept references,
 /// written between 2026-11-07T13:01:46-05:00 and 2026-11-07T13:48:16-05:00,
@@ -44,8 +42,7 @@ const TAG: &str = "keptReferenceLimits";
 /// Thirty days is about five times the oldest age this repository ever reached,
 /// so a person has a month to recover a commit the wrapper could not land.
 /// At this repository's rate (five references in 5.7 days,
-/// one every 1.2 days)
-/// it bounds the folder at about 25 references;
+/// one every 1.2 days) it bounds the folder at about 25 references;
 /// a repository with ten times the activity bounds it at about 250,
 /// and sees the same ages,
 /// because the age rule does not depend on the rate.
@@ -55,10 +52,8 @@ pub const KEPT_REFERENCE_MAX_AGE: Duration = Duration::from_secs(30 * 24 * 60 * 
 ///
 /// Measured on this host on 2026-11-12,
 /// read-only,
-/// with the commands in
-/// `kept_references_reading.rs`:
-/// the objects reachable only through this repository's five kept references were
-/// 27 objects (5 commits,
+/// with the commands in `kept_references_reading.rs`:
+/// the objects reachable only through this repository's five kept references were 27 objects (5 commits,
 /// 13 trees,
 /// 9 blobs),
 /// 7,573 bytes on disk by `%(objectsize:disk)` and 258,055 bytes before compression,

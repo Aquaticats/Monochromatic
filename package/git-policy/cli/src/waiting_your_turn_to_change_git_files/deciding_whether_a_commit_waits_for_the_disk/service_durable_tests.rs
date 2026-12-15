@@ -1,7 +1,6 @@
 //! Controls for the queue of the landing's syncs:
 //! what a publishing landing queues,
-//! what a landing that publishes nothing makes
-//! at once,
+//! what a landing that publishes nothing makes at once,
 //! and the flush of the index that follows `core.fsync`.
 
 use super::*;
@@ -127,16 +126,13 @@ fn the_index_is_flushed_only_when_it_is_hardened() {
 
 /// What:
 ///  A control that reads the landing's answer to "is the index flushed before it is installed?"
-/// after the landing began
-///  without `core.fsync` naming the index.
+/// after the landing began without `core.fsync` naming the index.
 ///  `begin(false)` starts a landing and returns a `Deferral` (a handle that must be settled);
-/// `index_is_hardened()` reads
-///  the answer.
+/// `index_is_hardened()` reads the answer.
 /// Why:
 ///  The answer must follow what the landing was told,
 /// so a landing begun with `false` reports `false`;
-/// a function that always
-///  said `true` would have the index flushed where native Git does not flush it.
+/// a function that always said `true` would have the index flushed where native Git does not flush it.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -161,16 +157,13 @@ fn a_landing_begun_without_the_index_named_reports_it_unhardened() {
 
 /// What:
 ///  A control that reads the same answer after the landing began with `core.fsync` naming the index,
-/// again after it
-///  settled,
+/// again after it settled,
 /// and again after a landing that was dropped.
 /// Why:
 ///  A landing told `true` reports `true` (a function that always said `false` would leave the hardened index unflushed),
-/// and
-///  the thread's answer returns to its default of `true` when a landing ends,
+/// and the thread's answer returns to its default of `true` when a landing ends,
 /// however it ends,
-/// so the next landing starts
-///  from the default and not from the last landing's answer.
+/// so the next landing starts from the default and not from the last landing's answer.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -262,15 +255,12 @@ fn durable_helper() {
 }
 
 /// A landing whose syncs cannot start a thread makes them on its own thread and does not panic (shipped since 0.5.28:
-/// `Scope::spawn`
-/// panics when the system refuses the thread,
+/// `Scope::spawn` panics when the system refuses the thread,
 /// and the panic on the service's thread took the service down,
-/// so the commit could not
-/// land:
+/// so the commit could not land:
 /// `a_memory_limit_close_to_exhaustion_on_the_service_leaves_a_recoverable_repository`,
 /// gate of 2026-11-04).
-/// The helper runs with
-/// a process limit of one,
+/// The helper runs with a process limit of one,
 /// under which every start of a thread is refused.
 /// The control skips where the user may exceed the limit.
 #[test]
@@ -421,10 +411,8 @@ fn the_lock_markers_flush_is_queued_and_the_background_task_makes_it() {
 /// Why:
 ///  The marker names the process that holds the lock and nothing else,
 /// so a power cut that loses it loses a name no one needs,
-/// and the
-///  step before a landing removes exactly that file at once (`service_index_unheld_removal.rs`);
-/// a flush made where it was asked for
-///  puts a device's whole wait on the commit's path.
+/// and the step before a landing removes exactly that file at once (`service_index_unheld_removal.rs`);
+/// a flush made where it was asked for puts a device's whole wait on the commit's path.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -458,8 +446,7 @@ fn a_flush_no_background_task_takes_is_never_made_on_the_callers_thread() {
 /// else background":
 /// the person waits for no forced write,
 ///  and a machine crash loses that attempt as it does with native Git.
-/// A queue made on the landing's thread instead would put the whole
-///  device's wait back on the commit.
+/// A queue made on the landing's thread instead would put the whole device's wait back on the commit.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

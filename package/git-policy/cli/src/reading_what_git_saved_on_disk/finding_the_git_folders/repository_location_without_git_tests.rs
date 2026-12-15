@@ -226,8 +226,7 @@ fn with_carriage_return(
 
 /// Git strips every trailing carriage return and line feed from the `gitdir:` line (`read_gitfile_gently` in `setup.c`),
 ///  so a `.git` file written with CRLF names the directory without the carriage return,
-/// even when a second Git
-///  directory exists under the name with it.
+/// even when a second Git directory exists under the name with it.
 #[test]
 fn a_gitfile_ending_in_crlf_names_the_directory_without_the_carriage_return() {
     let root = fixture("repo-read-gitfile-crlf");
@@ -861,8 +860,7 @@ fn git_paths_equal_rev_parse() {
 /// The `GIT_` variables that Git reads only to trace,
 /// to word its output,
 /// to reach a network or a tool,
-/// or to size a limit
-///  leave the environment plain:
+/// or to size a limit leave the environment plain:
 /// each is checked against Git 2.56.0's reader of it.
 #[test]
 fn variables_that_cannot_change_a_config_or_attribute_or_layout_answer_are_plain() {
@@ -918,8 +916,7 @@ fn variables_that_cannot_change_a_config_or_attribute_or_layout_answer_are_plain
 /// repository,
 /// index,
 /// objects,
-/// refs or pathspec meaning an
-///  answer rests on keeps the environment from being plain,
+/// refs or pathspec meaning an answer rests on keeps the environment from being plain,
 /// and so does a variable this list has never heard of.
 #[test]
 fn variables_that_can_change_an_answer_are_not_plain() {
@@ -1012,8 +1009,7 @@ fn a_gitfile_that_names_a_directory_that_is_not_text_names_it() {
 /// Why:
 ///  `open_where_the_layout_proved_the_store` trusts the layout's proof of the ref store,
 ///  and `git refs migrate --ref-format=reftable` inside a command that holds the layout (a forwarded `merge`,
-/// say)
-///  leaves that proof stale:
+/// say) leaves that proof stale:
 ///  the proved open must decline as the unproved one does,
 ///  or it reads the object's own bytes where Git reads a replacement that now lives in the tables.
 #[test]

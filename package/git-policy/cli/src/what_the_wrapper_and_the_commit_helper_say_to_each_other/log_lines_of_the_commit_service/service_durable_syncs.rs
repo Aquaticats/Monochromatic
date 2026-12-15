@@ -3,8 +3,7 @@
 //!  as its answer states them:
 //!  what each was for and how long it took.
 //! Why:
-//!   A landing that made more syncs and a landing whose syncs met a stalling device
-//!  look alike in the phases;
+//!   A landing that made more syncs and a landing whose syncs met a stalling device look alike in the phases;
 //!  the report of one landing in an fsync test spent 107.9 s
 //!  and nothing said how many syncs made it.
 //!  The record and the words for it live beside the code that makes the syncs,
@@ -27,8 +26,7 @@ use std::time::Duration;
 /// and the journal 20.6 s;
 /// nothing said how many syncs the landing made
 /// or how long each took,
-/// so a landing that slowed down when the device stalled could not be told from
-/// one that made more syncs.
+/// so a landing that slowed down when the device stalled could not be told from one that made more syncs.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

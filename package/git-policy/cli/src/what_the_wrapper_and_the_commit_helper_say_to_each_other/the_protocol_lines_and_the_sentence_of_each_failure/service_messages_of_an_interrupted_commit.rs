@@ -8,8 +8,7 @@
 //!  the wrapper says what became of the commit,
 //!  names what it waited for,
 //!  and gives the two commands that show whether anything landed.
-//!  The other failures of a commit through the service are worded in
-//!  `service_messages.rs`,
+//!  The other failures of a commit through the service are worded in `service_messages.rs`,
 //!  which asks this file for these two.
 //!
 //! In TS you'd write (pseudocode):

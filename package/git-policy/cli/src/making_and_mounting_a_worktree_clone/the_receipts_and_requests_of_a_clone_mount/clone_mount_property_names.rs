@@ -2,11 +2,9 @@
 //!  The two user properties the clone-mount route reads and writes,
 //!  the version word their values begin with,
 //!  the two operation words,
-//!  the nonce's length and
-//!  the byte bound an intent is measured against before it is parsed.
+//!  the nonce's length and the byte bound an intent is measured against before it is parsed.
 //! Why:
-//!  The design fixes the durable intent as the clone's local
-//!  `org.monochromatic` property named below,
+//!  The design fixes the durable intent as the clone's local `org.monochromatic` property named below,
 //!  accepts exactly `v1:<nonce>:mount` or `v1:<nonce>:unmount`,
 //!  and bounds the byte length before parsing
 //!  (`doc/planning/cli-git-zfs-worktree-design-proposal.md`,
@@ -17,8 +15,7 @@
 //!  The nudge is the second property,
 //!  and it is not an instruction:
 //!  it carries the same 32-hex-digit nonce and nothing else.
-//!  Every name and word lives here so a typo is one edit rather than a
-//!  protocol that silently reads nothing.
+//!  Every name and word lives here so a typo is one edit rather than a protocol that silently reads nothing.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts

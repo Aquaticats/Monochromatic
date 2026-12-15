@@ -1,8 +1,7 @@
 //! What:
 //!  Plan step 9's arms in the throwaway guest,
 //! on the design's dataset layout:
-//!  a clone attached by the built sweep and unmounted by a handler process that
-//!  did not attach it,
+//!  a clone attached by the built sweep and unmounted by a handler process that did not attach it,
 //!  a holder that makes the unmount busy and the checked reattach,
 //!  two removals at once,
 //!  and the receipt the plain unmount files.
@@ -579,8 +578,7 @@ fn record_of(
 ///  The handle one process writes is reopened from the record by another process.
 /// Why:
 ///  The kernel's `name_to_handle_at` and `open_by_handle_at` are one pair,
-///  and only a fresh process can show the record alone is enough to reopen the
-///  folder;
+///  and only a fresh process can show the record alone is enough to reopen the folder;
 ///  a host control's recording calls cannot see the kernel's own handle.
 #[test]
 #[allow(
@@ -665,17 +663,14 @@ fn zfs_unmount_guest_handle_child() {
 ///  The four states a killed handler leaves,
 /// each finished by a later handler run.
 /// Why:
-///  The record's whole point is that a later run finishes what an interrupted one
-///  left;
+///  The record's whole point is that a later run finishes what an interrupted one left;
 ///  the states are built directly,
-/// because the shipped handler carries no pause
-///  seam a kill could be aimed at,
+/// because the shipped handler carries no pause seam a kill could be aimed at,
 ///  and each state is exactly what the pass measured a kill leaving:
 ///  a staged clone,
 /// a left bind,
 /// a bind over the slot's clone,
-/// and nothing
-///  mounted but the record.
+/// and nothing mounted but the record.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

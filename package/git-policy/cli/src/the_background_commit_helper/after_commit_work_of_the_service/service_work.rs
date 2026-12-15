@@ -1,7 +1,6 @@
 //! What:
 //!  The service's consumer of after-commit work:
-//! pending `push` and `maintenance` work items of one repository are
-//!  claimed,
+//! pending `push` and `maintenance` work items of one repository are claimed,
 //! coalesced,
 //! run,
 //! settled,
@@ -11,17 +10,13 @@
 //! so the wrapper leaves a record and the resident service does
 //!  the work on its own thread (`doc/planning/cli-git-resident-service.md`,
 //! "After-commit work").
-//! The service is the
-//!  only pusher of the repositories it serves,
+//! The service is the only pusher of the repositories it serves,
 //! so no lock is needed:
-//! several pending pushes of one branch become one
-//!  push,
+//! several pending pushes of one branch become one push,
 //! and a service that died mid-push is noticed by the lease of its claims running out,
 //! never by a process id:
-//! the
-//!  holder renews the lease while it works,
-//! so a successor that starts beside a holder that is still running leaves its claims
-//!  alone,
+//! the holder renews the lease while it works,
+//! so a successor that starts beside a holder that is still running leaves its claims alone,
 //! and one that starts after the holder died takes them back as soon as the lease is over.
 //! Other kinds of work
 //!  (the standards review) are never claimed here.
@@ -57,16 +52,13 @@ use std::time::Duration;
 /// What:
 ///  Runs everything pending for one repository:
 /// takes back the claims whose holder stopped renewing them,
-/// claims every pending
-///  push,
+/// claims every pending push,
 /// maintenance and review item,
 /// runs one push per branch and one upkeep per repository,
 /// settles the items,
-/// and leaves a
-///  notice for each failed or skipped push.
+/// and leaves a notice for each failed or skipped push.
 /// Gives how long until a claim another instance still holds runs out its lease,
-/// or
-///  nothing when there is none.
+/// or nothing when there is none.
 /// Why:
 ///   Coalescing keeps a burst of commits to one push;
 /// a handler that fails leaves the items in `failed`,
@@ -75,15 +67,12 @@ use std::time::Duration;
 /// so the lease running out queues it once more and no round spins on it.
 /// A
 ///  claim found in this directory may belong to a live instance (a restarted service starts beside the one it replaces,
-/// and the
-///  linked worktrees of a bare repository share a directory),
+/// and the linked worktrees of a bare repository share a directory),
 /// so only its lease says it was abandoned;
-/// the caller is told when
-///  to look again,
+/// the caller is told when to look again,
 /// because nothing else would wake it once the lease is over.
 /// This keeps no retry plan:
-/// a push that could pass
-///  is reported as failed,
+/// a push that could pass is reported as failed,
 /// as for handlers that do not retry.
 /// The service's rounds use `drain_planned` instead.
 /// It claims every kind the service runs (`SERVICE_KINDS`),
@@ -127,8 +116,7 @@ pub fn drain_with_renewal(
 
 /// `drain` for a service round:
 /// the pushes due again come with the request,
-/// and the changes the drain asks of the retry plan are
-/// given back with the wait,
+/// and the changes the drain asks of the retry plan are given back with the wait,
 /// for the service loop to apply.
 pub fn drain_planned(
     git_dir: &Path,
@@ -152,8 +140,7 @@ pub fn drain_planned(
 /// Why:
 ///   The body is the awaited one (`service_work_drains_awaiting.rs`),
 /// so the two faces cannot drain differently;
-/// a caller inside the
-///  runtime cannot enter it and is told so,
+/// a caller inside the runtime cannot enter it and is told so,
 /// which leaves every record it holds to its lease.
 ///
 /// In TS you'd write (pseudocode):
@@ -191,24 +178,20 @@ pub fn drain_planned_with(
 
 /// What:
 ///  Runs the records the releases before one service per worktree left in the common directory of a bare repository,
-/// from the
-///  instance of a linked worktree:
+/// from the instance of a linked worktree:
 /// nothing for a repository with a main worktree,
-/// for a main worktree and for a directory with
-///  no `commondir`.
+/// for a main worktree and for a directory with no `commondir`.
 /// Why:
 ///   Those releases kept every worktree's records in the common directory.
 /// A repository with a main worktree has an instance
 ///  whose own directory that is,
 /// and it runs them (the main worktree's current records live there too),
-/// so a linked instance
-///  must not.
+/// so a linked instance must not.
 /// A repository whose worktrees are all linked has no such instance,
 /// and its pushes would sit there with no notice.
 ///   Several linked instances may drain the directory at once,
 /// so a claim is taken back only after its lease,
-/// which the holder
-///  renews while it works.
+/// which the holder renews while it works.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -234,8 +217,7 @@ pub fn drain_common_records_with_lease(
 }
 
 /// `drain_common_records` for a service round:
-/// `first` is the pause before the first new try of a push that could pass (nothing
-/// keeps no plan),
+/// `first` is the pause before the first new try of a push that could pass (nothing keeps no plan),
 /// and the plans the drain asks for are keyed by the common directory,
 /// which the service loop wakes by itself
 /// when one is due;
@@ -247,8 +229,7 @@ pub fn drain_common_records_with_lease(
 /// Why:
 ///   The body is the awaited one (`service_work_drains_awaiting.rs`);
 /// a caller inside the runtime cannot enter it and is told so,
-/// which leaves
-///  the records where they are until their lease ends.
+/// which leaves the records where they are until their lease ends.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

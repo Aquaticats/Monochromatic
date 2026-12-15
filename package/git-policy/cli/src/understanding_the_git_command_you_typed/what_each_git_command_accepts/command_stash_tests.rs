@@ -1,10 +1,8 @@
 //! What:
 //!  `git stash` dispatch and escape-hatch positions per subcommand,
-//!  with real-Git
-//!       controls for every subcommand table and for the top-level readings.
+//!  with real-Git controls for every subcommand table and for the top-level readings.
 //! Why:
-//!  A hatch spelled as a stash message or a path must be forwarded as that message or
-//!      path;
+//!  A hatch spelled as a stash message or a path must be forwarded as that message or path;
 //!  a hatch in option position must be found wherever the subcommand allows one.
 //!
 //! In TS you'd write (pseudocode):
@@ -276,8 +274,7 @@ fn tables_match_git_stash_completion_helpers() {
 
 /// Real Git stores the hatch text as the message,
 ///  refuses `-push`,
-///  and refuses an assumed
-/// push that meets a non-option.
+///  and refuses an assumed push that meets a non-option.
 #[test]
 fn top_level_readings_match_git() {
     let (directory, root): (PathBuf, PathBuf) = repository_with_tracked_file("stash-readings");

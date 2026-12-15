@@ -3,19 +3,15 @@
 //!  one reading per file the setup's plan writes,
 //!  with the text this build writes there and what stands there now,
 //!  the key-loading unit the machine has,
-//!  and each dataset measured under the checkout with the `canmount` value
-//!  the kernel's own reply answered for it.
+//!  and each dataset measured under the checkout with the `canmount` value the kernel's own reply answered for it.
 //! Why:
 //!  the owner's answer V7 asks `doctor` to print the boot setup,
-//!  and that setup is a set of files an earlier setup run wrote plus one
-//!  property on every dataset under the checkout,
-//!  so the check compares this build's own text with what stands on the
-//!  machine and with the value the kernel answered
+//!  and that setup is a set of files an earlier setup run wrote plus one property on every dataset under the checkout,
+//!  so the check compares this build's own text with what stands on the machine and with the value the kernel answered
 //!  (`doc/decision/cli-git-zfs-step-19-boot-mount-provider-and-ordering-choices.md`,
 //!  V1 to V9).
 //!  The texts are values rather than the plan's own types,
-//!  because the plan's folder and this one already sit in one loop the layout
-//!  allow list tolerates,
+//!  because the plan's folder and this one already sit in one loop the layout allow list tolerates,
 //!  and a tolerated loop may only lose uses
 //!  (`doc/decision/cli-git-layout-rules-on-with-a-shrinking-allow-list.md`;
 //!  `AGENTS.md` rule LYL).
@@ -38,8 +34,7 @@ use std::path::PathBuf;
 /// Why:
 ///  a missing file is a finding a person installs,
 ///  a file whose text differs is a finding a person replaces,
-///  and the two texts have to travel together so no reader compares one
-///  path's bytes with another file's text.
+///  and the two texts have to travel together so no reader compares one path's bytes with another file's text.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -66,8 +61,7 @@ pub struct PlannedFileReading {
 ///  a missing file is a finding a person installs,
 ///  a file whose text differs is a finding a person replaces,
 ///  and a path nobody could read proves nothing and has to stay unknown,
-///  because reporting it as absent would claim a file system answer nobody
-///  got
+///  because reporting it as absent would claim a file system answer nobody got
 ///  (`doc/planning/cli-git-zfs-worktree-implementation-plan.md`,
 ///  step 18,
 ///  "Open items").
@@ -97,8 +91,7 @@ pub enum FileAtInstallPath {
 }
 
 /// What:
-///  One dataset inside the checkout beside the `canmount` value a read of it
-///  answered.
+///  One dataset inside the checkout beside the `canmount` value a read of it answered.
 /// Why:
 ///  the owner's V4 sets `canmount=noauto` so `zfs mount -a` cannot mount such
 ///  a dataset before the gate proved the checkout,
@@ -125,8 +118,7 @@ pub struct NestedDatasetSetting {
 /// Why:
 ///  the gate's lines decide the provider,
 ///  the key unit and the two bounds,
-///  and every other file the plan writes is compared with the bytes on the
-///  machine,
+///  and every other file the plan writes is compared with the bytes on the machine,
 ///  so one value holds both sides and a control changes exactly one field.
 ///
 /// In TS you'd write (pseudocode):

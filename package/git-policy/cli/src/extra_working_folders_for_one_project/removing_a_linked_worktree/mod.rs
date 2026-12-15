@@ -175,8 +175,7 @@
 //!   the plan of a `git worktree remove` that names one directory and no option.
 //! - `worktree_remove_reports.rs`:
 //!   the reports a removal can end with,
-//!   one of them for a registration whose `modules` folder a command with no force
-//!   may not empty.
+//!   one of them for a registration whose `modules` folder a command with no force may not empty.
 //! - `worktree_removal_a_folder_a_failed_removal_left.rs`:
 //!   the folder a removal recorded in `failed` left standing while no registration serves it,
 //!   and the one sentence the next command of the repository says about it.

@@ -30,10 +30,8 @@ use std::time::Duration;
 ///  Exempt from a citation under `LQM` (class:
 /// notice pacing):
 /// it times a line the person reads or a log threshold,
-/// and
-///  nothing waits on it beyond the wait that already exists.
-/// Classed once in `doc/planning/cli-git-shipped-limits-
-///  audit.md`,
+/// and nothing waits on it beyond the wait that already exists.
+/// Classed once in `doc/planning/cli-git-shipped-limits- audit.md`,
 /// "Exempt limits";
 /// the coordinator's pick under the owner's delegation,
 /// open to the owner's veto.

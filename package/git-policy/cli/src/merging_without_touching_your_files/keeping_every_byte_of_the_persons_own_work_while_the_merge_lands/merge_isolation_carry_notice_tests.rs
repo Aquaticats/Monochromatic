@@ -139,8 +139,7 @@ fn a_command_in_a_line_quotes_a_path_with_a_space() {
 ///  and loses the line its own step built.
 /// Why:
 ///  The earlier line says what the path held when it was judged,
-/// and the checkout the command leaves holds
-///  the newer bytes,
+/// and the checkout the command leaves holds the newer bytes,
 /// so the two lines disagree about it
 /// (review `merge-notice-for-a-deleted-file` round 133,
 /// finding 3).
@@ -206,9 +205,7 @@ fn nothing_to_say_is_no_line() {
 ///  and never names a repository ref as the merge the person ran.
 /// Why:
 ///  The recovery of a killed merge has the merge's record and not the command the person typed,
-/// so a line built from the
-///  branch a merge lands on reads
-/// `git merge refs/heads/main`,
+/// so a line built from the branch a merge lands on reads `git merge refs/heads/main`,
 /// which is not a command anybody ran
 ///  (`merge-carry-review-round-2-findings-1`,
 /// its second finding).

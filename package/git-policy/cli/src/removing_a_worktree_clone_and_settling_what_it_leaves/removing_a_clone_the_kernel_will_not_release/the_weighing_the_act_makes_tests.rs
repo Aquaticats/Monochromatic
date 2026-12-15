@@ -10,8 +10,7 @@
 //!  and the state a refusal made after the plan names.
 //! Why:
 //!  The weighing is where the act decides whom it ends,
-//!  so each answer it must never give is stated here over a fixture process
-//!  table and a stated namespace read:
+//!  so each answer it must never give is stated here over a fixture process table and a stated namespace read:
 //!  no control mounts anything,
 //!  reads another account's process or signals a process it did not start.
 //!
@@ -87,8 +86,7 @@ const A_CONTROL_GROUP_FILE: &str = "/proc/4243/cgroup";
 /// which is `std::io::Error`'s own text for `EACCES`
 /// (`Permission denied`,
 /// then the error's number),
-/// stated here because the release builds it from the error rather than from
-/// a constant,
+/// stated here because the release builds it from the error rather than from a constant,
 /// and no read of a fixture table is refused by the kernel.
 const EACCES_PRINTS: &str = "Permission denied (os error 13)";
 
@@ -559,14 +557,11 @@ fn a_process_with_an_open_file_under_the_clone_is_weighed() {
 }
 
 /// What:
-///  The requester's own control group is spared even when its line names no
-///  unit.
+///  The requester's own control group is spared even when its line names no unit.
 /// Why:
-///  This machine's own harness prints `.../app.slice/claude-code-bash` for every
-///  command of one Bash tool,
+///  This machine's own harness prints `.../app.slice/claude-code-bash` for every command of one Bash tool,
 ///  which names no unit,
-///  and a removal that ended a task of that group would end the job that asked
-///  it.
+///  and a removal that ended a task of that group would end the job that asked it.
 #[test]
 fn the_requester_s_own_control_group_is_spared_when_its_line_names_no_unit() {
     let table: AProcessTable = AProcessTable::under("the-weighing-own-group");
@@ -610,10 +605,8 @@ fn the_requester_s_own_control_group_is_spared_when_its_line_names_no_unit() {
 ///  An enclosing unit is spared,
 ///  and the refusal names that half.
 /// Why:
-///  The manager and every slice above the requester's unit are never ended by
-///  any count,
-///  and a sentence that named the wrong half would send a person to a process
-///  the removal may end.
+///  The manager and every slice above the requester's unit are never ended by any count,
+///  and a sentence that named the wrong half would send a person to a process the removal may end.
 #[test]
 fn an_enclosing_unit_is_spared() {
     let table: AProcessTable = AProcessTable::under("the-weighing-enclosing-unit");
@@ -827,12 +820,10 @@ fn a_holder_namespace_is_not_called_locked_by_an_evidence_task_that_now_stands_i
 }
 
 /// What:
-///  A locked holder that is a service unit of this account's own user manager
-///  is weighed as that kind,
+///  A locked holder that is a service unit of this account's own user manager is weighed as that kind,
 ///  and the act refuses nothing for it.
 /// Why:
-///  The owner's answer of 2026-12-02 built the stop of that unit through the
-///  account's own manager,
+///  The owner's answer of 2026-12-02 built the stop of that unit through the account's own manager,
 ///  so the read that names the unit now decides which of the two locked rows the
 ///  holder takes rather than refusing the whole removal
 ///  (`doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`,
@@ -1086,10 +1077,8 @@ fn a_namespace_whose_tasks_could_not_be_listed_refuses_the_act() {
 }
 
 /// What:
-///  A task whose mount-namespace link the kernel refuses is not weighed and is
-///  named,
-///  and the act goes on with the tasks of its namespace that it could
-///  weigh.
+///  A task whose mount-namespace link the kernel refuses is not weighed and is named,
+///  and the act goes on with the tasks of its namespace that it could weigh.
 /// Why:
 ///  This is the state issue 6821 names:
 ///  the scan listed the task in a namespace it named,
@@ -1196,11 +1185,9 @@ fn a_task_whose_namespace_link_the_kernel_refuses_is_named_and_the_act_goes_on()
 /// What:
 ///  A task whose control-group file the kernel refuses is named the same way.
 /// Why:
-///  The two reads are the two ways a task of a named namespace can stay
-///  unweighed,
+///  The two reads are the two ways a task of a named namespace can stay unweighed,
 ///  and the task's group decides whether the removal spares it,
-///  so a line that named only the link's refusal would leave this half of the
-///  finding where it was.
+///  so a line that named only the link's refusal would leave this half of the finding where it was.
 #[test]
 fn a_task_whose_control_group_line_the_kernel_refuses_is_named_and_the_act_goes_on() {
     let table: AProcessTable = AProcessTable::under("the-weighing-group-refused");
@@ -1279,8 +1266,7 @@ fn a_task_whose_control_group_line_the_kernel_refuses_is_named_and_the_act_goes_
 ///  The project's answer keeps the ended case out of the line:
 ///  a task that ended is churn,
 ///  not a task the removal passed over,
-///  and a line about one would teach a person to read every ending holder as a
-///  hidden holder.
+///  and a line about one would teach a person to read every ending holder as a hidden holder.
 #[test]
 fn a_task_that_ended_is_skipped_with_no_line() {
     let table: AProcessTable = AProcessTable::under("the-weighing-task-ended");

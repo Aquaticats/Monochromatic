@@ -251,8 +251,7 @@ fn a_nested_row_under_the_checkout_is_reachable() {
     assert!(detail.contains('1'), "{detail}");
 }
 
-/// A nested row hanging from the home underlay the checkout replaced is a
-/// finding naming its path.
+/// A nested row hanging from the home underlay the checkout replaced is a finding naming its path.
 #[test]
 fn a_nested_row_hanging_from_the_replaced_tree_is_a_finding() {
     let table: MountCheckFacts = with_extra(mount_row(

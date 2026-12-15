@@ -4,19 +4,15 @@
 //!  all derived from the clone's canonical numeric dataset GUID.
 //! Why:
 //!  No request carries a path,
-//!  so both the wrapper and the root handler derive the folder's component from
-//!  data both already hold
+//!  so both the wrapper and the root handler derive the folder's component from data both already hold
 //!  (`doc/planning/cli-git-zfs-staging-under-cache-design.md`,
 //!  "The staging target and who creates it";
 //!  `doc/decision/cli-git-zfs-staging-under-cache.md`,
 //!  "Decision").
 //!  One clone has one component,
-//!  so two removals of one clone cannot share a folder and two clones cannot
-//!  collide.
-//!  The record's `.json` suffix and the claim's `.staged` suffix name shapes no
-//!  other reader of the wrapper picks up,
-//!  and the temporary name beside the record is the only stray an interrupted
-//!  write leaves.
+//!  so two removals of one clone cannot share a folder and two clones cannot collide.
+//!  The record's `.json` suffix and the claim's `.staged` suffix name shapes no other reader of the wrapper picks up,
+//!  and the temporary name beside the record is the only stray an interrupted write leaves.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -30,8 +26,7 @@ use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_
 /// The component every staging folder begins with.
 ///
 /// Why:
-///  The slot state asks whether a clone sits on such a folder and this route
-///  writes the folders,
+///  The slot state asks whether a clone sits on such a folder and this route writes the folders,
 ///  so the one copy of the name lives where both already read it
 ///  (`making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::staging_folder_component`).
 pub const STAGING_FOLDER_PREFIX: &str =
@@ -50,8 +45,7 @@ pub const CLAIM_SUFFIX: &str = ".staged";
 ///  Why a name is not one this route derives.
 /// Why:
 ///  A name read from the account's folder or from a claim is untrusted,
-///  and every reader compares it with the component it derived rather than
-///  resolving whatever the name says.
+///  and every reader compares it with the component it derived rather than resolving whatever the name says.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -126,8 +120,7 @@ pub fn staging_claim_name(guid: DatasetGuid) -> String {
 ///  The GUID one whole staging component names,
 ///  when the name begins with the prefix and holds nothing else.
 /// Why:
-///  The wrapper lists `~/.cache` by descriptor and must tell a folder it made
-///  from a record and from anything else,
+///  The wrapper lists `~/.cache` by descriptor and must tell a folder it made from a record and from anything else,
 ///  and `doctor` prints an entry it cannot match rather than removing it.
 ///
 /// In TS you'd write (pseudocode):

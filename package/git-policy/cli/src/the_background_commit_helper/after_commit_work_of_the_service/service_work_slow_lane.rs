@@ -14,8 +14,7 @@
 //! and the day holds four more such intervals,
 //! the longest 4 946 s
 //! (`doc/planning/git-policy-cli-push-jams-2026-11-10.md`).
-//! The owner's rules this serves are "nothing should ever wait forever or indefinitely" and
-//! "Do not disturb,
+//! The owner's rules this serves are "nothing should ever wait forever or indefinitely" and "Do not disturb,
 //! delay or slow other agents":
 //! a step that can take minutes is waited for by nobody,
 //! so it runs here and the round is left with the pushes
@@ -30,8 +29,7 @@
 //! the lane claims `SLOW_KINDS` and the round claims `PUSH_KINDS`,
 //! so the two never take each other's records and no lock is needed.
 //! A claim the lane keeps (a retryable answer,
-//! or a settling step that could not run) is looked at again by the lane at the
-//! moment its lease runs out,
+//! or a settling step that could not run) is looked at again by the lane at the moment its lease runs out,
 //! so the retry the answer promised needs no other request and no periodic poll;
 //! a wake that arrives before that moment ends the wait at once,
 //!  because no claim covers a record written and announced

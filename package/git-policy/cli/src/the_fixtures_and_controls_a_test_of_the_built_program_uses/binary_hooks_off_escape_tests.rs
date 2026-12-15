@@ -254,8 +254,7 @@ fn a_forwarded_command_runs_the_core_fsmonitor_program() {
 }
 
 /// The editor of `git config --edit` is a child of a wrapper-started Git,
-/// so a Git it starts directly inherits the
-///  options and runs no hook;
+/// so a Git it starts directly inherits the options and runs no hook;
 /// `git config` goes without the options only when it just reports configuration.
 #[test]
 fn a_git_started_by_the_config_editor_runs_no_hook() {

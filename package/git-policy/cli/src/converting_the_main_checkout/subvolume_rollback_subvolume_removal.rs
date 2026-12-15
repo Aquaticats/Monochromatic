@@ -7,8 +7,7 @@
 //! and the kernel refuses to destroy a subvolume
 //!  that holds another (`ENOTEMPTY`),
 //! so the nested ones go first.
-//! Where the mount does not allow an unprivileged
-//!  destroy,
+//! Where the mount does not allow an unprivileged destroy,
 //! an emptied subvolume is removed with `rmdir`,
 //! which the kernel allows for an empty subvolume root.
 //! This is its own file because the rule about nesting and the fallback are one concern that the rollback's steps
@@ -98,13 +97,11 @@ pub(crate) fn deeper_first(
 /// What:
 ///  Remove one subvolume that holds no other:
 /// by the destroy call where the mount allows it,
-/// else by emptying it and
-///  `rmdir`.
+/// else by emptying it and `rmdir`.
 /// Why:
 ///   Both end with the directory gone.
 /// A destroy that fails for any reason falls through to the emptying route,
-/// whose
-///  own failure is reported.
+/// whose own failure is reported.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

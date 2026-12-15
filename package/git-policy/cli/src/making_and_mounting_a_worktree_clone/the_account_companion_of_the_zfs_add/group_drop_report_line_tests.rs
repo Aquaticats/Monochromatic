@@ -132,12 +132,9 @@ const RESTRICTION_OFF: &str = "0";
 ///  command that turns that restriction off,
 ///  and says instead what the open asks for and where the kernel wrote its own answer.
 /// Why:
-///  The third line named Ubuntu 24.04's AppArmor restriction for every `EACCES` of the
-///  open,
-///  and the second line printed the setting that decides it (the alpha.47 release
-///  pass's Low 9):
-///  a host whose setting reads `0` or `absent` read a cause its own report
-///  contradicted,
+///  The third line named Ubuntu 24.04's AppArmor restriction for every `EACCES` of the open,
+///  and the second line printed the setting that decides it (the alpha.47 release pass's Low 9):
+///  a host whose setting reads `0` or `absent` read a cause its own report contradicted,
 ///  and a remedy for a rule that host does not have.
 ///
 /// In TS you'd write (pseudocode):

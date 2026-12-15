@@ -7,8 +7,7 @@
 //! Why:
 //!  every check takes its facts as a value,
 //!  so one healthy set lets each control change exactly the field it judges,
-//!  and the values are the ones this machine's design states rather than a
-//!  made-up route.
+//!  and the values are the ones this machine's design states rather than a made-up route.
 //!  Never part of the release executable.
 //!
 //! In TS you'd write (pseudocode):

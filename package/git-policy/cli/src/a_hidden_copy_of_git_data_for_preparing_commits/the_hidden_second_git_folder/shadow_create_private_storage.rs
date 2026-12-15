@@ -42,8 +42,7 @@ pub(crate) fn overwrite_private(
 ///  Gives a file the private file mode on Unix.
 /// Why:
 ///   The shadow config names the worktree root,
-/// includes the real common config and switches
-///  every hook off;
+/// includes the real common config and switches every hook off;
 /// it stays private to the account.
 ///  It names no hooks directory:
 /// every shadow command passes its own `core.hooksPath`.
@@ -87,8 +86,7 @@ pub(crate) fn create_parent(shadow: &Path) -> std::io::Result<()> {
 ///  Create a private directory unless another process made it first.
 /// Why:
 ///   Concurrent commits of one repository race to create the shared `monochromatic-git-policy-cli/shadow` parents;
-/// whoever loses has
-///   nothing left to do.
+/// whoever loses has nothing left to do.
 /// A path that exists as anything but a directory is still a failure.
 ///
 /// In TS you'd write (pseudocode):

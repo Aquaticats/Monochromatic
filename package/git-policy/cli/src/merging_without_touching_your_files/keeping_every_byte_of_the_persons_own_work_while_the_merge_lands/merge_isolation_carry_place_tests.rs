@@ -115,11 +115,9 @@ fn asides_beside(location: &Path) -> Vec<PathBuf> {
 ///  (a Kimi K3.1 Pro audit of every wait since `0.6.1-alpha.8`,
 /// its first finding).
 ///  The proof the second pass already uses is the same one:
-/// the identity the take checked is
-///  unchanged,
+/// the identity the take checked is unchanged,
 /// no process this command can read holds the file open,
-/// and its bytes are still the
-///  ones the merge's capture holds (`merge_isolation_take_asides.rs`,
+/// and its bytes are still the ones the merge's capture holds (`merge_isolation_take_asides.rs`,
 /// `may_remove_the_aside_awaiting`).
 ///  The holder is a child of this process,
 ///  because the scan for open descriptors leaves this process out.

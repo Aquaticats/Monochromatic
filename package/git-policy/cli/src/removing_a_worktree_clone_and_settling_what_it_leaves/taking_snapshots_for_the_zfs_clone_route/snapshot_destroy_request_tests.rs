@@ -2,22 +2,16 @@
 //!  Controls for the one snapshot-destroy request:
 //! its operation,
 //! its pool,
-//! its
-//!  `snaps` list,
+//! its `snaps` list,
 //! the absence of `defer` in the bytes the kernel reads,
-//! and the
-//!  detector that would see the key if one were added.
+//! and the detector that would see the key if one were added.
 //! Why:
 //!  The absence of `defer` is the design's decision,
-//! and the host control must be
-//!  able to fail:
-//! the last control here adds the key to a request and shows the
-//!  detector report it,
-//! so the green control proves the bytes rather than the
-//!  detector's optimism.
+//! and the host control must be able to fail:
+//! the last control here adds the key to a request and shows the detector report it,
+//! so the green control proves the bytes rather than the detector's optimism.
 //!  These controls are device-free:
-//! a request is built and its own input
-//!  bytes are read,
+//! a request is built and its own input bytes are read,
 //! which is exactly what the kernel reads.
 //!
 //! In TS you'd write (pseudocode):
@@ -108,8 +102,7 @@ fn the_encoded_request_carries_no_defer_key() {
 /// The detector sees a `defer` key when a request carries one.
 ///
 /// This is the green control's own red half:
-/// without it a detector that always
-///  answered `true` would pass the control above.
+/// without it a detector that always answered `true` would pass the control above.
 #[test]
 fn the_defer_detector_sees_a_key_when_one_is_present() {
     let name = checked_name(Operation::DestroySnaps, POOL, NameField::CommandName, POOL)

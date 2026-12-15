@@ -11,8 +11,7 @@
 //!  so the gather's own seam is what a control drives
 //!  (`package/git-policy/cli/doc/how-to-write-this-packages-code-and-tests.md`,
 //!  "No test on the host opens `/dev/zfs`").
-//!  Every answer a control does not state is the healthy one for the design's
-//!  layout,
+//!  Every answer a control does not state is the healthy one for the design's layout,
 //!  so a control that judges one fact states that fact and nothing else.
 //!  Never part of the release executable.
 //!
@@ -53,8 +52,7 @@ use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_th
 ///  each one a control may state.
 /// Why:
 ///  One value answers every question the gather asks the kernel,
-///  so a control changes the one answer it judges and every other read stays
-///  the healthy one.
+///  so a control changes the one answer it judges and every other read stays the healthy one.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

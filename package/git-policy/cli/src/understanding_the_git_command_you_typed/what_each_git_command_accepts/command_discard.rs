@@ -8,21 +8,18 @@
 //!  `git read-tree` and the `--abort` forms of `merge`,
 //! `rebase`,
 //! `cherry-pick`,
-//! `revert` and `am` can overwrite or
-//!  delete uncommitted state.
+//! `revert` and `am` can overwrite or delete uncommitted state.
 //! Why:
 //!  The linked-worktree policy confines such commands:
 //! it rejects them in the main worktree and,
-//! once the worktree
-//!  holds uncommitted state,
+//! once the worktree holds uncommitted state,
 //! in a linked worktree too.
 //!  Every `git read-tree` form Git accepts writes the index or,
 //! with `-u`,
 //! worktree files,
 //!  so each is read as what it writes.
 //! Each region is read as Git 2.56.0 reads it,
-//! so a spelling
-//!  Git accepts as `--force` is not missed and a value that looks like a flag is not mistaken for one.
+//! so a spelling Git accepts as `--force` is not missed and a value that looks like a flag is not mistaken for one.
 //! Gotcha:
 //!  Where Git itself refuses the region the answer is the refusal;
 //! the caller lets Git say so.
@@ -79,8 +76,7 @@ pub(crate) const RECURSE_SUBMODULES: u16 = 4;
 ///  An `enum` is a closed set of named alternatives.
 /// Why:
 ///   A region that overwrites is judged by the worktree kind;
-/// one that only moves `HEAD` loses nothing unless
-///  local changes exist,
+/// one that only moves `HEAD` loses nothing unless local changes exist,
 /// so it is judged by them alone.
 ///
 /// In TS you'd write (pseudocode):
@@ -108,11 +104,9 @@ pub enum Discard {
 ///  a forced switch and a hard reset write a tree into the worktree,
 ///  and
 ///  which tree decides whether an ignored file the worktree holds is replaced;
-///  the tree is the first
-///  positional token before `--`,
+///  the tree is the first positional token before `--`,
 ///  and the tokens after `--` are paths.
-///  A region Git refuses
-///  names nothing.
+///  A region Git refuses names nothing.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -137,8 +131,7 @@ pub fn revision_before_paths(
 /// Why:
 ///   `git switch -` means the previous branch,
 ///  and no other Git command reads `-` as one:
-///  `git ls-tree -`
-///  fails,
+///  `git ls-tree -` fails,
 ///  so the tree a forced switch writes would be read as `HEAD` and the wrong tree protected.
 ///  `@{-N}` is resolved by Git wherever an object name is read,
 ///  so only `-` needs an expression of its own.
@@ -164,13 +157,11 @@ pub fn previous_branch_expression(revision: &[u8]) -> Option<&'static [u8]> {
 /// `--theirs`,
 /// a path list (`--`,
 /// `--pathspec-from-file`,
-/// or a tree-ish followed
-///  by paths) overwrite files;
+/// or a tree-ish followed by paths) overwrite files;
 /// a lone name moves `HEAD` or,
 /// when it is a file,
 /// overwrites it,
-/// so it counts as a
-///  `HEAD` move that is rejected once local changes exist.
+/// so it counts as a `HEAD` move that is rejected once local changes exist.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -242,8 +233,7 @@ pub(crate) fn is_equals(byte: &u8) -> bool {
 /// with or without an `=value`.
 /// Why:
 ///   Git accepts every unambiguous prefix of a long option;
-/// `minimum` is the shortest prefix that no sibling
-///  option of the command shares.
+/// `minimum` is the shortest prefix that no sibling option of the command shares.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -306,8 +296,7 @@ pub fn restore_discard(region: &[OsString]) -> Discard {
 /// so the guidance differs from a restore of file content;
 ///  `--worktree` beside it brings the files back in.
 /// `--st` and `--w` are the shortest unambiguous prefixes.
-/// A token that
-///  is the value of `--source`,
+/// A token that is the value of `--source`,
 /// `-s` or `--conflict` is that value and never a flag (`restore --source -W --staged` names
 ///  a revision `-W` and restores the index only).
 ///
@@ -406,8 +395,7 @@ pub(crate) fn restore_source(region: &[OsString]) -> Option<OsString> {
 /// `git mv` or `git checkout-index` region.
 /// Why:
 ///   Each refuses to overwrite or delete a modified file unless forced;
-/// `-f` and `--force` are the only way
-///  these commands discard.
+/// `-f` and `--force` are the only way these commands discard.
 /// `--fo` is the shortest prefix of `--force` in all three.
 ///
 /// In TS you'd write (pseudocode):
@@ -510,8 +498,7 @@ pub fn read_tree_discard(region: &[OsString]) -> Result<Discard, OptionError> {
 /// Why:
 ///   Aborting restores the pre-operation index and worktree,
 /// discarding everything done since,
-/// including the
-///  hand edits that resolved a conflict.
+/// including the hand edits that resolved a conflict.
 /// `--ab` is the shortest prefix no sibling option shares.
 ///
 /// In TS you'd write (pseudocode):

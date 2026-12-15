@@ -1,7 +1,6 @@
 //! What:
 //!  The walk to one clone slot:
-//!  the parent folder and the slot compared against the identities the store
-//!  recorded,
+//!  the parent folder and the slot compared against the identities the store recorded,
 //!  the two descriptors that must name one folder,
 //!  and the first observation that records a slot the store holds nothing for.
 //! Why:
@@ -9,8 +8,7 @@
 //!  the no-crossing walk,
 //!  the recorded parent identity,
 //!  the recorded slot identity,
-//!  and the proof that the reading descriptor and the mount target name one
-//!  folder,
+//!  and the proof that the reading descriptor and the mount target name one folder,
 //!  so a later path lookup that reaches another folder cannot pass unnoticed
 //!  (`doc/planning/cli-git-zfs-worktree-design-proposal.md`,
 //!  "Descriptor mount and unmount";
@@ -261,8 +259,7 @@ pub fn hold_clone_slot_under_root_control(
 /// What:
 ///  Walk to a slot the store holds no record for yet,
 ///  comparing the parent and recording nothing,
-///  so the sweep can publish the slot's first observation from the folder it
-///  opened.
+///  so the sweep can publish the slot's first observation from the folder it opened.
 /// Why:
 ///  The first observation is the plan's step 8 record:
 ///  root opens and checks the account's underlay before the attach,

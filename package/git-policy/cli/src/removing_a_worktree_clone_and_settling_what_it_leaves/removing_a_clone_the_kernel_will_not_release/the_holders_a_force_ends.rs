@@ -116,8 +116,7 @@ use std::path::Path;
 ///  and it asks the act's own caller once per removal at two forces.
 /// Why:
 ///  The first call decides whether the removal can finish at all,
-///  while nothing outside this process
-///  has changed yet;
+///  while nothing outside this process has changed yet;
 ///  the second ends the holders of the command's own namespace that keep the clone from unmounting;
 ///  the third weighs every holder a fresh scan named after the plan,
 ///  ends the ones the table ends by ending their blockers through their own pins,

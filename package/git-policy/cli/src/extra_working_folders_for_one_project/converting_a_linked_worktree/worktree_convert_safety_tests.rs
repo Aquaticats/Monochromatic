@@ -1,13 +1,11 @@
 //! Controls for the review findings on the conversion:
 //! the journal's files,
 //! the identity of the stage,
-//! what a late writer
-//!  loses,
+//! what a late writer loses,
 //! the pinned removal,
 //! nested registrations in any layout,
 //! refusals by kind,
-//! and a
-//!  failed index refresh.
+//! and a failed index refresh.
 
 use super::*;
 /// The wait for a child the control started and ends itself,
@@ -163,8 +161,7 @@ fn a_fresh_journal_never_replaces_one_that_exists() {
 
 /// A directory at the converting name that the journal has no identity for is foreign:
 /// it is not synced into,
-/// not exchanged and
-///  not destroyed by the abandon,
+/// not exchanged and not destroyed by the abandon,
 /// whether someone made it or the run was killed between creating and recording it.
 #[test]
 fn a_foreign_stage_is_never_synced_into_exchanged_or_destroyed() {
@@ -346,12 +343,10 @@ fn a_permission_change_after_the_proof_keeps_the_old_tree() {
 /// time,
 /// mode,
 /// owner and attributes;
-/// an edit that keeps the length and puts the time back leaves all of them
-///  equal,
+/// an edit that keeps the length and puts the time back leaves all of them equal,
 /// so the removal deleted the bytes the person wrote.
 /// The file's change time cannot be put back,
-/// and
-///  the contents are compared for a file that changed after the proof.
+/// and the contents are compared for a file that changed after the proof.
 #[test]
 fn a_same_size_edit_with_the_time_put_back_after_the_proof_keeps_the_old_tree() {
     let (parent, _root, worktree) = quiet_worktree("safety-same-size");
@@ -396,15 +391,12 @@ fn a_same_size_edit_with_the_time_put_back_after_the_proof_keeps_the_old_tree() 
 /// What:
 ///  A same-size edit made during the proving pass,
 /// after that file was examined,
-/// with its modification time put
-///  back,
+/// with its modification time put back,
 /// keeps the old tree and is named.
 /// Why:
 ///  The instant the removal compares change times against was taken when the pass ended,
-/// so an edit
-///  made while the pass ran had a change time before it and its contents were never compared,
-/// and the
-///  removal deleted the only copy of the edited bytes.
+/// so an edit made while the pass ran had a change time before it and its contents were never compared,
+/// and the removal deleted the only copy of the edited bytes.
 #[test]
 fn a_same_size_edit_during_the_proving_pass_keeps_the_old_tree() {
     let (parent, _root, worktree) = quiet_worktree("safety-during-proof");
@@ -454,8 +446,7 @@ fn a_same_size_edit_during_the_proving_pass_keeps_the_old_tree() {
 /// keeps the old tree and is named.
 /// Why:
 ///  Only the old file's change time decided whether the contents were read,
-/// so an edit to the installed file
-///  left both sides equal by every compared field,
+/// so an edit to the installed file left both sides equal by every compared field,
 /// and the old tree,
 /// the only copy of the earlier bytes,
 ///  was deleted.
@@ -494,8 +485,7 @@ fn a_same_size_edit_to_the_installed_copy_keeps_the_old_tree() {
 }
 
 /// A difference between the old tree and the installed one keeps the old tree and is reported;
-/// nothing is ever copied from the
-///  old tree,
+/// nothing is ever copied from the old tree,
 /// so an edit made to the installed worktree is never overwritten.
 #[test]
 fn a_difference_keeps_the_old_tree_and_nothing_is_copied() {
@@ -707,8 +697,7 @@ fn a_nested_registration_is_found_in_a_bare_layout() {
 
 /// A refusal is exempt by what it is and who owns it,
 /// not by its words:
-/// a nested worktree whose name contains the converting
-///  suffix still stops a resumed conversion.
+/// a nested worktree whose name contains the converting suffix still stops a resumed conversion.
 #[test]
 fn a_nested_worktree_named_like_the_stage_still_stops_a_resume() {
     let (parent, root, worktree) = quiet_worktree("safety-suffix");
@@ -745,8 +734,7 @@ fn a_nested_worktree_named_like_the_stage_still_stops_a_resume() {
 }
 
 /// An index that cannot be refreshed stops the conversion with the old tree kept and the journal where it was;
-/// the next run
-///  finishes it.
+/// the next run finishes it.
 #[test]
 fn a_failed_index_refresh_keeps_the_old_tree() {
     let (parent, _root, worktree) = quiet_worktree("safety-index");
@@ -797,16 +785,14 @@ fn a_failed_index_refresh_keeps_the_old_tree() {
 /// Why:
 ///   The event is the answer itself:
 /// a run that blocked on a named pipe's open never gives one,
-/// and a run that
-///  is merely slow on this disk gives it late.
+/// and a run that is merely slow on this disk gives it late.
 /// A stated patience confused the two:
 /// measured on 2026-11-09 with the host at a load average of 70,
 /// the control below failed alone in 24.7 s at
 ///  "a run with a pipe for a journal did not finish within 20s" while the run was working,
 /// and passed alone on quieter minutes.
 /// The window is the watchdog's own (`test_support::STILL_WORKING_WINDOW`),
-/// so a blocked open ends the wait and a slow
-///  disk does not.
+/// so a blocked open ends the wait and a slow disk does not.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -1040,8 +1026,7 @@ fn a_dry_run_sees_an_exchange_the_journal_has_not_recorded() {
 /// The old root is recorded with its birth time:
 /// the journal keeps it,
 /// one written before it was recorded still reads,
-/// and a
-///  directory with the same inode but another birth time is not the old root.
+/// and a directory with the same inode but another birth time is not the old root.
 #[test]
 fn the_old_root_is_recorded_with_its_birth_time_and_compared_with_it() {
     let (parent, _root, worktree) = quiet_worktree("safety-birth");
@@ -1167,8 +1152,7 @@ fn administrative_directory(
 /// The sweep removes a temporary file only when the process that made it is gone:
 /// the journal,
 /// the claim of the conversion,
-/// the temporary file of a running process and every name that is no
-/// temporary file all stay.
+/// the temporary file of a running process and every name that is no temporary file all stay.
 #[test]
 fn the_sweep_keeps_every_file_whose_maker_may_still_run() {
     let live: String = format!("cli-git-convert.tmp.{}.{}", std::process::id(), 1);
@@ -1309,8 +1293,7 @@ fn a_name_that_would_end_the_parentheses_cannot_rewrite_the_swap_refusal() {
     assert_eq!(line.matches('\n').count(), 0, "{line:?}");
 }
 
-/// The line that keeps the converted tree for a process still inside it
-/// names that process the same way.
+/// The line that keeps the converted tree for a process still inside it names that process the same way.
 #[test]
 fn a_name_that_would_end_the_parentheses_cannot_rewrite_the_removal_line() {
     let line: String =
@@ -1338,8 +1321,7 @@ fn a_name_that_would_end_the_parentheses_cannot_rewrite_the_conversion_refusal()
     assert_eq!(line.matches('\n').count(), 0, "{line:?}");
 }
 
-/// The line that keeps a stage or an abandoned tree for a process inside it
-/// names that process the same way.
+/// The line that keeps a stage or an abandoned tree for a process inside it names that process the same way.
 #[test]
 fn a_name_that_would_end_the_parentheses_cannot_rewrite_the_abandon_line() {
     let line: String =

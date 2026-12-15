@@ -6,14 +6,12 @@
 //! and every write through it holds that lock for
 //!  as long as the write takes.
 //!  A warning is written on a thread of its own and abandoned at its ceiling (`work_awaited_within_a_ceiling.rs`),
-//! so a worker
-//!  still waiting inside a write would hold that lock,
+//! so a worker still waiting inside a write would hold that lock,
 //! and the commit's next synchronous write to standard error would
 //!  wait for it with no end (`doc/planning/cli-git-health-route-findings-on-main.md`,
 //! the round-2 review).
 //!  Writing the bytes to the descriptor itself takes no lock this process shares,
-//! so an abandoned worker owns nothing another
-//!  writer can wait for.
+//! so an abandoned worker owns nothing another writer can wait for.
 //!  A line that goes to a terminal or a file arrives unbuffered,
 //! which is what an unbuffered `stderr` does anyway.
 //!
@@ -33,8 +31,7 @@ use std::io::Write;
 /// Why:
 ///   A caller passes it where a stream is expected,
 /// and nothing is shared between threads,
-/// so a write that blocks
-///  holds no lock another writer needs.
+/// so a write that blocks holds no lock another writer needs.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

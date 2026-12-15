@@ -1,11 +1,9 @@
 //! What:
 //!  The complete option table of `git branch` in Git 2.56.0.
 //! Why:
-//!  Whether `git branch <name>` creates a branch depends on which action options were
-//!      given,
+//!  Whether `git branch <name>` creates a branch depends on which action options were given,
 //!  and whether a token is a name depends on each option's arity.
-//!  Rows follow
-//!      `options[]` in `cmd_branch` (builtin/branch.c:992-1050) in source order.
+//!  Rows follow `options[]` in `cmd_branch` (builtin/branch.c:992-1050) in source order.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -15,8 +13,7 @@
 /// What:
 ///  Bring the row type,
 ///  its builder and the arity names into this file.
-///  `UNREAD` is the
-///       identifier of rows no branch fact reads.
+///  `UNREAD` is the identifier of rows no branch fact reads.
 /// Why:
 ///   The table is data for the shared tokenizer.
 ///
@@ -97,12 +94,10 @@ pub const RECURSE_SUBMODULES: u16 = 19;
 ///  `pub const NAME: &[OptionSpec] = &[...]` is a table baked into the program.
 /// Why:
 ///   `--contains` and its relatives are `PARSE_OPT_LASTARG_DEFAULT`:
-///  they take the next
-///       token unless they are last.
+///  they take the next token unless they are last.
 ///  `--color`,
 ///  `--abbrev`,
-///  `--column` and `--track` take
-///       an attached value only,
+///  `--column` and `--track` take an attached value only,
 ///  so `git branch --color name` creates `name`.
 ///
 /// In TS you'd write (pseudocode):

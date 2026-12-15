@@ -1,7 +1,6 @@
 //! What:
 //!  `git push` region facts in every spelling Git 2.56.0 accepts,
-//!  with real-Git
-//!       controls for the table and for the readings the incumbent got wrong.
+//!  with real-Git controls for the table and for the readings the incumbent got wrong.
 //! Why:
 //!  `isDryRun` gates the manual-push policy checks;
 //!  reading a push option's value `-n`
@@ -141,8 +140,7 @@ fn reports_wrapper_flags_and_refusals() {
 }
 
 /// The copied table lists exactly the long options,
-///  required values and negations the
-/// binary reports.
+///  required values and negations the binary reports.
 #[test]
 fn table_matches_git_push_completion_helper() {
     let (directory, root): (PathBuf, PathBuf) = repository_with_tracked_file("push-table");
@@ -161,8 +159,7 @@ fn remote_refs(remote: &Path) -> String {
 
 /// Real Git accepts `--at`,
 ///  sends nothing for `-nf`,
-///  and reads `-n` after `-o` as a push
-/// option value,
+///  and reads `-n` after `-o` as a push option value,
 ///  so that push is real.
 #[test]
 fn abbreviation_cluster_and_value_readings_match_git() {

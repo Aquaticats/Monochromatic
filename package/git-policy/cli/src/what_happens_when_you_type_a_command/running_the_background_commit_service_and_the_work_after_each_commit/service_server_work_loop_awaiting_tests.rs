@@ -31,12 +31,10 @@ fn run(noted: impl std::future::Future<Output = ClaimWatch>) -> ClaimWatch {
 /// Why:
 ///  Finding 2 of the review of `b3d00b3be4`:
 /// the write failed on the job's thread,
-///  which kept the directory in the copy it
-///  handed back,
+///  which kept the directory in the copy it handed back,
 ///  and the caller kept the clone it made before the job.
 /// That clone's list of notes it owes was empty,
-/// so
-///  `needs_retry` was false and no retry was scheduled:
+/// so `needs_retry` was false and no retry was scheduled:
 /// the process could be killed with no restart note and the new
 ///  service would not know which directory held pending after-commit work.
 #[test]

@@ -26,8 +26,7 @@
 ///  (`watch_while_running`).
 /// Why:
 ///   A command is judged under limits somebody states,
-///  and a control whose own work needs more processor time than the shared figure allows
-///  states its own here.
+///  and a control whose own work needs more processor time than the shared figure allows states its own here.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -77,8 +76,7 @@ use std::process::{
 };
 
 /// The signal `timeout --signal=KILL` re-raises on itself when the bound it was given was hit:
-///  it kills
-/// the command,
+///  it kills the command,
 ///  then re-raises the same signal on itself.
 /// Why it is here:
 ///  the helpers that run a command under `/usr/bin/timeout` and read its status back need the mark
@@ -164,12 +162,10 @@ pub fn is_a_wait_notice(line: &[u8]) -> bool {
 ///  The bytes without the lines that are notices about a wait.
 /// Why:
 ///  A step that outlasts its notice grace (5 seconds for a query,
-/// 10 for a bulk step) prints a notice on standard
-///  error however healthy it is,
+/// 10 for a bulk step) prints a notice on standard error however healthy it is,
 /// and a loaded host stretches any step past that.
 /// The commit service tells a client whose own commit is in its branch write that it is inside it,
-/// which the owner
-///  asked for (2026-11-04,
+/// which the owner asked for (2026-11-04,
 /// "Short extra wait":
 /// the commit may be on the branch already,
 /// so the client is told when the write starts),
@@ -179,15 +175,12 @@ pub fn is_a_wait_notice(line: &[u8]) -> bool {
 /// The longer warning of the same write,
 /// which a client queued behind it reads after minutes,
 /// goes too.
-/// A control that compares the
-///  wrapper's diagnostics with native Git's words means the words,
+/// A control that compares the wrapper's diagnostics with native Git's words means the words,
 /// not that the host was fast,
-/// so it compares what
-///  is left.
+/// so it compares what is left.
 /// Only a line that is a wait notice goes;
 /// every other line stays,
-/// and a control that
-///  asserts a notice reads the raw bytes.
+/// and a control that asserts a notice reads the raw bytes.
 pub fn without_wait_notices(bytes: &[u8]) -> Vec<u8> {
     return bytes
         .split_inclusive(|byte| {
@@ -224,8 +217,7 @@ pub fn observe(
 }
 
 /// What a command run under the shared test hang guard (`TIME_BOUND_SECONDS`) asks the wrapper to do,
-/// read the way the
-///  wrapper reads it.
+/// read the way the wrapper reads it.
 pub enum SharedBoundMisuse {
     /// A commit the wrapper lands through its transaction.
     CommitTransaction,
@@ -240,8 +232,7 @@ pub enum SharedBoundMisuse {
 /// Why:
 ///  The shared hang guard is for single Git commands,
 /// and is not a limit on how long the wrapper may take.
-///  A landed commit starts 40 Git processes and makes 36
-///  sync calls (`binary_budget_tests.rs`),
+///  A landed commit starts 40 Git processes and makes 36 sync calls (`binary_budget_tests.rs`),
 /// against one process for direct Git,
 /// and a manual page starts 9 more
 ///  (`man`,
@@ -252,11 +243,9 @@ pub enum SharedBoundMisuse {
 /// `groff`,
 /// `troff`,
 /// `grotty`),
-/// so under host load either one can pass
-///  the bound while the policy it is there to test works.
+/// so under host load either one can pass the bound while the policy it is there to test works.
 /// This check does not depend on timing,
-/// so a misuse fails
-///  on every host,
+/// so a misuse fails on every host,
 /// loaded or quiet,
 /// instead of once a day on a busy one.
 /// The check judges a line that runs the wrapper:
@@ -326,8 +315,7 @@ pub fn shared_bound_misuse(command: &Command) -> Option<SharedBoundMisuse> {
 /// and only then runs `cleanup`.
 /// Why:
 ///   The input is written by a thread of its own,
-/// so a child that fills its output before it reads all its input is not
-///  deadlocked by the test,
+/// so a child that fills its output before it reads all its input is not deadlocked by the test,
 /// and both pipes are drained on threads:
 /// a command that writes much is not idle.
 ///  The kill is claimed before the cleanup because the cleanup can take longer than the grace in which an unclaimed kill
@@ -368,8 +356,7 @@ pub fn supervised_wait(
 ///  When the supervisor ended the command,
 ///  with the supervisor's message.
 ///  When this wait ended the command at the bound,
-///  or a process that outlived the command still holds one of its
-///  pipes;
+///  or a process that outlived the command still holds one of its pipes;
 ///  see `Answer::refuse_a_second_ending`.
 pub fn observe_raw(
     command: &mut Command,
@@ -434,8 +421,7 @@ pub fn observe_without_waiting_for_the_after_commit_work(
 /// so the bound,
 /// the misuse check and the reading live once.
 ///  `limits` are a control's own (`observe_under`),
-///  entered for the command the moment it exists so no look of the monitor can judge it by another figure
-///  first,
+///  entered for the command the moment it exists so no look of the monitor can judge it by another figure first,
 ///  or `None` to leave it to the monitor's own finding of the shared bound.
 ///  The command leads a process group of its own,
 ///  which is the group the bound ends;
@@ -518,8 +504,7 @@ use crate::support_observation_waiting_for_the_after_commit_work::settle_service
 /// The controls of the wait above:
 /// the endings a command can come back with,
 /// a pipe a descendant holds,
-/// and a
-/// command that writes more than a pipe holds.
+/// and a command that writes more than a pipe holds.
 #[cfg(test)]
 #[path = "binary_support_observation_tests.rs"]
 mod tests;

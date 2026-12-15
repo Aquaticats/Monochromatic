@@ -7,22 +7,16 @@
 //!  a thread that ended and a table this process may not read.
 //! Why:
 //!  A namespace's table is the namespace's,
-//!  so a thread that exits between the listing and the read costs a retry and
-//!  not the namespace:
+//!  so a thread that exits between the listing and the read costs a retry and not the namespace:
 //!  the next live thread of it answers the same mounts
 //!  (`proc_pid_mountinfo(5)`).
-//!  The order matters because a table is rendered from the root of the thread
-//!  it is read through:
-//!  a thread chrooted away from the clone renders a table without it and
-//!  answers no error,
+//!  The order matters because a table is rendered from the root of the thread it is read through:
+//!  a thread chrooted away from the clone renders a table without it and answers no error,
 //!  so the threads at the reader's own root are tried first
 //!  (`crate::the_parts_that_run_as_root_and_the_scans_they_make::scanning_other_mount_namespaces::mount_namespace_tasks`).
-//!  The two failures are kept apart because they mean different things to a
-//!  caller:
-//!  a thread that ended leaves no doubt about the namespace once a sibling
-//!  answers,
-//!  while a table this process may not open is a namespace whose mounts are
-//!  unknown,
+//!  The two failures are kept apart because they mean different things to a caller:
+//!  a thread that ended leaves no doubt about the namespace once a sibling answers,
+//!  while a table this process may not open is a namespace whose mounts are unknown,
 //!  and the holder scan reports it rather than treating it as empty
 //!  (`doc/planning/cli-git-zfs-worktree-design-proposal.md`,
 //!  "Mounts held by other namespaces").
@@ -84,8 +78,7 @@ pub enum TaskTableAttempt {
     },
     /// The thread ended before its table could be read,
     /// which is what `ENOENT`,
-    /// `ESRCH` and `EINVAL` say about a thread that is
-    /// gone.
+    /// `ESRCH` and `EINVAL` say about a thread that is gone.
     Ended {
         /// The thread.
         thread: PathBuf,
@@ -191,8 +184,7 @@ impl NamespaceTableRead {
 ///  One table per namespace is what the scan costs,
 ///  and the first thread that answers it is the one whose root sees the most:
 ///  a namespace whose threads all ended before the read has no table here,
-///  and the caller reports that rather than reading nothing and calling the
-///  namespace clear.
+///  and the caller reports that rather than reading nothing and calling the namespace clear.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

@@ -13,8 +13,7 @@
 //!  The fold of every kept name of a Git directory folds the logs among those names and holds that same lock,
 //!  so a control reaches the ban's fact through either call.
 //!  Measured on 2026-11-27 for issue 6602:
-//!  the control of a log that keeps growing failed one threaded run of ten modules with `left: Busy right:
-//!  Folded`,
+//!  the control of a log that keeps growing failed one threaded run of ten modules with `left: Busy right: Folded`,
 //!  and held that run's module alone.
 //!  The writer descriptor a control keeps across two folds is copied the same way,
 //!  and `writer_check` reads the copy of it as a program still holding the moved log open,
@@ -22,8 +21,7 @@
 //!  `cargo test` runs a crate's tests as threads of one process,
 //!  and the container gate starts each test in a process of its own,
 //!  so the gate cannot show either.
-//!  A control that starts `run_the_body_in_a_child_of_its_own` first asks its question in a child of the test
-//!  binary,
+//!  A control that starts `run_the_body_in_a_child_of_its_own` first asks its question in a child of the test binary,
 //!  which holds that one control and forks nothing
 //!  (`testing/process_wide_state_child_test_support.rs`).
 //!  A control that folds once in the run's own process is no finding:

@@ -6,16 +6,13 @@
 //! and a checkout of twenty thousand files measured several times faster with
 //!  `checkout.workers=0` (one worker per logical CPU).
 //! The owner decided on 2026-11-03 "Pass only if unset":
-//! a value the person
-//!  set anywhere Git reads (a configuration file of any scope,
+//! a value the person set anywhere Git reads (a configuration file of any scope,
 //! `GIT_CONFIG_*`,
 //! `GIT_CONFIG_PARAMETERS`,
-//! a `-c` or
-//!  `--config-env` they typed) is theirs and stands alone;
+//! a `-c` or `--config-env` they typed) is theirs and stands alone;
 //! only where nothing sets the key does the wrapper put
 //!  `-c checkout.workers=0` before the subcommand of its own checkout run.
-//! The files are read through the one configuration
-//!  read the wrapper already makes,
+//! The files are read through the one configuration read the wrapper already makes,
 //! so no extra Git start is added.
 //!
 //! In TS you'd write (pseudocode):
@@ -115,8 +112,7 @@ fn word_names_key(word: &OsStr) -> bool {
 ///   Git reads these after every file,
 /// so a value there is the person's whatever the files say;
 /// the check is on the text,
-/// so a
-///  spelling the reader would decline is still found.
+/// so a spelling the reader would decline is still found.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -185,8 +181,7 @@ fn as_os_str_pair((name, value): &(OsString, OsString)) -> (&OsStr, &OsStr) {
 /// Why:
 ///   A configuration that cannot be read leaves the answer unknown,
 /// and unknown means the person's setting may exist,
-/// so
-///  nothing is added.
+/// so nothing is added.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -263,8 +258,7 @@ pub fn insert_parallel_checkout(arguments: &mut Vec<OsString>) {
 /// Why:
 ///   That run is the checkout the person's `git worktree add` would have made,
 /// so it takes the same option;
-/// every other step
-///  of the ladder is a bookkeeping or difference step and stays as it is.
+/// every other step of the ladder is a bookkeeping or difference step and stays as it is.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

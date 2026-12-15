@@ -64,8 +64,7 @@ pub fn enabled(variables: &[(OsString, OsString)]) -> bool {
 /// Why:
 ///   Controls that count the starts of a stand-in Git,
 /// or that need an unstartable Git to fail,
-/// measure the process
-///  path,
+/// measure the process path,
 /// which stays the fallback for everything the readers decline.
 ///
 /// In TS you'd write (pseudocode):

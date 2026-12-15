@@ -1,12 +1,10 @@
 //! What:
-//!  The one function a removal calls before the first snapshot request and again before the head
-//!  destroy,
+//!  The one function a removal calls before the first snapshot request and again before the head destroy,
 //!  and the judgement the look inside the lineage proof makes.
 //! Why:
 //!  Destroying the last clone of a snapshot somebody marked for deferred destroy destroys that
 //!  snapshot in the same transaction,
-//!  so a removal checks that the clone and its origin are the objects it planned and that the
-//!  origin is not marked,
+//!  so a removal checks that the clone and its origin are the objects it planned and that the origin is not marked,
 //!  and refuses otherwise
 //!  (`doc/decision/cli-git-zfs-worktree-design.md`,
 //!  "What was decided",
@@ -78,8 +76,7 @@ pub enum Verdict {
 ///  the object is not there,
 ///  or the read failed for another reason.
 /// Why:
-///  "Not there" is the object's own gone cause and every other failure says what the kernel
-///  answered,
+///  "Not there" is the object's own gone cause and every other failure says what the kernel answered,
 ///  and the answer stays small so the three reads keep one shape without a large error type.
 ///
 /// In TS you'd write (pseudocode):
@@ -144,14 +141,12 @@ fn refused_read(
 
 /// What:
 ///  Whether a removal may send the request it is about to send:
-///  the clone and its origin are the planned ones and the origin is not marked for deferred
-///  destroy.
+///  the clone and its origin are the planned ones and the origin is not marked for deferred destroy.
 /// Why:
 ///  A removal calls this before every snapshot request,
 ///  each chunk of a split included,
 ///  and again before the head destroy,
-///  so no request of this route is sent over an origin somebody marked or over an object the
-///  removal did not plan
+///  so no request of this route is sent over an origin somebody marked or over an object the removal did not plan
 ///  (`doc/planning/cli-git-zfs-deferred-destroy-checks-design.md`,
 ///  "One check,
 ///  called at every snapshot request and before the head destroy").

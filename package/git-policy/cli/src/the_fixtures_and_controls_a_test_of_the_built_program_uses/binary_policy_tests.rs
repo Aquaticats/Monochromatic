@@ -2,8 +2,7 @@
 //!  Configuration loading and the read-only fast path through the built executable.
 //! Why:
 //!  Configuration errors must stop a guarded command before Git,
-//!  and a read-only
-//!      command must never read configuration nor start more Git processes than the one
+//!  and a read-only command must never read configuration nor start more Git processes than the one
 //!      question of where it runs.
 //!
 //! In TS you'd write (pseudocode):
@@ -72,8 +71,7 @@ fn status(
 }
 
 /// Run a wrapped command whose real Git is a shim that logs every start,
-///  and return what
-/// the caller saw with the log:
+///  and return what the caller saw with the log:
 ///  one line per Git process,
 ///  holding its arguments.
 fn run_counted(
@@ -354,8 +352,7 @@ fn inspection_commands_never_read_configuration() {
 }
 
 /// A legacy file beside a valid JSONC file is reported by `git monochromatic-git-policy-cli check` only:
-///  an
-/// ordinary configuration-loading command and `git monochromatic-git-policy-cli fix` print nothing about it.
+///  an ordinary configuration-loading command and `git monochromatic-git-policy-cli fix` print nothing about it.
 #[test]
 fn legacy_file_beside_jsonc_is_reported_by_check_only() {
     let fixture: Fixture = fixture("legacy-notice");
@@ -455,11 +452,9 @@ fn forbidden_match(
     );
 }
 
-/// The forbidden-strings policy scans what `git add` would stage and what a direct check
-/// selects,
+/// The forbidden-strings policy scans what `git add` would stage and what a direct check selects,
 ///  with rules from the configuration or `FORBIDDEN_STRINGS_RULES`,
-///  and never
-/// prints the matched text;
+///  and never prints the matched text;
 ///  a named rules file that is missing stops the add.
 #[test]
 fn forbidden_strings_scan_candidates_from_each_rules_source() {
@@ -649,11 +644,9 @@ fn forbidden_strings_escape_skips_the_policy_for_one_command() {
 
 /// A direct fix corrects the selected worktree files,
 ///  executable ones included,
-///  reads
-/// the worktree rather than the index,
+///  reads the worktree rather than the index,
 ///  reports only its summary,
-///  and never changes the
-/// index;
+///  and never changes the index;
 ///  a listed dependent-version policy plans nothing for this worktree,
 /// so the fix proceeds.
 #[test]

@@ -159,8 +159,7 @@ pub fn a_plan_that_stands(
 }
 
 /// What:
-///  One throwaway repository with the removal's records and a `.git` pointer naming its own
-///  registration.
+///  One throwaway repository with the removal's records and a `.git` pointer naming its own registration.
 /// Why:
 ///  The proof reads a real binding and a real pointer,
 ///  and the checkout the pointer is proved against is the fixture's own,

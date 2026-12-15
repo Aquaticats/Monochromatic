@@ -13,10 +13,8 @@
 //!  `doc/planning/cli-git-zfs-worktree-design-proposal.md`,
 //!  "Binding crate and compatibility").
 //!  A refused gate disables every raw request,
-//!  and the device is opened once
-//!  behind it,
-//!  so a control hands in the gate's answer instead of this machine's
-//!  `/dev/zfs`.
+//!  and the device is opened once behind it,
+//!  so a control hands in the gate's answer instead of this machine's `/dev/zfs`.
 //!  `add_zfs_pool_answers.rs` reads what the pool answered and
 //!  `add_zfs_inventories.rs` lists what an origin and a clone hold,
 //!  so this file is the device and the requests it sends.
@@ -83,8 +81,7 @@ pub struct OpenedDevice {
 /// Why:
 ///  Every host control of the preflight reached the real device and opened it
 ///  (the alpha.47 release pass's Low 4),
-///  and the removal refusal's own controls stopped doing that when the reader
-///  became a parameter (`b2ee59cff6`),
+///  and the removal refusal's own controls stopped doing that when the reader became a parameter (`b2ee59cff6`),
 ///  so this is the same seam for the second raw request the add makes.
 ///  A build of this crate without the test-only switches reads only the live answer.
 ///

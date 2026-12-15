@@ -258,8 +258,7 @@ impl Recorder {
     /// `total` is the add's whole time.
     ///
     /// One `write` per line keeps the lines of concurrent adds from interleaving;
-    /// a word with a quote or a newline is escaped
-    /// by `quote`,
+    /// a word with a quote or a newline is escaped by `quote`,
     /// so the line stays one line.
     pub fn line(
         &self,

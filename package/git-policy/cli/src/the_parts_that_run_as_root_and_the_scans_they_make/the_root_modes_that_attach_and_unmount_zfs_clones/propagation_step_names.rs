@@ -7,8 +7,7 @@
 //!  The step's acts read and write these values,
 //!  and a caller that wires the step needs them without the acts,
 //!  so they sit in one file the acts and the records both use.
-//!  The places are one value because the release run takes the installed
-//!  record and a control hands in a fixture,
+//!  The places are one value because the release run takes the installed record and a control hands in a fixture,
 //!  and the answer and the refusal are one value each because the mode's line
 //!  and its exit status are built from them.
 //!
@@ -36,10 +35,8 @@ const BOOT_ID_PATH: &str = "/proc/sys/kernel/random/boot_id";
 ///  as the caller resolved them,
 ///  or the refusal that resolution answered.
 /// Why:
-///  The step takes the answer its caller resolved and never reads the
-///  configuration itself,
-///  so a file that names neither dataset leaves the step working and the same
-///  two refusals reach it
+///  The step takes the answer its caller resolved and never reads the configuration itself,
+///  so a file that names neither dataset leaves the step working and the same two refusals reach it
 ///  (`doc/decision/cli-git-zfs-step-8-sweep-choices.md`,
 ///  "With no configuration file";
 ///  the design's own choice V5 puts the step after that resolution).
@@ -70,8 +67,7 @@ pub enum CheckoutResolution {
 /// What:
 ///  Where one run of the step reads and writes.
 /// Why:
-///  The release run takes the installed record place and this boot's
-///  identifier,
+///  The release run takes the installed record place and this boot's identifier,
 ///  while a control hands in a fixture directory and a stated boot,
 ///  so the places are one value and no step hardcodes them twice.
 ///

@@ -5,8 +5,7 @@
 //!       where the incumbent parser and Git 2.56.0 disagree.
 //! Why:
 //!  The commit-only rule decides from these facts;
-//!  a wrong fact is a bypass or a false
-//!      rejection.
+//!  a wrong fact is a bypass or a false rejection.
 //!  Real-Git controls for the disagreements are in `command_commit_git_tests.rs`.
 //!
 //! The `.ts` names here are the TypeScript wrapper's,
@@ -85,8 +84,7 @@ fn reports_real_commits() {
 /// Ported:
 ///  "detects include flag in short,
 ///  long,
-///  and abbreviated forms" and
-/// "reports no include flag for plain commits".
+///  and abbreviated forms" and "reports no include flag for plain commits".
 #[test]
 fn detects_include_in_every_form() {
     for values in [

@@ -2,14 +2,11 @@
 //!  The sweep of the journals an interrupted fix left:
 //!  what it removes,
 //!  what it keeps and names,
-//! and the
-//!       sentences it uses.
+//! and the sentences it uses.
 //! Why:
-//!  `direct_fix_install_journal.rs` holds the journal's shape and record and stays under the
-//!  file-size limit;
+//!  `direct_fix_install_journal.rs` holds the journal's shape and record and stays under the file-size limit;
 //!  the sweep is the one place that reads journals,
-//!  so it is also the one place that has to read
-//!  every name's type before anything else.
+//!  so it is also the one place that has to read every name's type before anything else.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -61,18 +58,14 @@ fn journals_below(git_dir: &Path) -> Vec<PathBuf> {
 
 /// What:
 ///  Look at every journal a killed fix left in `git_dir`,
-///  remove only the ones that provably hold none of
-///       the person's bytes,
+///  remove only the ones that provably hold none of the person's bytes,
 ///  and name every other one.
-///  `&mut Vec<String>` collects one sentence per journal that was
-///       removed or kept.
+///  `&mut Vec<String>` collects one sentence per journal that was removed or kept.
 /// Why:
 ///  A journal is the only record of what an interrupted fix did,
-///  and its `content` may be the
-///  person's only copy of a file.
+///  and its `content` may be the person's only copy of a file.
 ///  Nothing here swaps two files:
-///  a recovery that exchanged would need a
-///  proof that the exchange it is undoing happened,
+///  a recovery that exchanged would need a proof that the exchange it is undoing happened,
 ///  and the destination's bytes are not that proof
 ///  (a person can save the correction's own bytes),
 ///  nor is a reading of the destination a licence to swap -  a save
@@ -81,13 +74,10 @@ fn journals_below(git_dir: &Path) -> Vec<PathBuf> {
 ///  So the only removal is the one the record proves:
 /// a `content`
 ///  that hashes to the correction itself holds none of the person's bytes,
-/// because a fix writes exactly
-///  those bytes and nothing else there.
+/// because a fix writes exactly those bytes and nothing else there.
 ///  Everything else stays and is named on every later command.
-///  An owner the
-///  platform will not report,
-///  and an owner of another PID namespace whose record has outlived the
-///  patience,
+///  An owner the platform will not report,
+///  and an owner of another PID namespace whose record has outlived the patience,
 ///  prove nothing,
 ///  so their journals stay.
 ///

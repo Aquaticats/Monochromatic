@@ -2,8 +2,7 @@
 //!  The one failure type of the candidate layer,
 //!  with a closed list of causes.
 //! Why:
-//!  Every candidate failure stops policy evaluation (a file that could not be read
-//!      was not checked),
+//!  Every candidate failure stops policy evaluation (a file that could not be read was not checked),
 //!  and callers branch on the cause without parsing message text.
 //!
 //! In TS you'd write (pseudocode):
@@ -17,8 +16,7 @@
 ///  debug printing and `==`.
 /// Why:
 ///   The policy engine maps causes to engine-failure codes,
-///  and tests name the
-///       exact cause instead of matching diagnostic wording.
+///  and tests name the exact cause instead of matching diagnostic wording.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -71,10 +69,8 @@ pub enum CandidateFailure {
 ///  a borrowed view that owns nothing.
 /// Why:
 ///   The error outlives the formatted text built at the failure site,
-///  so a
-///       borrowed `&str` would dangle.
-///  Messages never contain file content or
-///       pathnames:
+///  so a borrowed `&str` would dangle.
+///  Messages never contain file content or pathnames:
 ///  a pathname can itself be a forbidden string.
 ///
 /// In TS you'd write (pseudocode):
@@ -102,8 +98,7 @@ pub struct CandidateError {
 impl CandidateError {
     /// What:
     ///  Build an error from a cause and borrowed text.
-    ///  `&str` lends the caller's
-    ///       bytes;
+    ///  `&str` lends the caller's bytes;
     ///  `String::from` copies them into storage the error owns.
     /// Why:
     ///   Messages are usually `format!` temporaries that end with the caller's statement.

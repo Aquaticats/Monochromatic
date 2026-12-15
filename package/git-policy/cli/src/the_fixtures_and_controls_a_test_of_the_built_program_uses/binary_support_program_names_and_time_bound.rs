@@ -4,8 +4,7 @@
 //! Why:
 //!  The fixture,
 //! the observation and the helpers that start commands all need them and none depends on another's files,
-//! so
-//!  they live in a file that imports nothing.
+//! so they live in a file that imports nothing.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -68,21 +67,16 @@ pub const RECOVERY_QUERY_BOUND_SECONDS: &str = "10";
 /// in seconds,
 /// of the shared bound:
 /// a hang guard of the test harness,
-/// not a requirement on the
-///  wrapper,
+/// not a requirement on the wrapper,
 /// which has no time limit on a wrapped command;
 ///  the one latency requirement is that a commit made through the wrapper takes less than 5 seconds longer than the
 ///  same commit made with native Git.
 /// Real commands here finish in milliseconds.
-/// The bound that fails a hung command quickly is not this one but the
-///  supervisor's (`binary_supervisor.rs`):
-/// it ends a command whose process tree shows no progress for five seconds or has
-///  used ten seconds of processor time,
+/// The bound that fails a hung command quickly is not this one but the supervisor's (`binary_supervisor.rs`):
+/// it ends a command whose process tree shows no progress for five seconds or has used ten seconds of processor time,
 /// and it does not count time spent waiting for the disk or for the processor,
-/// which
-///  other sessions on a shared host stretch without limit.
-/// A mutant that loops or deadlocks still fails every affected
-///  control within seconds.
+/// which other sessions on a shared host stretch without limit.
+/// A mutant that loops or deadlocks still fails every affected control within seconds.
 pub const TIME_BOUND_SECONDS: &str = crate::supervisor_limits::SHARED_BACKSTOP_SECONDS;
 
 /// The bound of one native Git command this harness runs for its own oracle or its fixtures,

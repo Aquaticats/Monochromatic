@@ -11,8 +11,7 @@
 //!  "Mounts held by other namespaces").
 //!  The task is kept as evidence:
 //!  it says a live task was there to read,
-//!  and it is what a person inspects when they have to know which process kept
-//!  the clone.
+//!  and it is what a person inspects when they have to know which process kept the clone.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -26,8 +25,7 @@ use std::path::PathBuf;
 ///  One namespace and the mounts of the dataset it holds.
 /// Why:
 ///  The report's order is the scan's,
-///  so two scans of one machine list the same namespaces in the same order and
-///  a reader can compare them.
+///  so two scans of one machine list the same namespaces in the same order and a reader can compare them.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

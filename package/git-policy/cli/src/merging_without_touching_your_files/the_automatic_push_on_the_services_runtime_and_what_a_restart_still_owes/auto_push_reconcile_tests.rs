@@ -1,6 +1,5 @@
 //! Controls for publishing a landed commit that a moved remote branch rejected,
-//! against real repositories and bare
-//! remotes.
+//! against real repositories and bare remotes.
 //! Issue 1769:
 //! both histories reach the remote and the active worktree stays byte-identical.
 
@@ -289,8 +288,7 @@ fn run(
 }
 
 /// Push `main` of the repository under test and return the failure the service would report,
-/// which a push that cannot
-/// even compute its merge ends with.
+/// which a push that cannot even compute its merge ends with.
 fn run_error(
     scenario: &Scenario,
     landed: &str,
@@ -423,13 +421,11 @@ fn a_divergent_branch_is_published_as_a_merge_and_the_worktree_is_not_touched() 
 
 /// The reconcile's fetch runs without a low-speed abort of the wrapper's own:
 /// like the push,
-/// it waits while its connection is
-///  open (owner,
+/// it waits while its connection is open (owner,
 /// 2026-11-03:
 /// "Wait while connected (Recommended)";
 /// pick 5 of the shipped-limits audit,
-/// the coordinator's under
-///  the owner's delegation).
+/// the coordinator's under the owner's delegation).
 /// A stand-in for Git records the two variables the fetch is started with,
 /// then runs the real Git.
 #[test]
@@ -488,8 +484,7 @@ fn a_conflicting_merge_is_kept_unpublished_with_the_conflicting_paths() {
 
 /// An amended published commit is merged like any other divergence:
 /// nothing published is lost,
-/// the replaced commit
-/// stays in the remote history beside the amended one,
+/// the replaced commit stays in the remote history beside the amended one,
 /// and the push is not refused.
 #[test]
 fn an_amended_published_commit_is_merged_when_nothing_conflicts() {
@@ -582,8 +577,7 @@ fn a_remote_that_moves_again_is_merged_again() {
 }
 
 /// Busy sibling worktrees are not a conflict:
-/// a remote that moves five times in a row is still merged into and
-/// published,
+/// a remote that moves five times in a row is still merged into and published,
 /// which needs more attempts than a short bound allows.
 #[test]
 fn a_busy_remote_is_merged_into_until_it_settles() {
@@ -833,8 +827,7 @@ fn a_push_remote_that_differs_from_the_upstream_is_the_destination() {
 /// `push.default` picks the ref:
 /// `current` pushes to the branch's own name,
 /// `upstream` to the tracked ref,
-/// and
-/// `matching` and `nothing` name no single destination.
+/// and `matching` and `nothing` name no single destination.
 #[test]
 fn push_default_decides_which_ref_is_the_destination() {
     let s = scenario("ar-dest-modes");
@@ -1098,8 +1091,7 @@ fn a_merge_driver_that_keeps_working_is_stopped_at_the_merge_ceiling() {
 /// and the failure names the wait that stopped it.
 /// Why:
 ///   The commands of the word-level second pass were started with no bound at all,
-/// so a driver blocked on a read that never comes held the push
-///  worker,
+/// so a driver blocked on a read that never comes held the push worker,
 /// its claim and the drain of that repository for good
 /// (cross-vendor review of this branch,
 /// finding 4).
@@ -1171,8 +1163,7 @@ fn a_merge_driver_that_never_returns_stops_the_reconcile_merge() {
 /// (cross-vendor review of this branch,
 /// finding 2;
 /// the audit recorded this control as missing).
-/// Reading the first side's tip
-///  let the file be word-merged and published.
+/// Reading the first side's tip let the file be word-merged and published.
 #[test]
 fn a_rule_the_remote_introduces_keeps_the_reconcile_merge_from_merging_the_file() {
     use crate::combining_two_versions_of_the_same_file::rerunning_a_merge_word_by_word::word_level_second_pass::tests::corpus;
@@ -1248,8 +1239,7 @@ fn is_signed(
 }
 
 /// A repository that signs its commits publishes a signed merge,
-/// so a remote that requires verified signatures
-/// accepts it;
+/// so a remote that requires verified signatures accepts it;
 /// `git commit-tree` does not read `commit.gpgsign` by itself.
 #[test]
 fn the_merge_is_signed_when_the_repository_signs_commits() {
@@ -1305,8 +1295,7 @@ fn a_failing_signer_publishes_nothing() {
 }
 
 /// A `commit.gpgsign` value that `git config --type=bool` rejects cannot be read as a yes or a no,
-/// so nothing is
-/// published rather than guessing between a signed and an unsigned merge.
+/// so nothing is published rather than guessing between a signed and an unsigned merge.
 #[test]
 fn an_unreadable_signing_setting_publishes_nothing() {
     let s = scenario("ar-gpgsign-unreadable");
@@ -1373,8 +1362,7 @@ fn a_clean_worktree_is_fast_forwarded_to_the_published_merge() {
 }
 
 /// A tracked change in a file the move writes keeps the branch and the worktree where they are,
-/// and the report names
-///  the file and the command.
+/// and the report names the file and the command.
 #[test]
 fn a_worktree_with_a_tracked_change_is_left_behind_with_the_reason_reported() {
     let s = scenario("ar-dirty-report");
@@ -1738,12 +1726,10 @@ fn an_unreadable_status_blocks_the_fast_forward() {
 }
 
 /// The local branch stays behind after a reconcile that could not fast-forward it,
-/// so the next commit does not
-/// contain the published merge;
+/// so the next commit does not contain the published merge;
 /// that is a branch that moved on,
 /// not one that was rewritten,
-/// and its auto-push is
-/// reconciled again.
+/// and its auto-push is reconciled again.
 #[test]
 fn a_second_commit_on_a_branch_left_behind_by_a_reconcile_is_reconciled_again() {
     let s = scenario("ar-twice");
@@ -1778,8 +1764,7 @@ fn a_second_commit_on_a_branch_left_behind_by_a_reconcile_is_reconciled_again() 
 }
 
 /// A failed attempt must not make the branch look rewritten:
-/// the record of a failure keeps the last tip known to be
-/// published,
+/// the record of a failure keeps the last tip known to be published,
 /// so once the remote accepts pushes again the next commit is reconciled instead of staying rejected until
 /// someone merges by hand.
 #[test]
@@ -1870,8 +1855,7 @@ fn declining_remote_hook(
 
 /// GitHub prints a protected-branch refusal as `[remote rejected]`;
 /// when the remote branch moved meanwhile,
-/// it is the
-/// same race as a stale update and the merge is published (issue 1032).
+/// it is the same race as a stale update and the merge is published (issue 1032).
 #[test]
 fn a_protected_branch_refusal_while_the_remote_moved_is_reconciled() {
     let s = scenario("ar-gh006-moved");
@@ -1913,8 +1897,7 @@ fn a_protected_branch_refusal_while_the_remote_is_behind_is_reported_as_it_came(
 /// A refusal of the merge itself,
 /// by a remote that has not moved since the merge was made,
 /// is final:
-/// the merge is not
-/// pushed again and the refusal is not reported as a remote that kept moving.
+/// the merge is not pushed again and the refusal is not reported as a remote that kept moving.
 #[test]
 fn a_refusal_of_the_merge_by_an_unmoved_remote_ends_the_attempts() {
     let s = scenario("ar-gh006-merge-refused");
@@ -2224,12 +2207,10 @@ fn finished(integrated: Integrated) -> PushAttempt {
 
 /// A diverged remote,
 /// a first merge push that fails with `first_output` after the remote moved once more,
-/// and a second
-/// merge push that is delivered to the real remote;
+/// and a second merge push that is delivered to the real remote;
 /// returns how many merge pushes ran,
 /// how the run ended,
-/// and whether
-/// the landed commit reached the remote.
+/// and whether the landed commit reached the remote.
 fn failing_merge_push_while_the_remote_moves(
     name: &str,
     explicit: bool,
@@ -2273,8 +2254,7 @@ fn failing_merge_push_while_the_remote_moves(
 }
 
 /// An explicit push that failed while the remote already holds the pushed commit failed for another reason:
-/// the run
-/// stands down and leaves the push's own report,
+/// the run stands down and leaves the push's own report,
 /// where an auto-push would report the commit as delivered.
 #[test]
 fn an_explicit_push_whose_commit_the_remote_already_contains_stands_down() {
@@ -2304,8 +2284,7 @@ fn an_explicit_push_whose_commit_the_remote_already_contains_stands_down() {
 }
 
 /// An auto-push whose merge push fails for a reason that is not a stale update reports that failure at once:
-/// the remote
-/// moving meanwhile does not make the failure a race.
+/// the remote moving meanwhile does not make the failure a race.
 #[test]
 fn an_auto_push_whose_merge_push_fails_for_another_reason_is_not_retried() {
     let (pushes, attempt, delivered) = failing_merge_push_while_the_remote_moves(
@@ -2338,8 +2317,7 @@ fn an_auto_push_whose_merge_push_is_refused_as_stale_is_retried() {
 
 /// An explicit push reports no output of its own,
 /// so a failed merge push is retried when the remote moved,
-/// whatever
-/// the refusal said.
+/// whatever the refusal said.
 #[test]
 fn an_explicit_push_whose_merge_push_failed_is_retried_when_the_remote_moved() {
     let (pushes, attempt, delivered) =
@@ -2621,8 +2599,7 @@ fn a_both_append_conflict_stays_unpublished_after_the_second_pass() {
 }
 
 /// A file with a resolvable region and an unresolvable one blocks the publication of the whole merge,
-/// even when another
-/// file of the same merge resolves.
+/// even when another file of the same merge resolves.
 #[test]
 fn one_unresolved_file_keeps_the_whole_merge_unpublished() {
     let s = scenario("ar-word-one-file");
@@ -2717,10 +2694,8 @@ fn the_journal_identifier_follows_who_runs_the_reconcile() {
 /// publishes a merge and fast-forwards the clean worktree.
 /// Why:
 ///   The owner's rule is that no Git start of the wrapper or the service gets `--quiet` or `-q`;
-/// the fetch and the
-///  fast-forward are the two that carried it (Git 2.56.0:
-/// `builtin/merge.c` and the fetch verbosity gate only messages and
-///  progress on it).
+/// the fetch and the fast-forward are the two that carried it (Git 2.56.0:
+/// `builtin/merge.c` and the fetch verbosity gate only messages and progress on it).
 /// The control looks at both starts,
 /// so an empty answer is not an absent run.
 ///
@@ -2838,11 +2813,9 @@ fn what_the_fetch_and_the_fast_forward_say_is_kept_in_the_journal() {
 /// before its ref update (a stand-in for Git plays the person's commit,
 /// which wins,
 /// and then the loser's install,
-/// and reports
-/// Git's own failure):
+/// and reports Git's own failure):
 /// the paths go back to the winner's content so the checkout matches the branch,
-/// the report is the
-/// reason and not a failure,
+/// the report is the reason and not a failure,
 /// and no record is left.
 /// Owner's rule:
 /// "Auto merging should never fail."
@@ -2980,8 +2953,7 @@ fn a_second_pass_command_that_stalls_is_stopped_and_named() {
 /// A `git switch` that lands in the window between the checks and the move moves only the branch this command checked:
 /// the move names its branch,
 /// so the branch the person switched to is where the person left it,
-/// and the checkout that
-///  switch made is left showing that branch's commit,
+/// and the checkout that switch made is left showing that branch's commit,
 /// never the merge's files staged on a branch that does not hold them.
 #[test]
 fn a_switch_in_the_window_moves_only_the_branch_this_command_checked() {
@@ -3033,10 +3005,8 @@ fn a_switch_in_the_window_moves_only_the_branch_this_command_checked() {
 /// Why:
 ///   The branch it switched to already holds the merge's files,
 /// so there is nothing of this fast-forward to put back;
-/// putting
-///  back the branch this command checked would write that branch's tree over the person's branch,
-/// staging a reversal of the
-///  merge on a branch that still holds it.
+/// putting back the branch this command checked would write that branch's tree over the person's branch,
+/// staging a reversal of the merge on a branch that still holds it.
 #[test]
 fn a_switch_in_the_window_to_a_branch_at_the_merge_is_not_put_back() {
     let s = scenario("ar-ff-window-switch-at-merge");
@@ -3092,8 +3062,7 @@ fn a_switch_in_the_window_to_a_branch_at_the_merge_is_not_put_back() {
 ///  when it lies on a path the merge does not change.
 /// Why:
 ///   The checkout belongs to another branch,
-/// and restoring its whole tree would replace an edit the forward step never
-///  touched;
+/// and restoring its whole tree would replace an edit the forward step never touched;
 /// only the paths where the merge and the tree it started from differ are this command's to put back.
 #[test]
 fn a_switch_in_the_window_keeps_a_staged_edit_the_merge_does_not_touch() {
@@ -3276,8 +3245,7 @@ fn a_leaked_private_fetch_ref_is_swept_and_a_live_ones_kept() {
 /// and a task beside them keeps running while their Git children do.
 /// Why:
 ///   The landing round's reconcile asks these as tasks,
-/// and a difference between the faces would relate the branch to
-///  another remote tip,
+/// and a difference between the faces would relate the branch to another remote tip,
 /// sign a merge the configuration does not ask for,
 /// or read another directory's scaffolding.
 #[test]
@@ -3558,9 +3526,7 @@ fn the_awaited_reconcile_publishes_and_moves_what_the_synchronous_one_does() {
 /// which a task cannot do.
 /// Planted,
 /// by settling through the synchronous face instead,
-/// it fails with
-/// "the runtime that runs this command's waits was asked for from inside itself"
-/// and the record stays.
+/// it fails with "the runtime that runs this command's waits was asked for from inside itself" and the record stays.
 #[test]
 fn a_refused_fast_forward_is_settled_inside_the_task_that_asked_for_it() {
     let s = scenario("ar-ff-settle-in-the-task");

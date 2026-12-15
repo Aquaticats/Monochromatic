@@ -1,12 +1,10 @@
 //! What:
 //!  What the service's landing does once the branch has moved:
-//! the worktree's index entries of the commit's paths and the
-//!  conclusion state a merge,
+//! the worktree's index entries of the commit's paths and the conclusion state a merge,
 //! cherry-pick or revert leaves behind.
 //! Why:
 //!  A commit Git built in a scratch repository carries no list of changes,
-//! and a conclusion's state files belong to the
-//!  commit that concludes it.
+//! and a conclusion's state files belong to the commit that concludes it.
 //! Both steps are idempotent,
 //! so the same code finishes a batch a killed service left open.
 //!  The index entries come from the repository itself:
@@ -14,13 +12,11 @@
 //!  as bytes,
 //! handed to `reset` on its standard input,
 //! so a name that is not UTF-8,
-//! a long list and a gitlink need no
-//!  special case (`doc/planning/cli-git-resident-service.md`,
+//! a long list and a gitlink need no special case (`doc/planning/cli-git-resident-service.md`,
 //! "Landing every command line").
 //! Each step has two faces:
 //! the synchronous one a caller on a thread asks (`reset_entries`),
-//! and the awaited one a
-//!  task of the runtime asks (`reset_entries_awaiting`,
+//! and the awaited one a task of the runtime asks (`reset_entries_awaiting`,
 //! `derived_names_awaiting`),
 //! which awaits every Git child on the runtime.
 //!
@@ -53,14 +49,12 @@ use std::ffi::OsString;
 use std::path::Path;
 
 /// How many times the index update is tried again when the lock was gone by the time it was looked at:
-/// the holder let go
-///  between Git's refusal and the look,
+/// the holder let go between Git's refusal and the look,
 /// so the next try is expected to take the lock.
 ///  Measured on 2026-11-03 on this host,
 /// on a copy of this repository's index (20,739 tracked files,
 /// 2.9 MB),
-/// with 20 runs each
-///  of `git status`,
+/// with 20 runs each of `git status`,
 /// `git add -A`,
 /// `git reset -q` and `git update-index --refresh`:
 /// Git held `index.lock` for at most 100 ms
@@ -69,16 +63,14 @@ use std::path::Path;
 /// `status` at most 55 ms,
 /// `reset` at most 71 ms,
 /// `update-index` at most 77 ms).
-/// Five tries
-///  of that hold cover five holds in a row.
+/// Five tries of that hold cover five holds in a row.
 /// A holder that is still there is waited for by `index_holder_wait.rs`
 /// until that wait's own ceiling (`MERGE_LOCK_CEILING`),
 ///  and does not use these tries.
 const INDEX_ATTEMPTS: usize = 5;
 
 /// The pause between index tries when the lock was gone:
-/// the longest hold measured for one of Git's own short commands (see
-///  `INDEX_ATTEMPTS`).
+/// the longest hold measured for one of Git's own short commands (see `INDEX_ATTEMPTS`).
 const INDEX_PAUSE: std::time::Duration = std::time::Duration::from_millis(100);
 
 /// The entries a landing installs in the index and the reset that installs them,
@@ -100,11 +92,9 @@ use crate::the_background_commit_helper::landing_commits::service_land_follow_in
 /// A holder is waited for by `index_holder_wait.rs` until `ceiling`,
 /// which the caller of this function sets to `RECONCILE_LOCK_CEILING`,
 /// and a holder whose PID file names a process that is gone ends the wait at once;
-/// a lock that was gone by the
-///  time it was looked at is tried again a few times.
+/// a lock that was gone by the time it was looked at is tried again a few times.
 /// An empty list changes nothing,
-/// because `reset` with no path would
-///  reset the whole index.
+/// because `reset` with no path would reset the whole index.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -191,13 +181,11 @@ pub fn update_index_within(
 /// What:
 ///  Builds the index the landing will install,
 /// in a file of its own beside the real index:
-/// a copy of the real index with the
-///  commit's paths reset to the commit and the worktree's stat data recorded.
+/// a copy of the real index with the commit's paths reset to the commit and the worktree's stat data recorded.
 /// Why:
 ///   The landing holds Git's `index.lock`,
 /// so Git's own `reset` cannot take it;
-/// the new index is made in another file and then
-///  moved into place by the lock's release,
+/// the new index is made in another file and then moved into place by the lock's release,
 /// which is how Git installs an index.
 ///  The stat data is refreshed here and nowhere else:
 /// a preparation never writes the real index
@@ -450,8 +438,7 @@ pub(crate) fn cleanup_done(
 /// from the worktree's Git directory.
 /// Why:
 ///   Each entry goes only while it still holds the bytes copied when the commit was prepared,
-/// so a later command's merge
-///  state is never removed;
+/// so a later command's merge state is never removed;
 /// after a first run nothing matches any more,
 /// so a second run changes nothing.
 ///

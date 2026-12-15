@@ -326,8 +326,7 @@ pub mod worktree_snapshot_placeholders_entries;
 pub mod worktree_snapshot_placeholders_hand_over;
 
 /// The empty folders a snapshot holds where its source holds a nested subvolume it did not carry,
-/// found below the folders that
-///  hold worktrees and removed as empty directories.
+/// found below the folders that hold worktrees and removed as empty directories.
 #[cfg(target_os = "linux")]
 pub mod worktree_snapshot_placeholders;
 

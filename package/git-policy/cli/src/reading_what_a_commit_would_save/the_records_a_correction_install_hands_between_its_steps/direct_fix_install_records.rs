@@ -26,20 +26,16 @@ use std::rc::Rc;
 ///  One file to correct:
 ///  its pathname,
 ///  mode,
-///  the bytes the fix read and the bytes to
-///       write.
+///  the bytes the fix read and the bytes to write.
 ///  `#[derive(...)]` generates cloning,
 ///  debug printing and `==`.
 /// Why:
 ///   The read bytes prove nobody changed the file while the fix ran.
-///  A replacement keeps the
-///       destination's permission bits and owner (see `Kept`);
-///  what it does not carry is everything else a
-///       file can hold:
+///  A replacement keeps the destination's permission bits and owner (see `Kept`);
+///  what it does not carry is everything else a file can hold:
 ///  its extended attributes and access-control list,
 ///  its inode number and birth time,
-///  and its
-///       share of a hard link,
+///  and its share of a hard link,
 ///  whose other name keeps the bytes it had.
 ///  A symbolic link at the path is refused rather
 ///       than replaced.
@@ -70,8 +66,7 @@ pub(crate) struct InstallChange {
 ///  empty when every journal was removed.
 /// Why:
 ///   A site someone wrote to after its swap keeps its journal,
-///  and the person must be told where
-///       those bytes are without the message naming a candidate's pathname.
+///  and the person must be told where those bytes are without the message naming a candidate's pathname.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

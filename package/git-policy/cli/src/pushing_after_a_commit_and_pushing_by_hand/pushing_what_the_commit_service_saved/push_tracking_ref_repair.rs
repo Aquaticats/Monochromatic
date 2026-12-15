@@ -13,8 +13,7 @@
 //! `REFERENCE_LOCK_REFUSAL`).
 //! A repeat push repairs it only while the lock goes in time:
 //! the retries the push already makes are a second and a half,
-//! and a lock a killed Git
-//!  left stands until its holder is proven gone (`stale_ref_locks.rs`),
+//! and a lock a killed Git left stands until its holder is proven gone (`stale_ref_locks.rs`),
 //! so the reference can name an older commit for minutes.
 //! Every question this repository answers about the branch's remote is answered from that reference,
 //! so a stale one
@@ -24,8 +23,7 @@
 //! with Git's own reflog words for such an update
 //!  ("update by push"),
 //! and with the retries the push itself gets when the lock still stands.
-//! The write names the reference's full name and
-//!  expects the value it read,
+//! The write names the reference's full name and expects the value it read,
 //! because a short name such as `origin/main` is accepted by `update-ref` and changes nothing
 //!  (measured on 2026-11-11 with Git 2.56.0),
 //! and because a value that moved meanwhile is another writer's to keep.
@@ -147,11 +145,9 @@ async fn ask_awaiting(
 /// Why:
 ///   A write takes the full name:
 /// `update-ref origin/main <commit>` is accepted and changes nothing,
-/// as Git 2.56.0 was measured to do on
-///  2026-11-11,
+/// as Git 2.56.0 was measured to do on 2026-11-11,
 /// so a repair written from the short name would report success and leave the reference behind.
-/// A name that is not under `refs/` is refused
-///  here rather than written somewhere nobody asked for.
+/// A name that is not under `refs/` is refused here rather than written somewhere nobody asked for.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -171,10 +167,8 @@ pub fn resolve(
 ///   A branch's upstream is answered as `origin/main`,
 /// which is no ref name,
 ///  and `rev-parse --symbolic-full-name` answers a shorthand with the shorthand itself,
-/// so the name is asked as it
-///  stands and then as the remote-tracking ref under `refs/remotes`;
-/// a name neither answers for is no reference and is
-///  never written.
+/// so the name is asked as it stands and then as the remote-tracking ref under `refs/remotes`;
+/// a name neither answers for is no reference and is never written.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -297,8 +291,7 @@ fn already_there(
 /// with Git's own message,
 /// so the reflog reads like every other push's row;
 ///  the expected value makes the write a compare-and-swap,
-/// so a reference that moved between the read and the write
-///  keeps the other writer's value.
+/// so a reference that moved between the read and the write keeps the other writer's value.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -343,8 +336,7 @@ async fn write_the_reference_awaiting(
 ///  and answers whether it does.
 /// Why:
 ///   The reference a push updates is what every later question about the branch's remote is answered from,
-/// so it must name what the
-///  remote holds as soon as the push says it delivered,
+/// so it must name what the remote holds as soon as the push says it delivered,
 /// and not wait for a later push or a fetch.
 /// A write can meet the same held lock the push met,
 ///  so it is tried as often and as patiently as the push.
@@ -423,8 +415,7 @@ pub async fn bring_up_to_date_awaiting(
 ///  so the state is named instead of silent.
 /// Why:
 ///  Git can refuse this write for as long as another Git holds the reference's lock,
-/// and nothing may clear that lock without a proof that
-///  its holder is gone (`stale_ref_locks.rs`);
+/// and nothing may clear that lock without a proof that its holder is gone (`stale_ref_locks.rs`);
 /// the reference then names an older commit until a push or a fetch writes it.
 ///
 /// In TS you'd write (pseudocode):

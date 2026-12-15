@@ -7,8 +7,7 @@
 //!  A native Git waiting on something a control cannot see
 //! (a lock another program holds,
 //! a hook that never answers,
-//! a mount that stopped answering)
-//! held the conclusion control until the runner's five-minute stop ended the run,
+//! a mount that stopped answering) held the conclusion control until the runner's five-minute stop ended the run,
 //! naming nothing (2026-11-11).
 //!  A bound alone is not enough:
 //! `Command::output` returns only when the captured pipes reach end of file,
@@ -56,8 +55,7 @@ use std::process::{
 ///  A native Git waiting on something a control cannot see
 /// (a lock another program holds,
 /// a hook that never answers,
-/// a mount that stopped answering)
-/// held the control until the runner's five-minute stop ended the run,
+/// a mount that stopped answering) held the control until the runner's five-minute stop ended the run,
 /// naming nothing (2026-11-11,
 /// the conclusion control of the landing states).
 /// A control that must hold the child itself,

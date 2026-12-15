@@ -131,13 +131,11 @@ pub(crate) fn find_the_targets_and_lanes(
 ///  The lanes of a run:
 /// the targets that name one worktree share a lane,
 /// so they run one after another,
-/// and every other
-///  target has a lane of its own.
+/// and every other target has a lane of its own.
 /// Why:
 ///   The same worktree named twice (`wt wt`,
 /// `wt ./wt`) is converted by the first and found converted by the second,
-/// as in
-///  a run of one after another;
+/// as in a run of one after another;
 /// run side by side,
 /// the second would meet the claim of the first and be refused as busy with itself.
 ///

@@ -129,8 +129,7 @@ pub struct Invocation {
     pub creates: bool,
     /// The destination the creating command's line names,
     /// in the form Git records it;
-    /// absent when the line has a form that is
-    ///  not read,
+    /// absent when the line has a form that is not read,
     /// in which case no copy is made and the command says so.
     pub destination: Option<PathBuf>,
     /// Whether `--no-worktree-copy` appeared in flag position.
@@ -144,13 +143,11 @@ pub struct Invocation {
     pub add_plan: Option<AddPlan>,
     /// Whether the person asked the add for `--quiet`,
     /// whether or not the ladder serves its form;
-    /// an add the ladder does not serve still prints
-    ///  no line a quiet add would suppress.
+    /// an add the ladder does not serve still prints no line a quiet add would suppress.
     pub quiet: bool,
     /// The person's `--quiet` and `--no-checkout`,
     /// read from the arguments,
-    /// which decide what the package-manager repair of
-    ///  a new worktree may print and whether it runs.
+    /// which decide what the package-manager repair of a new worktree may print and whether it runs.
     #[cfg(target_os = "linux")]
     pub repair: RepairSwitch,
 }
@@ -180,8 +177,7 @@ pub struct Settlement {
 ///  Which Git run the settlement asks its runner to start.
 /// Why:
 ///   The person's command is one run;
-/// the cheap-worktree ladder adds `--no-checkout` to it and starts the commands that
-///  complete the worktree itself,
+/// the cheap-worktree ladder adds `--no-checkout` to it and starts the commands that complete the worktree itself,
 /// each with the caller's streams.
 ///
 /// In TS you'd write (pseudocode):
@@ -214,8 +210,7 @@ pub enum GitStep<'a> {
 /// the state a step needs (the invocation,
 /// the real Git,
 /// the overlay,
-/// the parallel-checkout
-///  decision) is a small struct that implements this.
+/// the parallel-checkout decision) is a small struct that implements this.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

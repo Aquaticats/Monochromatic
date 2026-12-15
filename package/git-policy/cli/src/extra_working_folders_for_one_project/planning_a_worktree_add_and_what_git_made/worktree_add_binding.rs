@@ -2,18 +2,14 @@
 //!  The binding of one `git worktree add` to the objects real Git made for it (the destination directory and the
 //!  administrative directory that registers it),
 //! the record that carries the binding,
-//! and the check that the binding still
-//!  holds.
+//! and the check that the binding still holds.
 //! Why:
 //!  The wrapper completes an add in place,
 //! through the bound objects,
 //! and never deletes or unregisters a worktree:
-//! a path
-//!  can be changed by another process between any check and any act,
-//! so no pathname or identity recorded earlier proves the
-//!  right to remove something later.
-//! The binding is what a fast rung and the fallback checkout verify before they write into
-//!  the worktree,
+//! a path can be changed by another process between any check and any act,
+//! so no pathname or identity recorded earlier proves the right to remove something later.
+//! The binding is what a fast rung and the fallback checkout verify before they write into the worktree,
 //! and what the report of an interrupted add names.
 //! It is captured right after Git returned,
 //! and an add
@@ -61,12 +57,10 @@ pub struct Bound {
 /// after proving that they belong together and to this repository.
 /// Why:
 ///   The pointer must name an administrative directory directly below this repository's `worktrees`,
-/// and that directory's
-///  `gitdir` must name the pointer back;
+/// and that directory's `gitdir` must name the pointer back;
 /// only then are the identities of both directories and the pointer bytes captured,
 ///  with both directories held open.
-/// A pointer edited to name another worktree's administrative directory fails the
-///  back-link.
+/// A pointer edited to name another worktree's administrative directory fails the back-link.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -203,10 +197,8 @@ pub fn verify_association(bound: &Bound) -> Result<(), String> {
 ///   A copy that carries ignored state into a worktree,
 /// and a recovery that resumes one,
 /// hold only the record,
-/// not the
-///  open directories the creating command held;
-/// this proves the path still leads to the same pair before the first entry is
-///  written,
+/// not the open directories the creating command held;
+/// this proves the path still leads to the same pair before the first entry is written,
 /// and the reason names both registrations when it does not.
 ///
 /// In TS you'd write (pseudocode):

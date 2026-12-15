@@ -1,16 +1,12 @@
 //! What:
 //!  The controls of the folder a removal's unmount binds:
-//!  the release's own creation over a fixture cache and a pin this machine's own
-//!  mount facts make,
+//!  the release's own creation over a fixture cache and a pin this machine's own mount facts make,
 //!  and the order that calls it before it asks for an unmount.
 //! Why:
-//!  The handler's unmount turn opens that folder first and answers `cancelled`
-//!  at `staging-folder` when it is absent,
+//!  The handler's unmount turn opens that folder first and answers `cancelled` at `staging-folder` when it is absent,
 //!  so a removal whose order never makes it can never finish on a real pool.
-//!  The account's cache and the root-written pin are the two facts this machine
-//!  cannot give a control,
-//!  so the control answers them with a fixture cache and a pin built from that
-//!  cache's own mount,
+//!  The account's cache and the root-written pin are the two facts this machine cannot give a control,
+//!  so the control answers them with a fixture cache and a pin built from that cache's own mount,
 //!  and the creation itself is the release's `create_the_staging_folder`.
 //!
 //! In TS you'd write (pseudocode):
@@ -74,12 +70,10 @@ use std::rc::Rc;
 
 /// What:
 ///  The staging folder a control answers with:
-///  the release's own creation over a fixture cache and a pin of this machine's
-///  own mount facts.
+///  the release's own creation over a fixture cache and a pin of this machine's own mount facts.
 /// Why:
 ///  The creation's place and its pin are the account's,
-///  so the control states both and keeps the release's function as the thing
-///  under test.
+///  so the control states both and keeps the release's function as the thing under test.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -177,8 +171,7 @@ impl RemovalUnmount for AnUnmountThatReadsTheFolder {
 /// Why:
 ///  Every check compares those two fields,
 ///  and a control's fixture cache is on this machine's disk,
-///  so the pin is read from the mount the fixture really is on rather than made
-///  up.
+///  so the pin is read from the mount the fixture really is on rather than made up.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -197,14 +190,12 @@ fn the_fixture_pins(cache: &std::fs::File) -> UserCachePin {
 }
 
 /// What:
-///  A removal that reaches its unmount finds its staging folder made by the
-///  release's own creation,
+///  A removal that reaches its unmount finds its staging folder made by the release's own creation,
 ///  at mode `0700`,
 ///  after the pin check the records name.
 /// Why:
 ///  No release code made that folder,
-///  so every removal of a real clone asked the handler to bind a folder nothing
-///  had made,
+///  so every removal of a real clone asked the handler to bind a folder nothing had made,
 ///  and stopped at `staging-folder` (cause B of issue 6669).
 ///  The cache and the pin are this machine's own facts,
 ///  so the control states both and keeps the release's function.
@@ -293,8 +284,7 @@ fn a_removal_reaches_its_unmount_with_the_folder_the_release_makes() {
 ///  and a pin that refuses makes nothing at all.
 /// Why:
 ///  A removal that is run again meets its own folder,
-///  and a cache whose mount is not the pinned dataset must write nothing on the
-///  home underlay,
+///  and a cache whose mount is not the pinned dataset must write nothing on the home underlay,
 ///  which is the ordering the accepted staging design rests on.
 #[test]
 fn the_creation_makes_no_second_folder_and_makes_none_when_the_pin_refuses() {
@@ -343,10 +333,8 @@ fn the_creation_makes_no_second_folder_and_makes_none_when_the_pin_refuses() {
 ///  One whole arrival at the removal's step 2 over the fixture's own facts,
 ///  which the controls below differ in one seam of.
 /// Why:
-///  The two controls that read the folder are about the order rather than the
-///  plan,
-///  so the arrangement is written once and each control states only what it is
-///  about.
+///  The two controls that read the folder are about the order rather than the plan,
+///  so the arrangement is written once and each control states only what it is about.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -376,8 +364,7 @@ fn the_removal_over<'a>(
 }
 
 /// What:
-///  A removal resumed over a plan that already stands makes the folder its
-///  unmount binds,
+///  A removal resumed over a plan that already stands makes the folder its unmount binds,
 ///  at mode `0700`,
 ///  before it asks for the unmount.
 /// Why:
@@ -449,8 +436,7 @@ fn a_resumed_removal_makes_the_folder_its_unmount_binds() {
 ///  A removal whose lineage proof refuses makes no folder at all.
 /// Why:
 ///  The folder is written,
-///  and a removal that cannot prove the clone must not write anything before its
-///  refusal,
+///  and a removal that cannot prove the clone must not write anything before its refusal,
 ///  so the creation belongs after the proof and not before it.
 #[test]
 fn a_refused_proof_makes_no_folder() {

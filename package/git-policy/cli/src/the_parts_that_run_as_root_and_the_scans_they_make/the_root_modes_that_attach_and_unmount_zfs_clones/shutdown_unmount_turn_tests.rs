@@ -8,16 +8,13 @@
 //!  and the recorded folder's refusal stops it before any claim.
 //! Why:
 //!  The order is the design's and the whole point of the round:
-//!  "Withdraw readiness and close admission to new ZED attaches before
-//!  draining in-flight slot operations",
+//!  "Withdraw readiness and close admission to new ZED attaches before draining in-flight slot operations",
 //!  and "Unmount the verified managed mounts only;
-//!  do not change durable intent"
-//!  (`doc/planning/cli-git-zfs-worktree-design-proposal.md`,
+//!  do not change durable intent" (`doc/planning/cli-git-zfs-worktree-design-proposal.md`,
 //!  "Boot and shutdown unit").
 //!  A control reads a mount table it states,
 //!  a walk and an unmount it states,
-//!  a readiness record in a fixture folder and a configuration in a fixture
-//!  file,
+//!  a readiness record in a fixture folder and a configuration in a fixture file,
 //!  so nothing here reads `/run`,
 //!  `/etc` or a mount.
 //!

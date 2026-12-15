@@ -4,8 +4,7 @@
 //!  That request makes the real Git 2.56.0 print every long option of a command,
 //!  an `=`
 //!      after each required value and every accepted `--no-` form,
-//!  so a copied table is
-//!      compared with the binary instead of with a second reading of the C source.
+//!  so a copied table is compared with the binary instead of with a second reading of the C source.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -22,12 +21,10 @@ use std::path::Path;
 use std::process::Output;
 
 /// Render a table the way Git's `show_gitcomp` prints it (parse-options.c:795-892):
-///  every
-/// long option,
+///  every long option,
 ///  `=` after a required value,
 ///  then the positive form of each `no-` row,
-///  then
-/// the `--no-` form of every other negatable row.
+///  then the `--no-` form of every other negatable row.
 pub(crate) fn render_completion(table: &[OptionSpec]) -> String {
     let mut words: Vec<String> = Vec::<String>::new();
     let mut negative_named: usize = 0;

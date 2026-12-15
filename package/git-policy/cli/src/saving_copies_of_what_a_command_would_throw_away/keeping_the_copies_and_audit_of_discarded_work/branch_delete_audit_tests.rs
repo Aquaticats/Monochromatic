@@ -1,11 +1,9 @@
 //! What:
 //!  The facts one record of a deleted branch carries,
 //!  against real Git:
-//!  a branch whose commit
-//!       nothing else reaches answers "not merged",
+//!  a branch whose commit nothing else reaches answers "not merged",
 //!  a branch `HEAD` already contains answers "merged",
-//!  and a name that
-//!       does not exist answers nothing at all.
+//!  and a name that does not exist answers nothing at all.
 //! Why:
 //!  The line exists so the branch can be restored from it,
 //!  which needs the commit,
@@ -155,8 +153,7 @@ fn real_git_answers_the_commit_and_whether_head_contains_it() {
 
 /// Real Git:
 ///  a deletion that names the previous branch records the branch Git expanded it to,
-///  with that
-///       branch's own commit,
+///  with that branch's own commit,
 ///  and a name no reference answers still writes no line.
 #[test]
 fn real_git_records_the_branch_a_previous_branch_expression_names() {
@@ -369,8 +366,7 @@ fn real_git_records_only_the_remote_tracking_mark_a_deletion_expands() {
 
 /// Real Git:
 ///  a branch whose name is not UTF-8 keeps its own reference and commit in the record,
-///  because the
-///       name reaches Git as bytes.
+///  because the name reaches Git as bytes.
 #[cfg(unix)]
 #[test]
 fn real_git_records_a_branch_name_that_is_not_utf8() {

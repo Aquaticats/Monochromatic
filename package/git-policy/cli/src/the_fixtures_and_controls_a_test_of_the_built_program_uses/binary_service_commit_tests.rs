@@ -7,8 +7,7 @@
 //!  everything it does not cover to native Git (`doc/planning/cli-git-resident-service.md`,
 //! "Migration plan").
 //!  The service is started by the test at the socket path under the runtime directory the wrapper looks in,
-//! as the
-//!  operating system's socket activation would leave it;
+//! as the operating system's socket activation would leave it;
 //! the wrapper finds the socket and uses it.
 use crate::support_fixture_directories::the_statements_of_the_run::the_run_states_this_control_ran_elsewhere;
 /// The name of the control this file asks about,
@@ -90,8 +89,7 @@ pub(super) fn query(
 
 /// The runtime directory a service under test uses.
 /// A socket path must fit in a few dozen characters,
-/// which the
-///  fixture tree's depth does not allow,
+/// which the fixture tree's depth does not allow,
 /// so it lives in the short agent scratch directory.
 pub(super) fn runtime_for(name: &str) -> PathBuf {
     let scratch: PathBuf =
@@ -107,15 +105,13 @@ pub(super) fn runtime_for(name: &str) -> PathBuf {
 /// in the order they were first given.
 ///  A mutex guards the list because tests of one process may name runtimes from several threads;
 /// a test-only list,
-/// so no
-///  production code waits on it.
+/// so no production code waits on it.
 static RUNTIME_NAMES: std::sync::Mutex<Vec<String>> = std::sync::Mutex::new(Vec::new());
 
 /// A small number for a runtime name:
 ///  the socket path is the runtime directory,
 /// the program's folder name and a 32-digit instance name,
-/// and the whole must
-///  fit in a socket address (107 bytes),
+/// and the whole must fit in a socket address (107 bytes),
 /// so the directory name is a number and not the test's name.
 fn runtime_number(name: &str) -> usize {
     let mut names = RUNTIME_NAMES
@@ -132,8 +128,7 @@ fn runtime_number(name: &str) -> usize {
 
 /// The services under test,
 /// one per worktree as in production,
-/// stopped (and their runtime directory removed) when they go out
-///  of scope.
+/// stopped (and their runtime directory removed) when they go out of scope.
 pub(super) struct Running {
     children: Vec<Child>,
     runtime: PathBuf,
@@ -203,8 +198,7 @@ impl Drop for Running {
 }
 
 /// Starts the service of every worktree under `root` on the socket the wrapper looks for in `runtime`,
-/// with the settings a
-///  service manager would give each instance.
+/// with the settings a service manager would give each instance.
 /// A worktree made later gets its service from `start_worktree`.
 pub(super) fn start_in(
     root: &Path,
@@ -215,8 +209,7 @@ pub(super) fn start_in(
 
 /// Starts the service as `start_in` does,
 /// announcing `release` to its clients instead of its own,
-/// so a test can stand a
-///  service of another release where the manager would have left one from before an upgrade.
+/// so a test can stand a service of another release where the manager would have left one from before an upgrade.
 pub(super) fn start_in_release(
     root: &Path,
     runtime: &Path,
@@ -308,8 +301,7 @@ fn serve_into(
 
 /// Starts the service of one worktree made after the others were,
 /// in the runtime directory another handle owns:
-/// the handle
-///  returned stops this service and leaves the runtime directory to its owner.
+/// the handle returned stops this service and leaves the runtime directory to its owner.
 pub(super) fn start_worktree(
     root: &Path,
     runtime: &Path,
@@ -747,8 +739,7 @@ fn a_scoped_commit_through_the_service_equals_the_native_commit() {
 }
 
 /// The harness's per-fixture service takes the wrapped commit the way a person's commit is taken,
-/// and goes when its owner
-///  goes,
+/// and goes when its owner goes,
 /// with its runtime directory.
 #[test]
 fn the_fixture_service_takes_a_wrapped_commit_and_goes_with_its_owner() {
@@ -1261,8 +1252,7 @@ fn a_commit_from_a_pid_namespace_lands() {
 
 /// Issue 1770:
 /// a scoped commit with an unrelated tracked LFS asset that is stat-dirty lands,
-/// and no temporary path
-///  is printed.
+/// and no temporary path is printed.
 /// Needs the real `git-lfs`;
 /// without it the control says so and stops,
 /// and a run that states the program must be there fails it instead.
@@ -1536,8 +1526,7 @@ fn an_amend_of_a_replaced_commit_lands_with_gits_parents() {
 /// each with a value that moves what the service's Git reads.
 /// Why:
 ///  A `files://` payload store names the whole ref store of the command,
-/// and a store that holds only a branch and a
-///  replacement is read by Git for `cat-file` and not for the branch;
+/// and a store that holds only a branch and a replacement is read by Git for `cat-file` and not for the branch;
 ///  a reftable store that holds no reference at all is the shape the service fails on,
 /// which is what Git does under it.
 const SETTINGS_ONLY_A_SERVICE_SEES: &[(&str, &str)] = &[
@@ -1660,8 +1649,7 @@ fn git_holding(
 ///  a service that answered from its own reading while Git read elsewhere would be the wrong answer.
 ///  The answer is kept right by two doors together:
 /// `history_is_plain` lists the variables,
-/// so the landing leaves the
-///  parents to Git,
+/// so the landing leaves the parents to Git,
 /// and the reader declines them,
 /// so a landing that read in process asks Git too.
 ///  This control is therefore red only with both doors closed,
@@ -2029,12 +2017,10 @@ fn rows_of_the_environment() -> Vec<AnEnvironmentRow> {
 ///  and every row that does not is named in one failure.
 /// Why:
 ///  A commit refusal this branch once held refused these rows,
-/// and the merge bar is that a branch may not make anything
-///  `main` does well worse:
+/// and the merge bar is that a branch may not make anything `main` does well worse:
 ///  a value that names what the repository already uses,
 /// an empty cache directory,
-/// a replacement base with nothing under
-///  it,
+/// a replacement base with nothing under it,
 /// a reftable store naming what it is,
 /// and an effective setting the service holds too are all cases `main` lands.
 ///  Each row has a fixture and a commit service of its own,
@@ -2219,8 +2205,7 @@ fn text_of(output: Output) -> String {
 /// and the amendment stands where Git reads it.
 /// Why:
 ///  This is the landing's first door for a history Git may show differently:
-/// `history_is_plain` lists
-///  `GIT_GRAFT_FILE`,
+/// `history_is_plain` lists `GIT_GRAFT_FILE`,
 /// so the parents are left to Git.
 ///  The repository's own `info/grafts` is empty here,
 /// so the reader opens and the second door does not apply:

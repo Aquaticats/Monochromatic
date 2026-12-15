@@ -6,23 +6,18 @@
 //!  and the lock is given back before either thread goes on with its work.
 //! Why:
 //!  A command's report belongs on the stream the command was given,
-//! and a step that runs on a thread of its own beside the command
-//!  must reach that same stream,
-//! or the person reads half the report and a caller that handed in its own stream reads
-//!  none of that half.
+//! and a step that runs on a thread of its own beside the command must reach that same stream,
+//! or the person reads half the report and a caller that handed in its own stream reads none of that half.
 //! A stream is one mutable borrow,
 //! so the two threads reach it through one small lock,
-//! and the lock covers
-//!  one line:
+//! and the lock covers one line:
 //! a line is rendered before the lock is taken,
 //! and neither thread ever waits for the other's file work,
 //!  because the lock is given back before that work starts.
-//! A line the other thread writes can therefore never come inside this
-//!  one.
+//! A line the other thread writes can therefore never come inside this one.
 //! A panic of either thread poisons the lock,
 //! and a report is not worth losing to that,
-//! so the poison is taken as
-//!  the stream.
+//! so the poison is taken as the stream.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -54,8 +49,7 @@ pub(crate) type NoticeStream<'a> = Mutex<&'a mut (dyn Write + Send)>;
 /// and drops every line when the person asked for silence.
 /// Why:
 ///   The repair of a new worktree and the emptying of its trash both report to the person,
-/// and only one of them
-///  can hold the stream's borrow:
+/// and only one of them can hold the stream's borrow:
 /// this is the writer both are given instead of a second guess at where the person's stream is.
 ///
 /// In TS you'd write (pseudocode):

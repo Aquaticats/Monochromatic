@@ -3,11 +3,9 @@
 //! warns or blocks.
 //! Why:
 //!  A direct run limited to a policy that does not run used to exit 0 with no output,
-//! which a CI step cannot tell
-//!  from a clean check.
+//! which a CI step cannot tell from a clean check.
 //!  It now stops with exit status 2 and names the key that turns the policy on,
-//! while a policy that runs reports
-//!  its findings at its own severity.
+//! while a policy that runs reports its findings at its own severity.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -123,8 +121,7 @@ fn every_unlisted_optional_policy_is_refused_for_check_and_fix() {
 }
 
 /// A policy the file lists as `off` is refused with the listed value,
-/// and a selection with one off policy among
-///  running ones is refused for the off one only.
+/// and a selection with one off policy among running ones is refused for the off one only.
 #[test]
 fn a_listed_off_policy_is_refused_and_a_running_one_is_not_named() {
     let root: PathBuf = fixture("off-policy-listed");
@@ -211,8 +208,7 @@ fn a_selected_policy_that_runs_reports_at_its_own_severity() {
 
 /// The policy is on,
 /// but a direct fix does not run it (it proposes no correction),
-/// so selecting it for a fix would
-///  check nothing and exit clean:
+/// so selecting it for a fix would check nothing and exit clean:
 /// it is refused with the command that does run it,
 /// at every severity that is on.
 ///  A selection mixing a running policy with a non-running one is refused for the non-running one only.
@@ -263,8 +259,7 @@ fn a_selected_policy_that_does_not_run_for_the_command_is_refused() {
 }
 
 /// Without `--policy` nothing is refused:
-/// a configuration that does not name the policy behaves as it did before the
-///  policy shipped,
+/// a configuration that does not name the policy behaves as it did before the policy shipped,
 /// even beside a manifest that would be a finding.
 #[test]
 fn an_unselected_off_policy_is_skipped_without_a_refusal() {

@@ -1,10 +1,8 @@
 //! What:
-//!  The complete `git clean` option table of Git 2.56.0 and the deletion facts read
-//!       from it.
+//!  The complete `git clean` option table of Git 2.56.0 and the deletion facts read from it.
 //! Why:
 //!  The linked-worktree policy guards a clean that can delete files.
-//!  Git's last
-//!      `--dry-run`/`--no-dry-run` wins,
+//!  Git's last `--dry-run`/`--no-dry-run` wins,
 //!  in clusters (`-ndX`) and abbreviations (`--dry`).
 //!
 //! In TS you'd write (pseudocode):
@@ -35,8 +33,7 @@ use crate::understanding_the_git_command_you_typed::reading_options_the_way_git_
 /// What:
 ///  Bring the shared hatch spelling,
 ///  the tokenizer,
-///  its table builder and its
-///       questions into this file.
+///  its table builder and its questions into this file.
 /// Why:
 ///   This module only declares Git's table and interprets what the tokenizer found.
 ///
@@ -101,13 +98,11 @@ pub const DIRECTORIES: u16 = 64;
 ///  Rows of `options[]` in `cmd_clean` (builtin/clean.c:936-948),
 ///  in source order.
 ///       `&[OptionSpec]` is a borrowed table baked into the program;
-///  `None` in the long
-///       position means the option has only a letter.
+///  `None` in the long position means the option has only a letter.
 /// Why:
 ///   `-e`/`--exclude` takes a value and is `PARSE_OPT_NONEG`;
 ///  `-d`,
-///  `-x` and `-X` have
-///       no long spelling.
+///  `-x` and `-X` have no long spelling.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -135,8 +130,7 @@ pub const CLEAN_TABLE: &[OptionSpec] = &[
 ///  `bool` is true or false.
 /// Why:
 ///   The policy decides from the final dry-run state;
-///  `interactive` is reported for
-///       its diagnostics.
+///  `interactive` is reported for its diagnostics.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -231,15 +225,11 @@ pub fn parse_clean_region(
 ///  `&[OsString]` borrows the invocation's global options and the clean's own tokens.
 /// Why:
 ///  `-e`/`--exclude` adds its patterns to the ignore rules the clean applies,
-/// and the worktree status
-///  cannot see them,
-///  so the only reading that is exactly what Git deletes is Git's own dry run of the
-///  same command.
+/// and the worktree status cannot see them,
+///  so the only reading that is exactly what Git deletes is Git's own dry run of the same command.
 ///  The region is rebuilt from the parsed facts rather than edited,
-///  because `-i`
-///  would make the dry run read the terminal and `-q` would silence it;
-///  `-f` is written as often as
-///  the caller wrote it (at least once),
+///  because `-i` would make the dry run read the terminal and `-q` would silence it;
+///  `-f` is written as often as the caller wrote it (at least once),
 ///  because the second and third also remove a nested repository.
 ///
 /// In TS you'd write (pseudocode):
@@ -258,8 +248,7 @@ pub fn clean_dry_run_arguments(
 ///  `&[OsString]` borrows the invocation's global options and the clean's own tokens.
 /// Why:
 ///  A pattern can pull into a clean a path the worktree itself does not ignore,
-///  and the difference between
-///  this answer and the typed clean's is exactly what the patterns add
+///  and the difference between this answer and the typed clean's is exactly what the patterns add
 ///  (`paths_only_the_exclusions_add`).
 ///
 /// In TS you'd write (pseudocode):
@@ -280,8 +269,7 @@ pub fn clean_dry_run_arguments_without_exclusions(
 /// Why:
 ///  Every reading is the same command,
 ///  so they share one builder and differ in one step each;
-///  a second copy of the
-///  rebuild would drift from this one.
+///  a second copy of the rebuild would drift from this one.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -347,12 +335,10 @@ fn dry_run_arguments(
 /// or why Git could not give one".
 /// Why:
 ///   A dry run prints one line per path it would remove and nothing at all when it would remove nothing,
-/// and a clean Git
-///  refuses says nothing either,
+/// and a clean Git refuses says nothing either,
 ///  so a failure is an error and never "nothing to delete".
 ///  Two dry runs of the same clean name a path the same way,
-///  which is what makes
-///       their two answers comparable line by line.
+///  which is what makes their two answers comparable line by line.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -367,13 +353,10 @@ pub fn clean_deleted_paths_from_answer(answer: &MetadataOutput) -> Result<Vec<Ve
 ///  `deleted` and `otherwise_deleted` borrow both answers as Git printed them.
 /// Why:
 ///   Git adds the `-e`/`--exclude` patterns to the ignore rules the clean applies,
-///  so a path only the first
-///  answer names is one those patterns call ignored and the worktree does not:
-///  an untracked
-///  file this clean would lose.
+///  so a path only the first answer names is one those patterns call ignored and the worktree does not:
+///  an untracked file this clean would lose.
 ///  A set keeps the comparison linear in the larger answer,
-///  because a
-///  worktree can ignore millions of paths.
+///  because a worktree can ignore millions of paths.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -423,15 +406,13 @@ fn bytes_argument(pattern: &[u8]) -> OsString {
 ///  `&CleanRegion` borrows the facts.
 /// Why:
 ///   Every `unlink` and `rmdir` in Git's clean is skipped under dry run,
-///  also after
-///       the interactive menu chose what to delete (builtin/clean.c:191,
+///  also after the interactive menu chose what to delete (builtin/clean.c:191,
 ///  223,
 ///  267,
 ///       1050-1078).
 /// Gotcha:
 ///  Divergence from the incumbent,
-///  which treated every interactive clean as
-///         deleting:
+///  which treated every interactive clean as deleting:
 ///  `git clean -i -n` deletes nothing in Git 2.56.0.
 ///
 /// In TS you'd write (pseudocode):

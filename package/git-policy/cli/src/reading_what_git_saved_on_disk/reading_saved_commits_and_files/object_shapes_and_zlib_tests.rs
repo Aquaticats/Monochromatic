@@ -21,8 +21,7 @@ use std::path::{
 
 /// The loose object files of a repository with a commit,
 /// a tree and several blobs,
-/// big enough to hold a
-///  dynamic-Huffman block as well as stored and fixed ones.
+/// big enough to hold a dynamic-Huffman block as well as stored and fixed ones.
 fn loose_files(root: &Path) -> (PathBuf, Vec<PathBuf>) {
     let repo = repository(root, "objects");
     let mut text = String::new();
@@ -160,8 +159,7 @@ fn stored_stream(content: &[u8]) -> Vec<u8> {
 /// The decoder's cost for a stream that rebuilds its tables for every block without producing output grows with the
 ///  stream's length,
 /// not its output (upstream issue 198 of the decoder crate),
-/// so a stream longer than the bound is left to
-///  Git;
+/// so a stream longer than the bound is left to Git;
 /// one under it,
 /// of the same kind,
 /// is read.

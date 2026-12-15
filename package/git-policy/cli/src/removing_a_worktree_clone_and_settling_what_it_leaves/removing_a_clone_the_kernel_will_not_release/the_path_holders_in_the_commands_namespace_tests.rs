@@ -1,20 +1,15 @@
 //! What:
-//!  The controls of the pass that finds the path holders of the command's own
-//!  mount namespace:
+//!  The controls of the pass that finds the path holders of the command's own mount namespace:
 //!  one holder shape end to end,
 //!  the three exclusions,
 //!  the blind spots a refused read leaves,
-//!  and the one control that holds this read against the release's read of a
-//!  holder namespace.
+//!  and the one control that holds this read against the release's read of a holder namespace.
 //! Why:
 //!  The pass is what a removal asks before it unmounts anything,
-//!  so a control has to show each of these answers through the same call the
-//!  removal would make,
-//!  over a fixture tree the control wrote and never over this machine's
-//!  processes.
+//!  so a control has to show each of these answers through the same call the removal would make,
+//!  over a fixture tree the control wrote and never over this machine's processes.
 //!  The last control is the round's own red:
-//!  the release's read of a holder namespace answers that a process holding the
-//!  clone through its program,
+//!  the release's read of a holder namespace answers that a process holding the clone through its program,
 //!  a mapping its folder names,
 //!  a thread's own working directory or a bound socket holds nothing today.
 //!
@@ -413,8 +408,7 @@ fn a_process_in_another_namespace_is_no_row() {
 }
 
 /// What:
-///  A process of this account in the command's own namespace that holds nothing is
-///  no row and no blind spot.
+///  A process of this account in the command's own namespace that holds nothing is no row and no blind spot.
 /// Why:
 ///  A removal leaves it alone,
 ///  and it must not refuse on a process it read whole.
@@ -474,15 +468,13 @@ fn a_read_this_account_may_not_make_is_a_blind_spot() {
 }
 
 /// What:
-///  The release's read of a holder namespace answers that a process holding the
-///  clone through its program,
+///  The release's read of a holder namespace answers that a process holding the clone through its program,
 ///  a mapping its folder names,
 ///  a thread's own working directory or a bound socket holds nothing,
 ///  where this read names it.
 /// Why:
 ///  This is the round's own red:
-///  before this round no release read named a holder of the command's own namespace
-///  through those four shapes,
+///  before this round no release read named a holder of the command's own namespace through those four shapes,
 ///  and the sentence a person reads at the unmount names a shell standing in the slot
 ///  as one this release cannot name.
 #[test]

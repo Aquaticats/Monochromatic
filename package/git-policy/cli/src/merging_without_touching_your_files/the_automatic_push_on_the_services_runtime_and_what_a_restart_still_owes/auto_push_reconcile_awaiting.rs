@@ -2,15 +2,13 @@
 //!  The reconcile of a rejected push:
 //! the one loop that fetches the remote tip,
 //! merges it into the local tip,
-//! publishes the merge and
-//!  moves the branch,
+//! publishes the merge and moves the branch,
 //!  written once and awaited by whichever caller it has.
 //! Why:
 //!  Every read and every merge of the run is awaited work,
 //! and the one push that is not is handed up to the caller,
 //! so the run is a value that answers with either its end or the merge it needs pushed.
-//!  A command that is not a task of the runtime reaches this one body through
-//! `auto_push_reconcile.rs`,
+//!  A command that is not a task of the runtime reaches this one body through `auto_push_reconcile.rs`,
 //! which enters the runtime for each step and runs the push between two of them;
 //! no decision of the reconcile is written twice,
 //! so the two callers cannot publish or say different things

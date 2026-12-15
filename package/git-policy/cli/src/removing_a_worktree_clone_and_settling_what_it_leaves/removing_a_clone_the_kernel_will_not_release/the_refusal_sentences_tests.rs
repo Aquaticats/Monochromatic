@@ -3,8 +3,7 @@
 //!  each names the slot as a shell word,
 //!  each says what was not changed,
 //!  the namespace sentence says leaving the folder is not enough,
-//!  the locked sentence gives the stop command only where the removal may
-//!  not stop the unit itself,
+//!  the locked sentence gives the stop command only where the removal may not stop the unit itself,
 //!  and the control-group sentence names what its read found,
 //!  once for each cause,
 //!  and cannot be rewritten by a name it shows.
@@ -55,8 +54,7 @@ const A_SLOT: &str = "/home/user/work/.claude/worktrees/a slot";
 ///  and a Unicode line separator.
 /// Why:
 ///  A process names itself with these bytes,
-///  so a sentence that prints the name as the kernel holds it is a sentence that
-///  program wrote part of.
+///  so a sentence that prints the name as the kernel holds it is a sentence that program wrote part of.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -69,8 +67,7 @@ const A_NAME_THAT_WOULD_REWRITE_THE_LINE: &str = "x) \\ \u{1b}[2K\n\u{202e}\u{20
 ///  with no shape a line would act on.
 /// Why:
 ///  The control compares the hostile name's sentence with this one's,
-///  so each thing it asserts on is the difference the name makes and not a figure
-///  the control wrote down.
+///  so each thing it asserts on is the difference the name makes and not a figure the control wrote down.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -239,8 +236,7 @@ fn parentheses_the_text_writes(text: &str) -> usize {
 ///  and no parenthesis that closes the wrapping early.
 /// Why:
 ///  Every assertion is the difference from `plain`,
-///  the same sentence with a name of this
-///  program's own text,
+///  the same sentence with a name of this program's own text,
 ///  so a control that passes says the hostile name changed nothing a person could act on.
 ///
 /// In TS you'd write (pseudocode):

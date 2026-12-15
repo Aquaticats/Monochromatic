@@ -70,8 +70,7 @@ use std::path::{
 ///  Stages the named paths into the private index,
 /// as Git's partial commit does:
 /// what the worktree holds at them,
-/// deletions
-///  included.
+/// deletions included.
 /// Why:
 ///   Both ways of making the private index (reset to the base,
 /// or the real index kept as it is) end here.

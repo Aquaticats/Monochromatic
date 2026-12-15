@@ -2,8 +2,7 @@
 //!  What Git's status lists as changed or untracked in a worktree:
 //! how many paths,
 //! the first,
-//! and whether a `.gitattributes` file
-//!  is among them.
+//! and whether a `.gitattributes` file is among them.
 //! Why:
 //!  Only Git's own status tells a real change from a stale record of file times.
 //! The person is told how many paths and one name,
@@ -39,8 +38,7 @@ use std::path::Path;
 /// Why:
 ///   The person is told how many paths and one name;
 /// the restore refuses a changed `.gitattributes` file,
-/// whose rules could
-///  change how the restore writes other files.
+/// whose rules could change how the restore writes other files.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -226,22 +224,19 @@ fn ask_git_request(
 /// counted,
 /// with how many of them Git tracks,
 /// the first,
-/// and whether a
-///  `.gitattributes` file is among them (also one inside an untracked directory);
+/// and whether a `.gitattributes` file is among them (also one inside an untracked directory);
 /// or the words that say which Git run failed
 ///  and how.
 /// Why:
 ///   Only Git's own status tells a real change from a stale record of file times.
 /// The read takes no optional lock,
-/// so it never
-///  disturbs the checkout a person works in.
+/// so it never disturbs the checkout a person works in.
 /// A listing with nothing in it is an answer (every file equals its commit by content),
 ///  never a failure:
 /// the stat data of an index that was just written,
 /// or of a file that was touched,
 /// proves nothing,
-/// and Git
-///  settles those by content.
+/// and Git settles those by content.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

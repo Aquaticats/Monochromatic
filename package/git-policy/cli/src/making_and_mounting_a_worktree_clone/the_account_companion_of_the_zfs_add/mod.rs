@@ -1,7 +1,6 @@
 //! What:
 //!  The account companion of the ZFS add route:
-//!  the small user-namespace check the add's preflight runs before its first
-//!  write,
+//!  the small user-namespace check the add's preflight runs before its first write,
 //!  inside the wrapper's own executable,
 //!  with its deadline,
 //! its printed skip and its printed refusals.
@@ -16,12 +15,10 @@
 //!  A host that refuses it a user namespace,
 //!  the capabilities inside one,
 //!  or a mount the setup makes prints one skip line and the add goes ahead;
-//!  every other failure refuses that add's managed attach and leaves the slot
-//!  to the reflink or ordinary Git route.
+//!  every other failure refuses that add's managed attach and leaves the slot to the reflink or ordinary Git route.
 //!  It runs in the wrapper's one executable rather than as a second program,
 //!  because the project's one-program rule bars another executable,
-//! and a
-//!  re-exec of the wrapper is barred by its no-self-invocation rule.
+//! and a re-exec of the wrapper is barred by its no-self-invocation rule.
 //!
 //! Files in this folder,
 //! each using only files listed before it:

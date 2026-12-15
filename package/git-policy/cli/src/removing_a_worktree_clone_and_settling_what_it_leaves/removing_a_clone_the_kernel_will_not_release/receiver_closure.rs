@@ -7,8 +7,7 @@
 //!  and the namespaces outside the act.
 //! Why:
 //!  A plain unmount reaches the mounts that receive propagation from the
-//!  unmounted mount's parent and never a set chosen by the unmounted mount
-//!  itself,
+//!  unmounted mount's parent and never a set chosen by the unmounted mount itself,
 //!  propagation runs to peers and slaves and never up to a master,
 //!  and the walk is a closure,
 //!  because slaves of slaves are receivers too
@@ -17,13 +16,11 @@
 //!  F55,
 //!  and "The preflight").
 //!  The preflight's answer decides the act's route rather than refusing:
-//!  a kept receiver outside the namespaces the act handles means way 8 is not
-//!  used and the act falls to way 7,
+//!  a kept receiver outside the namespaces the act handles means way 8 is not used and the act falls to way 7,
 //!  which is what T0-13 measured in the pure-slave and peer shapes,
 //!  where the host is a receiver and its own copy goes with the holder's.
 //!  The design also fixes where way 8 is taken at all:
-//!  "exactly where the marker exists and the parent shares with a group of its
-//!  own",
+//!  "exactly where the marker exists and the parent shares with a group of its own",
 //!  so a parent that is private or a pure slave takes way 7.
 //!
 //! In TS you'd write (pseudocode):
@@ -73,10 +70,8 @@ pub struct MountRow {
 /// Why:
 ///  The closure is over groups,
 ///  which are global,
-///  but whether a member keeps a receiver is a question about that member's own
-///  namespace:
-///  only a member with a mount at the slot's dentry receives the
-///  unmount.
+///  but whether a member keeps a receiver is a question about that member's own namespace:
+///  only a member with a mount at the slot's dentry receives the unmount.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -98,8 +93,7 @@ pub struct NamespaceTable {
 ///  One namespace the unmount reaches and what it holds at the slot.
 /// Why:
 ///  The report names the namespace and the mount it loses,
-///  and the covered case is the one where the namespace's own mount sits over
-///  its copy and stays,
+///  and the covered case is the one where the namespace's own mount sits over its copy and stays,
 ///  which the design asks the act to proceed on and report (V9).
 ///
 /// In TS you'd write (pseudocode):
@@ -124,8 +118,7 @@ pub struct Receiver {
 /// Why:
 ///  Way 8 is taken only where the parent shares with a group of its own and no
 ///  kept receiver lies outside the namespaces the act handles,
-///  and the names outside it are what the report names when way 7 stops the
-///  parent propagating (V8).
+///  and the names outside it are what the report names when way 7 stops the parent propagating (V8).
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -148,8 +141,7 @@ pub struct ReceiverSet {
 ///  The parent mount of the copy in the acting namespace,
 ///  which decides where the unmount goes.
 /// Why:
-///  A plain unmount's receivers come from the parent's group and not from the
-///  copy's,
+///  A plain unmount's receivers come from the parent's group and not from the copy's,
 ///  so the copy's own tags decide nothing about the reach.
 ///
 /// In TS you'd write (pseudocode):
@@ -170,12 +162,10 @@ pub fn parent_of<'a>(
 ///  Plan the routes and the receivers for one holder namespace's copy.
 /// Why:
 ///  The seed is the parent's own `shared:` group,
-///  and a parent that has none is the case the design sends to way 7 without
-///  seeding anything:
+///  and a parent that has none is the case the design sends to way 7 without seeding anything:
 ///  "the marker route is taken unchanged exactly where the marker exists and the
 ///  parent shares with a group of its own",
-///  because a seed derived from a `master:` twice removed over-read the set in
-///  the arm that tried it (T0-5a-literal).
+///  because a seed derived from a `master:` twice removed over-read the set in the arm that tried it (T0-5a-literal).
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

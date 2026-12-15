@@ -2,8 +2,7 @@
 //!  The resident commit service as a real process:
 //! commits through it,
 //! a kill at each point of a batch,
-//! requests sent
-//!  again,
+//! requests sent again,
 //! a service that starts late or is older than the wrapper,
 //! and hostile input.
 //! Why:
@@ -12,15 +11,13 @@
 //!  each commit lands exactly once,
 //! the index agrees with the branch,
 //! `fsck` is clean,
-//! and the client that was waiting
-//!  gets an answer,
+//! and the client that was waiting gets an answer,
 //! never a protocol detail (`doc/planning/cli-git-resident-service.md`,
 //! "Kill-test plan").
 //!  The service is started by the test (the harness),
 //! never by the wrapper;
 //! its address is an abstract name,
-//! so a
-//!  killed service leaves no file behind.
+//! so a killed service leaves no file behind.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -123,18 +120,14 @@ const PATIENCE: Duration = Duration::from_secs(60);
 /// How long the client of a killed service waits on the restarted one before it calls it stopped.
 /// The restart settles the batch the kill left open before it accepts a connection (`serve_in_a_landing` calls
 ///  `settle_open_batches` before `start_acceptor_or_exit`),
-/// and that settle waits up to `SETTLE_LOCK_CEILING` for the
-///  `index.lock` the killed service left;
+/// and that settle waits up to `SETTLE_LOCK_CEILING` for the `index.lock` the killed service left;
 /// `LANDING_LOCK_CEILING` bounds the first landing after it.
 /// Both are a minute,
-/// which is
-///  exactly this control's `PATIENCE`,
-/// so a settle that used its whole ceiling ended the client's wait (`ServiceSilent` after
-///  60 s,
+/// which is exactly this control's `PATIENCE`,
+/// so a settle that used its whole ceiling ended the client's wait (`ServiceSilent` after 60 s,
 /// 2026-11-08).
 /// The event a killed-service control waits for is the answer;
-/// a service that never answers is ended by the
-///  per-test limit (five minutes),
+/// a service that never answers is ended by the per-test limit (five minutes),
 /// so the client's silence bound is above every ceiling the service can meet.
 const RESTART_PATIENCE: Duration = Duration::from_secs(240);
 
@@ -260,8 +253,7 @@ fn stop(mut service: Service) {
 }
 
 /// Waits at most `PATIENCE` for a service started with a fault point to end there by itself.
-/// One still running then fails
-///  the control with the point named,
+/// One still running then fails the control with the point named,
 /// instead of holding the whole run (a planted control once held one for three hours);
 ///  dropping the `Service` kills it.
 fn ended_at_fault(
@@ -571,8 +563,7 @@ fn a_service_removes_the_records_of_old_finished_batches_when_it_starts() {
 }
 
 /// The instance of one worktree also trims the journal the single service of the earlier releases left above its own:
-/// nothing
-///  reads that journal's finished batches,
+/// nothing reads that journal's finished batches,
 /// and it grew by a file per commit.
 /// A record goes there only when it is past every client of it and beyond the count too.
 #[test]
@@ -839,11 +830,9 @@ fn start_instance_service(
 
 /// Leaves a batch of the earlier helper open in `earlier`,
 /// as after a kill between landing and finishing:
-/// the earlier helper
-///  lands a commit and is stopped,
+/// the earlier helper lands a commit and is stopped,
 /// and the batch's finished record is turned back into an open one.
-/// Gives the open record and
-///  the finished record it came from.
+/// Gives the open record and the finished record it came from.
 fn leave_a_batch_open(
     fixture: &Fixture,
     repo: &Path,
@@ -889,44 +878,31 @@ const SETTLE_ASK_AGAIN_PAUSE: Duration = Duration::from_millis(20);
 
 /// What:
 ///  Runs the settle command of the fixture's worktree and gives what the caller saw;
-/// while the command refuses and
-///  changes nothing,
+/// while the command refuses and changes nothing,
 /// it is asked again after a short pause,
 /// for at most `PATIENCE`.
 /// Why:
 ///   The look reads the command line of every process of the user,
 /// so it answers from facts the control does not own,
-/// and
-///  two of its answers are one a person meets by running the command again:
-/// a process whose `--journal` folder does not
-///  exist yet (a service another control is starting,
+/// and two of its answers are one a person meets by running the command again:
+/// a process whose `--journal` folder does not exist yet (a service another control is starting,
 /// one whose fixture was just removed,
-/// a program another session
-///  runs) may be an earlier helper,
-/// and a look the machine was too busy to finish inside its ceiling proves
-///  nothing either way.
+/// a program another session runs) may be an earlier helper,
+/// and a look the machine was too busy to finish inside its ceiling proves nothing either way.
 /// Both are a refusal that changes nothing and leaves standard output empty,
-/// which is
-///  what every hold does;
+/// which is what every hold does;
 /// its own words tell the person to run the command again,
 /// so this does,
-/// and a hold that
-///  never clears fails the control with the last answer after `PATIENCE`.
+/// and a hold that never clears fails the control with the last answer after `PATIENCE`.
 /// Every answer that changed something,
-/// or
-///  found nothing to settle,
+/// or found nothing to settle,
 /// is what the control is about,
 /// so it is returned at once.
-/// Only the first of the two
-///  holds was retried before,
-/// so a busy host failed these controls on the first slow look while the patience went
-///  unused.
+/// Only the first of the two holds was retried before,
+/// so a busy host failed these controls on the first slow look while the patience went unused.
 /// A PID namespace of its own would keep other processes out of the look,
-/// but the gate's container
-///  refuses its `/proc` mount (`unshare: mount /proc failed:
-///  Permission denied`),
-/// so the control follows the product's
-///  own instruction instead and this limit stands.
+/// but the gate's container refuses its `/proc` mount (`unshare: mount /proc failed: Permission denied`),
+/// so the control follows the product's own instruction instead and this limit stands.
 fn run_settle_past_a_refusal(
     fixture: &Fixture,
     repo: &Path,
@@ -950,11 +926,9 @@ fn run_settle_past_a_refusal(
 /// The owner's rule is "never discard user data",
 /// and the owner's pick of 2026-11-07 ("Off,
 /// settle on request"):
-/// a batch that
-///  the helper of an earlier release accepted and left open is finished when the person runs
+/// a batch that the helper of an earlier release accepted and left open is finished when the person runs
 ///  `git monochromatic-git-policy-cli service settle-earlier-batches`,
-/// after the command has said the condition it is safe
-///  under;
+/// after the command has said the condition it is safe under;
 /// it is finished where it was,
 /// remembered as finished,
 /// and a second run finds nothing.
@@ -1008,8 +982,7 @@ fn the_settle_command_finishes_a_batch_the_earlier_helper_left_open() {
 
 /// A batch the command cannot examine (here its repository is gone) is named with its journal,
 /// stays on disk untouched,
-/// and
-///  makes the exit status nonzero,
+/// and makes the exit status nonzero,
 /// even though another batch was finished in the same run.
 #[test]
 fn the_settle_command_names_a_batch_it_could_not_examine_and_exits_nonzero() {
@@ -1087,20 +1060,15 @@ const SERVICE_START_DELAY_SECONDS: &str = "3";
 
 /// Review finding of 2026-11-07 ("passes alone,
 /// fails in its suite"):
-/// the look that the settle command makes reads the command
-///  line of every process of the user,
-/// and a process whose `--journal` folder cannot be resolved counts as a service that may be
-///  running.
+/// the look that the settle command makes reads the command line of every process of the user,
+/// and a process whose `--journal` folder cannot be resolved counts as a service that may be running.
 /// The services other controls start show that word for as long as their start takes,
-/// so a settle command that ran
-///  beside them stopped with nothing on standard output,
+/// so a settle command that ran beside them stopped with nothing on standard output,
 /// and every settle control did the same whenever one was starting.
-/// The
-///  hold is the product's answer and changes nothing;
+/// The hold is the product's answer and changes nothing;
 /// the controls ask again,
 /// as its words say,
-/// so the batch must be finished
-///  once the other service has made its folder,
+/// so the batch must be finished once the other service has made its folder,
 /// and no control may end on the hold while that is only a start.
 #[test]
 fn the_settle_command_is_not_held_by_a_service_another_control_is_starting() {
@@ -1166,18 +1134,15 @@ fn the_settle_command_is_not_held_by_a_service_another_control_is_starting() {
 
 /// What:
 ///  Starts a program of this control's own whose command line carries a `--journal` option naming `journal`,
-///  the way an
-///  unrelated tool on the machine can,
+///  the way an unrelated tool on the machine can,
 ///  and gives it.
 /// Why:
 ///   The settle command reads the command line of every process of the user,
 /// and a program whose `--journal` folder is not
 ///  there is the state a starting earlier helper is in until it makes its folder.
-/// A control that waited for such a
-///  program on the machine would depend on what else runs here,
+/// A control that waited for such a program on the machine would depend on what else runs here,
 ///  so it starts its own.
-/// The program reads its
-///  standard input and ends when that closes,
+/// The program reads its standard input and ends when that closes,
 /// so the control ends it and leaves nothing running.
 ///
 /// In TS you'd write (pseudocode):
@@ -1236,13 +1201,11 @@ fn unrelated_journal_program_started_in(
 ///  service that may be running,
 /// and another session on this host ran an unrelated program that carried a `--journal` option
 ///  with a folder that was gone,
-/// so all three settle controls of this file failed after their patience while the gate's
-///  container passed them.
+/// so all three settle controls of this file failed after their patience while the gate's container passed them.
 /// A folder that is not there holds no batch of the worktree,
 /// so the command compares the path the
 ///  word spells with the worktree's earlier journals and goes on when it is not one of them:
-/// the batch is
-///  finished while such a program runs,
+/// the batch is finished while such a program runs,
 /// and nothing depends on what else the machine runs.
 #[test]
 fn the_settle_command_is_not_held_by_an_unrelated_program_whose_journal_folder_is_gone() {
@@ -1372,8 +1335,7 @@ fn the_settle_command_is_not_held_by_a_program_whose_relative_journal_folder_is_
 
 /// When the safety condition cannot be delivered (standard error is closed),
 /// the command settles nothing:
-/// the batch is still
-///  open afterwards and the exit status is not success.
+/// the batch is still open afterwards and the exit status is not success.
 #[test]
 fn the_settle_command_changes_nothing_when_its_condition_cannot_be_written() {
     let fixture: Fixture = fixture("service-settle-closed-stderr");
@@ -1436,11 +1398,9 @@ fn the_settle_command_changes_nothing_when_its_condition_cannot_be_written() {
 /// rounds 5 and 6):
 /// the look at the earlier sockets and processes cannot exclude an
 ///  earlier-release wrapper that sets its socket unit up and starts the helper between the look and the end of a recovery,
-/// and
-///  masking the unit would make that wrapper fail its commits.
+/// and masking the unit would make that wrapper fail its commits.
 /// So the service runs no adoption at all:
-/// whatever options it is
-///  started with,
+/// whatever options it is started with,
 /// including the one an earlier build of this branch took,
 /// a batch of the earlier helper stays exactly where it is.
 #[test]
@@ -1560,8 +1520,7 @@ fn clients_sent_together_all_land_once() {
 
 /// The service is killed at each point of a batch;
 /// it is started again,
-/// the client that was waiting reconnects with the
-///  same identity,
+/// the client that was waiting reconnects with the same identity,
 /// and the commit is on the branch exactly once with the index and the repository healthy.
 /// The references the kill leaves are accounted for as well:
 /// no batch's scratch reference survives the restart,
@@ -1756,8 +1715,7 @@ fn a_client_that_disappears_after_sending_still_lands_once() {
 /// Hostile input does not stop the service:
 /// a line that is not a message,
 /// an oversized line,
-/// and a request naming a
-///  path outside the repository are all refused,
+/// and a request naming a path outside the repository are all refused,
 /// and the next honest client is served.
 #[test]
 fn hostile_input_is_refused_and_the_service_keeps_serving() {
@@ -1827,8 +1785,7 @@ impl Write for SharedNotices {
 
 /// A service that starts a moment after the client asks is waited for,
 /// with one notice;
-/// a service that never starts is
-///  reported in plain words;
+/// a service that never starts is reported in plain words;
 /// where nothing can start it the client says so at once.
 #[test]
 fn a_late_service_is_waited_for_and_an_absent_one_is_reported_plainly() {
@@ -1896,8 +1853,7 @@ fn a_late_service_is_waited_for_and_an_absent_one_is_reported_plainly() {
 }
 
 /// A service older than the wrapper is asked to retire and the client then reaches the current one,
-/// with one notice and
-///  no protocol message.
+/// with one notice and no protocol message.
 #[test]
 fn an_older_service_is_replaced_without_the_user_seeing_it() {
     let fixture: Fixture = fixture("service-skew");
@@ -1947,8 +1903,7 @@ fn an_older_service_is_replaced_without_the_user_seeing_it() {
 /// A service of another release that goes on answering after it was asked to retire ends the command in plain words,
 ///  within the start wait and not after it,
 /// with the command that restarts the service;
-/// nothing is sent to it but the request
-///  to retire.
+/// nothing is sent to it but the request to retire.
 #[test]
 fn a_service_of_another_release_that_will_not_retire_is_reported_plainly() {
     let fixture: Fixture = fixture("service-stubborn");
@@ -2021,8 +1976,7 @@ const PROTOCOL_BEFORE_CHANGED_PATH_BYTES: u32 = 7;
 /// What:
 ///  A service of the protocol that ignores `pathHex`,
 /// even one that names this release,
-/// is asked to retire and is never
-///  given a commit.
+/// is asked to retire and is never given a commit.
 /// Why:
 ///   Such a service takes the readable spelling of a name that is not text and commits it,
 /// and reports success,
@@ -2143,8 +2097,7 @@ fn a_newer_service_leaves_the_user_a_plain_instruction() {
 }
 
 /// The service is killed at an arbitrary moment while many clients are in flight;
-/// it is started again and every client
-///  is answered,
+/// it is started again and every client is answered,
 /// each commit on the branch exactly once,
 /// with a clean index and a clean `fsck`.
 #[test]
@@ -2235,8 +2188,7 @@ fn amend_request(
 
 /// Another program holds Git's index lock:
 /// the landing waits for it before the branch moves,
-/// so the index never shows a file as
-///  reversed.
+/// so the index never shows a file as reversed.
 /// Once the other program lets go,
 /// the commit lands,
 /// the index agrees with the branch,
@@ -2296,8 +2248,7 @@ fn a_landing_waits_for_the_index_lock_before_the_branch_moves() {
 }
 
 /// An amend through the real service replaces the tip,
-/// and an amend prepared on a tip the branch has left is refused with
-///  the plain failure and changes nothing.
+/// and an amend prepared on a tip the branch has left is refused with the plain failure and changes nothing.
 #[test]
 fn an_amend_lands_through_the_service_and_a_stale_one_is_refused() {
     let fixture: Fixture = fixture("service-amend-process");
@@ -2350,8 +2301,7 @@ fn an_amend_lands_through_the_service_and_a_stale_one_is_refused() {
 /// the plain commits all land,
 /// and the amend,
 /// prepared on a tip that has since moved,
-/// is
-///  told the branch moved.
+/// is told the branch moved.
 #[test]
 fn an_amend_among_plain_commits_neither_refuses_them_nor_lands_stale() {
     let fixture: Fixture = fixture("service-amend-among");
@@ -2417,8 +2367,7 @@ fn an_amend_among_plain_commits_neither_refuses_them_nor_lands_stale() {
 }
 
 /// The service is killed at each point of an amend's landing;
-/// after the restart the client's amend is on the branch exactly
-///  once,
+/// after the restart the client's amend is on the branch exactly once,
 /// with the parent of the replaced commit and a healthy repository.
 #[test]
 fn a_service_killed_at_each_point_of_an_amend_lands_it_exactly_once() {
@@ -2475,12 +2424,10 @@ fn a_service_killed_at_each_point_of_an_amend_lands_it_exactly_once() {
 }
 
 /// A service that starts on a clock reading another service of the journal also took,
-/// and a service whose count another service
-///  has overtaken,
+/// and a service whose count another service has overtaken,
 /// must not number a batch with one the journal already holds:
 /// each landing keeps its own record,
-/// so a request
-///  sent again after a broken connection is still found landed.
+/// so a request sent again after a broken connection is still found landed.
 #[test]
 fn two_services_of_one_journal_never_number_their_batches_alike() {
     let fixture: Fixture = fixture("service-shared-numbers");

@@ -385,11 +385,9 @@ pub(crate) fn read_the_leaving(bytes: &[u8]) -> Result<Leaving, String> {
 ///  A record settled in `done` is a delete no round looked at,
 ///  and one settled in `failed` is a delete the kernel refused until the attempts a record may cost ran out.
 ///  Nothing reads either of them again (`queued_ids` omits both),
-/// so without this the directory stands with nothing naming
-///  its delete.
+/// so without this the directory stands with nothing naming its delete.
 ///  A record in `failed` goes back where a round finds it through the queue's own `requeue_after_giving_up`,
-/// which is one
-///  rename of the record an earlier attempt left.
+/// which is one rename of the record an earlier attempt left.
 ///  A record in `done` is written whole as a pending record before the settled one goes,
 ///  because a `done` record's own bytes are a delete that did not happen,
 ///  and a leaving whose record never reached the queue is written the same way.

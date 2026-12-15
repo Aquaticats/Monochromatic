@@ -1,19 +1,16 @@
 //! What:
 //!  A main checkout with uncommitted changes is still snapshotted,
-//! and the new worktree equals what a clean `git worktree add`
-//!  makes,
+//! and the new worktree equals what a clean `git worktree add` makes,
 //! through the built executable.
 //! Why:
 //!  The owner works in the main checkout,
 //! which is dirty most of the time;
 //! refusing the snapshot then costs minutes.
-//! The new
-//!  worktree must hold the committed bytes,
+//! The new worktree must hold the committed bytes,
 //! no staged change,
 //! no untracked file that Git shows and all of the ignored state,
 //!  and the main checkout must not change by one byte.
-//! Every control compares with a worktree real Git made from the same
-//!  commit,
+//! Every control compares with a worktree real Git made from the same commit,
 //! and the sign that a snapshot served the command is the ignored state only a snapshot carries.
 //!
 //! In TS you'd write (pseudocode):
@@ -64,8 +61,7 @@ const LEFT_OUT_MARK: &str = "uncommitted changes";
 
 /// A main checkout that is a subvolume,
 /// with a third commit that adds the files the changes below need,
-/// then every kind of
-///  change:
+/// then every kind of change:
 /// an unstaged edit,
 /// a file staged and then edited again,
 /// a staged deletion,
@@ -75,8 +71,7 @@ const LEFT_OUT_MARK: &str = "uncommitted changes";
 /// untracked files,
 /// an untracked directory with an ignored file in it,
 /// an empty untracked directory,
-/// and
-///  installed dependencies in an ignored `node_modules`.
+/// and installed dependencies in an ignored `node_modules`.
 fn dirty_repository(fixture: &Fixture) -> PathBuf {
     let repo: PathBuf = subvolume_repository(fixture);
     tracked(repo.as_path(), ".gitignore", b"ignored/\nnode_modules/\n");
@@ -263,8 +258,7 @@ fn assert_equals_gits_checkout(
 
 /// A dirty main checkout is snapshotted:
 /// the new worktree equals Git's own checkout,
-/// the person is told the changes were left
-///  out,
+/// the person is told the changes were left out,
 /// and the main checkout is byte for byte what it was.
 #[test]
 fn a_dirty_main_checkout_is_snapshotted_and_restored_to_gits_own_result() {
@@ -538,8 +532,7 @@ fn says_changes_were_left_out(text: &str) -> bool {
 /// What the person sees when the main checkout holds no change at all:
 /// a snapshot,
 /// equal to Git's checkout,
-/// with nothing said about
-///  changes,
+/// with nothing said about changes,
 /// and the main checkout byte for byte what it was.
 fn assert_snapshotted_without_changes(
     fixture: &Fixture,
@@ -627,8 +620,7 @@ fn a_main_checkout_whose_files_are_as_new_as_its_index_is_snapshotted() {
 }
 
 /// A main checkout whose tracked file has another modification time than its index entry records,
-/// with the same bytes (a file
-///  touched,
+/// with the same bytes (a file touched,
 /// or written again with the same content),
 /// has no change either.
 #[test]
@@ -655,8 +647,7 @@ fn a_main_checkout_with_a_touched_file_of_the_same_bytes_is_snapshotted() {
 }
 
 /// The journal receives one ordinary-level entry that a snapshot left the changes out,
-/// with the destination and the number of
-///  paths,
+/// with the destination and the number of paths,
 /// also under `--quiet`.
 #[test]
 fn the_journal_records_that_changes_were_left_out_even_when_quiet() {
@@ -748,14 +739,12 @@ fn the_journal_records_that_changes_were_left_out_even_when_quiet() {
 ///  What a snapshot add of a dirty main checkout prints on standard output.
 /// Why:
 ///   The restore of the stage runs `git clean` without `--quiet` (the owner's rule),
-/// and Git then says "Removing <path>" for each
-///  untracked file of the stage,
+/// and Git then says "Removing <path>" for each untracked file of the stage,
 /// a stage the person's command never names and native `git worktree add` has no such lines for.
 ///  Those words are kept in the journal,
 /// so the person sees only what native Git's add prints:
 /// the line of the checkout,
-/// and
-///  nothing under `--quiet`.
+/// and nothing under `--quiet`.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

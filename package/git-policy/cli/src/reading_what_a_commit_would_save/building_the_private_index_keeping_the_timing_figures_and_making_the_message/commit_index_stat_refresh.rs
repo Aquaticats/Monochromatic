@@ -12,8 +12,7 @@
 //!  With the ceiling of the scratch step
 //! (`SCRATCH_COMMIT_STEP_CEILING`,
 //! 16,332 ms,
-//! and 3,006 ms at the time of that commit)
-//! that stopped a commit on every attempt after the move to the 860 drive,
+//! and 3,006 ms at the time of that commit) that stopped a commit on every attempt after the move to the 860 drive,
 //! and the same command failed the same way
 //! (`doc/handover/cli-git-rust-implementation.md`,
 //! "A commit stopped at the scratch ceiling on every retry after the 860 move").
@@ -97,13 +96,10 @@ pub enum StatRefresh {
 /// not a limit.
 /// One fixture of 2,000 files,
 /// an index whose entries hold the stat data of their files,
-/// and every entry's
-///  modification time moved but its content untouched,
+/// and every entry's modification time moved but its content untouched,
 /// so the walk names exactly the paths that were moved.
-/// The
-///  whole-index form (`update-index --refresh`) cost 4,031 `newfstatat` and 166 to 230 ms whatever was named.
-/// The
-///  named form (`add --refresh` with the paths it is given) cost 31 questions plus three for each named path
+/// The whole-index form (`update-index --refresh`) cost 4,031 `newfstatat` and 166 to 230 ms whatever was named.
+/// The named form (`add --refresh` with the paths it is given) cost 31 questions plus three for each named path
 /// (`doc/planning/cli-git-commit-latency-under-many-agents.md`,
 /// the section this constant was measured for):
 ///  34 for one path,
@@ -113,10 +109,8 @@ pub enum StatRefresh {
 /// So the named form wins
 ///  while its paths are at most two thirds of the entries,
 /// and half of them is named here,
-/// with the margin the
-///  measurement's shape leaves.
-/// The stale paths are the files the person changed since the landing that refreshed the
-///  index,
+/// with the margin the measurement's shape leaves.
+/// The stale paths are the files the person changed since the landing that refreshed the index,
 /// so a commit normally names one or two.
 pub const REFRESH_NAMES_ONE_PATH_IN: usize = 2;
 
@@ -150,18 +144,14 @@ fn keeps_the_refresh(code: i32) -> bool {
 /// and answers whether Git kept the refresh in that file.
 /// Why:
 ///  `git add --refresh` refreshes exactly the entries its pathspecs name,
-/// and one question per named path is what a
-///  commit needs:
+/// and one question per named path is what a commit needs:
 /// the whole-index form asks about every entry of the index,
-/// which on a worktree of this repository is
-///  tens of thousands of questions the commit waits on for no answer it uses.
+/// which on a worktree of this repository is tens of thousands of questions the commit waits on for no answer it uses.
 ///  `:(top,literal)` names each path as the index stores it,
 /// from the worktree's top level,
-/// whatever directory the
-///  command runs in and whatever byte the path holds.
+/// whatever directory the command runs in and whatever byte the path holds.
 ///  A path Git cannot match is a refresh that did not happen,
-/// which is the answer the whole-index form gives when it
-///  cannot start.
+/// which is the answer the whole-index form gives when it cannot start.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

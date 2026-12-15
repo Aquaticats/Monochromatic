@@ -6,8 +6,7 @@
 //!  and the status the removal exits with.
 //! Why:
 //!  The project's answer makes a seen holder cancel before any delete and decides that a
-//!  cancellation after part of the history is gone attaches the clone again and reports each
-//!  destroyed snapshot
+//!  cancellation after part of the history is gone attaches the clone again and reports each destroyed snapshot
 //!  (`doc/decision/cli-git-zfs-forced-removal-authority-and-reach.md`,
 //!  "A cancellation after part of the history is gone").
 //!

@@ -7,10 +7,8 @@
 //! Why:
 //!  The step decides on this set and on nothing else,
 //!  so a set read wrongly decides wrongly:
-//!  a shared and slave mount treated as a slave alone would never be
-//!  repaired,
-//!  and an unbindable mount treated as shared would be changed where the
-//!  project decided to leave it
+//!  a shared and slave mount treated as a slave alone would never be repaired,
+//!  and an unbindable mount treated as shared would be changed where the project decided to leave it
 //!  (`doc/decision/cli-git-zfs-checkout-propagation-repair.md`,
 //!  "What the repair does with a state that is neither private nor shared",
 //!  and "A mount that is shared and slave at once").
@@ -29,8 +27,7 @@ use std::path::PathBuf;
 ///  with only the tags the set's reading looks at.
 /// Why:
 ///  The reading takes three fields and this control states exactly those,
-///  so a change to the reading that took another field would not be hidden by
-///  a row that happened to hold it.
+///  so a change to the reading that took another field would not be hidden by a row that happened to hold it.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

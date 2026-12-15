@@ -1,21 +1,16 @@
 //! What:
 //!  The timing record a wrapped commit appends to the repository and the lines the commit service writes to its log,
-//! run as
-//!  the real programs against a real repository,
+//! run as the real programs against a real repository,
 //!  and the request a command makes to that service without waiting for an answer (the `warm` request).
 //! Why:
 //!  After a slow commit,
 //! its time has to be split by phase from logs that exist without anyone having switched anything on.
-//! A
-//!  held index lock is made slow on purpose,
+//! A held index lock is made slow on purpose,
 //! and a service of another release is put in the way,
-//! to show that the record and
-//!  the lines attribute the time to the phase that spent it.
-//! The services are started by the test at sockets under the test's
-//!  own runtime directory,
+//! to show that the record and the lines attribute the time to the phase that spent it.
+//! The services are started by the test at sockets under the test's own runtime directory,
 //! with their standard error in a file the test reads,
-//! so nothing touches the user's service manager or
-//!  journal;
+//! so nothing touches the user's service manager or journal;
 //! the real `.git/monochromatic-git-policy-cli` of this repository is never used.
 
 use super::commit::{
@@ -426,19 +421,16 @@ const DISJOINT: &[&str] = &[
 /// and time no phase covers cannot be split;
 ///  the figure is the work of the command after its last phase,
 /// which the closing phase states,
-/// so the remainder is the
-///  rounding of the figures and the clock read between two edges.
+/// so the remainder is the rounding of the figures and the clock read between two edges.
 ///  On this machine a wait no phase covered reached eight and fourteen seconds
 ///  (`doc/planning/cli-git-commit-latency-alpha-11-against-alpha-10.md`),
 /// which is what this tolerance refuses.
 const UNNAMED_TOLERANCE_MS: u64 = 250;
 
 /// An ordinary commit appends one record to the repository and gets one line from the service,
-/// and neither the terminal nor the
-///  logs carry the commit's text or the committer's address.
+/// and neither the terminal nor the logs carry the commit's text or the committer's address.
 /// The record's phases add up to its total,
-/// and its instance is the
-///  one the service says it serves,
+/// and its instance is the one the service says it serves,
 /// so the record names the unit to read the journal of.
 #[test]
 fn a_wrapped_commit_leaves_one_record_and_the_service_one_line_for_it() {
@@ -725,8 +717,7 @@ const SLOW_STEP_SECONDS: u64 = 3;
 const CONTROL_CEILING_SECONDS: &str = "600";
 
 /// A directory with a stand-in `git` that sleeps `seconds` before any run whose words include `commit`,
-/// then runs the
-///  real Git;
+/// then runs the real Git;
 /// every other step runs at once.
 fn slow_commit_git(
     fixture: &Fixture,
@@ -769,8 +760,7 @@ const BEYOND_THE_PRODUCTION_CEILING_SECONDS: u64 =
 
 /// A commit whose message came with the command and whose scratch `git commit` outlasts the ceiling
 /// the step really runs under (`wait_ceilings.rs`,
-/// `SCRATCH_COMMIT_STEP_CEILING`)
-/// is stopped,
+/// `SCRATCH_COMMIT_STEP_CEILING`) is stopped,
 /// says that nothing was committed and that the same command can be run again,
 /// and changes neither the branch nor the person's files.
 #[test]
@@ -827,15 +817,12 @@ fn a_scratch_commit_that_outlasts_the_ceiling_is_stopped_and_nothing_is_committe
 }
 
 /// The record names every Git step of the command with when it began and how long it took,
-/// so a slow build is attributed to
-///  the step that spent the time.
+/// so a slow build is attributed to the step that spent the time.
 /// Why:
 ///  On 2026-11-07 a commit spent 241 s in its build phase and the record could not say in which step:
-/// the commit Git builds in
-///  the scratch repository ran with no notice and no entry of its own.
+/// the commit Git builds in the scratch repository ran with no notice and no entry of its own.
 /// The stand-in Git sleeps in that step,
-/// and the step's
-///  duration has to be in the record,
+/// and the step's duration has to be in the record,
 /// with a name that carries no path,
 /// message or environment.
 #[test]
@@ -974,8 +961,7 @@ fn a_slow_build_step_is_named_in_the_record_with_its_duration() {
 }
 
 /// The record names each stretch of the build phase that no Git child covered,
-/// so a build that spent its time before the
-///  first step says where.
+/// so a build that spent its time before the first step says where.
 /// Why:
 ///  The records of 2026-11-09 held builds of 63 444 ms and 141 560 ms whose longest step was tens of milliseconds.
 ///  The shadow repository's creation is in-process filesystem work,
@@ -1576,8 +1562,7 @@ fn a_preparations_last_steps_are_not_counted_inside_the_build() {
 
 /// Whether the wait for a foreign holder accounts for the rest of the hold.
 /// The hold had lasted `age_ms` when the service first looked at the lock (it measures that itself,
-/// from the lock's own
-///  age) and ended when the wait ended,
+/// from the lock's own age) and ended when the wait ended,
 /// so on any host the wait is at least what was left of the hold.
 fn wait_covers_the_hold(
     wait_ms: u64,
@@ -1617,8 +1602,7 @@ fn a_slow_phase_and_a_late_wait_do_not_break_the_attribution() {
 }
 
 /// A wait that is shorter than what was left of the hold means the time went to another phase;
-/// a phase that overlaps the wait
-///  is counted twice.
+/// a phase that overlaps the wait is counted twice.
 #[test]
 fn a_wait_that_lost_time_or_a_phase_that_overlaps_it_is_caught() {
     assert!(
@@ -1637,11 +1621,9 @@ fn a_wait_that_lost_time_or_a_phase_that_overlaps_it_is_caught() {
 const STALL_HOLDS: u64 = 2;
 
 /// A foreign commit holds the index lock while the wrapped commit lands:
-/// the service's line puts the time in the wait for the
-///  lock and names the holder,
+/// the service's line puts the time in the wait for the lock and names the holder,
 /// the wait lies inside the time the wrapper's record gives the answer,
-/// and no other phase of
-///  either comes near it.
+/// and no other phase of either comes near it.
 /// The foreign commit lets go only after the wrapped commit has said it is waiting for it,
 /// so the outcome does not depend on how fast the host runs the wrapped commit.
 #[test]
@@ -1662,8 +1644,7 @@ fn a_commit_that_reaches_a_foreign_index_holder_late_is_attributed_to_that_wait(
 
 /// Runs the claim of the two controls:
 /// a wrapped commit starts `stall` after the foreign commit took the lock,
-/// and the foreign
-///  commit lets go `HOLD_SECONDS` after the wrapped commit's first notice that it waits for it.
+/// and the foreign commit lets go `HOLD_SECONDS` after the wrapped commit's first notice that it waits for it.
 fn attributes_the_wait_for_a_foreign_index_holder(
     control: &str,
     stall: Duration,
@@ -1845,8 +1826,7 @@ fn attributes_the_wait_for_a_foreign_index_holder(
 /// the answer to the commit falls between the moments before and after the commit,
 /// and every line falls between the start and the moment the log was read,
 /// because work the service finishes after it answered
-/// (the rules warm on the blocking pool)
-/// can end after the commit returned.
+/// (the rules warm on the blocking pool) can end after the commit returned.
 #[test]
 fn every_service_line_states_the_time_of_its_event() {
     let fixture: Fixture = fixture("timing-stamps");
@@ -1908,8 +1888,7 @@ fn every_service_line_states_the_time_of_its_event() {
 /// A service of another release answers first:
 /// the wrapper asks it to retire,
 /// the service says so and exits,
-/// the current
-///  release is reached,
+/// the current release is reached,
 /// and the record states the retire rounds and both releases in the order they greeted.
 #[test]
 fn a_commit_that_meets_another_release_records_the_update_and_both_services_log_it() {
@@ -2044,8 +2023,7 @@ fn traced_for_files(
 
 /// The upgrade path a real install takes:
 /// a service of release N is retired by a client of release N+1,
-/// and the new service
-/// lands the commit.
+/// and the new service lands the commit.
 /// The client,
 /// with every program it starts,
 /// never creates,
@@ -2056,8 +2034,7 @@ fn traced_for_files(
 /// and it runs before the request is made and only when the index no longer describes the worktree
 /// (`commit_index_stat_staleness.rs`),
 /// where this repository's index is one Git has just written;
-/// and the service that lands the commit finds the lock free at its first
-/// placement (no look at a held lock),
+/// and the service that lands the commit finds the lock free at its first placement (no look at a held lock),
 /// so the wait for the lock in an upgrade round is another program's,
 /// or the disk's.
 /// This is the control for the 5.6 s `lock_wait_ms` of the 0.5.13 upgrade commit.
@@ -2513,8 +2490,7 @@ fn a_service_says_it_retires_when_asked() {
 
 /// The service manager stops a unit with `SIGTERM`:
 /// the service writes its last line and still ends from the signal,
-/// as it
-///  would have with no handler.
+/// as it would have with no handler.
 #[test]
 fn a_service_stopped_by_a_signal_says_so_and_still_dies_of_it() {
     let fixture: Fixture = fixture("timing-signal");
@@ -2636,8 +2612,7 @@ impl Drop for NativeJournal {
 /// read by a thread of its own,
 /// and the settings that make a service started with
 /// its standard error in `places.log` believe the log is the journal's stream:
-/// `$JOURNAL_STREAM` names the log's device and
-/// inode,
+/// `$JOURNAL_STREAM` names the log's device and inode,
 /// and the test-only variable names the receiver.
 fn native_journal(
     places: &Places,
@@ -2733,8 +2708,7 @@ fn read_the_entries(
 }
 
 /// A service whose standard error is the journal sends its entries on the native socket with a priority and fields,
-/// writes
-/// nothing of them to standard error,
+/// writes nothing of them to standard error,
 /// and the request identity in the `answered` entry is the one in the client's record,
 /// so the two join on a key and not on a time.
 #[test]
@@ -2827,8 +2801,7 @@ fn a_service_on_the_journal_stream_sends_native_entries_that_join_the_clients_re
 }
 
 /// The signal handler dates the exit of a service that is stopped by sending it on the native socket,
-/// and the line is not
-/// also written to standard error.
+/// and the line is not also written to standard error.
 #[test]
 fn a_service_stopped_by_a_signal_sends_its_exit_on_the_native_socket() {
     let fixture: Fixture = fixture("timing-native-signal");
@@ -2984,8 +2957,7 @@ fn a_service_whose_error_is_a_file_keeps_its_exit_beside_the_journal_entry() {
 
 /// A journal that is not listening costs no line:
 /// the service writes it to standard error,
-/// with the priority prefix the
-/// journal's stream reads,
+/// with the priority prefix the journal's stream reads,
 /// and it still starts and answers.
 #[test]
 fn a_journal_that_is_gone_leaves_the_lines_on_standard_error_with_their_priority() {
@@ -3038,8 +3010,7 @@ struct FullablePipe {
     service_end: std::os::fd::OwnedFd,
     /// The end the control keeps and fills;
     /// it shares the open file description with the service's end,
-    /// so the flags the
-    /// control leaves alone stay blocking for the service.
+    /// so the flags the control leaves alone stay blocking for the service.
     control_end: std::os::fd::OwnedFd,
     /// The end nobody reads,
     /// kept open so that the pipe stays full instead of broken.
@@ -3162,8 +3133,7 @@ fn stopped_with_a_full_pipe(
 
 /// How long a service gets to end after `SIGTERM` when its standard error has no room:
 /// far more than it needs,
-/// far less than
-/// forever.
+/// far less than forever.
 const FULL_PIPE_BOUND: Duration = Duration::from_secs(10);
 
 /// The handler's fallback to a plain standard error never waits for room in a pipe.
@@ -3268,8 +3238,7 @@ fn commit_noticing(
 /// Why:
 ///  That step runs with the terminal attached and no watch,
 /// so a commit that waited minutes in it printed nothing at all;
-/// the owner
-///  asked that it say what it waits for.
+/// the owner asked that it say what it waits for.
 /// It is stopped at its ceiling when the message came with the command (owner,
 /// 2026-11-07,
 /// "limit unless editor"):
@@ -3485,8 +3454,7 @@ fn a_warm_message_makes_the_running_service_compile_the_rules() {
 /// A checkout that changes the rules text asks the running service to compile it;
 /// one that does not,
 /// asks nothing;
-/// and with no
-///  service running the checkout succeeds and starts none.
+/// and with no service running the checkout succeeds and starts none.
 #[test]
 fn a_checkout_that_changes_the_rules_text_asks_the_running_service_to_compile_it() {
     let fixture: Fixture = fixture("warm-checkout");
@@ -4786,8 +4754,7 @@ fn a_commit_the_terminal_hangs_up_on_states_the_signal_and_who_sent_it() {
 /// so the record names the service's answer.
 /// Why:
 ///  `nohup` sets `SIGHUP` to `SIG_IGN` and runs the command,
-/// and a caller that does means the commit to survive a
-///  closing terminal:
+/// and a caller that does means the commit to survive a closing terminal:
 ///  native Git lands such a commit,
 ///  and the wrapper landed it until the wait began answering a hang-up.
 ///  Answering it by replacing the caller's ignore withdrew the request and ended the process by the signal the caller

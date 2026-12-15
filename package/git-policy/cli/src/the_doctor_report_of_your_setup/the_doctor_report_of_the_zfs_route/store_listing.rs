@@ -7,8 +7,7 @@
 //!  and a dot entry that matches neither form.
 //! Why:
 //!  The per-slot store gave up the one read that saw every record,
-//!  so the content half of the old guard is `doctor`'s on demand and the
-//!  listing half is this step's
+//!  so the content half of the old guard is `doctor`'s on demand and the listing half is this step's
 //!  (`doc/planning/cli-git-zfs-slot-identity-store-per-slot-files-design.md`,
 //!  "The other readers";
 //!  `doc/decision/cli-git-zfs-slot-identity-store-format.md`,
@@ -41,8 +40,7 @@ use crate::making_and_mounting_a_worktree_clone::attaching_a_zfs_clone_folder::{
 ///  One name the store folder lists,
 ///  with how long ago its entry last changed where that could be read.
 /// Why:
-///  A staging entry's age is what tells a person whether a writer died a
-///  minute or a month ago,
+///  A staging entry's age is what tells a person whether a writer died a minute or a month ago,
 ///  and a name whose age could not be read must not pass for a fresh one.
 ///
 /// In TS you'd write (pseudocode):
@@ -96,8 +94,7 @@ pub enum RecordFacts {
 ///  by name and by what its read answered.
 /// Why:
 ///  The name and the record travel together,
-///  so a misfiled record can be reported with both the file it sits under and
-///  the key it carries.
+///  so a misfiled record can be reported with both the file it sits under and the key it carries.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -138,8 +135,7 @@ pub struct StoreListingFacts {
 ///  The names the listing holds that are the two known staging forms.
 /// Why:
 ///  A staging name is never read as a record,
-///  so the only question about one is how many there are and how long they
-///  have stood,
+///  so the only question about one is how many there are and how long they have stood,
 ///  which is what the step removes and reports.
 ///
 /// In TS you'd write (pseudocode):
@@ -157,10 +153,8 @@ pub fn known_staging_entries(facts: &StoreListingFacts) -> Vec<&ListedEntry> {
 /// What:
 ///  Whether a listed name is a dot entry this layout does not account for.
 /// Why:
-///  `.parent` and the two staging forms are the only dot names a writer of
-///  this repository makes,
-///  so a third shape means a writer nobody designed for and must be reported
-///  rather than removed.
+///  `.parent` and the two staging forms are the only dot names a writer of this repository makes,
+///  so a third shape means a writer nobody designed for and must be reported rather than removed.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -171,8 +165,7 @@ pub fn is_unknown_dot_entry(name: &str) -> bool {
 }
 
 /// What:
-///  Whether a listed name is neither a record this layout names nor a staging
-///  entry.
+///  Whether a listed name is neither a record this layout names nor a staging entry.
 /// Why:
 ///  The slot grammar is the store's own rule,
 ///  and a name it refuses could be a slot whose record a later read would miss,
@@ -212,8 +205,7 @@ fn record_count(facts: &StoreListingFacts) -> usize {
 /// Why:
 ///  A misfiled record is the one state only a reader of every record finds,
 ///  and a foreign name could be a slot a later read would miss,
-///  so both are findings while a record this account could not read leaves the
-///  answer unknown.
+///  so both are findings while a record this account could not read leaves the answer unknown.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

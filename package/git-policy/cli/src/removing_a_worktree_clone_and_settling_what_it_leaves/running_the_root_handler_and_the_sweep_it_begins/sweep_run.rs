@@ -4,8 +4,7 @@
 //!  one turn of `sweep_one_clone` for each,
 //!  and the count and the lines a mode reports.
 //! Why:
-//!  The design's sweep enumerates the pinned parent's immediate children and
-//!  reconciles each clone's durable intent
+//!  The design's sweep enumerates the pinned parent's immediate children and reconciles each clone's durable intent
 //!  (`doc/planning/cli-git-zfs-worktree-design-proposal.md`,
 //!  "ZED reconciliation and mount safety").
 //!  A clone that refused does not stop the run,
@@ -166,8 +165,7 @@ impl SweepRun {
 ///  Enumerate the pinned parent's children and take one turn of each.
 /// Why:
 ///  Every clone's turn is one call,
-///  so the run's order and its counts and its stop are the only things this
-///  function decides,
+///  so the run's order and its counts and its stop are the only things this function decides,
 ///  and a control drives the whole run with a scripted pool and attach.
 ///
 /// In TS you'd write (pseudocode):

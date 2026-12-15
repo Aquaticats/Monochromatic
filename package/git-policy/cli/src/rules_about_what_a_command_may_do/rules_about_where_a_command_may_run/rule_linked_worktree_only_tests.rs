@@ -622,8 +622,7 @@ fn only_the_forms_that_write_a_tree_ask_which_tree() {
 
 /// The text of an ignored file the target tree tracks names the form,
 /// the paths,
-/// the tree and the way
-///  forward,
+/// the tree and the way forward,
 /// and it does not claim the worktree is dirty.
 #[test]
 fn the_ignored_file_text_names_the_paths_and_the_tree() {
@@ -678,8 +677,7 @@ enum GitAnswer {
 ///  a staged new file and an unstaged edit.
 /// Why:
 ///  Each kind is what one column of `git status` shows,
-///  and a reading that only saw staged edits would miss
-///  the worktree file `-u` writes over.
+///  and a reading that only saw staged edits would miss the worktree file `-u` writes over.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -748,8 +746,7 @@ fn repository_state(repo: &Path) -> String {
 ///  the two that write nothing are not,
 ///  and a region Git refuses changes nothing.
 /// Why:
-///  `git read-tree -m -u HEAD` reverted a staged edit and deleted a staged new file from the worktree
-///  with no guard,
+///  `git read-tree -m -u HEAD` reverted a staged edit and deleted a staged new file from the worktree with no guard,
 ///  because only `--reset` was read as destructive;
 ///  a reading written from Git's option table alone can miss a writing form,
 ///  so the table is measured against the repository each form leaves behind.

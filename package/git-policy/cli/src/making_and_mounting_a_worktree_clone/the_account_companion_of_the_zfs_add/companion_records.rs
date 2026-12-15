@@ -4,15 +4,13 @@
 //!  and the parent's read of them.
 //! Why:
 //!  The child cannot build text without allocating,
-//!  so a step's outcome crosses the pipe as four bytes of meaning in a fixed
-//!  eight,
+//!  so a step's outcome crosses the pipe as four bytes of meaning in a fixed eight,
 //!  and a number the parent does not know is the parent's own arm failure
 //!  (`doc/planning/cli-git-zfs-start-probe-design.md`,
 //!  "The account companion",
 //! "Every ending,
 //! and the line it prints").
-//!  A partial record is what the design calls a status line the parent cannot
-//!  parse.
+//!  A partial record is what the design calls a status line the parent cannot parse.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -89,8 +87,7 @@ impl StepRecord {
     ///  The record eight bytes hold,
     ///  or nothing when they name no step or no call of this build.
     /// Why:
-    ///  A child that sent a number this build does not know did not say what
-    ///  happened,
+    ///  A child that sent a number this build does not know did not say what happened,
     ///  which is an arm failure rather than a guess.
     pub fn decode(bytes: &[u8]) -> Option<StepRecord> {
         if bytes.len() != RECORD_BYTES {

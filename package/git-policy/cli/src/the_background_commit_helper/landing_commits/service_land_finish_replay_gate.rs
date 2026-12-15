@@ -67,20 +67,16 @@ enum Gate {
 
 /// What:
 ///  Whether the index update of the open batch may be replayed over the index as it is now,
-/// judged under the lock the caller
-///  holds.
+/// judged under the lock the caller holds.
 /// Why:
 ///   The landing recorded the witness of the index file it saw under its lock.
-/// A file that is still that file has been written
-///  by nobody since,
+/// A file that is still that file has been written by nobody since,
 /// and a replay over it discards nothing.
 /// Any other index,
 /// and a batch with no record,
-/// may hold what another
-///  session staged,
+/// may hold what another session staged,
 /// so no path of it is reset:
-/// whether a path holds the entry the landing started from does not say whether it
-///  was staged back to that entry,
+/// whether a path holds the entry the landing started from does not say whether it was staged back to that entry,
 /// and a reset also rewrites the entries under and above its path.
 ///
 /// In TS you'd write (pseudocode):

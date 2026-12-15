@@ -1,28 +1,23 @@
 //! What:
 //!  One record of a failed backup push as a command holds it before it shows it:
 //! the words for the person,
-//! the
-//!  record's own name,
+//! the record's own name,
 //! the name this command claimed it under,
 //! and the step that removes the claim once those words are out.
 //! Why:
 //!  Reading a record and removing it are two moments,
-//! and the claim is what stands between two commands that both read it before
-//!  either showed it:
+//! and the claim is what stands between two commands that both read it before either showed it:
 //! only the command whose rename won holds the claim,
-//! and the record's own name stays free for the service to
-//!  replace while the words are being made.
+//! and the record's own name stays free for the service to replace while the words are being made.
 //! A record removed before its words reach the person is gone with nothing shown,
-//! so the
-//!  claim goes only after the words are out,
+//! so the claim goes only after the words are out,
 //! and goes back to the record's name when they could not be written.
 //! "Could not be written" is the stream's own answer:
 //! the line is handed to the thread that writes standard error
 //! (`waits_logs_names_and_checksums_used_everywhere/lines_printed_for_the_person/standard_error_off_the_calling_thread.rs`),
 //! whose write answers before the line is written,
 //! and only that thread knows whether it reached the person.
-//! The reading
-//!  stays in `push_failure_notice.rs`;
+//! The reading stays in `push_failure_notice.rs`;
 //! this file holds what the caller does with one record.
 //!
 //! In TS you'd write (pseudocode):
@@ -44,8 +39,7 @@ use std::path::{
 ///  One record read from the disk,
 /// held under this command's name:
 /// the words the person is to be shown,
-/// the record's
-///  own name,
+/// the record's own name,
 /// and the claimed name that only this command can remove.
 /// Why:
 ///   The claim is what makes the removal safe:
@@ -126,8 +120,7 @@ impl Notice {
     /// Why:
     ///   Nothing else was ever at that name:
     /// the service writes records under their own names,
-    /// and another command's claim carries
-    ///  another name,
+    /// and another command's claim carries another name,
     /// so this cannot delete a statement nobody has read.
     ///
     /// In TS you'd write (pseudocode):

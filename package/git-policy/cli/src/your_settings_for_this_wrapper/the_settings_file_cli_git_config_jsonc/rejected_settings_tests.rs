@@ -2,8 +2,7 @@
 //!  Controls for the configuration error value.
 //! Why:
 //!  The message is the whole diagnostic,
-//!  so constructing and printing the error must
-//!      carry it byte for byte,
+//!  so constructing and printing the error must carry it byte for byte,
 //!  including quotes,
 //!  newlines and non-ASCII text.
 //!

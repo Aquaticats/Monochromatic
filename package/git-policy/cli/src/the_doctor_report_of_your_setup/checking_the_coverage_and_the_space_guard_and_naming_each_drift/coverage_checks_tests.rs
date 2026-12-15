@@ -10,11 +10,9 @@
 //!  and every fact that leaves the answer unknown.
 //! Why:
 //!  Each drift is a state that costs space or history silently,
-//!  so each one has a control that changes exactly that field and asserts the
-//!  field and the correction,
+//!  so each one has a control that changes exactly that field and asserts the field and the correction,
 //!  while the healthy facts beside it pass.
-//!  A correction that does not match the reading would put a person back in
-//!  the same drift,
+//!  A correction that does not match the reading would put a person back in the same drift,
 //!  so the applied correction is read back too where the test can.
 //!
 //! In TS you'd write (pseudocode):
@@ -178,8 +176,7 @@ fn the_healthy_machine_passes_and_prints_no_line() {
     assert!(detail_of(&answer).contains(STORE));
 }
 
-/// A configuration with no ancestor section is a finding naming the section to
-/// add,
+/// A configuration with no ancestor section is a finding naming the section to add,
 /// and the correction reads back as the section the check wanted.
 #[test]
 fn a_missing_ancestor_section_is_a_finding_with_the_section_to_add() {
@@ -275,8 +272,7 @@ fn a_section_with_no_template_is_a_finding() {
     assert!(correction_of(&answer, FIELD_TEMPLATE).contains("add `use_template = home`"));
 }
 
-/// An excluded dataset the tree does not hold is a finding that names why no
-/// correction can end it.
+/// An excluded dataset the tree does not hold is a finding that names why no correction can end it.
 #[test]
 fn an_excluded_dataset_the_tree_lacks_is_a_finding() {
     let mut tree = healthy_tree();
@@ -323,8 +319,7 @@ fn an_unmounted_exclusion_that_reads_a_path_is_a_finding() {
     );
 }
 
-/// A missing exclusion section is a finding whose correction reads back as that
-/// section.
+/// A missing exclusion section is a finding whose correction reads back as that section.
 #[test]
 fn a_missing_exclusion_section_is_a_finding_with_its_section() {
     let text: String = text_of(&[
@@ -358,8 +353,7 @@ fn an_exclusion_whose_value_keeps_a_comment_is_a_finding() {
     );
 }
 
-/// An exclusion whose section writes no value is a finding whose correction is
-/// its section.
+/// An exclusion whose section writes no value is a finding whose correction is its section.
 #[test]
 fn an_exclusion_with_no_autosnap_value_is_a_finding() {
     let text: String = text_of(&[
@@ -615,10 +609,8 @@ fn the_healthy_text_is_the_decisions_own() {
     );
 }
 
-/// The report shape this folder hands `doctor` carries the comparison's own
-/// answer and the correction beside it,
-/// because the wiring run prints the corrections under the check's line and
-/// never builds a second sentence of its own.
+/// The report shape this folder hands `doctor` carries the comparison's own answer and the correction beside it,
+/// because the wiring run prints the corrections under the check's line and never builds a second sentence of its own.
 #[test]
 fn the_report_shape_carries_the_answer_and_its_correction() {
     let drifted: CoverageFacts = facts_of(

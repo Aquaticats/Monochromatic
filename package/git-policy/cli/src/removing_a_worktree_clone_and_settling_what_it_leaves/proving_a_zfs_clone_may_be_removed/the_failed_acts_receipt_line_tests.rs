@@ -401,10 +401,8 @@ fn a_file_that_is_not_a_receipt_is_said_to_be_so() {
 /// which is every slot a forced act never touched.
 ///
 /// Why:
-///  A command that read the slot would otherwise say that a file no act ever
-///  made could not be read,
-///  and the healthiest state of the machine is the one every unrelated command
-///  meets.
+///  A command that read the slot would otherwise say that a file no act ever made could not be read,
+///  and the healthiest state of the machine is the one every unrelated command meets.
 #[test]
 fn a_clone_that_filed_no_answer_prints_nothing() {
     let fixture: APlanAndItsFolder = APlanAndItsFolder::in_a_fixture("no-answer-file-line");

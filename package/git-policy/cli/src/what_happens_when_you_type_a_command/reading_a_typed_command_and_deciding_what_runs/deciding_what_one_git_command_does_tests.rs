@@ -2,12 +2,9 @@
 //!  Decision controls for one wrapper invocation against real Git.
 //! Why:
 //!  Inspection commands must be forwarded without reading configuration,
-//!  every
-//!      other command must validate configuration and pass its policies or stop,
-//!  and
-//!      the management namespace must never reach Git.
-//!  The invocations that stop before
-//!      a Git is trusted are controlled in `entry_stop_tests.rs`.
+//!  every other command must validate configuration and pass its policies or stop,
+//!  and the management namespace must never reach Git.
+//!  The invocations that stop before a Git is trusted are controlled in `entry_stop_tests.rs`.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -813,8 +810,7 @@ fn the_main_checkout_is_settled_only_for_a_creation() {
 /// What:
 ///  From the main checkout,
 ///  a `git worktree remove` that names a worktree is settled in every spelling,
-///  because the refusal of a bound slot reads the command whatever its
-///  options;
+///  because the refusal of a bound slot reads the command whatever its options;
 ///  a command that names no one worktree keeps its plain forward.
 /// Why:
 ///  Git's own lock hint steers a person to the double force,
@@ -861,8 +857,7 @@ fn a_removal_that_names_a_worktree_is_settled_in_every_spelling() {
 }
 
 /// A main checkout whose configuration names no rules file is settled for a creation too,
-/// because its ignored state is
-///  copied whole under the main-checkout rule and needs no configuration;
+/// because its ignored state is copied whole under the main-checkout rule and needs no configuration;
 /// the ladder's plan rides along for a form it serves.
 #[test]
 fn a_main_checkout_without_a_rules_file_is_settled_for_a_creation() {

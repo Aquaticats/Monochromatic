@@ -3,28 +3,22 @@
 //! and with Git's file-watching monitor switched off for the Git the wrapper starts for its own work.
 //! Why:
 //!  The wrapper supports no external hook program:
-//! not a traditional hook (an executable file in
-//!  `<git-common-dir>/hooks` or a `core.hooksPath` directory;
+//! not a traditional hook (an executable file in `<git-common-dir>/hooks` or a `core.hooksPath` directory;
 //! `git lfs` writes its four shims there again whenever it
 //!  cleans a file) and not a hook defined in the configuration (`hook.<name>.event` with `hook.<name>.command`).
 //!  Every real-Git start of the wrapper therefore carries `-c core.hooksPath=<a directory that never exists>`,
-//! which
-//!  finds no hook file,
+//! which finds no hook file,
 //! and `-c hook.<event>.enabled=false` for every hook event Git knows,
-//! which switches every
-//!  configured hook off whatever its name.
+//! which switches every configured hook off whatever its name.
 //!  The Git the wrapper starts for its own work also carries `-c core.fsmonitor=false`
 //! (`StartOwner::Wrapper`):
 //! a Git that reads the index asks the file-watching daemon first and waits for it,
-//! for up to
-//!  `fsmonitor.startTimeout` (60 s by default),
+//! for up to `fsmonitor.startTimeout` (60 s by default),
 //! so a daemon that is starting or gone holds the step that long.
 //!  The command the person typed keeps the person's setting (`StartOwner::Person`),
-//! because forwarding a command
-//!  changes nothing about it.
+//! because forwarding a command changes nothing about it.
 //!  They follow every global option of the caller and precede the subcommand,
-//! so no `-c` or `--config-env` of the caller
-//!  can switch a hook,
+//! so no `-c` or `--config-env` of the caller can switch a hook,
 //! the hooks path or the monitor back on.
 //!  The options are part of the argument vector,
 //! so they add no system call and no process start.
@@ -60,15 +54,13 @@ pub const NO_HOOKS_DIRECTORY: &str = "/dev/null/cli-git-no-hooks";
 
 /// The `core.fsmonitor` setting every start of the wrapper's own Git carries.
 ///  Git's file-watching daemon registers a watch on every directory before it answers,
-/// and a Git that reads the index
-///  waits for it for up to `fsmonitor.startTimeout`,
+/// and a Git that reads the index waits for it for up to `fsmonitor.startTimeout`,
 /// so a commit step must not depend on the daemon being there or starting.
 pub const MONITOR_OFF_SETTING: &str = "core.fsmonitor=false";
 
 /// Whose Git a start runs.
 ///  The two owners get the same hooks-off prefix and differ in one setting:
-/// whether Git's file-watching monitor
-///  is left to the person's configuration.
+/// whether Git's file-watching monitor is left to the person's configuration.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum StartOwner {
     /// Git the wrapper starts for its own work:
@@ -89,8 +81,7 @@ pub enum StartOwner {
 /// Every hook event of Git 2.56.0 (`githooks(5)`),
 /// server-side events included.
 ///  A configured hook for an event missing here would run,
-/// so the control `every_listed_event_is_a_hook_event_of_real_git`
-///  asks the host Git whether each name is one.
+/// so the control `every_listed_event_is_a_hook_event_of_real_git` asks the host Git whether each name is one.
 pub const HOOK_EVENTS: &[&str] = &[
     "applypatch-msg",
     "pre-applypatch",
@@ -133,14 +124,12 @@ pub fn switched_off_events() -> impl Iterator<Item = &'static str> {
 /// without opening an editor.
 /// Why:
 ///   A configuration query reports what the repository configures,
-/// and the wrapper itself reads `core.hooksPath` that
-///  way;
+/// and the wrapper itself reads `core.hooksPath` that way;
 /// the injected value must not answer for it.
 ///  A query starts no program,
 /// so leaving the options out costs no protection.
 ///  `--edit` (or `-e`) starts the editor,
-/// and a Git the editor starts inherits the options through
-///  `GIT_CONFIG_PARAMETERS`,
+/// and a Git the editor starts inherits the options through `GIT_CONFIG_PARAMETERS`,
 /// so it gets them.
 ///
 /// In TS you'd write (pseudocode):
@@ -177,8 +166,7 @@ static ACTIVE: AtomicBool = AtomicBool::new(false);
 /// so no production start misses it.
 ///  The library's unit controls,
 /// which fake Git with scripts that record the exact arguments they receive,
-/// leave it
-///  off,
+/// leave it off,
 /// and the binary-level controls prove the option on the built executable.
 ///
 /// In TS you'd write (pseudocode):
@@ -198,15 +186,13 @@ pub fn activate() {
 ///   The options follow every global option of the caller (`-c`,
 /// `--config-env`,
 /// `--git-dir`),
-/// so a caller cannot
-///  switch a hook event,
+/// so a caller cannot switch a hook event,
 /// the hooks path or the monitor back on,
 /// and they precede the subcommand,
 /// so they apply to it.
 ///  A configuration query gets none,
 /// because it must report what the repository configures,
-/// and a start that names no
-///  subcommand (`--version`,
+/// and a start that names no subcommand (`--version`,
 /// a help query) has no global options to follow,
 /// so it gets them first.
 ///
@@ -250,8 +236,7 @@ pub fn hooks_off_arguments(
 /// Why:
 ///   One function serves both builders of real-Git commands,
 /// so no start can miss the options,
-/// and the caller
-///  names whose Git it starts instead of choosing the options itself.
+/// and the caller names whose Git it starts instead of choosing the options itself.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

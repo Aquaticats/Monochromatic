@@ -4,10 +4,8 @@
 //!  at every phase,
 //!  a slot with no record is left to Git,
 //!  a record no reader may act on refuses without naming a phase,
-//!  a record naming another path refuses when Git's list names no worktree at
-//!  the move's source,
-//!  that record's slot move is still refused when it names the same folder by
-//!  another spelling,
+//!  a record naming another path refuses when Git's list names no worktree at the move's source,
+//!  that record's slot move is still refused when it names the same folder by another spelling,
 //!  a path no record can be keyed by is left to Git,
 //!  and the sentence says the slot is fixed.
 
@@ -142,8 +140,7 @@ fn an_unreadable_record_refuses_with_its_reason() {
 }
 
 /// A record filed under the same leaf name for another path refuses too,
-/// because the two statements disagree and Git's list names no worktree at the
-/// move's source.
+/// because the two statements disagree and Git's list names no worktree at the move's source.
 #[test]
 fn a_record_naming_another_path_refuses() {
     let root: PathBuf = fixture("move-refusal-another-path");
@@ -173,12 +170,10 @@ fn a_record_naming_another_path_refuses() {
 }
 
 /// What:
-///  A record that names this very slot through a symbolic link refuses as the
-///  slot's move,
+///  A record that names this very slot through a symbolic link refuses as the slot's move,
 ///  not as another path's.
 /// Why:
-///  The record holds one spelling of the slot folder and a move may name
-///  another,
+///  The record holds one spelling of the slot folder and a move may name another,
 ///  so reading the second spelling as another path would let the slot's own move
 ///  through the allowance a plain same-leaf worktree has,
 ///  which the answer keeps refused.

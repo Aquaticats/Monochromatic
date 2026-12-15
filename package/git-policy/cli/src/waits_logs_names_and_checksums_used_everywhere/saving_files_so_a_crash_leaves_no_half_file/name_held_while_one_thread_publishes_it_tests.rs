@@ -1,8 +1,7 @@
 //! Controls for the in-memory claim on a name that is being published:
 //! one holder at a time,
 //! a bounded wait,
-//! a claim given back
-//! on every way out,
+//! a claim given back on every way out,
 //! and independence of names in different slots.
 
 use super::*;
@@ -30,8 +29,7 @@ fn two_paths_in_different_slots() -> (PathBuf, PathBuf) {
 /// A held name refuses a second hold of the same name until the first ends,
 /// and then gives it;
 /// the refusal is `TimedOut`,
-/// and the
-///  control's own wait is the length of a zero deadline,
+/// and the control's own wait is the length of a zero deadline,
 /// so nothing sleeps.
 #[test]
 fn a_name_that_is_held_is_refused_until_the_holder_drops() {
@@ -139,8 +137,7 @@ fn the_claim_makes_a_read_and_a_write_one_step() {
 
 /// The wait for a held name is a wake on the flag,
 /// not a poll:
-/// the module offers no turn with `yield_now` and sleeps with no
-///  `thread::sleep`,
+/// the module offers no turn with `yield_now` and sleeps with no `thread::sleep`,
 /// which is also the rule of the one-wait guard of the whole move (plan step T13).
 #[test]
 fn the_wait_for_a_held_name_is_a_wake_on_the_flag_and_not_a_poll() {

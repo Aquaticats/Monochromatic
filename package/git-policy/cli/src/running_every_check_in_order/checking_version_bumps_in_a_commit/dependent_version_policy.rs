@@ -1,21 +1,17 @@
 //! What:
 //! The decision of `mono/dependent-version-bump`:
 //! when to plan,
-//! and the findings a
-//!       plan becomes.
+//! and the findings a plan becomes.
 //! Why:
 //! The plan is a pre-commit step.
-//! Another forwarded command such as `git add` could
-//!      not apply its patches,
+//! Another forwarded command such as `git add` could not apply its patches,
 //! so it plans only for `git commit` among forwarded commands,
 //!      and for `git monochromatic-git-policy-cli check` and `git monochromatic-git-policy-cli fix`;
-//! and only when a workspace manifest
-//!      is modified,
+//! and only when a workspace manifest is modified,
 //! so ordinary commits read nothing.
 //! Each stale dependent is one finding
 //!      whose patch rewrites a tracked manifest that may not be a candidate,
-//! which adds that
-//!      manifest to the commit (`dependent-version-bump-policy.ts:178-235`).
+//! which adds that manifest to the commit (`dependent-version-bump-policy.ts:178-235`).
 //!
 //! `dependent-version-bump-policy.ts` was deleted on 2026-10-13 in `642b6d72cb` with the TypeScript wrapper,
 //!  and `git show 642b6d72cb^:package/git-policy/cli/src/optional/repository-policy/dependent-version-bump-policy.ts` reads it there.
@@ -115,8 +111,7 @@ pub struct Candidate {
 
 /// What:
 /// What the lifecycle tells the policy.
-/// `&'request [Candidate]` borrows the
-///       candidate list for as long as the request lives.
+/// `&'request [Candidate]` borrows the candidate list for as long as the request lives.
 /// Why:
 ///  `forwards_commit` is whether the forwarded subcommand is `commit`;
 /// it matters only
@@ -141,8 +136,7 @@ pub struct DependentRequest<'request> {
 /// `Option<ManifestBump>` is the patch,
 /// or nothing.
 /// Why:
-///  The wiring turns `patch` into a full-content patch of the tracked manifest at
-///       `path`.
+///  The wiring turns `patch` into a full-content patch of the tracked manifest at `path`.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -166,8 +160,7 @@ pub struct DependentFinding {
 /// Whether this lifecycle should plan at all.
 /// Why:
 ///  A forwarded command other than `commit` cannot apply the patches;
-/// a change that
-///       modifies no workspace manifest cannot raise a version.
+/// a change that modifies no workspace manifest cannot raise a version.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -218,8 +211,7 @@ fn stale_finding(
 /// What:
 /// The findings of this policy for one lifecycle point.
 /// Why:
-///  A bump of a manifest that is not an ordinary file cannot be patched and is
-///       dropped,
+///  A bump of a manifest that is not an ordinary file cannot be patched and is dropped,
 /// as in the incumbent.
 ///
 /// In TS you'd write (pseudocode):
@@ -256,8 +248,7 @@ pub fn find_dependent_bumps(
 
 /// The trigger rule,
 /// the candidate rule and the findings,
-/// including the incumbent's policy
-/// tests.
+/// including the incumbent's policy tests.
 #[cfg(test)]
 #[path = "dependent_version_policy_tests.rs"]
 mod tests;

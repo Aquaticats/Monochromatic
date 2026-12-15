@@ -2,8 +2,7 @@
 //!  Controls for the `exclude` patterns of `markdown/autofix`.
 //! Why:
 //!  Gitignore semantics decide which candidates the policy leaves alone:
-//!  directory
-//!      patterns,
+//!  directory patterns,
 //!  anchoring,
 //!  negation,
 //!  and a negated file below an excluded directory.
@@ -80,8 +79,7 @@ fn negation_cannot_reach_below_an_excluded_directory() {
 /// No patterns,
 ///  comments and blank lines exclude nothing;
 ///  an empty pathname,
-///  which names
-/// no file,
+///  which names no file,
 ///  is never excluded even by a pattern that matches everything.
 #[test]
 fn nothing_excludes_nothing() {
@@ -106,8 +104,7 @@ fn a_name_that_is_not_utf8_is_matched_by_its_bytes() {
 /// Why:
 ///  A refusal must name the caller's own pattern,
 ///  and the pattern must not be silently dropped with it;
-///  a trailing escape is the shape left that Git matches
-///  nothing with,
+///  a trailing escape is the shape left that Git matches nothing with,
 ///  so it is the one this wrapper refuses rather than reads.
 ///
 /// In TS you'd write (pseudocode):
@@ -134,12 +131,10 @@ fn a_pattern_that_cannot_compile_is_reported() {
 ///  and never fails the policy.
 /// Why:
 ///  The option is documented as gitignore syntax,
-///  and Git reads a member character as itself before it can open
-///  a range,
+///  and Git reads a member character as itself before it can open a range,
 ///  so `[z-a]` names `z` and nothing else;
 ///  the glob compiler refuses that range,
-///  which failed the
-///  whole Markdown policy for a pattern Git accepts.
+///  which failed the whole Markdown policy for a pattern Git accepts.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -309,8 +304,7 @@ fn native_git_ignores(
 /// Why:
 ///  The option is documented as gitignore syntax,
 ///  so a literal character must stay literal:
-///  a brace read as an alternate group excludes a file Git checks and silently checks a file Git
-///  leaves alone,
+///  a brace read as an alternate group excludes a file Git checks and silently checks a file Git leaves alone,
 ///  which is a wrong exclusion or a policy that exits `2`.
 ///
 /// In TS you'd write (pseudocode):

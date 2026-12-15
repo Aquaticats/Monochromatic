@@ -1,26 +1,20 @@
 //! What:
 //!  Git's attribute-file lexer and pattern matcher over raw bytes,
 //! as far as a refusal needs them:
-//! which lines of an
-//!  attributes file set an attribute that can change a file's bytes on the way into the index,
-//! and whether the pattern of
-//!  such a line may apply to a path.
+//! which lines of an attributes file set an attribute that can change a file's bytes on the way into the index,
+//! and whether the pattern of such a line may apply to a path.
 //! Why:
 //!  Paths and patterns are byte strings to Git,
 //! and `attr.c` splits a line on the four blank bytes space,
 //! tab,
-//! carriage
-//!  return and line feed only,
+//! carriage return and line feed only,
 //! ends a line's text at a NUL,
-//! and skips a UTF-8 byte order mark on the first line of a worktree
-//!  file.
+//! and skips a UTF-8 byte order mark on the first line of a worktree file.
 //! Any other reading of the same bytes (Unicode whitespace,
 //! lossy decoding,
-//! Unicode case folding) can miss a line Git
-//!  applies,
+//! Unicode case folding) can miss a line Git applies,
 //! and a miss accepts a file whose bytes Git would convert.
-//! Every spelling the matcher does not model answers that
-//!  the line may apply,
+//! Every spelling the matcher does not model answers that the line may apply,
 //! so the error is always a refusal.
 //!
 //! In TS you'd write (pseudocode):
@@ -83,8 +77,7 @@ pub struct AttributeLine {
     /// Whether the line starts with a quote;
     /// its pattern,
     /// its token boundary and its macro marker are not modelled,
-    /// so a
-    ///  caller treats the line as applying to every path below its directory.
+    /// so a caller treats the line as applying to every path below its directory.
     pub quoted: bool,
     /// The attribute tokens as written (`filter=lfs`,
     /// `-text`,
@@ -205,13 +198,11 @@ fn blank_separated(line: &[u8]) -> Vec<Vec<u8>> {
 ///   A comment or blank line applies nothing.
 /// A line ends at its first NUL,
 /// as a C string does,
-/// and the lines after it are
-///  still read,
+/// and the lines after it are still read,
 /// which can only make more lines count.
 /// A quoted line is only flagged,
 /// because its true pattern,
-/// its token
-///  boundary and its macro marker depend on C-style unquoting.
+/// its token boundary and its macro marker depend on C-style unquoting.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -277,8 +268,7 @@ pub fn attribute_name(token: &[u8]) -> &[u8] {
 /// What:
 ///  Whether `text` matches the shell pattern `pattern`,
 /// byte for byte with ASCII case folded,
-/// where `*` and `?` stop at a
-///  slash.
+/// where `*` and `?` stop at a slash.
 /// Why:
 ///   Git's wildmatch compares bytes and folds ASCII only;
 /// folding more than Git does can only make a match more likely.
@@ -322,14 +312,12 @@ pub fn wildcard(
 
 /// What:
 ///  Whether the pattern of an attributes line in the directory `base` may apply to the file `path`;
-/// a spelling the matcher
-///  does not model (a quote,
+/// a spelling the matcher does not model (a quote,
 /// an escape,
 /// a bracket class,
 /// `**`,
 /// a trailing slash),
-/// or whose comparison would exceed the work
-///  budget,
+/// or whose comparison would exceed the work budget,
 /// answers yes.
 /// Why:
 ///   Answering yes refuses a file that Git might not have matched;

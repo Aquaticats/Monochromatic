@@ -7,15 +7,13 @@
 //!  plus how a measured mount point reads.
 //! Why:
 //!  A correction is pasted into a file or run as a command,
-//!  so each one is built from the same names the check compared and never
-//!  from a recollection of the design
+//!  so each one is built from the same names the check compared and never from a recollection of the design
 //!  (`doc/planning/cli-git-zfs-worktree-design-proposal.md`,
 //!  "What doctor checks and prints":
 //!  "print the concrete INI correction or `zfs set …` for confirmed drift").
 //!  The mount-point sentence keeps `none`,
 //!  `-` and `legacy` apart from a path and from a value nobody read,
-//!  because the finding that prints it is about which of those the machine
-//!  said.
+//!  because the finding that prints it is about which of those the machine said.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -123,8 +121,7 @@ pub fn marker_correction(dataset: &str) -> String {
     return format!("zfs set {AUTO_SNAPSHOT_PROPERTY}={AUTO_SNAPSHOT_OFF} {dataset}");
 }
 
-/// The correction that moves one section below the section whose recursion
-/// reaches it.
+/// The correction that moves one section below the section whose recursion reaches it.
 pub fn move_section_correction(
     dataset: &str,
     ancestor: &str,

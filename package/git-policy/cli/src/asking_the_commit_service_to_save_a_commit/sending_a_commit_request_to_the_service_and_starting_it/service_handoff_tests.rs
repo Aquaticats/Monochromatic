@@ -210,8 +210,7 @@ fn contains_bytes(
 
 /// The credential never reaches a file:
 /// every byte under the worktree and the Git directory is scanned,
-/// after records
-/// were written,
+/// after records were written,
 /// and a positive control shows the scan reads the records.
 #[test]
 fn the_on_disk_work_items_never_hold_the_key() {
@@ -347,8 +346,7 @@ fn the_wake_message_carries_the_key_to_the_service() {
 /// named by the kind and the commit alone,
 ///  into `pending` under that name;
 /// a blocked gate that removed only this release's name would leave it there,
-/// and the next wake
-///  would push a commit the gate kept local.
+/// and the next wake would push a commit the gate kept local.
 #[test]
 fn a_blocked_gate_forgets_a_record_an_earlier_release_named() {
     let root: std::path::PathBuf = fixture("handoff-blocked-gate-earlier-name");
@@ -652,8 +650,7 @@ fn a_push_record_no_service_has_taken_is_named_as_queued_once_it_has_waited() {
 /// and a record that still waits wakes the service.
 /// Why:
 ///   A person's own `git push` after a record was left makes the commit as published as the service's push would have,
-/// and the
-///  line that reads the record must not outlive it:
+/// and the line that reads the record must not outlive it:
 /// on 2026-11-13 a hand push of
 ///  `integrate/git-policy-cli-pass-25-for-alpha-23` left every command of that worktree saying the push had not been made
 ///  although `HEAD` equalled its upstream.
@@ -846,8 +843,7 @@ fn a_held_push_the_remote_already_holds_is_settled_and_not_said() {
 /// spelled as `this_command` spells one.
 /// Why:
 ///  The settlement turns on that proof,
-/// and a process a control starts and waits for is the one holder it can
-///  make without a race.
+/// and a process a control starts and waits for is the one holder it can make without a race.
 fn a_command_that_has_ended() -> String {
     // Only a child that outlives the read of its identity has one: a child that has already ended, or a zombie the
     // parent has not reaped yet, answers "gone" (`process_identity.rs`), and a `true` raced this read in about one
@@ -871,8 +867,7 @@ fn a_command_that_has_ended() -> String {
 /// as the command wrote it before it settled the record itself.
 /// Why:
 ///  A command killed between its gate and its promote or forget leaves exactly this,
-/// and the next command is what
-///  settles it.
+/// and the next command is what settles it.
 fn held_with_verdict(
     handoff: &ServiceHandoff,
     commit: &str,
@@ -985,8 +980,7 @@ fn a_held_push_whose_command_left_a_pass_is_released_by_the_next_command() {
 /// Why:
 ///   A commit a policy blocked stays local,
 /// so the record must not become runnable,
-/// and the verdict the next push of the
-///  branch stops before must be written from the words the record kept.
+/// and the verdict the next push of the branch stops before must be written from the words the record kept.
 #[test]
 fn a_held_push_whose_command_left_a_refusal_is_settled_into_that_verdict() {
     let root: std::path::PathBuf = fixture("handoff-held-refusal");
@@ -1051,10 +1045,8 @@ fn a_held_push_whose_command_left_a_refusal_is_settled_into_that_verdict() {
 /// Why:
 ///   The record states no verdict,
 /// so nothing stops a push of the branch and the next push carries the commit;
-/// the line says that
-///  rather than claiming the commit stays local,
-/// and it names the command whose answer will never come and what the person
-///  can do instead.
+/// the line says that rather than claiming the commit stays local,
+/// and it names the command whose answer will never come and what the person can do instead.
 #[test]
 fn a_held_push_whose_command_is_gone_says_so_and_names_what_sends_it() {
     let root: std::path::PathBuf = fixture("handoff-held-gone");
@@ -1116,8 +1108,7 @@ fn a_held_push_whose_command_is_gone_says_so_and_names_what_sends_it() {
 ///  A held push whose command still runs is left to that command.
 /// Why:
 ///   The wait is that command's own,
-/// and a later command that settled the record would decide a gate another process
-///  is running.
+/// and a later command that settled the record would decide a gate another process is running.
 #[test]
 fn a_held_push_whose_command_still_runs_is_left_to_it() {
     let root: std::path::PathBuf = fixture("handoff-held-live");
@@ -1163,10 +1154,8 @@ fn a_held_push_whose_command_still_runs_is_left_to_it() {
 /// Why:
 ///   The service held the push for the command that landed the commit,
 /// and that command never reached its gate;
-/// the record
-///  is keyed by the kind and the commit,
-/// so the command that finishes the commit finds it and is the one a later look
-///  can prove gone.
+/// the record is keyed by the kind and the commit,
+/// so the command that finishes the commit finds it and is the one a later look can prove gone.
 #[test]
 fn a_retry_that_finishes_the_commit_takes_the_first_try_s_hold_over() {
     let root: std::path::PathBuf = fixture("handoff-retry-takes-over");

@@ -41,8 +41,7 @@ impl<'a> ContentJudge<'a> {
     /// Why the name is looked at twice:
     ///   a configured path is usually a link (`core.attributesFile` or the global default),
     /// and retargeting it while the file is read leaves the descriptor's own metadata unchanged,
-    /// so the name
-    ///  must still hold the file that was read or the rules are stale
+    /// so the name must still hold the file that was read or the rules are stale
     /// (the fifth review's second finding).
     ///
     /// In TS you'd write (pseudocode):

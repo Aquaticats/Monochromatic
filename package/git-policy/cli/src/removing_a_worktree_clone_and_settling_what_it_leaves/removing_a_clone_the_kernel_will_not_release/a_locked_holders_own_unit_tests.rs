@@ -1,8 +1,7 @@
 //! Controls for the reads that part a locked holder's two routes:
 //!  a task inside this account's own manager's service unit names that unit,
 //!  a scope of that manager is never stopped,
-//!  a holder of another account's manager or of the system manager is not this
-//!  case,
+//!  a holder of another account's manager or of the system manager is not this case,
 //!  a line with no unified hierarchy names no unit,
 //!  and a name the manager does not hold is refused rather than stopped.
 
@@ -13,11 +12,9 @@ use crate::removing_a_worktree_clone_and_settling_what_it_leaves::removing_a_clo
 const OUR_UID: u32 = 0;
 
 /// What:
-///  One control-group line as the kernel prints it for a task of a transient
-///  unit of this account's own manager.
+///  One control-group line as the kernel prints it for a task of a transient unit of this account's own manager.
 /// Why:
-///  The design's read takes the line's last segment and checks the path runs
-///  through `user@<our number>.service`,
+///  The design's read takes the line's last segment and checks the path runs through `user@<our number>.service`,
 ///  so a real line is the input the read is about.
 ///
 /// In TS you'd write (pseudocode):

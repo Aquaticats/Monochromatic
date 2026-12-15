@@ -252,8 +252,7 @@ fn a_row_of_another_dataset_is_ignored() {
 }
 
 /// What:
-///  A clone mounted on a folder a removal derived for a staging folder is that
-///  answer and not `Elsewhere`,
+///  A clone mounted on a folder a removal derived for a staging folder is that answer and not `Elsewhere`,
 ///  and the same mount under another name is `Elsewhere`.
 /// Why:
 ///  The two answers lead to different decisions:

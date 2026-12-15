@@ -50,8 +50,7 @@ fn irregular_forms_are_not_read() {
 
 /// A bitmap that names more entries than the index has is not read,
 /// and the review's tiny bitmap does not expand:
-/// both are
-/// refused before the positions are listed.
+/// both are refused before the positions are listed.
 #[test]
 fn a_bitmap_longer_than_the_index_is_refused() {
     let bytes: Vec<u8> = write_fsmonitor(b"t", &[0, 70]);

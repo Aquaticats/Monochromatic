@@ -1,19 +1,14 @@
 //! What:
 //!  The plan for one `git worktree add` the cheap-worktree ladder may serve:
-//! where the new worktree goes and where in
-//!  the argument list a rung inserts `--no-checkout`,
-//! or nothing when the invocation uses a form the ladder does not
-//!  know.
+//! where the new worktree goes and where in the argument list a rung inserts `--no-checkout`,
+//! or nothing when the invocation uses a form the ladder does not know.
 //! Why:
 //!  The ladder runs real Git once with the person's arguments,
-//! so it only needs the destination path and a promise that
-//!  every other word means what the table says.
+//! so it only needs the destination path and a promise that every other word means what the table says.
 //! An option the table does not list,
 //! a bundled short flag,
-//! a global
-//!  option that changes how Git reads configuration,
-//! or a destination whose parent does not exist makes the whole
-//!  invocation a plain Git run,
+//! a global option that changes how Git reads configuration,
+//! or a destination whose parent does not exist makes the whole invocation a plain Git run,
 //! which is always correct.
 //!
 //! In TS you'd write (pseudocode):
@@ -76,10 +71,8 @@ const HARMLESS_GLOBALS: &[&[u8]] = &[
 /// Why:
 ///   Git changes directory at each `-C` in turn,
 /// and a relative destination is relative to the result.
-/// A `..`
-///  component in a `-C` value is declined,
-/// because following it lexically differs from Git's directory changes
-///  through a symbolic link.
+/// A `..` component in a `-C` value is declined,
+/// because following it lexically differs from Git's directory changes through a symbolic link.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -113,12 +106,10 @@ pub fn start_directory(
 /// the canonical parent joined with the last component.
 /// Why:
 ///   Git stores `strbuf_add_real_path` of the new worktree after creating its parent directories;
-/// the ladder serves
-///  only a parent that exists,
+/// the ladder serves only a parent that exists,
 /// so no directory has to be guessed.
 /// A last component of `.` or `..`,
-/// or one that is already
-///  a symbolic link,
+/// or one that is already a symbolic link,
 /// is declined.
 ///
 /// In TS you'd write (pseudocode):
@@ -184,8 +175,7 @@ struct AddWords<'a> {
 
 /// What:
 ///  Read the arguments after `add`,
-/// or nothing when any option is outside
-///  the table.
+/// or nothing when any option is outside the table.
 /// Why:
 ///   `--` ends the options.
 /// An operand count other than one or two is a usage error that Git words itself.
@@ -234,12 +224,10 @@ fn add_operands(region: &[OsString]) -> Option<AddWords<'_>> {
 ///  Plan one invocation:
 /// `arguments` is the whole argument list,
 /// `subcommand_index` the index of `worktree` in it,
-/// and
-///  `start` the directory the command starts in.
+/// and `start` the directory the command starts in.
 /// Why:
 ///   The word directly after `worktree` must be `add` itself,
-/// because Git reads the subcommand there and never
-///  abbreviates it.
+/// because Git reads the subcommand there and never abbreviates it.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -274,8 +262,7 @@ pub fn parse_add_plan(
 /// in the clause the notice reads.
 /// Why:
 ///   An add the wrapper cannot serve is still an add a person waits for,
-/// and the one thing the wrapper
-///  knows about it is which fact put it on the plain route:
+/// and the one thing the wrapper knows about it is which fact put it on the plain route:
 /// the folder the worktree goes in does not exist yet,
 ///  which is what the ladder's own reading of the destination refuses,
 /// or a form of the command the wrapper does not read at all.
@@ -303,10 +290,8 @@ pub fn why_a_plain_add(destination: Option<&Path>) -> String {
 /// Why:
 ///   The words after `add` are read once,
 /// by [`add_operands`],
-/// and the plan carries the answer only for a form the ladder
-///  serves:
-/// an add whose destination the ladder refuses still has a person who may have asked for no
-///  lines,
+/// and the plan carries the answer only for a form the ladder serves:
+/// an add whose destination the ladder refuses still has a person who may have asked for no lines,
 /// so the answer is taken from the same reading.
 ///
 /// In TS you'd write (pseudocode):

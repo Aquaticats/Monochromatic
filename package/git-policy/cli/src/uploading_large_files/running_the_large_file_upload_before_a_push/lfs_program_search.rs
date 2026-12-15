@@ -9,8 +9,7 @@
 //!  which the manager fixed at the service's start;
 //! a refusal that names only `PATH` leaves the person unable to tell
 //!  which list was searched or how to change it.
-//! The list and the refusal sit beside `lfs_pre_push` because both files
-//!  together are more than the
+//! The list and the refusal sit beside `lfs_pre_push` because both files together are more than the
 //! package's length limit allows one file (`rust/max-lines`).
 //!
 //! In TS you'd write (pseudocode):
@@ -45,10 +44,8 @@ pub(crate) const PUSH_FROM_THE_REQUEST: &str =
 /// Why:
 ///   A push typed in a shell searches that shell's `PATH`,
 /// and a push the commit service runs searches the service's own,
-/// which the
-///  user manager fixed at the service's start and which no command of the person reaches.
-/// A refusal that names
-///  only `PATH` leaves the person unable to tell which list was searched or how to change it.
+/// which the user manager fixed at the service's start and which no command of the person reaches.
+/// A refusal that names only `PATH` leaves the person unable to tell which list was searched or how to change it.
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct ProgramSearch {
     /// The `PATH` the push's children receive.
@@ -62,8 +59,7 @@ pub struct ProgramSearch {
 /// Why:
 ///   The refusal says it,
 /// so a person learns whether their own shell was searched or the service's list,
-/// and which
-///  one to change.
+/// and which one to change.
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub enum ProgramSearchSource {
     /// The environment of the command that is pushing.
@@ -84,8 +80,7 @@ impl ProgramSearch {
     /// Why:
     ///   Only the service composes a push environment,
     /// so it marks it,
-    /// and every other push searches the environment of
-    ///  its own command.
+    /// and every other push searches the environment of its own command.
     /// The refusal then names the list it really searched,
     /// never one of another push.
     ///
@@ -203,12 +198,10 @@ pub(crate) const LFS_PROGRAM_NOT_FOUND: &str = "was not found in the folders thi
 ///  The refusal printed when `git-lfs` is not in the folders the push searches.
 /// Why:
 ///   Without the program the objects cannot be uploaded,
-/// and pushing anyway would publish pointers the server cannot
-///  serve;
+/// and pushing anyway would publish pointers the server cannot serve;
 /// the refusal names the program,
 /// the folders that were searched and where that list came from,
-/// and every valid way
-///  forward,
+/// and every valid way forward,
 /// including leaving LFS if the repository does not need it.
 ///
 /// In TS you'd write (pseudocode):

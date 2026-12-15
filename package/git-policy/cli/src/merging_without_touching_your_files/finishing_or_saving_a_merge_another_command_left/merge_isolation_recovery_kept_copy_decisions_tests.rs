@@ -38,17 +38,14 @@ use std::path::PathBuf;
 ///  and the merge goes on from the checkout it expected.
 /// Why:
 ///  The name an earlier release wrote carries no merge key,
-/// so no record could say whether an unfinished merge took
-///  it;
+/// so no record could say whether an unfinished merge took it;
 ///  the bytes can,
-/// and a copy of the branch's own file or the merge's own file is
-///  the file the merge judged there.
+/// and a copy of the branch's own file or the merge's own file is the file the merge judged there.
 /// Without this,
 /// a merge interrupted before this release was never finished:
 ///  the path stayed empty,
 /// the copy stayed beside it,
-/// and every later merge read the emptiness as the
-///  person's own deletion (`merge-carry-review-round-2-findings-1`,
+/// and every later merge read the emptiness as the person's own deletion (`merge-carry-review-round-2-findings-1`,
 /// its second finding).
 ///
 /// In TS you'd write (pseudocode):
@@ -110,11 +107,9 @@ fn a_copy_an_earlier_release_left_of_the_merges_own_file_is_put_back() {
 /// and nothing else holds them:
 ///  not a commit,
 /// and not the capture the merge's record names.
-/// Putting them back would
-///  overwrite whatever the person put at the path afterwards,
+/// Putting them back would overwrite whatever the person put at the path afterwards,
 /// so the copy stays,
-/// the line names
-///  it,
+/// the line names it,
 /// and the record makes the next command look at it again.
 ///
 /// In TS you'd write (pseudocode):
@@ -226,8 +221,7 @@ fn a_copy_the_persons_file_holds_again_is_removed() {
 ///  and it ends the moment the person's file holds its bytes.
 /// Why:
 ///  A copy is left beside a path one merge touched,
-/// and a later merge that touches another path says nothing
-///  about it;
+/// and a later merge that touches another path says nothing about it;
 /// without this the copy is a file no command ever ends
 ///  (`merge-carry-review-round-2-findings-1`,
 /// its first finding).

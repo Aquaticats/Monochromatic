@@ -6,8 +6,7 @@
 //!  and what a helper killed before it records leaves behind.
 //! Why:
 //!  The link is what makes a burst one nudge,
-//!  and a helper that dies must leave the clone's trigger standing in the
-//!  attempt under its claim,
+//!  and a helper that dies must leave the clone's trigger standing in the attempt under its claim,
 //!  or a killed helper would cost the clone its recovery
 //!  (`doc/planning/cli-git-zfs-lost-last-event-triggers-design.md`,
 //!  test 16,
@@ -315,8 +314,7 @@ fn one_name_has_one_link_winner() {
 ///  and the next claim takes the number past both.
 /// Why:
 ///  This is the record's choice 5 stated as a fact:
-///  a killed helper leaves one extra file per gap until the request is
-///  answered,
+///  a killed helper leaves one extra file per gap until the request is answered,
 ///  and the clone's trigger survives it.
 ///  The killed process is a `sleep` the control owns,
 ///  standing in for a commit server that never records its result.

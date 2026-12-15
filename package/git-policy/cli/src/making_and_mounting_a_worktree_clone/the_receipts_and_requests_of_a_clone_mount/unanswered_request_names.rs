@@ -14,8 +14,7 @@
 //! one file per clone").
 //!  The attempt is counted from the names present,
 //!  empty or readable,
-//!  so a claim is possible after a crash left an empty file above the
-//!  readable one.
+//!  so a claim is possible after a crash left an empty file above the readable one.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -136,8 +135,7 @@ pub(crate) fn is_a_staging_name(name: &str) -> bool {
 /// What:
 ///  A staging name no other writer of this process or of another shares.
 /// Why:
-///   A killed writer's leftover blocks no later writer only while every
-///  writer's own name is free,
+///   A killed writer's leftover blocks no later writer only while every writer's own name is free,
 ///  and the link from the staging name is what decides the race.
 ///
 /// # Errors

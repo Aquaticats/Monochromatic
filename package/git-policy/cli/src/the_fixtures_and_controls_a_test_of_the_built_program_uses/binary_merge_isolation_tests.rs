@@ -6,8 +6,7 @@
 //!  Native Git refuses every merge that creates a commit while the index differs from `HEAD`
 //!  (`doc/planning/cli-git-merge-with-staged-index.md`).
 //!  The wrapper completes the merge without disturbing the staged or unstaged work,
-//! so the merge commit must equal
-//!  what native Git writes on a clean checkout,
+//! so the merge commit must equal what native Git writes on a clean checkout,
 //! every entry and file that is not the merge's must stay byte for byte,
 //!  and a merge that would write over someone's work,
 //! or that conflicts,
@@ -517,8 +516,7 @@ fn text(bytes: &[u8]) -> String {
 
 /// For each way of asking for a merge,
 /// the wrapper's merge over another session's staged work has the tree,
-/// the
-/// parents,
+/// the parents,
 /// the message and the output that native Git's merge has on a clean copy.
 #[test]
 fn the_merge_equals_what_native_git_writes_on_a_clean_checkout() {
@@ -707,12 +705,10 @@ fn finding_of(observed: &Observed) -> serde_json::Value {
 /// What:
 ///  A merge that changes a path the other session staged carries that work and lands:
 /// the merge is made,
-/// the staged
-///  edit stays staged over it,
+/// the staged edit stays staged over it,
 /// and the unrelated staged and unstaged work is untouched.
 /// Why:
-///   The owner's answer for a merge over the person's own work is "Carry edits forward (Recommended)"
-/// (`SPEC.md`,
+///   The owner's answer for a merge over the person's own work is "Carry edits forward (Recommended)" (`SPEC.md`,
 /// "Merges and commits never fail"),
 /// and the rules are "Manual merge should never fail too."
 /// and "never discard user data".
@@ -809,8 +805,7 @@ fn a_merge_over_a_staged_path_carries_it_and_lands() {
 /// What:
 ///  Every kind of overlap is carried:
 /// a staged deletion of a path the merge changes stays staged,
-/// an unstaged
-///  edit is merged,
+/// an unstaged edit is merged,
 /// and a staged rename leaves both of its names as they were.
 #[test]
 fn other_kinds_of_overlap_are_carried_the_same_way() {
@@ -937,15 +932,13 @@ fn a_conflicting_merge_changes_nothing_and_names_the_paths() {
 
 /// What:
 ///  An untracked file where the merge adds one keeps both sides:
-/// the file holds the person's bytes and the merge's
-///  between conflict markers,
+/// the file holds the person's bytes and the merge's between conflict markers,
 /// the merge's version is in the commit,
 /// and the command exits 0.
 /// Why:
 ///   Native Git refuses this merge outright
 /// (`The following untracked working tree files would be overwritten`),
-/// and
-///  the owner's rule is "never discard user data".
+/// and the owner's rule is "never discard user data".
 #[test]
 fn an_untracked_file_where_the_merge_adds_one_keeps_both_sides() {
     let fixture: Fixture = fixture("merge-carries-untracked");
@@ -1005,11 +998,9 @@ fn an_untracked_file_where_the_merge_adds_one_keeps_both_sides() {
 }
 
 /// With nothing staged the wrapper completes the merge itself,
-/// because native Git's merge stashes first and moves the
-/// branch only after it changed the checkout:
+/// because native Git's merge stashes first and moves the branch only after it changed the checkout:
 /// the merge commit,
-/// the output and the checkout equal what native Git
-/// writes on a clean copy.
+/// the output and the checkout equal what native Git writes on a clean copy.
 #[test]
 fn a_clean_index_merge_is_completed_and_equals_what_native_git_writes() {
     let fixture: Fixture = fixture("merge-clean-index");
@@ -1318,8 +1309,7 @@ fn marker_hook(
 /// The merge runs no configured hook at all,
 /// `post-merge` included:
 /// the wrapper supports no external hook program,
-/// and
-/// the merge commit is made from objects,
+/// and the merge commit is made from objects,
 /// as the auto-push merge is.
 #[test]
 fn no_configured_hook_runs_on_the_isolated_merge() {
@@ -1371,12 +1361,10 @@ fn a_signing_repository_gets_a_signed_merge() {
 
 /// What:
 ///  Run `command` to its end like `observe`,
-/// and create the file `release` as soon as a wait notice is read from its
-///  standard error.
+/// and create the file `release` as soon as a wait notice is read from its standard error.
 /// Why:
 ///  A child process held until its release file exists is still running when the wrapper's watcher prints,
-/// whatever
-///  the host's load,
+/// whatever the host's load,
 /// so a control for the notice depends on no sleep and no schedule.
 fn observe_releasing_on_notice(
     command: &mut Command,
@@ -1447,8 +1435,7 @@ fn observe_releasing_on_notice(
 
 /// What:
 ///  A healthy `git commit-tree` that outlasts the notice grace makes the wrapper print its wait notice,
-/// and the
-///  controls that compare diagnostics leave that notice out.
+/// and the controls that compare diagnostics leave that notice out.
 /// Why:
 ///  A loaded host makes any step slow,
 /// so the notice is correct behaviour and its absence cannot be asserted.
@@ -1458,8 +1445,7 @@ fn observe_releasing_on_notice(
 ///  after the signer has ended and find nothing to announce.
 /// The signer stand-in therefore waits for a release file,
 ///  and the control writes that file only when the notice has reached the wrapper's standard error,
-/// so the step is
-///  still running when the notice is due on every host.
+/// so the step is still running when the notice is due on every host.
 #[test]
 fn a_slow_commit_tree_prints_a_wait_notice_that_the_comparison_leaves_out() {
     /// The notice interval,
@@ -1468,8 +1454,7 @@ fn a_slow_commit_tree_prints_a_wait_notice_that_the_comparison_leaves_out() {
     const NOTICE_SECONDS: u64 = 1;
     /// How long the signer stand-in waits for its release at most;
     /// it ends sooner as soon as the release exists,
-    /// and
-    /// only a wrapper that never prints the notice makes it run out,
+    /// and only a wrapper that never prints the notice makes it run out,
     /// so that the control fails instead of hanging.
     const HOLD_LIMIT_SECONDS: u64 = 60;
     /// The tenths of a second the signer stand-in sleeps between two looks for its release.
@@ -1727,8 +1712,7 @@ pub(super) fn landed_in(directory: &Path) -> Vec<PathBuf> {
 }
 
 /// A process killed after it wrote its record and before Git touched the checkout:
-/// the next command discards the
-/// merge,
+/// the next command discards the merge,
 /// and the checkout is exactly as it was.
 #[test]
 fn a_kill_before_the_checkout_changes_is_discarded() {
@@ -1823,8 +1807,7 @@ fn a_kill_after_the_branch_moved_leaves_a_consistent_checkout() {
 }
 
 /// Git updated the worktree and the index and the process died before the branch moved:
-/// the next command
-/// finishes the merge,
+/// the next command finishes the merge,
 /// and another session's staged work is untouched.
 #[test]
 fn a_kill_inside_gits_update_is_completed_by_the_next_command() {
@@ -1911,8 +1894,7 @@ fn a_kill_inside_gits_update_is_completed_by_the_next_command() {
 
 /// A record damaged the way a power loss damages files:
 /// emptied or cut in half,
-/// recovery fails closed naming the
-/// record and keeps it;
+/// recovery fails closed naming the record and keeps it;
 /// deleted,
 /// there is nothing to recover and the checkout is whatever Git left.
 #[test]
@@ -1993,10 +1975,8 @@ fn a_live_merges_record_is_left_alone() {
 
 /// `merge.ff=only` refuses a merge that cannot fast-forward,
 /// which is native Git's answer;
-/// `--no-ff` and `--ff` on
-/// the command line choose otherwise,
-/// and the wrapper completes those over staged work as native Git does on a
-/// clean copy.
+/// `--no-ff` and `--ff` on the command line choose otherwise,
+/// and the wrapper completes those over staged work as native Git does on a clean copy.
 #[test]
 fn merge_ff_only_is_native_gits_unless_the_command_line_chooses() {
     let cases: [(&str, &[&str]); 3] = [
@@ -2047,12 +2027,10 @@ fn merge_ff_only_is_native_gits_unless_the_command_line_chooses() {
 /// relative to where the command runs,
 /// reaches the merge's own steps:
 /// an untracked file in the merge's way is carried,
-/// and the write
-///  finds it from that same directory.
+/// and the write finds it from that same directory.
 /// Why:
 ///   The queries and the writes of a merge run from one place,
-/// and a relative `-C` that reached only some of them would
-///  carry the bytes into a path nothing reads.
+/// and a relative `-C` that reached only some of them would carry the bytes into a path nothing reads.
 #[test]
 fn a_relative_directory_option_carries_a_merge_over_an_untracked_file() {
     let fixture: Fixture = fixture("merge-carries-untracked-relative");
@@ -2285,14 +2263,11 @@ fn run_on(
 
 /// What:
 ///  Without `--no-edit` or `GIT_MERGE_AUTOEDIT`,
-/// a merge opens an editor only when standard input and output are one
-///  terminal (`default_edit_option`).
+/// a merge opens an editor only when standard input and output are one terminal (`default_edit_option`).
 /// Why:
 ///   Native Git refuses such a merge over the staged work before it opens the editor,
-/// so the wrapper opens the editor
-///  itself when the streams are one terminal,
-/// and completes the merge with Git's own message in every other
-///  arrangement.
+/// so the wrapper opens the editor itself when the streams are one terminal,
+/// and completes the merge with Git's own message in every other arrangement.
 /// The line the editor wrote is the proof that it opened,
 /// and the staged work stays staged in every case.
 #[test]
@@ -2397,8 +2372,7 @@ fn the_editor_opens_only_when_input_and_output_are_one_terminal() {
 ///  output and nothing else),
 /// and that start is looked at.
 /// The stand-in stands where the wrapper looks for the real Git,
-/// ahead
-///  of the conventional locations,
+/// ahead of the conventional locations,
 /// so every start the wrapper makes passes through it.
 ///
 /// In TS you'd write (pseudocode):
@@ -2464,8 +2438,7 @@ fn the_fast_forward_to_the_merge_commit_starts_without_quiet() {
 /// so the fast-forward says "Updating a..b" and "Fast-forward";
 ///  those words are about the wrapper's step,
 /// not the merge the person asked for,
-/// whose output is compared with native Git's
-///  in `the_merge_equals_what_native_git_writes_on_a_clean_checkout`.
+/// whose output is compared with native Git's in `the_merge_equals_what_native_git_writes_on_a_clean_checkout`.
 /// They go to the journal,
 /// as one entry that names the command.
 ///
@@ -2526,8 +2499,7 @@ fn what_git_says_of_the_fast_forward_reaches_the_journal_and_not_the_person() {
 ///  `--no-summary` hides the end-of-merge diffstat,
 ///  and `--summary` prints it even with `merge.stat=false`,
 ///  as native Git 2.56.0 does (measured:
-/// `git merge -h` documents `--[no-]summary` as a
-///  synonym to `--stat`).
+/// `git merge -h` documents `--[no-]summary` as a synonym to `--stat`).
 /// Why:
 ///  The isolated merge prints the diffstat this command line asks for;
 ///  reading these two switches as no-ops printed the diffstat native Git suppresses,

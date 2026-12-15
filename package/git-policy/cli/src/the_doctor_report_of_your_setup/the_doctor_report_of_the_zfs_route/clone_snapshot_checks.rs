@@ -6,15 +6,13 @@
 //!  the history it inherited from its origin,
 //!  and every place the two disagree.
 //! Why:
-//!  One removal stop sends a person to "the clone's own snapshots" beside the
-//!  plan
+//!  One removal stop sends a person to "the clone's own snapshots" beside the plan
 //!  (`RemovalStop::ThePlanCouldNotHoldTheAnswer`),
 //!  and plan step 18 is where those lines are printed
 //!  (`doc/planning/cli-git-zfs-worktree-implementation-plan.md`,
 //!  step 18,
 //!  "What it builds").
-//!  A snapshot is the clone's own when its creation transaction group is above
-//!  the clone's,
+//!  A snapshot is the clone's own when its creation transaction group is above the clone's,
 //!  which is the removal's own rule for telling its history from the origin's,
 //!  so the same split is read here rather than a second one.
 //!  A name the plan calls `destroyed` that the pool still lists,
@@ -53,8 +51,7 @@ use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_
 ///  The plan's presence is its own fact beside its lines:
 ///  a plan records its first write's whole inventory,
 ///  so a plan that stands and holds no line is a real state,
-///  and "no plan" against "a plan with no line" decides whether an own
-///  snapshot is late history or unexplained.
+///  and "no plan" against "a plan with no line" decides whether an own snapshot is late history or unexplained.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -79,8 +76,7 @@ pub struct CloneSnapshotFacts {
 ///  One own snapshot's name,
 ///  its GUID and creation group.
 /// Why:
-///  The tuple is what the plan's lines carry and what the removal settles a
-///  name by,
+///  The tuple is what the plan's lines carry and what the removal settles a name by,
 ///  so a person compares the report with `zfs get -H -p -o value guid,createtxg`.
 ///
 /// In TS you'd write (pseudocode):
@@ -100,10 +96,8 @@ fn clause(snapshot: &PlanSnapshot) -> String {
 ///  The line for what the clone's own history holds,
 ///  naming each snapshot and how many snapshots it inherited.
 /// Why:
-///  A clone's transferred history is listed under its own name but was made by
-///  the origin,
-///  and a person who read those rows as the clone's own would expect a removal
-///  to destroy them.
+///  A clone's transferred history is listed under its own name but was made by the origin,
+///  and a person who read those rows as the clone's own would expect a removal to destroy them.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -134,13 +128,10 @@ fn describe_the_own(
 ///  Whether the clone's own snapshots are the ones its plan records,
 ///  in both directions.
 /// Why:
-///  The pool decides what is there and the plan decides what a removal
-///  submitted,
+///  The pool decides what is there and the plan decides what a removal submitted,
 ///  so a name only one of them holds is a sentence:
-///  a `destroyed` name the pool still lists means the plan and the pool
-///  disagree about whether a destroy happened,
-///  and a `planned` name the pool lost means a snapshot was destroyed outside
-///  this removal.
+///  a `destroyed` name the pool still lists means the plan and the pool disagree about whether a destroy happened,
+///  and a `planned` name the pool lost means a snapshot was destroyed outside this removal.
 ///  Neither is reported as damage to a person's files:
 ///  both are read again before anything is sent.
 ///

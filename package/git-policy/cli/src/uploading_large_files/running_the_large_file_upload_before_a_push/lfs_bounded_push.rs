@@ -3,18 +3,14 @@
 //! preceded by the Git LFS upload when the repository has one.
 //! Why:
 //!  The auto-push and its reconcile pushes publish refs,
-//! so they upload the LFS objects the pushed commits point to
-//!  exactly as a typed `git push` does.
+//! so they upload the LFS objects the pushed commits point to exactly as a typed `git push` does.
 //! The wrapper is the parent of both children and captures their output,
-//! so it
-//!  owns the explanation:
+//! so it owns the explanation:
 //! a missing `git-lfs` is refused before anything starts,
-//! a failed upload ends the attempt with
-//!  the full explanation after the program's own output,
+//! a failed upload ends the attempt with the full explanation after the program's own output,
 //! and the push is not started.
 //! The push carries no hook,
-//! and no
-//!  process other than Git and `git-lfs` is started for this,
+//! and no process other than Git and `git-lfs` is started for this,
 //! none of them the wrapper.
 //!
 //! In TS you'd write (pseudocode):
@@ -87,8 +83,7 @@ const REFUSED_EXIT_CODE: i64 = 1;
 ///   The plan asks through the `GitQuery` trait,
 /// and the state a question needs (the real Git,
 /// the directory,
-/// the
-///  environment) is one borrowed value,
+/// the environment) is one borrowed value,
 /// so a struct stands where a closure that captured it stood.
 ///
 /// In TS you'd write (pseudocode):
@@ -130,11 +125,9 @@ impl GitQuery for PushQuery<'_> {
 /// awaited by a caller that is itself a task of the runtime.
 /// Why:
 ///   The landing round's push plans its upload as a task,
-/// and the synchronous `PushQuery` enters the runtime for each question and is
-///  refused from there.
+/// and the synchronous `PushQuery` enters the runtime for each question and is refused from there.
 /// The questions and the reading of their answers are the synchronous struct's,
-/// so the two plan from the same
-///  configuration.
+/// so the two plan from the same configuration.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -264,8 +257,7 @@ pub fn run_push(
 ///  runtime on the synchronous face and are refused from there.
 /// The pre-check,
 /// the plan and what a plan that cannot be worked out says are the synchronous face's,
-/// so the two cannot
-///  upload different objects.
+/// so the two cannot upload different objects.
 /// A plan that cannot be narrowed is still pushed by `git-lfs` and Git,
 /// as before.
 ///

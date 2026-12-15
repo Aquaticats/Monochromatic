@@ -106,8 +106,7 @@ fn a_non_text_deadline_falls_back_to_the_default() {
 }
 
 /// A run goes by the file name of its program and its first word that is not an option,
-/// with the values of `-c` and `-C`
-///  skipped;
+/// with the values of `-c` and `-C` skipped;
 /// a program with no such word goes by its name alone.
 #[test]
 fn a_run_goes_by_its_program_and_its_first_subcommand() {
@@ -893,8 +892,7 @@ fn a_connected_stop_says_its_window_is_fixed_and_a_stall_stop_offers_the_setting
 ///  and names the floor as the setting that lets a slower line through.
 /// Why:
 ///   A keepalive keeps a connection alive and a trickle moves a byte now and then;
-/// a stop that said "nothing moving" there would be
-///  untrue,
+/// a stop that said "nothing moving" there would be untrue,
 /// and a person on a line below the floor needs the variable that moves it,
 ///  not the window that is fixed.
 ///

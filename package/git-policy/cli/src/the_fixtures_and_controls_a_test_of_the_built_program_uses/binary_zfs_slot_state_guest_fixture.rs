@@ -6,10 +6,8 @@
 //!  and the live reads one slot's state is decided from.
 //! Why:
 //!  Plan step 12's guest arm makes a real registration,
-//!  a real clone and a real
-//!  move,
-//!  so the record it writes must name the guest's own datasets and identities
-//!  rather than a host fixture's,
+//!  a real clone and a real move,
+//!  so the record it writes must name the guest's own datasets and identities rather than a host fixture's,
 //!  and the arm file stays about the scenes it proves.
 //!  Nothing here is part of the release executable.
 //!
@@ -219,8 +217,7 @@ pub(super) fn publish(
 /// Why:
 ///  A scene a removal runs on takes a snapshot of its own,
 ///  because that removal destroys the snapshot its clone was made from,
-///  so the record a scene publishes must name the snapshot that scene holds
-///  rather than the arm's first one.
+///  so the record a scene publishes must name the snapshot that scene holds rather than the arm's first one.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

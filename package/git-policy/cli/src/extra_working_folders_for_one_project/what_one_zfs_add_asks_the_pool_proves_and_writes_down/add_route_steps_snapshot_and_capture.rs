@@ -4,10 +4,8 @@
 //!  the checkout snapshot,
 //!  and the origin inventory published beside them.
 //! Why:
-//!  `add_route_steps.rs` runs every step and would go over the file-size limit
-//!  carrying these too,
-//!  and the capture and the snapshot are the one pair a later comparison of the
-//!  clone rests on,
+//!  `add_route_steps.rs` runs every step and would go over the file-size limit carrying these too,
+//!  and the capture and the snapshot are the one pair a later comparison of the clone rests on,
 //!  so a reader meets the order the two are written in one place.
 //!  The capture must predate the snapshot,
 //!  which is why it is written first and why a snapshot without one refuses.
@@ -43,8 +41,7 @@ use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs
 
 /// Take the checkout snapshot,
 /// publish its inventory,
-/// and move to
-/// `snapshotted`.
+/// and move to `snapshotted`.
 pub fn step_snapshot(
     steps: &Steps<'_>,
     record: &mut BindingRecord,
@@ -124,8 +121,7 @@ pub fn step_snapshot(
 ///  or use the one an earlier run published.
 /// Why:
 ///  The capture must predate the snapshot,
-///  so a run that finds a snapshot but no
-///  capture has lost the only proof its clone can be compared with.
+///  so a run that finds a snapshot but no capture has lost the only proof its clone can be compared with.
 fn write_the_capture(
     steps: &Steps<'_>,
     record: &BindingRecord,

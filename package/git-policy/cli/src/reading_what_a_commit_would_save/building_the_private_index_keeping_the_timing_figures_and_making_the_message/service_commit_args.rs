@@ -3,8 +3,7 @@
 //! and the message such a line stands for.
 //! Why:
 //!  The service lands the scoped commit an agent or a person types most (`git commit -m <message> -- <paths>`),
-//! with the
-//!  options that only shape the message or the identity:
+//! with the options that only shape the message or the identity:
 //! `-F <file>`,
 //! `--author`,
 //! `--date`,
@@ -15,10 +14,8 @@
 //! `--amend` and `--reset-author`.
 //! Every other option (editor,
 //! signing,
-//! templates) still
-//!  goes through the transaction until the service covers it,
-//! so this module answers "is this line one the service covers" before anything
-//!  is prepared,
+//! templates) still goes through the transaction until the service covers it,
+//! so this module answers "is this line one the service covers" before anything is prepared,
 //! and builds the message with the clean-up Git applies when no editor opens.
 //!
 //! In TS you'd write (pseudocode):

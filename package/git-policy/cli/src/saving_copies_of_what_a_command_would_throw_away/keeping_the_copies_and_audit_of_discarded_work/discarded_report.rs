@@ -5,11 +5,9 @@
 //!  The pruning pass owns the counting and the removal (`discarded_prune.rs`);
 //! the report only reads,
 //!  and it reads the folder that exists under whichever of its two names it has,
-//! so a repository that still holds
-//!  the earlier name is reported instead of being migrated by a report.
+//! so a repository that still holds the earlier name is reported instead of being migrated by a report.
 //!  The limits that apply are the ones the settings file gives,
-//! and each one is named in the text beside
-//!  what it does.
+//! and each one is named in the text beside what it does.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -63,8 +61,7 @@ pub struct Report {
 
 /// The folder's size,
 /// copy count and oldest save and what could not be read,
-/// or nothing when it holds no copy and nothing
-/// went wrong.
+/// or nothing when it holds no copy and nothing went wrong.
 pub fn report(common_dir: &Path) -> Option<Report> {
     let folders: SavedCopies = the_folders_that_exist(common_dir);
     if folders.is_empty() {
@@ -143,13 +140,11 @@ pub type SavedCopies = Vec<(String, Report)>;
 /// What:
 ///  What one report reads,
 /// as a function pointer,
-/// so a control can stand a survey that never answers where a mount that
-///  stopped answering stands.
+/// so a control can stand a survey that never answers where a mount that stopped answering stands.
 /// Why:
 ///   The survey opens and lists directories,
 /// which waits in the kernel on a mount whose server has stopped;
-/// this is the
-///  read the ceiling is placed on,
+/// this is the read the ceiling is placed on,
 /// and it is a value the report is given rather than a call it makes itself.
 ///
 /// In TS you'd write (pseudocode):
@@ -164,8 +159,7 @@ pub type SavedCopiesRead = fn(&Path) -> SavedCopies;
 /// Why:
 ///   The report changes nothing,
 /// so it reads each folder under the name it has,
-/// and a repository can hold
-///  both names at once:
+/// and a repository can hold both names at once:
 /// the earlier folder's copies are a person's recoverable data,
 /// so neither folder is skipped
 ///  because the other one exists.
@@ -187,18 +181,15 @@ fn the_folders_that_exist(common_dir: &Path) -> SavedCopies {
 /// What:
 ///  The doctor's text for the saved copies of `common_dir`:
 /// empty when no folder holds a copy and nothing went wrong,
-/// otherwise
-///  one block per folder with the size,
+/// otherwise one block per folder with the size,
 /// the count,
 /// the oldest save and the limits that apply,
 /// then a sentence for each thing
 ///  that could not be read.
 /// Why:
 ///   The survey runs on a thread of its own and is awaited no longer than `REPORT_SCAN_CEILING`,
-/// because
-///  "nothing should ever wait forever or indefinitely":
-/// a folder that gives no answer is said in one line rather than
-///  holding the report.
+/// because "nothing should ever wait forever or indefinitely":
+/// a folder that gives no answer is said in one line rather than holding the report.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -220,8 +211,7 @@ pub fn doctor_section(
 ///  `doctor_section` with the survey and the ceiling given.
 /// Why:
 ///   The survey and the ceiling are the two things a control varies;
-/// `REPORT_SCAN_CEILING` says why the production value is
-///  what it is.
+/// `REPORT_SCAN_CEILING` says why the production value is what it is.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

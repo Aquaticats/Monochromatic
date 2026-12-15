@@ -40,8 +40,7 @@ fn failure(
 
 /// The failure a policy raises for a missing object is the removed-content signal;
 /// the same code with another cause,
-/// and
-///  other codes,
+/// and other codes,
 /// are not.
 #[test]
 fn only_a_missing_object_is_removed_content() {
@@ -251,8 +250,7 @@ fn remove_loose(
 }
 
 /// An amendment that embeds a whole tree is intact only while every blob and tree below it is:
-/// a blob removed from under a
-///  surviving tree is removed content,
+/// a blob removed from under a surviving tree is removed content,
 /// found before the branch moves.
 #[test]
 fn a_blob_removed_from_under_an_embedded_tree_is_removed_content() {
@@ -310,8 +308,7 @@ const SHARED_FILES: usize = 12;
 
 /// A repository whose root tree holds a directory of `SHARED_FILES` files,
 /// with the root tree,
-/// and a second root tree that
-/// shares that directory and adds one file of its own.
+/// and a second root tree that shares that directory and adds one file of its own.
 struct SharedTrees {
     root: PathBuf,
     first: String,
@@ -409,8 +406,7 @@ fn roots_that_share_a_subtree_cost_less_together_than_apart() {
 }
 
 /// Sharing what was examined never hides a loss:
-/// a blob only the second root lists is found missing after the first root
-/// was found intact.
+/// a blob only the second root lists is found missing after the first root was found intact.
 #[test]
 fn a_loss_below_the_second_root_of_a_batch_is_found() {
     let fixed = shared_trees("pruned-batch-loss");
@@ -448,8 +444,7 @@ fn a_loss_below_the_second_root_of_a_batch_is_found() {
 /// The budget counts every tree and entry examined:
 /// exactly the work of the walk is allowed,
 /// one unit less is not,
-/// and the
-/// walk then says it does not know instead of answering that something is missing.
+/// and the walk then says it does not know instead of answering that something is missing.
 /// Past the budget it examines nothing more.
 #[test]
 fn a_walk_over_its_budget_says_it_does_not_know() {

@@ -1,16 +1,14 @@
 //! What:
 //!  The part of a tree that differs from an index,
 //! found by walking the tree beside the index's cache-tree:
-//! a directory that
-//!  the cache-tree marks valid,
+//! a directory that the cache-tree marks valid,
 //! with the tree name the tree has there,
 //! is equal by construction and is not read.
 //! Why:
 //!  A commit compares its index with the tree of `HEAD` several times,
 //! and the comparison read every directory of the tree
 //!  (about 1,400 tree objects,
-//! tens of thousands of reads and file probes on the checkout of this repository) to find one
-//!  changed file.
+//! tens of thousands of reads and file probes on the checkout of this repository) to find one changed file.
 //! The index already says which directories changed:
 //! Git invalidates the cache-tree along every changed path.
 //!
@@ -189,17 +187,14 @@ impl Walk<'_> {
 
 /// What:
 ///  The entries of the tree `tree` that lie outside the directories the cache-tree proves equal,
-/// and the index ranges of those
-///  directories;
+/// and the index ranges of those directories;
 /// `None` when the walk cannot be trusted (an unreadable tree,
 /// a count that does not match the index).
 /// Why:
 ///   Leaving an equal directory out of both sides leaves their difference as it was,
-/// so the caller compares what remains the way
-///  it compared the whole lists.
+/// so the caller compares what remains the way it compared the whole lists.
 /// The index paths must be sorted and free of unmerged and intent-to-add entries,
-/// which the caller
-///  checks,
+/// which the caller checks,
 /// because a cache-tree says nothing of an entry it left out of the tree it hashed.
 ///
 /// In TS you'd write (pseudocode):
@@ -262,8 +257,7 @@ pub fn outside<'a, Item>(
 ///  The changes from `tree` to `index` found without reading the directories the cache-tree proves equal.
 /// Why:
 ///   The index side drops the same directories the tree side left unread,
-/// so `diff_sorted` compares only what can differ and
-///  gives the changes the full lists give;
+/// so `diff_sorted` compares only what can differ and gives the changes the full lists give;
 /// `None` when the walk or the comparison declines,
 /// and the caller then reads the whole tree.
 ///

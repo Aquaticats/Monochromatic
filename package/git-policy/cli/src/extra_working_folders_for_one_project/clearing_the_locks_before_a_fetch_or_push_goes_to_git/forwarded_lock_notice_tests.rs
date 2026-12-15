@@ -4,8 +4,7 @@
 //!  The forwarded command becomes Git,
 //! so the notice is all the wrapper can add;
 //! it must name what it removed,
-//! describe what
-//!  it will not remove,
+//! describe what it will not remove,
 //! and leave every other command and repository alone.
 //!
 //! In TS you'd write (pseudocode):

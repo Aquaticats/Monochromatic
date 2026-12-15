@@ -2,8 +2,7 @@
 //! Disposable-repository controls for the `HEAD` tree listing.
 //! Why:
 //! The listing is what a policy compares the candidate state with;
-//! it must name every
-//!      file of `HEAD` with its mode,
+//! it must name every file of `HEAD` with its mode,
 //! from any directory,
 //! and nothing before the first commit.
 //!
@@ -49,8 +48,7 @@ use std::path::PathBuf;
 
 /// Every file of `HEAD` is listed with its mode and object,
 /// sorted as Git sorts,
-/// nested
-/// directories included;
+/// nested directories included;
 /// staged and worktree changes after the commit are not.
 #[test]
 fn lists_every_file_of_head_with_its_mode() {
@@ -131,16 +129,12 @@ fn a_failed_listing_is_reported() {
 
 /// What:
 ///  One store lists a commit once and answers its own repeat from memory,
-///  and a second store
-///       lists the same commit again.
+///  and a second store lists the same commit again.
 /// Why:
 ///  The policies before a commit ask one store for the same commit's files more than once,
-///  and
-///       each listing is a Git start that reads every tree of a repository with tens of thousands of
-///       files (measured:
+///  and each listing is a Git start that reads every tree of a repository with tens of thousands of files (measured:
 ///  41 ms warm for 20,740 files).
-///  The answer lives on the store that made it
-///       rather than in a process-wide slot behind a lock (owner:
+///  The answer lives on the store that made it rather than in a process-wide slot behind a lock (owner:
 ///  "use as few locks as possible");
 ///  removing the tree object between the asks makes a listing by Git fail,
 ///  so an answer proves

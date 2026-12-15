@@ -9,8 +9,7 @@
 //!  and a batch that never moves its branch owes nothing:
 //!  taken any earlier,
 //! a wait withdrawn at its ceiling,
-//!  a lock never given up or a write Git never starts
-//!  would leave records of a landing that did not happen,
+//!  a lock never given up or a write Git never starts would leave records of a landing that did not happen,
 //!  which every later command of the worktree would read.
 //!
 //! In TS you'd write (pseudocode):

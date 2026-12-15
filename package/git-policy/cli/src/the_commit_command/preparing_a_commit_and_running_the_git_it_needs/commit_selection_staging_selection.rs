@@ -70,8 +70,7 @@ pub(crate) const ITEMS_BYTES_LIMIT: u64 = 64 * 1024;
 /// which reports what it finds when the private staging opens it.
 /// The 1 GiB is the bound the in-process index reads already take (`INDEX_LIMIT_BYTES` in
 /// `commit_named_ignored_files.rs`,
-/// `conflict_side_guard.rs` and
-/// `merge_second_pass_worktree_watch.rs`).
+/// `conflict_side_guard.rs` and `merge_second_pass_worktree_watch.rs`).
 pub(crate) const PATHSPEC_FILE_LIMIT: u64 = 1 << 30;
 
 /// What:

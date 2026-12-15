@@ -1,17 +1,13 @@
 //! What:
 //!  Reading and writing the compact JSON records both wrappers share,
-//!  with the
-//!       incumbent's `JSON.parse` and `JSON.stringify` semantics.
+//!  with the incumbent's `JSON.parse` and `JSON.stringify` semantics.
 //! Why:
 //!  Lock,
 //!  owner,
-//!  journal and capture records written by either wrapper are read by the
-//!      other.
+//!  journal and capture records written by either wrapper are read by the other.
 //!  A record must be read the way the incumbent reads it (numbers are doubles,
-//!  a
-//!      whole number in safe-integer range is an integer,
-//!  the last duplicate key wins) and
-//!      written with the same field order and escaping.
+//!  a whole number in safe-integer range is an integer,
+//!  the last duplicate key wins) and written with the same field order and escaping.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -22,8 +18,7 @@
 ///  `Map` is a JSON object's key/value table and `Value` any JSON value.
 /// Why:
 ///   Records are untrusted until each field is checked,
-///  so they are parsed into the
-///       general form first.
+///  so they are parsed into the general form first.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -63,11 +58,9 @@ pub fn parse_object(text: &str) -> Option<Map<String, Value>> {
 /// What:
 ///  Decode record bytes the way a `fatal` `TextDecoder` does:
 ///  valid UTF-8 only,
-///  with one
-///       leading byte-order mark removed.
+///  with one leading byte-order mark removed.
 /// Why:
-///   The incumbent decodes owner and journal records with `new TextDecoder('utf-8',
-///       { fatal: true })`,
+///   The incumbent decodes owner and journal records with `new TextDecoder('utf-8', { fatal: true })`,
 ///  which rejects invalid bytes and drops a leading mark.
 ///
 /// In TS you'd write (pseudocode):
@@ -103,11 +96,9 @@ pub fn string_field<'a>(
 ///       `i64` is a signed 64-bit integer.
 /// Why:
 ///   `typeof value === 'number' && Number.isSafeInteger(value)` accepts `1`,
-///  `1.0` and
-///       `1e0` alike,
+///  `1.0` and `1e0` alike,
 ///  because JavaScript has only doubles;
-///  anything with a fraction or beyond
-///       2^53 - 1 is refused.
+///  anything with a fraction or beyond 2^53 - 1 is refused.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -190,11 +181,9 @@ pub fn number_equals(
 ///       A `struct` groups named fields;
 ///  this one holds the text written so far.
 /// Why:
-///   Records must list their fields in the incumbent's order so the bytes match for the
-///       same values;
+///   Records must list their fields in the incumbent's order so the bytes match for the same values;
 ///  escaping comes from `serde_json`,
-///  which escapes the same characters
-///       `JSON.stringify` does.
+///  which escapes the same characters `JSON.stringify` does.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

@@ -1,30 +1,23 @@
 //! What:
 //!  Which tracked paths of a source with uncommitted changes a clone may still clone,
-//! and which of them
-//!  the new worktree's Git writes.
+//! and which of them the new worktree's Git writes.
 //! Why:
-//!  The clone rung used to need a source whose files all equal its index and whose index equals the tree of
-//!  `HEAD`;
+//!  The clone rung used to need a source whose files all equal its index and whose index equals the tree of `HEAD`;
 //! a source with changes was left to Git's own checkout.
-//! A path whose file its own index entry still
-//!  proves is the same bytes Git's checkout would write,
+//! A path whose file its own index entry still proves is the same bytes Git's checkout would write,
 //! so it can be cloned,
 //! and only the paths a change reaches need Git.
-//! The proof is Git's own fast path
-//!  taken in process:
+//! The proof is Git's own fast path taken in process:
 //! the entry's recorded size,
 //! type,
 //! mode,
 //! inode and times are compared with the file,
-//! and an entry Git
-//!  would call racy,
+//! and an entry Git would call racy,
 //! or one whose recorded nanoseconds are zero,
 //! proves nothing and is written instead,
-//! which costs one
-//!  write and never a wrong byte.
+//! which costs one write and never a wrong byte.
 //! A path staged differently from `HEAD` carries another blob than the tree names,
-//! so it is
-//!  written too;
+//! so it is written too;
 //! a path only the index knows is in no tree,
 //!  and reaches no new worktree,
 //! whether the index holds it as a staged addition or as an intent-to-add entry;
@@ -72,8 +65,7 @@ const MODE_TYPE: u32 = 0o170_000;
 /// Why:
 ///   The clones take the entries the proof settles,
 /// and Git writes the rest,
-/// so each path is made by
-///  exactly one of them;
+/// so each path is made by exactly one of them;
 /// the third set is what a refusal can call stale without counting a path the person changed,
 /// because a path whose index entry equals the tree's names no changed byte.
 ///
@@ -153,10 +145,8 @@ fn kind_of(
 /// Why:
 ///   An unmerged entry names no bytes of its own,
 /// an intent-to-add entry names none either,
-/// and
-///  skip-worktree and assume-unchanged tell Git to trust the entry without looking;
-/// a clone of such a file could carry bytes the
-///  tree does not name.
+/// and skip-worktree and assume-unchanged tell Git to trust the entry without looking;
+/// a clone of such a file could carry bytes the tree does not name.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -182,8 +172,7 @@ fn flags_refusal(
 /// Why:
 ///   `dirty_source` already refused every entry a reset cannot undo;
 /// this rung judges index entries on its own,
-/// so the same
-///  shapes stop it here as well.
+/// so the same shapes stop it here as well.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -261,8 +250,7 @@ fn the_file_is_the_entry(
 ///   See the module description.
 /// A path the index lists without a tree entry is named here and reaches nothing:
 /// the new worktree's index is built from the tree,
-/// so a staged addition is not in it and no file of the source's reaches
-///  the destination.
+/// so a staged addition is not in it and no file of the source's reaches the destination.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

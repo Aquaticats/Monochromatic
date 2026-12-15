@@ -22,10 +22,8 @@ use crate::extra_working_folders_for_one_project::running_the_doctor_command_and
 /// What:
 ///  The doctor's filesystem section read from the running system:
 ///  its filesystem facts,
-///  its line about the repository's link to the 860 drive below the home the
-///  invocation names,
-///  and its report on the account companion's group drop where the checkout stands
-///  on a ZFS dataset.
+///  its line about the repository's link to the 860 drive below the home the invocation names,
+///  and its report on the account companion's group drop where the checkout stands on a ZFS dataset.
 /// Why:
 ///  This is the section the executable hands the report,
 ///  and every fact of it is read here rather than by the report's own body,
@@ -55,8 +53,7 @@ pub fn host_filesystem_section(viewpoint: &CheckoutViewpoint<'_>) -> String {
 ///  The executable passes the report this host answers and the verdict this
 ///  checkout answers (`host_filesystem_section`),
 ///  and a control passes its own,
-///  so the test that the report lands in the doctor's own words does not depend on
-///  the host it runs on,
+///  so the test that the report lands in the doctor's own words does not depend on the host it runs on,
 ///  and the test that it is left out where the route cannot apply does not depend
 ///  on the file system the fixtures are made on.
 ///

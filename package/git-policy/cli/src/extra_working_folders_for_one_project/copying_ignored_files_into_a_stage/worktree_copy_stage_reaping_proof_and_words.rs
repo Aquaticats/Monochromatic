@@ -4,18 +4,15 @@
 //! Why:
 //!  A stage an add left can be a whole snapshot of the checkout,
 //! so the removal rests on two proofs:
-//! the record
-//!  names the object still at the name,
+//! the record names the object still at the name,
 //! and nothing in the folder was born after the instant that record holds,
-//! except the entries the
-//!  wrapper itself writes there later.
+//! except the entries the wrapper itself writes there later.
 //! A record that names no object proves the folder by what the filesystem wrote into it:
 //! the source the snapshot was taken from,
 //! and a creation transaction later than the one the record holds.
 //! Everything else keeps the folder,
 //! and the reason is the words the person reads,
-//! so this
-//!  module is the one place both the answer and its words are decided.
+//! so this module is the one place both the answer and its words are decided.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -89,8 +86,7 @@ pub(crate) enum Provenance {
 /// Why:
 ///   Only the Linux build writes a record of a stage's object,
 /// so only there can a folder be judged;
-/// a build without it
-///  keeps every such folder and says so.
+/// a build without it keeps every such folder and says so.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -119,16 +115,13 @@ fn unaccounted_entry(
 
 /// What:
 ///  Whether the record beside a claim proves the object at the container's name is the one the wrapper made,
-/// and that
-///  the folder holds only what that record accounts for.
+/// and that the folder holds only what that record accounts for.
 /// Why:
 ///   This is the whole proof the reaping of an add's stage rests on:
 /// a record this release writes,
 /// naming this container,
-/// whose
-///  identity is still the one at the name,
-/// and a folder holding no entry born after the recorded instant except the ones
-///  the wrapper itself makes there.
+/// whose identity is still the one at the name,
+/// and a folder holding no entry born after the recorded instant except the ones the wrapper itself makes there.
 /// Anything less keeps the folder,
 /// and the reason is the words the person reads.
 ///

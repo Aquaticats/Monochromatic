@@ -3,8 +3,7 @@
 //! Why:
 //!  The route refuses a clone whose folder moved,
 //!  and `doctor` must name the field rather than say "different",
-//!  so each control changes one field of a recorded identity and reads the
-//!  field the finding names,
+//!  so each control changes one field of a recorded identity and reads the field the finding names,
 //!  while a walk that could not read a folder stays unknown.
 //!
 //! In TS you'd write (pseudocode):
@@ -117,8 +116,7 @@ fn a_store_without_a_parent_record_is_a_finding() {
 }
 
 /// What:
-///  The parent-record finding's way forward runs the adoption after the
-///  root-owned file's path,
+///  The parent-record finding's way forward runs the adoption after the root-owned file's path,
 ///  and says who installs that file and when.
 /// Why:
 ///  A person meeting a store with no parent record is sent to the adoption,
@@ -256,8 +254,7 @@ fn a_moved_slot_field_is_a_finding_naming_the_field() {
     assert_eq!(field, "inode");
 }
 
-/// A slot whose two descriptors named different folders is a finding naming
-/// the slot.
+/// A slot whose two descriptors named different folders is a finding naming the slot.
 #[test]
 fn a_slot_that_moved_between_two_looks_is_a_finding() {
     let refusal: CloneSlotRefusal = CloneSlotRefusal::TargetAnotherObject {

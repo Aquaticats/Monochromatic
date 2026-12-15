@@ -1,8 +1,7 @@
 //! What:
 //!  The pure decision of the commit-only transform:
 //!  insert `-o` after `git commit`,
-//!  or
-//!       say why not.
+//!  or say why not.
 //! Why:
 //!  Every commit must name the paths it includes.
 //!  Two decisions need a repository fact
@@ -10,8 +9,7 @@
 //!  index against `HEAD`);
 //!  this module asks for the fact by returning
 //!      a `Needs...` variant and the caller answers through a `resolve_...` function,
-//!  so no
-//!      process or file is touched here.
+//!  so no process or file is touched here.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -21,8 +19,7 @@
 /// What:
 ///  Bring the commit facts,
 ///  the global-option boundary,
-///  the tokenizer helpers and the
-///       repository-fact types into this file.
+///  the tokenizer helpers and the repository-fact types into this file.
 /// Why:
 ///   The decision combines them;
 ///  it owns no parsing of its own.
@@ -157,8 +154,7 @@ pub enum CommitOnlyDecision {
     Rejected(CommitOnlyViolation),
     /// Ask whether a merge,
     ///  cherry-pick or revert awaits its commit,
-    ///  then call
-    /// `resolve_sequencer_state`.
+    ///  then call `resolve_sequencer_state`.
     NeedsSequencerState,
     /// Ask whether the index differs from `HEAD`,
     ///  then call `resolve_index_state`.
@@ -218,15 +214,13 @@ fn pathless_flag_text(region: &CommitRegion) -> String {
 ///  escape hatch,
 ///  opt-out,
 ///  `-a`,
-///  pathspec
-///       source,
+///  pathspec source,
 ///  explicit only,
 ///  modes Git owns,
 ///  then the dirty-index guard.
 /// Gotcha:
 ///  `Err` means Git 2.56.0 itself refuses the commit options;
-///  the caller forwards
-///         such a command unchanged so Git prints its own error.
+///  the caller forwards such a command unchanged so Git prints its own error.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -316,8 +310,7 @@ pub fn resolve_sequencer_state(state: SequencerState) -> CommitOnlyDecision {
 ///  `&PendingInjection` borrows the pending data.
 /// Why:
 ///   An injected `--only` on a pathless amend or empty commit reuses `HEAD`'s tree,
-///  so a
-///       dirty index would be ignored silently;
+///  so a dirty index would be ignored silently;
 ///  an equal or unknown index is safe to inject.
 ///
 /// In TS you'd write (pseudocode):

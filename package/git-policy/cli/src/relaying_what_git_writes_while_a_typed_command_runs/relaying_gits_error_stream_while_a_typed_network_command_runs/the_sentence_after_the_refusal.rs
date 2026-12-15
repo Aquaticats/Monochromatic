@@ -66,8 +66,7 @@ use super::the_remote_a_typed_command_names::{
 ///  The words the reading needs,
 ///  which the three refusals share:
 ///  OpenSSH's last line for any host-key refusal,
-///  and its line for
-///  a key the server did not accept or could not ask a passphrase for.
+///  and its line for a key the server did not accept or could not ask a passphrase for.
 /// Why:
 ///  The reading is the shipped detector's,
 ///  so one refusal cannot be read two ways by two faces of the wrapper
@@ -123,8 +122,7 @@ pub fn printed_for_this_command() -> bool {
 ///  Record that a sentence about a refused key was printed for this command.
 /// Why:
 ///  A face that prints the sentence itself (the probe of a typed push) must leave the record set,
-///  so the upload's own explanation
-///  stays silent rather than saying it twice.
+///  so the upload's own explanation stays silent rather than saying it twice.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

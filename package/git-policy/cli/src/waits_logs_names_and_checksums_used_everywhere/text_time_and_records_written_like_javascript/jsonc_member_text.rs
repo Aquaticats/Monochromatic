@@ -24,8 +24,7 @@ use monochromatic_jsonc_edit::units_to_string;
 /// What:
 ///  What one nested member's value is.
 /// Why:
-///  A caller needs to tell a document it cannot read from an object another
-///  part of the route has not written yet,
+///  A caller needs to tell a document it cannot read from an object another part of the route has not written yet,
 ///  and from a value of the wrong type,
 ///  because each sends a person somewhere else.
 ///

@@ -4,8 +4,7 @@
 //! its fields and the words of its outcomes.
 //! Why:
 //!  A record that names the wrong directory or loses a field cannot attribute a loss;
-//! one that fails the command it
-//!  describes would turn a safety log into a new way to break work.
+//! one that fails the command it describes would turn a safety log into a new way to break work.
 //! The appender,
 //! the rotation and the generations behind it are
 //!  controlled beside the appender (`log_lines_appended_without_a_lock_tests.rs`).

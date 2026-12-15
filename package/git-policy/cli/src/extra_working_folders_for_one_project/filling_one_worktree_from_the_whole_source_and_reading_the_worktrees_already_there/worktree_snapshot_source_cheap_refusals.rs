@@ -42,8 +42,7 @@ use std::path::{
 /// Why:
 ///   A snapshot and a clone cross subvolumes of one filesystem only;
 /// the mount table names the device,
-/// which is the
-///  same for every subvolume of a filesystem.
+/// which is the same for every subvolume of a filesystem.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -102,8 +101,7 @@ pub(crate) fn worktree_of(
 /// What:
 ///  The cheap reasons the snapshot rung cannot serve a planned add:
 /// the source is no subvolume root,
-/// or it and the
-///  destination are not on one btrfs filesystem.
+/// or it and the destination are not on one btrfs filesystem.
 /// Why:
 ///   These need two `statfs` calls and one inode number,
 /// so they run before the dear checks.
@@ -140,18 +138,15 @@ pub fn snapshot_refusal(
 /// What:
 ///  The cheap reasons the clone rung cannot serve a planned add:
 /// either side is on a filesystem that never clones,
-/// or the
-///  two are not in one clone domain (one btrfs filesystem,
+/// or the two are not in one clone domain (one btrfs filesystem,
 /// one ZFS dataset,
 /// or one device elsewhere).
 /// Why:
 ///   A clone crosses subvolumes of one btrfs filesystem,
 /// shares blocks inside one ZFS dataset and nowhere else,
-/// and
-///  an overlay or XFS is one device;
+/// and an overlay or XFS is one device;
 /// the question is asked of the filesystem that would receive the clones,
-/// which is
-///  the destination when something already occupies it.
+/// which is the destination when something already occupies it.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -204,8 +199,7 @@ pub(crate) struct CloneRungQuestions<'a> {
 ///  The rung's three questions (may either side clone,
 /// does the receiving pool have block cloning on,
 /// and are the two sides one clone domain) are answered by the kernel for a real add,
-/// and a
-///  control has to answer them itself to prove the rung asks each one on a filesystem it never runs on.
+/// and a control has to answer them itself to prove the rung asks each one on a filesystem it never runs on.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

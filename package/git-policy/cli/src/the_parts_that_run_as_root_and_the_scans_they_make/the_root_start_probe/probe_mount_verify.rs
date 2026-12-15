@@ -11,8 +11,7 @@
 //!  (`doc/planning/cli-git-zfs-start-probe-design.md`,
 //!  "Limits").
 //!  A mount found by ID rather than by path is the one the attach made,
-//!  because the worker holds its descriptor and the table names the ID that
-//!  descriptor created.
+//!  because the worker holds its descriptor and the table names the ID that descriptor created.
 //!  The mount table arrives as text,
 //!  so the comparison is exercised without a mount.
 //!
@@ -36,8 +35,7 @@ pub const EXPECTED_FLAGS: &[&str] = &["ro", "nosuid", "nodev"];
 /// Why:
 ///   The mount's ID is the one the descriptor created,
 ///  and the source is the exact name the configuration produced,
-///  so neither another mount of the same dataset nor a mount of another source
-///  passes for this one.
+///  so neither another mount of the same dataset nor a mount of another source passes for this one.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

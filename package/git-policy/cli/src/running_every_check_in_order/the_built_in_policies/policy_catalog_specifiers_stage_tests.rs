@@ -132,8 +132,7 @@ fn an_unlisted_or_off_policy_runs_nothing_and_reads_nothing() {
 }
 
 /// `error` blocks the command at the first finding;
-/// `warn` reports the same finding with the unsafe-warn notice and lets
-///  the command go on;
+/// `warn` reports the same finding with the unsafe-warn notice and lets the command go on;
 /// the finding keeps the file and the rule's code.
 #[test]
 fn warn_reports_and_error_blocks() {

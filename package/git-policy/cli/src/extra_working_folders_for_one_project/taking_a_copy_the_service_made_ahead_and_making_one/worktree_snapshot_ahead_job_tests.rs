@@ -42,8 +42,7 @@ fn request_pool(repo: &Path) -> PathBuf {
 
 /// The service makes a snapshot of the worktree its record names,
 /// in the folder the record names,
-/// and the copy holds
-///  the source's tracked and ignored files.
+/// and the copy holds the source's tracked and ignored files.
 #[test]
 fn btrfs_the_service_makes_one_snapshot_of_the_worktree_its_record_names() {
     let Some(root) = btrfs_fixture("ahead-job") else {
@@ -137,8 +136,7 @@ fn btrfs_a_record_that_names_no_existing_folder_is_refused() {
 
 /// A source that is no subvolume is refused once with the reason,
 /// not retried:
-/// nothing about it can
-///  change by trying again.
+/// nothing about it can change by trying again.
 #[test]
 fn btrfs_a_source_that_is_no_subvolume_is_refused_once_with_the_reason() {
     let Some(root) = btrfs_fixture("ahead-job-plain") else {
@@ -159,8 +157,7 @@ fn btrfs_a_source_that_is_no_subvolume_is_refused_once_with_the_reason() {
 }
 
 /// The Git directory of a linked worktree is the one its `.git` pointer file names,
-/// which is
-///  what the service copies for an add run in one.
+/// which is what the service copies for an add run in one.
 #[test]
 fn btrfs_a_linked_worktrees_pointer_names_its_git_directory() {
     let Some(root) = btrfs_fixture("ahead-job-linked") else {
@@ -239,10 +236,8 @@ fn btrfs_a_pool_full_of_copies_being_deleted_does_not_stop_the_replacement() {
 /// Why:
 ///  Its `.git` is a pointer file rather than a directory,
 /// and the Git directory itself records no worktree,
-/// so a
-///  resolution that reads only a directory named `.git` refuses every request of such a repository,
-/// and every add
-///  there waits out its ceiling for a copy that can never come.
+/// so a resolution that reads only a directory named `.git` refuses every request of such a repository,
+/// and every add there waits out its ceiling for a copy that can never come.
 #[test]
 fn btrfs_a_main_checkout_whose_git_directory_is_elsewhere_names_its_worktree() {
     let Some(root) = btrfs_fixture("ahead-job-separate-git-dir") else {

@@ -4,16 +4,13 @@
 //!       possibly rewritten,
 //!  or stop with policy events or a refusal.
 //! Why:
-//!  This is the whole lifecycle of a forwarded command in one place and in the
-//!      installed wrapper's order:
+//!  This is the whole lifecycle of a forwarded command in one place and in the installed wrapper's order:
 //!  unported work is refused,
 //!  configuration is loaded only
 //!      for commands that need it,
 //!  the policy pass runs,
-//!  and a real push is stopped until
-//!      its own lifecycle exists.
-//!  A read-only command never reads configuration and asks
-//!      Git at most where it runs.
+//!  and a real push is stopped until its own lifecycle exists.
+//!  A read-only command never reads configuration and asks Git at most where it runs.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -54,8 +51,7 @@ use crate::what_happens_when_you_type_a_command::reading_a_typed_command_and_dec
 };
 /// What:
 ///  `use` brings names from sibling files into this file;
-///  `super::` means "the parent
-///       module",
+///  `super::` means "the parent module",
 ///  where every sibling file of this crate is declared.
 /// Why:
 ///   The lifecycle joins control stripping,
@@ -107,8 +103,7 @@ use crate::waits_logs_names_and_checksums_used_everywhere::why_the_engine_failed
 use crate::reading_what_a_commit_would_save::the_facts_a_policy_asks_and_the_work_a_command_would_throw_away::the_facts_a_repository_reads::RepositoryFacts;
 /// What:
 ///  `OsString` is owned operating-system text of raw bytes.
-///  Sibling the reader might
-///       expect:
+///  Sibling the reader might expect:
 ///  `String`,
 ///  which must be valid UTF-8.
 /// Why:
@@ -122,16 +117,12 @@ use std::ffi::OsString;
 
 /// What:
 ///  Run the lifecycle of one wrapped command.
-///  `&StrippedInvocation` borrows the
-///       invocation without its wrapper controls;
-///  `&mut ShippedChecks<F>` lends the shipped
-///       policies and their facts provider `F` for writing.
+///  `&StrippedInvocation` borrows the invocation without its wrapper controls;
+///  `&mut ShippedChecks<F>` lends the shipped policies and their facts provider `F` for writing.
 /// Why:
 ///   A command Git does not run as a subcommand is forwarded as it is.
-///  A read-only
-///       command skips configuration and every refusal check,
-///  and uses the default
-///       settings.
+///  A read-only command skips configuration and every refusal check,
+///  and uses the default settings.
 ///  Every other command is prepared first.
 ///  Then one pre-forward pass runs,
 ///       and a real push must also clear the manual-push gate.

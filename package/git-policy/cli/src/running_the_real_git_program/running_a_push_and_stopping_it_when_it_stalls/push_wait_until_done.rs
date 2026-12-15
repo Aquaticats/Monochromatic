@@ -52,8 +52,7 @@ use std::time::Duration;
 /// none yet.
 /// The owner decided "Keep all lines" for push output,
 /// which this cap limits,
-/// and no measurement of the
-///  size of a push's output is logged;
+/// and no measurement of the size of a push's output is logged;
 /// the audit lists it as a memory bound to be measured.
 pub const MAX_PUSH_OUTPUT: u64 = 4 * 1024 * 1024;
 
@@ -123,16 +122,13 @@ fn quiet_gap_kept(watched: &Clock) -> Option<Duration> {
 ///  so the parent looks with `try_wait`,
 ///  which never blocks;
 /// the clock reads the signs of work a few times a second.
-/// A query that works is waited for however
-///  long it takes:
+/// A query that works is waited for however long it takes:
 /// it has no wall-clock bound (owner,
 /// 2026-11-03:
 /// "Stop only on no progress";
-/// the coordinator's scope addition
-///  to picks 4 and 9 of `doc/planning/cli-git-shipped-limits-audit.md`,
+/// the coordinator's scope addition to picks 4 and 9 of `doc/planning/cli-git-shipped-limits-audit.md`,
 /// open to the owner's veto),
-/// and on a system that counts
-///  nothing it is never judged stalled.
+/// and on a system that counts nothing it is never judged stalled.
 /// `quiet` receives the longest quiet gap seen,
 /// for the ledger,
 /// and nothing where the system counts nothing.
@@ -160,8 +156,7 @@ pub async fn wait_until_done(
 ///   A query's answer is a report,
 /// and the push report's cap bounds it;
 /// the second pass of a merge reads the three stages of the files it may merge,
-/// up to the
-///  pass's own blob limit for each name it asks for,
+/// up to the pass's own blob limit for each name it asks for,
 /// so its ceiling is that sum and not the report's.
 /// Nothing else may pass a ceiling above `MAX_PUSH_OUTPUT`.
 ///
@@ -183,8 +178,7 @@ pub async fn wait_until_done_up_to(
 
 /// What:
 ///  The same wait as `wait_until_done` for a push,
-/// handing over the wait of a push that is waiting for its remote with the
-///  connection open.
+/// handing over the wait of a push that is waiting for its remote with the connection open.
 /// Why:
 ///   The push is not stopped while it waits;
 /// the caller says so once,

@@ -2,14 +2,12 @@
 //!  The non-blocking warning a wrapped commit prints when the configuration sets `core.hooksPath`.
 //! Why:
 //!  Traditional hooks (executable scripts in `.git/hooks` or in a `core.hooksPath` directory) are unsupported,
-//! and
-//!  their behavior with the wrapper is undefined.
+//! and their behavior with the wrapper is undefined.
 //!  The commit path may not look for them:
 //! a directory scan would cost file system calls on every commit.
 //!  It already holds one free signal,
 //! the configuration snapshot it read for other purposes,
-//! so a configured
-//!  `core.hooksPath` is the only trigger,
+//! so a configured `core.hooksPath` is the only trigger,
 //! decided from memory alone.
 //!  Finding the scripts themselves is the job of `git monochromatic-git-policy-cli doctor`.
 //!  The line is a `configuration-warning` event,
@@ -54,17 +52,13 @@ const TAG: &str = "traditionalHookWarning";
 /// Why:
 ///   The last entry of the key is the value Git uses;
 /// a valueless or empty entry names no directory,
-/// and the
-///  wrapper's own overrides are not the user's,
+/// and the wrapper's own overrides are not the user's,
 /// so the last entry that is not one of them is the answer.
 ///  A command-scope entry the wrapper injected travels into a child Git,
-/// so a commit run by such a child sees the
-///  wrapper's value last and must still warn about the person's.
+/// so a commit run by such a child sees the wrapper's value last and must still warn about the person's.
 ///  "The wrapper's own" is a value that reached Git as a `-c` option or through `GIT_CONFIG_PARAMETERS`
-/// and names the
-///  wrapper's own hooks-off directory (`is_wrapper_hooks_path`):
-/// a file that merely spells that path is somebody's
-///  choice and is reported.
+/// and names the wrapper's own hooks-off directory (`is_wrapper_hooks_path`):
+/// a file that merely spells that path is somebody's choice and is reported.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -95,8 +89,7 @@ pub fn configured_hooks_path(snapshot: &ConfigSnapshot) -> Option<String> {
 /// or nothing when the snapshot sets none.
 /// Why:
 ///   The answer comes from the snapshot alone,
-/// so a repository without the setting pays no process start and no
-///  file system call;
+/// so a repository without the setting pays no process start and no file system call;
 /// the directory is not looked at,
 /// because `git monochromatic-git-policy-cli doctor` does that on request.
 ///
@@ -127,11 +120,9 @@ pub fn traditional_hooks_warning(snapshot: Option<&ConfigSnapshot>) -> Option<St
 /// to `stream`.
 /// Why:
 ///   The command's exit status already carries its result,
-/// so a stream that refuses the line is logged and the
-///  command goes on.
+/// so a stream that refuses the line is logged and the command goes on.
 ///  A stream whose reader has stopped draining waits in the kernel with no end,
-/// and this line sits on
-///  the commit's preparation path,
+/// and this line sits on the commit's preparation path,
 /// so the write runs on a thread of its own and the command waits for it no longer
 ///  than `WARNING_WRITE_CEILING`.
 /// A line still waiting then is left behind and logged;

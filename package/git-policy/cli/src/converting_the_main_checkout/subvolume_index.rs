@@ -2,32 +2,24 @@
 //!  The stat rewrite of a Git index:
 //! the bytes of an index file in,
 //! the bytes of the same index out,
-//! with the stat
-//!  fields of each entry replaced by what the file on disk reports now.
+//! with the stat fields of each entry replaced by what the file on disk reports now.
 //! Why:
 //!  A reflink copy gives every file a new inode number and change time,
 //! so the first `git status` in the copied tree
 //!  finds every entry stat-dirty and hashes every file (22.1 s measured against 0.17 s with the rewrite,
-//! and the clean
-//!  filter of Git LFS runs on LFS files).
-//! The rewrite touches an entry only when the file's size and modification
-//!  time equal the entry's,
+//! and the clean filter of Git LFS runs on LFS files).
+//! The rewrite touches an entry only when the file's size and modification time equal the entry's,
 //! so a file that really changed stays dirty.
 //! Entry lengths never change,
-//! so the entries are
-//!  edited in place.
+//! so the entries are edited in place.
 //! The accelerator extensions that record stat-derived state (`UNTR` untracked cache,
-//! `FSMN`
-//!  fsmonitor token) or offsets into the entries (`EOIE`,
+//! `FSMN` fsmonitor token) or offsets into the entries (`EOIE`,
 //! `IEOT`) are dropped,
 //! because Git rebuilds them;
-//! a split
-//!  index (`link`) or a sparse index (`sdir`) is left untouched.
-//! The checksum is recomputed with the hash that
-//!  verifies the old one (SHA-1,
+//! a split index (`link`) or a sparse index (`sdir`) is left untouched.
+//! The checksum is recomputed with the hash that verifies the old one (SHA-1,
 //! else SHA-256);
-//! an index written with `index.skipHash` has an all-zero checksum and
-//!  keeps one.
+//! an index written with `index.skipHash` has an all-zero checksum and keeps one.
 //! Versions 2,
 //! 3 and 4 are read (`Documentation/gitformat-index.adoc`).
 //!
@@ -94,14 +86,12 @@ pub fn rewrite_index_stat(
 /// see the module description for the rules.
 ///  `trusted` is asked,
 /// with an entry's path and stored fields,
-/// whether the file the entry was recorded for is still
-///  the one the copy was made from.
+/// whether the file the entry was recorded for is still the one the copy was made from.
 ///  An entry whose modification time is not earlier than the index file's own (racy in Git's terms) keeps its fields,
 ///  so Git hashes it.
 /// Why:
 ///   Replacing the change time and inode of an entry that Git could not trust,
-/// or of a file that changed after Git
-///  looked,
+/// or of a file that changed after Git looked,
 /// would make Git believe the stored blob is current.
 ///
 /// In TS you'd write (pseudocode):

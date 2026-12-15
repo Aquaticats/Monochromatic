@@ -2,8 +2,7 @@
 //!  The decision one wrapper invocation ends in.
 //! Why:
 //!  Forwarding replaces the process and cannot run inside a unit test;
-//!  returning
-//!      the decision as data lets every path be checked directly.
+//!  returning the decision as data lets every path be checked directly.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -19,8 +18,7 @@ use crate::running_the_real_git_program::what_a_finished_command_hands_back_and_
 use crate::uploading_large_files::reading_what_a_push_would_upload::lfs_destination_confirms_tracking_refs::DestinationHeads;
 use crate::running_the_real_git_program::the_repository_locations_and_worktree_command_plans_of_one_command::worktree_command_facts::CopyFacts;
 /// What:
-///  `OsString` is owned operating-system text of raw OS bytes (sibling `String`
-///       must be UTF-8).
+///  `OsString` is owned operating-system text of raw OS bytes (sibling `String` must be UTF-8).
 /// Why:
 ///   Environment additions are passed to Git without decoding.
 ///
@@ -82,8 +80,7 @@ pub struct PushForward {
     /// from the snapshot taken when the invocation was planned.
     pub lfs_settings: Option<Vec<(String, String)>>,
     /// The branches the destination reported when this invocation discovered the push's updates,
-    /// so the
-    ///  upload plan answers the tracking refs' question without a connection of its own.
+    /// so the upload plan answers the tracking refs' question without a connection of its own.
     pub lfs_destination: Option<DestinationHeads>,
     /// Whether a push that fails on a divergence is integrated and pushed again.
     ///  A push that only needs the LFS upload explained keeps its own status.
@@ -91,8 +88,7 @@ pub struct PushForward {
     /// The directory this command was started in,
     ///  read once by the executable's entry,
     ///  and nothing when the caller could name none;
-    ///  the run resolves a relative `PATH` entry of its `git-lfs` lookup there and
-    ///  starts its Git children from there,
+    ///  the run resolves a relative `PATH` entry of its `git-lfs` lookup there and starts its Git children from there,
     ///  as the caller's own shell would.
     pub start_directory: Option<PathBuf>,
 }
@@ -100,8 +96,7 @@ pub struct PushForward {
 /// What:
 ///  What the executable must do for one invocation.
 ///       `Vec<OsString>` is an owned argument list;
-///  `Vec<(OsString, OsString)>` is an
-///       owned list of name/value pairs;
+///  `Vec<(OsString, OsString)>` is an owned list of name/value pairs;
 ///  `String` is owned UTF-8 text.
 /// Why:
 ///   The executable performs exactly one of these:
@@ -203,10 +198,8 @@ pub enum Action {
     /// Why:
     ///   A report that names pathnames cannot spell them as text:
     /// a pathname is a byte string,
-    /// and its text
-    ///  spelling with replacement characters names a different file.
-    /// The doctor's list of traditional hooks and the explanation of the Git LFS shims it found
-    ///  are such reports,
+    /// and its text spelling with replacement characters names a different file.
+    /// The doctor's list of traditional hooks and the explanation of the Git LFS shims it found are such reports,
     /// and the second one goes to standard error beside the first.
     ExitBytes {
         /// Process exit code.
@@ -365,8 +358,7 @@ pub(crate) fn action_of_a_finished_command(finished: Finished) -> Action {
 /// Why:
 ///   These failures (no real Git,
 ///  a forwarding loop,
-///  an unreadable repository)
-///       print one prefixed,
+///  an unreadable repository) print one prefixed,
 ///  line-terminated diagnostic on standard error and exit 2,
 ///  and the policy stage may have printed a finding before the failure is known:
 ///  a person who turned a rule down to `warn` in order to be told reads that line too.
@@ -395,8 +387,7 @@ pub(crate) fn failure_after(
 /// Why:
 ///   These failures (no real Git,
 ///  a forwarding loop,
-///  an unreadable repository)
-///       print one prefixed,
+///  an unreadable repository) print one prefixed,
 ///  line-terminated diagnostic on standard error and exit 2.
 ///
 /// In TS you'd write (pseudocode):

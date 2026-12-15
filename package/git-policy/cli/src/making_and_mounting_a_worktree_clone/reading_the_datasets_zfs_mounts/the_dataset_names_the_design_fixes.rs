@@ -15,19 +15,15 @@
 //!  The names are the design's,
 //!  not a caller's:
 //!  with no configuration file the checkout is the one mounted ZFS dataset
-//!  whose last name component is
-//!  `monochromatic-git-checkout`,
-//!  the container is the sibling
-//!  `monochromatic-git-worktree-clone-datasets`,
-//!  and the probe dataset is `nosnap/git-worktree-probe` in the pool that holds
-//!  the checkout
+//!  whose last name component is `monochromatic-git-checkout`,
+//!  the container is the sibling `monochromatic-git-worktree-clone-datasets`,
+//!  and the probe dataset is `nosnap/git-worktree-probe` in the pool that holds the checkout
 //!  (`doc/planning/cli-git-zfs-worktree-design-proposal.md`,
 //!  "Dataset and path layout";
 //!  `doc/planning/cli-git-zfs-start-probe-design.md`,
 //!  "The source:
 //! the probe dataset";
-//!  and the project's answers of 2026-11-22 in
-//!  `doc/decision/cli-git-zfs-step-8-sweep-choices.md`,
+//!  and the project's answers of 2026-11-22 in `doc/decision/cli-git-zfs-step-8-sweep-choices.md`,
 //!  "With no configuration file").
 //!
 //! In TS you'd write (pseudocode):

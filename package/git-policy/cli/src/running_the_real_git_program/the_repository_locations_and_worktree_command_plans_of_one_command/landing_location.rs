@@ -1,14 +1,12 @@
 //! What:
 //!  Where a forwarded command's real index lives:
-//!  two `git rev-parse` runs that report
-//!       the git directory
+//!  two `git rev-parse` runs that report the git directory
 //!  and the index Git would use.
 //! Why:
 //!  An index writer waits for the commit service's hold on the real index.
 //!  A command outside a repository,
 //!  or one writing another index,
-//!  waits for
-//!      nothing.
+//!  waits for nothing.
 //!  Each pathname is asked for on its own,
 //! and each answer loses exactly its one terminating line feed,
 //! because a pathname may hold the line feed that would have separated two answers of one report.
@@ -167,8 +165,7 @@ pub fn landing_location_of(
 /// What:
 ///  The landing location (Git directory,
 /// index) for this layout,
-/// or `None` for a layout whose
-///  per-worktree and shared names Git splits.
+/// or `None` for a layout whose per-worktree and shared names Git splits.
 /// Why:
 ///   Only a worktree that owns its Git directory has one answer per name.
 ///

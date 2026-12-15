@@ -551,8 +551,7 @@ fn the_fallback_serves_the_locked_units_rows_ending_and_no_other() {
     }
 }
 
-/// The signal stage's request entry point still refuses a task of a locked holder that is
-/// this account's own unit,
+/// The signal stage's request entry point still refuses a task of a locked holder that is this account's own unit,
 /// so a request that names no stop cannot end one,
 /// and the fallback above is the only way to that stage for this row.
 #[test]

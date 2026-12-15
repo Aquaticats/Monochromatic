@@ -9,18 +9,14 @@
 //! Also a runner that contains a panic of any of it.
 //! Why:
 //!  This replaces the root `mise.toml` task `shadow-review` (its Luna route;
-//! the `SHADOW_REVIEW_ALLOW=1` route starts
-//!  `pi` and is not ported).
+//! the `SHADOW_REVIEW_ALLOW=1` route starts `pi` and is not ported).
 //! The review must never delay or fail a landing,
-//! so nothing here panics or returns a failure
-//!  the landing would act on.
+//! so nothing here panics or returns a failure the landing would act on.
 //! No wall-clock budget covers the run (owner,
 //! 2026-11-03:
 //! "Stop only on no progress";
-//! pick 9 of
-//!  `doc/planning/cli-git-shipped-limits-audit.md`,
-//! the coordinator's under the owner's delegation and open to the owner's
-//!  veto):
+//! pick 9 of `doc/planning/cli-git-shipped-limits-audit.md`,
+//! the coordinator's under the owner's delegation and open to the owner's veto):
 //! each step of it ends on no progress by itself,
 //! the Git reads under the watch of `child_watch.rs` and the gateway call
 //!  under the idle timeouts of `standards_review_client.rs`.
@@ -106,8 +102,7 @@ pub enum ReviewOutcome {
 /// What:
 ///  Review one landed commit:
 /// `names` are the changed names the landing knows,
-/// `read` fetches the commit's patch and
-///  files (called only for a commit with code files),
+/// `read` fetches the commit's patch and files (called only for a commit with code files),
 /// `now_millis` is the clock.
 /// Why:
 ///   One function is the script's whole body,
@@ -195,19 +190,16 @@ impl Drop for Release<'_> {
 /// Why:
 ///   The review shares the service's work thread,
 /// so a panic in any step must cost one failed item and never the thread.
-/// Each step
-///  of the job ends by itself on no progress or at its own ceiling;
+/// Each step of the job ends by itself on no progress or at its own ceiling;
 /// the ceiling here covers the whole job,
-/// including the one step
-///  with no judge of its own,
+/// including the one step with no judge of its own,
 /// the local write of the log entry (owner,
 /// 2026-11-04,
 /// "Silence plus a ceiling (Recommended)";
 ///  `wait_ceilings.rs`,
 /// `REVIEW_CEILING`).
 /// A thread cannot be stopped from outside,
-/// so the caller stops waiting and the thread ends
-///  with the process,
+/// so the caller stops waiting and the thread ends with the process,
 /// or when the step it is stuck in returns;
 /// meanwhile no other job starts (`Contained::Busy`).
 ///
@@ -283,8 +275,7 @@ pub fn run_contained_in<T: Send + 'static>(
 ///   The admit,
 /// the thread,
 /// the release before the send and the two bounded waits are the synchronous face's;
-/// what differs is
-///  only where the wait happens,
+/// what differs is only where the wait happens,
 /// so the two cannot answer differently.
 /// A value that arrives after the ceiling is dropped with the sender that comes back to nothing.
 ///

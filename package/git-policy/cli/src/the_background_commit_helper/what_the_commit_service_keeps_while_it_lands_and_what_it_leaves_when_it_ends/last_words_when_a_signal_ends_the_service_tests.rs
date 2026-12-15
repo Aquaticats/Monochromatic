@@ -105,8 +105,7 @@ fn the_handled_signals_are_termination_interrupt_and_hangup() {
 }
 
 /// The entry the handler sends on the native socket is a journal entry with the message of the line,
-/// the priority and the
-/// time of the event as a field,
+/// the priority and the time of the event as a field,
 /// and it fits the buffer at the extremes.
 #[test]
 fn the_native_entry_carries_the_message_the_priority_and_the_time() {
@@ -136,8 +135,7 @@ fn the_native_entry_carries_the_message_the_priority_and_the_time() {
 }
 
 /// On the journal's stream the fallback line starts with the priority the native entry has,
-/// so a unit with a level filter
-/// treats the two paths alike;
+/// so a unit with a level filter treats the two paths alike;
 /// elsewhere there is no prefix.
 #[test]
 fn the_line_on_the_journal_stream_carries_the_info_priority() {

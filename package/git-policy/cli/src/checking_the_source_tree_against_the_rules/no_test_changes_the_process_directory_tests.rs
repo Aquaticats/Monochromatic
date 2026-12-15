@@ -1,7 +1,6 @@
 //! The ban on changing the directory of the process:
 //! no source of this crate moves it,
-//! so a control that needs the code under test to start somewhere passes that
-//! directory as an input instead.
+//! so a control that needs the code under test to start somewhere passes that directory as an input instead.
 //! The current directory belongs to the whole process,
 //! and `cargo test` runs a crate's tests as threads of one process,
 //! so a control that moved it made every other control read its fixture,

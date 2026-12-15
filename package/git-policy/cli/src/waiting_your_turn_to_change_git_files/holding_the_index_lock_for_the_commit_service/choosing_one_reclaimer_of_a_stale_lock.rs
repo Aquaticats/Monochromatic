@@ -1,29 +1,22 @@
 //! What:
 //!  The claim chain:
 //! how one reclaimer at a time is chosen to remove a stale index lock,
-//! using only files placed whole beside the
-//!  lock and the judgement of whether their makers are gone.
+//! using only files placed whole beside the lock and the judgement of whether their makers are gone.
 //! Every reclaim goes through it,
 //! on every file system.
 //! Why:
 //!  A removal by name removes whatever the name holds by then,
 //! so two reclaimers of one stale file must not both go on to unlink
 //!  it (the second would remove the live lock a landing placed after the first).
-//! A `flock` on the stale file would do where the
-//!  file system gives one,
+//! A `flock` on the stale file would do where the file system gives one,
 //! but a reclaimer on that path and one on the claim path would not see each other,
-//! and a lock manager
-//!  can answer one call and refuse the next;
+//! and a lock manager can answer one call and refuse the next;
 //! one mechanism for all reclaimers closes that.
-//! The exclusion is a numbered chain of
-//!  claim files named from the stale lock's marker.
-//! A reclaimer places its claim at the lowest slot whose claims below it are
-//!  all made by gone processes,
+//! The exclusion is a numbered chain of claim files named from the stale lock's marker.
+//! A reclaimer places its claim at the lowest slot whose claims below it are all made by gone processes,
 //! and holds only when it finds every slot below its own still there and gone.
-//! A dead claimer's
-//!  claim is never removed while the stale file stands at its name,
-//! because removing a claim by name would be the same race one
-//!  level down;
+//! A dead claimer's claim is never removed while the stale file stands at its name,
+//! because removing a claim by name would be the same race one level down;
 //! claims are added,
 //! a reclaimer removes its own live claim only when it backs off,
 //! and every claim is removed
@@ -31,8 +24,7 @@
 //! when nothing destructive is left to guard
 //!  (`doc/planning/cli-git-one-reclaimer-per-index.md`,
 //! "The claim chain").
-//! A claim whose maker is on another machine is neither
-//!  passed over nor waited for as a running one:
+//! A claim whose maker is on another machine is neither passed over nor waited for as a running one:
 //! it stays and the person is told.
 //!
 //! In TS you'd write (pseudocode):
@@ -70,8 +62,7 @@ pub const CLAIM_INFIX: &str = "cli-reclaim-";
 
 /// The mode of a claim file:
 /// readable by every account that can reach the repository's directory,
-/// since a reclaimer that cannot
-///  read a claim takes its maker to run.
+/// since a reclaimer that cannot read a claim takes its maker to run.
 const CLAIM_MODE: u32 = 0o644;
 
 /// What taking the claim came to.
@@ -111,8 +102,7 @@ pub struct ClaimHold {
 impl ClaimHold {
     /// Removes the claims at slots zero to this one:
     /// called once the stale file no longer stands at its name,
-    /// when no
-    ///  reclaimer's removal needs guarding any more.
+    /// when no reclaimer's removal needs guarding any more.
     /// A claim that cannot be removed is reported and left.
     pub fn clear_all(mut self) {
         self.cleared = true;
@@ -124,8 +114,7 @@ impl ClaimHold {
 
 impl Drop for ClaimHold {
     /// A reclaimer that leaves with the stale file still at its name removes only its own claim,
-    /// so no claim below it is
-    ///  taken from a reclaimer that reads it as gone.
+    /// so no claim below it is taken from a reclaimer that reads it as gone.
     fn drop(&mut self) {
         if !self.cleared {
             remove_claim(claim_path(&self.lock, self.key.as_str(), self.own).as_path());
@@ -135,8 +124,7 @@ impl Drop for ClaimHold {
 
 /// What:
 ///  A byte of a process identity as it is written in a claim's name:
-/// the bytes a file name cannot hold and the escape itself as
-///  `%` and two hexadecimal digits,
+/// the bytes a file name cannot hold and the escape itself as `%` and two hexadecimal digits,
 /// every other byte as the character it is.
 /// Why:
 ///  Two different identities never share a name,
@@ -181,11 +169,9 @@ fn remember_abandoned(
 ///   A claim name of the lock's own name with the whole identity appended would pass the limit of a file name (255 bytes) beside
 ///  a lock with a long name,
 /// and no claim could be placed.
-/// The name is a fixed-length digest of the lock's name and the key (the
-///  first sixteen bytes of SHA-256,
+/// The name is a fixed-length digest of the lock's name and the key (the first sixteen bytes of SHA-256,
 /// which the index writer already carries),
-/// so two different locks of one directory and two
-///  different stale files of one lock never share a name,
+/// so two different locks of one directory and two different stale files of one lock never share a name,
 /// and every reclaimer derives it alike.
 ///
 /// In TS you'd write (pseudocode):
@@ -223,18 +209,14 @@ const CLAIM_DIGEST_BYTES: usize = 16;
 /// Why:
 ///   Every reclaimer of one stale lock must derive the same name,
 /// whichever way it reached the file:
-/// the device number of one
-///  remote tree can differ between two mounts of it,
+/// the device number of one remote tree can differ between two mounts of it,
 /// but the marker is the file's own content.
-/// The process the marker names is
-///  gone,
+/// The process the marker names is gone,
 /// and a gone process places no further lock with that marker,
-/// so no later lock carries the key and a claim left under
-///  it is inert.
+/// so no later lock carries the key and a claim left under it is inert.
 /// The birth identity is written as it is,
 /// with the bytes a file name cannot hold escaped,
-/// so that two different
-///  identities never share a name.
+/// so that two different identities never share a name.
 /// A marker that names no process (an earlier release's) is keyed on its batch number alone.
 ///
 /// In TS you'd write (pseudocode):
@@ -296,8 +278,7 @@ fn take_abandoned_claims(
 /// or is gone,
 /// was never the thread's claim or is no more,
 /// and is forgotten;
-/// one that still
-///  cannot be read stays on the list for the next attempt.
+/// one that still cannot be read stays on the list for the next attempt.
 fn resolve_abandoned() {
     let pending: Vec<(PathBuf, String)> = on_the_landing_state((), take_abandoned_claims);
     for (path, text) in pending {
@@ -341,20 +322,17 @@ fn all_below_are_dead(
 /// What:
 ///  Takes the claim for the stale lock whose marker is `marked`,
 /// which the caller has judged stale,
-/// at the lowest slot not taken by a
-///  claimer that runs;
+/// at the lowest slot not taken by a claimer that runs;
 /// `Busy` when a claimer that runs is ahead.
 /// Why:
 ///   Two reclaimers of one stale file must not both unlink its name.
 /// A claim is placed whole (`place_marked`),
-/// so a placed
-///  claim is never half written;
+/// so a placed claim is never half written;
 /// the maker's marker is judged as a lock holder's is,
 /// so a dead claimer never blocks anyone.
 ///  After the claim is placed,
 /// every slot below is read again,
-/// because what a reclaimer read before placing may be arbitrarily
-///  old:
+/// because what a reclaimer read before placing may be arbitrarily old:
 /// a claim there that is missing or alive means another reclaimer holds or may hold,
 /// and this one backs off.
 ///

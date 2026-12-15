@@ -2,12 +2,10 @@
 //!  One path a carry kept whole:
 //! what stands at it now of the person's own work,
 //! what the merge made of it,
-//! and
-//!  the line that says both and names the command that reaches the merge's version.
+//! and the line that says both and names the command that reaches the merge's version.
 //! Why:
 //!   The kept path is the person's to judge,
-//! and the line is the only thing that tells them where their work is and where
-//!  the merge's is (`SPEC.md`,
+//! and the line is the only thing that tells them where their work is and where the merge's is (`SPEC.md`,
 //! "Merges and commits never fail",
 //! "Carry edits forward";
 //! the owner's rule "never discard user data").
@@ -15,12 +13,10 @@
 //! deleted,
 //! a symbolic link,
 //! a mode the word pass could not take,
-//! is
-//!  named by what stands there,
+//! is named by what stands there,
 //! because a sentence that assumes a file sends the person to bytes that are not in it.
 //!  The two states are carried in the entry rather than read back out of the reason:
-//! the reason says why the merge could
-//!  not take the path,
+//! the reason says why the merge could not take the path,
 //! and only the capture and the change say what the path holds now.
 //!
 //! In TS you'd write (pseudocode):
@@ -125,8 +121,7 @@ pub struct Kept {
 ///  The kind of entry a captured worktree file stands as.
 /// Why:
 ///   The capture reads a link's target as its bytes,
-/// so the mode it recorded is the only part of it that says the
-///  path holds a link rather than a file.
+/// so the mode it recorded is the only part of it that says the path holds a link rather than a file.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -145,8 +140,7 @@ fn holds_of(entry: &CapturedPath) -> Holds {
 /// with what stands at it and what the merge made of it.
 /// Why:
 ///   The line is read by a person who must find both sides,
-/// so the two states come from the capture and the change
-///  rather than from the words of the reason.
+/// so the two states come from the capture and the change rather than from the words of the reason.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -183,8 +177,7 @@ fn object_of(entry: &(String, String)) -> &str {
 /// Why:
 ///   A step writes its own index records,
 /// and a step that leaves the index alone keeps what the reading found,
-/// so only
-///  these two say what the person will see there.
+/// so only these two say what the person will see there.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -207,10 +200,8 @@ pub(crate) fn index_after<'a>(
 /// told apart by the bytes each command in its line would write.
 /// Why:
 ///   `git add` writes the bytes at the path and a restore can write the merge's version,
-/// so a line may name one of
-///  them only where it replaces nothing of the person's,
-/// and `git add` over a staged version of theirs dropped that
-///  version from the index
+/// so a line may name one of them only where it replaces nothing of the person's,
+/// and `git add` over a staged version of theirs dropped that version from the index
 /// (`merge-notice-for-a-deleted-file` round 133,
 /// finding 2).
 ///
@@ -287,8 +278,7 @@ fn held_noun(holds: Holds) -> &'static str {
 /// or say what keeps the person's side instead.
 /// Why:
 ///   `git add` puts the bytes at the path in the index,
-/// so it may be named only where the index holds no version of the
-///  person's that it would replace;
+/// so it may be named only where the index holds no version of the person's that it would replace;
 /// a staged version and a later save are what stood after `git add` replaced one
 ///  with the other (`merge-notice-for-a-deleted-file` round 133,
 /// finding 2).
@@ -338,8 +328,7 @@ fn instead_words(
 /// and of what it leaves in the index.
 /// Why:
 ///   A restore that names `--staged` writes the index too,
-/// so it is named only where the index holds nothing of the
-///  person's that it would replace.
+/// so it is named only where the index holds nothing of the person's that it would replace.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -369,15 +358,12 @@ fn restore_words(
 ///   Each line names the path,
 /// what stands there of the person's work,
 /// where the merge's version is,
-/// and the
-///  command that reaches it,
+/// and the command that reaches it,
 /// so a verdict about a binary file,
 /// a link,
-/// a deletion or a mode change is something the
-///  person can act on.
+/// a deletion or a mode change is something the person can act on.
 ///  A line never says a file holds the person's bytes when the path holds nothing,
-/// and it never says the person
-///  deleted a path the capture only saw empty.
+/// and it never says the person deleted a path the capture only saw empty.
 ///  Every path inside a command the line prints is quoted the way a shell reads a word back
 /// (`monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::quoting_bytes_for_a_shell_command`),
 ///  because a name with a space reached `rm` as three paths

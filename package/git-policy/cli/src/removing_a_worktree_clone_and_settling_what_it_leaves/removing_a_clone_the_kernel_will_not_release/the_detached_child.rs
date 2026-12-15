@@ -18,8 +18,7 @@
 //!  changes to a directory outside the clone,
 //!  ignores SIGHUP,
 //!  records itself as the requester and makes the act;
-//!  the parent exits"
-//!  (`doc/decision/owner-answers-of-2026-11-28-guests-swap-drives-removal-and-releases.md`,
+//!  the parent exits" (`doc/decision/owner-answers-of-2026-11-28-guests-swap-drives-removal-and-releases.md`,
 //!  "The removal detaches itself before it ends its own session").
 //!  What the act ends may be a process of the session it was started from,
 //!  one of its ancestors,
@@ -27,15 +26,12 @@
 //!  so the process that ends them must sit in none of them:
 //!  `setsid(2)` makes the caller the leader of a new session and of a new process group,
 //!  its session and group numbers both its own process number,
-//!  and "The calling process will be the only process in the new process group and in the new
-//!  session."
+//!  and "The calling process will be the only process in the new process group and in the new session."
 //!  The same page refuses the call from a process group leader ("EPERM ... Thus,
 //!  in particular,
-//!  setsid() fails if the calling process is already a process group leader")
-//!  and gives the way that always works:
+//!  setsid() fails if the calling process is already a process group leader") and gives the way that always works:
 //!  "call fork(2) and have the parent _exit(3),
-//!  while the child (which by definition can't be a
-//!  process group leader) calls setsid()".
+//!  while the child (which by definition can't be a process group leader) calls setsid()".
 //!  A new session "has no controlling terminal" (`setsid(2)`),
 //!  and a controlling terminal is established only "when the session leader first opens a
 //!  terminal" (`credentials(7)`),
@@ -270,8 +266,7 @@ fn write_the_threads_at_the_fork() {
 ///  Fork one child that takes the act out of this command's session and makes it.
 /// Why:
 ///  The parent's own session may be one the act ends,
-///  so the act runs in a process that is in neither the recorded session nor the recorded
-///  ancestry,
+///  so the act runs in a process that is in neither the recorded session nor the recorded ancestry,
 ///  and the parent returns once the child has said which session it started,
 ///  or once the bound this crate's window constants give that line has passed.
 ///  The parent reads that line as news to print and never as a permission the child waits for:

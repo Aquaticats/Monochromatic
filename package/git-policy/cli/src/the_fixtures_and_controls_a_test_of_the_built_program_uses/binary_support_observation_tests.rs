@@ -111,11 +111,9 @@ const HOLDS_SECONDS: u64 = 30;
 /// Why five seconds:
 ///  the one-second bound these controls state,
 ///  the grace the wait gives a held pipe,
-///  and room for the scheduler
-///  of a loaded host;
+///  and room for the scheduler of a loaded host;
 ///  the descendant these controls start holds its pipes for `HOLDS_SECONDS`,
-///  so a wait that waits for it shows itself
-///  far past this window.
+///  so a wait that waits for it shows itself far past this window.
 const PATIENCE: Duration = Duration::from_secs(5);
 
 /// The bound a control gives a wait whose command states a shorter bound in its own line,
@@ -911,8 +909,7 @@ fn a_command_that_never_ends_is_ended_at_its_bound() {
 /// Why:
 ///  This is the measured defect:
 ///  with a child whose descendant held its output pipe,
-///  the wait returned after 8,005 ms against a bound of one
-///  second,
+///  the wait returned after 8,005 ms against a bound of one second,
 ///  and a descendant that never ends holds such a wait for ever.
 ///  The descendant is released by this control before it returns.
 #[test]
@@ -1260,11 +1257,9 @@ fn a_read_in_the_order_a_record_moves_catches_what_a_claim_and_a_recovery_move_b
 ///  A second sample catches what a recovery takes back between two reads of the first one.
 /// Why:
 ///  This is the second sample's own guard:
-/// the record leaves `claimed` and comes back into `pending` before the one
-///  read that could have seen it,
+/// the record leaves `claimed` and comes back into `pending` before the one read that could have seen it,
 /// so a wait with one sample returns with the record live in `pending`,
-/// and the second
-///  sample reads it there.
+/// and the second sample reads it there.
 #[test]
 fn a_second_sample_catches_what_a_recovery_takes_back_between_two_reads() {
     wait_with_moves(
@@ -1290,12 +1285,10 @@ fn a_second_sample_catches_what_a_recovery_takes_back_between_two_reads() {
 ///  A third sample catches a recovery whose two renames straddle two samples.
 /// Why:
 ///  This is the third sample's own guard,
-/// and it is the window the second integration pass made on the unplanted
-///  code:
+/// and it is the window the second integration pass made on the unplanted code:
 /// `recover` takes an expired claim from `claimed` into `recovering` before the first sample read `claimed`,
 ///  and moves it on into `pending` before the second sample read `recovering`,
-/// so two samples return with the record
-///  live in `pending` and the third reads it there.
+/// so two samples return with the record live in `pending` and the third reads it there.
 #[test]
 fn a_third_sample_catches_a_recovery_whose_two_renames_straddle_two_samples() {
     wait_with_moves(
@@ -1325,16 +1318,14 @@ fn a_third_sample_catches_a_recovery_whose_two_renames_straddle_two_samples() {
 /// the record leaves `pending` before the first read and reaches `claimed` before the third,
 /// so the order `pending`,
 /// `claimed`,
-/// `recovering` reads `pending` after the record left it and `claimed` before it
-/// arrived,
+/// `recovering` reads `pending` after the record left it and `claimed` before it arrived,
 /// and one sample returns with the record live in `claimed`.
 /// Read in the order a record moves the third read is `claimed` and meets it,
 /// and with that order reverted a second sample meets it in `recovering`,
 /// so neither half alone is enough for this scene (`a_read_in_the_order...` and `a_second_sample...` hold each
 /// half on a scene of its own).
 /// With the second move at the second read instead,
-/// the old order's second read is `claimed` and sees the record
-/// at once,
+/// the old order's second read is `claimed` and sees the record at once,
 /// and this control passes on every wait,
 /// which the third integration pass measured.
 #[test]

@@ -2,8 +2,7 @@
 //!  A `git checkout` or `git restore` that would replace a conflicted file during a real merge,
 //! rebase (both backends),
 //! cherry-pick and revert,
-//! through the
-//!  built executable:
+//! through the built executable:
 //! the command is refused,
 //! the refusal names every file it would replace and the opt-out,
 //! the opt-out runs the command as real Git runs it,
@@ -469,8 +468,7 @@ fn forms_outside_the_reading_keep_the_rejection() {
 
 /// With no operation in progress a conflict-shaped line is an ordinary discarding form and is rejected,
 /// and it names no conflict,
-/// even for a path that
-///  still has unmerged entries (what a conflicting `git stash pop` leaves).
+/// even for a path that still has unmerged entries (what a conflicting `git stash pop` leaves).
 #[test]
 fn without_an_operation_in_progress_no_conflict_is_named() {
     let fixture: Fixture = fixture("side-refused-no-operation");

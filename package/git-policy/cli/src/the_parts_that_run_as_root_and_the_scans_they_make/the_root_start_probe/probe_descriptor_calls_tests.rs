@@ -1,12 +1,10 @@
 //! What:
 //!  Controls of the descriptor calls on a machine that attaches nothing:
 //!  a context for a filesystem type no kernel has is refused,
-//!  and a move of a mount between two paths that are not mounts is refused
-//!  with the call's own errno.
+//!  and a move of a mount between two paths that are not mounts is refused with the call's own errno.
 //! Why:
 //!  The attach's calls are covered by the guest arms,
-//!  and what a host can hold without authority is that a refused call answers
-//!  its errno rather than a made-up success.
+//!  and what a host can hold without authority is that a refused call answers its errno rather than a made-up success.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts

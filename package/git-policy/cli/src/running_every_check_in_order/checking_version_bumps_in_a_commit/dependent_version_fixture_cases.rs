@@ -1,6 +1,5 @@
 //! What:
-//! Evaluate one differential case with the native planner and render its canonical
-//!       result.
+//! Evaluate one differential case with the native planner and render its canonical result.
 //! Why:
 //! The incumbent's driver renders the same result shape from the TypeScript planner,
 //!      so equal texts mean equal plans,
@@ -93,8 +92,7 @@ fn mode(value: &JsoncValue) -> TrackedMode {
 
 /// Load fixture files into a workspace,
 /// replacing files with the same path.
-/// A file whose
-/// `current` is `null` was not provided,
+/// A file whose `current` is `null` was not provided,
 /// and any read of it fails.
 pub fn load_files(
     files: &[JsoncValue],

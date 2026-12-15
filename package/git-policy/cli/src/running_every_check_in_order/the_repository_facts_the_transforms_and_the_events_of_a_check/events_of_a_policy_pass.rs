@@ -6,13 +6,10 @@
 //! Why:
 //!  Agents and scripts read these lines from wrapper standard error and from
 //!      `git monochromatic-git-policy-cli check|fix` standard output.
-//!  Each event is one compact JSON object with
-//!      the incumbent's field names and field order,
-//!  so existing readers parse native
-//!      events unchanged.
+//!  Each event is one compact JSON object with the incumbent's field names and field order,
+//!  so existing readers parse native events unchanged.
 //!  Events are numbered when rendered,
-//!  so a list of events always
-//!      prints with consecutive numbers in emission order.
+//!  so a list of events always prints with consecutive numbers in emission order.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -86,8 +83,7 @@ fn event_head(
 ///  `&mut String` lends the line for appending.
 /// Why:
 ///   Every text field is encoded at this final step,
-///  so no value can end its JSON
-///       string or its line.
+///  so no value can end its JSON string or its line.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -109,10 +105,8 @@ fn push_text_field(
 ///       `&EventPath` borrows the pathname's event form.
 /// Why:
 ///   `path` keeps its meaning for every existing reader;
-///  `pathBytes` is the optional
-///       field schema version 1 allows (`SPEC.md`,
-///  "Unknown fields may be added only in a
-///       backward-compatible schema revision"),
+///  `pathBytes` is the optional field schema version 1 allows (`SPEC.md`,
+///  "Unknown fields may be added only in a backward-compatible schema revision"),
 ///  present only when `path` is not exact.
 ///
 /// In TS you'd write (pseudocode):
@@ -139,8 +133,7 @@ fn push_path_field(
 ///  severity,
 ///  code,
 ///  message,
-///  then the
-///       optional path (with its exact bytes) and location,
+///  then the optional path (with its exact bytes) and location,
 ///  then the fix state.
 ///
 /// In TS you'd write (pseudocode):
@@ -193,8 +186,7 @@ fn push_finding(
 ///       `fn(&EventPath) -> String` is a plain function pointer choosing what each entry holds.
 /// Why:
 ///   A fix summary lists every path it changed,
-///  and its byte list lines up with that
-///       list entry for entry.
+///  and its byte list lines up with that list entry for entry.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -255,11 +247,9 @@ fn path_bytes(path: &EventPath) -> String {
 ///       `,"<bytes_key>":[...]` with one base64 entry per path.
 /// Why:
 ///   An array cannot hold an absent entry without JSON `null`,
-///  which events never
-///       carry,
+///  which events never carry,
 ///  so the byte list names every path once it is needed at all,
-///  and is
-///       absent while every name is exact.
+///  and is absent while every name is exact.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -283,8 +273,7 @@ fn push_path_list(
 /// What:
 ///  The wire spelling of an event's kind.
 /// Why:
-///   The `type` field is the third field of every line and decides how a reader
-///       interprets the rest.
+///   The `type` field is the third field of every line and decides how a reader interprets the rest.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -316,13 +305,11 @@ fn event_type(event: &PolicyEvent) -> &'static str {
 
 /// What:
 ///  Render one event as a line-terminated JSON object.
-///  `&PolicyEvent` borrows the
-///       event;
+///  `&PolicyEvent` borrows the event;
 ///  the result is owned text.
 /// Why:
 ///   One function owns every field order,
-///  so two events of one kind can never differ
-///       in shape.
+///  so two events of one kind can never differ in shape.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

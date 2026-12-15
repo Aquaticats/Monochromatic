@@ -4,8 +4,7 @@
 //!  `git status` lists what changed in its own reading of a worktree:
 //!  it compares the executable bit alone,
 //!  and it never lists a file an ignore rule covers,
-//! so an ignored untracked file is work it
-//!  does not show,
+//! so an ignored untracked file is work it does not show,
 //! and a merge that deletes or writes over one takes the only copy
 //!  (a Kimi K3.1 Pro audit of `0.6.1-alpha.12`,
 //! its second finding).
@@ -40,17 +39,14 @@ use std::path::Path;
 /// What:
 ///  Every path whose worktree or index differs from the branch,
 /// untracked files included,
-/// and the ignored untracked
-///  files of the person's that stand at the paths the merge touches.
+/// and the ignored untracked files of the person's that stand at the paths the merge touches.
 /// Why:
 ///   These are exactly the paths a merge that writes them would discard,
-/// and the untracked ones are why native
-///  Git refuses a merge that adds a path a file already stands at.
+/// and the untracked ones are why native Git refuses a merge that adds a path a file already stands at.
 ///  `git status` never lists a file an ignore rule covers,
 /// so those paths are read from Git's own list of the untracked files the
 ///  rules cover (`merge_isolation_ignored_paths.rs`);
-/// the merge writes over the only copy of their bytes as it would over
-///  any other untracked file's.
+/// the merge writes over the only copy of their bytes as it would over any other untracked file's.
 ///  A `chmod 0600` on a tracked `0644` file is work no reading here treats as the person's,
 ///  because Git records the executable bit alone and a merge writes the file with the mode its
 ///  entry and the umask give

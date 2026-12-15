@@ -126,8 +126,7 @@ const THE_SHARED_HANDLE_CALLS: &[&str] = &["stderr"];
 const THE_SHARED_HANDLE_TYPES: &[&str] = &["Stderr"];
 
 /// What:
-///  `THE_SHARED_HANDLE_BY_NUMBER` is the constant that names this process's standard error by its descriptor
-///  number,
+///  `THE_SHARED_HANDLE_BY_NUMBER` is the constant that names this process's standard error by its descriptor number,
 ///  which writes to the same handle as `std::io::stderr()` and holds it the same way.
 /// Why:
 ///  a note written with `libc::write(libc::STDERR_FILENO, ...)` asks for the shared handle without writing either
@@ -328,8 +327,7 @@ fn the_lane_still_reads_every_file_that_says_a_note() {
 /// What:
 ///  Every spelling of a note file's ask for the shared handle:
 ///  the path the standard library spells,
-///  the path of an
-///  `io` import,
+///  the path of an `io` import,
 ///  the import a rename is made from,
 ///  the type kept in a value,
 ///  the descriptor number,

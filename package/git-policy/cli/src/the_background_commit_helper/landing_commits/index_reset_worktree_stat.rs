@@ -7,18 +7,15 @@
 //! `StatData::default()`),
 //! where native `git commit` leaves the worktree's.
 //!  The next commit therefore finds those paths stale and refreshes them once,
-//! through one Git start and one hash per path the
-//!  previous commit landed and this one does not name,
+//! through one Git start and one hash per path the previous commit landed and this one does not name,
 //! which native Git pays nothing for
 //! (`doc/handover/cli-git-rust-implementation.md`,
 //! "Still to do").
 //!  An entry may carry the file's stat data only when nothing the file holds is hidden by it,
 //! because a reader that trusts the stat data
 //!  (this wrapper's own staleness question,
-//! and Git's own checks)
-//! would otherwise report a changed file as unchanged,
-//! and the person's
-//!  edit would reach neither the next commit nor `git status`.
+//! and Git's own checks) would otherwise report a changed file as unchanged,
+//! and the person's edit would reach neither the next commit nor `git status`.
 //!  So the stat data here is recorded only when all five hold:
 //!
 //! - The path is a regular file,
@@ -26,8 +23,7 @@
 //! reached below a held root without following a link.
 //!   A symbolic link is left to Git:
 //! it is rare,
-//! the
-//!  zero value only costs a refresh,
+//! the zero value only costs a refresh,
 //! and a link read across a swap of its parent directory cannot be proven to be the one examined.
 //! - The file's raw bytes hash to the entry's object name,
 //! read as a blob.
@@ -36,54 +32,43 @@
 //!   A clean filter,
 //! `ident`
 //!  or a `working-tree-encoding` can leave raw bytes equal to the blob while Git's view of the file is another blob,
-//! and a
-//!  line-ending rule may strip a carriage return on the way into the index,
+//! and a line-ending rule may strip a carriage return on the way into the index,
 //! so such a path keeps the zero stat data and costs a refresh.
-//!   The attributes are read in
-//!  process (`worktree_clean_content.rs`,
+//!   The attributes are read in process (`worktree_clean_content.rs`,
 //! `conversion_is_the_identity`),
 //! from the files Git itself would read,
-//! and where their location cannot be established the
-//!  path keeps the zero value.
+//! and where their location cannot be established the path keeps the zero value.
 //! - The state of the one inode that was read is the same before,
 //! during and after the read and the path still names it,
-//! and the
-//!  file is older than the index file this entry is written into,
+//! and the file is older than the index file this entry is written into,
 //! compared to the nanosecond as Git's `is_racy_stat` compares them.
-//!   An entry as
-//!  new as the index is what Git calls racily clean,
+//!   An entry as new as the index is what Git calls racily clean,
 //! so it keeps the zero value and both readers hash the file;
 //! a file written
 //!  earlier in the index file's own second is older than the index on a file system that stores nanoseconds,
-//! so the entries a
-//!  person's edit just made record their stat data and the next commit starts no Git for them.
+//! so the entries a person's edit just made record their stat data and the next commit starts no Git for them.
 //! - The change time the file had when it was read has nanoseconds.
 //!   A file system that stores whole seconds reports a change time with none,
 //! and a same-size rewrite whose modification time is put back inside that second leaves every field this proof compares
 //!  unchanged,
 //! so such a file keeps the zero stat data and costs a refresh.
-//!   The attributes reader refuses such a file for
-//!  the same reason (`worktree_clean_content_attributes.rs`,
+//!   The attributes reader refuses such a file for the same reason (`worktree_clean_content_attributes.rs`,
 //! `attribute_bytes`).
 //!
 //! The read never waits and never passes a bound:
 //! a path that is not a regular file is refused by its type,
 //! the open does
 //!  not block (a fifo renamed over the path is opened without waiting for a writer and refused by its type),
-//! and the bytes are
-//!  read at most up to what is left of `CONTENT_LIMIT` for the whole landing.
+//! and the bytes are read at most up to what is left of `CONTENT_LIMIT` for the whole landing.
 //! A read the system interrupts is retried at most `INTERRUPTED_TRIES` times,
 //! so a source that interrupts every read cannot hold the landing's index lock:
 //!  the path then keeps the zero stat data,
 //! and the next command that needs it hashes the file through Git.
 //! Every byte that reaches the disk is charged,
-//! including a
-//!  read the stability checks later refuse,
-//! so a landing that lands a whole worktree reads at most `CONTENT_LIMIT` bytes of it inside the
-//!  landing's index lock.
+//! including a read the stability checks later refuse,
+//! so a landing that lands a whole worktree reads at most `CONTENT_LIMIT` bytes of it inside the landing's index lock.
 //!
-//!  The proof is split across siblings because this file is over the line
-//!  limit:
+//!  The proof is split across siblings because this file is over the line limit:
 //!  this one is the two entry functions that prove one path,
 //!  `index_reset_worktree_stat_request.rs` holds the bounds,
 //!  the seams a control changes the file at and what one path asks,

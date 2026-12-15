@@ -849,8 +849,7 @@ fn a_named_path_commit_naming_one_path_twice_lands_that_path_once() {
 ///  The corrected entries are staged from bytes this process read,
 ///  and the blobs those entries named at first are written into one pack so that `git write-tree` finds them.
 ///  A pack Git cannot verify is a store it refuses later,
-///  so this holds the whole object store to Git's own check
-///  rather than to the commit's exit status.
+///  so this holds the whole object store to Git's own check rather than to the commit's exit status.
 ///  `--no-dangling` keeps the check to the reachability of what the commit and the pack hold.
 ///
 /// In TS you'd write (pseudocode):

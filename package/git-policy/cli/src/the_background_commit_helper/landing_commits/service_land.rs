@@ -1,14 +1,12 @@
 //! What:
 //!  The service's serialized step:
 //! land a batch of prepared commits on a branch,
-//! and finish the batches a killed
-//!  service left open.
+//! and finish the batches a killed service left open.
 //! Why:
 //!  Everything that must happen one commit at a time happens here,
 //! in a fixed order,
 //! with one durable write:
-//! the objects
-//!  of the whole batch are written by one `fast-import`,
+//! the objects of the whole batch are written by one `fast-import`,
 //! the intent is journaled,
 //! the branch moves by one compare-and-swap,
 //!  the index entries of the named paths are updated,
@@ -79,8 +77,7 @@ use std::time::Instant;
 /// a common git directory and a branch.
 /// Why:
 ///   Requests whose paths changed on the branch since their base are sent back to be prepared again;
-/// the others become
-///  one commit each,
+/// the others become one commit each,
 /// in order,
 /// on the branch,
 /// with one journal write and one branch update for all of them.
@@ -114,12 +111,10 @@ pub fn land_batch_announcing(
 /// Why:
 ///   The service's log line for each request states the wait for another program's hold on the index,
 /// the objects,
-/// the journal
-///  write,
+/// the journal write,
 /// the branch move and the index update;
 /// `timing` is filled as the phases end,
-/// so a landing that fails part way still
-///  reports the phases it reached.
+/// so a landing that fails part way still reports the phases it reached.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

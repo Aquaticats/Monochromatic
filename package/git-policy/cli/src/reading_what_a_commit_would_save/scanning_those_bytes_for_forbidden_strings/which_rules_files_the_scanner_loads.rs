@@ -3,17 +3,12 @@
 //!  and which candidates it is given.
 //! Why:
 //!  The scanner library filters nothing;
-//!  the standalone scanner and the TypeScript
-//!      policy applied these choices around it.
+//!  the standalone scanner and the TypeScript policy applied these choices around it.
 //!  They are restated here once,
-//!  as pure
-//!      functions:
+//!  as pure functions:
 //!  the rules-file precedence (the configured `rulesFile` entries,
-//! then the
-//!      `FORBIDDEN_STRINGS_RULES` list,
-//! else
-//!      `forbidden-strings.local.txt` in the repository root) and the paths that hold
-//!      the rules themselves,
+//! then the `FORBIDDEN_STRINGS_RULES` list,
+//! else `forbidden-strings.local.txt` in the repository root) and the paths that hold the rules themselves,
 //!  which would otherwise match their own content.
 //!
 //! In TS you'd write (pseudocode):
@@ -82,8 +77,7 @@ pub const DEFAULT_RULES_FILE: &str = "forbidden-strings.local.txt";
 ///   These files contain the patterns themselves and would match their own rules.
 ///       The list is the TypeScript policy's,
 ///  unchanged;
-///  pathnames are compared as
-///       bytes because candidate pathnames are bytes.
+///  pathnames are compared as bytes because candidate pathnames are bytes.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -99,28 +93,20 @@ pub const SCANNER_SELF_MATCH_PATHS: &[&[u8]] = &[
 ///  Select the rules files:
 ///  the configured `rulesFile` entries,
 ///  else the variable's list,
-///  else
-///       the default file,
+///  else the default file,
 ///  each relative to the repository root.
-///  `Option<&[RulesFileEntry]>` is "the
-///       configured entries or nothing";
+///  `Option<&[RulesFileEntry]>` is "the configured entries or nothing";
 ///  `Option<&OsStr>` is "the variable's value or nothing";
 ///  `Result<..>` fails only for a variable that is not a valid rules list.
 /// Why:
-///   The user decided on 2026-10-05 that configuration names the file first and the
-///       variable second.
-///  The spawned scanner ran with the repository root as its working
-///       directory,
+///   The user decided on 2026-10-05 that configuration names the file first and the variable second.
+///  The spawned scanner ran with the repository root as its working directory,
 ///  so a relative setting meant "relative to the root".
-///  In-process there
-///       is no such directory change,
+///  In-process there is no such directory change,
 ///  so the root is joined explicitly;
-///  `.join(..)` keeps
-///       an absolute variable value as it is,
-///  and a configured name is relative by
-///       construction (`config_rules_file.rs`).
-///  A configured name or a set variable makes
-///       a missing file an error unless its entry is optional;
+///  `.join(..)` keeps an absolute variable value as it is,
+///  and a configured name is relative by construction (`config_rules_file.rs`).
+///  A configured name or a set variable makes a missing file an error unless its entry is optional;
 ///  only the default file may be missing.
 ///  The variable is parsed with the scanner's own rules-list parser,
 /// so both tools read one grammar.
@@ -214,13 +200,11 @@ pub fn rules_candidate_paths(
 /// What:
 ///  Resolve `.` and `..` in a path by its names alone.
 ///       `PathBuf::new()` is an empty owned path;
-///  `.push(..)` appends one piece and
-///       `.pop()` removes the last one.
+///  `.push(..)` appends one piece and `.pop()` removes the last one.
 /// Why:
 ///   The rules file need not exist,
 ///  so the filesystem cannot be asked;
-///  this is the
-///       same textual resolution the TypeScript policy applied.
+///  this is the same textual resolution the TypeScript policy applied.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -258,10 +242,8 @@ fn lexically_normalized(path: &Path) -> PathBuf {
 /// Why:
 ///   Git stores `/` between names on every system.
 ///  Joining the names here,
-///  instead
-///       of copying the path's own text,
-///  gives the same bytes whatever separator the
-///       operating system uses,
+///  instead of copying the path's own text,
+///  gives the same bytes whatever separator the operating system uses,
 ///  with one implementation for all of them.
 ///
 /// In TS you'd write (pseudocode):
@@ -286,10 +268,8 @@ fn git_path_bytes(relative: &Path) -> Vec<u8> {
 ///       `Option<Vec<u8>>` is "pathname bytes or nothing".
 /// Why:
 ///   A rules file tracked in the repository would match its own patterns,
-///  so its
-///       candidate is not scanned.
-///  A rules file outside the repository can never be a
-///       candidate,
+///  so its candidate is not scanned.
+///  A rules file outside the repository can never be a candidate,
 ///  which is "nothing".
 ///
 /// In TS you'd write (pseudocode):
@@ -323,10 +303,8 @@ pub fn rules_candidate_path(
 ///       `Option<&[u8]>` is "the rules file's pathname bytes or nothing".
 /// Why:
 ///   A deleted path has no content and leaves the tree;
-///  the rule-source files and
-///       the rules file itself would match their own patterns.
-///  Every other candidate
-///       is scanned,
+///  the rule-source files and the rules file itself would match their own patterns.
+///  Every other candidate is scanned,
 ///  whatever its mode.
 ///
 /// In TS you'd write (pseudocode):

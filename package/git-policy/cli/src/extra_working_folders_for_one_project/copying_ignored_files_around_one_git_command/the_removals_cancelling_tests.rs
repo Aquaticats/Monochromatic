@@ -6,11 +6,9 @@
 //!  The value decides nothing of its own,
 //!  so what it owes the forwarded path is the answer itself:
 //!  the sentence a slot with no binding gets is the cancellation's own,
-//!  and a different value handed over here would print words no cancellation
-//!  wrote.
+//!  and a different value handed over here would print words no cancellation wrote.
 //!  A pointer identity would prove nothing,
-//!  because the answer holds no state and two values of it share no address
-//!  a control may read.
+//!  because the answer holds no state and two values of it share no address a control may read.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts

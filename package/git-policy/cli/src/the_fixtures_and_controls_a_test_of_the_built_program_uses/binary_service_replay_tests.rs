@@ -1,8 +1,7 @@
 //! What:
 //!  Two wrapped commits of one file in one worktree,
 //! the second landing behind the first,
-//! through the real wrapper and the
-//!  real service.
+//! through the real wrapper and the real service.
 //! Why:
 //!  A commit that waits behind another commit of the same file must land the bytes it captured when the person ran it,
 //!  merged onto the branch the first commit left,
@@ -10,11 +9,9 @@
 //!  (`doc/decision/cli-git-concurrent-commits.md`,
 //! "Serial landing").
 //! The first commit is held at the index lock,
-//! which
-//!  the control owns;
+//! which the control owns;
 //! the second is paused at a named phase marker after it has captured the file,
-//! so the control can
-//!  write to the file at the one instant the wrong behaviour needs;
+//! so the control can write to the file at the one instant the wrong behaviour needs;
 //! both are then released.
 //! Nothing is a stand-in.
 //!
@@ -143,8 +140,7 @@ fn lines_with(edits: &[(usize, &str)]) -> String {
 }
 
 /// A scene whose commits the service lands as built by native Git when `native` holds:
-/// a commit template in the configuration
-///  is something the service does not embed,
+/// a commit template in the configuration is something the service does not embed,
 /// so Git builds the commit in a scratch repository and the service lands it whole.
 fn scene(
     name: &str,
@@ -384,8 +380,7 @@ fn a_commit_that_waits_behind_another_lands_its_captured_lines_merged_onto_it() 
 
 /// A commit Git built for the service lands the lines it captured,
 /// merged onto the branch,
-/// and a write made after the second
-///  command started is not in it:
+/// and a write made after the second command started is not in it:
 /// the commit is built again from the captured tree,
 /// not from the worktree.
 #[test]
@@ -416,8 +411,7 @@ fn a_commit_git_builds_that_waits_behind_another_lands_its_captured_lines_merged
 
 /// A second command that captured the file after the first one did,
 /// from the same worktree,
-/// holds the first command's edit in
-///  its bytes:
+/// holds the first command's edit in its bytes:
 /// when it rewrites inside that edit the two cannot be merged line by line,
 /// and the later capture's bytes land
 ///  (`doc/decision/cli-git-concurrent-commits.md`,
@@ -451,8 +445,7 @@ fn the_later_capture_of_one_worktree_lands_its_bytes_over_an_overlapping_earlier
 
 /// Edits of the same lines that no command of this worktree made cannot both land:
 /// the second fails with nothing changed,
-/// its
-///  message saved,
+/// its message saved,
 /// and says what and why.
 #[test]
 fn overlapping_edits_of_a_commit_made_elsewhere_fail_the_second_commit_with_nothing_changed_and_its_message_saved()
@@ -685,8 +678,7 @@ fn a_commit_of_a_name_that_is_not_utf8_is_prepared_again_and_lands_behind_anothe
 }
 
 /// Whether a process started with `marker` in its environment holds a socket,
-/// which a wrapper does only once it has connected
-///  to the service and is sending its request.
+/// which a wrapper does only once it has connected to the service and is sending its request.
 fn holds_socket(marker: &Path) -> bool {
     let needle: Vec<u8> = marker.to_string_lossy().as_bytes().to_vec();
     let Ok(processes) = std::fs::read_dir("/proc") else {
@@ -719,12 +711,10 @@ fn queued_requests(scene: &Scene) -> usize {
 
 /// Three commits with the service held busy by the first:
 /// the other two reach it while it waits,
-/// so they land as one batch on
-///  one base.
+/// so they land as one batch on one base.
 /// The earlier one is captured first and the later one after it,
 /// from one worktree,
-/// so the later one's bytes hold
-///  the earlier one's edit;
+/// so the later one's bytes hold the earlier one's edit;
 /// `later_arrives_first` says which of the two reaches the service first.
 fn run_one_batch(
     scene: &Scene,
@@ -789,11 +779,9 @@ fn run_one_batch(
 
 /// The commit captured later reaches the service first and the one captured earlier second,
 /// in one batch:
-/// the later capture
-///  holds the earlier edit and more,
+/// the later capture holds the earlier edit and more,
 /// so its edit must not be replaced by the earlier capture's bytes.
-/// The earlier one has
-///  nothing left to commit,
+/// The earlier one has nothing left to commit,
 /// as native Git says for a path whose bytes an earlier commit took.
 #[test]
 fn an_earlier_capture_that_arrives_second_in_one_batch_does_not_replace_the_later_one() {

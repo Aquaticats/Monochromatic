@@ -3,11 +3,9 @@
 //! built from an in-process `RepoLayout`.
 //! Why:
 //!  Each caller keeps its own result type;
-//! the adapter is the one place that says how a layout becomes a
-//!  `RepositoryLocation`
+//! the adapter is the one place that says how a layout becomes a `RepositoryLocation`
 //! or a sequencer state,
-//! so a caller tries the layout first and asks Git
-//!  only when the layout declines.
+//! so a caller tries the layout first and asks Git only when the layout declines.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts

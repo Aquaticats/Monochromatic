@@ -3,17 +3,13 @@
 //!  and the one receipt a refusal files:
 //!  the `refused` receipt of an unavailable key.
 //! Why:
-//!  The project's receipt rule is that a refusal files no receipt but an
-//!  unavailable key's,
+//!  The project's receipt rule is that a refusal files no receipt but an unavailable key's,
 //!  because that is the one a waiting command can act on
 //!  (`doc/decision/cli-git-zfs-step-8-sweep-choices.md`,
 //!  "Receipts for refusals").
-//!  A clone whose own mount already stands at its slot keeps the `done`
-//!  receipt it filed,
-//!  because the key question is not the answer to the request that mount
-//!  answered.
-//!  It is its own file so a reader of the turn's refusals need not read the
-//!  receipts of its mounts
+//!  A clone whose own mount already stands at its slot keeps the `done` receipt it filed,
+//!  because the key question is not the answer to the request that mount answered.
+//!  It is its own file so a reader of the turn's refusals need not read the receipts of its mounts
 //!  (rule `MXL`).
 //!
 //! In TS you'd write (pseudocode):
@@ -76,8 +72,7 @@ pub(crate) fn refused_by_the_checks(
     };
 }
 
-/// Whether the clone a refusal is about already holds its own mount at its
-/// slot,
+/// Whether the clone a refusal is about already holds its own mount at its slot,
 /// which is when a `done` receipt must be kept rather than overwritten.
 ///
 /// In TS you'd write (pseudocode):

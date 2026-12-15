@@ -3,8 +3,7 @@
 //!  checked against real Git.
 //! Why:
 //!  The overlay may only append after the entries Git 2.56.0 itself would read,
-//!  so the
-//!      count must be accepted and rejected exactly where Git accepts and rejects it.
+//!  so the count must be accepted and rejected exactly where Git accepts and rejects it.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts

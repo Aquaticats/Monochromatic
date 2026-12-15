@@ -5,8 +5,7 @@
 //!  Taking a side of a conflicted file is allowed only while a merge,
 //! a rebase,
 //! a cherry-pick or a revert waits,
-//! and only for
-//!  paths with an unmerged index entry.
+//! and only for paths with an unmerged index entry.
 //! Both are read in process,
 //! from the state files and the index file.
 //!

@@ -5,8 +5,7 @@
 //!  or why none was read.
 //! Why:
 //!  A caller waits for this record rather than for an installed executable,
-//!  so a record from another boot or another pool admits nothing and is a
-//!  finding a person acts on
+//!  so a record from another boot or another pool admits nothing and is a finding a person acts on
 //!  (`crate::the_doctor_report_of_your_setup::the_doctor_report_of_the_zfs_route::handler_checks_readiness`;
 //!  plan step 18,
 //!  "Requests,
@@ -14,8 +13,7 @@
 //!  The record is read through the handler's own reader,
 //!  which proves the folder's owner and mode as it opens it,
 //!  so a record another account could rewrite decides nothing,
-//!  and a folder that is not there is an absence rather than an unreadable
-//!  record.
+//!  and a folder that is not there is an absence rather than an unreadable record.
 //!  Nothing here publishes a record or makes the folder.
 //!
 //! In TS you'd write (pseudocode):
@@ -37,10 +35,8 @@ use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_
 ///  The latest readiness record's fields,
 ///  or which of the two ways it was not read.
 /// Why:
-///  A missing record and one this account could not read send a person to
-///  different work,
-///  and a record that parsed keeps the boot and the two states the check
-///  judges.
+///  A missing record and one this account could not read send a person to different work,
+///  and a record that parsed keeps the boot and the two states the check judges.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

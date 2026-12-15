@@ -5,13 +5,11 @@
 //!  once Git's own update has put the merge in the checkout.
 //!  The clear before that update and the restore of a merge that did not land are
 //!  `merge_isolation_carry_apply_clear_and_restore.rs`,
-//!  and the readings this step judges are
-//!  `merge_isolation_carry_apply_at_the_worktree_top.rs`.
+//!  and the readings this step judges are `merge_isolation_carry_apply_at_the_worktree_top.rs`.
 //! Why:
 //!   After the branch moved the person's layers are merged with the merge's
 //!  (`merge_isolation_carry_layers.rs`),
-//! so an edit away from the
-//!  merge's lines comes back where it was and an edit on them keeps both sides.
+//! so an edit away from the merge's lines comes back where it was and an edit on them keeps both sides.
 //! A path that holds bytes neither the capture
 //!  nor the change explains belongs to someone else and is never written:
 //! it is named and left alone.
@@ -113,10 +111,8 @@ use crate::merging_without_touching_your_files::keeping_every_byte_of_the_person
 /// Why:
 ///   An edit away from the merge's lines comes back as it was,
 /// a staged edit stays staged,
-/// and an edit on the
-///  merge's lines keeps both sides between markers,
-/// so the command exits 0 with the merge made and the person's work
-///  whole (`SPEC.md`,
+/// and an edit on the merge's lines keeps both sides between markers,
+/// so the command exits 0 with the merge made and the person's work whole (`SPEC.md`,
 /// "Merges and commits never fail").
 ///
 /// In TS you'd write (pseudocode):
@@ -156,8 +152,7 @@ pub fn carry(
 /// Why:
 ///   The copies a command that stopped left beside the merge's paths are decided by the caller before this step,
 ///  by the clear that hands Git its paths or by the recovery that reads them,
-/// so this face names each copy
-///  once and not once per layer.
+/// so this face names each copy once and not once per layer.
 ///   The word-level merge,
 /// the object writes and the index write are each a start,
 /// and a synchronous start registers the step's pipes by entering the runtime,

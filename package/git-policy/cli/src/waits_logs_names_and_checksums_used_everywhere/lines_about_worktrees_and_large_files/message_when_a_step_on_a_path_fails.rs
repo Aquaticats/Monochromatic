@@ -43,8 +43,7 @@ pub fn path_failure<T, E: Display>(
 
 /// What:
 ///  A step's outcome with its failure turned into the message `<subject> <what> (<error>)`,
-/// for a subject that is a name or
-///  a phrase and not a path.
+/// for a subject that is a name or a phrase and not a path.
 /// `&dyn Display` is a borrowed value of any type that can print itself.
 /// Why:
 ///   Some steps name a trash directory or the snapshot,

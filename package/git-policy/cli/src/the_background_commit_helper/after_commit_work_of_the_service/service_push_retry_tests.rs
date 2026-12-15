@@ -1,6 +1,5 @@
 //! Controls for the service's own retry of a push that was stopped or failed:
-//! a local bare remote whose `pre-receive` hook
-//! stalls the first push and accepts the next,
+//! a local bare remote whose `pre-receive` hook stalls the first push and accepts the next,
 //! real Git pushing,
 //! and the service's work loop driven by hand.
 //! Why:
@@ -8,8 +7,7 @@
 //!  later,
 //! which also blocked a release (the owner's rule,
 //! `SPEC.md` "Merges and commits never fail":
-//! auto-push must
-//!  land).
+//! auto-push must land).
 //! The retry needs no new commit:
 //! the work loop looks at the repository again when the pause is over.
 //!
@@ -83,8 +81,7 @@ use tokio::sync::mpsc::{
 /// One round over a single directory,
 /// the way the service's loop runs it:
 /// what is due comes out of `retries`,
-/// the worker's changes
-/// go back into it,
+/// the worker's changes go back into it,
 /// and the wait is when to look at the directory again.
 fn round_of<H: WorkHandlers + Sync + Send + 'static>(
     git_dir: &Path,
@@ -272,11 +269,9 @@ fn notices(stage: &Stage) -> usize {
 /// A push the service stopped is tried again by the service alone,
 /// after a pause,
 /// with no new commit:
-/// the first drain stops
-///  the stalled push and says when it will try again,
+/// the first drain stops the stalled push and says when it will try again,
 /// the second (the work loop's wake after the pause) delivers,
-/// and the
-///  person's failure record is gone.
+/// and the person's failure record is gone.
 #[test]
 fn a_stopped_push_is_tried_again_without_a_new_commit_and_lands() {
     let stage: Stage = stage("push-retry-stall-once");
@@ -733,8 +728,7 @@ fn a_stall_before_a_protected_branch_refusal_spends_the_same_tries() {
 /// Every failure that can pass is tried again,
 /// each time after a longer pause,
 /// until the push lands;
-/// the record of the failure
-/// says the service keeps trying,
+/// the record of the failure says the service keeps trying,
 /// and goes when the push lands.
 #[test]
 fn a_push_that_keeps_failing_is_tried_again_with_longer_pauses_until_it_lands() {
@@ -858,8 +852,7 @@ fn a_push_that_lands_cancels_the_plan_of_its_branch() {
 /// against 1.2 to 3 s for the same push alone.
 /// Main answered that figure with a patience above it,
 /// and that patience is kept here as the figure a control's wait has to cover;
-/// the wait itself is
-///  this branch's (`test_support::STILL_WORKING_WINDOW`),
+/// the wait itself is this branch's (`test_support::STILL_WORKING_WINDOW`),
 /// so the guarantee main chose survives the mechanism that replaced it.
 const LONGEST_CONTENDED_PUSH: Duration = Duration::from_millis(23_100);
 
@@ -888,8 +881,7 @@ const RESTART_PATIENCE: Duration = LONGEST_CONTENDED_PUSH
 ///   A push held by the host is waited for while the run works,
 /// so the window has to be the longest such push or longer;
 ///  a plan that was lost shows nothing and ends the wait at the window.
-/// Main measured no gap over 44 ms in a push's own wait loop while `git-receive-pack` sat in
-///  uninterruptible I/O,
+/// Main measured no gap over 44 ms in a push's own wait loop while `git-receive-pack` sat in uninterruptible I/O,
 /// so a window of the run's silence covers the delivery that patience covered.
 ///
 /// In TS you'd write (pseudocode):
@@ -1008,8 +1000,7 @@ fn start_the_loop_in_a_task(
 /// on a child and on its lanes,
 ///  so a loop that is a task must ask the awaited faces.
 /// The delivery is what proves the round ran:
-/// the wake names the repository and
-///  nothing else starts the push.
+/// the wake names the repository and nothing else starts the push.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -1047,23 +1038,18 @@ fn the_after_commit_work_drains_a_wake_as_a_task_of_the_runtime() {
 }
 
 /// A service that is stopped while a push waits for a new try does not take the plan with it:
-/// the service started in its place
-///  delivers the commit by itself,
+/// the service started in its place delivers the commit by itself,
 /// with no new commit and no wake from a wrapper command.
-/// The plan is not the person's failure
-///  record,
+/// The plan is not the person's failure record,
 /// which the next wrapper command shows and removes.
 /// The wait is for the delivery,
 /// never for a number of seconds:
 /// measured on 2026-11-09 while the host ran at a load average of 70 to 100,
-/// the restarted service delivered the commit
-///  2.2 s,
+/// the restarted service delivered the commit 2.2 s,
 /// 10.7 s and 12.3 s after it started,
-/// and every round of its work is real Git whose starts took 0.9 to 2.8 s
-/// there.
+/// and every round of its work is real Git whose starts took 0.9 to 2.8 s there.
 /// A control that allowed a stated number of seconds failed at whichever delivery was slower than it,
-/// though the service
-///  retried every time.
+/// though the service retried every time.
 #[test]
 fn a_stopped_push_is_still_tried_again_after_the_service_restarts() {
     assert_eq!(
@@ -1203,8 +1189,7 @@ fn a_plan_the_start_could_not_read_is_read_again_and_delivered() {
 
 /// How long the control of the wait holds its work:
 /// five stall windows and two seconds more,
-/// which is longer than the wait
-///  used to allow,
+/// which is longer than the wait used to allow,
 /// and no Git at all,
 /// so only the wait's own figure is measured.
 const HELD_PUSH: Duration = Duration::from_secs(STALL_SECONDS_NUMBER * 5 + 2);
@@ -1213,11 +1198,9 @@ const HELD_PUSH: Duration = Duration::from_secs(STALL_SECONDS_NUMBER * 5 + 2);
 ///  The wait for work the service does holds while that work is unfinished for longer than five stall windows.
 /// Why:
 ///   The controls of this module failed in whole-suite runs on 2026-11-09 with a push that took 23.1 s,
-/// while the wait
-///  allowed only five stall windows:
+/// while the wait allowed only five stall windows:
 /// the stall window says when a push is silent for too long,
-/// never how long a
-///  push may take,
+/// never how long a push may take,
 /// because a push that works is never stopped (owner,
 /// 2026-11-03:
 /// "Stop only on no progress").
@@ -1246,12 +1229,10 @@ fn the_wait_for_a_service_push_holds_past_five_stall_windows() {
 
 /// What:
 ///  A push of a branch the person deleted settles with one notice and is not planned again,
-/// and the notice names the
-///  commit and the ref that still holds it.
+/// and the notice names the commit and the ref that still holds it.
 /// Why:
 ///   Nothing was sent and every later attempt would fail the same way before anything is,
-/// so the item has a terminal
-///  state rather than an endless retry;
+/// so the item has a terminal state rather than an endless retry;
 /// the commit is not on that branch any more because the person removed the branch,
 ///  and the words say where it still lives.
 #[test]
@@ -1350,8 +1331,7 @@ fn a_push_of_a_commit_no_ref_holds_says_so() {
 /// Why:
 ///   The words of a push's output can be any program's,
 /// and only the repository says whether this branch is there;
-/// settling a
-///  live branch as deleted would stop its retry for good and tell the person it was deleted.
+/// settling a live branch as deleted would stop its retry for good and tell the person it was deleted.
 #[test]
 fn a_failed_push_of_a_branch_that_exists_is_not_settled_as_a_gone_branch() {
     let root: PathBuf = fixture("push-live-branch-gone-words");
@@ -1551,8 +1531,7 @@ fn names_in(
 ///   The push's own failure is what the service must read,
 /// so the fixture is a real repository and a real remote;
 /// `everywhere` also deletes the branch on the remote and its tracking ref,
-/// so no ref of the repository holds
-///  the commit any more.
+/// so no ref of the repository holds the commit any more.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -1652,8 +1631,7 @@ const DECLINE_MESSAGE: &str = "protected: pushes to main need a review";
 
 /// The variables of the controls that go with a remote the service has no login for:
 /// no prompt,
-/// and no program that asks a
-/// person (the desktop's askpass helper,
+/// and no program that asks a person (the desktop's askpass helper,
 /// which the host's own settings may name and which waits on a window),
 /// may be waited for.
 const NO_PROMPT: &[(&str, &str)] = &[("GIT_TERMINAL_PROMPT", "0"), ("GIT_ASKPASS", "/bin/true")];
@@ -1742,8 +1720,7 @@ impl Drop for LoginServer {
 }
 
 /// A push the server's hook declines is not tried again:
-/// the person is told what the server said and that the service stops until
-///  their next commit,
+/// the person is told what the server said and that the service stops until their next commit,
 /// and the plan stays empty.
 #[test]
 fn a_push_a_server_hook_declines_is_not_tried_again() {
@@ -1999,8 +1976,7 @@ fn a_push_a_server_refuses_with_gh009_is_tried_again_and_lands_without_a_new_com
 /// and a plain `git push origin main` of the same commit two minutes later landed it
 ///  (`doc/troubleshooting/github-protected-branch-refusal-that-cleared.md`).
 /// The hook below answers as GitHub did on the first push and as it did on the second:
-/// the refusal is the server's answer
-///  at that moment,
+/// the refusal is the server's answer at that moment,
 /// and the retry is the service's own.
 #[test]
 fn a_push_a_server_refuses_with_gh006_is_tried_again_and_lands_without_a_new_commit() {
@@ -2096,8 +2072,7 @@ fn a_push_that_needs_a_login_is_not_tried_again() {
 }
 
 /// The program that stands in for the desktop's password dialog (`SSH_ASKPASS`):
-/// it writes the prompt it was given to `log` and
-///  answers a user name,
+/// it writes the prompt it was given to `log` and answers a user name,
 /// so no window ever opens,
 /// and the log shows whether anything asked.
 fn recorder(
@@ -2196,13 +2171,10 @@ fn git_logs_the_recorders_question(
 ///  on a host whose `GIT_ASKPASS` is set,
 ///  that program is the one Git runs,
 ///  the recorder's log stays empty,
-///  and the log would prove nothing
-///  even if the service stopped setting `GIT_ASKPASS` at all.
-/// Naming the recorder under both makes its empty log the proof on every
-///  host:
+///  and the log would prove nothing even if the service stopped setting `GIT_ASKPASS` at all.
+/// Naming the recorder under both makes its empty log the proof on every host:
 /// the empty `GIT_ASKPASS` the service sets (`service_child_overlay`) kept every prompt program away,
-///  whichever of the two names
-///  the host itself carries.
+///  whichever of the two names the host itself carries.
 fn askpass_names(program: &Path) -> [(&str, &str); 2] {
     let recorded: &str = program.to_str().expect("the recorder's path is text");
     return [("GIT_ASKPASS", recorded), ("SSH_ASKPASS", recorded)];
@@ -2212,8 +2184,7 @@ fn askpass_names(program: &Path) -> [(&str, &str); 2] {
 /// Git tries `GIT_ASKPASS`,
 ///  then `core.askPass`,
 /// then `SSH_ASKPASS` before it reads `GIT_TERMINAL_PROMPT` (Git 2.56.0 `prompt.c`),
-/// so the service sets
-///  `GIT_ASKPASS` to the empty string.
+/// so the service sets `GIT_ASKPASS` to the empty string.
 /// The failure is the login failure the person is told about,
 /// reached without a wait.
 /// The arm before it shows the same recorder answering this server,
@@ -2260,14 +2231,12 @@ fn a_background_push_that_needs_a_login_never_starts_the_hosts_askpass_program()
 /// The Git LFS upload of a background push gets the same environment:
 /// `git-lfs` reads `GIT_ASKPASS`,
 /// then `core.askpass`,
-/// then
-///  `SSH_ASKPASS` itself (`creds/creds.go`,
+/// then `SSH_ASKPASS` itself (`creds/creds.go`,
 /// v3.8.1),
 /// so the stand-in below follows that order and asks the recorder when it may,
 ///  and it keeps the `GIT_TERMINAL_PROMPT` it was given.
 /// The real `git-lfs` is not in the gate's image;
-/// the troubleshooting note
-///  holds the run of the real one.
+/// the troubleshooting note holds the run of the real one.
 /// The arm before the control runs the same stand-in through the same plan with the recorder named,
 /// so the empty log below means the service's environment kept the question away.
 #[test]
@@ -2391,14 +2360,11 @@ fn files_holding(
 }
 
 /// A server's words can carry a URL with a user and a password (a hook that prints where to log in is one way;
-/// an older Git printed
-///  the remote's own URL that way),
+/// an older Git printed the remote's own URL that way),
 /// and the push output is stored for the person in the failure record,
-/// the work records and the
-///  journal.
+/// the work records and the journal.
 /// None of them keeps the password or the user part:
-/// the scan covers every file of the fixture except the hook that
-///  prints it,
+/// the scan covers every file of the fixture except the hook that prints it,
 /// with a planted file first to show the scan finds a leak,
 /// and the Git run of the push to show the words do carry it.
 #[test]
@@ -2488,8 +2454,7 @@ fn an_offline_push_is_still_tried_again() {
 }
 
 /// A rejection by the server for a reason this release does not know is tried again,
-/// and the journal names the line it did not
-///  recognise.
+/// and the journal names the line it did not recognise.
 /// Git 2.56.0 refuses a reference that `receive.hideRefs` hides with `deny updating a hidden ref`
 ///  (`builtin/receive-pack.c`),
 /// which is no hook and no login,
@@ -2654,8 +2619,7 @@ fn start_service_watching_with<'scope>(
 /// nobody commits after the kill,
 ///  no wrapper command runs,
 /// and the service started in its place looks at the repository an earlier service was woken for,
-/// finds
-///  the claim held by a holder that does not renew it,
+/// finds the claim held by a holder that does not renew it,
 /// and pushes once the lease is over.
 #[test]
 fn a_claim_left_by_a_killed_service_is_run_by_its_successor_with_no_wake() {
@@ -2699,8 +2663,7 @@ fn a_claim_left_by_a_killed_service_is_run_by_its_successor_with_no_wake() {
 }
 
 /// The wake of a repository is written down by the worker before it drains,
-/// so that a service killed in the middle of the first
-///  claim is followed by one that knows where to look;
+/// so that a service killed in the middle of the first claim is followed by one that knows where to look;
 /// a service that restarts finds the file.
 #[test]
 fn a_wake_writes_the_repository_down_for_the_next_service() {
@@ -2810,15 +2773,13 @@ fn a_claim_whose_holder_renewed_it_is_left_alone_while_pending_work_is_run() {
 const FAR_PLAN_PAUSE: Duration = Duration::from_secs(600);
 
 /// A repository that has a push plan due much later is still looked at at once when the service starts:
-/// the plan is the push's
-///  own schedule and must not hide the claim of a dead holder,
+/// the plan is the push's own schedule and must not hide the claim of a dead holder,
 /// which runs out its lease long before.
 /// The claim has two seconds of its lease left,
 /// and the control waits for the delivery on the run's work:
 /// measured on 2026-11-09,
 /// the claim landed 3.2 to 3.9 s after the service started,
-/// while the control's own fixture took 3.0 to 7.2 s
-/// of real Git on the same host,
+/// while the control's own fixture took 3.0 to 7.2 s of real Git on the same host,
 /// so a fixed patience shorter than the delivery would fail a service that behaved.
 #[test]
 fn a_push_plan_due_later_does_not_hide_the_startup_look() {
@@ -2891,12 +2852,10 @@ fn block_the_notes(stage: &Stage) -> (PathBuf, PathBuf) {
 }
 
 /// A note that cannot be written when the service first drains a repository does not stop the work,
-/// and is written once the fault
-/// is mended,
+/// and is written once the fault is mended,
 /// without another wake:
 /// a service killed after that finds the repository,
-/// so a full disk at the first commit does not
-/// leave the last commit's push to wait for a commit that may never come.
+/// so a full disk at the first commit does not leave the last commit's push to wait for a commit that may never come.
 /// The fault is mended as soon as the record leaves `pending`,
 /// which is after the service wrote the note down and before it claimed anything:
 /// a fault left standing until the push lands stands through every pause of a push the machine's load makes retry,
@@ -3118,16 +3077,14 @@ fn a_wake_for_a_directory_that_is_away_leaves_its_work_for_the_next_command() {
 ///  and the notice it left claims nothing about the remote.
 /// Why:
 ///   The wrapper cannot know which object Git really sent,
-/// which of a remote's push URLs went first or which
-///  configuration shaped the attempt,
+/// which of a remote's push URLs went first or which configuration shaped the attempt,
 /// so a stopped push says only what is known:
 /// that it was stopped,
 /// that the remote may
 ///  or may not hold the commit,
 /// and whether a retry is planned.
 /// The retry settles the question,
-/// because a push of something the
-///  remote already has succeeds and clears the record.
+/// because a push of something the remote already has succeeds and clears the record.
 #[test]
 fn a_stopped_push_whose_reference_landed_is_settled_by_its_retry_and_claims_nothing() {
     let stage: Stage = stage_with("push-retry-post-receive-once", "post-receive");
@@ -3197,10 +3154,8 @@ fn a_stopped_push_whose_reference_landed_is_settled_by_its_retry_and_claims_noth
 /// and the branch's plan is dropped as it is.
 /// Why:
 ///   `run_due_push_retries` forgets the branch's plan when the round keeps no plan (`replanning.first` is nothing),
-/// so a
-///  notice promising that the service keeps trying would send the person to wait for a try that never comes:
-/// the
-///  wording has to follow whether a plan still exists.
+/// so a notice promising that the service keeps trying would send the person to wait for a try that never comes:
+/// the wording has to follow whether a plan still exists.
 #[test]
 fn a_due_push_with_no_retry_plan_left_is_worded_as_one_nothing_tries_again() {
     let root: PathBuf = fixture("push-retry-no-plan");
@@ -3596,8 +3551,7 @@ fn start_the_loop_with<'scope>(
 ///  so a push that sends a later commit can be told from the one before it.
 /// Why:
 ///   A `post-receive` hook is the server speaking,
-/// and a control that told two pushes apart by a line they share could not
-///  say which account was kept.
+/// and a control that told two pushes apart by a line they share could not say which account was kept.
 fn a_hook_that_numbered_its_words(
     stage: &Stage,
     first: &str,
@@ -4118,8 +4072,7 @@ fn a_due_push_the_service_skips_gives_up_the_values_its_retry_carried() {
 ///  so the values that try carried are given up with it.
 /// Why:
 ///   The out-of-tries ending is the one way a retryable answer stops the plan,
-/// and the record then waits for the person rather than for another
-///  try (`push_retry_failure.rs`).
+/// and the record then waits for the person rather than for another try (`push_retry_failure.rs`).
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -4151,8 +4104,7 @@ fn a_due_push_out_of_tries_gives_up_the_values_its_retry_carried() {
 /// Why:
 ///   The record can never run again,
 /// so a value that can hold a password must not outlive it,
-/// and the plan of the
-///  branch goes here rather than at a later look.
+/// and the plan of the branch goes here rather than at a later look.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

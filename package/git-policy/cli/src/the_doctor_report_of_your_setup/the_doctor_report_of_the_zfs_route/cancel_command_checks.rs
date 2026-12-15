@@ -1,28 +1,22 @@
 //! What:
-//!  The cancel command the removal's design keeps as the way back from a
-//!  blocked removal,
+//!  The cancel command the removal's design keeps as the way back from a blocked removal,
 //!  answered from the words the command itself takes.
 //! Why:
-//!  plan step 18 lists the kept cancel command among the lines `doctor`
-//!  prints,
-//!  and the answer is what a person reads beside a clone whose removal is
-//!  blocked
+//!  plan step 18 lists the kept cancel command among the lines `doctor` prints,
+//!  and the answer is what a person reads beside a clone whose removal is blocked
 //!  (`doc/planning/cli-git-zfs-worktree-implementation-plan.md`,
 //!  step 18,
 //!  "What it builds";
 //!  `doc/decision/cli-git-zfs-step-17-forced-and-cancelled-removal-designs-accepted.md`).
 //!  The command is built in `removing_a_worktree_clone_and_settling_what_it_leaves/cancelling_a_zfs_clone_removal/`,
-//!  and that folder and this one already sit in one loop the layout allow list
-//!  tolerates,
+//!  and that folder and this one already sit in one loop the layout allow list tolerates,
 //!  so its word and its usage line arrive as values the wiring run reads from
 //!  the command's own grammar rather than as an import
 //!  (`doc/decision/cli-git-layout-rules-on-with-a-shrinking-allow-list.md`;
 //!  `AGENTS.md` rule LYL).
-//!  A sentence written here instead would keep saying the command takes one
-//!  argument after the command took two.
+//!  A sentence written here instead would keep saying the command takes one argument after the command took two.
 //!  The line says what the command does and not how a person reaches it:
-//!  whether a management grammar admits the word is that grammar's own
-//!  passage in `SPEC.md`,
+//!  whether a management grammar admits the word is that grammar's own passage in `SPEC.md`,
 //!  and this check has no fact about it.
 //!
 //! In TS you'd write (pseudocode):
@@ -65,8 +59,7 @@ pub struct CancelCommandFacts {
 /// Why:
 ///  the only fact this line reads is the built command,
 ///  so there is no state in which it could be unknown,
-///  and a person beside a blocked removal learns the way back exists without
-///  reading `SPEC.md`.
+///  and a person beside a blocked removal learns the way back exists without reading `SPEC.md`.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

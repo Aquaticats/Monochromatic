@@ -1,23 +1,17 @@
 //! What:
 //!  Every command that changes the remote settings a repository's worktrees share,
-//!  through the built
-//!       executable:
+//!  through the built executable:
 //!  rejected in a linked worktree,
 //!  allowed in the main checkout,
-//!  and allowed for the
-//!       forms that read or that write a file of their own.
+//!  and allowed for the forms that read or that write a file of their own.
 //! Why:
 //!  A worktree shares one `.git/config` with every other worktree of the repository,
-//!  so a `remote set-url` run
-//!       there once broke every push of the main checkout with no record of which command did it;
-//!  the owner chose
-//!       "Refuse in worktrees" on 2026-11-10 (`package/git-policy/cli/SPEC.md`,
+//!  so a `remote set-url` run there once broke every push of the main checkout with no record of which command did it;
+//!  the owner chose "Refuse in worktrees" on 2026-11-10 (`package/git-policy/cli/SPEC.md`,
 //!  "The remote settings every worktree shares";
-//!  the questions file's section "A push URL changed
-//!       from a worktree" left for it on 2026-11-19).
+//!  the questions file's section "A push URL changed from a worktree" left for it on 2026-11-19).
 //!  A linked worktree is made both inside and outside the repository folder,
-//!  because the
-//!       refusal depends on which worktree the Git directory belongs to,
+//!  because the refusal depends on which worktree the Git directory belongs to,
 //!  never on where the directory sits.
 //!
 //! In TS you'd write (pseudocode):
@@ -192,8 +186,7 @@ fn repository_with_worktree(
 /// Why:
 ///  The refusal must change nothing,
 ///  so the file is compared byte for byte after every form,
-/// and the
-///  message must name what is shared,
+/// and the message must name what is shared,
 /// where the setting belongs,
 /// and how to get a copy with its own settings.
 fn every_form_is_refused_in(
@@ -251,8 +244,7 @@ fn every_form_is_refused_in(
     }
 }
 
-/// Every form that changes a remote setting is refused in a linked worktree made inside the
-/// repository folder.
+/// Every form that changes a remote setting is refused in a linked worktree made inside the repository folder.
 #[test]
 fn every_shared_remote_write_is_refused_in_a_linked_worktree_inside_the_repository() {
     let fixture: Fixture = fixture("shared-remote-inside");
@@ -263,8 +255,7 @@ fn every_shared_remote_write_is_refused_in_a_linked_worktree_inside_the_reposito
     remove(&fixture);
 }
 
-/// Every form that changes a remote setting is refused in a linked worktree made outside the
-/// repository folder,
+/// Every form that changes a remote setting is refused in a linked worktree made outside the repository folder,
 /// because the Git directory it shares is what decides,
 /// not where it sits.
 #[test]
@@ -470,8 +461,7 @@ fn reads_and_this_worktrees_own_file_still_run() {
     remove(&fixture);
 }
 
-/// A `git config --edit` editor that appends the file it was given to a log and adds
-///  `EDITOR_SECTION` to it.
+/// A `git config --edit` editor that appends the file it was given to a log and adds `EDITOR_SECTION` to it.
 ///  `PathBuf` is the script it wrote.
 fn recording_editor(fixture: &Fixture) -> PathBuf {
     let script: PathBuf = fixture.root.join("editor.sh");
@@ -916,8 +906,7 @@ fn the_main_checkout_still_changes_its_remote_settings() {
 ///  Git reads a relative `--file` path from the directory the command runs in,
 ///  and `--work-tree` does not move
 ///  that directory for `git config`,
-///  so a path written that way names the shared file whenever the same path from the
-///  same directory does;
+///  so a path written that way names the shared file whenever the same path from the same directory does;
 ///  the refusal must say so and change nothing.
 fn another_work_tree_still_leaves_a_relative_file_path_in_the_shared_refusal(
     fixture: &Fixture,

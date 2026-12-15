@@ -12,14 +12,11 @@
 //! which is never a ZFS dataset,
 //! so none of the dataset or block-cloning controls can run there.
 //! A control there must not pass as coverage it does not have:
-//! it fails with the filesystem it
-//!  found unless the run states that the absence is known,
-//! and then it prints one line naming itself and the reason it did not
-//!  run.
+//! it fails with the filesystem it found unless the run states that the absence is known,
+//! and then it prints one line naming itself and the reason it did not run.
 //! The guest recipe of `package/zfs/request-to-openzfs-kernel-device`
 //! (`e2e/README.md`,
-//!  the step 3 arm) is the one place that sets the variables
-//!  below,
+//!  the step 3 arm) is the one place that sets the variables below,
 //! and it runs the arms one at a time,
 //! because the pool's block-clone counters count the whole pool.
 //!
@@ -55,8 +52,7 @@ const COMMAND_CEILING: Duration = super::supervisor_limits::SHARED.backstop;
 
 /// The hostname of the throwaway guest whose datasets the arms may change.
 /// The guest recipe of `package/zfs/request-to-openzfs-kernel-device` sets it,
-/// and the helper below refuses to let any arm touch a
-///  ZFS path on this host,
+/// and the helper below refuses to let any arm touch a ZFS path on this host,
 /// whose pool is the repository's own.
 pub const GUEST_VARIABLE: &str = "CLI_GIT_ZFS_FIXTURE_GUEST";
 
@@ -65,8 +61,7 @@ pub const GUEST_VARIABLE: &str = "CLI_GIT_ZFS_FIXTURE_GUEST";
 /// and the btrfs host task sets it too,
 /// so neither claims the ZFS coverage;
 /// the guest recipe leaves it unset,
-/// so a control there fails instead of
-///  printing that it did not run.
+/// so a control there fails instead of printing that it did not run.
 pub const ZFS_ABSENT_ACKNOWLEDGED_VARIABLE: &str = "CLI_GIT_ZFS_ABSENT_ACKNOWLEDGED";
 
 /// The directory of the OpenZFS 2.4.4 userspace the guest builds:
@@ -144,8 +139,7 @@ pub fn on_zfs_or_acknowledged(
 /// Why:
 ///   The guest recipe names its guest,
 /// and the arms may change a ZFS path only where that name matches,
-/// so the name is read
-///  rather than trusted.
+/// so the name is read rather than trusted.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -161,8 +155,7 @@ pub(crate) fn machine_hostname() -> String {
 ///  The directory one of the fixture's variables names.
 /// Why:
 ///   A ZFS control that cannot find its second dataset must fail with the variable and the recipe that sets it,
-/// never
-///  run against a directory on the wrong dataset.
+/// never run against a directory on the wrong dataset.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -180,8 +173,7 @@ fn fixture_value(variable: &str) -> std::ffi::OsString {
 /// which must exist.
 /// Why:
 ///   A variable that names no directory would let a control write to whatever path it holds,
-/// so the absence fails
-///  here with the variable's name.
+/// so the absence fails here with the variable's name.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -221,8 +213,7 @@ pub fn clone_snapshot() -> String {
 ///   The recipe installs that userspace outside the system paths,
 /// so the environment the recipe gives the suite is inherited here
 /// (`LD_LIBRARY_PATH`),
-///  and a
-///  failed command must fail the control with what it printed.
+///  and a failed command must fail the control with what it printed.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -260,8 +251,7 @@ pub fn run_tool(
 ///  The name of the pool that holds the fixture root's dataset.
 /// Why:
 ///   The counters are pool properties and the recipe names the pool nowhere the control can read,
-/// so the pool is
-///  derived from the dataset the mount table reports for the fixture root.
+/// so the pool is derived from the dataset the mount table reports for the fixture root.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -290,8 +280,7 @@ pub fn pool_name(fixture: &Fixture) -> String {
 ///  What the pool reports about cloned blocks and about the space it holds,
 /// at one moment.
 /// Why:
-///   A clone of an eligible file adds its blocks to `bcloneused` and its size to `bclonesaved`
-/// without writing new
+///   A clone of an eligible file adds its blocks to `bcloneused` and its size to `bclonesaved` without writing new
 ///  data,
 /// a byte copy adds nothing to either,
 /// and `allocated` is what any arm costs the pool.
@@ -348,8 +337,7 @@ fn pool_number(
 ///  The pool's cloned-block counters and its allocated bytes.
 /// Why:
 ///   The counters are per transaction group,
-/// so a reading taken before the group that holds an arm's writes is committed reads the
-///  pool as it was;
+/// so a reading taken before the group that holds an arm's writes is committed reads the pool as it was;
 /// `zpool sync` commits that group first,
 /// and then one reading of all four numbers says what the arm cost and
 ///  whether it shared blocks.
@@ -385,8 +373,7 @@ pub fn counters(fixture: &Fixture) -> BlockCloneCounters {
 /// turned off for one arm and put back when the arm ends however it ends.
 /// Why:
 ///   Block cloning is one module parameter in OpenZFS 2.4.4 and no dataset property,
-/// so the arm that must end in Git's checkout turns the pool's
-///  cloning off,
+/// so the arm that must end in Git's checkout turns the pool's cloning off,
 /// and a panic must not leave it off for the arms after it.
 ///
 /// In TS you'd write (pseudocode):
@@ -446,8 +433,7 @@ impl Drop for BlockCloningSwitch {
 /// Why:
 ///   A mounted clone is a dataset of its own,
 /// which is what rung 2 must refuse both as the destination of an add
-/// and as the source of
-///  a slot in the checkout dataset;
+/// and as the source of a slot in the checkout dataset;
 /// the mount over the slot is what Git and the wrapper meet there.
 ///
 /// In TS you'd write (pseudocode):
@@ -503,8 +489,7 @@ pub fn destroy_dataset(dataset: &str) {
 /// so a control can read which rung served the add and why it did not.
 /// Why:
 ///   The refused rungs are silent to the person by design (nothing they do changes a dataset),
-/// so the reason is only in the
-///  diagnostic log,
+/// so the reason is only in the diagnostic log,
 /// and that is what a refusal control asserts.
 ///
 /// In TS you'd write (pseudocode):

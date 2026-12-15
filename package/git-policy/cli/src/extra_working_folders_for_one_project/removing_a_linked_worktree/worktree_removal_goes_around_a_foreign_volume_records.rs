@@ -80,8 +80,7 @@ const RECORD_SUFFIX: &str = ".txt";
 /// Why:
 ///  A landed removal runs inside a merge,
 /// and the person who asked for the merge may never see the sweep's output,
-///  while the
-///  path they want next is still taken.
+///  while the path they want next is still taken.
 /// The record is where that statement lives,
 /// and it names the worktree,
 /// its branch,
@@ -154,8 +153,7 @@ pub(crate) fn record_name(worktree: &Path) -> String {
 /// a merge's sweep,
 ///  or the commit service acting on a hand-over.
 /// The worktree it names is gone and Git no longer lists it,
-/// so no later command in it would ever show
-///  anything:
+/// so no later command in it would ever show anything:
 /// only a command of the repository can,
 /// which is why the record lives in the common Git directory.
 /// A record that cannot be written costs the person that line and nothing else,
@@ -257,8 +255,7 @@ fn known_what(word: &str) -> Option<&'static str> {
 ///  or nothing when it is no record of this kind.
 /// Why:
 ///   A file in that directory that this build cannot read is left for the build that wrote it,
-///  exactly as a
-///  queue record is,
+///  exactly as a queue record is,
 ///  and a record whose first line is another line is another program's.
 ///
 /// In TS you'd write (pseudocode):
@@ -298,8 +295,7 @@ fn parse_record(text: &str) -> Option<LeftRecord> {
 ///  each claimed by this command so only one shows it.
 /// Why:
 ///   The next wrapper command of the repository shows each of them and takes it,
-///  and a command whose output a program reads
-///  shows none and takes none,
+///  and a command whose output a program reads shows none and takes none,
 ///  exactly as a kept-worktree record does.
 ///  A claim its command abandoned is taken over,
 ///  so a killed command loses nothing.

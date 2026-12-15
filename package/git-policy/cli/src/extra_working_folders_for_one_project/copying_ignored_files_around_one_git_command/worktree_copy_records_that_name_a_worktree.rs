@@ -10,8 +10,7 @@
 //!  or whose claim a command moved aside,
 //!  is settled from the records of the same copy that stand beside it,
 //!  and what may still stand on disk is said once.
-//!  The records of the copy's own private stage are in
-//!  `worktree_copy_unreadable_records.rs`.
+//!  The records of the copy's own private stage are in `worktree_copy_unreadable_records.rs`.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts

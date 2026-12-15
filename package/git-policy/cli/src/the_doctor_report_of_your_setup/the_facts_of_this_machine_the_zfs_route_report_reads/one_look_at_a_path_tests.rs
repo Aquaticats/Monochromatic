@@ -9,8 +9,7 @@
 //!  The handler and staging checks judge presence,
 //!  kind,
 //!  owner and mode,
-//!  and only a look that tells all four apart lets a check name the one a
-//!  person repairs.
+//!  and only a look that tells all four apart lets a check name the one a person repairs.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -42,13 +41,10 @@ use std::path::{
 };
 
 /// What:
-///  A file and a folder answer their own kinds with the owner and the
-///  permission bits they carry.
+///  A file and a folder answer their own kinds with the owner and the permission bits they carry.
 /// Why:
-///  A handler check compares a file's mode with the install's and a folder's
-///  with the design's,
-///  so the look must keep the two kinds apart and report the bits without the
-///  file type's own.
+///  A handler check compares a file's mode with the install's and a folder's with the design's,
+///  so the look must keep the two kinds apart and report the bits without the file type's own.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

@@ -3,10 +3,8 @@
 //!  a unit that is active again is refused as that,
 //!  a task still in the control group refuses,
 //!  a namespace that is still there refuses,
-//!  every answer is the locked holder's word and carries what the manager or the
-//!  wait said,
-//!  and one read of the unit after the act's last signal answers one of four
-//!  states.
+//!  every answer is the locked holder's word and carries what the manager or the wait said,
+//!  and one read of the unit after the act's last signal answers one of four states.
 
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::removing_a_clone_the_kernel_will_not_release::a_service_unit_stopped_through_the_accounts_manager::*;
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::removing_a_clone_the_kernel_will_not_release::the_units_state_after_the_last_signal::TheUnitsStateAfterTheLastSignal;

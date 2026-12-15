@@ -679,12 +679,10 @@ fn a_scratch_reference_another_command_wrote_after_the_read_is_not_removed() {
 }
 /// What:
 ///  The side reference a landing keeps its batch on is written by both faces the same way,
-///  and the
-///  write runs inside the runtime.
+///  and the write runs inside the runtime.
 /// Why:
 ///  The reference is what keeps a commit reachable while its branch write meets a lock,
-/// so a face that
-///  failed to write it would leave a commit no reference holds.
+/// so a face that failed to write it would leave a commit no reference holds.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -739,16 +737,13 @@ fn the_awaited_side_reference_write_keeps_what_the_synchronous_one_keeps() {
 
 /// What:
 ///  The line that tells a person where their commit was kept is the one both faces write,
-///  and the reference
-///  it names holds the batch's commit.
+///  and the reference it names holds the batch's commit.
 /// Why:
 ///  A landing that ended before its branch write leaves a commit no branch names,
-/// and this line is what hands it to
-///  the person;
+/// and this line is what hands it to the person;
 /// a face that kept the commit at another name,
 /// or kept nothing and said it did,
-/// loses the commit the
-///  wrapper promised to keep (the owner's rule is "never discard user data").
+/// loses the commit the wrapper promised to keep (the owner's rule is "never discard user data").
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

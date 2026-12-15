@@ -24,8 +24,7 @@
 //!  and the look at a freed name never acts on it
 //!  (`worktree_removal_the_folder_a_removal_left.rs`).
 //! The force is part of the plan because it decides whether the removal runs Git's
-//!  cleanliness proof at all (`remove_worktree` in Git's `builtin/worktree.c` calls
-//! `check_clean_worktree` only when
+//!  cleanliness proof at all (`remove_worktree` in Git's `builtin/worktree.c` calls `check_clean_worktree` only when
 //!  `force` is zero),
 //! and a forced removal is the one an agent runs on a worktree it has worked in.
 //!
@@ -46,9 +45,7 @@ use std::path::{
 /// Why:
 ///   Every other spelling (`-ff`,
 /// `--forc`,
-/// a cluster)
-/// counts the force twice or takes an abbreviation the wrapper does not
-///  read,
+/// a cluster) counts the force twice or takes an abbreviation the wrapper does not read,
 /// so each of those is left to Git rather than read as one force.
 fn is_force(token: &OsString) -> bool {
     return matches!(token.as_encoded_bytes(), b"-f" | b"--force");
@@ -59,10 +56,8 @@ fn is_force(token: &OsString) -> bool {
 /// Why:
 ///   Every other option changes what Git checks,
 /// so those forms stay with Git.
-/// The forced form is served because Git's own
-///  `--force` removal deletes exactly the worktree the destroy deletes,
-/// and because a forced removal is the form
-///  the wrapper's own reports tell a person to run.
+/// The forced form is served because Git's own `--force` removal deletes exactly the worktree the destroy deletes,
+/// and because a forced removal is the form the wrapper's own reports tell a person to run.
 /// `common_dir` is the invoking repository's common Git directory,
 /// where Git's list of worktree paths lives;
 /// without it only the path form is read.
@@ -140,10 +135,8 @@ pub fn parse_remove_plan(
 ///  whatever options the command carries,
 ///  resolved to a directory that exists.
 /// Why:
-///  A slot a whole managed clone is bound to is refused for every spelling of
-///  the command,
-///  because `SPEC.md`'s sentence exempts none and Git's own hint steers a
-///  person to the double force
+///  A slot a whole managed clone is bound to is refused for every spelling of the command,
+///  because `SPEC.md`'s sentence exempts none and Git's own hint steers a person to the double force
 ///  (`SPEC.md`,
 ///  "Removal of a ZFS worktree clone";
 ///  `doc/planning/cli-git-zfs-worktree-design-proposal.md`,
@@ -154,16 +147,12 @@ pub fn parse_remove_plan(
 ///  A command naming two operands names no one worktree,
 ///  and Git answers it with its own usage;
 ///  the refusal leaves that form to Git.
-///  The folder a registration names may be gone while the registration and the
-///  binding record stand,
+///  The folder a registration names may be gone while the registration and the binding record stand,
 ///  so the reading is Git's own list first and a directory that stands second:
-///  a slot a person moved aside or deleted is still the slot the removal would
-///  orphan a clone at
+///  a slot a person moved aside or deleted is still the slot the removal would orphan a clone at
 ///  (`worktree_remove_registry::the_worktree_path_git_would_remove`).
-///  The start directory is optional because Git's own match against the
-///  registered paths needs none:
-///  a spelling whose global options the caller does not serve can still name a
-///  worktree by a name the registry knows.
+///  The start directory is optional because Git's own match against the registered paths needs none:
+///  a spelling whose global options the caller does not serve can still name a worktree by a name the registry knows.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -233,8 +222,7 @@ enum ALongForce {
 
 /// Whether a word is one Git accepts as a prefix of `force`.
 /// Why:
-///  Git's long-option reader takes any prefix of a long name that no other
-///  option of the command also begins
+///  Git's long-option reader takes any prefix of a long name that no other option of the command also begins
 ///  (`parse-options.c:563` to `:566` at Git `v2.56.1`),
 ///  and `worktree remove` declares one long option,
 ///  `force`,
@@ -284,8 +272,7 @@ fn long_force_of(word: &[u8]) -> ALongForce {
 ///  The number of forces one `git worktree remove` carried,
 ///  in every spelling Git accepts.
 /// Why:
-///  The project decided on 2026-11-28 that this removal counts force the way Git
-///  does,
+///  The project decided on 2026-11-28 that this removal counts force the way Git does,
 ///  so the reading is Git's own and not the wrapper's invention:
 ///  a short cluster counts one force per `f` (`parse-options.c:426` to `:440`),
 ///  `--force` and each of its prefixes count one,
@@ -294,8 +281,7 @@ fn long_force_of(word: &[u8]) -> ALongForce {
 ///  (`parse-options.c:120` to `:196` at Git `v2.56.1`).
 ///  Git permutes its options around the operand,
 ///  so a force after the path counts as one before it,
-///  and every option of the command is read here and not only those before the
-///  worktree's name.
+///  and every option of the command is read here and not only those before the worktree's name.
 ///  A word that is an option and not one of this command's force spellings is a
 ///  spelling Git answers with its usage and no removal at all,
 ///  and this wrapper answers that spelling before Git would,

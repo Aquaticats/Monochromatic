@@ -7,13 +7,11 @@
 //! Why:
 //!  The gatherer is the one place a live answer becomes a fact,
 //!  so a field swapped between two facts,
-//! or an unknown answer swallowed into
-//!  a plausible zero,
+//! or an unknown answer swallowed into a plausible zero,
 //! would reach a person's report unseen.
 //!  Every control here changes one scripted answer and reads the one field
 //!  that moved,
-//!  and the healthy one asserts the whole set against
-//!  `route_test_facts::healthy_clone`,
+//!  and the healthy one asserts the whole set against `route_test_facts::healthy_clone`,
 //!  which the checks' own controls already judge.
 //!  Never part of the release executable.
 //!

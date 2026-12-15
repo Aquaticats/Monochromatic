@@ -2,14 +2,11 @@
 //!  The listings of one commit's tree,
 //! of the parents of a set of commits,
 //! and of a tree's blobs,
-//! as a second block
-//!  of operations of the candidate store.
+//! as a second block of operations of the candidate store.
 //! Why:
 //!  `candidate_store.rs` holds the store and its working listings and stays under the file-size limit;
-//! these
-//!  operations only ask the store to run Git and parse what it prints,
-//! so they live in a file of their own that
-//!  imports the store and that the store does not import.
+//! these operations only ask the store to run Git and parse what it prints,
+//! so they live in a file of their own that imports the store and that the store does not import.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -91,11 +88,9 @@ use std::sync::Arc;
 /// 2,048 object names stay far below any argument limit.
 ///  Exempt from a citation under `LQM` (class:
 /// chunk size):
-/// it splits one command into several starts of the same
-///  command,
+/// it splits one command into several starts of the same command,
 /// so the result is the same and only the number of starts changes.
-/// Classed once in
-///  `doc/planning/cli-git-shipped-limits-audit.md`,
+/// Classed once in `doc/planning/cli-git-shipped-limits-audit.md`,
 /// "Exempt limits";
 /// the coordinator's pick under the owner's delegation,
 ///  open to the owner's veto.
@@ -104,8 +99,7 @@ const COMMIT_CHUNK_SIZE: usize = PATHSPEC_CHUNK_SIZE;
 impl CandidateStore {
     /// What:
     /// Every file of the `HEAD` commit with its mode and object;
-    /// nothing when the
-    ///       branch has no commit yet.
+    /// nothing when the branch has no commit yet.
     /// Why:
     ///  A policy that compares the candidate state with `HEAD` reads `HEAD`'s copy of
     ///       a file without naming the path in an object request,
@@ -128,8 +122,7 @@ impl CandidateStore {
     /// Why:
     ///  Policies that compare candidates with the parents of a commit read each parent's files
     ///       the way they read `HEAD`'s.
-    /// `--full-tree` lists from the top level whatever directory
-    ///       Git runs in.
+    /// `--full-tree` lists from the top level whatever directory Git runs in.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -179,14 +172,11 @@ impl CandidateStore {
     /// What:
     /// The parents of these commits that are not among the commits themselves,
     /// each once,
-    /// in
-    ///       the order of the commits and then of their parents.
+    /// in the order of the commits and then of their parents.
     /// Why:
     ///  A pushed commit's parent that is also pushed is new to the remote,
-    /// so only the parents
-    ///       outside the given commits count as already published.
-    /// One `rev-list` answers 2,048
-    ///       commits,
+    /// so only the parents outside the given commits count as already published.
+    /// One `rev-list` answers 2,048 commits,
     /// so the process count does not grow with the commits.
     ///
     /// In TS you'd write (pseudocode):
@@ -235,8 +225,7 @@ impl CandidateStore {
     /// each against every parent (or the empty tree for a root commit).
     /// Why:
     ///   A pushed commit's changes are the content a manual-push scan reads;
-    /// the listing is the one the
-    ///  landed-delta source already uses.
+    /// the listing is the one the landed-delta source already uses.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts

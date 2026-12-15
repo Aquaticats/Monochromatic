@@ -3,8 +3,7 @@
 //!  the question every removal puts to root's holder read,
 //!  and the trait the handler answers it through.
 //! Why:
-//!  The design puts a read-only preflight over every holder namespace before the
-//!  first structural act,
+//!  The design puts a read-only preflight over every holder namespace before the first structural act,
 //!  the first signal and the first unmount,
 //!  and this turn made the unmount,
 //!  which is the first change a two-force removal made
@@ -12,8 +11,7 @@
 //!  "The preflight");
 //!  so the read stands here,
 //!  before the staging record is written and before the bind.
-//!  The owner answered on 2026-12-07 that root reads every holder namespace at
-//!  every removal
+//!  The owner answered on 2026-12-07 that root reads every holder namespace at every removal
 //!  (`doc/decision/cli-git-zfs-holder-scan-names-every-holder-it-can-read.md`,
 //!  "The owner's answer of 2026-12-07:
 //!  root scans at every removal"),
@@ -24,16 +22,13 @@
 //!  The answer is the turn's own refusal,
 //!  so the step word and the sentence a person reads are the design's,
 //!  and a read that passed returns nothing to the turn:
-//!  a scan's own unfinished reads are reported beside the receipt and refuse
-//!  nothing
+//!  a scan's own unfinished reads are reported beside the receipt and refuse nothing
 //!  (`doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`,
 //!  "One answer of 2026-12-01:
 //!  no unfinished read of the holder scan stops a two-force removal").
 //!  The trait is declared here and answered by the handler's own arm because the
-//!  two folders sit in a loop the crate's `rust/folder-uses-links` rule lets
-//!  lose a use and never gain one,
-//!  so this folder names no folder of the arm and the arm answers a question this
-//!  folder owns.
+//!  two folders sit in a loop the crate's `rust/folder-uses-links` rule lets lose a use and never gain one,
+//!  so this folder names no folder of the arm and the arm answers a question this folder owns.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -55,13 +50,10 @@ use std::path::Path;
 ///  The scan is bound to the dataset and the nonce,
 ///  the sentences name the slot,
 ///  and the row is the copy the reads are about,
-///  so one value carries the whole question and no caller can pair a sentence
-///  with another clone's scan.
+///  so one value carries the whole question and no caller can pair a sentence with another clone's scan.
 ///  The nonce is the request's own at both counts,
-///  which is what makes the scan file of an ordinary removal one the wrapper
-///  reads back under the nonce it asked with.
-///  Whether the count is forced decides which question the read asks of the
-///  holders it saw:
+///  which is what makes the scan file of an ordinary removal one the wrapper reads back under the nonce it asked with.
+///  Whether the count is forced decides which question the read asks of the holders it saw:
 ///  a forced removal must know it can finish with every one of them,
 ///  and an ordinary removal ends none and stops at the first one.
 ///
@@ -90,14 +82,12 @@ pub(crate) struct TheSlotTheBindIsAbout<'a> {
 }
 
 /// What:
-///  The read every removal makes over every holder namespace before the turn
-///  changes anything.
+///  The read every removal makes over every holder namespace before the turn changes anything.
 /// Why:
 ///  The turn asks it once,
 ///  before the staging record and the bind,
 ///  and the answer is either the turn's refusal or nothing,
-///  so a build whose arm carries no read asks nothing and the turn is what it
-///  was.
+///  so a build whose arm carries no read asks nothing and the turn is what it was.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -107,15 +97,13 @@ pub(crate) trait ThePreflightBeforeTheBind {
     /// What:
     ///  Scan the clone's dataset,
     ///  publish the scan's own text beside the receipt,
-    ///  and answer what the count this removal carried makes of the holders the
-    ///  scan named.
+    ///  and answer what the count this removal carried makes of the holders the scan named.
     ///
     /// A forced removal preflights every holder namespace the scan named.
     /// An ordinary removal refuses a holder the scan named,
     /// because it ends no holder.
     ///
-    /// Answers the turn's refusal where a holder namespace cannot be finished
-    /// with,
+    /// Answers the turn's refusal where a holder namespace cannot be finished with,
     /// a holder is named to a removal that ends none,
     /// a read the preflight cannot make,
     /// or the scan's own text cannot be published,

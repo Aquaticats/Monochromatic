@@ -2,8 +2,7 @@
 //!  The person's own work in the paths a merge changes:
 //! what the worktree held,
 //! what the index held,
-//! and the
-//!  objects and ref that keep both from `git gc` while the merge runs.
+//! and the objects and ref that keep both from `git gc` while the merge runs.
 //! Why:
 //!  A merge replaces exactly these paths,
 //! so their bytes must exist somewhere recovery can find them before the
@@ -11,8 +10,7 @@
 //! "Merges and commits never fail").
 //!  The record is written once and never rewritten,
 //! so the capture travels with it,
-//! and a capture is read back only
-//!  through this file,
+//! and a capture is read back only through this file,
 //! which is also what keeps the record's shape and the bytes it names from drifting apart.
 //!
 //! In TS you'd write (pseudocode):
@@ -30,15 +28,12 @@ use serde_json::{
 ///  The worktree's file at one captured path:
 /// its kind,
 /// the bytes exactly as they stood,
-/// and the bytes as Git records them for
-///  the path.
+/// and the bytes as Git records them for the path.
 /// Why:
 ///  The raw bytes are what a person sees with their editor,
-/// so restoring them is the only way to give back
-///  exactly what they had;
+/// so restoring them is the only way to give back exactly what they had;
 /// clean filters and line endings make the bytes Git records differ from those,
-/// and the
-///  merge is computed on the recorded form,
+/// and the merge is computed on the recorded form,
 /// as `git stash` does.
 ///
 /// In TS you'd write (pseudocode):
@@ -88,8 +83,7 @@ pub struct CapturedIndex {
 /// Why:
 ///  The two layers are separate edits:
 /// a staged edit is what a commit would record,
-/// and the worktree file may hold
-///  more on top of it,
+/// and the worktree file may hold more on top of it,
 /// so each is merged with the merge on its own and put back in its own place.
 ///
 /// In TS you'd write (pseudocode):
@@ -113,8 +107,7 @@ pub struct CapturedPath {
 ///  Everything one merge keeps of the person's work.
 /// Why:
 ///  The commit is the tree of slots the record's objects are named from,
-/// and the reference is what keeps that commit from
-///  `git gc`;
+/// and the reference is what keeps that commit from `git gc`;
 /// both are read only through this file.
 ///
 /// In TS you'd write (pseudocode):
@@ -195,8 +188,7 @@ fn holds(
 /// as slots of one flat tree.
 /// Why:
 ///  A tree keeps the objects from being collected,
-/// and a flat list of numbered names is a tree `git mktree`
-///  makes without a scratch index,
+/// and a flat list of numbered names is a tree `git mktree` makes without a scratch index,
 /// while the paths themselves stay in the record where their bytes are exact.
 ///
 /// In TS you'd write (pseudocode):
@@ -265,8 +257,7 @@ fn index_json(staged: &CapturedIndex) -> Value {
 /// Why:
 ///   Every text is quoted by the JSON writer,
 /// so a path that holds a quote or a newline cannot corrupt the record,
-/// and the
-///  bytes of the path travel beside its text.
+/// and the bytes of the path travel beside its text.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -332,8 +323,7 @@ fn object<'a>(
 /// or nothing when any part of it is not the shape this file writes.
 /// Why:
 ///   A malformed capture must fail closed rather than be guessed at:
-/// the bytes it names are the person's only copy once the
-///  checkout changed.
+/// the bytes it names are the person's only copy once the checkout changed.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

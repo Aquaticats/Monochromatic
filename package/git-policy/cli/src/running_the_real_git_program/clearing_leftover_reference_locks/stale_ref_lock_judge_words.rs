@@ -64,8 +64,7 @@ pub(crate) fn process_state_words(
 ///  Whether the lock looks older than the boot by the wall clock.
 /// Why:
 ///  Only words the notice:
-///  a forward correction of the clock
-///   during the boot makes a lock that a live Git holds look older than the boot,
+///  a forward correction of the clock during the boot makes a lock that a live Git holds look older than the boot,
 ///  so no lock is removed on it.
 ///
 /// In TS you'd write (pseudocode):

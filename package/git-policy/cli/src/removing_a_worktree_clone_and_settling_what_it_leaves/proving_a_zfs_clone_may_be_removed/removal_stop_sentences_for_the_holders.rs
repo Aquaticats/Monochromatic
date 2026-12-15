@@ -1,15 +1,13 @@
 //! What:
 //!  The three sentences a removal prints about holders it never ended:
 //!  the two a fresh scan still finds the clone held by,
-//!  and the one the handler's own read answered when it found a holder before
-//!  an ordinary removal's first mount call.
+//!  and the one the handler's own read answered when it found a holder before an ordinary removal's first mount call.
 //! Why:
 //!  Each names what stands,
 //!  that nothing was destroyed,
 //!  and the way forward,
 //!  and the last says which of the two ways the person's own force count opens.
-//!  They live in a file of their own because the stop's own sentences had
-//!  reached the crate's line limit,
+//!  They live in a file of their own because the stop's own sentences had reached the crate's line limit,
 //!  and the stop asks them from one arm.
 //!
 //! In TS you'd write (pseudocode):
@@ -62,8 +60,7 @@ pub(super) fn the_holder_the_handler_named(said: &str) -> String {
 ///  and no forced act ran,
 ///  and it says what stands,
 ///  that nothing was destroyed,
-///  and the command that puts the clone back while the plan records nothing
-///  destroyed.
+///  and the command that puts the clone back while the plan records nothing destroyed.
 ///  It lives here rather than beside the other sentences because the stop's
 ///  own file had reached the crate's line limit.
 ///
@@ -107,12 +104,10 @@ pub(super) fn the_holders_see_the_clone(stop: &RemovalStop) -> String {
 /// What:
 ///  The sentence this stop prints.
 /// Why:
-///  It is one of the two stops a removal makes about the holders a fresh scan
-///  found,
+///  It is one of the two stops a removal makes about the holders a fresh scan found,
 ///  and both say what stands,
 ///  that nothing was destroyed,
-///  and the command that puts the clone back while the plan records nothing
-///  destroyed.
+///  and the command that puts the clone back while the plan records nothing destroyed.
 ///  They live here rather than beside the other sentences because the stop's
 ///  own file had reached the crate's line limit.
 ///

@@ -10,8 +10,7 @@
 //!  read every process's namespace or remove a real registration,
 //!  so each is a value a control scripts and the release answers differently.
 //!  The pool,
-//! the check and the snapshot device are the ones the destruction step's controls
-//!  already script,
+//! the check and the snapshot device are the ones the destruction step's controls already script,
 //!  so a whole-removal control differs from them in exactly the seams this file adds.
 //!  Never part of the release executable.
 //!
@@ -189,8 +188,7 @@ impl RemovalUnmount for ADoneUnmount {
 ///  The head device a control answers,
 ///  keeping every request and the plan the moment before each one.
 /// Why:
-///  A control's claim that the plan said `requested` before the request is a claim about this
-///  seam,
+///  A control's claim that the plan said `requested` before the request is a claim about this seam,
 ///  so the seam reads the plan's own file where the release wrote it.
 ///
 /// In TS you'd write (pseudocode):
@@ -222,8 +220,7 @@ pub struct ScriptedHead {
 ///  The head device a control answers,
 ///  keeping every request and the plan the moment before each one.
 /// Why:
-///  A control's claim that the plan said `requested` before the request is a claim about this
-///  seam,
+///  A control's claim that the plan said `requested` before the request is a claim about this seam,
 ///  so the seam reads the plan's own file where the release wrote it,
 ///  and a successful request hides the clone from the probe.
 ///
@@ -554,8 +551,7 @@ impl RegistrationSettle for ScriptedSettle {
 ///  it makes nothing and counts the calls it was asked.
 /// Why:
 ///  The order makes that folder before it asks for an unmount,
-///  and a control about another step says here that the folder is not what it
-///  is about,
+///  and a control about another step says here that the folder is not what it is about,
 ///  so nothing it does reads this machine's account or its pin.
 ///
 /// In TS you'd write (pseudocode):
@@ -651,8 +647,7 @@ pub fn complete(
 ///  The same call over the moment a control hands the records,
 ///  which is the removal's command-path clock in the release.
 /// Why:
-///  The origin cleanup record's own reader decides which spellings of a moment it
-///  accepts,
+///  The origin cleanup record's own reader decides which spellings of a moment it accepts,
 ///  so a control that is about that record's words hands in the moment it is about
 ///  rather than this file's healthy one.
 ///
@@ -1349,8 +1344,7 @@ impl TheHoldersAForceEnds for AnArmThatRefusesOverTheStateItWasHanded {
 ///  which is what a real batch leaves behind and a fixed list cannot.
 /// Why:
 ///  The completion settles every name by a fresh read,
-///  so a pool that kept listing a destroyed snapshot would make every removal stop as if the
-///  kernel had done nothing.
+///  so a pool that kept listing a destroyed snapshot would make every removal stop as if the kernel had done nothing.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -1373,8 +1367,7 @@ impl LivePool {
     ///  One pool over the fixture's own tuple,
     ///  with the origin snapshot an origin cleanup record can name.
     /// Why:
-    ///  The clone's two own snapshots and the checkout's one origin snapshot are the design's
-    ///  healthy state,
+    ///  The clone's two own snapshots and the checkout's one origin snapshot are the design's healthy state,
     ///  and the origin snapshot's own name is the record's key.
     ///
     /// In TS you'd write (pseudocode):
@@ -1679,8 +1672,7 @@ pub fn the_origin_full_name() -> String {
 /// Why:
 ///  The step 14 fixture names its origin snapshot `origin`,
 ///  which the cleanup record's grammar refuses,
-///  so every control that reaches the origin record starts from the same tuple
-///  with the add's own name.
+///  so every control that reaches the origin record starts from the same tuple with the add's own name.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -1696,8 +1688,7 @@ pub fn the_checks_pool() -> Pool {
     return the_checks_pool_with(MARK_OFF);
 }
 
-/// The same pool with the origin snapshot's `defer_destroy` mark as a control
-/// names it,
+/// The same pool with the origin snapshot's `defer_destroy` mark as a control names it,
 /// which is the one field a mark control changes.
 pub fn the_checks_pool_with(mark: u64) -> Pool {
     return the_checks_pool_of(mark, NvList::new());

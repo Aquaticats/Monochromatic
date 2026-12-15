@@ -4,21 +4,18 @@
 //!  the snapshot-name prefix it destroys
 //!  and whether it recurses.
 //! Why:
-//!  The project kept the guard's current scope and asked the route to report
-//!  its limit
+//!  The project kept the guard's current scope and asked the route to report its limit
 //!  (`doc/planning/cli-git-zfs-worktree-design-proposal.md`,
 //!  "Space-pressure pruning" under "Project decisions",
 //!  answered "Current scope (Recommended)";
 //!  plan step 20,
 //!  "What it builds":
 //!  "the report of the space guard's actual scope").
-//!  The guard prunes `<dataset>@autosnap_*` of its one configured dataset and
-//!  nothing else,
+//!  The guard prunes `<dataset>@autosnap_*` of its one configured dataset and nothing else,
 //!  so it cannot free a descendant dataset's hourlies or the
 //!  `git-worktree-clone-origin-` snapshots a living clone pins,
 //!  which is the space that fills when home is snapshotted recursively.
-//!  A guard that recursed would destroy a living worktree's history before
-//!  its expiry,
+//!  A guard that recursed would destroy a living worktree's history before its expiry,
 //!  so that reading is a finding rather than a pass.
 //!  The facts are values,
 //!  so nothing here runs the guard or reads `/usr/local/sbin`.
@@ -83,12 +80,10 @@ pub struct SpaceGuardFacts {
 
 /// What:
 ///  The scope report:
-///  the check's answer and every line a person reads to know what the guard
-///  cannot free.
+///  the check's answer and every line a person reads to know what the guard cannot free.
 /// Why:
 ///  The answer is one line in the report,
-///  and the account of the datasets it cannot reach is what a person deciding
-///  about space needs,
+///  and the account of the datasets it cannot reach is what a person deciding about space needs,
 ///  so both travel together.
 ///
 /// In TS you'd write (pseudocode):
@@ -108,8 +103,7 @@ pub struct ScopeAnswer {
 /// Why:
 ///  It is the one entry the wiring step calls for this check,
 ///  and a change to the dataset,
-///  recursion or snapshot names invalidates
-///  the list of snapshots the decided guard cannot prune.
+///  recursion or snapshot names invalidates the list of snapshots the decided guard cannot prune.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

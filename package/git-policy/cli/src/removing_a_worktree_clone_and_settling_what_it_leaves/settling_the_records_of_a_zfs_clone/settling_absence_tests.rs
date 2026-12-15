@@ -132,8 +132,7 @@ fn a_refused_listing_is_evidence() {
 /// Why:
 ///  A refusal about a plan sends a person to this command,
 ///  so the stop at the pool's answer carries the plan's words,
-///  and only a proved absence lets the plan's sentence say the release has no
-///  route
+///  and only a proved absence lets the plan's sentence say the release has no route
 ///  (issue 6675).
 ///
 /// In TS you'd write (pseudocode):

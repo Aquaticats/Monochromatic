@@ -107,8 +107,7 @@ fn long_command_line() -> Vec<String> {
 /// so the look finds no service.
 /// Why:
 ///   The limit exists to keep one process from filling memory,
-/// and a limit below what a program may carry counts an ordinary program as one that
-///  may be the earlier helper:
+/// and a limit below what a program may carry counts an ordinary program as one that may be the earlier helper:
 /// a commit whose message travels in its arguments,
 /// a script passed with `-e`,
 /// and a `podman run` line with its mounts all carry tens of kilobytes,
@@ -179,8 +178,7 @@ fn a_look_that_takes_a_while_is_awaited_and_leaves_the_other_tasks_their_turns()
 /// the safety valve that makes a wait which blocks the worker fail the control instead of hanging it.
 /// Why longer than `CEILING_OF_A_HELD_LOOK`:
 ///   The look must reach its ceiling while the scan is still held,
-/// and a machine that takes seconds to schedule either
-///  thread still leaves the two apart.
+/// and a machine that takes seconds to schedule either thread still leaves the two apart.
 const RELEASE_BOUND: Duration = Duration::from_secs(10);
 
 /// The ceiling of the held look;
@@ -196,13 +194,11 @@ const CEILING_OF_A_HELD_LOOK: Duration = Duration::from_secs(2);
 /// and ends once it is.
 /// Why:
 ///   Whether the wait for a scan is awaited or blocks the worker is a fact about two threads,
-/// not about how
-///  long anything took:
+/// not about how long anything took:
 /// an awaited wait reaches its ceiling while the scan is still inside the blocking pool,
 /// and a wait
 ///  that blocked the worker reaches it only after the scan ended.
-///  The scan's own bound keeps a blocking wait from hanging
-///  the control.
+///  The scan's own bound keeps a blocking wait from hanging the control.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -297,18 +293,14 @@ async fn held_look_awaited(ceiling: Duration) -> Option<Holding> {
 ///  whatever the machine's speed.
 /// The held scan makes the scan's own end a fact this control chooses,
 /// not a duration,
-/// and it is
-///  still inside the blocking pool when the look returns.
+/// and it is still inside the blocking pool when the look returns.
 /// A ticker or an elapsed bound read how the operating system scheduled this
-///  runtime's single worker instead (this control read 336 ms of a 150 ms scan in a folder run of 745
-///  controls),
+///  runtime's single worker instead (this control read 336 ms of a 150 ms scan in a folder run of 745 controls),
 /// which is the same reading a blocking wait gives.
 /// The scan is let go only after the look returned,
-/// so a wait that
-///  blocked the worker cannot reach the release:
+/// so a wait that blocked the worker cannot reach the release:
 /// the scan ends at `RELEASE_BOUND` by itself,
-/// and the control
-///  fails with what that means instead of hanging.
+/// and the control fails with what that means instead of hanging.
 /// The look runs on a runtime of its own here,
 /// because the ticker helper's runtime does not drive a ceiling's timer until
 ///  the blocking job it covers ends (measured),

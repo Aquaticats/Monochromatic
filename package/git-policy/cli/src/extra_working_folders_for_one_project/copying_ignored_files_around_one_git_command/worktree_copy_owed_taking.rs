@@ -122,11 +122,9 @@ fn by_mark_name(
 /// or answers that another command holds it.
 /// Why:
 ///   The take is one exclusive create whose name carries this command's owner,
-/// so of two commands that find the same dead
-///  claim exactly one copies;
+/// so of two commands that find the same dead claim exactly one copies;
 /// a marker whose owner died is taken over,
-/// because nothing of that command runs and
-///  the worktree it would have filled is still unfilled.
+/// because nothing of that command runs and the worktree it would have filled is still unfilled.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -288,12 +286,10 @@ pub(crate) enum Filling {
 ///  Removes the taking markers of commands that no longer run.
 /// Why:
 ///   A marker holds the copy of one destination back for as long as its owner lives,
-/// and a command killed after making one
-///  leaves it behind;
+/// and a command killed after making one leaves it behind;
 /// removing it loses nothing,
 /// because the marker says only which command was copying,
-/// and its
-///  name carries the owner that is gone.
+/// and its name carries the owner that is gone.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

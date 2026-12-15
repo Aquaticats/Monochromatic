@@ -222,12 +222,10 @@ pub fn open_chain_beneath(
 /// Open the directory at `names` below `root`,
 /// one component at a time,
 /// refusing a link,
-/// a mount point or a directory on
-///  another device (a subvolume of a btrfs filesystem has its own).
+/// a mount point or a directory on another device (a subvolume of a btrfs filesystem has its own).
 ///
 /// Why:
-///  A caller that acts on the deepest folder and names no hop takes the same hop the chain above
-///  takes,
+///  A caller that acts on the deepest folder and names no hop takes the same hop the chain above takes,
 ///  so no second loop here can keep another device or boundary policy;
 ///  only the handles kept differ,
 ///  because this one holds one descriptor at a time and answers a path of any depth.

@@ -4,22 +4,19 @@
 //!  each setting with the line it stands on,
 //!  and the reasons a text cannot be proved to be what sanoid reads.
 //! Why:
-//!  The coverage check compares a person's configuration with the decided
-//!  coverage,
+//!  The coverage check compares a person's configuration with the decided coverage,
 //!  and the order of the sections is part of that comparison,
 //!  because sanoid copies a recursive section's settings onto every child
 //!  without checking for a child section of its own
 //!  (`/usr/bin/sanoid:1110`).
 //!  A text this reading refuses is answered unknown and never as a pass,
 //!  because a guess here would claim a coverage nobody proved.
-//!  The readings follow what the installed `Config::IniFiles` 3.000003 and
-//!  sanoid 2.3.0 do on this host,
+//!  The readings follow what the installed `Config::IniFiles` 3.000003 and sanoid 2.3.0 do on this host,
 //!  measured on 2026-11-25:
 //!  keys are case-sensitive,
 //!  a repeated key keeps its first value,
 //!  values are trimmed at both ends,
-//!  and only a line whose first non-space character is `#` or `;` is a
-//!  comment.
+//!  and only a line whose first non-space character is `#` or `;` is a comment.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -57,8 +54,7 @@ pub struct DuplicateKey {
 ///  One setting together with the line it stands on.
 /// Why:
 ///  A finding names the line a person edits,
-///  and the rendering type carries no line because it is also the text a
-///  correction adds.
+///  and the rendering type carries no line because it is also the text a correction adds.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -117,8 +113,7 @@ pub struct ReadConfig {
 /// Why:
 ///  Each refusal names the line a person edits,
 ///  and the report answers unknown rather than finding,
-///  because this build proves nothing about a text it did not read
-///  completely.
+///  because this build proves nothing about a text it did not read completely.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -239,8 +234,7 @@ impl ReadSection {
         return SettingLookup::Absent;
     }
 
-    /// Whether the section turns its datasets' snapshots off with a word sanoid
-    /// reads as false.
+    /// Whether the section turns its datasets' snapshots off with a word sanoid reads as false.
     pub fn snapshots_off(&self) -> bool {
         return match self.setting(AUTOSNAP_SETTING) {
             SettingLookup::Found {

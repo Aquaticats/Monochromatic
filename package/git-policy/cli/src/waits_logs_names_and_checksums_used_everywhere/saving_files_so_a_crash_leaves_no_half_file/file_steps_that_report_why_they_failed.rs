@@ -105,8 +105,7 @@ pub fn remove_file_if_present(path: &Path) -> Result<(), RecoveryError> {
 /// Why:
 ///   With `core.lockfilePid=true`,
 ///  Git writes `index~pid.lock` beside `index.lock`;
-///  the
-///       incumbent's `lockPidPath` names it this way.
+///  the incumbent's `lockPidPath` names it this way.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

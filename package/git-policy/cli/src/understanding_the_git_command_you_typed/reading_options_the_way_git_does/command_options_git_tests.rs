@@ -2,10 +2,8 @@
 //!  Differential controls of the tokenizer against Git 2.56.0's own option parser.
 //! Why:
 //!  Every single token of a broad alphabet,
-//!  and every pair that starts with a
-//!      context-setting token,
-//!  is compared with the real binary instead of with
-//!      expectations written by hand.
+//!  and every pair that starts with a context-setting token,
+//!  is compared with the real binary instead of with expectations written by hand.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts

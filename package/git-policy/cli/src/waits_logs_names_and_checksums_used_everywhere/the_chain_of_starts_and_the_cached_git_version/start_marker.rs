@@ -5,10 +5,8 @@
 //!  and the one lookup of it in an environment.
 //! Why:
 //!  The guard that stops a wrapper which was started as Git,
-//!  the chain record a launcher cannot erase and the
-//!  builders that start Git all speak this text,
-//! so its format lives in one module they read instead of one of
-//!  them.
+//!  the chain record a launcher cannot erase and the builders that start Git all speak this text,
+//! so its format lives in one module they read instead of one of them.
 //!  A marker older than the count (`pid`,
 //! identity and mode only) is read as a first start,
 //!  which is what it was.
@@ -43,8 +41,7 @@ pub const STARTED_AS_GIT_VARIABLE: &str = "CLI_GIT_STARTED_AS_GIT";
 ///  The most starts of real Git one chain may hold before a wrapper stops it.
 /// Why:
 ///   The guard below recognises the process a marker names,
-/// and a script named `git` that starts the wrapper as a child puts
-///  itself between the two,
+/// and a script named `git` that starts the wrapper as a child puts itself between the two,
 /// so the same wrapper start arrives looking like one further down a chain
 ///  (`doc/planning/cli-git-entry-and-service-lifecycle-route-findings-on-main.md`,
 /// finding 1).
@@ -58,11 +55,9 @@ pub const STARTED_AS_GIT_VARIABLE: &str = "CLI_GIT_STARTED_AS_GIT";
 /// measured there).
 /// So the bound sits above a chain three times as long,
 ///  32 starts,
-/// and a chain that leads back without a real Git of the person's between its levels ends at the 33rd
-///  start,
+/// and a chain that leads back without a real Git of the person's between its levels ends at the 33rd start,
 /// measured at 1.3 s from the first wrapper to the refusal.
-/// A stop one level too early is repaired by
-///  the person who reads the message;
+/// A stop one level too early is repaired by the person who reads the message;
 /// a chain that never ends is not.
 pub const MOST_STARTS_IN_ONE_CHAIN: u32 = 32;
 
@@ -70,8 +65,7 @@ pub const MOST_STARTS_IN_ONE_CHAIN: u32 = 32;
 /// The byte between the fields of the marker:
 /// the unit separator,
 /// which a process number,
-/// a birth identity or a mode
-///  word never contains.
+/// a birth identity or a mode word never contains.
 pub const FIELD_SEPARATOR: char = '\u{1f}';
 
 /// The mode word of a start that replaces the starting process.
@@ -92,8 +86,7 @@ const QUERY_WORD: &str = "query";
 /// Why:
 ///   The two ways leave different traces.
 /// A replaced process keeps its number,
-/// so the started program is the very process
-///  the marker names;
+/// so the started program is the very process the marker names;
 /// a child has the starter as its parent.
 /// The check looks at the trace its mode leaves and nowhere else.
 ///
@@ -112,8 +105,7 @@ pub enum StartMode {
     /// with its output captured and its standard input closed,
     /// so nothing of the person's can run under it:
     /// a wrapper that arrives as the Git of such a start came from the file that Git is,
-    /// which
-    ///  is the wrapper leading back to itself.
+    /// which is the wrapper leading back to itself.
     Query,
 }
 
@@ -127,8 +119,7 @@ pub enum StartMode {
 /// a borrowed view).
 /// Why:
 ///   The check compares these facts with the live process;
-/// keeping them in one value lets a test hand the check
-///  a marker without touching the real environment.
+/// keeping them in one value lets a test hand the check a marker without touching the real environment.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

@@ -1,7 +1,6 @@
 //! Controls for the removal of a stale lock:
 //! it takes away only the file it found stale,
-//! and a lock another program placed in
-//!  its place is never removed.
+//! and a lock another program placed in its place is never removed.
 
 use super::*;
 use crate::waiting_your_turn_to_change_git_files::holding_the_index_lock_for_the_commit_service::holding_the_lock_after_it_is_placed::IndexLock;
@@ -86,8 +85,7 @@ fn a_stale_lock_is_removed_and_leaves_no_file() {
 /// Another program that places its own lock after the stale one was found,
 /// and before it was removed,
 /// keeps its lock:
-/// the file
-///  the removal takes is looked at again,
+/// the file the removal takes is looked at again,
 /// and a file that is not the stale one is put back where it was.
 #[test]
 fn a_lock_placed_after_the_stale_one_was_found_is_not_removed() {
@@ -136,17 +134,13 @@ fn a_foreign_lock_and_a_running_holders_lock_stay() {
 
 /// What:
 ///  A reclaimer that is working on a live lock another instance placed (it judged the stale lock that stood there before,
-/// then the
-///  name was reclaimed and taken) leaves that lock under its name for the whole time,
-/// so a third program (Git) cannot create the
-///  lock.
+/// then the name was reclaimed and taken) leaves that lock under its name for the whole time,
+/// so a third program (Git) cannot create the lock.
 /// Why:
 ///   This is the race two services reclaiming one physical index (an alternate index shared by two worktrees) could run:
-/// the
-///  earlier reclaim took the live lock aside by a rename,
+/// the earlier reclaim took the live lock aside by a rename,
 /// and Git created `index.lock` while it was off its name,
-/// which left the
-///  live holder's lock stranded and the batch open.
+/// which left the live holder's lock stranded and the batch open.
 /// The first version of this control failed on that code (`dd37f0c462`).
 ///
 /// In TS you'd write (pseudocode):
@@ -250,8 +244,7 @@ fn a_reclaimer_whose_judged_file_was_replaced_removes_nothing() {
 
 /// Refused:
 /// while one reclaimer holds a stale lock to remove it,
-/// a second reclaimer of the same lock backs off and removes
-///  nothing,
+/// a second reclaimer of the same lock backs off and removes nothing,
 /// so it cannot remove what a landing placed after the first;
 /// the first still removes the stale lock.
 #[test]
@@ -286,12 +279,10 @@ fn a_second_reclaimer_of_one_stale_lock_backs_off_while_the_first_holds_it() {
 
 /// A landing on a file system that takes no claim file treats the stale lock as a held lock:
 /// it waits to its ceiling,
-/// withdraws
-///  the commit with the index in use,
+/// withdraws the commit with the index in use,
 /// leaves the lock where it is,
 /// and tells the person which lock it is,
-/// whose batch and
-///  process left it,
+/// whose batch and process left it,
 /// and how to remove it.
 #[test]
 fn a_landing_that_can_place_no_claim_waits_to_its_ceiling_and_names_the_stale_lock() {
@@ -340,16 +331,13 @@ fn a_landing_that_can_place_no_claim_waits_to_its_ceiling_and_names_the_stale_lo
 
 /// The old sequence took a live lock aside by a rename,
 /// so the lock's name was empty for a while and Git could take it.
-/// The
-///  directory is watched while a reclaimer works on a live lock,
+/// The directory is watched while a reclaimer works on a live lock,
 /// and no event may name the lock:
 /// no rename,
 /// no removal,
-/// no
-///  creation.
+/// no creation.
 /// The scheduling is the kernel's own,
-/// so the control needs no hook inside the reclaimer and fails against the old
-///  sequence behind the same call.
+/// so the control needs no hook inside the reclaimer and fails against the old sequence behind the same call.
 #[test]
 fn a_reclaimer_that_finds_a_live_lock_leaves_no_event_on_the_lock_name() {
     let (root, index) = index_in("reclaim-live-no-event");
@@ -395,11 +383,9 @@ fn a_reclaimer_that_finds_a_live_lock_leaves_no_event_on_the_lock_name() {
 }
 
 /// The notice for a stale lock that is not removed describes the file the reclaimer judged,
-/// not whatever stands at the name when the
-///  notice is written:
+/// not whatever stands at the name when the notice is written:
 /// when the stale lock is replaced by a live landing's lock in between,
-/// the notice names the stale lock's
-///  process,
+/// the notice names the stale lock's process,
 /// and never calls the live lock's process gone.
 #[test]
 fn the_notice_names_the_judged_stale_lock_and_not_a_live_replacement() {

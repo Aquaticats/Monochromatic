@@ -7,17 +7,14 @@
 //! Why:
 //!  A restart drops the intent of a batch whose branch never moved,
 //! and finishes one the branch shows;
-//! every
-//!  question Git could not answer leaves the batch open,
+//! every question Git could not answer leaves the batch open,
 //! because the owner's rule is "never discard user data" and a
 //!  Git that said nothing has not said the branch is unmoved.
 //! Each question has two faces:
-//! the synchronous one a caller on a thread
-//!  asks,
+//! the synchronous one a caller on a thread asks,
 //! and the awaited one a task of the runtime asks,
 //! which awaits every Git child on the runtime.
-//! They are
-//!  this file rather than `service_land_finish.rs` to keep both under the file-size limit
+//! They are this file rather than `service_land_finish.rs` to keep both under the file-size limit
 //! (`AGENTS.md`,
 //! `MXL`).
 //!
@@ -49,19 +46,16 @@ const NOT_AN_ANCESTOR: i32 = 1;
 /// What:
 ///  The value of `reference` in the repository:
 /// its commit name,
-/// an empty name when Git says for certain that the reference is
-///  not there,
+/// an empty name when Git says for certain that the reference is not there,
 /// and nothing when Git gave no answer.
 ///  `Option<String>` is "an answer or none".
 /// Why:
 ///   A restart drops the intent of a batch whose branch never moved.
 /// A Git that could not be started,
-/// or that failed in any way
-///  other than "no such reference" (a lock,
+/// or that failed in any way other than "no such reference" (a lock,
 /// a stuck mount,
 /// a repository that cannot be read),
-/// has not said the branch is
-///  unmoved,
+/// has not said the branch is unmoved,
 /// so the caller keeps the batch open.
 /// `--quiet` makes a missing reference exit 1 with nothing on the standard error;
 ///  every other failure exits 128,
@@ -84,11 +78,9 @@ fn current_value(
 /// Why:
 ///   A task of the runtime cannot enter it to wait for a child
 /// (`transaction_git_awaiting.rs`),
-/// and a restart decides an open batch once it is
-///  a task.
+/// and a restart decides an open batch once it is a task.
 /// The question and the reading of Git's answer are the synchronous face's,
-/// so the two cannot decide a batch
-///  from different answers.
+/// so the two cannot decide a batch from different answers.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -115,8 +107,7 @@ fn current_value_request(intent: &Intent) -> GitRequest {
 /// Why:
 ///  Both faces read Git's answer through this one function,
 /// so a missing reference,
-/// a reference Git
-///  could not read and a Git that could not be started stay three different answers for both of them.
+/// a reference Git could not read and a Git that could not be started stay three different answers for both of them.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -147,8 +138,7 @@ fn value_answered(answered: std::io::Result<GitOutput>) -> Option<String> {
 /// any other failure (an object Git cannot find,
 /// a lock,
 /// a stuck mount) is no answer,
-/// and
-///  a batch is not dropped on no answer.
+/// and a batch is not dropped on no answer.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -166,11 +156,9 @@ fn landed_below(
 ///  `landed_below` with its Git child awaited on the runtime.
 /// Why:
 ///   A task of the runtime cannot enter it to wait for a child,
-/// and the ancestry decides whether a landed batch is finished or
-///  dropped once the restart is a task.
+/// and the ancestry decides whether a landed batch is finished or dropped once the restart is a task.
 /// The question and the reading of Git's answer are the synchronous face's,
-/// so the two
-///  cannot decide differently.
+/// so the two cannot decide differently.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -199,8 +187,7 @@ fn landed_below_request(
 ///  What Git's answer to `landed_below_request` says about the ancestry.
 /// Why:
 ///  Both faces read Git's answer through this one function,
-/// so "not below" is the one status that means no and
-///  every other failure is no answer for both.
+/// so "not below" is the one status that means no and every other failure is no answer for both.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -255,8 +242,7 @@ pub(crate) fn decision_for(
 /// and a restart decides every open batch once it is a task;
 /// the ancestry is asked only when it decides,
 /// and what the two answers mean is the synchronous face's,
-/// so the
-///  two cannot decide one batch differently.
+/// so the two cannot decide one batch differently.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

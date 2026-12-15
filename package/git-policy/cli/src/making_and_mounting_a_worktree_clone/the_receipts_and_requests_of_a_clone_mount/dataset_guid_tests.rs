@@ -5,8 +5,7 @@
 //!  and each refusal.
 //! Why:
 //!  The GUID is the receipt's file name,
-//!  so a second spelling would leave one dataset with two receipts and a
-//!  reader looking at the wrong one.
+//!  so a second spelling would leave one dataset with two receipts and a reader looking at the wrong one.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts

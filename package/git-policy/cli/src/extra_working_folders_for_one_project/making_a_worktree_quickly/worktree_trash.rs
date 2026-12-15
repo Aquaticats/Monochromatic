@@ -3,27 +3,22 @@
 //! set aside the nested worktrees that are ordinary directories,
 //!  the other checkouts,
 //! the caches and the run records that the main-checkout rule leaves out,
-//! into a trash directory inside
-//!  the new subvolume,
+//! into a trash directory inside the new subvolume,
 //! and write down what was made and moved;
 //! and,
 //! once the worktree is in place,
-//! hand the trash to the
-//!  commit service as a work item that empties it (`worktree_trash_dispose.rs`).
+//! hand the trash to the commit service as a work item that empties it (`worktree_trash_dispose.rs`).
 //! Why:
 //!  A snapshot carries everything,
 //! so the leave-out is a removal.
 //! Unlinking about 495 thousand entries takes 14 s,
-//! which the
-//!  person should not wait for;
+//! which the person should not wait for;
 //! renaming 480 directories into one trash directory takes 1.6 s,
 //! 1.2 s of which is the walk.
 //!  The rename keeps the new worktree final at once.
-//! The `.git` pointer of a nested worktree that was copied names another
-//!  worktree's administrative directory,
+//! The `.git` pointer of a nested worktree that was copied names another worktree's administrative directory,
 //! so it is unlinked before anything else and before the add returns.
-//! Nothing the
-//!  main checkout tracks is ever moved,
+//! Nothing the main checkout tracks is ever moved,
 //! and every move and removal names one plain entry below a held directory handle.
 //!
 //! In TS you'd write (pseudocode):
@@ -102,8 +97,7 @@ pub struct Pruned {
     /// absent when nothing was moved into a trash.
     pub trash: Option<TrashManifest>,
     /// How many of the directories moved into the trash came from an earlier add's trash,
-    /// which no other command
-    ///  of this add would ever empty.
+    /// which no other command of this add would ever empty.
     ///  A routine add takes over none:
     /// the stand-ins and the `.git` copy it hands over are its own.
     pub taken_over: usize,
@@ -115,13 +109,11 @@ use crate::extra_working_folders_for_one_project::the_trash_a_worktree_removal_s
 ///  The paths of the snapshot that are never left out,
 /// as repository paths:
 /// every directory above a tracked file,
-/// and every
-///  tracked entry that is itself a directory (a gitlink).
+/// and every tracked entry that is itself a directory (a gitlink).
 /// Why:
 ///   Whatever the name of such a path,
 /// it holds or is tracked content.
-/// A gitlink is a directory in the snapshot with no
-///  tracked file below it,
+/// A gitlink is a directory in the snapshot with no tracked file below it,
 /// so only its own path protects it.
 ///
 /// In TS you'd write (pseudocode):
@@ -190,8 +182,7 @@ fn tracked_below(
 ///  Set aside,
 /// inside a fresh snapshot of the main checkout,
 /// everything the main-checkout rule leaves out;
-/// return how many
-///  directories were set aside and what was made and moved.
+/// return how many directories were set aside and what was made and moved.
 /// Why:
 ///   The order matters:
 /// what the index tracks is worked out first,
@@ -199,20 +190,17 @@ fn tracked_below(
 ///  content refuses the whole leave-out before anything is touched;
 /// then the `.git` pointer of every copied nested worktree
 ///  and of every other checkout goes,
-/// because a Git command run inside such a copy would read and write another worktree's
-///  administrative directory;
+/// because a Git command run inside such a copy would read and write another worktree's administrative directory;
 /// then the directories move into the trash.
 /// A directory above a tracked file,
-/// or a tracked
-///  gitlink,
+/// or a tracked gitlink,
 /// is never moved,
 /// whatever its name.
 /// Names are kept as bytes,
 /// so a name that is not text is never taken for another.
 /// A linked worktree has no cache or run-record rule of its own,
 /// and it hands over everything it ignores,
-/// so only another
-///  command's stage container is left out,
+/// so only another command's stage container is left out,
 /// because that container holds another worktree's ignored state (credentials
 ///  included) and no rule of any source makes it state of this one.
 /// A btrfs stand-in holds nothing and btrfs refuses to rename it,

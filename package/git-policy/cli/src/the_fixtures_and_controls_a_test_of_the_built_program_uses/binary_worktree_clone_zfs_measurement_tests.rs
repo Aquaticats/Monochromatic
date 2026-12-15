@@ -1,16 +1,13 @@
 //! What:
 //!  A measurement for the plan,
 //! not a control:
-//! what one clean same-dataset `git worktree add` saves on disk
-//!  against Git's own checkout of the same tree.
+//! what one clean same-dataset `git worktree add` saves on disk against Git's own checkout of the same tree.
 //! Why:
 //!  The project is choosing between taking the clone rung on ZFS now and taking it once this number exists,
-//! so the number is
-//!  taken where the rung really runs:
+//! so the number is taken where the rung really runs:
 //! in a throwaway guest,
 //! on a pool whose block-clone counters and used bytes say what each arm cost.
-//! The
-//!  arms alternate and repeat,
+//! The arms alternate and repeat,
 //! because one reading of a pool that other steps of the same run also wrote to proves little on its own.
 //!
 //! In TS you'd write (pseudocode):
@@ -59,8 +56,7 @@ const ROUNDS: usize = 2;
 /// Why:
 ///   The measured tree is this crate's own source,
 /// whose size and file count are the run's to report,
-/// so the walk names
-///  nothing by hand,
+/// so the walk names nothing by hand,
 ///  and it reads nothing through a symbolic link:
 ///  every source folder of this crate holds a `uses` folder of links to the folders its code uses
 ///  (`AGENTS.md`,
@@ -114,8 +110,7 @@ fn files_under(directory: &Path) -> Vec<(PathBuf, PathBuf)> {
 /// Why:
 ///   A tree of one large file would measure a case no checkout meets,
 /// and the count and the byte total are what the report states,
-/// so
-///  they come from the files themselves.
+/// so they come from the files themselves.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -146,8 +141,7 @@ fn measured_repository(fixture: &Fixture) -> PathBuf {
 /// the allocated bytes its worktree left there and the cloned blocks the pool counted.
 /// Why:
 ///   The saving is the difference between what Git's checkout allocated and what the clones allocated,
-/// and the cloned blocks are what proves the
-///  wrapper's arm really shared them.
+/// and the cloned blocks are what proves the wrapper's arm really shared them.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -189,8 +183,7 @@ fn cost_of(
 /// the line names the arms,
 /// the rounds,
 /// the tree and the pool's own counters,
-/// so a
-///  reader can repeat it.
+/// so a reader can repeat it.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

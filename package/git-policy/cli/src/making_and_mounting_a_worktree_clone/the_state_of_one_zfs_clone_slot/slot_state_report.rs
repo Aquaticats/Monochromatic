@@ -11,8 +11,7 @@
 //!  (`doc/planning/cli-git-zfs-worktree-design-proposal.md`,
 //!  "Unmounted,
 //! pruned or moved worktrees"),
-//!  and `doctor` and the wrapper's commands print this one shape rather than
-//!  each writing its own lines (plan step 12,
+//!  and `doctor` and the wrapper's commands print this one shape rather than each writing its own lines (plan step 12,
 //!  and step 18's `doctor`).
 //!  The lines are data until a caller prints them,
 //!  so this build changes no stream and no exit status.
@@ -45,8 +44,7 @@ pub const NO_DATASET: &str = "none";
 ///  One slot's report,
 ///  ready to print.
 /// Why:
-///  A caller prints one value and cannot mix the state of one reading with the
-///  evidence of another.
+///  A caller prints one value and cannot mix the state of one reading with the evidence of another.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -76,8 +74,7 @@ impl SlotStateReport {
     ///  The report as the lines a command prints.
     /// Why:
     ///  One shape for every reader,
-    ///  and every line names the field it carries so a person can read the
-    ///  report without the code that wrote it.
+    ///  and every line names the field it carries so a person can read the report without the code that wrote it.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts

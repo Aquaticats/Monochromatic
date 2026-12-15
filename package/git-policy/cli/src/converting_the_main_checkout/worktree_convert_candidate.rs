@@ -8,8 +8,7 @@
 //! Why:
 //!  A conversion swaps a whole directory,
 //! so it starts from the worktree behind the path the person typed,
-//! and from the proof that the registration names that very path back
-//! rather than a main checkout,
+//! and from the proof that the registration names that very path back rather than a main checkout,
 //! a submodule,
 //! or a stale record.
 //! Every refusal is decided from these facts
@@ -70,8 +69,7 @@ pub struct Candidate {
 /// and the back-pointer.
 /// Why:
 ///   Only a linked worktree whose administrative directory names this very path back is converted;
-/// anything else (the main
-///  checkout,
+/// anything else (the main checkout,
 /// a submodule,
 /// a stale registration) is refused with the reason.
 ///

@@ -36,8 +36,7 @@ pub(crate) mod fixture_environment_naming_a_cache_place;
 
 /// The controls of the parser a printed command is read with,
 /// whose subject left this crate for the test-folders library in the crate split's round 10:
-/// they read every awkward value back through a real shell with the quoting this crate's repair folder
-/// holds,
+/// they read every awkward value back through a real shell with the quoting this crate's repair folder holds,
 /// so they stay here and take a name that is no sidecar;
 /// never part of the release executable.
 #[cfg(test)]

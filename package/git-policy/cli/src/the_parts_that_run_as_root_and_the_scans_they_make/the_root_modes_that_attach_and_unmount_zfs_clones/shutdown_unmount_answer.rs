@@ -60,8 +60,7 @@ pub(crate) struct Holder {
 /// Why:
 ///   A busy unmount names the holders it found,
 ///  and a scan that could not run is its own answer:
-///  reading a failed scan as a machine with no holder would tell a person the
-///  clone is clear when nothing was read
+///  reading a failed scan as a machine with no holder would tell a person the clone is clear when nothing was read
 ///  (`crate::the_parts_that_run_as_root_and_the_scans_they_make::scanning_for_holders_and_reading_the_answer_back::holder_scan::HolderScan`).
 ///
 /// In TS you'd write (pseudocode):
@@ -70,12 +69,10 @@ pub(crate) struct Holder {
 /// ```
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub(crate) struct Holdings {
-    /// Every namespace other than this process's own that holds a mount of the
-    ///  clone,
+    /// Every namespace other than this process's own that holds a mount of the clone,
     ///  in the scan's order.
     pub(crate) holders: Vec<Holder>,
-    /// How many mounts of the clone stand in this process's own mount
-    ///  namespace,
+    /// How many mounts of the clone stand in this process's own mount namespace,
     ///  which is where an unmount from here would act.
     pub(crate) own_mounts: usize,
     /// How many reads the scan could not complete.
@@ -153,8 +150,7 @@ pub(crate) struct ReachedMount {
 ///  as the answer a person or a unit reads.
 /// Why:
 ///   The pass withdraws readiness before it decides anything else,
-///  so what stood under the record's name belongs to the answer whatever the
-///  pass then did;
+///  so what stood under the record's name belongs to the answer whatever the pass then did;
 ///  and a boot whose record proved nothing has an answer of its own rather
 ///  than an empty list a reader would take for a machine with no clones
 ///  (`doc/planning/cli-git-zfs-worktree-design-proposal.md`,
@@ -228,8 +224,7 @@ impl PassOutcome {
     ///  Every line this pass answers,
     ///  the summary first and one line per mount after it.
     /// Why:
-    ///   An operator greps the summary and reads a mount's own line where the
-    ///  summary says something was left,
+    ///   An operator greps the summary and reads a mount's own line where the summary says something was left,
     ///  and the mode writes these lines to the journal it already writes to
     ///  (`crate::removing_a_worktree_clone_and_settling_what_it_leaves::running_the_root_handler_and_the_sweep_it_begins::handler_mode_dispatch`).
     ///
@@ -250,8 +245,7 @@ impl PassOutcome {
     ///
     /// Why:
     ///  A pass with nothing to do says so rather than printing nothing,
-    ///  because an empty answer and a pass that stopped read the same in a
-    ///  journal.
+    ///  because an empty answer and a pass that stopped read the same in a journal.
     fn summary(&self) -> String {
         let readiness: String = self.readiness_word();
         if let Some(said) = &self.verified_nothing {
@@ -353,8 +347,7 @@ fn holdings_sentence(holdings: &Result<Holdings, String>) -> String {
 /// What:
 ///  One holder as a line names it.
 /// Why:
-/// The namespace is what holds the mount and the task is the evidence a live
-///  task was there,
+/// The namespace is what holds the mount and the task is the evidence a live task was there,
 ///  so both travel into the line
 ///  (`crate::the_parts_that_run_as_root_and_the_scans_they_make::the_values_and_refusals_of_a_holder_answer_and_the_forced_removal_seam::namespace_holder::NamespaceHolder`).
 ///

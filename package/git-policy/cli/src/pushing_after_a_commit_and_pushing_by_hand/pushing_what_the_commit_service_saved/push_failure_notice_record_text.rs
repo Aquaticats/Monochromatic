@@ -39,8 +39,7 @@ use std::path::{
 pub const NOTICE_DIRECTORY: &str = "monochromatic-git-policy-cli/notices";
 
 /// Directory under the repository's common Git directory that holds the records of removed worktrees,
-/// which any worktree's
-///  command shows because the worktree they were made for is gone.
+/// which any worktree's command shows because the worktree they were made for is gone.
 pub const ORPHAN_NOTICE_DIRECTORY: &str = "monochromatic-git-policy-cli/orphaned-notices";
 
 /// First line of a record of a push that was lost with its worktree;
@@ -54,16 +53,13 @@ pub(crate) const NAME_SEPARATOR: char = '+';
 
 /// The longest branch key a record name carries whole;
 /// a longer key is cut and tagged with a hash of the whole key,
-/// so the
-///  name stays a valid file name and two long branch names do not share records.
+/// so the name stays a valid file name and two long branch names do not share records.
 ///  Exempt from a citation under `LQM` (class:
 /// display cap):
 /// it limits how much text a message,
-/// log field or record
-///  names,
+/// log field or record names,
 /// and no command result or duration depends on it.
-/// Classed once in `doc/planning/cli-git-shipped-limits-
-///  audit.md`,
+/// Classed once in `doc/planning/cli-git-shipped-limits- audit.md`,
 /// "Exempt limits";
 /// the coordinator's pick under the owner's delegation,
 /// open to the owner's veto.
@@ -73,11 +69,9 @@ pub(crate) const LONGEST_KEY: usize = 100;
 ///  Exempt from a citation under `LQM` (class:
 /// display cap):
 /// it limits how much text a message,
-/// log field or record
-///  names,
+/// log field or record names,
 /// and no command result or duration depends on it.
-/// Classed once in `doc/planning/cli-git-shipped-limits-
-///  audit.md`,
+/// Classed once in `doc/planning/cli-git-shipped-limits- audit.md`,
 /// "Exempt limits";
 /// the coordinator's pick under the owner's delegation,
 /// open to the owner's veto.
@@ -120,8 +114,7 @@ pub(super) const NO_REMOTE_AT_THE_ADDRESS_MAGIC: &str =
     "monochromatic-git-policy-cli push no-remote-at-the-address 1";
 
 /// First line of a record of a push the service did not make because the branch has no destination it can name;
-/// its fields are
-///  those of a failure record,
+/// its fields are those of a failure record,
 /// and its reason is the service's own words.
 pub(super) const SKIPPED_MAGIC: &str = "monochromatic-git-policy-cli push skipped 1";
 
@@ -171,14 +164,12 @@ pub fn record_name(
 ///  Git's words for the person:
 /// the user name and password of every URL masked,
 /// control characters dropped,
-/// and the
-///  length bounded.
+/// and the length bounded.
 /// Why:
 ///   The text came from a remote and from Git,
 /// and is printed on a terminal;
 /// a URL with a user name and password,
-/// or an
-///  escape sequence,
+/// or an escape sequence,
 /// must not reach the screen or a log of it.
 /// Only the credentials are masked,
 /// never the line around them,
@@ -202,19 +193,16 @@ pub fn clean_reason(said: &str) -> String {
 /// and every line kept.
 /// Why:
 ///   The account of a push that landed is the only copy of what a server and the reconcile said,
-/// and nothing can make an
-///  accepted push say it again:
+/// and nothing can make an accepted push say it again:
 /// a push of what the remote already holds prints `Everything up-to-date` and runs no hook
 ///  (`SPEC.md`,
 /// "Reconcile and bounds").
 /// That account therefore keeps every line the push chose to show,
-/// while a failure record
-///  keeps the display cap,
+/// while a failure record keeps the display cap,
 /// because a failure is tried again and says the same thing then.
 /// Only the credentials are masked,
 /// never the line around them,
-/// as `clean_reason`
-///  says.
+/// as `clean_reason` says.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -243,12 +231,10 @@ pub fn clean_words(said: &str) -> String {
 /// with a line that says so.
 /// Why:
 ///   `LONGEST_REASON` is a display cap of the person's notice,
-/// and a push Git refused can print any
-///  amount of text;
+/// and a push Git refused can print any amount of text;
 /// a person reads the start of the refusal,
 /// which names what to repair,
-/// and the retry that follows
-///  says the same thing again.
+/// and the retry that follows says the same thing again.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

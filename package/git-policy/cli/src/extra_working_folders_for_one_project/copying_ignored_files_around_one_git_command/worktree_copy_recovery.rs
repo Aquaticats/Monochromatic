@@ -2,8 +2,7 @@
 //!  Recovery of interrupted linked-worktree copies:
 //! every pending journal is resumed,
 //! completed,
-//! or discarded
-//!  with a notice;
+//! or discarded with a notice;
 //! a record that cannot be read is moved aside and the command goes on
 //!  (`worktree_copy_unreadable_records.rs`),
 //! while a path that is not this account's private plain file fails closed and stays;
@@ -296,16 +295,14 @@ fn recover_transaction(
 /// and reaps the stages dead owners left.
 /// Why:
 ///   A journal whose owner still runs is a copy in progress and is left whole;
-/// a dead owner's journal is taken over by one
-///  atomic rename,
+/// a dead owner's journal is taken over by one atomic rename,
 /// so of several commands that find it exactly one recovers it and the others move on without waiting.
 /// Every owner is judged once,
 /// before anything is changed,
 /// so the sweep acts on one answer and an item of another namespace older than the patience
 ///  stops the command with nothing changed.
 /// The copy an interrupted add owes is finished by [`recover_pending_worktree_copies`],
-/// which holds the real Git that
-///  staging needs.
+/// which holds the real Git that staging needs.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -334,8 +331,7 @@ pub fn recover_worktree_copy_transactions(
 /// then the stages and records a dead owner left.
 /// Why:
 ///   The judgement must be taken before the first change,
-/// so the caller that also finishes an owed copy judges once and passes the
-///  same verdicts here.
+/// so the caller that also finishes an owed copy judges once and passes the same verdicts here.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -431,8 +427,7 @@ pub fn report_recovered(
 
 /// What:
 ///  The pending check every forwarded command in a linked worktree or a bare repository runs first:
-/// recovers what dead
-///  owners left,
+/// recovers what dead owners left,
 /// and does nothing when nothing is pending.
 /// Why:
 ///   It never waits and takes no lock:

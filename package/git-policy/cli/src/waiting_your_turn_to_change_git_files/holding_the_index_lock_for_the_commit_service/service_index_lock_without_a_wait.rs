@@ -50,8 +50,7 @@ use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::log_lines_o
 /// Why:
 ///   Finishing a batch a killed service left open must not hold up the next batch for the whole limit;
 /// a foreign holder,
-/// or
-///  a service holder that still runs,
+/// or a service holder that still runs,
 /// leaves the batch open for the next round.
 ///
 /// In TS you'd write (pseudocode):

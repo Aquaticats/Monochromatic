@@ -87,8 +87,7 @@ use std::path::Path;
 /// Why:
 ///   The journal entries and the lines are produced only now,
 /// after the merge is in the checkout,
-/// so neither says a merge
-///  happened that was refused or undone.
+/// so neither says a merge happened that was refused or undone.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

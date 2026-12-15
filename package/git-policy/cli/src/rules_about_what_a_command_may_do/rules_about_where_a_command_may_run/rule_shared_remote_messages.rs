@@ -1,17 +1,14 @@
 //! What:
 //!  The rejection text of the shared-remote-settings refusal:
-//!  a command that would change the remote settings every
-//!  worktree of the repository shares.
+//!  a command that would change the remote settings every worktree of the repository shares.
 //! Why:
 //!  The person who ran the command needs three facts to undo the surprise the rule exists
 //!  for:
 //! the setting is shared by every worktree,
 //! the main checkout is where it belongs,
-//! and a real
-//!  clone is the copy whose remote settings are its own.
+//! and a real clone is the copy whose remote settings are its own.
 //!  The words are plain on purpose:
-//!  the
-//!  failure this rule prevents looked like a broken remote and nothing on screen said which command
+//!  the failure this rule prevents looked like a broken remote and nothing on screen said which command
 //!  had changed it.
 //!
 //! In TS you'd write (pseudocode):
@@ -30,8 +27,7 @@ use std::path::Path;
 ///   A subcommand,
 ///  one key,
 ///  a whole section and an editor session are different things to name,
-///  and the person should
-///       recognize their own command in the words.
+///  and the person should recognize their own command in the words.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -53,8 +49,7 @@ fn describe(write: &SharedRemoteWrite) -> String {
 ///  which differs for the form that names no setting.
 /// Why:
 ///   A command that names the setting it changes would change it,
-///  while an editor session only
-///       can,
+///  while an editor session only can,
 ///  and a text that said otherwise would claim more than the wrapper measured.
 ///
 /// In TS you'd write (pseudocode):
@@ -79,8 +74,7 @@ fn consequence(write: &SharedRemoteWrite) -> &'static str {
 ///  which only the form that was refused whole needs.
 /// Why:
 ///   Refusing an editor session refuses every setting the editor could write,
-///  and a person who
-///       wanted one setting that is not a remote setting should not be sent to another directory for it.
+///  and a person who wanted one setting that is not a remote setting should not be sent to another directory for it.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -103,8 +97,7 @@ fn editor_route(write: &SharedRemoteWrite) -> &'static str {
 ///  `&Path` borrows the shared configuration file and the main checkout.
 /// Why:
 ///   One text carries every fact and every way forward,
-///  so a refusal is a step toward the goal
-///       rather than a wall.
+///  so a refusal is a step toward the goal rather than a wall.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

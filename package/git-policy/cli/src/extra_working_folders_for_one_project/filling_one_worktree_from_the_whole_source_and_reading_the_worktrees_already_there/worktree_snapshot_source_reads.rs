@@ -41,8 +41,7 @@ const SPARSE_KEY: &str = "core.sparsecheckout";
 /// or nothing.
 /// Why:
 ///   Git copies the filtered worktree configuration and the sparse-checkout patterns into a new worktree,
-/// and conversion
-///  settings that live only in a worktree would disagree between the two worktrees.
+/// and conversion settings that live only in a worktree would disagree between the two worktrees.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -88,8 +87,7 @@ pub(crate) fn read_configuration_timed(
 ///  `read_configuration_timed` with the Git child awaited on the runtime.
 /// Why:
 ///   The read is one of the three the source check makes on a task of the runtime,
-/// which starts no child through the
-///  synchronous face;
+/// which starts no child through the synchronous face;
 /// the run's bound and quiet window are the synchronous face's.
 ///
 /// In TS you'd write (pseudocode):

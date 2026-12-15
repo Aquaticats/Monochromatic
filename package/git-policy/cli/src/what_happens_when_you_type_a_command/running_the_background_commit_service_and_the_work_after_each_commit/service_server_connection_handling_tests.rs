@@ -322,8 +322,7 @@ async fn next_line(client: &mut BufReader<UnixStream>) -> ServiceMessage {
 /// Why:
 ///   A client ends a service it has heard nothing from for five seconds and sends the commit again;
 /// the check resolves the directory's real path through the filesystem,
-/// which under a busy disk took thirty-two
-///  seconds in the record of 2026-11-10T17:50:19Z,
+/// which under a busy disk took thirty-two seconds in the record of 2026-11-10T17:50:19Z,
 /// where six sends of one commit were answered by nothing at all and the commit was
 ///  reported failed although it landed.
 ///
@@ -451,8 +450,7 @@ fn where_no_thread_can_start_a_commit_naming_this_worktree_still_reaches_the_lan
 ///   A client ends a service it has heard nothing from for five seconds (`HEARTBEAT_SILENCE`,
 /// `service_client.rs`) and sends the commit again,
 ///  and the check resolves a Git directory's real path through the filesystem,
-/// which under a busy disk took thirty-two seconds in the record of
-///  2026-11-10T17:50:19Z.
+/// which under a busy disk took thirty-two seconds in the record of 2026-11-10T17:50:19Z.
 ///  The control above proves that `queue_a_commit` beats beside a check it was handed;
 /// this one drives the path a real connection takes,
 ///  where the answer of the first check of a commit used to be awaited before any writer existed,
@@ -788,8 +786,7 @@ fn a_note_read_that_outlives_its_beat_is_not_started_again() {
 /// POSITIVE CONTROL of the check itself:
 /// with threads available,
 /// a commit naming another worktree is refused `Rejected`,
-/// so the queueing above comes from the
-///  name and not from the check being skipped for every request.
+/// so the queueing above comes from the name and not from the check being skipped for every request.
 #[test]
 fn with_threads_a_commit_naming_another_worktree_is_rejected() {
     let own: PathBuf = PathBuf::from("/srv/repo/gitdir");
@@ -1000,16 +997,14 @@ async fn hold_every_place(places: usize) -> Arc<std::sync::Barrier> {
 /// one per entry
 ///  (`worktree_trash_entries.rs`),
 /// so a beat that waits for its note waits for a place the round's own work holds,
-/// and the client hears
-///  nothing.
+/// and the client hears nothing.
 /// Measured in production on 2026-11-10:
 /// 27 to 32 s of silence while a round was busy,
 /// five silent windows of five seconds,
 ///  and the same commit sent six times
 /// (`doc/troubleshooting/git-policy-cli-service-answers-a-commit-late-while-a-round-is-busy.md`).
 /// The client ends a service it has heard nothing from for `HEARTBEAT_SILENCE`,
-/// so the greeting and the beat must never wait for
-///  a place the round's work holds.
+/// so the greeting and the beat must never wait for a place the round's work holds.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

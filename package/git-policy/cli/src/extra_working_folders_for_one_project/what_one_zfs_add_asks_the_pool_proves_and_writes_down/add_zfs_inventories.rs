@@ -5,12 +5,10 @@
 //!  and the clone's own snapshots and bookmarks immediately after it was made.
 //! Why:
 //!  The binding records both lists,
-//!  so a later reader can tell what the clone
-//!  was made from without asking the pool a question whose answer has moved
+//!  so a later reader can tell what the clone was made from without asking the pool a question whose answer has moved
 //!  (`doc/planning/cli-git-zfs-add-binding-record-design.md`,
 //!  A9).
-//!  `add_zfs.rs` sends the requests and would go over the file-size limit
-//!  carrying the two listings,
+//!  `add_zfs.rs` sends the requests and would go over the file-size limit carrying the two listings,
 //!  and `add_zfs_pool_answers.rs` holds the reads and refusals they list by,
 //!  so this file is the two listings and nothing else.
 //!

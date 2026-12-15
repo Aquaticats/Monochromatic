@@ -1,18 +1,15 @@
 //! What:
 //!  The mechanics of rung 1 of the cheap-worktree ladder:
-//! a snapshot of the source subvolume taken at a stage name beside
-//!  the destination,
+//! a snapshot of the source subvolume taken at a stage name beside the destination,
 //! made into a worktree there (its own `.git` pointer,
 //! no stubs of nested worktrees,
-//! the source's index
-//!  with refreshed stat fields),
+//! the source's index with refreshed stat fields),
 //! and swapped with the destination in one atomic step.
 //! Why:
 //!  The snapshot shares every data block with the source and carries its ignored state at no cost
 //!  (`doc/planning/cli-git-btrfs-worktree.md`).
 //! It is made at a name Git never hands out,
-//! so the destination is
-//!  complete or untouched at every instant:
+//! so the destination is complete or untouched at every instant:
 //! `RENAME_EXCHANGE` puts the finished subvolume at the destination and the
 //!  empty directory real Git made at the stage name,
 //! which is then removed.
@@ -113,8 +110,7 @@ fn identity_of_name(path: &Path) -> Option<ObjectId> {
 /// so nothing but this identity proves what the wrapper made there,
 ///  and a kill can come at any moment once the object stands;
 /// the record is written as soon as the object exists,
-/// and raised again
-///  once the wrapper's last write into it is done.
+/// and raised again once the wrapper's last write into it is done.
 /// A record that cannot be written never fails the add:
 /// the add is whole either way,
 ///  and a stage a kill leaves is then reported instead of removed,
@@ -278,8 +274,7 @@ pub struct Snapshotted {
     pub stage: ObjectId,
     /// The trash the leave-out made in the stage,
     /// with the identity of everything it moved there;
-    /// the disposal after the swap
-    ///  empties exactly that.
+    /// the disposal after the swap empties exactly that.
     pub trash: Option<TrashManifest>,
     /// How many of the trash's directories came from an earlier add's trash,
     /// which the hand-over names to the person.

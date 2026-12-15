@@ -3,8 +3,7 @@
 //!  carry through the reader a control can call,
 //!  and never through the millisecond spelling that reader replaced.
 //! Why:
-//!  The alpha.55 release's fix for issue 6669's first cause is one word on one
-//!  line:
+//!  The alpha.55 release's fix for issue 6669's first cause is one word on one line:
 //!  the origin cleanup record's `startedAt` field and the plan's `started=` field
 //!  must carry the whole-second offset spelling their readers accept,
 //!  and the path that opens the ZFS device is the only caller
@@ -27,8 +26,7 @@
 //! ```
 
 /// The removal's command path,
-/// the one release caller that turns a command's own moment into the record the
-/// reader accepts.
+/// the one release caller that turns a command's own moment into the record the reader accepts.
 const THE_COMMAND_PATH: &str = include_str!(
     "../removing_a_worktree_clone_and_settling_what_it_leaves/proving_a_zfs_clone_may_be_removed/removal_command_path.rs"
 );

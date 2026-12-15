@@ -1,6 +1,5 @@
 //! What:
-//!  What one `git worktree remove` of a slot a whole managed clone is bound to
-//!  does,
+//!  What one `git worktree remove` of a slot a whole managed clone is bound to does,
 //!  mounted or not:
 //!  the whole removal,
 //!  with the slot's state printed beside its report,
@@ -8,8 +7,7 @@
 //! Why:
 //!  Git's own removal deletes the registration and the slot's underlay folder,
 //!  which is the pointer the add kept for `git worktree prune`,
-//!  and the clone dataset with the person's checked-out files would then be
-//!  reachable by nobody
+//!  and the clone dataset with the person's checked-out files would then be reachable by nobody
 //!  (`doc/planning/cli-git-zfs-worktree-design-proposal.md`,
 //!  "Unmounted,
 //! pruned or moved worktrees";
@@ -20,20 +18,16 @@
 //!  a slot a destruction plan names,
 //!  and,
 //!  with a force,
-//!  a destruction plan that cannot be read and a clone an earlier removal's
-//!  unmount left on its staging folder.
+//!  a destruction plan that cannot be read and a clone an earlier removal's unmount left on its staging folder.
 //!  A pending add's removal is the add's own way forward,
-//!  and a slot nothing proves stays Git's unless the reading is the mount no
-//!  record names,
+//!  and a slot nothing proves stays Git's unless the reading is the mount no record names,
 //!  the record of another path,
 //!  or a mount table nobody could read,
 //!  which refuse as the owner answered on 2026-11-26.
 //!  A record filed under the slot's name that cannot be read refuses too,
 //!  as the move already refuses,
-//!  because nothing then proves the removal would not delete a managed clone's
-//!  slot.
-//!  Every spelling of `git worktree remove` that names such a slot takes this
-//!  path,
+//!  because nothing then proves the removal would not delete a managed clone's slot.
+//!  Every spelling of `git worktree remove` that names such a slot takes this path,
 //!  whatever options stand before the operand:
 //!  `SPEC.md` exempts none,
 //!  and Git's own lock hint steers a person to the double force,
@@ -41,8 +35,7 @@
 //!  while the clone stands
 //!  (`worktree_remove_plan::parse_removal_target`).
 //!  The whole removal is the wrapper's own,
-//!  and this file only decides that the slot holds a whole clone and prints what
-//!  it proved about it:
+//!  and this file only decides that the slot holds a whole clone and prints what it proved about it:
 //!  the order,
 //!  the batch,
 //!  the head destroy,
@@ -54,8 +47,7 @@
 //!  The owner answered on 2026-11-28 that two forces pass every refusal this
 //!  removal has and that one force passes the two states the removal can answer
 //!  for itself,
-//!  so this file passes the count to the order and refuses Git's own cleanliness
-//!  reading without a force:
+//!  so this file passes the count to the order and refuses Git's own cleanliness reading without a force:
 //!  "Two force does everything.
 //! One force - you pick."
 //!  (`doc/decision/owner-answers-of-2026-11-28-guests-swap-drives-removal-and-releases.md`,
@@ -128,8 +120,7 @@ use std::path::{
 /// Why:
 ///  The release answer opens the kernel's ZFS device,
 ///  and a control answers the same three reads without one,
-///  so the reading a person meets and the reading a control proves are the same
-///  call over one seam.
+///  so the reading a person meets and the reading a control proves are the same call over one seam.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -207,8 +198,7 @@ pub struct TheRemovalsReadings<'a> {
 ///  the lines the person reads and the status the command ends in.
 /// Why:
 ///  A finished removal is no failure and no refusal,
-///  and the forwarded command path has one shape for "this step answered and
-///  Git does not run",
+///  and the forwarded command path has one shape for "this step answered and Git does not run",
 ///  so the status travels with the lines
 ///  (`what_happens_when_you_type_a_command::reading_a_typed_command_and_deciding_what_runs::worktree_copy_forward`,
 ///  `ForwardedRun::Failed`).
@@ -227,12 +217,10 @@ pub struct BoundSlotRemovalAnswer {
 }
 
 /// What:
-///  What one `git worktree remove` of a slot a whole managed clone is bound to
-///  does,
+///  What one `git worktree remove` of a slot a whole managed clone is bound to does,
 ///  over the pool and the slot sources the release reads.
 /// Why:
-///  A command that answers instead of running Git carries its own lines and
-///  status,
+///  A command that answers instead of running Git carries its own lines and status,
 ///  and Git never runs against the slot.
 ///  This is the release's own wiring of the readings,
 ///  and a control calls `the_removal_with` with its own.
@@ -265,8 +253,7 @@ pub fn the_removal_of_a_bound_clone(
 /// Why:
 ///  A host control may not open the machine's ZFS device,
 ///  and the intent is the second raw ZFS request this step makes,
-///  so every control of it runs through this call and the printed report is the
-///  command's own.
+///  so every control of it runs through this call and the printed report is the command's own.
 ///  The mount table is a source too,
 ///  so a control can prove which read the step makes and which it does not.
 ///  The target is the directory the planner read from the command's own words,
@@ -461,8 +448,7 @@ pub fn the_removal_with(
 }
 
 /// What:
-///  The lines a control's own pool answer prints about the removal that was not
-///  made:
+///  The lines a control's own pool answer prints about the removal that was not made:
 ///  what its proof matched and what it would lose,
 ///  or the check that stopped it,
 ///  or the pool that could not be read.

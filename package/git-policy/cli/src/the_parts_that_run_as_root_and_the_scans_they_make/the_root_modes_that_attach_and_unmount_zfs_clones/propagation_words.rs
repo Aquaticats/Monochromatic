@@ -15,12 +15,10 @@
 //!  "The propagation record",
 //!  which states every field and every bound).
 //!  The two mount numbers,
-//!  the set before and after and the mounts found beneath are what a person
-//!  reads,
+//!  the set before and after and the mounts found beneath are what a person reads,
 //!  so a field bound typed in beside another field's writer can fall below it
 //!  and make a record the reader refuses,
-//!  which is why the file bound is derived from the field bounds rather than
-//!  invented (rule `LQM`).
+//!  which is why the file bound is derived from the field bounds rather than invented (rule `LQM`).
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -52,16 +50,14 @@ pub const PROPAGATION_VERSION: &str = "v1";
 /// which tells it from the readiness record and a receipt.
 pub const PROPAGATION_KIND: &str = "checkout-propagation";
 
-/// The key each of the shared mounts found beneath the checkout is written
-/// under,
+/// The key each of the shared mounts found beneath the checkout is written under,
 /// which follows the `beneath` count and repeats once per path.
 pub const BENEATH_PATH_KEY: &str = "beneath-path";
 
 /// How many shared mounts beneath the checkout the record names,
 /// which is the writer's bound the project accepted (choice V7):
 /// this host has one nested dataset,
-/// so four leave room for three more and the count carries whatever lies
-/// beyond.
+/// so four leave room for three more and the count carries whatever lies beyond.
 pub const SHARED_MOUNTS_NAMED: usize = 4;
 
 /// The word `beneath` carries when the run refused before it read the table,
@@ -77,8 +73,7 @@ pub const MAXIMUM_BOOT_BYTES: usize = 36;
 
 /// The bound one mount number,
 /// one namespace number,
-/// one master number or one
-/// count may use,
+/// one master number or one count may use,
 /// which is twenty decimal digits of a 64-bit number.
 pub const MAXIMUM_NUMBER_BYTES: usize = 20;
 
@@ -125,15 +120,13 @@ pub const MAXIMUM_TIME_BYTES: usize = 35;
 
 /// What:
 ///  The largest record a reader accepts,
-///  from the bound of every field the writer fills and the line each field is
-///  written on.
+///  from the bound of every field the writer fills and the line each field is written on.
 /// Why:
 ///  A file bound typed in beside field bounds can fall below them,
 ///  and then a record the writer can build is one the reader refuses,
 ///  so a refusal nobody can read is what stands after the step ran.
 ///  Derived this way every record the writer builds fits,
-///  and `publish` proves its own reader reads the text back before a byte is
-///  written.
+///  and `publish` proves its own reader reads the text back before a byte is written.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -209,8 +202,7 @@ pub const MAXIMUM_PROPAGATION_BYTES: usize = PROPAGATION_VERSION.len()
 /// Why:
 ///  A reader acts on the outcome:
 ///  `applied` means the set changed,
-///  `already-private` and `left` mean the mount was already as the route
-///  wants it or was left alone,
+///  `already-private` and `left` mean the mount was already as the route wants it or was left alone,
 ///  and `refused` means nothing was changed,
 ///  so the four are one type rather than one word among many.
 ///
@@ -272,13 +264,11 @@ impl PropagationOutcome {
 ///  Which act of the step a refusal came from,
 ///  as the record's `step` field carries it.
 /// Why:
-///  A person who reads `refused` needs the act that refused rather than a
-///  sentence to search the journal for,
+///  A person who reads `refused` needs the act that refused rather than a sentence to search the journal for,
 ///  and the design names one word per act
 ///  (`doc/planning/cli-git-zfs-private-propagation-after-replacement-mount-design.md`,
 ///  "The propagation record").
-///  `record` is this build's own word for a step whose answer could not be
-///  filed:
+///  `record` is this build's own word for a step whose answer could not be filed:
 ///  the design lists no such refusal,
 ///  and a run that cannot write its answer must still say which act refused.
 ///

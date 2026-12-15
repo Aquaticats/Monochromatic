@@ -5,8 +5,7 @@
 //! Why:
 //!  A skip names the call the host refused,
 //!  so the call is a value rather than a sentence,
-//!  and the child sends its number on a pipe instead of building text in a
-//!  process whose other threads it did not copy
+//!  and the child sends its number on a pipe instead of building text in a process whose other threads it did not copy
 //!  (`doc/planning/cli-git-zfs-start-probe-design.md`,
 //!  "The account companion",
 //! "The child starts").
@@ -203,8 +202,7 @@ pub const NO_ERRNO: i32 = -1;
 ///  One failed step,
 ///  as the child or the parent answers it.
 /// Why:
-///  A skipped or refused run's line names the call and the number the kernel
-///  gave,
+///  A skipped or refused run's line names the call and the number the kernel gave,
 ///  and a comparison has no number to give,
 ///  which is the one place `NO_ERRNO` is used.
 ///
@@ -224,8 +222,7 @@ pub struct Failure {
 ///  The failure one refused call answers,
 ///  from the number the kernel left in this thread.
 /// Why:
-///  A child reads the thread's own number rather than building an
-///  `io::Error`,
+///  A child reads the thread's own number rather than building an `io::Error`,
 /// so nothing here allocates.
 pub fn failed(call: CompanionCall) -> Failure {
     // SAFETY: `__errno_location` answers this thread's own error number, which the failed call has just set.

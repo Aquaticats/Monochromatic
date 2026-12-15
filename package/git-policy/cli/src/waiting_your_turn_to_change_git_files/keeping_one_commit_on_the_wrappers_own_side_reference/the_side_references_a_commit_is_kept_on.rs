@@ -60,8 +60,7 @@ pub(crate) fn keep_the_batches_commit(
 ///  `keep_the_batches_commit` with every Git child awaited on the runtime.
 /// Why:
 ///   A task of the runtime cannot enter it to wait for a child,
-/// and a commit a landing could not put on a branch is kept on its
-///  own kept reference once the landing is a task;
+/// and a commit a landing could not put on a branch is kept on its own kept reference once the landing is a task;
 /// the name and the write are the synchronous face's,
 /// so a commit one face keeps is kept where the other keeps it.
 ///
@@ -113,11 +112,9 @@ pub(crate) fn keep_on_the_scratch_reference(
 ///  `keep_on_the_scratch_reference` with every Git child awaited on the runtime.
 /// Why:
 ///   A task of the runtime cannot enter it to wait for a child,
-/// and the reference that keeps a batch's objects reachable is written
-///  from the landing once it is a task;
+/// and the reference that keeps a batch's objects reachable is written from the landing once it is a task;
 /// the write,
-/// its two attempts and the read that answers a wait which ended are the
-///  synchronous face's,
+/// its two attempts and the read that answers a wait which ended are the synchronous face's,
 /// so the two cannot disagree about what the reference names.
 ///
 /// In TS you'd write (pseudocode):
@@ -141,8 +138,7 @@ pub(crate) async fn keep_on_the_scratch_reference_awaiting(
 }
 
 /// What:
-///  Writes the reference `name` at `tip`
-/// only while that name names nothing,
+///  Writes the reference `name` at `tip` only while that name names nothing,
 /// and answers nothing when the reference names `tip`
 ///  or Git's own words when it does not.
 /// Why:
@@ -173,8 +169,7 @@ pub(crate) fn keep_on_a_side_ref(
 ///  `keep_on_a_side_ref` with every Git child awaited on the runtime.
 /// Why:
 ///   A task of the runtime cannot enter it to wait for a child,
-/// and a commit a landing could not put on a branch is kept on its
-///  side reference once the landing is a task;
+/// and a commit a landing could not put on a branch is kept on its side reference once the landing is a task;
 /// the name,
 /// the create-only write and the words a refusal gives are the synchronous face's,
 /// so a commit is kept at one name either way,

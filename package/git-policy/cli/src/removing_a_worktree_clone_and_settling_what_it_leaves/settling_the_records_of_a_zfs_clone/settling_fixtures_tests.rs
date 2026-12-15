@@ -8,10 +8,8 @@
 //! Why:
 //!  The command removes evidence,
 //!  so a control asserts what stands afterwards,
-//!  and the record's identities must be the fixture folder's own or the
-//!  registration proof refuses every arm.
-//!  The pool is scripted because no control on a person's machine may open
-//!  `/dev/zfs`,
+//!  and the record's identities must be the fixture folder's own or the registration proof refuses every arm.
+//!  The pool is scripted because no control on a person's machine may open `/dev/zfs`,
 //!  and the mount table is the shared scripted one.
 //!  Never part of the release executable.
 //!
@@ -55,8 +53,7 @@ pub(crate) const CLONE_GUID: u64 = 4_821_193_048_571_903_102;
 ///  One fixture's three folders.
 /// Why:
 ///  The slot,
-/// the registration and the common directory are the three the
-///  command reads,
+/// the registration and the common directory are the three the command reads,
 ///  so a control names them once.
 ///
 /// In TS you'd write (pseudocode):
@@ -77,8 +74,7 @@ pub(crate) struct TheFixture {
 /// What:
 ///  One fresh fixture with its folders made.
 /// Why:
-///  Every control starts from the same three folders and differs in what it
-///  plants,
+///  Every control starts from the same three folders and differs in what it plants,
 ///  so one function makes them.
 ///
 /// In TS you'd write (pseudocode):
@@ -114,8 +110,7 @@ pub(crate) fn the_fixture(name: &str) -> TheFixture {
 ///  The record one fixture holds,
 ///  with the fixture's own identities.
 /// Why:
-///  The record's `registrationIdentity=` and `slotIdentity=` are folder
-///  identities,
+///  The record's `registrationIdentity=` and `slotIdentity=` are folder identities,
 ///  so a record built from another folder's would refuse every arm here.
 ///
 /// In TS you'd write (pseudocode):
@@ -160,8 +155,7 @@ pub(crate) fn publish_the_record(
 /// What:
 ///  The slot's `.git` pointer naming the fixture's registration.
 /// Why:
-///  The recipe's first step removes only a pointer whose bytes name this
-///  registration,
+///  The recipe's first step removes only a pointer whose bytes name this registration,
 ///  so the healthy arm needs one.
 ///
 /// In TS you'd write (pseudocode):
@@ -214,8 +208,7 @@ pub(crate) fn a_guid(value: u64) -> DatasetGuid {
 ///  lists the children a control scripts,
 ///  and records what it was asked.
 /// Why:
-///  The two answers the proof needs are one dataset's identity and the
-///  parent's children,
+///  The two answers the proof needs are one dataset's identity and the parent's children,
 ///  and a listing that refuses is the state the command exists for.
 ///
 /// In TS you'd write (pseudocode):

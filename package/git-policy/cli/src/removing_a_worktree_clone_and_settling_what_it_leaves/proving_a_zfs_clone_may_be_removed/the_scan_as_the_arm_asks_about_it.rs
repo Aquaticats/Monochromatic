@@ -63,8 +63,7 @@ pub(crate) fn the_mounts_the_scan_named(mounts: &[HeldMount]) -> Vec<AHeldMount>
 ///  every holder namespace it named.
 /// Why:
 ///  The order asks the arm both before the unmount,
-///  where a refusal leaves the
-///  clone at its slot,
+///  where a refusal leaves the clone at its slot,
 ///  and after the plan,
 ///  and the arm's question is the same one,
 ///  so one function builds it once and the two call sites cannot drift.

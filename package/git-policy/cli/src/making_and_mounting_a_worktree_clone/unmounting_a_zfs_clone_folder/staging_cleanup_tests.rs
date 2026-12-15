@@ -479,8 +479,7 @@ fn a_missing_final_folder_does_not_abandon_a_pending_publication() {
     assert!(fixture.claim_path.is_file());
 }
 
-/// Losing the staging name is not permission to discard evidence that the
-/// handler saw it.
+/// Losing the staging name is not permission to discard evidence that the handler saw it.
 /// Only a claim with no remaining work can be released.
 #[test]
 fn a_record_without_its_folder_keeps_the_claim_for_inspection() {

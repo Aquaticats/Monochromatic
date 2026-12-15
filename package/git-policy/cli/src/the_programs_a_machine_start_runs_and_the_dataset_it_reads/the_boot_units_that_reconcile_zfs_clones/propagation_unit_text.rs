@@ -1,29 +1,22 @@
 //! What:
 //!  The propagation service and the mount drop-in that starts it:
-//!  two files whose pair asks the gate to reconcile whenever the checkout's
-//!  mount comes up again.
+//!  two files whose pair asks the gate to reconcile whenever the checkout's mount comes up again.
 //! Why:
 //!  A mount that replaces the checkout's mount later comes up shared again,
-//!  and a `Type=oneshot` gate with `RemainAfterExit=yes` does not fire on a later
-//!  mount.
+//!  and a `Type=oneshot` gate with `RemainAfterExit=yes` does not fire on a later mount.
 //!  The project chose "Unit on the checkout's mount":
-//!  a drop-in on the mount unit and one one-shot service that asks the gate to
-//!  reconcile by a reload,
+//!  a drop-in on the mount unit and one one-shot service that asks the gate to reconcile by a reload,
 //! taken provisionally until a guest measurement shows
 //!  whether it misses a hand-typed replacement or loops
 //!  (`doc/decision/cli-git-zfs-checkout-propagation-repair.md`,
 //!  "Which triggers the route adds",
 //!  "What the design is accepted").
 //!  The service names the mount unit the checkout path escapes to,
-//!  because a drop-in on a unit systemd learned from the mount table is read
-//!  only there,
-//! and the request is a reload because a restart would run the
-//!  gate's stop pass and unmount every attached clone.
+//!  because a drop-in on a unit systemd learned from the mount table is read only there,
+//! and the request is a reload because a restart would run the gate's stop pass and unmount every attached clone.
 //!  Neither file is installed without the gate's `ExecReload=`,
-//! and
-//!  `install_plan` builds them together,
-//! so the pair cannot be written beside a
-//!  gate that cannot reload.
+//! and `install_plan` builds them together,
+//! so the pair cannot be written beside a gate that cannot reload.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -51,8 +44,7 @@ use crate::the_programs_a_machine_start_runs_and_the_dataset_it_reads::the_boot_
 use std::path::PathBuf;
 
 /// What:
-///  The service that asks the gate to re-verify the checkout's private
-///  propagation.
+///  The service that asks the gate to re-verify the checkout's private propagation.
 /// Why:
 ///  it is bound to the checkout's mount unit,
 /// so it stops when that mount goes
@@ -93,13 +85,10 @@ pub fn propagation_service(facts: &CheckoutBootFacts) -> Result<String, UnitText
 }
 
 /// What:
-///  The drop-in on the checkout's mount unit that upholds the propagation
-///  service.
+///  The drop-in on the checkout's mount unit that upholds the propagation service.
 /// Why:
-///  `Upholds=` starts the service whenever the mount unit comes up and the
-///  service is not already active,
-/// which is the trigger the project chose
-///  without a timer and without a watcher.
+///  `Upholds=` starts the service whenever the mount unit comes up and the service is not already active,
+/// which is the trigger the project chose without a timer and without a watcher.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

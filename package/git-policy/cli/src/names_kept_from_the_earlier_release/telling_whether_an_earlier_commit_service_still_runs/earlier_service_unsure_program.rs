@@ -1,22 +1,18 @@
 //! What:
 //!  The description of one running program that the look for the commit service of an earlier release could not rule out:
-//! its
-//!  process ID,
+//! its process ID,
 //! the program it runs (the executable path of the first word of its command line),
-//! the folder its `--journal`
-//!  option names,
+//! the folder its `--journal` option names,
 //! and what the system said when that folder was looked up.
 //! No other word of the command line is kept.
 //! Why:
 //!  A program whose command line carries `--journal` with a folder that cannot be resolved holds back the settle command and the
 //!  fold of the earlier names,
 //! and it may be a tool that has nothing to do with Git.
-//! A person can act on that hold only when the
-//!  message says which program it is.
+//! A person can act on that hold only when the message says which program it is.
 //! Any other word of its command line can be a secret (`--token abc`,
 //! `--password x`,
-//! a key
-//!  in a form no masker knows),
+//! a key in a form no masker knows),
 //! so those words are never kept,
 //! shown or logged.
 //! The words that are kept are masked with the
@@ -37,19 +33,16 @@ use crate::waits_logs_names_and_checksums_used_everywhere::lines_about_worktrees
 
 /// A running program that may be an earlier commit service:
 /// its `--journal` folder could not be resolved,
-/// so it could not be
-///  compared with the worktree's earlier journals.
+/// so it could not be compared with the worktree's earlier journals.
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct UnsureProgram {
     /// The process ID.
     pub pid: u32,
     /// The program it runs:
     /// the first word of its command line,
-    /// which is the executable path or the bare name it was started
-    ///  by,
+    /// which is the executable path or the bare name it was started by,
     /// cut at its first space (a program that rewrites its own title puts more words there),
-    /// masked (see
-    ///  [`masked_words`]),
+    /// masked (see [`masked_words`]),
     ///  and escaped by the sentence that shows it.
     /// Empty when the first word is empty.
     pub program: String,
@@ -68,8 +61,7 @@ pub struct UnsureProgram {
 /// What:
 ///  The words a command line may be shown by:
 /// the userinfo of every URL masked,
-/// and bytes that are not UTF-8 replaced by
-///  U+FFFD.
+/// and bytes that are not UTF-8 replaced by U+FFFD.
 /// Why:
 ///   The program is named in a one-line message that goes to a terminal.
 /// Another program's command line is not trusted text,
@@ -102,8 +94,7 @@ pub(crate) fn masked_words(bytes: &[u8]) -> String {
 ///   The first word is the executable path (or the bare name) the program was started by.
 /// A program that rewrites its title
 ///  (`nginx: master process --key value`) puts words that were never a path after it,
-/// and those are as likely to be secrets as
-///  any other argument,
+/// and those are as likely to be secrets as any other argument,
 /// so the cut keeps only what can be a path.
 ///
 /// In TS you'd write (pseudocode):

@@ -44,12 +44,10 @@ fn a_path_whose_last_component_is_gone_is_read_from_the_folder_above_it() {
 ///  Measured on 2026-11-30 against real Git 2.56.1 (`/usr/bin/git`,
 ///  Git's own binary):
 ///  `git worktree remove ../wt1/` over a worktree whose folder stands removes it and exits 0,
-///  and the same spelling over a folder moved aside answers
-///  `fatal: '../wt2/' is not a working tree` and exits 128.
+///  and the same spelling over a folder moved aside answers `fatal: '../wt2/' is not a working tree` and exits 128.
 ///  A shell's tab completion writes that separator,
 ///  so a reader that dropped it would name a slot with a spelling Git refuses,
-///  and the removal of a whole managed clone would run where Git answers that nothing there is a
-///  working tree
+///  and the removal of a whole managed clone would run where Git answers that nothing there is a working tree
 ///  (`SPEC.md`,
 ///  "Removal of a ZFS worktree clone":
 ///  the wrapper serves a removal only where real Git would remove the same directory).
@@ -121,15 +119,13 @@ fn a_link_whose_target_is_gone_names_the_path_it_points_at() {
 }
 
 /// What:
-///  A `..` after a component that is a link resolves against what the link
-///  resolved to,
+///  A `..` after a component that is a link resolves against what the link resolved to,
 ///  as Git resolves it,
 ///  and a link that leads back to itself answers nothing.
 /// Why:
 ///  A person types the operand in a folder they stand in,
 ///  so `..` and links meet in one path,
-///  and a reader that resolved `..` textually would name a folder Git never
-///  looks at.
+///  and a reader that resolved `..` textually would name a folder Git never looks at.
 #[test]
 fn a_dotdot_component_resolves_against_what_the_link_named() {
     let root: PathBuf = fixture("operand-path-dotdot");

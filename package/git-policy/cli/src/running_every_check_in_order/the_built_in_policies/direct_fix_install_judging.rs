@@ -3,18 +3,14 @@
 //! and whether it holds exactly what an install put there or found there.
 //! Why:
 //!  Every judgement of an install is about a file's bytes together with what it carries:
-//!  its permission
-//!       bits,
+//!  its permission bits,
 //!  its owner,
 //!  the extended attributes it holds outside its bytes,
 //!  and its kind,
-//!  read without
-//!       following a symbolic link.
-//!  Bytes alone would take a file the
-//!       person narrowed for the fix's own,
+//!  read without following a symbolic link.
+//!  Bytes alone would take a file the person narrowed for the fix's own,
 //!  and a link whose target happens to hold the correction,
-//!  so
-//!       the comparison lives in one place and both the validation and the rollback use it.
+//!  so the comparison lives in one place and both the validation and the rollback use it.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -44,8 +40,7 @@ use std::rc::Rc;
 ///  ready to swap:
 ///  the file,
 ///  the journal that holds its bytes,
-///  and what the file
-///       was when the fix read it.
+///  and what the file was when the fix read it.
 /// Why:
 ///   The swap and every later judgement need only these,
 ///  and nothing here changes the worktree until the swap.
@@ -76,8 +71,7 @@ pub struct Prepared {
 ///   A name can be gone,
 ///  no longer be a regular file,
 ///  or hold other bytes than the ones a caller expects;
-///  each
-///       answer is different for the caller.
+///  each answer is different for the caller.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -152,11 +146,9 @@ pub(crate) fn state_of(
 ///  `Ok(false)` is "the file changed while the fix ran".
 /// Why:
 ///   The comparison is made after the swap,
-///  when the displaced file can no longer be overwritten by
-///       the swap itself;
+///  when the displaced file can no longer be overwritten by the swap itself;
 ///  a changed permission or owner is the same kind of change as changed bytes,
-///  and
-///       installing over it would hand the file a mode the person did not choose.
+///  and installing over it would hand the file a mode the person did not choose.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -173,26 +165,20 @@ pub(crate) fn displaced_is_unchanged(site: &Prepared) -> Result<bool, String> {
 
 /// What:
 ///  Whether the name holds exactly these bytes with these permission bits,
-///  this owner and these
-///       extended attributes,
+///  this owner and these extended attributes,
 ///  as a regular file,
 ///  never following a symbolic link.
 ///  `&str` names the step that failed,
-///  for the person's
-///       message.
+///  for the person's message.
 /// Why:
 ///  Bytes alone do not say whose bytes they are:
 ///  a file narrowed to `0600` was the person's act,
-///  a
-///       link whose target holds the bytes is not the file,
+///  a link whose target holds the bytes is not the file,
 ///  and a directory or a device at the name is not either.
-///  A
-///       judgement that reads through a link would take the person's link for the fix's own file.
-///  A security
-///       label is left out of the comparison:
+///  A judgement that reads through a link would take the person's link for the fix's own file.
+///  A security label is left out of the comparison:
 ///  the kernel and its policy assign it,
-///  a fix carries one only where
-///       the system allows it,
+///  a fix carries one only where the system allows it,
 ///  and it says so where it cannot (`Kept::same_as`).
 ///
 /// In TS you'd write (pseudocode):
@@ -224,8 +210,7 @@ pub(crate) fn holds_exactly(
 ///  and a digest alone would take a file the person saved
 ///       with the correction's own bytes - or narrowed to `0600` - for the fix's own.
 ///  The bits,
-///  the
-///       owner and the kind are part of whose file it is.
+///  the owner and the kind are part of whose file it is.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -248,16 +233,13 @@ pub(crate) fn holds_digest(
 
 /// What:
 ///  The bytes and the attributes of the regular file at `path`,
-///  or nothing when the name holds no
-///       regular file.
+///  or nothing when the name holds no regular file.
 /// Why:
 ///   Every judgement of this route reads a name the same way:
 ///  the type first,
 ///  never through a link,
-///  and
-///       the bytes only once the name is known to be a regular file,
-///  so a FIFO or a device at the name is never
-///       opened.
+///  and the bytes only once the name is known to be a regular file,
+///  so a FIFO or a device at the name is never opened.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

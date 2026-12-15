@@ -3,14 +3,11 @@
 //! as a cause the hint is chosen by.
 //! Why:
 //!  Every such failure stops the push with a `content-unavailable` engine failure,
-//! and that one code covers causes the
-//!  person answers differently:
+//! and that one code covers causes the person answers differently:
 //! a remote that moved is retried,
-//! a remote that could not be read is checked for network and
-//!  credentials,
+//! a remote that could not be read is checked for network and credentials,
 //! and output the wrapper cannot read is a defect to report.
-//! A hint chosen by the code alone named missing
-//!  content for all of them,
+//! A hint chosen by the code alone named missing content for all of them,
 //! which was true for one.
 //! The cause travels with the failure so the hint is chosen by it,
 //!  never by matching the message text.

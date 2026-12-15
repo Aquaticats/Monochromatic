@@ -5,13 +5,10 @@
 //!  A pure rename or a copy re-lists a file as an addition,
 //!  and a merge lists every file one parent lacks as an addition,
 //!  although the bytes are already in history.
-//!  Scanning them again refuses moves of
-//!      files that were accepted when they entered history,
+//!  Scanning them again refuses moves of files that were accepted when they entered history,
 //!  while an object name is the hash of the bytes,
-//!  so a
-//!      candidate whose object a parent holds carries no byte that is new.
-//!  The comparison is by object
-//!      name only:
+//!  so a candidate whose object a parent holds carries no byte that is new.
+//!  The comparison is by object name only:
 //!  never by pathname,
 //!  never by similarity,
 //!  so one changed byte makes the content new.
@@ -45,8 +42,7 @@ use crate::reading_what_a_commit_would_save::scanning_those_bytes_for_forbidden_
 use crate::reading_what_a_commit_would_save::the_records_a_correction_install_hands_between_its_steps::direct_fix_install_records::InstallChange;
 /// What:
 ///  `BTreeMap<K, V>` is a map kept sorted by key (sibling `HashMap` is unordered);
-///  `HashSet<T>` is an
-///       unordered set with constant-time membership tests.
+///  `HashSet<T>` is an unordered set with constant-time membership tests.
 /// Why:
 ///   Known candidates are listed in candidate order,
 ///  and each parent's blobs are looked up by name.
@@ -67,8 +63,7 @@ use std::collections::{
 /// Why:
 ///   Each lifecycle compares with a different history:
 ///  the commit being made with its base,
-///  a landed
-///       commit with each of its parents,
+///  a landed commit with each of its parents,
 ///  a push with the parents that were published before it.
 ///
 /// In TS you'd write (pseudocode):
@@ -112,8 +107,7 @@ impl ContentBasis {
     /// Why:
     ///   A parent commit of a pushed commit that is itself pushed is new to the remote,
     ///  so a push counts only the parents outside the pushed commits.
-    ///  A pushed tip tree has no published
-    ///       base to compare with,
+    ///  A pushed tip tree has no published base to compare with,
     ///  and its candidates share one version with the commits' candidates,
     ///  so a push with such a tip skips nothing.
     ///
@@ -179,8 +173,7 @@ impl KnownEntry {
     ///  `&str` is the pathname as the scanner masks it.
     /// Why:
     ///   The pathname is shown masked because a pathname may hold a secret;
-    ///  the blob and the parent are
-    ///       object names.
+    ///  the blob and the parent are object names.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -303,10 +296,8 @@ fn is_comparable(
 ///  `&BTreeMap<..>` are the files a fix corrected.
 /// Why:
 ///   Parents are listed one after another and listing stops when every candidate is placed,
-///  so a
-///       version that is all known costs one listing.
-///  No candidate to compare and no parent to compare with
-///       each cost no Git process beyond the basis question.
+///  so a version that is all known costs one listing.
+///  No candidate to compare and no parent to compare with each cost no Git process beyond the basis question.
 ///  The first parent that holds a blob is the one reported.
 ///
 /// In TS you'd write (pseudocode):

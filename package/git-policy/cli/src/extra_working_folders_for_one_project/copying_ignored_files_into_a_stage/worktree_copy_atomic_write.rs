@@ -43,8 +43,7 @@ use std::path::{
 /// `<path>.<owner>.<unique>.tmp`.
 /// Why:
 ///   The writer's owner is part of the temporary's name,
-/// so a sweep removes only a dead writer's temporaries and can never
-///  delete one a live writer is about to rename.
+/// so a sweep removes only a dead writer's temporaries and can never delete one a live writer is about to rename.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -117,8 +116,7 @@ enum Flush {
 
 /// What:
 ///  Writes one private file atomically beside its final name without flushing the file or its directory to disk;
-/// a failure
-///  names `subject` and leaves no temporary.
+/// a failure names `subject` and leaves no temporary.
 /// Why:
 ///   A flush after a subvolume was swapped into place in the same btrfs transaction is a commit of the whole filesystem (the
 ///  kernel sets `btrfs_set_log_full_commit` for the swap),
@@ -140,8 +138,7 @@ pub fn write_atomic_unsynced(
 
 /// `write_atomic` and `write_atomic_unsynced`:
 /// one rename publishes the whole file;
-/// `flush` says whether the file and its
-///  directory are flushed.
+/// `flush` says whether the file and its directory are flushed.
 fn write_atomic_flushing(
     path: &Path,
     bytes: &[u8],

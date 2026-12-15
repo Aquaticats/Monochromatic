@@ -1,7 +1,6 @@
 //! What:
 //!  The real Git version check,
-//!  run once per invocation before work that depends on Git's
-//!       behavior:
+//!  run once per invocation before work that depends on Git's behavior:
 //!  a commit,
 //!  hooks and locks.
 //! Why:
@@ -18,8 +17,7 @@
 //!  Read-only commands are never checked
 //!      (`doc/handover/cli-git-rust-implementation.md`,
 //!  "Adopted without a question";
-//!  that section moved on 2026-11-03 to
-//!  `doc/planning/cli-git-rust-open-decisions.md`).
+//!  that section moved on 2026-11-03 to `doc/planning/cli-git-rust-open-decisions.md`).
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -53,11 +51,9 @@ use std::sync::OnceLock;
 /// Keep it in step with the test image:
 /// the gate's base image installs the distribution's current `git` package
 ///  (`native-test-base.Containerfile`),
-/// and `mise run //package/git-policy/cli:test:git-image` prints the release it
-///  got.
+/// and `mise run //package/git-policy/cli:test:git-image` prints the release it got.
 /// When that release moves past this one,
-/// change this constant to it in the same commit as the first gate run
-///  on the new release,
+/// change this constant to it in the same commit as the first gate run on the new release,
 /// together with the release named in `README.md` and `SPEC.md` ("tested with").
 pub const MINIMUM_GIT_VERSION: (u64, u64, u64) = (2, 56, 0);
 
@@ -317,8 +313,7 @@ pub fn check_git_version(context: &GitContext) -> Result<(u64, u64, u64), String
 ///  or ask once and store the answer.
 /// Why:
 ///   `check_git_version` keeps one answer per process;
-///  a separate cell lets the controls
-///       prove the ask runs once without sharing the process-wide answer.
+///  a separate cell lets the controls prove the ask runs once without sharing the process-wide answer.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

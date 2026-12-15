@@ -1,16 +1,12 @@
 //! Controls for the waits the forced arm runs with:
 //!  every constant has a value and a window arms from them,
-//!  the reader reads the shipped window as a dead handler and one period
-//!  sooner as a live one,
+//!  the reader reads the shipped window as a dead handler and one period sooner as a live one,
 //!  a control's own window counts whole periods,
-//!  the shipped window ends inside one sweep of 256 clones and covers one of
-//!  128,
-//!  and the refusal a build with an unset constant answers names that
-//!  constant.
+//!  the shipped window ends inside one sweep of 256 clones and covers one of 128,
+//!  and the refusal a build with an unset constant answers names that constant.
 //! Why:
 //!  Each value is a picked number,
-//!  so each control derives its own figures from the constants and from the
-//!  record those constants cite,
+//!  so each control derives its own figures from the constants and from the record those constants cite,
 //!  and none of them repeats a value as a literal.
 //!
 //! In TS you'd write (pseudocode):
@@ -162,8 +158,7 @@ fn a_controls_window_counts_whole_periods() {
     );
 }
 
-/// The shipped window covers a parent of 128 clones and ends inside one sweep
-/// of 256,
+/// The shipped window covers a parent of 128 clones and ends inside one sweep of 256,
 /// which is the size the design says it contradicts.
 #[test]
 fn the_shipped_window_ends_inside_one_sweep_of_256_clones() {

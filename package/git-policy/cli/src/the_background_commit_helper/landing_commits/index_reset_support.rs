@@ -1,17 +1,14 @@
 //! Fixtures that compare the in-process path reset with `git reset` on copies of one repository.
 //!
 //! A scene is a repository whose branch has moved on by one commit made through a second index file,
-//! so the main index
-//! still holds the old commit's entries with real stat data,
+//! so the main index still holds the old commit's entries with real stat data,
 //! as it does when the commit service lands a commit.
 //!
-//!  The fixtures are split across siblings because this file is over the line
-//!  limit,
+//!  The fixtures are split across siblings because this file is over the line limit,
 //!  and a reader of one control reads only the part it uses:
 //!  this one re-exports them,
 //!  `index_reset_support_types.rs` holds what a control asks a scene to hold,
-//!  `index_reset_support_git.rs` runs real Git and the `git reset` the controls
-//!  compare with,
+//!  `index_reset_support_git.rs` runs real Git and the `git reset` the controls compare with,
 //!  `index_reset_support_scene.rs` builds the scene and its copy,
 //!  `index_reset_support_index_reads.rs` reads the index a reset wrote,
 //!  and `index_reset_support_landing.rs` runs the update as the landing does.

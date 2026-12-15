@@ -10,8 +10,7 @@
 //!  The read is bounded and takes the type from the open handle,
 //!  so a name another process put at the file waits for nothing,
 //!  and a file nobody may read is answered as unread rather than as absent:
-//!  a registration that stands with a link this account cannot see proves
-//!  nothing about the link.
+//!  a registration that stands with a link this account cannot see proves nothing about the link.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -37,8 +36,7 @@ pub(crate) const GITDIR_RECORD_LIMIT: u64 = 8 + 4096 + 2;
 ///  What one registration's `gitdir` file answered.
 /// Why:
 ///  "No such file",
-///  "a link this account may not read" and "a path" are three
-///  answers a report acts on differently,
+///  "a link this account may not read" and "a path" are three answers a report acts on differently,
 ///  and one `Option` would fold the last two into the first.
 ///
 /// In TS you'd write (pseudocode):
@@ -64,10 +62,8 @@ pub(crate) enum ARegistrationsGitdir {
 /// What:
 ///  The path one registration's `gitdir` file names.
 /// Why:
-///  Git writes an absolute back-link and a person's hand-written one may be
-///  relative to the registration,
-///  so the relative spelling is resolved here once rather than judged as damage
-///  by every reader.
+///  Git writes an absolute back-link and a person's hand-written one may be relative to the registration,
+///  so the relative spelling is resolved here once rather than judged as damage by every reader.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

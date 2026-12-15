@@ -44,8 +44,7 @@ use std::path::{
 /// a destination that is gone,
 /// whose checkout is not whole,
 /// or whose pointer no longer names a registration here has nothing this pass may write into,
-/// and the
-///  settlement names it instead.
+/// and the settlement names it instead.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -106,8 +105,7 @@ pub(crate) fn source_is_registered(
 /// Why:
 ///   A stage killed while it was being filled holds part of the source's ignored state,
 /// and the copy cannot fill that name again without removing it first;
-/// only a container that records the registration this copy was made for proves the stage is the
-///  copy's own,
+/// only a container that records the registration this copy was made for proves the stage is the copy's own,
 /// so a directory another process put at that name is never removed.
 ///
 /// In TS you'd write (pseudocode):
@@ -153,11 +151,9 @@ pub(crate) fn clear_the_own_stage(
 /// and a part of the write that publishes it.
 /// Why:
 ///   A copy creates its container and records which registration it fills as the step after it,
-/// so a kill in between leaves an empty
-///  container at a name only this wrapper's own private claim chose,
+/// so a kill in between leaves an empty container at a name only this wrapper's own private claim chose,
 /// and nothing stands in it that can be lost:
-/// the add it serves names the
-///  same container,
+/// the add it serves names the same container,
 /// so the empty folder is the wrapper's own step and not the person's work.
 /// The write of that record publishes it by a rename,
 /// so a kill at the next instruction leaves either the record's own temporary or the

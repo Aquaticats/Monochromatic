@@ -6,8 +6,7 @@
 //!  and the handle carries the id where the kernel reads it.
 //! Why:
 //!  The guest arm measures what this kernel answers;
-//!  this file is what fails when the arithmetic or the paging rule around those
-//!  answers is wrong,
+//!  this file is what fails when the arithmetic or the paging rule around those answers is wrong,
 //!  on a machine whose kernel may have no such call at all.
 
 // What: every name of the module these controls belong to, the private records included.
@@ -23,8 +22,7 @@ use super::*;
 ///  A page the walk is handed in place of the kernel's answer.
 /// Why:
 ///  The paging rule is the walk's own decision,
-///  and a control that needed a kernel to answer twice could not run on a
-///  machine whose kernel has no `listns` at all.
+///  and a control that needed a kernel to answer twice could not run on a machine whose kernel has no `listns` at all.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -73,8 +71,7 @@ fn the_pages_are_walked_until_the_kernel_says_the_list_ended() {
 }
 
 /// A page that adds no id and answers no errno ends the walk,
-/// which is what stops it asking forever on a kernel that never says
-/// `ENOENT`.
+/// which is what stops it asking forever on a kernel that never says `ENOENT`.
 #[test]
 fn a_page_that_adds_nothing_ends_the_walk() {
     let mut ask = the_pages(&[&[8, 10]], None);
@@ -100,10 +97,8 @@ fn a_refused_listing_answers_the_errnos_it_was_given() {
     }
 }
 
-/// The ioctl number this build builds is the one the C library builds for
-/// the same macro,
-/// which is the control that the arithmetic in this file is the kernel's
-/// `_IOR`.
+/// The ioctl number this build builds is the one the C library builds for the same macro,
+/// which is the control that the arithmetic in this file is the kernel's `_IOR`.
 #[test]
 fn the_namespace_ioctl_number_is_the_one_the_c_library_builds() {
     // `NS_GET_USERNS` is `_IO(NSIO, 0x1)`: the same group, the same shift, and no width.
@@ -115,8 +110,7 @@ fn the_namespace_ioctl_number_is_the_one_the_c_library_builds() {
     assert_ne!(NS_GET_ID, libc::NS_GET_USERNS);
 }
 
-/// The handle this build writes is the width and the type the template's
-/// kernel decodes,
+/// The handle this build writes is the width and the type the template's kernel decodes,
 /// with the id where the kernel reads it.
 #[test]
 fn the_handle_carries_the_id_where_the_kernel_reads_it() {

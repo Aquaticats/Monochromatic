@@ -23,8 +23,7 @@
 //!  so every word asserted here is the program's own,
 //!  and the `code`,
 //!  `message` and `fix` fields beside it are held to what `SPEC.md` says they keep.
-//!  The two commit places take the read-only answer from the commit's own words through
-//!  `decide_selection`,
+//!  The two commit places take the read-only answer from the commit's own words through `decide_selection`,
 //!  which is the function the commit path asks,
 //!  so no control hands the stage a flag it made up.
 //!  No control here reads a finding that offers a patch:
@@ -228,8 +227,7 @@ fn stage_the_file(scene: &Scene) {
 ///  `commit_the_file(scene)` puts `THE_FILE` as it stands into a commit the real Git makes,
 ///  and answers that commit's object name.
 /// Why:
-///  A landed commit's own bytes and a pushed tree's bytes are what the post-commit gate and the
-///  manual-push gate read,
+///  A landed commit's own bytes and a pushed tree's bytes are what the post-commit gate and the manual-push gate read,
 ///  and only a commit made outside the wrapper's commit path holds bytes no correction touched.
 ///
 /// In TS you'd write (pseudocode):
@@ -247,8 +245,7 @@ fn commit_the_file(scene: &Scene) -> ObjectId {
 
 /// What:
 ///  `rendered_finding(scene, trigger, candidates, can_apply_patches, config)` runs the
-///  `final-newline` policy through the stage for one lifecycle point and answers the event
-///  lines the stage rendered.
+///  `final-newline` policy through the stage for one lifecycle point and answers the event lines the stage rendered.
 ///  `can_apply_patches` says whether this lifecycle may correct the bytes it reads.
 /// Why:
 ///  The hint is chosen where the event is rendered,
@@ -320,8 +317,7 @@ fn the_hint_in(rendered: &str) -> String {
 }
 
 /// What:
-///  `assert_the_finding_keeps_its_fields(rendered, fix)` holds the finding line to the fields
-///  no hint may change.
+///  `assert_the_finding_keeps_its_fields(rendered, fix)` holds the finding line to the fields no hint may change.
 /// Why:
 ///  `SPEC.md`'s "Hints" says the hint never changes `message`,
 ///  `code` or `fix`,
@@ -347,8 +343,7 @@ fn assert_the_finding_keeps_its_fields(
 }
 
 /// What:
-///  `a_read_only_selection(words)` answers whether a commit whose own words are `words` leaves the
-///  policies read-only,
+///  `a_read_only_selection(words)` answers whether a commit whose own words are `words` leaves the policies read-only,
 ///  read from the release code the commit path asks.
 /// Why:
 ///  `-p`,
@@ -371,8 +366,7 @@ fn a_read_only_selection(words: &[&str]) -> bool {
 }
 
 /// What:
-///  `the_config_with(severity)` is the settings of this repository with `final-newline` set to
-///  `severity`.
+///  `the_config_with(severity)` is the settings of this repository with `final-newline` set to `severity`.
 /// Why:
 ///  The correction a commit makes follows whether the policy runs at all,
 ///  so a control of that correction states the severity it runs at instead of reading a default.

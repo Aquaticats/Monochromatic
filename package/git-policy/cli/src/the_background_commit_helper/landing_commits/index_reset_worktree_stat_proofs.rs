@@ -5,16 +5,12 @@
 //!  its change time can tell two rewrites in one second apart,
 //!  and its kind is the one the entry's mode records.
 //! Why:
-//!  A reader that trusts the stat data would report a changed file as
-//!  unchanged,
-//!  so the person's edit would reach neither the next commit nor
-//!  `git status`,
+//!  A reader that trusts the stat data would report a changed file as unchanged,
+//!  so the person's edit would reach neither the next commit nor `git status`,
 //!  and each proof below refuses the stat data a file cannot stand behind,
 //!  which costs one refresh and hides nothing.
-//!  The read is bounded by the bytes the landing may take and by the tries an
-//!  interrupted read gets,
-//!  so a source that interrupts every read cannot hold the landing's index
-//!  lock.
+//!  The read is bounded by the bytes the landing may take and by the tries an interrupted read gets,
+//!  so a source that interrupts every read cannot hold the landing's index lock.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -138,8 +134,7 @@ pub(crate) fn blob_name(
 /// Why:
 ///   A write,
 /// a `chmod` or a swap while the file is read must leave the entry unstatted instead of passing,
-/// and these are the
-///  fields an index entry records,
+/// and these are the fields an index entry records,
 /// so a change in any of them is one a reader would see.
 ///
 /// In TS you'd write (pseudocode):
@@ -214,8 +209,7 @@ pub(super) fn stat_of(metadata: &std::fs::Metadata) -> StatData {
 /// Why:
 ///   The bound is on the reading and not on an earlier look at the size,
 /// and every byte that reached the disk is charged,
-/// including
-///  what a read that then fails took:
+/// including what a read that then fails took:
 /// a refused read still consumed it.
 /// A read the system interrupts is tried again,
 /// because an interruption is not a fact about the file;
@@ -281,8 +275,7 @@ pub(super) fn read_by_chunks(
 /// Why:
 ///   A symbolic link is left to Git (`a_symbolic_link_records_nothing`),
 /// a gitlink holds no file,
-/// and a path that became a
-///  directory,
+/// and a path that became a directory,
 /// a fifo or a device has changed whatever its bytes are.
 ///
 /// In TS you'd write (pseudocode):

@@ -1,7 +1,6 @@
 //! What:
 //!  Commit-only decisions the incumbent test did not cover:
-//!  readings where Git 2.56.0
-//!       differs from the incumbent parser,
+//!  readings where Git 2.56.0 differs from the incumbent parser,
 //!  `--fixup` suboptions,
 //!  global-option outcomes,
 //!       wrapper flags and Git's own refusals.
@@ -84,8 +83,7 @@ fn judges_the_final_all_state_in_any_spelling() {
 
 /// Divergence:
 ///  only option-position hatch tokens are removed;
-///  the incumbent removed every
-/// equal token,
+///  the incumbent removed every equal token,
 ///  including a message value and a path after `--`.
 #[test]
 fn removes_the_escape_hatch_by_position() {

@@ -9,11 +9,9 @@
 //! as native Git does.
 //! Why:
 //!  A landing writes its objects with `git fast-import`,
-//! which leaves them loose when the batch holds at most
-//!  `fastimport.unpackLimit` objects (100 by default;
+//! which leaves them loose when the batch holds at most `fastimport.unpackLimit` objects (100 by default;
 //! Git 2.56.0 `builtin/fast-import.c`,
-//! `end_packfile`) and keeps one pack
-//!  otherwise;
+//! `end_packfile`) and keeps one pack otherwise;
 //! without this step the loose objects and packs accumulate and every later Git process searches them all.
 //!  Failures are logged and never fail the landed commit.
 //!
@@ -280,8 +278,7 @@ pub fn run_auto_maintenance(
 
 /// What:
 ///  Run automatic maintenance,
-/// taking the maintenance keys from the commit's configuration snapshot when it
-///  models them.
+/// taking the maintenance keys from the commit's configuration snapshot when it models them.
 /// Why:
 ///   The snapshot was read when the commit began,
 /// so a configuration that changed during the commit is not seen
@@ -331,8 +328,7 @@ pub fn run_auto_maintenance_with(
 ///  that ran maintenance after a landing could not call them.
 /// The read,
 /// the decision and the journal lines are the synchronous face's,
-/// so the two cannot differ in what they
-///  run or record.
+/// so the two cannot differ in what they run or record.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -453,8 +449,7 @@ enum Ended<'a> {
 /// Why:
 ///   What the run said (the foreground tasks before it detaches;
 /// a detached part writes to `/dev/null`,
-/// Git 2.56.0 `setup.c`
-///  `daemonize`) is kept in the journal;
+/// Git 2.56.0 `setup.c` `daemonize`) is kept in the journal;
 /// a refused `--detach` of Git before 2.47 is logged instead,
 /// and the pre-2.47 form omits it
 ///  because gc detaches on its own.

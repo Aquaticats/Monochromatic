@@ -3,10 +3,8 @@
 //!  by a mechanism outside the store.
 //! Why:
 //!  The store exists so that reading N files does not start N processes.
-//!  The count is
-//!      taken by a counting stand-in every Git start must pass through,
-//!  and a
-//!      deliberately per-file reader proves that stand-in does see one start per file.
+//!  The count is taken by a counting stand-in every Git start must pass through,
+//!  and a deliberately per-file reader proves that stand-in does see one start per file.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -63,8 +61,7 @@ const STAGED_PROCESS_BOUND: usize = 2;
 /// A counting `git`:
 ///  it appends one line per start to the count file,
 ///  then becomes real Git.
-/// Every Git start that goes through this path is recorded by the operating system's
-/// append,
+/// Every Git start that goes through this path is recorded by the operating system's append,
 ///  whatever the code under test believes it started.
 fn counting_git(root: &Path) -> (PathBuf, PathBuf) {
     let directory: PathBuf = root.join("counting-bin");

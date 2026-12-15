@@ -2,13 +2,11 @@
 //!  The move of the local branch after the merge was pushed:
 //! the fast-forward,
 //! the record that guards it,
-//! the check that
-//!  uncommitted work is not in the way,
+//! the check that uncommitted work is not in the way,
 //! and the words of a refusal.
 //! Why:
 //!  The branch follows the published merge only where nothing can be lost;
-//! this file holds those checks apart from the
-//!  retry loop in `auto_push_reconcile.rs`.
+//! this file holds those checks apart from the retry loop in `auto_push_reconcile.rs`.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -88,22 +86,18 @@ pub(crate) fn status_differs(
 /// What:
 ///  Git's fast-forward to the published merge,
 /// with an intent record written first and settled after,
-/// so a branch that moved in
-///  the instant between Git's checkout and its ref update,
+/// so a branch that moved in the instant between Git's checkout and its ref update,
 /// or a service that died there,
-/// leaves the checkout as it was or put
-///  back to the moved head,
+/// leaves the checkout as it was or put back to the moved head,
 /// never half merged.
 /// Why:
 ///   The owner's rule "Auto merging should never fail."
 /// (`SPEC.md`,
 /// "Merges and commits never fail"):
-/// the person's own merge and
-///  the reconcile can both move the same branch,
+/// the person's own merge and the reconcile can both move the same branch,
 /// and the loser's checkout must not stay beside a branch that does not hold it.
 ///  The same record and settling serve the person's merge (`merge_isolation_recovery.rs`),
-/// and a record whose owner died is
-///  settled by the next wrapper command.
+/// and a record whose owner died is settled by the next wrapper command.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -189,8 +183,7 @@ pub(crate) async fn fast_forward_recorded(
 ///  The success value says whether uncommitted work was left in place.
 /// Why:
 ///   A branch left behind the remote makes the next commit rejected again,
-/// and the person at the keyboard would have
-///  to merge by hand;
+/// and the person at the keyboard would have to merge by hand;
 /// the merge contains the branch tip,
 /// so the move is a pure fast-forward.
 ///   It is attempted only where nothing can be lost or surprised:
@@ -198,16 +191,13 @@ pub(crate) async fn fast_forward_recorded(
 ///  that was pushed,
 /// and no uncommitted change (tracked file,
 /// staged entry,
-/// or either name of a staged rename)
-///  lies in a file the move writes.
+/// or either name of a staged rename) lies in a file the move writes.
 ///   Another session's work in progress therefore never holds the branch behind the remote,
-/// while a move that
-///  would write over such a file is left for the person.
+/// while a move that would write over such a file is left for the person.
 ///   The status read takes no optional lock,
 /// and `git merge --ff-only` refuses,
 /// without changing anything,
-/// a move that
-///  would overwrite an untracked file or a change made after the status read.
+/// a move that would overwrite an untracked file or a change made after the status read.
 ///   Every refusal is a reason for the report,
 /// never a failure:
 /// the merge is already published.

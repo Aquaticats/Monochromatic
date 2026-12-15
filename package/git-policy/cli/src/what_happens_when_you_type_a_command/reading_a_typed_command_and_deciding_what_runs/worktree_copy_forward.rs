@@ -84,8 +84,7 @@ use std::path::Path;
 ///   Linked worktrees and bare repositories always take the lifecycle (recovery,
 /// creation);
 ///  the main checkout only when it creates a worktree and has paths to hand over,
-/// so its other commands
-///  keep their plain forwarding and cost no filesystem reads.
+/// so its other commands keep their plain forwarding and cost no filesystem reads.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -100,13 +99,11 @@ pub fn copy_applies(
 
 /// What:
 ///  Whether the copy applies to an invocation,
-/// when a `git worktree add` or `git worktree remove` that the ladder
-///  serves may also run in the main checkout.
+/// when a `git worktree add` or `git worktree remove` that the ladder serves may also run in the main checkout.
 /// Why:
 ///   The ladder snapshots or clones from the creating worktree,
 /// and the main checkout is one;
-/// a removal is served from
-///  any checkout.
+/// a removal is served from any checkout.
 /// A creating command from the main checkout takes the lifecycle whatever the configuration names.
 ///
 /// In TS you'd write (pseudocode):
@@ -181,8 +178,7 @@ pub fn run_forwarded_git(
 ///  which runs after a removal that ended well.
 /// Why:
 ///  Both are this run's own wiring,
-///  and a control must reach both without the machine's ZFS device and
-///  without the session manager:
+///  and a control must reach both without the machine's ZFS device and without the session manager:
 ///  the removal's step reads a pool,
 ///  and the stop needs a bus,
 ///  so each is handed in.

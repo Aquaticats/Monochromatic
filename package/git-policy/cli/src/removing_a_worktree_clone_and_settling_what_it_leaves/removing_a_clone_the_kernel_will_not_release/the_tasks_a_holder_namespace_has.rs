@@ -7,15 +7,12 @@
 //!  with the namespace,
 //!  the control group and the lock of each read beside it.
 //! Why:
-//!  The scan names a holder by its mount namespace and keeps one thread as
-//!  evidence that the namespace holds a copy
+//!  The scan names a holder by its mount namespace and keeps one thread as evidence that the namespace holds a copy
 //!  (`the_parts_that_run_as_root_and_the_scans_they_make::the_values_and_refusals_of_a_holder_answer_and_the_forced_removal_seam::namespace_holder`),
 //!  and a copied mount table alone does not show that any task uses the clone:
 //!  a container helper,
-//!  a sandbox supervisor or a background command may share a table whose copy
-//!  nothing of it touches.
-//!  So the act ends a task only where a read of that task shows it holds the
-//!  clone,
+//!  a sandbox supervisor or a background command may share a table whose copy nothing of it touches.
+//!  So the act ends a task only where a read of that task shows it holds the clone,
 //!  or where the namespace it is in is one the kernel locked,
 //!  and its tasks are what free the copy,
 //!  and this module is that read.
@@ -31,8 +28,7 @@
 //!  Every read here is the kernel's own text and changes nothing:
 //!  no signal,
 //!  no mount and no write.
-//!  A read this account may not make is kept apart from a task that does not
-//!  hold the clone,
+//!  A read this account may not make is kept apart from a task that does not hold the clone,
 //!  because the two mean different things to a person:
 //!  one is a blind spot and the other is a task the act may leave alone.
 //!
@@ -99,8 +95,7 @@ pub(crate) const MAPPINGS_LIMIT: u64 = 1024 * 1024;
 
 /// The suffix the kernel appends to a path that has been removed.
 /// Why:
-///  A working directory or a descriptor whose file was removed still holds the
-///  clone,
+///  A working directory or a descriptor whose file was removed still holds the clone,
 ///  and the kernel prints ` (deleted)` after its path,
 ///  so the suffix is taken off before the path is compared with a mount point.
 pub(crate) const DELETED_SUFFIX: &str = " (deleted)";
@@ -166,8 +161,7 @@ impl HowItHolds {
     /// What:
     ///  The words a sentence a person reads uses for this read.
     /// Why:
-    ///  A sentence says "holds it in its working directory" and not
-    ///  "holds it in its working-directory",
+    ///  A sentence says "holds it in its working directory" and not "holds it in its working-directory",
     ///  so the words a line and a `blocker-ended` line carry are not the same text.
     ///
     /// In TS you'd write (pseudocode):
@@ -197,8 +191,7 @@ impl HowItHolds {
 ///  a task something shows to hold the clone,
 ///  a task nothing shows to hold it,
 ///  and a task this account may not read,
-///  because only the first is a task the act may end and the last is a blind
-///  spot a person has to know about.
+///  because only the first is a task the act may end and the last is a blind spot a person has to know about.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -231,8 +224,7 @@ pub(crate) enum TaskHolds {
 ///  and a read it was refused is a task the removal did not weigh,
 ///  which its report names,
 ///  with the file and the kernel's answer.
-///  The hold reads already tell the two apart (`TaskHolds::Gone` beside
-///  `TaskHolds::Unreadable`),
+///  The hold reads already tell the two apart (`TaskHolds::Gone` beside `TaskHolds::Unreadable`),
 ///  and this is the same distinction for the two reads
 ///  that place a task.
 ///
@@ -282,8 +274,7 @@ pub(crate) trait AHolderNamespacesTasks {
     ///  the kernel lists a namespace by its threads,
     ///  and a signal,
     /// a working directory,
-    /// a descriptor and a control group
-    ///  are all the process's own,
+    /// a descriptor and a control group are all the process's own,
     ///  so one entry per process is what the act reads and ends.
     ///
     /// # Errors
@@ -307,8 +298,7 @@ pub(crate) trait AHolderNamespacesTasks {
     /// # Errors
     /// `WhyTheTaskWasNotRead::TheTaskEnded` where the link has gone,
     /// which the act's weighing skips without a word because it is churn,
-    /// and `WhyTheTaskWasNotRead::Refused` where this account may not read the
-    /// link,
+    /// and `WhyTheTaskWasNotRead::Refused` where this account may not read the link,
     /// which the weighing skips too and names in the removal's report,
     /// with the file and the kernel's answer,
     /// so a task it could not weigh is one a person reads about
@@ -324,8 +314,7 @@ pub(crate) trait AHolderNamespacesTasks {
     ///
     /// # Errors
     /// `WhyTheTaskWasNotRead::TheTaskEnded` where the file has gone,
-    /// and `WhyTheTaskWasNotRead::Refused` where the file could not be read or
-    /// printed no unified line,
+    /// and `WhyTheTaskWasNotRead::Refused` where the file could not be read or printed no unified line,
     /// which the weighing skips and names in the removal's report.
     fn the_control_group_line_of(
         &self,
@@ -335,8 +324,7 @@ pub(crate) trait AHolderNamespacesTasks {
     /// Whether the kernel locked every mount of one task's namespace,
     /// because a user namespace of its own owns that namespace.
     /// Why an owner this act cannot read answers false:
-    ///  the locked row's ending ends a namespace's tasks even where nothing
-    ///  shows they hold the clone,
+    ///  the locked row's ending ends a namespace's tasks even where nothing shows they hold the clone,
     ///  so a namespace whose owner could not be proved takes the narrower
     ///  answer and only a task a read shows holding the clone is ended.
     fn is_locked(

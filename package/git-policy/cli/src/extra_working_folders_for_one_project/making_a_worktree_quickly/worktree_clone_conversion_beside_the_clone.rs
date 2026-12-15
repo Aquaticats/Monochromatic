@@ -1,6 +1,5 @@
 //! What:
-//!  The clone conversion fence beside the clone (option B of
-//!  `doc/planning/cli-git-clone-rung-conversion-fence.md`):
+//!  The clone conversion fence beside the clone (option B of `doc/planning/cli-git-clone-rung-conversion-fence.md`):
 //! the decline is decided from `git check-attr` before the first copy,
 //! the rest of the fence (`git ls-tree`,
 //! the  per-path decision) runs beside the copies,
@@ -8,8 +7,7 @@
 //! Why:
 //!  The decline decides whether the clone rung runs at all,
 //! and it needs nothing but the attributes,
-//! so deciding it after the copies made a
-//!  declined add pay the copy and then Git's whole checkout over it
+//! so deciding it after the copies made a declined add pay the copy and then Git's whole checkout over it
 //! (the 0.644 fixture measured 1.67 to 1.75 of `main`,
 //!  where the fence decided before the copy measured 1.06 to 1.09).
 //! The rest of the fence needs the blob sizes and costs a similar time to the copy,
@@ -82,11 +80,9 @@ const WORK: &str = "fenceBesideTheClone";
 ///  Which shape the clone rung's conversion fence takes in this build.
 /// Why:
 ///   The shipped shape reads the attributes and decides the decline before the copies and the rest beside them;
-/// option A′
-///  decides the whole fence before anything is copied,
+/// option A′ decides the whole fence before anything is copied,
 /// and it is kept only in a measurement build,
-/// because its `git ls-tree` sits on
-///  the add's waiting path where the shipped shape runs it beside the copies;
+/// because its `git ls-tree` sits on the add's waiting path where the shipped shape runs it beside the copies;
 /// options C and D decide a fence before the copies too,
 ///  and are measurement builds alone.
 ///
@@ -113,8 +109,7 @@ pub enum CloneFence {
 /// Why:
 ///   One place names the shapes,
 /// so the ladder only carries the answer:
-/// a shipped build always
-///  answers the beside-the-copies shape,
+/// a shipped build always answers the beside-the-copies shape,
 /// and a measurement build may decide the whole fence here instead
 /// (`beforeclone` is option A′;
 ///  `decline` and `all` are options C and D,

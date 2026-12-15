@@ -5,14 +5,12 @@
 //! Why:
 //!  One service instance runs per worktree,
 //! the way Bazel runs one server per workspace,
-//! so a wait in one worktree (a foreign
-//!  holder of its index lock,
+//! so a wait in one worktree (a foreign holder of its index lock,
 //! a slow push) never delays another's commits.
 //! The name itself,
 //!  made from the worktree's own Git directory,
 //! is `the_name_a_worktrees_service_instance_answers_to.rs`.
-//! The name is a hash because an escaped path
-//!  does not fit a unit name for an ordinary home directory,
+//! The name is a hash because an escaped path does not fit a unit name for an ordinary home directory,
 //! and the hash is the same in the wrapper and in the service,
 //!  which are built together.
 //!
@@ -34,14 +32,11 @@ use std::path::{
 pub const SOCKET_DIRECTORY: &str = SERVICE_UNIT.current;
 
 /// The socket of the one service every worktree of an account shared until the release that gave each worktree its own.
-/// A
-///  service still listening here is asked to retire and its units are removed.
+/// A service still listening here is asked to retire and its units are removed.
 /// It is a file of the earlier program,
-/// in the
-///  earlier program's folder (`SERVICE_UNIT.earlier`,
+/// in the earlier program's folder (`SERVICE_UNIT.earlier`,
 /// tag `monochromatic-git-policy-cli-v0.5.34`,
-/// `service_instance.rs` line
-///  26),
+/// `service_instance.rs` line 26),
 /// and keeps that spelling;
 /// a rename of this release's names does not reach it.
 pub const LEGACY_SOCKET_RELATIVE: &str = "cli-git/service.sock";
@@ -88,18 +83,14 @@ pub fn socket_path(
 /// Why:
 ///   The unit's text names this link,
 /// not the absolute path of whichever release happened to provision first,
-/// so an
-///  upgrade,
+/// so an upgrade,
 /// a downgrade and two releases used in turn write one byte of the template instead of three absolute paths
 ///  (`doc/planning/git-wrapper-reload-remedy.md`):
-/// the manager holds one text for the whole session and starts the
-///  release the link names at that moment.
+/// the manager holds one text for the whole session and starts the release the link names at that moment.
 /// It sits in the runtime directory and not in the unit directory,
-/// because the
-///  manager reads every file of the unit directory as a possible unit,
+/// because the manager reads every file of the unit directory as a possible unit,
 /// and it is removed at logout with the runtime directory,
-///  so
-/// it starts nothing at login.
+///  so it starts nothing at login.
 pub const PROGRAM_LINK: &str = "monochromatic-git-policy-cli-bin";
 
 /// The per-user link the service unit's `ExecStart=` names.
@@ -174,8 +165,7 @@ pub fn service_unit_instance(instance: &str) -> String {
 }
 
 /// The name of the socket unit instance that the earlier release (`cli-git@<instance>.socket`) gave the same worktree.
-/// The
-///  instance is the same text as this release's:
+/// The instance is the same text as this release's:
 /// both hash the real path of the worktree's own Git directory with the same
 ///  FNV-1a constants (tag `monochromatic-git-policy-cli-v0.5.34`,
 /// `the_name_a_worktrees_service_instance_answers_to.rs`,

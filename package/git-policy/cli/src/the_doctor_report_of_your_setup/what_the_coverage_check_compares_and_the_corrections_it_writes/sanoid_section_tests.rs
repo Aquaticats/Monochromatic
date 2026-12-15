@@ -2,10 +2,8 @@
 //!  Controls of the toggle words,
 //!  the recursion reading and the section text.
 //! Why:
-//!  Sanoid reads two word lists rather than Perl truth and treats `zfs`
-//!  specially,
-//!  so a reading that accepted any non-empty value would pass a configuration
-//!  sanoid snapshots,
+//!  Sanoid reads two word lists rather than Perl truth and treats `zfs` specially,
+//!  so a reading that accepted any non-empty value would pass a configuration sanoid snapshots,
 //!  and the text a correction prints must be the text the reading reads back.
 //!
 //! In TS you'd write (pseudocode):

@@ -456,8 +456,7 @@ fn repository_for_a_reused_message(fixture: &Fixture) -> PathBuf {
 }
 
 /// What:
-///  A commit that reuses another commit's message and author (`-C`) with an editor
-///  lands on a branch that moved,
+///  A commit that reuses another commit's message and author (`-C`) with an editor lands on a branch that moved,
 ///  keeping the message the person left in the editor,
 ///  the author and author date the reuse took,
 ///  and the tree the replay settled.

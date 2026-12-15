@@ -2,11 +2,9 @@
 //!  The optional `markdown/autofix` policy:
 //!  every Markdown candidate the lifecycle
 //!       offers is passed through `monochromatic-lint --fix` with the policy's rules;
-//!  a
-//!       changed source is reported,
+//!  a changed source is reported,
 //!  and corrected on `git monochromatic-git-policy-cli fix`,
-//!  and each finding
-//!       the fixes leave is reported as it is.
+//!  and each finding the fixes leave is reported as it is.
 //! Why:
 //!  The policy's rules are the wrapper's established ones:
 //!  deleted files,
@@ -14,19 +12,14 @@
 //!      and so are excluded paths before any linter starts and contents that are not UTF-8;
 //!      candidates are linted one at a time,
 //!  in candidate order;
-//!  the codes and words of
-//!      both findings are kept.
+//!  the codes and words of both findings are kept.
 //!  One thing differs by design:
-//!  the extension test is the
-//!      linter's own (`.md` and `.mdx`,
+//!  the extension test is the linter's own (`.md` and `.mdx`,
 //!  exact case),
-//!  so no file is sent that the linter
-//!      refuses.
+//!  so no file is sent that the linter refuses.
 //!  The autofix finding keeps the wrapper's established words,
-//!  which name the linter
-//!      `monochromatic-lint`,
-//!  so the message a reader or a test matches does not move with the
-//!      wrapper's own name.
+//!  which name the linter `monochromatic-lint`,
+//!  so the message a reader or a test matches does not move with the wrapper's own name.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -109,8 +102,7 @@ pub const UNCHECKED_REMEDY: &str = "The Markdown candidate was not checked and n
 /// Why:
 ///   The linter runs from the top level,
 ///  so `.lfsconfig`,
-///  `.gitattributes` and linked
-///       images resolve as they do for the person,
+///  `.gitattributes` and linked images resolve as they do for the person,
 ///  and lints `source` as the file at `path`.
 ///
 /// In TS you'd write (pseudocode):
@@ -136,16 +128,13 @@ pub struct LintRequest<'a> {
 /// What:
 ///  Whatever lints one candidate.
 ///  A `trait` is a named set of methods,
-///  like a TS
-///       `interface`;
+///  like a TS `interface`;
 ///  `&mut self` lends it for writing,
-///  because it may remember state
-///       across candidates.
+///  because it may remember state across candidates.
 /// Why:
 ///   The executable runs the linked linter on a guarded thread;
 ///  tests answer from a script,
-///  so every branch
-///       of the policy is reached without running the real linter.
+///  so every branch of the policy is reached without running the real linter.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -165,15 +154,13 @@ pub trait MarkdownLinter {
 /// What:
 ///  The policy's state for one invocation:
 ///  its options,
-///  its linter and the compiled
-///       exclude patterns.
+///  its linter and the compiled exclude patterns.
 ///  `Box<dyn MarkdownLinter>` owns "any linter",
 ///  chosen at run time.
 /// Why:
 ///   The lifecycle sets the options once;
 ///  the patterns compile on first use,
-///  and a
-///       failure to compile is remembered,
+///  and a failure to compile is remembered,
 ///  like the scanner's rules.
 ///
 /// In TS you'd write (pseudocode):
@@ -250,8 +237,7 @@ impl MarkdownState {
 /// What:
 ///  Whether a pathname ends in `.md` or `.mdx`,
 ///  with exactly that case,
-///  by the
-///       platform's rule for a file name's extension.
+///  by the platform's rule for a file name's extension.
 /// Why:
 ///   The linter decides the language with the same rule (`run_paths.rs`,
 ///       `language_of`) and refuses any other name read from standard input;
@@ -301,8 +287,7 @@ fn is_eligible(candidate: &Candidate) -> bool {
 /// Why:
 ///   The policy's own machinery failed,
 ///  which is `policy-incomplete`;
-///  the event names
-///       the file in its own field and the message says what to do.
+///  the event names the file in its own field and the message says what to do.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -415,8 +400,7 @@ fn violation(
 ///  and the correction a fix applies.
 /// Why:
 ///   An unchanged source reports only what is left;
-///  a changed one reports the
-///       rewrite first,
+///  a changed one reports the rewrite first,
 ///  with a correction wherever the caller may apply one:
 ///  a direct fix,
 ///  or a commit's own patch-enabled pass
@@ -469,14 +453,12 @@ fn candidate_findings(
 
 /// What:
 ///  Check every candidate of the lifecycle.
-///  `<F: RepositoryFacts>` accepts any facts
-///       provider;
+///  `<F: RepositoryFacts>` accepts any facts provider;
 ///  `&mut MarkdownState` lends the policy's linter and patterns.
 /// Why:
 ///   See the module comment.
 ///  A policy with no rule selected has nothing to run;
-///  the
-///       first candidate the linter cannot check ends the policy with that candidate named.
+///  the first candidate the linter cannot check ends the policy with that candidate named.
 ///
 ///  `can_apply_patches` says whether the caller may take a correction,
 ///  which it may at a direct fix and in a commit's own patch-enabled pass.

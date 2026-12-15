@@ -6,8 +6,7 @@
 //!  and why it stopped.
 //! Why:
 //!  A whole rung and one slice of a parallel run clone entries through the same body,
-//! so the loop and its answer live
-//!  between the per-entry work (`worktree_clone_entry.rs`),
+//! so the loop and its answer live between the per-entry work (`worktree_clone_entry.rs`),
 //! the paths it walks (`worktree_clone_paths.rs`) and the fan-out that cuts the slices
 //! (`worktree_clone_slices.rs`).
 //!
@@ -92,8 +91,7 @@ pub(crate) struct ClonedEntries {
 /// recording what was created and the stat fields of the files made.
 /// Why:
 ///   A whole rung and one slice of a parallel run do the same work per entry,
-/// and a failure is carried out with what
-///  the run had made by then,
+/// and a failure is carried out with what the run had made by then,
 /// because nothing it created is removed.
 /// The caller enters the `cloneEntries` step around the whole run:
 /// a slice of a parallel run works on a blocking thread,
@@ -177,8 +175,7 @@ pub(crate) fn clone_the_entries(work: EntriesToClone<'_, '_>) -> ClonedEntries {
 ///   This is the whole run in one turn:
 /// the fallback a runtime that cannot start the slices takes,
 /// and the shape a repository below the clone's break-even uses;
-/// a source with changes
-///  hands the entries its proof settled instead of the whole index.
+/// a source with changes hands the entries its proof settled instead of the whole index.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

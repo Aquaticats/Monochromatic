@@ -1,7 +1,6 @@
 //! What:
 //!  Whether one audit generation names a saved copy of a conflicted file that still exists,
-//! which is why the pass that
-//!  removes generations must keep it.
+//! which is why the pass that removes generations must keep it.
 //! Why:
 //!  A `saved-conflict` line says where the content that vanished from a conflicted path went,
 //!  a `saved-nested-repository` line says where a repository a clean would have deleted went,
@@ -10,8 +9,7 @@
 //!  names a copy still on disk therefore outlives the bound the other generations live under (the owner's answer of
 //!  2026-11-10 in the question tool:
 //! "an audit line naming a saved copy that still exists is never dropped").
-//! The answer
-//!  costs disk only in the worst case;
+//! The answer costs disk only in the worst case;
 //! the other one costs a person the only pointer to their work.
 //! The read is one pass over the generation,
 //!  one line at a time,
@@ -57,14 +55,12 @@ fn holds_a_saved_copy_mark(line: &[u8]) -> bool {
 /// Why:
 ///   The line lists `<path> => <place>`;
 /// the path is the person's and may hold ` => `,
-/// so every text after such a separator is
-///  tried as a place.
+/// so every text after such a separator is tried as a place.
 /// A line the reader cannot parse,
 /// and a place the writer could not show as text,
 /// count as naming a copy:
 ///  the generation is kept,
-/// because a wrong answer in that direction costs disk and the other direction costs the only
-///  explanation of a copy.
+/// because a wrong answer in that direction costs disk and the other direction costs the only explanation of a copy.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -99,8 +95,7 @@ fn line_names_a_copy(line: &[u8]) -> bool {
 /// read in one pass over the file.
 /// Why:
 ///   Only such a line says where a copy went;
-/// a pruned directory's line records a removal and explains nothing that is still
-///  there.
+/// a pruned directory's line records a removal and explains nothing that is still there.
 /// This is the `pins` of the audit log's `LogRetention`,
 /// so a generation it answers `true` for stays past the bound.
 ///

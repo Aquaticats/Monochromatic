@@ -95,8 +95,7 @@ pub enum LockWait {
 ///  The index records that write these entries and remove these paths.
 /// Why:
 ///  One `update-index` call writes every entry,
-/// so the index moves between two states in one step and a kill cannot
-///  leave half of it.
+/// so the index moves between two states in one step and a kill cannot leave half of it.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -154,8 +153,7 @@ fn reach_mark(
 ///   The index records and the files are separate steps,
 ///  and a file saved between the judgement and the first of them
 ///  would be replaced by the branch's content with no notice;
-///  reading every identity first means the step writes
-///  nothing at all when any path has moved.
+///  reading every identity first means the step writes nothing at all when any path has moved.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

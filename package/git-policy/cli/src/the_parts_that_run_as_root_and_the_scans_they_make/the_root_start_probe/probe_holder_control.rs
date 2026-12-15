@@ -5,8 +5,7 @@
 //!  stopping it and reaping it.
 //! Why:
 //!  The mode forks the holder rather than the worker,
-//!  so the holder inherits no descriptor on the worker's mount and no mount it
-//!  did not make,
+//!  so the holder inherits no descriptor on the worker's mount and no mount it did not make,
 //!  and the mode is what stops and reaps it between the scan's two passes
 //!  (`doc/planning/cli-git-zfs-start-probe-design.md`,
 //!  "The arms" and "The pipes and parent-death signals each child owns").
@@ -211,8 +210,7 @@ impl Holder {
     }
 
     /// End the holder,
-    /// which the deadline does and which a finished run does when the worker
-    ///  died before asking for the stop.
+    /// which the deadline does and which a finished run does when the worker died before asking for the stop.
     pub fn end(&mut self) {
         let _ = kill_process(self.pid);
         let _ = reap_now(self.pid);

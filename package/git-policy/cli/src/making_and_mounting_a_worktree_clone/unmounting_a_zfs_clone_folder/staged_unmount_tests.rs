@@ -4,8 +4,7 @@
 //!  A sweep is a non-binding pass:
 //!  an absent,
 //!  void or unrecorded record unmounts nothing and reports which it found,
-//!  and an empty folder on the cache's own mount is empty rather than a mount
-//!  to take down.
+//!  and an empty folder on the cache's own mount is empty rather than a mount to take down.
 //!  The unmount itself needs a mount and is proved in the guest.
 //!
 //! In TS you'd write (pseudocode):
@@ -391,8 +390,7 @@ fn row(
 ///  A control's sweep over one fixture,
 ///  with the folder's own name read through the calls it scripts.
 /// Why:
-///  The branch the recovery takes is the mount the kernel lands on at the
-///  folder's name,
+///  The branch the recovery takes is the mount the kernel lands on at the folder's name,
 ///  so a control scripts that read rather than a row list it picked itself.
 ///
 /// In TS you'd write (pseudocode):
@@ -566,8 +564,7 @@ fn a_slot_whose_table_cannot_be_read_never_earns_an_unmount_receipt() {
 /// What:
 ///  A mount of something else at the folder refuses rather than being taken for the clone.
 /// Why:
-///  The recovery unmounts what the folder's name lands on only when that mount is
-///  the clone or the cache's own bind,
+///  The recovery unmounts what the folder's name lands on only when that mount is the clone or the cache's own bind,
 ///  so a filesystem the account put there is reported instead of taken down.
 ///
 /// In TS you'd write (pseudocode):
@@ -614,8 +611,7 @@ fn a_foreign_mount_refuses_recovery() {
 /// What:
 ///  A bind left over an empty folder with the clone gone is unbound and finished.
 /// Why:
-///  An interrupted removal that had already put its clone back leaves the bind
-///  standing,
+///  An interrupted removal that had already put its clone back leaves the bind standing,
 ///  and the next turn binds that folder again,
 ///  so the leftover is taken down and the folder is proved empty.
 ///
@@ -748,8 +744,7 @@ fn a_mounted_folder_with_a_record_of_another_boot_names_the_boot_reader() {
 ///  The same record with nothing standing on the folder leaves the turn as it was.
 /// Why:
 ///  A folder nothing stands on is nothing staged,
-///  and the ordinary turn owes it the same read as before the reader's word was
-///  added,
+///  and the ordinary turn owes it the same read as before the reader's word was added,
 ///  so the refusal above is about a mount standing there and not about the record.
 ///
 /// In TS you'd write (pseudocode):
@@ -795,10 +790,8 @@ fn a_record_of_another_boot_with_nothing_standing_is_still_nothing_staged() {
 /// Why:
 ///  A moved mount keeps the number it was given,
 ///  so the clone's number can be lower than the bind's:
-///  guest arm 1 measured `id 310 parent 322` for the clone over
-///  `id 322 parent 72` for the bind,
-///  and a read that ordered the folder's rows by number answered the bind while
-///  the clone stood on it.
+///  guest arm 1 measured `id 310 parent 322` for the clone over `id 322 parent 72` for the bind,
+///  and a read that ordered the folder's rows by number answered the bind while the clone stood on it.
 ///  The turn then reported a mount number the clone never had,
 ///  and nothing proved the folder empty (issue 6673).
 ///  The branch is decided by the mount the kernel lands on,

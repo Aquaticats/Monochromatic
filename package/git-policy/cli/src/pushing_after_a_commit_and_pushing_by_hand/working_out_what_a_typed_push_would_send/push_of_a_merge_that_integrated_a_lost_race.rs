@@ -6,11 +6,9 @@
 //!  The merge push must pass every gate a typed `git push` passes,
 //! so the policies read the integrated result.
 //!  An earlier version started the wrapper's own executable with a marker variable to get those gates;
-//! the wrapper
-//!  never starts itself,
+//! the wrapper never starts itself,
 //! so the same planning (`plan_invocation`) runs in this process,
-//! with the marker set only
-//!  in the environment handed to the planner,
+//! with the marker set only in the environment handed to the planner,
 //! never in the process environment.
 //!  Only the top level runs a command,
 //!  so this file builds the command and hands it up,

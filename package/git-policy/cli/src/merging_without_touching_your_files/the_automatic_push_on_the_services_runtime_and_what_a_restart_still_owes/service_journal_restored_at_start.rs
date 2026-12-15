@@ -5,17 +5,14 @@
 //! Why:
 //!  Both are storage:
 //! the plan is one file per waiting branch and the watch one file per repository,
-//! and a filesystem that
-//!  stopped answering holds a read of either in the kernel with no end.
+//! and a filesystem that stopped answering holds a read of either in the kernel with no end.
 //! The landing thread reads neither itself,
 //! so a journal that is slow delays
 //!  the after-commit work and never the greeting of a client or the answer to a commit.
-//! A read that gives no answer leaves the
-//!  service with nothing read yet,
+//! A read that gives no answer leaves the service with nothing read yet,
 //! which loses no commit:
 //! the plan only repeats a push the person's failure record already names,
-//! and the
-//!  watch only saves a wake.
+//! and the watch only saves a wake.
 //! Both keep the directory they are read from,
 //! so this service writes its own plans and notes where the next one reads them,
 //! and both reads are made again after a pause that doubles with each attempt whose job outlasted its ceiling

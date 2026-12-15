@@ -64,8 +64,7 @@ fn the_wait_for_a_running_push_lets_other_tasks_run() {
 
 /// The stop of a push that ignores the request is the runtime's too:
 /// a task beside it runs through the grace,
-/// the kill and the
-///  collection.
+/// the kill and the collection.
 /// The stop is run alone,
 /// so that ticks from the wait before it cannot stand for ticks of the stop.
 #[cfg(unix)]

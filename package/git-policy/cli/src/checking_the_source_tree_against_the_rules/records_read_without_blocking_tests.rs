@@ -6,8 +6,7 @@
 //! which opens without blocking and refuses a handle that is not a plain file.
 //! Why:
 //!  A named pipe at a record's name holds a plain read for ever,
-//!  because opening a pipe for reading waits for a writer that
-//!  may never come:
+//!  because opening a pipe for reading waits for a writer that may never come:
 //!  a person,
 //!  a test or a hostile checkout that leaves one in `pending`,
 //!  `failed`,
@@ -15,11 +14,9 @@
 //!  `claimed`,
 //!  `held`,
 //!  a notice folder,
-//!  the service's own notes or this program's merge record folder finds every
-//!  wrapped command stuck with nothing said,
+//!  the service's own notes or this program's merge record folder finds every wrapped command stuck with nothing said,
 //!  and so does one at the repository link identity file,
-//!  which every command reads
-//!  first (issue 6415;
+//!  which every command reads first (issue 6415;
 //!  the review of `e347be3115` held `git status` and `git worktree remove` the same way).
 //!  The folder names below are how a release file reaches those folders,
 //! so a module that reads one cannot avoid naming one,

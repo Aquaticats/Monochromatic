@@ -6,14 +6,12 @@
 //! Why:
 //!  A clone whose push address was set to a word that is not an address
 //! (`git remote set-url --push origin DISABLED`,
-//! the way rule `APQ` of `AGENTS.md` keeps a throwaway clone from pushing)
-//!  fails every try the same way,
+//! the way rule `APQ` of `AGENTS.md` keeps a throwaway clone from pushing) fails every try the same way,
 //! and a service that keeps planning tries spends one every pause for as long as the clone lives.
 //! The owner's decision of 2026-11-13 is that such a plan ends on the first refusal with one line,
 //! while an address that might come back
 //! (an unmounted drive,
-//! a host that is down)
-//!  keeps its retries
+//! a host that is down) keeps its retries
 //! (`doc/decision/cli-git-throwaway-clone-runs-use-the-private-runtime-directory-as-the-boundary.md`,
 //! "What happens to a push whose address cannot be a remote at all").
 //!  Three facts are asked,
@@ -96,8 +94,7 @@ use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::log_lines_o
 /// (`arm-a-bare-word-that-is-not-an-address.log` of this run's kept report):
 /// `fatal: 'DISABLED' does not appear to be a git repository`,
 /// `fatal: 'not-a-remote' does not appear to be a git repository`,
-/// and
-/// `fatal: 'sub/dir/backup.git' does not appear to be a git repository`;
+/// and `fatal: 'sub/dir/backup.git' does not appear to be a git repository`;
 /// the format string `'%s' does not appear to be a git repository` is the one the installed
 /// `/usr/lib/git-core/git` holds.
 ///  A release that words this differently ends no plan:
@@ -158,8 +155,7 @@ pub(crate) enum AddressShape {
 /// Why:
 ///   A `:` before the first `/` is how Git itself tells an address a program answers
 /// (a scheme,
-/// or `user@host:path`)
-///  from a path (`url.c`,
+/// or `user@host:path`) from a path (`url.c`,
 /// `is_url`);
 /// an address that begins at `/` or `~` is read from the root of the filesystem,
 /// and one with a `..` segment is read as able to leave the worktree's filesystem.

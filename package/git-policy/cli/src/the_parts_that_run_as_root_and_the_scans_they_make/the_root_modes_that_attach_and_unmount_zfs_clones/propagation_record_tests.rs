@@ -5,8 +5,7 @@
 //!  and the four path lines that follow the count.
 //! Why:
 //!  The file is what a person and `doctor` read,
-//!  and the writer proves the parser reads this text back before it writes a
-//!  byte,
+//!  and the writer proves the parser reads this text back before it writes a byte,
 //!  so the text is one subject and the grammar that reads it another.
 //!
 //! In TS you'd write (pseudocode):
@@ -26,8 +25,7 @@ use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_th
 ///  with every field the writer fills.
 /// Why:
 ///  A control that changes one field must not change another,
-///  so the whole record is stated once and each malformed shape takes its
-///  text and breaks one line.
+///  so the whole record is stated once and each malformed shape takes its text and breaks one line.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

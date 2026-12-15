@@ -9,8 +9,7 @@
 //!  and the take of the judged entry is `merge_isolation_carry_place_take.rs`.
 //! Why:
 //!  A judgement and a write are separate steps,
-//!  so a person who saves the file between them had their bytes replaced with no
-//!  notice;
+//!  so a person who saves the file between them had their bytes replaced with no notice;
 //! one rename takes the entry atomically,
 //!  so the bytes that are checked are exactly the bytes that make way for the write
 //!  (`doc/planning/cli-git-merge-and-repair-route-findings-on-main.md`,
@@ -19,13 +18,11 @@
 //!  The identity is the cheap check and the bytes are the authority:
 //! a program that keeps its descriptor
 //!  across the rename can write the same length into the file and put the modification time back,
-//! which leaves every
-//!  part of the identity as it was.
+//! which leaves every part of the identity as it was.
 //!  A kill between the take and the placing leaves the judged entry under a private name that names its
 //!  path (`merge_isolation_take_asides.rs`),
 //! which the next recovery puts back;
-//!  the new bytes under this module's own private name are made again by the
-//!  next command,
+//!  the new bytes under this module's own private name are made again by the next command,
 //! so a kill that leaves one loses nothing.
 //!
 //! In TS you'd write (pseudocode):
@@ -85,14 +82,11 @@ use std::path::{
 ///  and what ends each of them.
 /// Why:
 ///  A write either lands on the path or keeps what it would have written beside it,
-/// and the second is
-///  what a path its caller cannot prove holds:
+/// and the second is what a path its caller cannot prove holds:
 /// a path a save may stand at is left as it is,
-/// and the bytes the
-///  merge carries stay beside it,
+/// and the bytes the merge carries stay beside it,
 /// recorded with the copies of a merge and named,
-/// so they are not a file no
-///  command ends.
+/// so they are not a file no command ends.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -114,8 +108,7 @@ pub(crate) struct SetAsides<'a> {
 ///  if it is the one the write judged.
 /// Why:
 ///   A removal is a write of "nothing" and is judged the same way:
-/// an entry that appeared after the judgement is the
-///  person's and is left alone.
+/// an entry that appeared after the judgement is the person's and is left alone.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -175,16 +168,14 @@ async fn remove_judged_awaiting(
 ///  or leave the path alone when it holds something the write did not judge.
 /// Why:
 ///   The take is one rename that never replaces,
-/// so the bytes that are checked are the bytes that make way for the
-///  new entry.
+/// so the bytes that are checked are the bytes that make way for the new entry.
 /// A kill between the take and the placing leaves the judged entry under a private name beside the path,
 ///  which the next command puts back.
 ///  The entry the take moved aside is removed once the new entry stands there,
 /// because its bytes are the merge's own,
 ///  which the capture keeps;
 /// the one exception is a take nothing proves:
-/// the file may be a save the person made after a killed
-///  merge,
+/// the file may be a save the person made after a killed merge,
 /// so it is kept and named instead of removed.
 ///
 /// In TS you'd write (pseudocode):

@@ -1,8 +1,7 @@
 //! Controls for the reading of Git's `--no-checkout` result and the tree-difference step:
 //! the line,
 //! the commit,
-//! whether the
-//!  trees differ,
+//! whether the trees differ,
 //! and each refusal.
 
 use super::*;
@@ -308,8 +307,7 @@ fn conditional_filter_fixture(root: &Path) -> (PathBuf, PathBuf, SnapshotSource)
 }
 
 /// A filter that only the new branch's conditional include sets would convert files differently from the source's bytes:
-/// the
-///  reading of the target refuses,
+/// the reading of the target refuses,
 /// naming the setting;
 /// the same filter in both is the same conversion.
 #[test]
@@ -374,8 +372,7 @@ fn a_setting_that_is_not_a_conversion_may_differ() {
 
 /// A repository whose local configuration is `config`,
 /// with the tracked attributes `attributes`,
-/// and a `--no-checkout`
-///  worktree of its branch.
+/// and a `--no-checkout` worktree of its branch.
 fn configured_fixture(
     root: &Path,
     attributes: &str,
@@ -411,8 +408,7 @@ fn configured_fixture(
 
 /// The last value of a key wins,
 /// so the same values in another order are another configuration:
-/// a set comparison called the
-///  two equal,
+/// a set comparison called the two equal,
 /// the sequence does not.
 #[test]
 fn the_same_filter_values_in_another_order_are_another_configuration() {
@@ -499,8 +495,7 @@ fn a_filter_an_attribute_selects_is_refused_except_the_standard_lfs_filter() {
 }
 
 /// An attributes file named by a relative path means another file in another worktree and is refused;
-/// an absolute path is the
-///  same file in both,
+/// an absolute path is the same file in both,
 /// and a filter its text selects is refused like a tracked one.
 #[test]
 fn an_attributes_file_by_a_relative_path_is_refused() {
@@ -550,8 +545,7 @@ fn filters_are_read_from_attribute_lines() {
 }
 
 /// A destination that was replaced after the add was bound is no longer the directory Git made,
-/// even though the held handle
-///  still names the old one:
+/// even though the held handle still names the old one:
 /// the path is asked,
 /// not the handle.
 #[test]

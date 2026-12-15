@@ -14,8 +14,7 @@
 //!  A rewrite re-emits the whole record and publishes it by rename,
 //!  so a reader sees the old record or the new one and never a torn one,
 //!  and the writer reads its own bytes back first,
-//!  because a writer that published bytes its reader refuses would leave the cleanup with no
-//!  record.
+//!  because a writer that published bytes its reader refuses would leave the cleanup with no record.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts

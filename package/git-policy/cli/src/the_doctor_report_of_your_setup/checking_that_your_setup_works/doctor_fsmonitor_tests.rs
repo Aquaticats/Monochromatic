@@ -1,11 +1,9 @@
 //! Controls for the fsmonitor section of `git monochromatic-git-policy-cli doctor`:
 //! parsing the listing,
 //! the wording for each state,
-//! and
-//! the doctor's output for real repositories.
+//! and the doctor's output for real repositories.
 //! No control starts a fsmonitor daemon:
-//! the doctor only lists the
-//! configuration,
+//! the doctor only lists the configuration,
 //! and every home and global file is a fixture.
 
 use super::*;
@@ -88,8 +86,7 @@ fn on_finding(
 /// in listing order,
 /// with scope,
 /// origin and value;
-/// a key without `=` has
-/// no value.
+/// a key without `=` has no value.
 #[test]
 fn the_listing_keeps_the_fsmonitor_entries_with_scope_origin_and_value() {
     let mut listing: Vec<u8> = Vec::new();
@@ -262,8 +259,7 @@ fn doctor_says_fsmonitor_is_off_when_the_repository_sets_false() {
 }
 
 /// `true` in the repository's own file is a finding with the local command;
-/// the exit status stays 0 because the
-/// finding is informational,
+/// the exit status stays 0 because the finding is informational,
 /// like the retired-key notes.
 #[test]
 fn doctor_names_the_repository_file_that_turns_fsmonitor_on() {
@@ -381,8 +377,7 @@ fn a_listing_that_cannot_be_read_is_said_plainly() {
 /// and the line names the spelling as written.
 /// Why:
 ///  Git parses this value as an integer first (`strtoimax` with base 0),
-/// and only a value that integer reader
-///  refuses is a hook path;
+/// and only a value that integer reader refuses is a hook path;
 /// the section called unmodelled text a hook and reported an owner's-decision violation
 ///  that does not exist.
 #[test]

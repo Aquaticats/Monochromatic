@@ -17,8 +17,7 @@ use std::sync::atomic::{
 /// How much a control extends each file per step while the comparison reads it.
 /// Why:
 ///  A sparse extension of this size lands faster than a reader passes the bytes already there,
-/// so a reader with no bound
-///  never reaches the end of either file.
+/// so a reader with no bound never reaches the end of either file.
 const GROWTH_BYTES: u64 = 1024 * 1024 * 1024;
 
 /// Two trees with the same file,
@@ -120,13 +119,10 @@ fn each_kind_of_difference_is_named_and_nothing_is_changed() {
 ///  Files that something keeps extending while they are read do not hold the comparison open.
 /// Why:
 ///   The comparison read until both sides met their end,
-/// and a writer that stayed ahead of the reader kept that
-///  end away for good,
+/// and a writer that stayed ahead of the reader kept that end away for good,
 /// so a conversion waited inside it with its claim held and never finished.
-/// The lengths the two sides had when
-///  they were opened bound the read,
-/// and a file that grew past its own is a difference the conversion reports rather than
-///  waits on.
+/// The lengths the two sides had when they were opened bound the read,
+/// and a file that grew past its own is a difference the conversion reports rather than waits on.
 #[test]
 fn a_file_that_keeps_growing_does_not_hold_the_comparison_open() {
     let (root, old, installed) = twin_trees("compare-growing");
@@ -200,8 +196,7 @@ fn a_file_that_keeps_growing_does_not_hold_the_comparison_open() {
 /// because the contents are what a person changed and the old tree is the copy that holds them.
 /// Why:
 ///   Size and modification time alone cannot see such an edit;
-/// the contents of a file are compared where the
-///  comparison can decide the deletion of it.
+/// the contents of a file are compared where the comparison can decide the deletion of it.
 #[test]
 fn a_same_size_edit_with_the_time_put_back_is_a_difference() {
     let (root, old, installed) = twin_trees("compare-same-size");
@@ -244,12 +239,9 @@ const PROOF_MARGIN_MS: i64 = 1_000;
 ///  proving pass started.
 /// Why:
 ///   The comparison skipped the contents of a file whose change time was older than the proof,
-/// because the proving pass
-///  set the copy's own change time before that instant;
-/// an edit made after the first copy and before the pass leaves a
-///  change time older than the proof,
-/// so the old tree was declared equivalent and the only copy of the edited bytes was
-///  deleted with it.
+/// because the proving pass set the copy's own change time before that instant;
+/// an edit made after the first copy and before the pass leaves a change time older than the proof,
+/// so the old tree was declared equivalent and the only copy of the edited bytes was deleted with it.
 /// The third review of this route names it.
 #[test]
 fn a_same_size_edit_before_the_proving_pass_is_still_a_difference() {
@@ -311,8 +303,7 @@ fn a_same_size_edit_before_the_proving_pass_is_still_a_difference() {
 /// Why:
 ///   An `add` stages the ignored state it fills in a `.cli-git-worktree-copy-<id>` directory beside its destination,
 /// and one that was killed leaves it in the worktree it was filling.
-/// No copy carries it
-///  into the installed tree,
+/// No copy carries it into the installed tree,
 /// so demanding it kept the old tree on every run and asked the person to settle a version
 ///  that exists on one side only.
 #[test]
@@ -346,8 +337,7 @@ fn a_stage_container_of_another_command_is_not_a_difference() {
 /// Why:
 ///   No copy leaves a file out for that name,
 /// so skipping it approved deleting the only copy of the person's file;
-///  while a folder the copy left out because it held only containers carries nothing after the
-///  container is gone,
+///  while a folder the copy left out because it held only containers carries nothing after the container is gone,
 /// and demanding it kept the old tree and asked the person to settle a version that exists on one side only.
 #[test]
 fn a_prefix_named_file_is_a_difference_and_an_emptied_stage_folder_is_not() {
@@ -385,8 +375,7 @@ fn a_prefix_named_file_is_a_difference_and_an_emptied_stage_folder_is_not() {
 ///  A mode change of the old root directory itself is a difference.
 /// Why:
 ///   The old root's own metadata supplied only the device number,
-/// so a `chmod` of the old tree's top
-///  directory was never compared and the tree that held it was deleted.
+/// so a `chmod` of the old tree's top directory was never compared and the tree that held it was deleted.
 #[test]
 fn a_mode_change_of_the_old_root_is_a_difference() {
     let (root, old, installed) = twin_trees("compare-root-mode");
@@ -435,13 +424,11 @@ fn a_mode_change_of_a_named_pipe_is_a_difference() {
 }
 
 /// What:
-///  A named pipe planted at the old entry after the walk read its metadata does not block the
-///  comparison.
+///  A named pipe planted at the old entry after the walk read its metadata does not block the comparison.
 /// Why:
 ///  The contents were opened through `File::open`,
 /// which blocks on a FIFO and follows a link,
-/// and nothing around the call has
-/// a deadline;
+/// and nothing around the call has a deadline;
 /// the conversion holds its claim while it waits.
 /// The comparison opens both sides through the plain-file open,
 ///  which refuses anything but a plain file.
@@ -481,8 +468,7 @@ fn a_named_pipe_planted_before_the_contents_are_read_does_not_block_the_comparis
 ///  and answer whether the filesystem took it.
 /// Why:
 ///   A filesystem or a mount without user attributes cannot carry the difference this control makes,
-/// which says so
-///  instead of failing.
+/// which says so instead of failing.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -515,8 +501,7 @@ fn running_as_root() -> bool {
 
 /// A change of the permission bits of a file or of a directory,
 /// of the owner or the group,
-/// and of a carried
-///  extended attribute is each a difference,
+/// and of a carried extended attribute is each a difference,
 /// although the size and modification time stay the same.
 #[test]
 fn a_change_of_the_mode_an_owner_or_an_attribute_is_a_difference() {

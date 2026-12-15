@@ -6,8 +6,7 @@
 //!  written for someone reading that record,
 //!  so each is said here as the work it is.
 //!  The sentences live in one table beside the names so a step cannot be entered without words,
-//!  and the control `every_step_an_add_enters_has_its_own_sentence` fails when one is named there and
-//!  not said here.
+//!  and the control `every_step_an_add_enters_has_its_own_sentence` fails when one is named there and not said here.
 //!  This file is part of the module `add_standing_notice.rs`,
 //!  split out because that module was over the line limit:
 //!  the table of a step's words is the largest thing in it,
@@ -26,8 +25,7 @@
 ///   The step names are the timing record's,
 /// written for someone reading that record,
 /// so each is said here as the work it is.
-/// The sentences live in one table beside the names so a step cannot be entered without
-///  words,
+/// The sentences live in one table beside the names so a step cannot be entered without words,
 /// and `every_step_an_add_enters_has_its_own_sentence` fails when one is added and not said.
 ///
 /// In TS you'd write (pseudocode):
@@ -280,8 +278,7 @@ pub(crate) const STEP_SENTENCES: &[(&str, &str)] = &[
 /// Why:
 ///   The step names are the timing record's,
 /// so each is said from the one table that holds the names and their words;
-/// a step of a later release that this table does not name is said as the add's own work
-///  rather than left unnamed.
+/// a step of a later release that this table does not name is said as the add's own work rather than left unnamed.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

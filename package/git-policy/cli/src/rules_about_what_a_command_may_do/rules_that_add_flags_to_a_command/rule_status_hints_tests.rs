@@ -1,7 +1,6 @@
 //! What:
 //!  Every `status-hints-off.unit.test.ts` case,
-//!  the global forms that run no
-//!       subcommand,
+//!  the global forms that run no subcommand,
 //!  and a real-Git control of the injected pair.
 //! Why:
 //!  The injection must silence Git's hints without overriding an explicit caller choice.
@@ -76,8 +75,7 @@ fn passes_non_status_commands_through_unchanged() {
 }
 
 /// Ported:
-///  "injects advice override before status" and "preserves global options while
-/// injecting before status".
+///  "injects advice override before status" and "preserves global options while injecting before status".
 #[test]
 fn injects_the_advice_override_before_status() {
     assert_eq!(

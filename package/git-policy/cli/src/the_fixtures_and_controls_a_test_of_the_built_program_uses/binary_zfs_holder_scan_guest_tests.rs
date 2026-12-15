@@ -9,18 +9,15 @@
 //!  and how one scan's cost grows with the number of live tasks.
 //! Why:
 //!  The scan reads every task's mount namespace and reports holders,
-//!  so no control on a person's machine may run it against that machine's
-//!  processes:
+//!  so no control on a person's machine may run it against that machine's processes:
 //!  these arms run only where `CLI_GIT_ZFS_SCAN_GUEST` names a disposable guest
 //!  (`package/git-policy/cli/e2e/mount-git-worktree-clone-datasets-guest.ts`,
 //!  on OpenZFS 2.4.4 in an `mvm` Ubuntu guest),
 //!  and they print `SKIP` everywhere else,
 //!  which is why the arm carries no `#[ignore]`:
 //!  a harness that skips an ignored test would run it nowhere,
-//!  so a run that did
-//!  nothing says so.
-//!  The fixture is the design's own layout and the clone is attached by the
-//!  built sweep,
+//!  so a run that did nothing says so.
+//!  The fixture is the design's own layout and the clone is attached by the built sweep,
 //!  because the scan's question is about real mounts
 //!  (`doc/planning/cli-git-zfs-worktree-design-proposal.md`,
 //!  "Dataset and path layout",
@@ -28,8 +25,7 @@
 //!  `doc/planning/cli-git-zfs-worktree-implementation-plan.md`,
 //!  step 9,
 //!  "VM measurements").
-//!  Task churn and the processes that hold the clone run inside this guest
-//!  only.
+//!  Task churn and the processes that hold the clone run inside this guest only.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -90,8 +86,7 @@ const SBIN_VARIABLE: &str = "CLI_GIT_ZFS_SCAN_SBIN";
 /// The checkout the sweep walks.
 const CHECKOUT_VARIABLE: &str = "CLI_GIT_ZFS_SCAN_CHECKOUT";
 
-/// The folder the detached-mount arm mounts its own clone at before it
-/// detaches it.
+/// The folder the detached-mount arm mounts its own clone at before it detaches it.
 const DETACHED_FOLDER: &str = "/srv/holder-scan-detached";
 
 /// The clone the detached-mount arm may destroy,
@@ -548,12 +543,9 @@ fn live_tasks() -> usize {
 ///  One task the arm started in a mount namespace of its own.
 /// Why:
 ///  `unshare` forks the task and waits for it,
-///  so the launcher's pid is in the
-///  host's namespace and killing it leaves the task that keeps the namespace
-///  alive.
+///  so the launcher's pid is in the host's namespace and killing it leaves the task that keeps the namespace alive.
 ///  The task writes its own pid into a file and then execs into its work,
-///  so the arm signals the task itself and a namespace ends when the arm means
-///  it to.
+///  so the arm signals the task itself and a namespace ends when the arm means it to.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -576,8 +568,7 @@ struct Task {
 /// Start one task in its own mount namespace,
 /// bounded:
 /// it writes its pid first,
-/// and the arm reads that pid and the
-/// namespace it is in.
+/// and the arm reads that pid and the namespace it is in.
 fn start_task(
     script: &str,
     pid_file: &str,
@@ -761,8 +752,7 @@ fn stop(mut child: Child) {
 ///  and the cost of one scan at two task counts.
 /// Why:
 ///  The arms change the guest's mounts and datasets,
-///  so one arm owns them for the whole run and the driver's markers say which
-///  arm ran.
+///  so one arm owns them for the whole run and the driver's markers say which arm ran.
 #[test]
 fn the_holder_scan_finds_each_holder_the_guest_can_make() {
     if !guest() {
@@ -1272,8 +1262,7 @@ const CHROOT_AWAY_FOLDER: &str = "/srv/holder-scan-chrooted-away";
 /// inside the namespace they share.
 const CHROOT_MOUNT_FOLDER: &str = "/srv/holder-scan-chrooted-clone";
 
-/// A python task that gives one thread a mount namespace of its own and mounts
-/// the clone in it,
+/// A python task that gives one thread a mount namespace of its own and mounts the clone in it,
 /// which is a holder no read of `/proc/<pid>/ns/mnt` alone can see.
 const THREAD_NAMESPACE_SCRIPT: &str = r#"
 import os, subprocess, sys, threading, time
@@ -1288,8 +1277,7 @@ time.sleep(600)
 "#;
 
 /// A python task whose main thread ends while a worker lives,
-/// so `/proc/<pid>/ns/mnt` answers nothing and the live thread holds the
-/// namespace the task's launcher made.
+/// so `/proc/<pid>/ns/mnt` answers nothing and the live thread holds the namespace the task's launcher made.
 const LEADER_ENDED_SCRIPT: &str = r#"
 import ctypes, threading, time
 threading.Thread(target=lambda: time.sleep(600), daemon=False).start()
@@ -1297,8 +1285,7 @@ time.sleep(0.2)
 ctypes.CDLL(None).pthread_exit(None)
 "#;
 
-/// A python task whose lowest task chroots away from the clone while its
-/// child mounts the clone in the same namespace.
+/// A python task whose lowest task chroots away from the clone while its child mounts the clone in the same namespace.
 const CHROOTED_LOWEST_SCRIPT: &str = r#"
 import os, subprocess, sys, time
 clone, folder, away, mount_zfs = sys.argv[1], sys.argv[2], sys.argv[3], sys.argv[4]
@@ -1317,8 +1304,7 @@ else:
 "#;
 
 /// Write one python script into the guest,
-/// start it in a mount namespace of its own with the clone and the folders its
-/// arm needs,
+/// start it in a mount namespace of its own with the clone and the folders its arm needs,
 /// and answer the task it is.
 fn python_task(
     script: &str,
@@ -1411,11 +1397,9 @@ fn process_state(pid: u32) -> Option<String> {
 /// and answer that thread's path and its namespace.
 /// Why:
 ///  A thread's own mount namespace is not the leader's,
-///  so the leader's `/proc/<pid>/mountinfo` never shows the mount and only the
-///  thread's own table does.
+///  so the leader's `/proc/<pid>/mountinfo` never shows the mount and only the thread's own table does.
 ///  The same is true of a task whose leader has ended:
-///  its table cannot be
-///  read at all.
+///  its table cannot be read at all.
 fn wait_for_a_thread_holding(
     pid: u32,
     needle: &str,
@@ -1445,8 +1429,7 @@ fn wait_for_a_thread_holding(
     return None;
 }
 
-/// Run one holder scan through a handler whose capability bounding set lacks
-/// `CAP_SYS_PTRACE`,
+/// Run one holder scan through a handler whose capability bounding set lacks `CAP_SYS_PTRACE`,
 /// which is how a hardened unit would start it,
 /// and answer what it said.
 fn reduced_capability_scan(
@@ -1503,13 +1486,10 @@ fn reduced_capability_scan(
 ///  the mount is detached from that task's namespace,
 ///  and the scan is asked.
 /// Why:
-///  A mount detached while a working directory pins it is in no namespace's
-///  table,
+///  A mount detached while a working directory pins it is in no namespace's table,
 ///  so the scan names no holder for it while the dataset stays busy.
-///  This is the limit the design chose when it matched the source rather than
-///  a working directory,
-///  and the arm shows it rather than claiming a scan that
-///  cannot be written.
+///  This is the limit the design chose when it matched the source rather than a working directory,
+///  and the arm shows it rather than claiming a scan that cannot be written.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -1616,8 +1596,7 @@ fn time_a_scan(
 }
 
 /// A confined consumer:
-/// an unprivileged user namespace whose own mount namespace binds the clone's
-/// root somewhere else,
+/// an unprivileged user namespace whose own mount namespace binds the clone's root somewhere else,
 /// which is a holder this route cannot end without --force.
 fn confined_consumer(
     clone: &str,

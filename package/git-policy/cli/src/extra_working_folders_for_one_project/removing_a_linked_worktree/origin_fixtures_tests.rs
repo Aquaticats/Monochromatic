@@ -1,7 +1,6 @@
 //! What:
 //!  The one pool script every control of this folder drives,
-//!  and the healthy tuple they break
-//!  one field at a time.
+//!  and the healthy tuple they break one field at a time.
 //! Why:
 //!  No control on a person's machine may open `/dev/zfs`,
 //!  so the check reads a scripted pool through the same `DatasetReader` seam the sweep's controls
@@ -119,8 +118,7 @@ impl Answer {
 /// What:
 ///  A pool that answers the names a script gives and records the reads it made.
 /// Why:
-///  The order of the three reads and the reads that must not happen are half of what the check
-///  promises,
+///  The order of the three reads and the reads that must not happen are half of what the check promises,
 ///  so the script keeps one list of names in the order they were asked.
 ///
 /// In TS you'd write (pseudocode):

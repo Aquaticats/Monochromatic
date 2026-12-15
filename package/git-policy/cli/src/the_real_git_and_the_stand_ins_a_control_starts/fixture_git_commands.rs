@@ -8,8 +8,7 @@
 //! Why:
 //!  Every control that needs a repository,
 //!  a commit or an answer from Git starts it the same way,
-//! with no system or global
-//!  configuration and a fixed identity,
+//! with no system or global configuration and a fixed identity,
 //!  so nothing of the account's own configuration reaches a fixture.
 //!
 //! In TS you'd write (pseudocode):

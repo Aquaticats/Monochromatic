@@ -315,8 +315,7 @@ fn the_patience_boundary_is_exclusive() {
 
 /// The patience is derived from the merge's ceiling,
 /// so the two cannot drift apart again:
-/// a hold of another namespace's owner lasts
-/// at most one wait for a foreign `index.lock` plus the work around it,
+/// a hold of another namespace's owner lasts at most one wait for a foreign `index.lock` plus the work around it,
 /// and the patience is twice that wait,
 /// which is the two minutes the owner chose (2026-11-10,
 /// "Two minutes (Recommended)").

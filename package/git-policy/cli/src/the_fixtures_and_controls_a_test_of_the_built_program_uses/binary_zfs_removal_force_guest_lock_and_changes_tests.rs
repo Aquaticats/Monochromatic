@@ -1,11 +1,9 @@
 //! What:
-//!  The arms of the forced removal whose subject is what a person left on the
-//!  slot:
+//!  The arms of the forced removal whose subject is what a person left on the slot:
 //!  a lock on the registration,
 //!  and the files a worktree at the slot holds.
 //! Why:
-//!  The owner answered that two forces delete a person's lock file and then run
-//!  the removal,
+//!  The owner answered that two forces delete a person's lock file and then run the removal,
 //!  and that one force or none refuses it naming `git worktree unlock -- <slot>`
 //!  (`doc/decision/owner-answers-of-2026-11-28-guests-swap-drives-removal-and-releases.md`,
 //!  "Two forces at a person's lock").
@@ -14,8 +12,7 @@
 //!  so the arm lets Git write it rather than writing the bytes itself.
 //!  The files at the slot are Git's own gradation,
 //!  added by the building round with the owner's veto open:
-//!  without force the removal refuses what Git's own removal refuses and names
-//!  `--force`,
+//!  without force the removal refuses what Git's own removal refuses and names `--force`,
 //!  and one force passes it.
 //!  These arms test that gradation as it was built and say so;
 //!  they are not a decision of the project's.
@@ -343,16 +340,13 @@ fn zfs_removal_force_guest_an_untracked_file_arm() {
 ///  the worktree (`builtin/worktree.c:1390` at Git `v2.56.1`),
 ///  which lists a staged change,
 ///  so a staged change alone refuses at exit 128 as a modified file does,
-///  and the arm records that beside stock Git's own answer on a plain worktree
-///  of the same repository.
-///  Issue 6674 read Git as running `update-index --refresh` and `ls-files
-///  --others`,
+///  and the arm records that beside stock Git's own answer on a plain worktree of the same repository.
+///  Issue 6674 read Git as running `update-index --refresh` and `ls-files --others`,
 ///  which no release from `v2.35.0` to `v2.56.1` does,
 ///  and a fixture that left the clone's copied administration at the slot gave
 ///  the staged add the copy's index rather than the registration's,
 ///  so the reading compared the file with an index nothing wrote.
-///  The arm therefore reads which index the add at the slot writes before it
-///  asks the removal anything.
+///  The arm therefore reads which index the add at the slot writes before it asks the removal anything.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

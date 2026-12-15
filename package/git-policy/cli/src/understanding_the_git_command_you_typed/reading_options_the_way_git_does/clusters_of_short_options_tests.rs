@@ -5,8 +5,7 @@
 //! Why:
 //!  `-am`,
 //!  `-ma` and `-ua` differ only by which letter takes a value;
-//!  a wrong reading
-//!      hides `--all` from a policy or invents it.
+//!  a wrong reading hides `--all` from a policy or invents it.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -138,8 +137,7 @@ fn refuses_single_dash_long_spellings() {
 }
 
 /// A lone `-h` asks for usage even when a row declares `h`;
-///  with other arguments the
-/// declared row is used (parse-options.c:1049-1051).
+///  with other arguments the declared row is used (parse-options.c:1049-1051).
 #[test]
 fn a_lone_h_is_help_even_when_declared() {
     let table: &[OptionSpec] = &[row(1, Some(b'h'), Some("human"), Arity::None, true)];

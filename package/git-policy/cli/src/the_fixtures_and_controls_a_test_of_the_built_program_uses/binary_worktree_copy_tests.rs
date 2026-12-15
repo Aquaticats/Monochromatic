@@ -7,8 +7,7 @@
 //!  The user decision of 2026-10-12 is that a fresh worktree must get `.cache/forbidden-strings.rules.txt` when the
 //!  wrapper creates it;
 //! a source without the file copies nothing,
-//! so the scanner fails closed instead of scanning
-//!  with fewer rules.
+//! so the scanner fails closed instead of scanning with fewer rules.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -158,8 +157,7 @@ fn assert_scanner_failed_closed(
 }
 
 /// A worktree added from the main checkout receives everything the checkout ignores (the rules file,
-/// its sibling and the
-/// heavy tree),
+/// its sibling and the heavy tree),
 /// and the scanner there finds its rules;
 ///  the same add with the opt-out leaves the scanner without rules.
 #[test]
@@ -448,8 +446,7 @@ fn a_main_checkout_without_a_configured_rules_file_still_copies_its_ignored_stat
 }
 
 /// A worktree Git registers with relative paths (the option,
-/// or the user's `worktree.useRelativePaths`) is copied into like
-/// any other.
+/// or the user's `worktree.useRelativePaths`) is copied into like any other.
 #[test]
 fn a_worktree_registered_with_relative_paths_is_copied_into() {
     let fixture: Fixture = fixture("copy-relative-paths");
@@ -699,17 +696,14 @@ fn a_stage_abandoned_before_its_journal_is_removed_by_the_next_command() {
 }
 
 /// Git runs a smudge filter while it checks out the new worktree;
-/// a worktree that filter creates through the wrapper is an
-///  add of its own:
+/// a worktree that filter creates through the wrapper is an add of its own:
 /// it settles itself from its own source,
 /// with its own summary,
-/// and the outer add copies into its own
-///  worktree only.
+/// and the outer add copies into its own worktree only.
 /// No lock or lease is passed to the filter,
 /// so nothing waits.
 /// (A hook used to play this part;
-/// the wrapper
-///  supports no external hook program,
+/// the wrapper supports no external hook program,
 /// and a filter is a program Git starts with the same environment.)
 #[test]
 fn a_filter_that_creates_a_worktree_through_the_wrapper_settles_it_itself() {

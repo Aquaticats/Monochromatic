@@ -16,8 +16,7 @@
 //!  rather than walked once per path (`AGENTS.md` `RG2`).
 //! The walk has two faces:
 //! the synchronous one a caller on a thread asks (`capture_order_of_each`),
-//! and the awaited one a
-//!  task of the runtime asks (`capture_order_of_each_awaiting`),
+//! and the awaited one a task of the runtime asks (`capture_order_of_each_awaiting`),
 //! which awaits its Git child on the runtime.
 //!
 //! In TS you'd write (pseudocode):
@@ -326,8 +325,7 @@ fn the_exclusion_of(captured: &Captured) -> Option<String> {
 /// Why:
 ///  Both faces walk one history the same way,
 /// so the question,
-/// the stamps and the capture come from this one plan and
-///  no face can ask about another range than the other.
+/// the stamps and the capture come from this one plan and no face can ask about another range than the other.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -347,8 +345,7 @@ struct WalkPlan<'a> {
 ///  and the walk the history and the paths need,
 ///  which is absent when the order decides nothing.
 /// Why:
-///  A capture with no stamp of its own and a conflict with no path at all are answered without
-///  reading the history,
+///  A capture with no stamp of its own and a conflict with no path at all are answered without reading the history,
 /// so both faces ask Git only when the order could decide.
 ///
 /// In TS you'd write (pseudocode):
@@ -388,8 +385,7 @@ fn plan_of<'a>(
 ///  and the failure a walk whose output cannot be read stands for.
 /// Why:
 ///  Both faces read the one output through this function,
-/// so a commit whose name is not text fails the
-///  same walk the same way.
+/// so a commit whose name is not text fails the same walk the same way.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -443,11 +439,9 @@ pub fn capture_order_of_each(
 /// Why:
 ///   A task of the runtime cannot enter it to wait for a child
 /// (`transaction_git_awaiting.rs`),
-/// and the replay walks the history
-///  once the replay is a task.
+/// and the replay walks the history once the replay is a task.
 /// The plan,
-/// the walk and the failure a walk whose output cannot be read stands for are the
-///  synchronous face's,
+/// the walk and the failure a walk whose output cannot be read stands for are the synchronous face's,
 /// so the two decide the same paths the same way.
 ///
 /// In TS you'd write (pseudocode):

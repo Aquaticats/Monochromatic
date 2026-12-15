@@ -93,8 +93,7 @@ use std::path::{
 
 /// What:
 ///  Everything a commit that landed still needs,
-/// gathered so the answer that landed and the silence that ended in one
-///  take the same path.
+/// gathered so the answer that landed and the silence that ended in one take the same path.
 pub(crate) struct LandedAftermath<'landed> {
     /// The command being run.
     pub(crate) invocation: &'landed CommitInvocation<'landed>,
@@ -195,8 +194,7 @@ pub(crate) fn the_landed_commit(input: LandedAftermath<'_>) -> ServiceCommit {
 ///  and the failure's words otherwise.
 /// Why:
 ///   An answer that was lost is not proof that the service never took the request:
-/// the audit of service restarts saw
-///  "this commit was not made ... Nothing in the repository changed"
+/// the audit of service restarts saw "this commit was not made ... Nothing in the repository changed"
 /// while the commit was on the branch,
 /// and the honest "not known" while the service landed it seconds later.
 /// The journal names the commit the request's batch made or is making,

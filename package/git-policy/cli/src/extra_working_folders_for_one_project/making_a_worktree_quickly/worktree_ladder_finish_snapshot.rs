@@ -118,14 +118,12 @@ impl From<PlaceError> for Ended {
 /// What:
 ///  What a served snapshot leaves for the caller:
 /// the line Git's own checkout would have printed,
-/// and the trash the
-///  leave-out made inside the worktree.
+/// and the trash the leave-out made inside the worktree.
 /// Why:
 ///   The line is printed once the worktree is whole,
 /// and the trash is handed over and emptied later,
 /// beside the package repair,
-/// so
-///  the two travel out of this module instead of being settled here.
+/// so the two travel out of this module instead of being settled here.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -145,12 +143,10 @@ pub(crate) struct Served {
 /// What:
 ///  Everything before the swap and the swap itself;
 /// the error is the reason the rung could not finish,
-/// and the success is Git's line
-///  with the trash the snapshot left.
+/// and the success is Git's line with the trash the snapshot left.
 /// Why:
 ///   The caller destroys the stage on an error that left the stage name holding the snapshot,
-/// and completes the worktree
-///  with Git's own checkout.
+/// and completes the worktree with Git's own checkout.
 /// `made` receives the identity of the stage as soon as it exists.
 /// The trash is handed over after the swap,
 ///  and the service empties it after the command returns.
@@ -312,8 +308,7 @@ pub(crate) fn serve_snapshot(
 ///   An error that leaves the stage name holding the snapshot destroys the stage (checking its identity) and falls to Git's
 ///  checkout;
 /// an error that leaves somebody else's directory there destroys nothing and ends the add as failed,
-/// with the
-///  names in the message.
+/// with the names in the message.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

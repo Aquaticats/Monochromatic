@@ -172,8 +172,7 @@ fn the_reading(repo: &Path) -> Vec<crate::merging_without_touching_your_files::k
 /// and the restore puts the person's own bytes and entry back.
 /// Why:
 ///  A merge killed after the clear left the branch's content where the person's work was,
-/// and the capture is the
-///  only copy of it.
+/// and the capture is the only copy of it.
 #[test]
 fn a_clear_hands_the_path_to_git_and_a_restore_gives_it_back() {
     let (root, repo, old, new) = diverged("carry-clear-restore");
@@ -713,8 +712,7 @@ fn save_as_a_later_write(
 ///  and named.
 /// Why:
 ///  The take of a path the carry replaces was followed by an unlink of its private name after the last check,
-///  so a program that still had that file open wrote its save into an entry no name reached and the bytes were
-///  gone
+///  so a program that still had that file open wrote its save into an entry no name reached and the bytes were gone
 ///  (a cross-vendor review of the second round,
 /// its first finding).
 ///
@@ -929,8 +927,7 @@ fn a_save_through_the_descriptor_of_a_process_nobody_can_read_is_kept() {
 ///  and named.
 /// Why:
 ///   The deletion branch of a carry unlinked the private name in the same step,
-///  so a program that had the file open wrote its save into
-///  an entry no name reached
+///  so a program that had the file open wrote its save into an entry no name reached
 ///  (a cross-vendor review of the second round,
 /// its first finding,
 /// the deletion branch).
@@ -1037,8 +1034,7 @@ fn a_save_through_a_descriptor_opened_before_the_take_of_a_deleted_file_is_kept(
 ///  (a cross-vendor review of the second round,
 /// its second finding).
 /// The identity of what Git's own update left is the one thing that tells the two apart,
-///  and the carry now
-///  asks it where the merge knows it.
+///  and the carry now asks it where the merge knows it.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

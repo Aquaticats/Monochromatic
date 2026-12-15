@@ -362,8 +362,7 @@ impl FixtureService {
     }
 
     /// Starts the service of every worktree under the fixture root that has none yet:
-    /// the repositories and the linked
-    ///  worktrees a control made,
+    /// the repositories and the linked worktrees a control made,
     /// found as Git finds them.
     pub fn serve_worktrees(
         &self,
@@ -377,8 +376,7 @@ impl FixtureService {
 
 /// The own Git directories of the worktrees under `directory`,
 /// down to `depth` levels:
-/// a `.git` directory is its worktree's
-///  Git directory,
+/// a `.git` directory is its worktree's Git directory,
 /// and a `.git` file names a linked worktree's.
 /// Bare repositories have no worktree and are not listed.
 pub fn worktree_git_dirs(

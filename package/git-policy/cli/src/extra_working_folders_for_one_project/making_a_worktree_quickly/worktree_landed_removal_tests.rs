@@ -3251,8 +3251,7 @@ fn a_landed_worktree_whose_files_went_and_whose_registration_stayed_is_not_repor
 
 /// What:
 ///  A repository whose branch `feature` is checked out in a linked worktree that is a subvolume of its own,
-///  so that a
-///  sweep may take the destroy route.
+///  so that a sweep may take the destroy route.
 /// Why:
 ///   The destroy route is the one the sweep takes on btrfs,
 /// and it is the one that can leave a registration behind:
@@ -3310,14 +3309,11 @@ fn a_repository_with_a_subvolume_worktree(name: &str) -> Option<Landed> {
 /// What:
 ///  A repository whose linked worktree on `feature` is a subvolume this program made,
 ///  on a btrfs fixture,
-///  with the
-///  record that says so and the fields the sweep reads.
+///  with the record that says so and the fields the sweep reads.
 /// Why:
 ///   The sweep's removal route is the one a merge runs,
-/// and only a subvolume worktree reaches the destroy that a
-///  pool of snapshots ahead stands in the way of,
-///  so the route that has no person behind it needs a control of
-///  its own.
+/// and only a subvolume worktree reaches the destroy that a pool of snapshots ahead stands in the way of,
+///  so the route that has no person behind it needs a control of its own.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -3373,14 +3369,11 @@ fn a_btrfs_landed_worktree(name: &str) -> Option<Landed> {
 
 /// What:
 ///  A worktree the sweep removes takes the snapshot this program made ahead of an add with it,
-///  and the sweep reports it as
-///  removed rather than as one whose removal could not finish.
+///  and the sweep reports it as removed rather than as one whose removal could not finish.
 /// Why:
 ///   A landed sweep runs without a person,
-///  so a removal it cannot finish leaves them a notice on every later command
-///  about a registration nothing can empty,
-///  and the pool of snapshots ahead is the one thing below that registration this
-///  program made.
+///  so a removal it cannot finish leaves them a notice on every later command about a registration nothing can empty,
+///  and the pool of snapshots ahead is the one thing below that registration this program made.
 ///  The sweep removes the worktree in place only where the mount allows the destroy;
 ///  on any other mount it hands the removal to the commit service
 ///  (`remove_here_or_hand_over`,
@@ -3555,8 +3548,7 @@ fn a_btrfs_fixture_root(
 /// Why:
 ///  A removal of the last worktree removes the `worktrees` folder itself,
 ///  as Git does,
-///  so a control that
-///  listed it unconditionally would fail on the state it means to prove.
+///  so a control that listed it unconditionally would fail on the state it means to prove.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -3579,8 +3571,7 @@ fn registrations_under(common: &Path) -> Vec<String> {
 ///  so the cleanliness proof judges their stat data instead of refusing them as new as the index.
 /// Why:
 ///  A worktree Git made holds files whose times are the moment of the add,
-///  and a file as new as the index proves
-///  nothing by its stat fields:
+///  and a file as new as the index proves nothing by its stat fields:
 /// every removal of one through the proof needs them aged first.
 ///
 /// In TS you'd write (pseudocode):
@@ -3618,8 +3609,7 @@ fn age_what_the_worktree_holds(worktree: &Path) {
 }
 
 /// What:
-///  A worktree whose branch landed and which holds a subvolume the removal did not make
-///  is removed around it:
+///  A worktree whose branch landed and which holds a subvolume the removal did not make is removed around it:
 ///  the volume and the directories that lead to it stay,
 ///  the rest is gone,
 ///  Git forgets the worktree,
@@ -3800,8 +3790,7 @@ fn the_service_goes_around_a_volume_that_appeared_after_the_hand_over() {
 ///  and never that the ignored files that went with the worktree are what freed the space its snapshot held.
 /// Why:
 ///   On that path the subvolume had already gone by another command's delete,
-/// so the space went with that
-///  delete and not with this removal's own deletions;
+/// so the space went with that delete and not with this removal's own deletions;
 /// a person told otherwise looks for a freeing that this command did
 ///  not make (left for later in my report of 2026-11-13,
 /// and read again in the third review).

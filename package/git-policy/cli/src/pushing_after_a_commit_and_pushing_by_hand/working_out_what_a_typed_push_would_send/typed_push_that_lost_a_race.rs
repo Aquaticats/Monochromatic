@@ -3,8 +3,7 @@
 //! Why:
 //!  Several sessions push to one branch all day;
 //! a push rejected because the remote moved cannot succeed again,
-//!  and the wrapper merges what landed and pushes the merge again
-//!  through the same push gates
+//!  and the wrapper merges what landed and pushes the merge again through the same push gates
 //! (`the_stacking_of_a_failed_push.rs`).
 //!  That second push carries this marker,
 //!  so the policies that gate it read the integrated result

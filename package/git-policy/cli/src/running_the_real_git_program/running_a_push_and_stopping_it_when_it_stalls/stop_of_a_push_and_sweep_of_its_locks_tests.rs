@@ -34,14 +34,11 @@ fn the_sweep_waits_for_the_tree_no_longer_than_the_ceiling_of_a_stop() {
 
 /// What:
 ///  The sweep's wait for the child it was handed ends at the ceiling of a stop too,
-/// and the child is left to the kernel
-///  instead of holding the task.
+/// and the child is left to the kernel instead of holding the task.
 /// Why:
 ///   A killed push in uninterruptible I/O is never reaped by the kernel until it is released,
-/// so a task that
-///  awaited it for as long as that takes is a task that may never end,
-/// and the locks of the stopped push would never be
-///  swept.
+/// so a task that awaited it for as long as that takes is a task that may never end,
+/// and the locks of the stopped push would never be swept.
 /// The fixture ignores the polite stop and sleeps far past the control's ceiling.
 #[test]
 fn the_sweep_gives_up_on_a_child_the_kernel_does_not_release() {
@@ -84,8 +81,7 @@ fn the_sweep_gives_up_on_a_child_the_kernel_does_not_release() {
 /// and the next round collects it once the kernel has released it.
 /// Why:
 ///   Dropping the handle reaps nothing:
-/// a child that exits after its stop was reported stays a zombie for the life of
-///  the service,
+/// a child that exits after its stop was reported stays a zombie for the life of the service,
 /// so the handle is kept and a later round takes the exit with a non-blocking wait.
 #[test]
 fn a_child_left_behind_is_collected_by_a_later_round() {

@@ -6,8 +6,7 @@
 //! Why:
 //!  An attach that landed beside its slot is seen by comparing the mount the attach recorded with
 //!  the mount a fresh lookup reaches,
-//!  and by comparing the path a descriptor names with the slot's
-//!  canonical path
+//!  and by comparing the path a descriptor names with the slot's canonical path
 //!  (`doc/planning/cli-git-zfs-worktree-design-proposal.md`,
 //!  "Descriptor mount and unmount").
 //!  Both answers come from the kernel and from the object the descriptor holds,
@@ -96,8 +95,7 @@ pub fn unique_mount_number_of(handle: &std::fs::File) -> std::io::Result<u64> {
 ///  read from `/proc/self/fdinfo`.
 /// Why:
 ///   Two folders are on one mount exactly when the kernel gives them one number,
-/// and a fresh lookup that answers another number than the attach recorded
-///  is the attach landing somewhere else,
+/// and a fresh lookup that answers another number than the attach recorded is the attach landing somewhere else,
 ///  not a worktree.
 ///
 /// In TS you'd write (pseudocode):

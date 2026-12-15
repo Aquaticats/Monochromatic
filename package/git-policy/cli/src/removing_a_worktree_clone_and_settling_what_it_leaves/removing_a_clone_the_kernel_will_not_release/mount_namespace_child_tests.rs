@@ -2,17 +2,13 @@
 //!  Controls for the namespace child:
 //!  a report round-trips,
 //!  every malformed report is refused by what it lacks,
-//!  and a child that enters this process's own mount namespace reports what
-//!  the kernel answered.
+//!  and a child that enters this process's own mount namespace reports what the kernel answered.
 //! Why:
-//!  The handler must never read a missing or rewritten report as an act that
-//!  finished,
-//!  and the `setns` refusal an unprivileged handler meets is exactly what the
-//!  report has to carry,
+//!  The handler must never read a missing or rewritten report as an act that finished,
+//!  and the `setns` refusal an unprivileged handler meets is exactly what the report has to carry,
 //!  so both are shown here without a mount and without a guest.
 //!  A privileged run on this machine answers entry,
-//!  which the same control
-//!  accepts and names.
+//!  which the same control accepts and names.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts

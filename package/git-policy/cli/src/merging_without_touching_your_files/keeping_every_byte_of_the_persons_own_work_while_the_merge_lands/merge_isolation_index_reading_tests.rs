@@ -25,8 +25,7 @@ use std::path::PathBuf;
 /// Why:
 ///  `AGENTS.md` `RG2`:
 /// both the changed paths and the staged records grow with the repository,
-///  so looking each path up in the staged list one at a time walks that list once per path and is
-///  quadratic.
+///  so looking each path up in the staged list one at a time walks that list once per path and is quadratic.
 ///  The seam counts the collected elements a question looks at
 ///  (`foundation/collected_elements_looked_at_tests.rs` proves the count separates a set from a walk):
 ///  a map built in one pass and asked once per path counts one look per record and one per question,

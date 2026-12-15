@@ -114,8 +114,7 @@ fn a_reordered_line_is_refused() {
     }
 }
 
-/// A result cut short is refused rather than read as a result without
-/// holders.
+/// A result cut short is refused rather than read as a result without holders.
 #[test]
 fn a_cut_short_result_is_refused() {
     let text: String = one_scan().text();
@@ -155,8 +154,7 @@ fn a_count_of_namespaces_is_not_the_number_of_lines_below_it() {
     assert_eq!(read.incomplete_reads(), 2);
 }
 
-/// A count larger than the lines it introduces is refused before any line is
-/// read under it.
+/// A count larger than the lines it introduces is refused before any line is read under it.
 #[test]
 fn a_count_past_the_lines_is_refused() {
     let text: String = one_scan()
@@ -305,8 +303,7 @@ fn the_refused_links_bound_round_trips_through_its_text() {
 }
 
 /// The two causes of this round's fixes are written and read back:
-/// a namespace link the scan could not read and a namespace with no task at
-/// its own root.
+/// a namespace link the scan could not read and a namespace with no task at its own root.
 #[test]
 fn the_new_causes_round_trip_through_their_text() {
     let mut scan: HolderScan = one_scan();

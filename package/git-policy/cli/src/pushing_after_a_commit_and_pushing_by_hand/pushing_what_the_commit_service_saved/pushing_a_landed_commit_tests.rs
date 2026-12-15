@@ -374,8 +374,7 @@ fn a_stalled_push_is_stopped_and_reported_as_a_failed_push() {
 }
 
 /// The default environment of an auto-push sets no low-speed abort for the push it runs:
-/// a push waits while its connection is
-///  open (owner,
+/// a push waits while its connection is open (owner,
 /// 2026-11-03:
 /// "Wait while connected (Recommended)"),
 /// and Git sets neither variable itself (`http.c` reads them
@@ -491,8 +490,7 @@ fn current_branch(repo: &Path) -> String {
 }
 
 /// A repository whose `feature` branch tracks the remote's default branch under another name,
-/// as a linked worktree
-/// created from `origin/<default>` does;
+/// as a linked worktree created from `origin/<default>` does;
 /// the default branch is returned with the repository and the remote.
 fn repo_with_differently_named_upstream(root: &Path) -> (PathBuf, PathBuf, String) {
     let repo = root.join("repo");
@@ -1123,8 +1121,7 @@ fn a_named_branch_is_pushed_from_a_detached_worktree() {
 /// for a moment,
 /// Git still delivers the push,
 /// prints the refusal to update the reference and exits 0,
-/// and leaves the reference
-/// stale.
+/// and leaves the reference stale.
 /// The push is tried again until the reference agrees with what was delivered.
 #[test]
 fn a_tracking_reference_locked_for_a_moment_ends_up_to_date() {
@@ -1174,8 +1171,7 @@ fn a_tracking_reference_locked_for_a_moment_ends_up_to_date() {
 }
 
 /// A Git that switches the worktree to `other` right after the first time the service starts it,
-/// as a person
-///  switching branches while the service is between its decision and its push.
+/// as a person switching branches while the service is between its decision and its push.
 fn switching_git(
     root: &Path,
     other: &str,
@@ -1387,8 +1383,7 @@ fn push_triangular(
 
 /// A `remote.<name>.push` refspec decides where the branch goes:
 /// the review branch gets the commit,
-/// and neither the
-/// branch's own name on the push remote nor the tracked branch is touched.
+/// and neither the branch's own name on the push remote nor the tracked branch is touched.
 #[test]
 fn a_configured_push_refspec_decides_where_a_named_branch_goes() {
     let root = fixture("ap-refspec-destination");
@@ -1447,8 +1442,7 @@ fn a_glob_push_refspec_maps_a_named_branch_the_way_git_does() {
 
 /// A refspec that does not cover the branch (it names the checked-out branch,
 /// `HEAD`) leaves Git with nothing to push for it,
-/// so
-/// the service pushes nothing and says so.
+/// so the service pushes nothing and says so.
 #[test]
 fn a_push_refspec_that_does_not_cover_the_branch_pushes_nothing_and_says_so() {
     let root = fixture("ap-refspec-uncovered");
@@ -1476,8 +1470,7 @@ fn a_push_refspec_that_does_not_cover_the_branch_pushes_nothing_and_says_so() {
 
 /// With `push.default=matching` a triangular branch the push remote does not have is not pushed,
 /// as Git does not push it:
-/// the
-/// plain push finds no branch in common and fails with Git's words,
+/// the plain push finds no branch in common and fails with Git's words,
 /// and nothing is published under the tracked branch's name.
 #[test]
 fn a_matching_push_of_a_branch_the_push_remote_lacks_publishes_nothing() {

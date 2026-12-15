@@ -1,16 +1,13 @@
 //! What:
 //!  The marker that every start of the real Git carries,
-//! and the check that stops a monochromatic-git-policy-cli executable which finds it was
-//!  started as that Git.
+//! and the check that stops a monochromatic-git-policy-cli executable which finds it was started as that Git.
 //! Why:
 //!  Which file the wrapper selected as Git can be a launcher,
 //! a link,
 //! a copy or another release of the wrapper,
-//! and no test
-//!  of that file can recognise every one of them.
+//! and no test of that file can recognise every one of them.
 //! What no spelling hides is the start itself:
-//! the wrapper that starts
-//!  "Git" puts its own process number,
+//! the wrapper that starts "Git" puts its own process number,
 //! that process's birth identity and the way it starts the program (replacing itself or
 //!  as a child) in the environment of the start.
 //! A monochromatic-git-policy-cli executable that finds itself in the very process,
@@ -20,15 +17,12 @@
 //! and stops at once.
 //!  Anything started further down (a hook,
 //! an alias,
-//! an editor a real Git started) has another process in between and
-//!  passes:
+//! an editor a real Git started) has another process in between and passes:
 //! running `git` there through an installed wrapper stays legitimate.
 //! That shape cannot see every way back to the wrapper,
-//! because a script between two wrappers puts as many processes
-//!  in between as it likes;
+//! because a script between two wrappers puts as many processes in between as it likes;
 //! so the marker also counts the starts of one chain,
-//! and a wrapper stops once the chain
-//!  holds more than `MOST_STARTS_IN_ONE_CHAIN`,
+//! and a wrapper stops once the chain holds more than `MOST_STARTS_IN_ONE_CHAIN`,
 //! whatever stood between two of them.
 //!
 //! In TS you'd write (pseudocode):
@@ -39,11 +33,9 @@
 
 /// What:
 ///  The start a chain's descendants still see through the descriptor they inherit,
-/// which a launcher that clears
-///  the environment and replaces itself with the wrapper cannot hide.
+/// which a launcher that clears the environment and replaces itself with the wrapper cannot hide.
 /// Why:
-///   The environment marker and the environment of the process above are both records a launcher can
-/// destroy;
+///   The environment marker and the environment of the process above are both records a launcher can destroy;
 /// an open descriptor survives `exec` and every environment clearing.
 use crate::waits_logs_names_and_checksums_used_everywhere::the_chain_of_starts_and_the_cached_git_version::chain_starts_record::ChainRecord;
 /// The one lookup of a named variable in an injected environment.
@@ -99,8 +91,7 @@ use std::process::Command;
 /// the check then compares process numbers alone.
 ///  Only Linux reads it here,
 /// from one small file that stays cached for the life of the process;
-/// the other platforms
-///  would start a program to ask,
+/// the other platforms would start a program to ask,
 /// which every real-Git start must not pay.
 ///
 /// In TS you'd write (pseudocode):
@@ -125,10 +116,8 @@ fn own_identity() -> String {
 /// Why:
 ///   Every place that starts the real Git calls this,
 /// so a wrapper that arrives as Git can tell.
-/// `Command::env` overrides
-///  an earlier value of the same name,
-/// so a start that replaces the process can override the child marker that the shared
-///  builder put there.
+/// `Command::env` overrides an earlier value of the same name,
+/// so a start that replaces the process can override the child marker that the shared builder put there.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -149,24 +138,19 @@ pub fn mark_real_git_start(
 /// What:
 ///  How many marked starts of real Git this process's chain records,
 /// read from its own environment or,
-///  when that
-///  carries none,
+///  when that carries none,
 /// from the nearest process above it that does.
 /// Why:
 ///   Every builder that starts Git calls `mark_real_git_start` with nothing but its command,
-/// so the count of the chain is read from this
-///  process's environment,
+/// so the count of the chain is read from this process's environment,
 /// which is where a start carries it.
-/// A launcher that clears the environment of the wrapper it
-///  starts removes it there,
+/// A launcher that clears the environment of the wrapper it starts removes it there,
 /// and the environment of the launcher itself is the record that survives
 ///  (`a_launcher_that_clears_the_environment_ends_the_chain`);
 /// without it the chain of such a launcher never ends.
-/// No policy input is
-///  read here;
+/// No policy input is read here;
 /// the one variable is the wrapper's own trace of its starts.
-/// An environment of another program's making
-///  reads as no start,
+/// An environment of another program's making reads as no start,
 /// which is what a first start is.
 ///
 /// In TS you'd write (pseudocode):
@@ -208,8 +192,7 @@ fn marker_of_borrowed_pair<'a>(found: (StartMarker, &'a [(OsString, OsString)]))
 ///  replaced itself with the wrapper) or of the process that started this one (a launcher that started it as a child)
 ///  belongs to this chain;
 /// a record naming any other process is a command that has ended,
-/// and its count starts
-///  again at one.
+/// and its count starts again at one.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -229,8 +212,7 @@ fn record_marker() -> Option<StartMarker> {
 /// Why:
 ///   Those are the two ways a launcher can hide a start:
 /// in its own process by replacing itself with the wrapper,
-/// or in a
-///  child it started and waits for.
+/// or in a child it started and waits for.
 /// Another process's start is no part of this chain.
 ///
 /// In TS you'd write (pseudocode):
@@ -252,8 +234,7 @@ fn chosen_file(record: &ChainRecord) -> Option<&str> {
 /// with the file the start chose as Git added to it.
 /// Why:
 ///   The record names that file and this process's environment does not,
-/// and the message a person reads names both
-///  the file and the `PATH` that offered it.
+/// and the message a person reads names both the file and the `PATH` that offered it.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -279,8 +260,7 @@ fn with_the_chosen_file(environment: &[(OsString, OsString)]) -> Vec<(OsString, 
 /// Why:
 ///   The message names the executable,
 /// the process that started it and how,
-/// the Git that process chose when the
-///  environment says so,
+/// the Git that process chose when the environment says so,
 /// the `PATH` this process saw,
 /// why stopping is right,
 /// and every way out.
@@ -340,8 +320,7 @@ pub fn refusal_text(
 /// Why:
 ///   Every refusal ends the same way,
 /// so a person who reads one has read them all,
-/// and a second wording cannot drift
-///  from it.
+/// and a second wording cannot drift from it.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -356,16 +335,14 @@ const WAYS_OUT_TEXT: &str = "A monochromatic-git-policy-cli wrapper never runs i
 /// What:
 ///  Whether this process was started as Git by a monochromatic-git-policy-cli wrapper,
 /// read from the live process,
-/// and if so the words to
-///  say so.
+/// and if so the words to say so.
 ///       `Option<String>` is "the message,
 /// or nothing when this process was not started as Git".
 /// Why:
 ///   The executable calls it once,
 /// before it plans anything.
 /// It reads the parent's number and,
-/// only when the marker's
-///  number matches,
+/// only when the marker's number matches,
 /// one small process file for the birth identity,
 /// so an ordinary start costs a variable lookup.
 ///
@@ -386,14 +363,11 @@ pub fn refusal_when_started_as_git(
 
 /// What:
 ///  `refusal_when_started_as_git` with the environments of the processes above this one given,
-/// and what the
-///  chain marker says there.
+/// and what the chain marker says there.
 /// Why:
-///   A launcher that clears the environment of the wrapper it starts is found through the
-/// environment
+///   A launcher that clears the environment of the wrapper it starts is found through the environment
 ///  the launcher itself was started with,
-/// so the control of that shape hands the check made-up ancestors instead of
-///  reading a process table.
+/// so the control of that shape hands the check made-up ancestors instead of reading a process table.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -437,15 +411,12 @@ pub fn refusal_when_started_as_git_among(
 /// What:
 ///  The chain marker this start continues:
 /// the one in this process's own environment,
-/// or else the one held by the nearest
-///  process above it that holds any.
+/// or else the one held by the nearest process above it that holds any.
 /// Why:
 ///   The count of a chain and the identity of the start it began are one record,
-/// and a launcher that clears the
-///  environment of the wrapper it starts removes it from that wrapper only
+/// and a launcher that clears the environment of the wrapper it starts removes it from that wrapper only
 /// (`doc/planning/cli-git-entry-and-service-lifecycle-route-findings-on-main.md`,
-/// finding 2 of the round-1
-///  review).
+/// finding 2 of the round-1 review).
 /// The nearer record wins,
 /// so a wrapper that carries its own says nothing about the processes above it.
 ///
@@ -464,8 +435,7 @@ pub fn chain_marker_among(
 ///  `chain_marker_among` and the environment the marker was read from.
 /// Why:
 ///   The message a person reads names the file that start chose as Git and the PATH that offered it,
-/// and those are
-///  recorded beside the marker,
+/// and those are recorded beside the marker,
 /// so a chain whose later levels carry none of their own still says where it came from.
 ///
 /// In TS you'd write (pseudocode):
@@ -511,24 +481,19 @@ pub struct ProcessFacts<'a> {
 /// What:
 ///  Whether the marker names the process this one was started by,
 /// in the way its mode says,
-/// or says this
-///  start is one of a chain too long to be anything but the wrapper leading back to itself.
+/// or says this start is one of a chain too long to be anything but the wrapper leading back to itself.
 /// Why:
 ///   `Replace`:
 /// the starter replaced itself,
 /// so this is that very process (same number,
 /// same birth).
 /// `Child`:
-/// the starter
-///  ran this program as its child,
+/// the starter ran this program as its child,
 /// so the starter is this process's parent.
-/// In both a identity the platform can read must
-///  agree,
+/// In both a identity the platform can read must agree,
 /// so a later process that reuses the number is not taken for the starter.
-/// A process further down has another
-///  process in between and is not the start;
-/// a chain longer than `MOST_STARTS_IN_ONE_CHAIN` reached this process whatever stood between
-///  its starts.
+/// A process further down has another process in between and is not the start;
+/// a chain longer than `MOST_STARTS_IN_ONE_CHAIN` reached this process whatever stood between its starts.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

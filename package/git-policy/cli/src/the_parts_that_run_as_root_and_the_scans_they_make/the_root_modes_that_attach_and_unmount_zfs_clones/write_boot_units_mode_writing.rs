@@ -17,8 +17,7 @@
 //!  `doc/runbook/zfs-checkout-migration-and-boot-setup.md`,
 //!  "Write the units").
 //!  The root is an argument rather than a constant,
-//!  so a control stands a fixture folder in for `/etc/systemd/system` and no
-//!  control writes under `/etc`
+//!  so a control stands a fixture folder in for `/etc/systemd/system` and no control writes under `/etc`
 //!  (`package/git-policy/cli/doc/how-to-write-this-packages-code-and-tests.md`,
 //!  "A control never writes under `/etc`").
 //!
@@ -97,8 +96,7 @@ pub enum WhatOneFileNeeds {
 /// ```
 ///
 /// # Errors
-/// The plan's path is not under the folder systemd reads this route's units
-/// from.
+/// The plan's path is not under the folder systemd reads this route's units from.
 pub fn target_of(
     root: &Path,
     planned: &Path,
@@ -119,8 +117,7 @@ pub fn target_of(
 ///  in the plan's own order,
 ///  read before anything is written.
 /// Why:
-///  one refusal before the first write is what keeps a half-written route off a
-///  machine,
+///  one refusal before the first write is what keeps a half-written route off a machine,
 ///  and the plan's order is the order a person's setup writes the files in.
 ///
 /// In TS you'd write (pseudocode):
@@ -222,8 +219,7 @@ pub fn write_each(
 ///  making the folder it stands in when that is absent.
 /// Why:
 ///  the drop-ins live in folders of their own,
-///  and a folder another account could write would let it answer for the unit
-///  systemd reads there;
+///  and a folder another account could write would let it answer for the unit systemd reads there;
 ///  the text stands under a name of its own and is renamed into place,
 ///  so a reader sees the old file or the whole new one.
 ///

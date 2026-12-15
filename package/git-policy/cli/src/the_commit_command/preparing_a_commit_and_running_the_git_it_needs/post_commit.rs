@@ -3,8 +3,7 @@
 //! Why:
 //!  The gate checks the committed bytes of every path a landed commit changed,
 //! and only a gate that passes lets the commit reach auto-push.
-//! The push itself is
-//!  the service's work item,
+//! The push itself is the service's work item,
 //! handed over by `commit_command.rs` after a passing gate.
 //!  A blocked gate keeps the commit local and names it in a `commit-landed` event;
 //! the command exits `2`.
@@ -61,8 +60,7 @@ pub const POST_COMMIT_BLOCKED_EXIT_CODE: i32 = 2;
 ///  The inputs of one post-commit gate.
 /// Why:
 ///   The landed commit names the delta;
-/// the global prefix and the environment make every query read
-///  the repository the commit landed in.
+/// the global prefix and the environment make every query read the repository the commit landed in.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -204,8 +202,7 @@ fn run_staged_gate(
 ///  The words the automatic push and every command's notice give for a gate that kept the commit local.
 /// Why:
 ///   The person has to know which check refused the commit and what it found,
-/// because the automatic push
-///  stops at that commit until it is off the branch's way out.
+/// because the automatic push stops at that commit until it is off the branch's way out.
 ///  Only the events that block are named,
 /// in the order the gate produced them:
 /// an error finding names its policy,
@@ -269,8 +266,7 @@ pub fn blocked_reason(events: &[PolicyEvent]) -> String {
 ///  The reason a gate that produced no blocking event is reported with.
 /// Why:
 ///   A pass can end without an event that blocks (an empty finding list and a stage that did not finish),
-/// and the
-///  notice must still name something the person can act on rather than an empty clause.
+/// and the notice must still name something the person can act on rather than an empty clause.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

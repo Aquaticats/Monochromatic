@@ -23,19 +23,16 @@
 //!  It is the largest step of the service's work and has a file of its own,
 //! so the drains that call it stay short.
 //! The round of the service's work is tasks of the runtime (`service_round.rs`),
-//! and a task cannot start a Git child
-//!  through a synchronous face:
+//! and a task cannot start a Git child through a synchronous face:
 //! the faces that enter the runtime refuse a call from inside it
 //! (`lazy_runtime::run_on_runtime`),
-//! so each kind is asked through its
-//!  awaited face and each step that reads or renames a file is awaited on the pool
+//! so each kind is asked through its awaited face and each step that reads or renames a file is awaited on the pool
 //! (`service_work_storage_awaited.rs`),
 //! which keeps a worker free while storage or Git waits.
 //! The claims are settled by the same task that took them:
 //! the set has one owner at a time and travels into each storage job and back,
 //! so nothing locks it,
-//! and a
-//!  job the system refuses a thread for ends the round rather than the set.
+//! and a job the system refuses a thread for ends the round rather than the set.
 //! The renewal is stopped by a wait of the runtime,
 //! so nothing this file starts is left running behind it.
 //!  A round also starts housekeeping for no longer than the caller's bound,

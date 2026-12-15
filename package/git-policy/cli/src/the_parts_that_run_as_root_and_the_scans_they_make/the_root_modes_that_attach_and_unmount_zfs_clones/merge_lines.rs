@@ -5,8 +5,7 @@
 //!  Every answer says whether the pass ran,
 //!  what the device did with the mark,
 //!  and which trigger covers a request this invocation left standing,
-//!  because a trigger that asked for a pass and got none is the fact a person
-//!  reads after a clone waited
+//!  because a trigger that asked for a pass and got none is the fact a person reads after a clone waited
 //!  (`doc/planning/cli-git-zfs-lost-last-event-triggers-design.md`,
 //!  "What a taker does",
 //!  "What the marks guarantee,
@@ -24,8 +23,7 @@ use crate::converting_the_main_checkout::single_owner_claim::BusyOwner;
 ///  The line a pass that found the run claim held is written as.
 /// Why:
 ///  The trigger did no work,
-///  so the line names the file the other pass holds and the request this
-///  trigger left behind,
+///  so the line names the file the other pass holds and the request this trigger left behind,
 ///  and no sentence suggests anything is wrong:
 ///  a held trigger is the answer the device exists to give.
 ///
@@ -43,8 +41,7 @@ pub(crate) fn held_line(owner: &BusyOwner) -> String {
 }
 
 /// What:
-///  The line an invocation writes when another pass held the claim on its
-///  second attempt too.
+///  The line an invocation writes when another pass held the claim on its second attempt too.
 /// Why:
 ///  Nothing ran,
 ///  and the mark stands,
@@ -63,12 +60,10 @@ pub(crate) fn mark_left_with_no_pass_line(owner: &BusyOwner) -> String {
 }
 
 /// What:
-///  The line an invocation writes when it ran a second pass because a trigger
-///  marked.
+///  The line an invocation writes when it ran a second pass because a trigger marked.
 /// Why:
 ///  The extra pass is a cost the project adopted with its veto open (V12),
-///  so the line says why it ran and that one extra pass is the most one
-///  invocation runs.
+///  so the line says why it ran and that one extra pass is the most one invocation runs.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -85,8 +80,7 @@ pub(crate) fn extra_pass_line() -> String {
 /// Why:
 ///  The mark stands for the next trigger,
 ///  which is limitation L3 of the design and not a lost request,
-///  and the line has to say so rather than leave a person reading a count of
-///  passes.
+///  and the line has to say so rather than leave a person reading a count of passes.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -134,8 +128,7 @@ pub(crate) fn mark_unreadable_line(reason: &str) -> String {
 /// What:
 ///  The line a pass writes when the mark it meant to drop is still there.
 /// Why:
-///  A mark that could not be removed makes the next trigger's pass run for
-///  nothing,
+///  A mark that could not be removed makes the next trigger's pass run for nothing,
 ///  which is a cost a person has to be able to see,
 ///  and the pass itself did its work.
 ///
@@ -152,8 +145,7 @@ pub(crate) fn mark_not_removed_line(reason: &str) -> String {
 /// What:
 ///  The line a pass writes when the claim it gave back could not be released.
 /// Why:
-///  A claim that names this process stops counting as alive when the process
-///  ends,
+///  A claim that names this process stops counting as alive when the process ends,
 ///  so the next trigger takes the claim without help,
 ///  and the sentence says what happened without offering a repair nobody needs.
 ///

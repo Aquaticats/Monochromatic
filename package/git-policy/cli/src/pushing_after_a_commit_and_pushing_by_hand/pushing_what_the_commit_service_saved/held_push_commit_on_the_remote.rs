@@ -2,11 +2,9 @@
 //!  Whether Git's own record of a branch's remote says a held push's commit has reached it.
 //! Why:
 //!  A push record is held until the post-commit gate approves it,
-//! and nothing settles it once a later push of the branch has carried its
-//!  commit.
+//! and nothing settles it once a later push of the branch has carried its commit.
 //! Every command then says the commit is held while `git status` shows it on the remote,
-//! so the line and
-//!  Git disagree for as long as the record exists.
+//! so the line and Git disagree for as long as the record exists.
 //! The record is settled here,
 //! on the proof that Git already holds the commit in the branch's upstream ref.
 //!
@@ -58,8 +56,7 @@ pub enum OnTheRemote {
 ///  The question a command puts to the repository about a held commit.
 /// Why:
 ///   A record's settlement must not depend on Git being there or on a remote being reachable,
-/// and a control must be able to
-///  say what Git would have said without a repository.
+/// and a control must be able to say what Git would have said without a repository.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -81,8 +78,7 @@ pub trait RemoteRecord {
 /// Why:
 ///   A caller with no Git context,
 /// and a control of the line itself,
-/// need the held records read
-///  exactly as they were before this question existed.
+/// need the held records read exactly as they were before this question existed.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -123,8 +119,7 @@ pub struct GitRemoteRecord<'a> {
 /// or nothing when the branch has no upstream or Git cannot name it.
 /// Why:
 ///   `@{upstream}` is Git's own answer,
-/// so a branch whose upstream was never set is not guessed at from the
-///  settings,
+/// so a branch whose upstream was never set is not guessed at from the settings,
 /// and the answer is the ref the wrapper's own push plan asks about (`auto_push_awaiting::plan_named_push_awaiting`).
 ///
 /// In TS you'd write (pseudocode):
@@ -164,8 +159,7 @@ fn upstream_of(
 ///   `merge-base --is-ancestor` answers with its exit status alone:
 /// `0` is yes,
 /// `1` is no,
-/// and anything else is a question Git could not
-///  answer,
+/// and anything else is a question Git could not answer,
 /// which must not read as "no".
 ///
 /// In TS you'd write (pseudocode):

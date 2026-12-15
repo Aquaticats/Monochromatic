@@ -3,8 +3,7 @@
 //! Why:
 //!  The command is a promise about the program a caller runs as `git`:
 //! its grammar answers without a repository,
-//! a
-//!  refusal and a preview change nothing,
+//! a refusal and a preview change nothing,
 //! a real run on btrfs ends with the checkout as a subvolume root and Git clean,
 //!  and the rollback and the deletion of the old tree finish the job.
 //! The runs that need btrfs print one loud line and
@@ -111,8 +110,7 @@ fn the_help_answers_anywhere() {
 }
 
 /// A malformed invocation exits 2 with the reason and the way to the help;
-/// an invocation outside a repository exits 1
-///  with the instruction.
+/// an invocation outside a repository exits 1 with the instruction.
 /// Neither creates anything.
 #[test]
 fn a_malformed_invocation_and_a_run_outside_a_repository_are_refused() {
@@ -164,8 +162,7 @@ fn a_malformed_invocation_and_a_run_outside_a_repository_are_refused() {
 /// preview,
 /// migration,
 /// a repeat,
-/// and the deletion of the old
-///  tree,
+/// and the deletion of the old tree,
 /// each with the status and the words a person sees,
 /// on a fixture that is on btrfs.
 #[test]
@@ -299,8 +296,7 @@ fn from_filesystem_section(text: &str) -> String {
 }
 
 /// The doctor ends its standard error with the filesystem section for the checkout's own filesystem,
-/// keeps its exit
-///  status,
+/// keeps its exit status,
 /// and the section names the command that applies.
 #[test]
 fn the_doctor_ends_with_the_filesystem_section_and_keeps_its_status() {

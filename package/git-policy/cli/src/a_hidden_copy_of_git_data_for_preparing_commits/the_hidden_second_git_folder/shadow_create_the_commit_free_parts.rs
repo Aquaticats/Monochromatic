@@ -9,8 +9,7 @@
 //!  and the two callers of them must make the same entries,
 //!  so every step of them is named and failed in one place.
 //!  A step is made of the facts the template holds
-//!  (`shadow_create_template.rs`)
-//!  and of the skeleton,
+//!  (`shadow_create_template.rs`) and of the skeleton,
 //!  links and private storage it writes,
 //!  which is why it sits after those files and not beside the facts.
 //!
@@ -90,8 +89,7 @@ fn named_step_failure<T>(
 /// the alternates and the links.
 /// Why:
 ///   These are the stretches a pool member holds,
-/// and the two callers of them (a commit's own creation and the pool's fill) must make
-///  the same entries.
+/// and the two callers of them (a commit's own creation and the pool's fill) must make the same entries.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

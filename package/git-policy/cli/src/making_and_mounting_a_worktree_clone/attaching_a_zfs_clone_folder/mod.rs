@@ -19,8 +19,7 @@
 //!  This folder is the part of that step that needs no mount authority:
 //!  the real `fsmount` with `nosuid,nodev`,
 //!  the `move_mount` onto the held target,
-//!  the post-check against a real mount and the rollback of a misplaced attach
-//!  run in the throwaway guest,
+//!  the post-check against a real mount and the rollback of a misplaced attach run in the throwaway guest,
 //!  because they need a mount namespace this host's tests do not have.
 //!
 //! Files in this folder,

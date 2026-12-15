@@ -7,8 +7,7 @@
 //!  and a commit the person is told was not made must still be findable
 //!  (the owner's rule "never discard user data").
 //!  The removal is Git's compare-and-delete,
-//! so a reference another command wrote between the read and the removal is
-//!  never removed.
+//! so a reference another command wrote between the read and the removal is never removed.
 
 use super::{
     DropTheBatch,

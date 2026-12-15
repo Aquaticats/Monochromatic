@@ -47,13 +47,11 @@ use crate::running_the_real_git_program::running_a_push_and_stopping_it_when_it_
 /// Why:
 ///   Auto-push and an explicit push share the loop;
 /// they differ in the line prefix they print,
-/// in whether the branch
-///  follows the published merge,
+/// in whether the branch follows the published merge,
 /// and in how much of a failure they keep quiet about.
 ///   An explicit push already printed Git's own refusal,
 /// so a remote that cannot be fetched,
-/// a remote that did not
-///  diverge,
+/// a remote that did not diverge,
 /// and a failure that is not a stale update are left exactly as the push reported them.
 ///  Every name it holds is a `String` rather than a `&str`,
 ///  so a step of the loop can carry the plan by value past the frame that built it

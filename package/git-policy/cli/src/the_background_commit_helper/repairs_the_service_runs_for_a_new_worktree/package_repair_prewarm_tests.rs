@@ -92,8 +92,7 @@ fn no_reach() -> Reach<'static> {
 /// Why:
 ///   A record's id is its idempotency key,
 /// so a shared object name would drop a second worktree's filling as already known,
-/// and a worktree removed and added again at the same path must not be answered by the record the
-///  earlier one settled.
+/// and a worktree removed and added again at the same path must not be answered by the record the earlier one settled.
 /// A work item's object name must be forty hexadecimal digits to be acted on.
 #[test]
 fn two_worktrees_get_their_own_object_name() {
@@ -256,12 +255,10 @@ fn a_failed_prewarm_write_has_no_receipt() {
 }
 
 /// What:
-///  A hand-over that finds no service still leaves the record under the repository's common
-/// directory,
+///  A hand-over that finds no service still leaves the record under the repository's common directory,
 /// and says so.
 /// Why:
-///   The record is the whole difference between a filling that happens later and one nobody knows
-/// about,
+///   The record is the whole difference between a filling that happens later and one nobody knows about,
 /// and the add must never fail for it:
 /// the worktree is correct without the filling.
 #[test]
@@ -306,8 +303,7 @@ fn a_hand_over_with_no_service_leaves_the_record_and_says_why() {
 /// What:
 ///  A hand-over of no workspace writes nothing and says nothing.
 /// Why:
-///   A worktree whose build directories need no filling must leave no record for the service to pick
-/// up.
+///   A worktree whose build directories need no filling must leave no record for the service to pick up.
 #[test]
 fn a_hand_over_of_nothing_writes_no_record() {
     let root: PathBuf = fixture("prewarm-nothing");

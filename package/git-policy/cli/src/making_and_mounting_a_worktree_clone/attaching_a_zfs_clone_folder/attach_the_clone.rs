@@ -13,8 +13,7 @@
 //!  "The descriptor mount of a ZFS worktree clone",
 //!  "The flags").
 //!  Plan step 8 is the first step that attaches a clone,
-//!  so the calls live beside the walk they act on and the sweep is their first
-//!  caller.
+//!  so the calls live beside the walk they act on and the sweep is their first caller.
 //!  The words this file answers with are `attach_the_clones_words.rs`,
 //!  and each kernel call is `attach_the_clones_calls.rs`.
 //!
@@ -88,12 +87,9 @@ pub fn attach_the_clone(
 ///  Place one dataset at the folder a descriptor holds,
 ///  with the `fsmount` attributes the caller resolved.
 /// Why:
-///  The clone attach fixes its two attributes because every clone has the same
-///  pair,
-///  while a dataset mounted at its own mountpoint carries whatever its own
-///  properties resolve to,
-///  so the attribute set is the caller's and the four calls are the same one
-///  sequence:
+///  The clone attach fixes its two attributes because every clone has the same pair,
+///  while a dataset mounted at its own mountpoint carries whatever its own properties resolve to,
+///  so the attribute set is the caller's and the four calls are the same one sequence:
 ///  `fsopen`,
 ///  `fsconfig` twice,
 ///  `fsmount`,
@@ -123,16 +119,13 @@ pub fn attach_with_attributes(
 
 /// What:
 ///  The attach itself,
-///  with the filesystem type and the mount-number read named so a control can
-///  drive either path.
+///  with the filesystem type and the mount-number read named so a control can drive either path.
 /// Why:
 ///  A control cannot ask this host to mount a ZFS dataset,
 ///  and the refusal path is the one a machine without the module takes;
 ///  naming the type here is what lets that path be proved on a fixture folder.
-///  The mount-number read is the one call after the move that can fail while a
-///  mount stands,
-///  and a control that fails it proves the take-down rather than trusting that
-///  the call never fails.
+///  The mount-number read is the one call after the move that can fail while a mount stands,
+///  and a control that fails it proves the take-down rather than trusting that the call never fails.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

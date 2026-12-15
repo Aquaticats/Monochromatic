@@ -1,7 +1,6 @@
 //! What:
 //!  The record the wrapper writes about the processes it starts in a repository:
-//!  one file per wrapper process
-//!  naming that process and every Git it started,
+//!  one file per wrapper process naming that process and every Git it started,
 //!  each by a birth identity that also names the boot,
 //!  the PID namespace and the machine.
 //! Why:

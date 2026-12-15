@@ -36,12 +36,10 @@ use std::path::Path;
 
 /// What:
 ///  The words of the query that lists the stage's ignored paths under the stage's own rules,
-/// which are the source's until the
-///  reset brings the new commit's.
+/// which are the source's until the reset brings the new commit's.
 /// Why:
 ///   `--directory` collapses a whole ignored directory into one name,
-/// so a carried `node_modules` costs one
-///  entry rather than every file in it,
+/// so a carried `node_modules` costs one entry rather than every file in it,
 /// and every name ends with `/` when it is a directory.
 ///
 /// In TS you'd write (pseudocode):
@@ -135,12 +133,10 @@ pub(crate) fn ask(
 /// What:
 ///  The ignored paths of the stage,
 /// listed under the rules the stage has now,
-/// as the boundaries of a whole ignored
-///  directory collapse them.
+/// as the boundaries of a whole ignored directory collapse them.
 /// Why:
 ///   The restore carries them through the clean and the reset,
-/// so it must know them before either
-///  runs;
+/// so it must know them before either runs;
 /// a query that fails ends the rung instead of guessing.
 ///
 /// In TS you'd write (pseudocode):

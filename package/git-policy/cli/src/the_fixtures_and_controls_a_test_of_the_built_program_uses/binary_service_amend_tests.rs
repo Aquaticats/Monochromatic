@@ -1,17 +1,14 @@
 //! What:
 //!  `git commit --amend` landed through the service,
-//! compared field by field with the commit native `git commit --amend`
-//!  makes from the same working state,
+//! compared field by field with the commit native `git commit --amend` makes from the same working state,
 //! including what is left staged,
 //! modified and untracked.
 //! Why:
 //!  An amend keeps the parents of the replaced commit,
 //! its author and (without a message option) its message;
-//! the service
-//!  builds that from a tree the wrapper wrote.
+//! the service builds that from a tree the wrapper wrote.
 //! Any difference in a stored field,
-//! or in what the index and the worktree
-//!  show afterwards,
+//! or in what the index and the worktree show afterwards,
 //! would be a silent change of what `--amend` means.
 
 use super::commit::{

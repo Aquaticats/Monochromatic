@@ -5,8 +5,7 @@
 //! so that a commit's lock path only places one.
 //! Why:
 //!  The flush of the marker kept nothing a commit needs on the drive:
-//! the marker names the process that holds the lock and
-//!  nothing else,
+//! the marker names the process that holds the lock and nothing else,
 //! and a power cut that leaves a partial one leaves a lock the wrapper judges stale and removes
 //!  (`stale_ref_lock_judge.rs`).
 //! That flush is a few milliseconds on an idle disk and seconds on a loaded one,
@@ -411,8 +410,7 @@ fn let_go_of_unused(slot: Slot) {
 /// and the commit stages its own,
 /// because nothing on the commit's path waits for a disk.
 /// A file that is no longer the file that was flushed (the Git directory was replaced,
-/// or the pathname now names another file)
-/// is no marker,
+/// or the pathname now names another file) is no marker,
 /// and whatever is at the pathname is not the service's to remove.
 /// The time all this takes is the caller's to measure,
 /// from before the call to after it.

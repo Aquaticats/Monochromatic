@@ -55,8 +55,7 @@ fn parsed(line: &str) -> serde_json::Value {
 
 /// A line names the worktree,
 /// its Git directory and the service instance that Git directory names,
-/// so two worktrees' lines
-/// in the one shared file tell apart.
+/// so two worktrees' lines in the one shared file tell apart.
 #[test]
 fn a_line_names_the_worktree_that_made_the_decision() {
     let first: Origin<'_> = Origin {

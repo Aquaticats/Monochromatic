@@ -55,17 +55,13 @@ use std::path::{
 ///  with no filter applied.
 /// Why:
 ///   An aside exists to keep a person's bytes,
-/// and a clean filter can hide bytes from the object Git records for the
-///  path,
+/// and a clean filter can hide bytes from the object Git records for the path,
 /// so the bytes themselves are what is compared.
 /// A symbolic link's object is the text of its target,
-/// and
-///  `git hash-object <path>` opens the file the link points at instead,
-/// so a link is hashed from its target text and
-///  never followed.
+/// and `git hash-object <path>` opens the file the link points at instead,
+/// so a link is hashed from its target text and never followed.
 ///   The link was hashed by following it,
-/// so a saved merge that changes one compared its target's bytes with the
-///  link's own object,
+/// so a saved merge that changes one compared its target's bytes with the link's own object,
 /// put the link back and refused,
 /// and every retry met the same mismatch
 ///  (a cross-vendor review of the ninth round,
@@ -114,12 +110,10 @@ pub(crate) async fn raw_bytes_of_awaiting(
 /// What:
 ///  The object one stored object's file form hashes to:
 ///  the path's filters applied to the object,
-///  then the raw bytes of that
-///  hashed with no filter.
+///  then the raw bytes of that hashed with no filter.
 /// Why:
 ///   That is what the worktree would hold had nobody touched the file,
-/// so a file whose raw bytes hash to something else carries bytes of the
-///  person's that the filter hides.
+/// so a file whose raw bytes hash to something else carries bytes of the person's that the filter hides.
 ///  The second pass compares one of the branch's objects this way,
 ///  and the carry compares a captured or merged object the same way.
 ///
@@ -154,8 +148,7 @@ pub(crate) async fn the_file_form_of_awaiting(
 /// Why:
 ///   One comparison serves the take and the removal,
 /// so a file either side accepts is the same file,
-///  and the carry
-///  compares the file it takes with the object its own judgement recorded.
+///  and the carry compares the file it takes with the object its own judgement recorded.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -208,11 +201,9 @@ pub(crate) enum CopyRemoval {
 /// the removal the aside's own end acts on).
 ///  So the same proof is asked before any copy is unlinked:
 /// the identity the copy had when the bytes were compared is still its identity,
-///  that identity
-/// is the one the scan looked for,
+///  that identity is the one the scan looked for,
 /// no process this command can read holds it open,
-/// and its bytes still hash to the
-///  object the comparison read.
+/// and its bytes still hash to the object the comparison read.
 ///  The file at the path is asked again beside all that,
 /// because it is the only other name those bytes have:
 ///  a save or a chmod that arrived after the comparison would leave the copy the last name of the older bytes or the older
@@ -222,8 +213,7 @@ pub(crate) enum CopyRemoval {
 /// (a Kimi K3.1 Pro review of `1a98764d1f`,
 /// its second finding).
 /// An entry that is not a regular file or a symbolic link is never removed here:
-/// a pipe has no
-///  bytes a reading can compare.
+/// a pipe has no bytes a reading can compare.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

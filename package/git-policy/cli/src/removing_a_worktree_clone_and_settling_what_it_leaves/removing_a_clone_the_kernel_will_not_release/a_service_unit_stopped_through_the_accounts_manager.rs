@@ -1,11 +1,9 @@
 //! What:
-//!  The stop of a locked holder's own service unit through the account's own
-//!  user manager,
+//!  The stop of a locked holder's own service unit through the account's own user manager,
 //!  the wait that follows it,
 //!  and the verdict each read after that wait gives.
 //! Why:
-//!  The owner's answer of 2026-11-23 is that the removal stops that unit
-//!  through the person's own manager and goes on,
+//!  The owner's answer of 2026-11-23 is that the removal stops that unit through the person's own manager and goes on,
 //!  naming the unit so the person can start it again
 //!  (`doc/decision/cli-git-zfs-step-17-forced-and-cancelled-removal-designs-accepted.md`,
 //!  "A holder whose copy is locked (V10)").
@@ -47,13 +45,11 @@ use std::time::{
 };
 
 /// What:
-///  The word a report and a receipt's failed step carry for a stop that did not
-///  end its holder.
+///  The word a report and a receipt's failed step carry for a stop that did not end its holder.
 /// Why:
 ///  Every one of the four answers ends the same way for the removal,
 ///  and the word is the forced removal's own vocabulary,
-///  which this folder
-///  spells here so a report can name it without depending on that folder.
+///  which this folder spells here so a report can name it without depending on that folder.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -78,8 +74,7 @@ pub const POLLS_IN_ONE_STOP_WAIT: u32 = 20;
 /// What:
 ///  How many bytes of a task's control-group file the wait reads.
 /// Why:
-///  One line per attached hierarchy is what the kernel writes and the unified
-///  line is the longest of them,
+///  One line per attached hierarchy is what the kernel writes and the unified line is the longest of them,
 ///  so this bound refuses a name another process swapped for a large file
 ///  rather than reading it into this process's memory.
 ///
@@ -97,8 +92,7 @@ pub const A_TASKS_CONTROL_GROUP_LIMIT: u64 = 64 * 1024;
 ///  and the namespace's kernel identity.
 /// Why:
 ///  The manager is asked for the unit,
-///  the wait reads the task's control-group file and the namespace's
-///  descriptor,
+///  the wait reads the task's control-group file and the namespace's descriptor,
 ///  and the journal line names the unit,
 ///  its control group and the namespace that goes with it,
 ///  so all five travel together.
@@ -126,8 +120,7 @@ pub struct TheUnitsStop<'a> {
 ///  One unit this removal stopped,
 ///  in the three values the journal line carries.
 /// Why:
-///  The person has to know which unit was stopped and with which namespace the
-///  copy went,
+///  The person has to know which unit was stopped and with which namespace the copy went,
 ///  so the answer is those three and nothing a caller has to join.
 ///
 /// In TS you'd write (pseudocode):
@@ -210,8 +203,7 @@ impl UnitNotStopped {
     ///  What the manager or the wait answered,
     ///  as the refusal's sentence carries it.
     /// Why:
-    ///  The sentence `a_locked_holder` repeats the read's own words after the
-    ///  clause,
+    ///  The sentence `a_locked_holder` repeats the read's own words after the clause,
     ///  so a person reads why their manager did not end the holder.
     ///
     /// In TS you'd write (pseudocode):
@@ -246,8 +238,7 @@ impl UnitNotStopped {
 ///  and whether the mount namespace still exists.
 /// Why:
 ///  The three are the design's whole answer to "did the stop end the holder",
-///  and taking them as values is what lets a control show each verdict without
-///  a manager and without a mount.
+///  and taking them as values is what lets a control show each verdict without a manager and without a mount.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -560,8 +551,7 @@ pub(crate) fn the_pause_before_the_next_look(pause: Duration) {
 ///  in the order it recorded them.
 /// Why:
 ///  The design puts the locked units first in the structural stage,
-///  each stopped and its namespace waited for before another namespace is
-///  changed,
+///  each stopped and its namespace waited for before another namespace is changed,
 ///  so one call answers what the act does with the plan's whole list.
 ///
 /// # Errors
@@ -632,13 +622,10 @@ pub fn stop_every_locked_unit(
 ///  The socket this account's own session manager listens on,
 ///  or nothing when this session names no runtime directory or no bus file.
 /// Why:
-///  A forced removal that stops one of this account's own units asks that
-///  manager on that bus,
+///  A forced removal that stops one of this account's own units asks that manager on that bus,
 ///  and the two places the socket comes from are this session's own,
-///  so they are read in the one foundation file that may read them and joined
-///  here,
-///  where the folder that already holds the account's own manager may also name
-///  the manager's own address rule.
+///  so they are read in the one foundation file that may read them and joined here,
+///  where the folder that already holds the account's own manager may also name the manager's own address rule.
 ///  Nothing here connects and nothing here asks anything.
 ///
 /// In TS you'd write (pseudocode):

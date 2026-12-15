@@ -4,22 +4,18 @@
 //! whether or not the work returns.
 //! Why:
 //!  Emptying a snapshot's trash unlinks hundreds of thousands of entries,
-//! and every `unlink` starts a btrfs
-//!  transaction.
+//! and every `unlink` starts a btrfs transaction.
 //! Measured on this host on 2026-11-10
 //! (`doc/planning/cli-git-worktree-add-cost-of-its-trash.md`),
-//!  concurrent adds spent 2,182 of 2,796 blocked samples inside `unlink` or `rmdir` with the
-//!  drive 99% busy.
+//!  concurrent adds spent 2,182 of 2,796 blocked samples inside `unlink` or `rmdir` with the drive 99% busy.
 //! The person's next command is what must not wait for that,
-//! so the emptying asks the kernel to serve
-//!  it only when nothing else wants the disk.
+//! so the emptying asks the kernel to serve it only when nothing else wants the disk.
 //! The class is I/O priority class `idle`,
 //! the lowest of the three Linux offers
 //! (`ioprio_set(2)`,
 //!  `IOPRIO_CLASS_IDLE`),
 //! and it is set on the thread that does the unlinking rather than on the whole process,
-//!  because the commit service pushes a branch and reads the repository on other threads while the emptying
-//!  runs.
+//!  because the commit service pushes a branch and reads the repository on other threads while the emptying runs.
 //! A thread that cannot be lowered is left as it is:
 //! the emptying is still correct,
 //! only  faster,
@@ -60,8 +56,7 @@ const IDLE: libc::c_int = (3 << 13) | 0;
 /// Why:
 ///   `ioprio_get` answers `-1` and puts the reason in `errno`,
 /// and no class the kernel sets is negative,
-/// so a
-///  negative answer is a refusal and never a priority to restore.
+/// so a negative answer is a refusal and never a priority to restore.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -76,8 +71,7 @@ fn is_a_priority(answered: &libc::c_int) -> bool {
 /// or nothing when the kernel will not say.
 /// Why:
 ///   The value is read before the work and restored after it,
-/// so a thread the pool reuses for another task is left
-///  exactly as it was found,
+/// so a thread the pool reuses for another task is left exactly as it was found,
 /// and one that cannot be read is never written.
 ///
 /// In TS you'd write (pseudocode):
@@ -96,8 +90,7 @@ fn priority_here() -> Option<libc::c_int> {
 /// whether it did.
 /// Why:
 ///   A refusal is not an error of the emptying:
-/// a filesystem or a kernel that has no per-thread priority answers
-///  `EINVAL` or `ENOSYS`,
+/// a filesystem or a kernel that has no per-thread priority answers `EINVAL` or `ENOSYS`,
 /// and the removal runs at the priority it already had.
 ///
 /// In TS you'd write (pseudocode):
@@ -119,20 +112,16 @@ fn set_priority_here(value: libc::c_int) -> bool {
 /// panic included,
 ///  which is what a pool's thread needs when a removal unwinds.
 /// It is also how a caller that has state to reach its work lowers the priority:
-/// the work
-///  is then an ordinary call and needs no closure.
+/// the work is then an ordinary call and needs no closure.
 /// A value that cannot be read or set leaves the thread alone in that direction:
-/// no write without a
-///  reading to restore,
+/// no write without a reading to restore,
 /// and no promise that the class changed.
 /// The value belongs to the thread that lowered it,
 /// and the compiler refuses to carry it to another one,
-/// because a drop writes the
-///  priority of the thread that drops it:
+/// because a drop writes the priority of the thread that drops it:
 /// a value that travelled would give the receiving thread the lowered thread's old
 ///  priority and leave the lowered thread at the idle class for the rest of its life.
-/// A stretch of work that belongs on another thread makes its own value
-///  there.
+/// A stretch of work that belongs on another thread makes its own value there.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -158,8 +147,7 @@ impl LoweredIoPriority {
     ///   See the type's own description;
     /// nothing here is an error of the emptying.
     /// A thread whose priority the kernel will not read is not lowered at all,
-    /// because that reading is the one the drop
-    ///  puts back,
+    /// because that reading is the one the drop puts back,
     /// and a write without it would leave the idle class behind for good.
     ///
     /// In TS you'd write (pseudocode):
@@ -194,21 +182,17 @@ impl Drop for LoweredIoPriority {
 /// and give the thread back the priority it had.
 /// Why:
 ///   The emptying's removals run as jobs of one blocking pool,
-/// so the thread that unlinks is the thread whose
-///  priority matters;
+/// so the thread that unlinks is the thread whose priority matters;
 /// setting it here covers every removal that goes through this call,
-/// and restoring it keeps the pool's
-///  other work (a push reading a pack,
+/// and restoring it keeps the pool's other work (a push reading a pack,
 /// a review reading a commit) at the priority it expects.
 /// The restore is the lowered value's own (`LoweredIoPriority`),
 /// dropped when this call returns or unwinds.
 /// A value that cannot be read or set leaves the thread alone in that direction:
-/// no write without a
-///  reading to restore,
+/// no write without a reading to restore,
 /// and no promise that the class changed.
 /// The work's own state arrives as `state`,
-/// so the removal it runs is a function a reader can look up
-///  instead of a closure written where it is called.
+/// so the removal it runs is a function a reader can look up instead of a closure written where it is called.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

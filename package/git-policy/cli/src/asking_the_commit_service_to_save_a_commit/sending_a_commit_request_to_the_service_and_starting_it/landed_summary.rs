@@ -2,23 +2,18 @@
 //!  The one summary line a landed commit prints,
 //! the way `git commit` prints it:
 //! `[<branch> <name>] <subject>`,
-//! with
-//!  `(root-commit)` for a commit without a parent and `detached HEAD` for a detached head,
-//! the name abbreviated as Git
-//!  abbreviates it.
+//! with `(root-commit)` for a commit without a parent and `detached HEAD` for a detached head,
+//! the name abbreviated as Git abbreviates it.
 //! Why:
 //!  The line is for a commit the service built itself,
 //! where no `git commit` ran to print one.
 //! It is printed once,
-//! after the
-//!  service moved the branch,
+//! after the service moved the branch,
 //! so the name is the commit that landed;
 //! a commit that real Git builds prints Git's own summary,
 //!  because the wrapper adds no `--quiet` to it.
-//! The abbreviation honors `core.abbrev` and otherwise follows the size of the
-//!  repository (`object_abbreviation.rs`),
-//! and Git is asked only when the configuration or the object store is not
-//!  something that reader models.
+//! The abbreviation honors `core.abbrev` and otherwise follows the size of the repository (`object_abbreviation.rs`),
+//! and Git is asked only when the configuration or the object store is not something that reader models.
 //! The name has two faces:
 //! the synchronous one a caller on a thread asks (`short_name`),
 //! and the mode awaited one a task of the runtime asks
@@ -170,8 +165,7 @@ fn asked_request(
 ///  and nothing when it held none.
 /// Why:
 ///  Both faces read Git's answer through this one function,
-/// so a name that is empty and a Git that could not be
-///  asked leave both of them with nothing,
+/// so a name that is empty and a Git that could not be asked leave both of them with nothing,
 /// and the last resort is the same for both.
 ///
 /// In TS you'd write (pseudocode):
@@ -201,8 +195,7 @@ fn asked_name(answered: Result<GitOutput, GitFailure>) -> Option<String> {
 ///  for the shapes the in-process reader declines.
 /// Why:
 ///   Git answers once when the files could not,
-/// and a question Git could not answer is said in the service's log and leaves the last resort
-///  to the caller.
+/// and a question Git could not answer is said in the service's log and leaves the last resort to the caller.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -222,8 +215,7 @@ fn asked_of_git(
 ///   A task of the runtime cannot enter it to wait for a child
 /// (`transaction_git_awaiting.rs`),
 /// and the summary line is printed from the landing once that landing is a task.
-/// The question and
-///  the reading of Git's answer are the synchronous face's,
+/// The question and the reading of Git's answer are the synchronous face's,
 /// so the two cannot differ in what they call a name.
 ///
 /// In TS you'd write (pseudocode):
@@ -285,16 +277,12 @@ fn abbreviated_from_the_files(question: AbbreviationQuestion) -> Option<String> 
 /// Why:
 ///   A task of the runtime may not read a directory:
 /// the object store's listing,
-/// its pack indexes and the
-///  canonical form of its path wait in the kernel on a mount that stopped answering,
-/// which would hold a worker the
-///  runtime needs,
+/// its pack indexes and the canonical form of its path wait in the kernel on a mount that stopped answering,
+/// which would hold a worker the runtime needs,
 /// and no timer on that worker can end it.
-/// A reading the ceiling or a refused thread leaves without an
-///  answer answers nothing,
+/// A reading the ceiling or a refused thread leaves without an answer answers nothing,
 /// which is what the files answer already when they cannot describe the name,
-/// so the caller
-///  asks Git and the person reads Git's own answer.
+/// so the caller asks Git and the person reads Git's own answer.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -338,8 +326,7 @@ async fn abbreviation_awaiting(
 /// Why:
 ///   Without starting Git when the configuration was read and the object store is plain;
 /// otherwise Git answers once.
-/// The
-///  last resort is seven characters,
+/// The last resort is seven characters,
 /// which is what Git itself falls back to in a small repository.
 ///
 /// In TS you'd write (pseudocode):
@@ -390,16 +377,13 @@ pub fn short_name(
 }
 
 /// What:
-///  `short_name` with the object store read as a job of the blocking pool and its Git child awaited on the
-///  runtime.
+///  `short_name` with the object store read as a job of the blocking pool and its Git child awaited on the runtime.
 /// Why:
 ///   A task of the runtime may wait on neither a directory listing nor a child it starts itself,
-/// and the summary line is printed
-///  from the landing once that landing is a task.
+/// and the summary line is printed from the landing once that landing is a task.
 /// The order of the three answers (the files,
 /// then Git's own name,
-/// then the last
-///  resort) and the last resort itself are the synchronous face's,
+/// then the last resort) and the last resort itself are the synchronous face's,
 /// so the two cannot differ in the name they print.
 ///
 /// In TS you'd write (pseudocode):
@@ -458,8 +442,7 @@ pub async fn short_name_awaiting(
 /// Why:
 ///   Git printed a summary for each build,
 /// and the earlier ones name commits that never landed;
-/// the line says which names
-///  those are and which commit did land,
+/// the line says which names those are and which commit did land,
 /// so a person does not copy the wrong one.
 /// Git's own output is left as it is.
 ///

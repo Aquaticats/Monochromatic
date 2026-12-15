@@ -1,7 +1,6 @@
 //! What:
 //!  Value-consumption cases for every arity,
-//!  with a real-Git control for the arity
-//!       `git rev-parse --parseopt` cannot express.
+//!  with a real-Git control for the arity `git rev-parse --parseopt` cannot express.
 //! Why:
 //!  Whether the next token is a value decides whether it is a pathspec.
 //!

@@ -50,8 +50,7 @@ use std::path::PathBuf;
 ///  instead of letting the command read the merge as ordinary staged work.
 /// Why:
 ///  The foreign-content refusal was wrapped as one that wrote nothing,
-/// so the saved merge's catch let the command
-///  go on although the index already held the merge beside the old branch
+/// so the saved merge's catch let the command go on although the index already held the merge beside the old branch
 /// (a cross-vendor review of the fourth round,
 /// the brief's item 1).
 ///
@@ -102,8 +101,7 @@ fn a_saved_merge_whose_installed_state_meets_a_foreign_file_stops_the_command() 
 /// Why:
 ///  The branch-moved branch dropped the record because a side ref existed,
 /// without looking at what was installed,
-/// so a
-///  file under its private name and the merge's staged entry were left with nothing that would ever recover them
+/// so a file under its private name and the merge's staged entry were left with nothing that would ever recover them
 ///  (a cross-vendor review of the fourth round,
 /// the brief's item 2).
 ///
@@ -233,8 +231,7 @@ fn a_take_whose_read_fails_after_the_rename_puts_the_file_back() {
 /// Why:
 ///  `may_remove` compared only the filtered hash,
 /// so a write a clean filter hides left that hash as it was,
-/// and the
-///  file that held the person's bytes was deleted with its private name
+/// and the file that held the person's bytes was deleted with its private name
 /// (a cross-vendor review of the fourth round,
 /// the brief's item 4).
 ///
@@ -429,8 +426,7 @@ fn a_saved_merge_whose_index_was_installed_and_whose_checkout_changed_branch_sto
 ///  A saved merge whose index was installed stops the command when a file cannot be read.
 /// Why:
 ///  The worktree read failure was wrapped as one that wrote nothing,
-/// so a merge whose index entries were installed was
-///  reported as not installed and the command went on
+/// so a merge whose index entries were installed was reported as not installed and the command went on
 ///  (a cross-vendor review of the fifth round,
 /// its fifth finding).
 ///
@@ -479,8 +475,7 @@ fn a_saved_merge_whose_index_was_installed_and_a_file_cannot_be_read_stops_the_c
 ///  so the command stops.
 /// Why:
 ///  The take failure computed `began` from its own rollback alone,
-/// so a merge whose index was installed by an
-///  earlier attempt was reported as not installed and the command went on
+/// so a merge whose index was installed by an earlier attempt was reported as not installed and the command went on
 ///  (a cross-vendor review of the fifth round,
 /// its sixth finding).
 /// The failing take is a path in a directory that refuses the rename,
@@ -539,8 +534,7 @@ fn a_retry_after_an_earlier_install_that_fails_reports_the_install() {
 /// Why:
 ///  The branch and `HEAD` reads were wrapped as refusals that wrote nothing,
 /// so a saved merge whose index an earlier
-///  attempt had installed was reported as having nothing in the checkout when the lookup's child could not
-///  start,
+///  attempt had installed was reported as having nothing in the checkout when the lookup's child could not start,
 /// and the requested command went on against the half-applied merge
 ///  (a cross-vendor review of the sixth round,
 /// its second finding).
@@ -752,10 +746,8 @@ fn an_installed_merge_whose_index_stays_held_stops_the_command() {
 ///  so the merge that puts a file there finishes.
 /// Why:
 ///  The kill sits between finishing the child's private name and removing the emptied directory,
-/// and the retry judged the
-///  missing child as already at its end state,
-/// so it never scheduled the removal and `checkout-index` refused the
-///  existing directory on every attempt
+/// and the retry judged the missing child as already at its end state,
+/// so it never scheduled the removal and `checkout-index` refused the existing directory on every attempt
 ///  (a cross-vendor review of the seventh round,
 /// its fifth finding).
 ///

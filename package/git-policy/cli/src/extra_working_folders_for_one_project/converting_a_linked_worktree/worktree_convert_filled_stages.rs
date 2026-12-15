@@ -1,6 +1,5 @@
 //! What:
-//!  What a conversion does about a stage container another command is filling below the tree it would swap or
-//!  delete:
+//!  What a conversion does about a stage container another command is filling below the tree it would swap or delete:
 //!  the reason it stops,
 //!  and the words a person reads.
 //! Why:
@@ -8,14 +7,11 @@
 //! so either one would take the place another
 //!  command writes its copy into while that command's claim names a live owner.
 //! The process table alone does not find it:
-//! a
-//!  command filling a container holds no descriptor there between two entries,
-//! and the claim is the record that says
-//!  the container is somebody's.
+//! a command filling a container holds no descriptor there between two entries,
+//! and the claim is the record that says the container is somebody's.
 //! Both decisions are the phase's,
 //! which calls these two questions:
-//! the swap asks before the
-//!  exchange,
+//! the swap asks before the exchange,
 //! and the removal asks before it compares the old tree with the installed one.
 //!
 //! In TS you'd write (pseudocode):
@@ -35,8 +31,7 @@ use std::path::Path;
 ///  One sentence per stage container another command is filling below `worktree`.
 /// Why:
 ///   The exchange has not happened when the swap asks,
-/// so refusing here leaves that command's work where it is and its
-///  add can finish,
+/// so refusing here leaves that command's work where it is and its add can finish,
 /// which keeping the old tree afterwards cannot do.
 ///
 /// In TS you'd write (pseudocode):
@@ -65,8 +60,7 @@ pub fn swap_refusals(
 }
 
 /// What:
-///  Refuses to remove the old tree at `old_tree` while another command is filling a stage container below
-///  `worktree`,
+///  Refuses to remove the old tree at `old_tree` while another command is filling a stage container below `worktree`,
 ///  or when its claims cannot be read.
 /// Why:
 ///   The old tree is deleted whole,

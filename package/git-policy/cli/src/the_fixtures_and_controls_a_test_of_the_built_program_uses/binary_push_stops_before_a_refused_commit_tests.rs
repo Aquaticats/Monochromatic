@@ -4,16 +4,13 @@
 //!  `README.md` promises that a landed commit a post-commit policy blocks exits `2` and stays local.
 //! The queue pushes the branch and not one commit,
 //!  so before this rule the next commit's push published it anyway,
-//! and the promise
-//!  held only until the next commit.
+//! and the promise held only until the next commit.
 //! This case runs the real executable against a real bare remote and a real service:
 //! a commit lands,
-//! the gate
-//!  refuses it,
+//! the gate refuses it,
 //! a later commit lands,
 //! and the remote must hold the commit before the refused one and nothing past it,
-//! while every command
-//!  names the commit that holds the branch back.
+//! while every command names the commit that holds the branch back.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -196,8 +193,7 @@ fn wait_until(
 /// Why:
 ///   This is the promise the README makes and the owner's answer asked for:
 /// the commits before the refused one reach GitHub,
-/// the
-///  refused one and everything above it do not,
+/// the refused one and everything above it do not,
 /// and the person is told why without asking a question.
 #[test]
 fn a_refused_commit_is_not_published_by_the_next_commit() {

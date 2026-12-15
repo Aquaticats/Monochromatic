@@ -6,11 +6,9 @@
 //!  and the read of `/proc/self/mountinfo` that feeds them.
 //! Why:
 //!  Every stage re-reads this table before and after what it changes,
-//!  so the read and the two lookups are one job and must judge the table one
-//!  way:
+//!  so the read and the two lookups are one job and must judge the table one way:
 //!  the preflight and the act both ask which mount sits on one path,
-//!  and the answer is the kernel's own row rather than a name resolved after
-//!  the proof
+//!  and the answer is the kernel's own row rather than a name resolved after the proof
 //!  (`doc/planning/cli-git-zfs-forced-removal-holders-ended-and-caller-spared-design.md`,
 //!  "Way 8,
 //!  in place by the handle").

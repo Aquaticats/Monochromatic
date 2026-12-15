@@ -6,11 +6,9 @@
 //!  A record this program rewrites is read by a later run as a whole,
 //! and a truncating write leaves it empty
 //!  for a kill that lands between the truncation and the bytes;
-//! staging the bytes beside the name and publishing them by one rename
-//!  is what makes that impossible,
+//! staging the bytes beside the name and publishing them by one rename is what makes that impossible,
 //! and whether the bytes are flushed is the caller's decision,
-//! because a record written on a
-//!  command's own path may not make that command wait for the disk.
+//! because a record written on a command's own path may not make that command wait for the disk.
 //! Kept in a file of its own because the primitives file reached the repository's line limit
 //!  (`rust/max-lines`);
 //! it is a module of the folder rather than a child module of `private_storage`,
@@ -45,13 +43,10 @@ fn without_the_staged_file(error: tempfile::PersistError) -> std::io::Error {
 /// Why:
 ///   A record this program rewrites (the migration's list of files this user may not read) is read
 /// by a later run as a whole;
-/// a truncating write leaves it empty for a kill that lands between the truncation and the
-///  bytes,
+/// a truncating write leaves it empty for a kill that lands between the truncation and the bytes,
 /// and the next run reads an empty record as nothing to report.
-/// The bytes are staged beside the
-///  name and made durable before the rename,
-/// so a kill leaves either the record that was there or the complete
-///  new one,
+/// The bytes are staged beside the name and made durable before the rename,
+/// so a kill leaves either the record that was there or the complete new one,
 /// and the staging file is created exclusively with mode `0600` and never follows a link.
 ///
 /// In TS you'd write (pseudocode):
@@ -81,11 +76,9 @@ pub fn replace_private_file(
 /// native Git's commit makes no sync,
 /// so a commit's answer waits on none of the wrapper's own
 ///  (`doc/planning/git-policy-cli-btrfs-transaction-waits.md`).
-/// The bytes are staged beside the name and
-///  published whole,
+/// The bytes are staged beside the name and published whole,
 /// so a kill leaves either the record that was there or the complete new one,
-/// and a machine crash
-///  leaves the record as it was,
+/// and a machine crash leaves the record as it was,
 /// which every reader of a rewritten record treats as the state before the rewrite
 ///  (`work_item_holding.rs`,
 /// `transaction_owner.rs`).
