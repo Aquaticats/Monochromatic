@@ -16,6 +16,9 @@ The user's prompt text is not inspected or modified.
 
 ## Hook configuration
 
+The `ccpt` bin name resolves only after a workspace install links the package bin;
+a marketplace install instead runs the committed `bundle/node/index.mjs` through the plugin manifest.
+
 ```jsonc
 // In .claude/settings.json
 {
