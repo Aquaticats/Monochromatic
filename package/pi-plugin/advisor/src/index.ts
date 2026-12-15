@@ -69,7 +69,7 @@ const l = tagged({
  @example
  ```typescript
  // In ~/.pi/agent/settings.json:
- { "packages": ["./packages/pi-plugin/advisor"] }
+ { "packages": ["./package/pi-plugin/advisor"] }
  ```
  */
 export default async function advisor(

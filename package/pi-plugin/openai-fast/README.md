@@ -3,11 +3,13 @@
 Genuine pi virtual models that request priority through existing native OpenAI authentication.
 Build,
 type checking,
-and the complete offline suite pass against pi `1.0.0`.
-Lint and extension-host verification also pass.
+and the complete offline suite passed against pi `1.5.1` on 2026-11-10;
+the workspace catalog requires pi `1.10.0` or newer.
+Lint passed on that verification,
+and extension-host verification passed on the earlier pi `1.0.0` check.
 Legacy Codex ordinary and priority-request live checks passed on pi `1.0.0`,
 including discovery of the globally installed replacement.
-The additional native OpenAI mapping passes offline native HTTP and real CLI startup checks.
+The additional native OpenAI mapping passed offline native HTTP and real CLI startup checks.
 No live new-sign-in or API-key billing verification was added.
 
 Note 2026-11-10:

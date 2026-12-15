@@ -4,7 +4,9 @@
 //! computes the corrected decoded-seconds target (`total decodable seconds / 4`),
 //!  and ranks window policies by the decided objective using the shared truepeak-core math.
 //! Usage:
-//!  `truepeak-core-bench <tracks.jsonl> [window_count]`.
+//!  `truepeak-core-bench <tracks.jsonl>`,
+//!  optionally followed by side files and one of `--proportional`,
+//!  `--zoom` or `--buckets`.
 
 /// The bucket-first composite with the FLAC bones-guided probe.
 mod buckets;
@@ -21,7 +23,7 @@ mod feasible;
 mod levels;
 /// The bench's one bridge to the production probe selection.
 mod probe_bins;
-/// The decided proportional-coverage policy and the margin/clamp tradeoff.
+/// The superseded stage-two proportional-coverage policy and the margin/clamp tradeoff.
 mod proportional;
 /// The corrected-target parameter search and ranking.
 mod search;
@@ -136,7 +138,7 @@ fn main() -> Result<()> {
     println!("full decodable seconds: {full_secs}");
     println!("corrected target (/{TARGET_DIVISOR}): {target_secs}");
 
-    // The decided policy: `--proportional [metadata.jsonl]` evaluates it on the corpus and
+    // The superseded stage-two policy: `--proportional [metadata.jsonl]` evaluates it on the corpus and
     // prints the under-read distribution and the margin/clamp tradeoff, then returns.
     if args.iter().any(|arg| return arg == "--proportional") {
         return report_proportional(&tracks, full_secs, target_secs, &args);

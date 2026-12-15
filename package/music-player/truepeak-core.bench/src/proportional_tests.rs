@@ -1,4 +1,4 @@
-//! Tests for the decided proportional-coverage policy:
+//! Tests for the superseded proportional-coverage policy:
 //!  the coverage cost,
 //!  the under-read it records,
 //!  and the margin-versus-clamp tradeoff.

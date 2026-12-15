@@ -35,7 +35,7 @@ pub struct Scored {
 /// What:
 ///  evaluates a grid of `(window_seconds, probe_margin_db)` for one count.
 ///  Why:
-///  the count is fixed by the policy (14);
+///  the count comes from the caller's sweep;
 ///  the seconds set the threshold and the margin sets the safety,
 ///  and together they trade worst-too-quiet against violator budget.
 pub fn sweep(

@@ -1,5 +1,12 @@
 # Dependency footprint
 
+## Retired native implementation footprint measurements, repaired 2026-12-15T17:40:19-05:00
+
+The measurements and parser responsibilities below describe the retired native implementation removed on 2026-10-19.
+The package is now an export-free placeholder while the ground-up rebuild is reviewed
+([Rebuild status](../README.md#rebuild-status));
+the removed source is preserved in Git history at `ff55ced353^` and the pre-rebuild worktree named there.
+
 ## October 19 refresh
 
 The complete traversal and collection run inside a two-GiB/two-CPU container,
@@ -7,7 +14,8 @@ with a 512-MiB Node heap and read-only installed inputs.
 The live repair snapshot spans `2026-10-19T04:57:22.737Z` to `2026-10-19T04:57:24.452Z`;
 it is not a transactional deployment inventory.
 
-The owned package directory contains 13,349 regular-file paths totaling 106,478,753 bytes.
+At the October 19 refresh,
+the owned package directory contained 13,349 regular-file paths totaling 106,478,753 bytes.
 Deduplicating device/inode pairs gives 24,213,276 unique regular-file bytes
 and 29,474,816 allocated regular-file bytes.
 Including owned directory and symlink allocation gives 29,691,904 bytes.
@@ -147,25 +155,28 @@ Its portability rationale is recorded in
 the [architecture selection decision](../../../../doc/decision/pnpm-supported-architectures.md).
 Changing that shared selection would affect unrelated packages and cross-platform installation.
 
-## Retained parser responsibilities
+## Historical parser responsibilities
 
-The parsers have different callers and input grammars:
+The parsers had different callers and input grammars:
 
-- Satteri `0.10.5` supplies Markdown trees and original source offsets to policy indexing.
-  The installed wrapper contributes 370,691 regular-file bytes;
-  the host-compatible GNU/Linux x64 binding contributes 4,146,762 bytes.
-  `native/contract/native-index/native-parser.ts` qualifies manifest identity,
+- Satteri `0.10.5` supplied Markdown trees and original source offsets to policy indexing.
+  The installed wrapper contributed 370,691 regular-file bytes;
+  the host-compatible GNU/Linux x64 binding contributed 4,146,762 bytes.
+  `native/contract/native-index/native-parser.ts`
+  (removed 2026-10-19;
+  retained in the pre-rebuild worktree named in [Rebuild status](../README.md#rebuild-status))
+  qualified manifest identity,
   resolver identity,
   supported Markdown options and returned node shape.
-- Yuku `0.19.0` parses JavaScript and TypeScript used by the qualified SDK transformations
+- Yuku `0.19.0` parsed JavaScript and TypeScript used by the qualified SDK transformations
   and supported program preparation.
-  Its host-compatible native binding contributes 692,567 regular-file bytes.
+  Its host-compatible native binding contributed 692,567 regular-file bytes.
   [Build lifecycle](build-lifecycle.md) and [operation preparation](operation-preparation.md)
   identify the consumers and their execution invariants.
-- Unbash `5.1.0` supplies shell parsing through `@monochromatic-dev/agent-harness-shared-shell-command-analyzer`.
-  Its installed directory contributes 330,535 regular-file bytes.
-  The shared analyzer owns that grammar;
-  auto-mode retains the parsed operation projection used in actual provider requests.
+- Unbash `5.1.0` supplied shell parsing through `@monochromatic-dev/agent-harness-shared-shell-command-analyzer`.
+  Its installed directory contributed 330,535 regular-file bytes.
+  The shared analyzer owned that grammar;
+  auto-mode retained the parsed operation projection used in actual provider requests.
 
 These package-directory measurements include metadata and declarations,
 not only loaded native code.
