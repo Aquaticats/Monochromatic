@@ -1,5 +1,14 @@
 # `search-fetch` CLI design proposal
 
+Note added 2026-12-15T18:17:57-05:00:
+the proposal landed on 2026-10-31:
+commit `77ecd57770` moved the product into `package/search-fetch/` with `core`,
+`dsh-plugin`,
+`mcp`,
+and `pi-plugin`,
+and commit `ff281355cf` added `package/search-fetch/cli`;
+the opening `Status:` block records the earlier proposal state.
+
 Status:
 converged design from the grilling interview of 2026-10-31,
 folded through two independent design reviews,
@@ -107,6 +116,12 @@ all landed in the same change:
 - Root `mise.toml` and `mise.no-env.toml` task paths,
   including `secrets:migrate` with its
   `//package/...:build` task and its literal `node package/.../migrate.mjs` invocation.
+
+  Note added 2026-12-15T18:17:57-05:00:
+  `mise.no-env.toml` was deleted on 2026-10-31 in commit `7bbe5719d5` and became the hand-written `mise.toml`;
+  the root tracks only `mise.toml`,
+  which holds the task `secrets:migrate` with
+  `//package/search-fetch/core:build` and `node package/search-fetch/core/dist/final/node/migrate.mjs`.
 - Root `mise.toml`'s generated `_.path` block (the `node_modules/.bin` PATH entries) is produced
   by file-enforcer from its `package/*/*/node_modules/.bin` glob:
   re-run file-enforcer after the moves and commit the regenerated block as-is.

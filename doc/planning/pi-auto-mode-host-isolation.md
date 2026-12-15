@@ -15,6 +15,11 @@ and release `native-release-Yhc7sX` is installed on 2026-10-15.
 The [current handover](../handover/pi-auto-mode-current-frontier.md)
 records final evidence and remaining warning cleanup.
 
+Note added 2026-12-15T18:17:57-05:00:
+`doc/handover/pi-auto-mode-frontier-2026-10-18.md` records that release `native-release-Yhc7sX`
+is superseded by `native-release-tmMxY3` for new processes on 2026-10-16;
+existing processes retain their loaded release.
+
 ## What the new evidence changes
 
 The [incident reproduction](../troubleshooting/pi-auto-mode-session-interference.md)

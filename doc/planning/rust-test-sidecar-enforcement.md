@@ -29,7 +29,7 @@ Measured on 2026-10-13 with `git grep` over tracked `*.rs` files.
   `package/file-manager/variant-qt/src/cxxqt_object.rs`,
   `package/ide/app/src/selection_paint.rs`
   and `package/linter/monochromatic-lint/src/markdown_block_start.rs`.
-- Five files outside any `cfg(test)` module carry `#[test]` functions:
+- Six files outside any `cfg(test)` module carry `#[test]` functions:
   the `package/linter/monochromatic-lint.fuzz/src` files `explicit_types.rs`,
   `lib.rs`,
   `markdown.rs`,

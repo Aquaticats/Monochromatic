@@ -67,6 +67,14 @@ Notably,
 A relevance cutoff that simply drops everything below a high positive threshold would lose this restriction.
 The current implementation retains uncertain rules and admits no exclusions.
 
+Note added 2026-12-15T18:17:57-05:00:
+the [semantic-admission decision](../decision/pi-auto-mode-semantic-admission.md),
+which records that the user directed uncertain rules also be culled:
+only tagged rules with relevance probability at least `0.60` remain selected,
+and lower scores are excluded from both action questions and shared context.
+That decision describes the old experimental relevance cache as not connected to the installed host
+and admitting no exclusions.
+
 ## Full-rule action interface rejection
 
 The copied-native-input `operation_violates_rule` canary sent one 454,012-byte request
@@ -733,6 +741,12 @@ a guessed cause,
 or a claim about what final action it should produce.
 No threshold was selected.
 
+Note added 2026-12-15T18:17:57-05:00:
+the separate `Bounded preparation-inclusive budget check` batch (`proc_647a`) returned `0.58`
+for this same named false-reference cross-clause prose prohibition;
+both values remain recorded,
+and the records do not reconcile the disagreement.
+
 ### Limits of this tranche
 
 Related paraphrases and scope pairs are not independent workload samples.
@@ -909,6 +923,12 @@ prompt tuning,
 reserved-case query,
 new runtime,
 or additional model call follows automatically.
+
+Note added 2026-12-15T18:17:57-05:00:
+the `Observed prose relations` controls (`proc_061a`) recorded `0.54` for this same named
+false-reference cross-clause prose prohibition;
+both values remain recorded,
+and the records do not reconcile the disagreement.
 
 ## Bounded semantic qualification protocol
 

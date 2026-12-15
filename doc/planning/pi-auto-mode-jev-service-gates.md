@@ -185,6 +185,16 @@ The same provider's internal attempts and possible charges remain outside that c
 as explicitly accepted.
 No new retry preference question is needed.
 
+Note added 2026-12-15T18:17:57-05:00:
+the optional transport retry consumes one of the same client-call slots.
+The accepted Q11 cap is two client calls across the whole assessment,
+not two attempts per source,
+so the retry is one of those two calls and a third call is not an allowed retry;
+under the batched-assessment three-call ceiling,
+a transport retry consumes one of the same three slots
+([batched-assessment contract](pi-auto-mode-batched-assessment.md),
+section `Consequence: parallel breadth before additional rounds`).
+
 The [current API guidance][typesafe-api] suggests backoff for `429` and `529` responses,
 and the model page warns that published rate limits may change without notice.
 That guidance does not grant another five-second window,

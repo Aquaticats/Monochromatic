@@ -52,6 +52,14 @@ the fresh 90/10 pass does not erase the earlier frozen Jev read-scope prose erro
 The [earlier binding-error record](pi-auto-mode-jev-qualification.md#observed-binding-errors)
 remains relevant to any proposed operating band.
 
+Note added 2026-12-15T18:17:57-05:00:
+the Voyage head experiments this excludes are the local probability-head studies in the
+[concrete-coordinate probability-head study](pi-auto-mode-voyage-concrete-fit.md)
+and the [composed-estimator study](pi-auto-mode-voyage-composed-estimator.md);
+the [Jev qualification record](pi-auto-mode-jev-qualification.md) states that the Voyage comparisons
+did not establish the tested estimators as a qualified upgrade,
+and retained same-operation information loss.
+
 No confidence flag was marked validated,
 no calibration adapter was fitted,
 and no final-action verdict or represented filesystem/network operation was produced.
@@ -303,6 +311,15 @@ These are retained as separate observations,
 not proof that logging caused the preparation stop.
 The logger message is emitted by `package/logger/core/src/create-logger.ts:369` through `src/error-format.ts:56`.
 Do not conflate their failure boundaries without a matching trace.
+
+Note added 2026-12-15T18:17:57-05:00:
+the cited lines do not hold the reporting code on this date:
+`create-logger.ts:369` is a TSDoc line in the startup-marker function,
+and `error-format.ts:56` is a blank line in the `reportLoggerCondition` TSDoc.
+The logger code has changed since the recorded observation;
+verification reports currently come from `reportVerificationFailure` and `reportVerificationDeadline`
+in `package/logger/core/src/sink-verification-reports.ts`,
+through `reportLoggerInternalError` and `reportLoggerCondition` in `package/logger/core/src/error-format.ts`.
 
 ## One stage-instrumented continuation
 
