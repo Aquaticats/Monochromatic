@@ -184,7 +184,7 @@ fn format_seconds_follows_the_format_letters() {
 }
 
 // What: `fn format_seconds_keeps_apostrophe_text_and_bare_letters(...)` checks the text kept between apostrophes.
-// Why: A bare letter is always a time part, and only text between apostrophes is kept as written.
+// Why: Only unquoted `h`, `m` and `s` are time parts; every other character, bare or quoted, is kept as written.
 //
 // In TS you'd write (pseudocode):
 // ```ts

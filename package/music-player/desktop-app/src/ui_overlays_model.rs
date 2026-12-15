@@ -69,14 +69,17 @@ fn secondary_labels(actions: &[&str]) -> Vec<String> {
 }
 
 /// What:
-/// `first_run_view` returns the first-run pane once the library has loaded and holds no tracks.
+/// `first_run_view` returns the first-run pane while a folder is being read,
+/// once the engine reports no folder open,
+/// or once the library has loaded and holds no tracks.
 /// Why:
-/// an empty library is the only first-run case on desktop;
-/// the pane replaces the track area until a folder has audio.
+/// a library with no audio, a reading folder and no open folder are the first-run cases on desktop;
+/// the pane replaces the track area until the opened folder's audio has loaded,
+/// and a folder being read shows the reading copy over whatever list is still loaded.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const firstRunView = (s: ScreenState): FirstRunView | null => s.loaded && s.names.length === 0 ? copy : null;
+/// const firstRunView = (s: ScreenState): FirstRunView | null => s.names.length > 0 && !s.reading ? null : copy;
 /// ```
 pub fn first_run_view(state: &ScreenState) -> Option<FirstRunView> {
     if !state.names.is_empty() && !state.reading {
