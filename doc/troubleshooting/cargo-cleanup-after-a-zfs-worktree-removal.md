@@ -48,10 +48,30 @@ A path remembered before these records were available stays protected.
 An older Cargo writer can discard the optional comment when it rewrites the file.
 Keep the ordinary line in those cases and follow the manual checks below.
 
+A dry run can print `mount record: would retire` when the receipt and every other check agree.
+This means a real maintenance pass can stop protecting this particular mount.
+It says nothing about which compiler that pass could remove.
+An unreadable list of declared mounts prevents this prediction.
+
 A successful update prints `mount record: retired` and the path.
-The next pin check can then consider that workspace gone.
+The pass still uses the mount table it read at the start.
+It can report blocked pin checks for the very path it just retired.
+Run the dry check again in a new process.
+The new pass reads the saved change,
+so the same path should no longer block those checks.
 The normal pin,
 age and current-use rules still apply.
+
+Codex saw this sequence on the workstation at 2026-12-15T03:22:42+00:00.
+The scheduled Cargo shadow `0.1.5-alpha.53` retired only the completed Git layout worktree.
+It kept the other 67 paths and one newly mounted worktree.
+The same pass still reported 177 blocked checks and kept all eight dated nightlies.
+Alpha.53 has no preview line.
+Codex checked the preview in a later build against a private copy of the next real observation.
+The run printed one candidate and changed no bytes.
+A pass in a private Rustup home retired exactly that mount and the next pass reported no retirement.
+This record cites no owner review of the diagnostic change.
+
 If another pass is updating the record,
 let it finish and run the check again while any new mount is still online.
 The kernel releases the mount-record lock even after a process dies.
