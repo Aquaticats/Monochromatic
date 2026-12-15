@@ -66,6 +66,11 @@ const MACHINE_CHECK: JournalRecord = {
 };
 
 /**
+ The boot id of the boot before the recorded one, a made-up identifier for the heartbeat a start reads.
+ */
+const EARLIER_BOOT_ID = '394a2b51-8a55-4761-bf64-adff704bdc08';
+
+/**
  The userspace line the first watcher's positive control wrote, captured on this machine.
  */
 const PLANTED_CLAIM: JournalRecord = {
@@ -787,6 +792,214 @@ await describe({
             const buffer = state.sources.find((source,) => source.id === 'kernel-buffer',);
             expect(buffer?.state,).toBe('failed',);
             expect(buffer?.detail,).toContain('No such file or directory',);
+          },
+        },),
+        it({
+          name: 'reads the previous boot\'s shutdown lines when the journal returns them on a later read, and never attests a reset',
+          fn: async function laterShutdownLines() {
+            /**
+             This test\'s own disposable state folder.
+             */
+            await using folder = await mkdtempDisposable(join(scratchRoot(), 'watch-later-shutdown-',),);
+            /**
+             The state folder a start reads its heartbeat and writes its state to.
+             */
+            const stateDir = join(folder.path, 'state',);
+            await mkdir(stateDir, { recursive: true, },);
+            await writeFile(
+              join(stateDir, 'heartbeat.json',),
+              JSON.stringify({
+                bootId: EARLIER_BOOT_ID,
+                at: '2026-12-15T12:00:35.619Z',
+                uptimeSeconds: 1_300,
+              },),
+              'utf8',
+            );
+            /**
+             The short tail the journal returns first: the previous boot\'s last visible line is a Wi-Fi timeout.
+             */
+            const shortTail: readonly JournalRecord[] = [
+              {
+                message: 'ath12k_wifi7_pci 0000:09:00.0: time out while waiting for fw stats done',
+                transport: 'journal',
+                at: '2026-12-15T12:00:51.759Z',
+              },
+            ];
+            /**
+             The clean tail the journal returns once it shows the shutdown writer.
+             */
+            const cleanTail: readonly JournalRecord[] = [
+              {
+                message: 'systemd-shutdown[1]: Sending SIGTERM to remaining processes...',
+                transport: 'journal',
+                at: '2026-12-15T12:01:01.376Z',
+              },
+              {
+                message: 'Journal stopped',
+                transport: 'journal',
+                at: '2026-12-15T12:01:01.376Z',
+              },
+            ];
+            /**
+             How many times the watcher asked for the previous boot\'s tail, in a property so the reader carries it.
+             */
+            const reads = { bootTail: 0, };
+            /**
+             A journal that returns the short tail first and the clean tail later, and nothing else.
+
+             @param args - the flags asked for and where records go
+
+             @returns how many records it handed back
+
+             @example
+             ```ts
+             await journal({ flags: ['--boot=-1'], onRecord, signal, },);
+             ```
+             */
+            async function laterClean({
+              flags,
+              onRecord,
+            }: Parameters<JournalReader>[0],): Promise<Found<number>> {
+              if (flags.some((flag,) => flag.startsWith('--boot=',))) {
+                reads.bootTail += 1;
+                /**
+                 The tail this read returns: the short one first, and the clean one after.
+                 */
+                const records = reads.bootTail === 1 ? shortTail : cleanTail;
+                for (const record of records) onRecord(record,);
+                return found(records.length,);
+              }
+              return found(0,);
+            }
+            const journal: JournalReader = laterClean;
+            /**
+             The notifications the run sent.
+             */
+            const notifications: Notification[] = [];
+            await runWatch({
+              records: [],
+              notifications,
+              stateDir,
+              journal,
+            },);
+            expect(reads.bootTail,).toBeGreaterThanOrEqual(2,);
+            /**
+             The state the run wrote.
+             */
+            const state = await stateIn(stateDir,);
+            expect(state.resetVerdict,).toBe('previous-boot-clean',);
+            expect(state.resetDetail,).toContain('systemd\'s shutdown writer',);
+            expect(notifications,).toEqual([],);
+            /**
+             Reads the matches log, or answers an empty string when the clean start wrote none.
+
+             @returns the log's text, or an empty string when it does not exist
+
+             @example
+             ```ts
+             await matchesLogOrEmpty();
+             ```
+             */
+            async function matchesLogOrEmpty(): Promise<string> {
+              try {
+                return await readFile(join(stateDir, 'matches.jsonl',), 'utf8',);
+              } catch (error) {
+                if (isMissingFile(error,)) return '';
+                throw error;
+              }
+            }
+            /**
+             Whether the run wrote a matches log, which a clean start does not need.
+             */
+            const logged = await matchesLogOrEmpty();
+            expect(logged,).not.toContain('"verdict":"attested"',);
+            expect(logged,).not.toContain('reset-without-clean-shutdown',);
+          },
+        },),
+        it({
+          name: 'says it could not judge a previous boot whose tail lacks shutdown lines, and records no attested reset',
+          fn: async function couldNotJudge() {
+            /**
+             This test\'s own disposable state folder.
+             */
+            await using folder = await mkdtempDisposable(join(scratchRoot(), 'watch-could-not-judge-',),);
+            /**
+             The state folder a start reads its heartbeat and writes its state to.
+             */
+            const stateDir = join(folder.path, 'state',);
+            await mkdir(stateDir, { recursive: true, },);
+            await writeFile(
+              join(stateDir, 'heartbeat.json',),
+              JSON.stringify({
+                bootId: EARLIER_BOOT_ID,
+                at: '2026-12-15T12:00:35.619Z',
+                uptimeSeconds: 1_300,
+              },),
+              'utf8',
+            );
+            /**
+             A tail that stops without the shutdown writer on every read.
+             */
+            const shortTail: readonly JournalRecord[] = [
+              {
+                message: 'ath12k_wifi7_pci 0000:09:00.0: time out while waiting for fw stats done',
+                transport: 'journal',
+                at: '2026-12-15T12:00:51.759Z',
+              },
+            ];
+            /**
+             A journal that always returns that short tail and nothing else.
+
+             @param args - the flags asked for and where records go
+
+             @returns how many records it handed back
+
+             @example
+             ```ts
+             await journal({ flags: ['--boot=-1'], onRecord, signal, },);
+             ```
+             */
+            async function alwaysShort({
+              flags,
+              onRecord,
+            }: Parameters<JournalReader>[0],): Promise<Found<number>> {
+              if (flags.some((flag,) => flag.startsWith('--boot=',))) {
+                for (const record of shortTail) onRecord(record,);
+                return found(shortTail.length,);
+              }
+              return found(0,);
+            }
+            const journal: JournalReader = alwaysShort;
+            /**
+             The notifications the run sent.
+             */
+            const notifications: Notification[] = [];
+            await runWatch({
+              records: [],
+              notifications,
+              stateDir,
+              journal,
+            },);
+            /**
+             The state the run wrote.
+             */
+            const state = await stateIn(stateDir,);
+            expect(state.resetVerdict,).toBe('previous-boot-undetermined',);
+            expect(state.resetDetail,).toContain('could not be judged',);
+            /**
+             The findings the run recorded.
+             */
+            const recorded = await recordingsIn(stateDir,);
+            expect(recorded.every(function notAttested(finding,) {
+              return finding.verdict !== 'attested';
+            },),).toBe(true,);
+            expect(recorded.map(function kindOf(finding,) {
+              return finding.kind;
+            },),).not.toContain('reset-without-clean-shutdown',);
+            expect(recorded,).toHaveLength(1,);
+            expect(recorded[0]?.verdict,).toBe('observed',);
+            expect(recorded[0]?.kind,).toBe('previous-boot-tail-without-shutdown-writer',);
+            expect(notifications[0]?.urgency,).toBe('normal',);
           },
         },),
         it({

@@ -25,11 +25,13 @@ import {
   type Found,
 } from './found.ts';
 import { resolvePaths, } from './paths.ts';
+import type { JournalReader, } from './journal-reader.ts';
 import {
   liveTree,
   type TreeReader,
 } from './read-tree.ts';
 import { screenOf, } from './screen.ts';
+import { withoutSupersededResets, } from './superseded-reset-findings.ts';
 import {
   machineCheckFolders,
   NO_OPTIONAL_READS,
@@ -309,10 +311,12 @@ export async function sinceBoot({
   tree,
   paths,
   lookUp = lookUpCommand,
+  journal,
 }: Readonly<{
   tree: TreeReader;
   paths: Paths;
   lookUp?: (name: string) => Promise<Found<string>>;
+  journal?: JournalReader;
 }>): Promise<SinceBootReport> {
   /**
    This boot's clock.
@@ -360,13 +364,24 @@ export async function sinceBoot({
   /**
    The findings recorded since this boot began.
    */
-  const findings: Finding[] = [];
+  const recordedFindings: Finding[] = [];
   for (const recording of recordings) {
     if ((clock.bootTimeSeconds !== 0)
       && (Date.parse(recording.at,) < (clock.bootTimeSeconds
         * MILLISECONDS_PER_SECOND))) continue;
-    findings.push(recording,);
+    recordedFindings.push(recording,);
   }
+  /**
+   The findings this answer counts, and how many recorded reset lines the clean ending superseded.
+   */
+  const {
+    findings,
+    supersededResets,
+  } = await withoutSupersededResets({
+    findings: recordedFindings,
+    ...(journal === undefined ? {} : { journal, }),
+    paths,
+  },);
   /**
    The machine-check CPU count, when this kernel publishes the tree.
    */
@@ -420,6 +435,7 @@ export async function sinceBoot({
     state === undefined
       ? 'the watcher has not written a state file for this boot, so it has not run in it; the counters below are read now and there is no baseline to compare them with'
       : `the watcher started ${state.startedAt}; reset verdict at that start: ${state.resetVerdict}: ${state.resetDetail}`,
+    ...(supersededResets === 0 ? [] : [`the previous boot's journal now ends with systemd's shutdown writer, so ${String(supersededResets,)} recorded reset line${supersededResets === 1 ? '' : 's'} ${supersededResets === 1 ? 'is' : 'are'} no longer counted`,]),
     '',
     'counters, at boot -> now',
     ...counterLines({

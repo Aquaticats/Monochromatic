@@ -248,7 +248,7 @@ export function startLines({
       text: `MEMORY-ECC ${eccLine}`,
     },
     {
-      level: reset.verdict === 'previous-boot-unclean' ? 'warn' : 'info',
+      level: reset.verdict === 'previous-boot-undetermined' ? 'warn' : 'info',
       text: `RESET ${reset.verdict}: ${reset.detail}`,
     },
   ];

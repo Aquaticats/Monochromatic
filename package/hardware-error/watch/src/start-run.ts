@@ -15,6 +15,7 @@ import { commandPath, } from './commands.ts';
 import {
   MAX_LINES_PER_READ,
   MILLISECONDS_PER_HOUR,
+  PREVIOUS_BOOT_TAIL_UNJUDGED_KIND,
   SHUTDOWN_TAIL_LINES,
   START_LOOKBACK_HOURS,
 } from './constants.ts';
@@ -34,6 +35,7 @@ import {
   type PassContext,
 } from './pass.ts';
 import {
+  endedCleanly,
   judgeReset,
   type Heartbeat,
 } from './reset.ts';
@@ -60,6 +62,47 @@ import type {
   Paths,
   WatchState,
 } from './types.ts';
+
+/**
+ Reads the previous boot's tail, once more when the first read holds no shutdown marker.
+
+ A journal may return a short tail of a boot that ended in order, and return its shutdown lines only on a
+ later read (issue 6967). Reading once more before judging turns that case into a clean ending; a tail that
+ still holds no marker is answered as an ending this start could not judge, never as a reset.
+
+ @param journal - the journal reader
+
+ @returns the previous boot's last records, or an empty list when the journal does not reach that far
+
+ @example
+ ```ts
+ await readPreviousBootTail({ journal, },);
+ ```
+ */
+async function readPreviousBootTail({
+  journal,
+}: Readonly<{
+  journal: JournalReader;
+}>): Promise<readonly JournalRecord[]> {
+  /**
+   The tail the first read returned.
+   */
+  const first = await readBootTail({
+    journal,
+    boot: -1,
+    lines: SHUTDOWN_TAIL_LINES,
+  },);
+  if (endedCleanly(first,)) return first;
+  /**
+   The tail the second read returned, when it returned any record at all.
+   */
+  const later = await readBootTail({
+    journal,
+    boot: -1,
+    lines: SHUTDOWN_TAIL_LINES,
+  },);
+  return later.length > 0 ? later : first;
+}
 
 /**
  Starts the watcher and returns the state the run carries.
@@ -129,12 +172,10 @@ export async function startRun({
     },
   },);
   /**
-   The previous boot's last records, or an empty list when the journal does not reach that far.
+   The previous boot's last records, read once more when the first read holds no shutdown marker.
    */
-  const bootTail = await readBootTail({
+  const bootTail = await readPreviousBootTail({
     journal,
-    boot: -1,
-    lines: SHUTDOWN_TAIL_LINES,
   },);
   /**
    What this start can say about the boot before it.
@@ -260,13 +301,14 @@ export async function startRun({
     context,
     reads: optional,
   },);
-  if (reset.verdict === 'previous-boot-unclean') {
+  if (reset.verdict === 'previous-boot-undetermined') {
     /**
-     The finding a reset without a clean shutdown deserves.
+     The symptom of an ending this start could not judge: recorded and counted, never attested as a reset,
+     because a shortened journal tail is not evidence that the machine went down without a clean shutdown.
      */
     const finding: Finding = {
-      verdict: 'attested',
-      kind: 'reset-without-clean-shutdown',
+      verdict: 'observed',
+      kind: PREVIOUS_BOOT_TAIL_UNJUDGED_KIND,
       at: bootStartIso(clock.bootTimeSeconds,),
       message: reset.lastWords === '' ? '(the previous boot left no last line)' : reset.lastWords,
       reason: reset.detail,
