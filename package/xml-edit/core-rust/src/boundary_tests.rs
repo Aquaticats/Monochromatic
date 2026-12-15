@@ -10,8 +10,7 @@
 //! and very large inputs.
 //! Why:
 //!  Text crossing a syntax boundary must obey the destination grammar,
-//! and unbounded input must be handled in
-//!  one linear pass without stack growth.
+//! and unbounded input must be handled in one linear pass without stack growth.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts

@@ -5,8 +5,7 @@
 //! text.
 //! Why:
 //!  A rule that edits `<option name="x" value="...">` entries first has to find them;
-//! these queries return
-//!  handles and borrowed text,
+//! these queries return handles and borrowed text,
 //! never copies of whole blocks.
 //!
 //! In TS you'd write (pseudocode):

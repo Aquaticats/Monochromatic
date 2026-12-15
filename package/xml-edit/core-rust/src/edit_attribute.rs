@@ -6,8 +6,7 @@
 //!  Only the attribute's own bytes change,
 //! so comments,
 //! indentation,
-//! quote style and attribute order elsewhere
-//!  are preserved,
+//! quote style and attribute order elsewhere are preserved,
 //! and the result is re-parsed before it is returned.
 //!
 //! In TS you'd write (pseudocode):
@@ -90,8 +89,7 @@ impl XmlDocument {
     /// Why:
     ///  Every edit funnels through here,
     /// so the result is always re-parsed:
-    /// an edit can never hand back
-    ///  text this crate itself would reject,
+    /// an edit can never hand back text this crate itself would reject,
     /// and the original document stays untouched.
     ///
     /// In TS you'd write (pseudocode):
@@ -138,8 +136,7 @@ impl XmlDocument {
     /// or append a new attribute.
     /// Why:
     ///  The value is escaped for the quote style already in use (new attributes use double quotes),
-    /// so
-    ///  `"`,
+    /// so `"`,
     /// `&`,
     /// `<`,
     /// tabs and line breaks round-trip through [`XmlDocument::attribute`].

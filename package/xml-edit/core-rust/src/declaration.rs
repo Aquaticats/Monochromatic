@@ -3,8 +3,7 @@
 //! `<?xml version="1.0" encoding="UTF-8"?>`.
 //! Why:
 //!  The editor reads and writes UTF-8 `&str` text under XML 1.0,
-//! so a declaration naming another version or
-//!  encoding is refused with a diagnostic rather than silently mis-decoded.
+//! so a declaration naming another version or encoding is refused with a diagnostic rather than silently mis-decoded.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts

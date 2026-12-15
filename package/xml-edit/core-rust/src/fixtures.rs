@@ -2,8 +2,7 @@
 //!  Synthetic JetBrains-shaped settings documents shared by the test sidecars.
 //! Why:
 //!  The tests must never read the owner's real `~/.config/JetBrains` files;
-//! these mirror the shapes the
-//!  retired TypeScript rule's unit tests used (`lsp4ij.unit.test.ts`),
+//! these mirror the shapes the retired TypeScript rule's unit tests used (`lsp4ij.unit.test.ts`),
 //! so the consumer's real edits are covered.
 //!
 //! In TS you'd write (pseudocode):

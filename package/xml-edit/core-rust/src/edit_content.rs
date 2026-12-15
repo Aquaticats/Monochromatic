@@ -6,8 +6,7 @@
 //! and set an element's text.
 //! Why:
 //!  A rule that manages whole `<entry>` blocks needs these beside the attribute edits;
-//! each one splices a
-//!  rendered fragment (or nothing) into exactly the span it owns and re-parses the result.
+//! each one splices a rendered fragment (or nothing) into exactly the span it owns and re-parses the result.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -122,12 +121,10 @@ impl XmlDocument {
 
     /// What:
     ///  Append a rendered child after the parent's last content,
-    /// on its own line when the parent is laid out
-    ///  over several lines.
+    /// on its own line when the parent is laid out over several lines.
     /// Why:
     ///  This is "insert before the last `</map>`":
-    /// the new child copies its siblings' indentation and the
-    ///  document's line ending,
+    /// the new child copies its siblings' indentation and the document's line ending,
     /// and an empty or self-closing parent is expanded to hold it.
     ///
     /// In TS you'd write (pseudocode):
@@ -221,8 +218,7 @@ impl XmlDocument {
     /// Why:
     ///  Text-only elements such as `<name>x</name>` are the other value-bearing shape besides attributes.
     ///  Elements with children,
-    /// comments or instructions are refused because replacing their content would
-    ///  silently drop them.
+    /// comments or instructions are refused because replacing their content would silently drop them.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts

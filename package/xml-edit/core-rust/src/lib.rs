@@ -3,8 +3,7 @@
 //!  into the recorded byte ranges,
 //! so everything outside an edit keeps its exact bytes.
 //!  A Rust crate is closest to a TypeScript package:
-//! private implementation files plus one public API
-//!  surface re-exported here,
+//! private implementation files plus one public API surface re-exported here,
 //! so callers write `monochromatic_xml_edit::parse_xml`.
 //! Why:
 //!  The file-enforcer rule that writes the JetBrains Harper LSP4IJ policy must change a few attributes in

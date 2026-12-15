@@ -19,8 +19,7 @@
 ///  Control characters other than tab,
 /// line feed and carriage return,
 /// and U+FFFE and U+FFFF,
-/// make a document
-///  malformed even inside a comment,
+/// make a document malformed even inside a comment,
 /// and cannot be written as a character reference either.
 ///
 /// In TS you'd write (pseudocode):

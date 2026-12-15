@@ -3,12 +3,10 @@
 //! line ending,
 //! indent unit,
 //! a line's indentation,
-//! and whether
-//!  a span owns its line.
+//! and whether a span owns its line.
 //! Why:
 //!  New elements should look like their neighbours,
-//! so edits copy the document's own conventions instead of
-//!  imposing fixed ones.
+//! so edits copy the document's own conventions instead of imposing fixed ones.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts

@@ -6,8 +6,7 @@
 //! on JetBrains-shaped and on awkward layouts.
 //! Why:
 //!  Inserted text must match its neighbours' indentation and line endings,
-//! and refusals must leave the
-//!  original untouched.
+//! and refusals must leave the original untouched.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts

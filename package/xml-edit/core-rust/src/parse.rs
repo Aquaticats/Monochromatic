@@ -5,8 +5,7 @@
 //! then the epilog.
 //! Why:
 //!  A recursive-descent parser would use call-stack depth proportional to element nesting;
-//! an explicit
-//!  `Vec` of open elements keeps the stack constant and the whole parse one linear pass over the source.
+//! an explicit `Vec` of open elements keeps the stack constant and the whole parse one linear pass over the source.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts

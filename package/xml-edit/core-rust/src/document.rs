@@ -57,8 +57,7 @@ pub struct XmlElementId(
 ///  One attribute as recorded by the parser.
 /// Why:
 ///  The name and value spans let an edit replace only the value,
-/// and the decoded value is kept so reads
-///  need no second decoding pass.
+/// and the decoded value is kept so reads need no second decoding pass.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

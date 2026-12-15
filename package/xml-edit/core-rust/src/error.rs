@@ -17,8 +17,7 @@
 /// line and column where scanning stopped.
 /// Why:
 ///  A person fixing a settings file needs a position in the original text,
-/// and the line and column are
-///  computed once,
+/// and the line and column are computed once,
 /// when the error is built,
 /// so the happy path never pays for them.
 ///

@@ -6,8 +6,7 @@
 //!  CDATA sections and start tags with their attributes.
 //! Why:
 //!  Each construct is scanned once from its opening delimiter to its closing delimiter with `str::find`,
-//! so
-//!  malformed input costs one pass and produces a positioned error instead of backtracking.
+//! so malformed input costs one pass and produces a positioned error instead of backtracking.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -237,8 +236,7 @@ impl<'a> Scanner<'a> {
     /// Why:
     /// Comments,
     /// CDATA and processing instructions are otherwise opaque,
-    /// but control bytes still make a
-    ///  document malformed.
+    /// but control bytes still make a document malformed.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
