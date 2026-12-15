@@ -73,7 +73,7 @@ the evidence behind the settings is in `doc/handover/claude-cpu-cap-and-thermal-
   Tctl per package-power bucket from the sample log.
 - `src/analyze-episode.ts`:
   medians,
-  minima and maxima of every sample column between two UTC times.
+  minima and maxima of the sample columns named in its `COLUMNS` list between two UTC times.
 - `systemd/claude-cpu-watch.service`:
   the unit;
   `ExecStart` runs `src/cpu-watch.ts` from this checkout with the `node` on the user manager's `PATH`.

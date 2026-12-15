@@ -52,8 +52,9 @@ const FIXTURE_MEM_AVAILABLE_KB = 50_331_648;
 
 /**
  Creates a disposable host: a hwmon tree resembling the 7950X machine, proc files, a cap file, a cgroup `cpu.max`
- with both weight files (`io.weight` and `io.bfq.weight`, each at the kernel default of 100), and a sample directory,
- so tests never touch the real system. Tests of a kernel that offers one weight file only remove the other.
+ with both weight files (`io.weight` and `io.bfq.weight`, each at the kernel default of 100), and a sample directory path
+ that `writeSample` creates, so tests never touch the real system.
+ Tests of a kernel that offers one weight file only remove the other.
 
  @param threads - text written to the cap file
  
