@@ -27,7 +27,7 @@ inline `style` attributes,
 and any styling work in the repo.
 
 Single source of truth for the browser baseline:
-see `PHILOSOPHY.browser-support.md` at the repo root.
+see `doc/philosophy/browser-support.md`.
 
 The skill encodes the platform-feature defaults,
 browser baseline,

@@ -147,7 +147,7 @@ clone in "Auto-prototype when constraints 1-5 hold or sorta-hold".
     approaches you tried and rejected,
     with the reason each failed.
     Saves the next investigator from re-discovering dead ends.
-7. **Upstream filing artifact**:
+7. **Upstream filing decision**:
     a new-issue draft,
     an additive-comment draft,
     or an explicit "nothing to add" note,
@@ -157,7 +157,7 @@ clone in "Auto-prototype when constraints 1-5 hold or sorta-hold".
 
 Before filing upstream,
 all six must hold.
-Write an "Upstream filing decision" subsection that walks each constraint explicitly,
+Write an "Upstream filing decision" section that walks each constraint explicitly,
 whatever the outcome;
 the audit trail is the point.
 The neutral heading is deliberate:
@@ -343,7 +343,7 @@ verification,
 and workarounds,
 but skip GitHub issue/comment filing.
 
-Record the exemption path and reason in the "Upstream filing decision" subsection.
+Record the exemption path and reason in the "Upstream filing decision" section.
 If no exemption matches,
 continue with duplicate search and the 6-constraint check.
 
@@ -669,7 +669,10 @@ a wake prompt is self-authored and authorizes nothing else.
    when the issue stops being open,
    or when the assignees change;
    0 at the deadline;
-   2 after 20 consecutive `gh` failures.
+   2 after 20 consecutive failures before a poll iteration reaches its checks
+   (a `gh` call,
+   JSON parse,
+   or assignee extraction).
 4. Test both paths before relying on it.
     Point it at a closed issue that has maintainer comments with `POLL_BASELINE=none` and expect exit 10.
     Then run it against the real issue with a 10 to 20 second deadline and expect exit 0 and `{"trigger":"deadline"}`.
@@ -690,7 +693,7 @@ a wake prompt is self-authored and authorizes nothing else.
 // ${HOME}/temp/agent/poll-issue.ts
 // Polls one GitHub issue until a maintainer acts on it or the deadline passes, then exits so the caller is woken.
 // Exit codes: 10 = something to act on (details on stdout), 0 = deadline reached with nothing to act on,
-// 2 = too many consecutive gh failures.
+// 2 = too many consecutive failures before a poll iteration reaches its checks (gh call, JSON parse, or assignee extraction).
 // Environment: POLL_REPO, POLL_ISSUE, POLL_OWN_LOGIN, POLL_DEADLINE_SECONDS, POLL_INTERVAL_SECONDS,
 // POLL_BASELINE (`now` ignores comments that exist at start; `none` treats them all as new, for testing).
 import { execFileSync } from 'node:child_process';
