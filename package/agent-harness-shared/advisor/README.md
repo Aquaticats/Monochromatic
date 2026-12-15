@@ -143,7 +143,8 @@ Core sources moved from `package/pi-plugin/advisor/src` (35 files):
 `operation-types`,
 `operation-usage`,
 `operation-test-fixture`,
-`output-eligibility`,
+`output-eligibility` (removed from the tree on 2026-10-29 in `91edd0b719`;
+output budget is now clamped instead of gating scope),
 `project-context`,
 `provider-credit`,
 `rendering-operation`,
