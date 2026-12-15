@@ -78,17 +78,20 @@ and the probe above confirms the behavior at runtime.
 The probe is a crate of 48 tests that each record their start and end time in milliseconds in a file and sleep
 four seconds.
 The most tests alive at once is the number of test threads the runner really used.
-It ran under `podman run` with the limit arguments that `bin/container-bounds.ts` produces:
+It ran under `podman run` with the limit arguments that `package/ide/app/bin/container-bounds.ts` produces:
 
 - With the old fixed bound (`--cpus=2`) and no `NEXTEST_TEST_THREADS`:
   `nproc` 32,
   `cpu.max` `200000 100000`,
   two tests at once.
-- With the computed default of the build host (75 percent of 32 CPUs,
-  so `--cpus=24`) and `NEXTEST_TEST_THREADS=24`:
+- With the computed default of the build host at the time of this probe (then 75 percent of 32 CPUs,
+  so `--cpus=24`;
+  `hostShare` is now `0.9`,
+  so a 32-CPU host floors to 28 CPUs) and `NEXTEST_TEST_THREADS=24`:
   `nproc` 32,
   `cpu.max` `2400000 100000`,
   24 tests at once.
+  The measured values are those of the earlier 75 percent share.
 - With the same default and without `NEXTEST_TEST_THREADS` (the control):
   `nproc` 32,
   `cpu.max` `2400000 100000`,
@@ -105,8 +108,10 @@ It ran under `podman run` with the limit arguments that `bin/container-bounds.ts
 
 ## Verified fix
 
-`bin/container-bounds.ts` sets `NEXTEST_TEST_THREADS` and `CARGO_BUILD_JOBS` to the whole CPUs of the container
+`package/ide/app/bin/container-bounds.ts` sets `NEXTEST_TEST_THREADS` and `CARGO_BUILD_JOBS` to the whole CPUs of the container
 limit for every container the IDE tasks and scripts start.
+Its `hostShare` is `0.9`,
+chosen by the owner on 2026-10-22.
 This makes the thread count explicit,
 so it no longer depends on the runner version reading the control group,
 and it lets a caller override it with `IDE_CONTAINER_TEST_THREADS`.

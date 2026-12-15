@@ -1,4 +1,4 @@
-# Package management aggregator: pnpm 9.x blocklist mechanism, 24 transitive bans, vlt 0.x semver-build-metadata manifest fetch failure, per-package override audits
+# Package management aggregator: pnpm 9.x blocklist mechanism, 24 pre-emptive transitive bans, vlt 0.x semver-build-metadata manifest fetch failure, per-package override audits
 
 The vlt entry below is the only entry in this file that follows the
 troubleshooting-doc shape (it is a real external-tool bug).
@@ -36,30 +36,36 @@ and stay in `pnpm-workspace.yaml`.
 
 ## Pre-emptive bans on poorly-maintained transitive utilities
 
-`.pnpmfile.mjs` declares 24 transitive utilities as blocked with `action: 'throw'`
-as of 2026-05-12.
-None were in the resolved graph at the time the entries were added
+`.pnpmfile.policies.json` declares 26 throwing entries.
+Of these,
+24 transitive utilities were blocked as pre-emptive bans on 2026-05-12.
+None of the 24 were in the resolved graph when the entries were added
 (verified:
 zero matches in `pnpm-lock.yaml`).
-One has since entered the graph:
 `convert-source-map`,
-pulled transitively by StrykerJS via `@babel/core`.
-See its deep-dive under "Package Management Warnings" below for why the throwing stub is never loaded at runtime.
-A second throwing-stub substitution,
-`js-yaml`,
-was added later as a deliberate in-graph substitution rather than a forward-looking canary:
+one of the 24,
+entered the graph through StrykerJS via `@babel/core`;
+commit `0f61846fed` deleted the Stryker package on 2026-07-05,
+so `pnpm-lock.yaml` now has no `convert-source-map`,
+`@babel/core`,
+or `@stryker-mutator/*` entry.
+See its historical deep-dive under "Package Management Warnings" below.
+Two further throwing-stub substitutions were added on purpose after the 24:
+`js-yaml` was a deliberate in-graph substitution rather than a forward-looking canary:
 it was already in the graph via `stylelint > cosmiconfig`
 (stylelint removed 2026-10-04,
 see `doc/decision/remove-stylelint.md`),
-and the policy strips the real package.
-It is not one of the 24 pre-emptive bans;
-see its own deep-dive below.
+and the policy strips the real package;
+`exa-js` replaced a deprecated search SDK
+(Exa AI search SDK deprecated in favor of linkup.so).
+Neither is one of the 24 pre-emptive bans;
+see the `js-yaml` deep-dive below.
 The policy is a forward-looking canary:
 if a future manifest declares one of these as a dependency,
 `pnpm install` emits a stderr `[blocked-dep]` line naming the consumer,
 and any runtime `require` on the package throws an error referencing `doc/dependency-blocklist.md`.
 
-The decision criterion is the same across all 24:
+The decision criterion is the same across the 24 pre-emptive bans:
 each package is either abandoned (no commits in 3+ years on upstream),
 a polyfill rendered obsolete by every supported runtime (Node 22+,
 Bun),
@@ -67,7 +73,7 @@ or a piece of the express 4.
 x micro-utility family that the workspace has chosen not to take a dependency on (h3 replaces express;
 elysia was audited but not adopted,
 see `AUDIT.md`).
-Per-package rationale is the `reason` field in `.pnpmfile.mjs`,
+Per-package rationale is the `reason` field in `.pnpmfile.policies.json`,
 which surfaces verbatim in the install-time warning.
 
 The 24 split into four groups:
@@ -100,10 +106,15 @@ The 24 split into four groups:
   or catalog deps (4):
   `caniuse-lite` (blocked except `browserslist` itself,
    which resolves `.browserslistrc` for file-enforcer and config-tsdown),
-  `convert-source-map` (now in the graph via StrykerJS;
+  `convert-source-map` (entered the graph via StrykerJS in 2026 and left it when Stryker was deleted;
    see its deep-dive below),
   `fast-json-stable-stringify`,
    `source-map-resolve`.
+
+Outside those four groups,
+the policy also carries the `js-yaml` substitution
+(see its deep-dive below) and the `exa-js` substitution
+(Exa AI search SDK deprecated in favor of linkup.so).
 
 ### Conditions for revisiting
 
@@ -460,7 +471,7 @@ Walked against the 5-constraint upstream-filing check.
 **Decision:
 file upstream.
 ** All five constraints hold with verified evidence.
-A draft bug report is kept at `BUG-REPORT.vlt-build-metadata.md` (referenced below);
+The draft bug report is the in-line draft below;
 the verified diff and verification commands above can be carried into the upstream issue as-is.
 Re-validate line numbers against the then-current vlt HEAD
 before filing if more than a few weeks have passed.
@@ -550,13 +561,13 @@ versions.
 
 ### Status
 
-No upstream issue filed yet as of 2026-04-04.
-Constraint-5 prototype re-verified at vlt commit `8ece488d` (`v1.0.0-rc.29-1`) on 2026-05-17;
-patch verified end-to-end on a fresh clone (pre-patch 404,
+No upstream filing is recorded as of the latest verification on 2026-05-17,
+when the constraint-5 prototype was re-verified at vlt commit `8ece488d` (`v1.0.0-rc.29-1`);
+the patch was verified end-to-end on a fresh clone (pre-patch 404,
 post-patch exit 0).
-See `BUG-REPORT.vlt-build-metadata.md` and the in-line draft above;
-both now carry the rc.
+The in-line draft above carries the rc.
 29 line numbers.
+`BUG-REPORT.vlt-build-metadata.md` was folded into `doc/troubleshooting/vlt-jsr.md` by commit `0a16d0fed4` on 2026-05-24.
 
 ## Package Management Warnings
 
@@ -706,9 +717,10 @@ so pi-ai does not crash at module load when the package is absent:
 #### What stops working
 
 Nothing in normal operation.
-`package/pi-plugin/auto-mode` only references the Google APIs by string identifier in `src/judge-tool.ts:83`
-(`toolChoiceForApi`) and the matching unit tests,
-which never touch `@google/genai`.
+No first-party module references `@google/genai` directly.
+`package/pi-shared/model-review/src/provider-streams.ts:19-20` loads the Google providers through pi-ai's lazy modules,
+and `package/pi-shared/model-review/src/tool-choice.ts:46` (`toolChoiceForApi`) works from API name strings;
+the matching unit tests name `google-generative-ai` and `google-vertex` as strings and never touch `@google/genai`.
 If a Google model were ever routed through `streamSimple`,
 pi-ai's `createLazyStream` catches the resolution error and emits a stream-error event.
 
@@ -1408,11 +1420,21 @@ run `pi` once interactively or seed `<agentDir>/settings.json` with `{}` before 
 See `doc/decision/proper-lockfile-removal.md` for the decision rationale
 (why a shim was preferred over silent stub or pure removal) and `doc/dependency-blocklist.md` for the policy reference.
 
-### `convert-source-map` (throwing stub; never loaded by Stryker)
+### `convert-source-map` (throwing stub; historical Stryker entry, no longer in the graph)
 
-This is the one pre-emptive ban that has since entered the resolved graph.
-`@monochromatic-dev/dev-script-mutation-test` runs StrykerJS 9.6.1,
-which pulls `convert-source-map` transitively.
+Note 2026-12-15T17:54:59-05:00:
+This section records the 2026-06-06 audit,
+when `@monochromatic-dev/dev-script-mutation-test` ran StrykerJS 9.6.1;
+commit `0f61846fed` on 2026-07-05 deleted that package and purged Stryker.
+`pnpm-lock.yaml` now has no `convert-source-map`,
+`@babel/core`,
+or `@stryker-mutator/*` entry,
+so the chain and `pnpm-lock.yaml:6129` pointer below describe that past graph;
+the `.pnpmfile.policies.json` throwing entry remains.
+
+This is the one pre-emptive ban that had entered the resolved graph at that time.
+`@monochromatic-dev/dev-script-mutation-test` ran StrykerJS 9.6.1,
+which pulled `convert-source-map` transitively.
 The `action: 'throw'` policy substitutes it with `@monochromatic-dev/pnpm-override-stub-throwing`,
 so the canary in "Pre-emptive bans" above has fired for this one package.
 Mutation testing is unaffected:
@@ -1502,7 +1524,8 @@ or a plugin or reporter is added that transforms code.
 
 #### Verification
 
-`grep convert-source-map pnpm-lock.yaml` shows only the `@babel/core` edge.
+`grep convert-source-map pnpm-lock.yaml` showed only the `@babel/core` edge in that past graph;
+the same command now prints nothing.
 A real mutation run (for example `mise run //package/file-enforcer/core:test:mutation`)
 completes and reports killed and survived mutants without any `convert-source-map` error.
 That address no longer resolves:

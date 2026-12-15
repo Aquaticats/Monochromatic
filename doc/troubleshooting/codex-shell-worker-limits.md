@@ -367,6 +367,9 @@ The identified verification child was deliberately stopped with its formatter ou
 The log is `${HOME}/temp/agent/pi-contribution-fixture-format-20261014.log`;
 the profile is `pi-fixture-format-20261014.cpuprofile` in the same scratch directory.
 
+Note 2026-12-15T17:54:59-05:00:
+Neither file was present in `${HOME}/temp/agent` when checked on 2026-12-15.
+
 Commit `a07329f154` separates the fixture into original-reference construction,
 run composition,
 shared types,

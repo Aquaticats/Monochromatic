@@ -173,7 +173,7 @@ rebuildable conversation-search index while MongoDB remains authoritative.
 Tradeoff:
 reindexing consumes storage,
 processor time,
-and OpenSearch downtime in proportion to the stored conversation and message data.
+and LibreChat search downtime in proportion to the stored conversation and message data.
 Any custom data stored directly in Meilisearch would not be recreated by LibreChat and must be migrated instead.
 
 ### Upgrade the existing volume to 1.53.1

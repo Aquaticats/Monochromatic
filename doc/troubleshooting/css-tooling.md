@@ -60,7 +60,7 @@ introduces a second tool in the pipeline.
 This two-tool stage (LightningCSS bundle + PostCSS mixins) was the design for a while,
 then dropped entirely:
 LightningCSS and oxc-resolver were removed in favour of a pure-JS PostCSS pipeline.
-See "Current state" below and [.out-of-scope/lightningcss.md](../../.out-of-scope/lightningcss.md).
+See the 2026-07-22 section and the historical current-state section below and [.out-of-scope/lightningcss.md](../../.out-of-scope/lightningcss.md).
 
 ### Why we do not file this upstream (again)
 
@@ -118,8 +118,9 @@ conditions) is not implemented.
 ### Verified workaround
 
 Plug a custom resolver into the bundling pipeline.
-The workspace uses `oxc-resolver` (the same resolver Rolldown
-uses) to compute the on-disk path before LightningCSS sees the import.
+The workspace used `oxc-resolver` (the same resolver Rolldown
+uses) to compute the on-disk path before LightningCSS sees the import;
+it no longer appears in `package.json` or `pnpm-lock.yaml`.
 
 Tradeoff:
 introduces another component (`oxc-resolver`) and its own resolution-strategy decisions.
@@ -152,6 +153,11 @@ $ bun package/build/css/src/index.ts
 Error: Cannot find package 'oxc-resolver'
 ```
 
+Note 2026-12-15T17:54:59-05:00:
+These commands record the package as `package/build/css` before later renames.
+It lived at `package/build-tool/css` and is now `package/css/cli`
+(`@monochromatic-dev/css-cli`),
+which has no `oxc-resolver` dependency.
 The package is in the lockfile,
 listed by `pnpm list`,
 and present in the global store.
@@ -232,7 +238,8 @@ The workspace abandoned Vite as a build candidate;
 the in-house `build-tool-css` package ran the LightningCSS + oxc-resolver + PostCSS pipeline directly without Vite's
 mediation,
 and later dropped LightningCSS and oxc-resolver
-for a pure-JS PostCSS pipeline (see "Current state").
+for a pure-JS PostCSS pipeline,
+then replaced PostCSS with the in-house css-edit CST on 2026-07-22.
 
 Tradeoff:
 cannot use Vite-specific features.
@@ -360,26 +367,34 @@ the spec-exact tokenizer exists but full-stylesheet parsing was ceded to postcss
 - Repo idiom for `.conformance` sidecars is undefined across the family;
   tracked in issue #398.
 
-## Current state (as of 2026-06-04, superseded above for the parser layer)
+## Current state (historical, as of 2026-06-04; superseded by the 2026-07-22 section above)
+
+Note 2026-12-15T17:54:59-05:00:
+This section records the 2026-06-04 state and is kept as history.
+The package moved from `package/build-tool/css` to `package/css/cli` on 2026-10-29
+(commit `592d78b143`);
+PostCSS was replaced by `@monochromatic-dev/css-core-edit` on 2026-07-22;
+and `pnpm-lock.yaml` carries `postcss` only for other packages,
+not for `package/css/cli`.
+The oxc-resolver statements below were true on 2026-06-04;
+`oxc-resolver` no longer appears in `pnpm-lock.yaml`,
+and `package/css/cli/src/package-resolver.ts` now enforces `exports` itself.
 
 LightningCSS has been removed entirely.
 The build no longer depends on LightningCSS or oxc-resolver;
-neither appears in any `package.json` or in the lockfile.
+LightningCSS appears in no `package.json` or in the lockfile,
+and `oxc-resolver` appears in neither now.
 
-- CSS build package lives at `package/css/cli/`
+- CSS build package lived at `package/css/cli/`
   (`@monochromatic-dev/css-cli`).
-- Pipeline is pure JS,
+- Pipeline was pure JS,
    PostCSS only,
    no native binary:
-   a custom PostCSS plugin (`src/import.ts`) inlines `@import` with an in-house `node_modules` resolver
+   a custom PostCSS plugin (`src/import.ts`) inlined `@import` with an in-house `node_modules` resolver
   (`src/package-resolver.ts`),
-   then `src/mixin.ts` collects `@mixin` definitions,
-   expands nested mixin bodies,
-   and inlines `@apply`.
-- `src/index.ts` states the design:
-   "Uses only PostCSS (pure JS):
-   no native binary dependencies.
-  "
+   then `src/mixin.ts` collected `@mixin` definitions,
+   expanded nested mixin bodies,
+   and inlined `@apply`.
 - The build pipeline works:
    import resolution,
    mixin collection,
@@ -400,26 +415,24 @@ are recorded in [.out-of-scope/lightningcss.md](../../.out-of-scope/lightningcss
 
 Two distinct CSS import resolution strategies are exercised:
 
-1.  **`exports` field resolution** (`test-css-importing` + `test-css-imported`):
-     imports like `@import '@monochromatic-dev/test-css-imported/index.css'`,
+1.  **`exports` field resolution** (`package/test-fixture/css-importing` + `@monochromatic-dev/test-fixture-css-imported`):
+     imports like `@import '@monochromatic-dev/test-fixture-css-imported/index.css'`,
     resolved via the `exports` mappings in the imported package's `package.json`.
      Modern,
      encapsulated approach
     where the package controls its public surface.
 2.  **Direct file-path resolution**
-    (`test-css-importing-filepath` + `test-css-imported-no-exports`):
-     imports like `@import '@monochromatic-dev/test-css-imported-no-exports/src/index.css'`,
+    (`package/test-fixture/css-importing-filepath` + `@monochromatic-dev/test-fixture-css-imported-no-exports`):
+     imports like `@import '@monochromatic-dev/test-fixture-css-imported-no-exports/src/index.css'`,
     resolved by reaching directly into the package's file tree.
      Requires the imported package to **not** have an `exports` field,
-     because `exports` blocks deep imports by design (Node.
-    js resolution semantics,
-     enforced by oxc-resolver).
+     because `exports` blocks deep imports by design (Node.js resolution semantics,
+     enforced by `package/css/cli/src/package-resolver.ts`).
 
 Key discovery:
 when a package has an `exports` field,
-oxc-resolver correctly refuses to resolve paths not listed in the exports map.
-A package specifier like `pkg/src/index.css` fails with `"./src/index.css" is not
-exported` when the package only exports `./index.css`.
+the resolver correctly refuses to resolve paths not listed in the exports map.
+A package specifier like `pkg/src/index.css` fails with `"does not export subpath './src/index.css'"` when the package only exports `./index.css`.
 Testing both strategies requires two separate imported fixture packages:
 one with `exports` and one without.
 

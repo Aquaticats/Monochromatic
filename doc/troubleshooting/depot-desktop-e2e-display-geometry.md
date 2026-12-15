@@ -18,11 +18,16 @@ This geometry defect is established independently of the cause of each pointer o
 
 ## Root cause
 
+Note 2026-12-15T17:54:59-05:00:
+Commit `592d78b143` on 2026-10-29 renamed `package/dev-script/task-util` to `package/monorepo-task/core-exec`;
+the trial parent code is not in the current `package/monorepo-task/core-exec/mise.toml`.
+The historical path below is the one present at the frozen harness named here.
+
 At harness `9f4a01f699f09abb25f10258455ac0faed0ecae8`,
-`package/monorepo-task/core-exec/mise.toml:649` started an additional software parent with this argument fragment:
+`package/dev-script/task-util/mise.toml:649` started an additional software parent with this argument fragment:
 
 ```typescript
-// package/monorepo-task/core-exec/mise.toml, historical trial harness
+// package/dev-script/task-util/mise.toml:649, historical trial harness
 '--size', '1920x1080'
 ```
 
@@ -133,42 +138,17 @@ This route does not establish the behavior of a nested compositor under an ordin
 
 ## Completed session logs disappear before collection
 
-This is a separate evidence-retention boundary from display geometry.
-The continuation controls `s3cmrhf2kp` and `wxq11xm2hd`
-attempt every source-selected session and retain summaries and screenshots,
-but their artifacts contain no raw session logs.
-Source folder setup and chooser failures remain failed.
-
-`package/music-player/desktop-e2e/src/session.ts:205` names each session log inside the run's scratch base.
-`package/music-player/desktop-e2e/src/run.ts:324` removes that base after writing the report.
-The trial collector copies the parent scratch directory after the command returns,
-which is too late for logs from a completed run.
-This differs from the aborted-session coverage issue `#1006`,
-the receipt inventory issue `#1120`,
-and active TOML mutation evidence loss `#1113`.
-The completed-log boundary is filed as [issue #1133](https://github.com/Aquaticats/Monochromatic/issues/1133).
-
-Trial commit `b6b44d679853c29e39a3c801b64ca66a32d30a97`
-extends the source-hash-checked in-memory loader hook to archive regular top-level session logs
-before the original removal.
-It verifies copied bytes and SHA256 and writes an archive manifest outside the source scratch base.
-The original removal remains in `finally`,
-including archive failure paths.
-The controller file on disk remains unchanged;
-the loaded controller's modification and hashes remain explicit evidence.
-
-The generated hook passed archive controls for both immutable source cases,
-including quoted/newline paths,
-copy collisions,
-symlink rejection,
-an archive nested inside the source base,
-and missing or duplicate source anchors.
-A control that removes original cleanup exits successfully,
-but the actual archive probe rejects its surviving source directory.
-The existing continuation/safety controls also pass with the archive hook.
-These are fixture proofs;
-actual provider-produced archives are pending from `w21t2hzv67` and `d83q9lrgfx`.
-`desktopRuntimeSessionLogArchivePreparation` retains the complete control receipts.
+Note 2026-12-15T17:54:59-05:00:
+The completed-session-log incident is owned by
+[the historical checkout bootstrap record](depot-historical-checkout-bootstrap.md#completed-session-logs-disappear-before-collection),
+which carries the provider evidence.
+The actual provider controls retained 16 native logs totaling 2,022,505 bytes
+and 17 desktop logs totaling 2,128,752 bytes,
+every downloaded file matched its manifest byte count and SHA256,
+and issues `#1133` and `#1120` are closed.
+The `desktopRuntimeSessionLogArchiveControl` field in the final recovery evidence retains that proof.
+The pending provider-archive status this section originally recorded is superseded;
+`desktopRuntimeSessionLogArchivePreparation` retains the earlier fixture-only control receipts.
 
 ## What does not work
 
