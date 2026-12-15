@@ -76,7 +76,8 @@ and the events that arrived included `Modify(Any)` about the watched parent fold
 
 ### Root cause
 
-The `notify` 8.2.0 Windows backend maps every `FILE_ACTION_MODIFIED` to one unspecific kind:
+The `notify` 8.2.0 Windows backend maps every `FILE_ACTION_MODIFIED` to one unspecific kind
+([`src/windows.rs:448-449`](https://github.com/notify-rs/notify/blob/a1d7c2d8f80786679d58ec6d5986a1d4278bc8cf/notify/src/windows.rs#L448-L449)):
 
 ```rust
 // notify-8.2.0/src/windows.rs:448-449
@@ -92,7 +93,8 @@ A second event came from a probe test added for one CI run on a GitHub Windows r
 `read_dir` of a watched folder,
 with no write at all,
 produced `Modify(Any)` for that folder and nothing else.
-The watch filter in `windows.rs:284-290` lists file name,
+The watch filter in `notify` 8.2.0 `windows.rs:284-290`
+([source](https://github.com/notify-rs/notify/blob/a1d7c2d8f80786679d58ec6d5986a1d4278bc8cf/notify/src/windows.rs#L284-L290)) lists file name,
 directory name,
 attributes,
 size,
@@ -256,7 +258,7 @@ These were seen in `mise run //package/music-player/desktop-app:test:windows-gnu
 (cross-built GNU binaries run by `wine64` in `localhost/monochromatic/music-player-windows-gnu`,
 Fedora 44,
 Wine 11.0).
-The same tests pass on the real Windows runners (1383 tests run,
+The same tests pass on the real Windows runners (1382 tests run,
 1382 passed,
 1 skipped,
 on all jobs in the green runs of that time;
@@ -374,7 +376,8 @@ attempt to divide by zero
 
 ### Root cause
 
-`i-slint-backend-winit` 1.18.1 (`frame_throttle.rs:51-58`;
+`i-slint-backend-winit` 1.18.1
+([`frame_throttle.rs:51-58`](https://github.com/slint-ui/slint/blob/60e27ac6dae11236f0a6a4df8371725732fd08ad/internal/backends/winit/frame_throttle.rs#L51-L58);
 the same lines are in `slint-ui/slint` master at commit 60e27ac6dae1,
 read 2026-10-15) treats only a missing refresh rate as unknown:
 
@@ -388,7 +391,7 @@ std::time::Duration::from_millis((1000 * 1000) / refresh_interval_millihertz);
 ```
 
 `winit` 0.30.13 on Windows returns `Some(mode.dmDisplayFrequency * 1000)`
-(`src/platform_impl/windows/monitor.rs:190`),
+([`src/platform_impl/windows/monitor.rs:190`](https://github.com/rust-windowing/winit/blob/e9809ef54b18499bb4f2cac945719ecc2a61061b/src/platform_impl/windows/monitor.rs#L190)),
 so a display that reports a frequency of 0 gives `Some(0)`,
 `unwrap_or` does not replace it,
 and the division panics.

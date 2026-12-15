@@ -19,13 +19,13 @@ The failure was `Os { code: 11, kind: WouldBlock, message: "Resource temporarily
 
 ## Source boundary
 
-The inspected wayland-server 0.31.13 `src/display.rs:28` documents that applications must regularly call
+The installed wayland-server 0.31.14 `src/display.rs:30-32` documents that applications must regularly call
 `flush_clients()` to write outgoing event buffers to sockets.
 At lines 58 and 63,
 request dispatch and flushing are distinct operations:
 
 ```rust
-// wayland-server-0.31.13/src/display.rs
+// wayland-server-0.31.14/src/display.rs
 pub fn dispatch_clients(&mut self, state: &mut State) -> std::io::Result<usize> {
     self.backend.dispatch_all_clients(state)
 }

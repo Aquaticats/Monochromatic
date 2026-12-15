@@ -17,24 +17,34 @@ not a `toml-edit` mutant or test assertion.
 
 ## Root cause
 
-`package/mutation-test/cli/src/container/worktree.ts:73-89` copies the entire mounted repository
-into the shard's writable work tree:
+`package/mutation-test/cli/src/container/worktree.ts:100-117` builds the rsync argument list
+that copies the host-listed source files into the shard's writable work tree:
 
 ```ts
 // package/mutation-test/cli/src/container/worktree.ts
-await spawn('rsync', [
-  '--archive',
-  '--delete',
-  ...RSYNC_EXCLUDES.flatMap(function excludeArgs(pattern,) {
-    return ['--exclude', pattern,];
-  },),
-  `${SOURCE_MOUNT}/`,
-  `${WORK_MOUNT}/`,
-]);
+export function rsyncSourceArgs(): readonly string[] {
+  return [
+    '--archive',
+    '--from0',
+    `--files-from=${MANIFEST_MOUNT}/${SOURCE_FILE_LIST_NAME}`,
+    '--ignore-missing-args',
+    ...RSYNC_EXCLUDES.flatMap(function excludeArgs(pattern,): readonly string[] {
+      return [
+        '--exclude',
+        pattern,
+        '--exclude',
+        `${pattern}/***`,
+      ];
+    },),
+    `${SOURCE_MOUNT}/`,
+    `${WORK_MOUNT}/`,
+  ];
+}
 ```
 
-Before this fix,
-the exclusion list omitted generated `.cache` trees.
+When this incident happened,
+the copy took the entire mounted repository with `--delete`,
+and the exclusion list omitted generated `.cache` trees.
 A different package's type check replaced its `.cache/typescript/tsconfig.tsbuildinfo`
 while rsync was copying from the read-only repository mount.
 The read-only mount prevents writes by the shard,
@@ -60,6 +70,10 @@ if (io_error & IOERR_VANISHED)
 ```
 
 Upstream `log.c:99` supplies the `some files vanished before they could be transferred` text.
+The copy now takes a file list the host writes (`--files-from` with `--from0`),
+and passes no `--delete`,
+since the work tree is a fresh tmpfs;
+`RSYNC_EXCLUDES` at `worktree.ts:65-73` contains `**/.cache`.
 The container log identified rsync `3.5.0-g483b5efc`;
 the independently read upstream source commit is not asserted to be that exact build.
 
