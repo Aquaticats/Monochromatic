@@ -1,5 +1,9 @@
 # Post-release verification track: module-logger
 
+> Moved 2026-10-29 by the generic package category elimination
+> (`doc/planning/generic-category-elimination.md`);
+> `module-logger` is now `@monochromatic-dev/logger-core`.
+
 Status:
 proposal,
 not a release gate.

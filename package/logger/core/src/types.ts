@@ -1,5 +1,5 @@
 /**
- Log severity levels ordered from least to most severe.
+ Log severity levels.
  */
 export type Level = 'debug' | 'error' | 'fatal' | 'info' | 'trace' | 'warn';
 
@@ -52,8 +52,9 @@ export type Verify = () => Promise<boolean>;
  `write` is always async: a synchronous sink does its work eagerly and
  returns an already-resolved promise, so the logger observes a uniform
  `Promise<void>`. A rejected write is handled per sink and does not
- disable the backend; only a failed `verify` drops a sink. A `void` arm
- is not used, for the reason stated on {@link SinkFlush}.
+ disable the backend; only a failed `verify` or a rejected `flush` hook
+ drops a sink. A `void` arm is not used, for the reason stated on
+ {@link SinkFlush}.
  */
 export type Sink = {
   readonly flush?: SinkFlush;

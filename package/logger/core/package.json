@@ -1,7 +1,7 @@
 {
   "license": "LGPL-3.0-or-later",
   "name": "@monochromatic-dev/logger-core",
-  "description": "Zero-config multi-sink logger with tagged composition. Auto-discovers console, sessionStorage, and localStorage backends at import time, plus the file backend under Node and IndexedDB in browsers, with no dynamic imports in either build.",
+  "description": "Zero-config multi-sink logger with tagged composition. Auto-discovers console, sessionStorage, and localStorage backends on the first log or flush call, plus the file backend under Node and IndexedDB in browsers, with no dynamic imports in either build.",
   "type": "module",
   "sideEffects": false,
   "module": "dist/final/neutral/index.mjs",

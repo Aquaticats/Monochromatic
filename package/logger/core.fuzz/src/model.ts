@@ -246,8 +246,10 @@ function releaseKeptRecords(
     return;
   state.markerDue = true;
   /**
-   Marker record the logger writes; the message is asserted separately, so
-   only its level matters to the attempt list.
+   Marker record the logger writes. Its message is hand-copied verbatim from
+   `emitDroppedStartupMarker` in `package/logger/core/src/create-logger.ts` as
+   the hand-written oracle side; `attemptsAgree` compares marker messages as
+   well as levels, so the wording is part of the oracle.
    */
   const marker: LogRecord = {
     level: 'warn',

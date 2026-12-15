@@ -78,7 +78,7 @@ rather than spreading duplicated bookkeeping across the logger and every sink.
 The default `logger` is `createLogger` applied to the default sink set and stays zero-config;
 `createLogger` is exported so callers can build a logger over an explicit sink list.
 
-## Write failures do not disable a sink; only verify failure does (2026-06-14)
+## Write failures do not disable a sink; verify or flush failure does (2026-06-14)
 
 A sink is dropped from the available set only when its `verify` reports the backend
 unavailable (resolves `false` or rejects),
@@ -91,7 +91,7 @@ errors) and a footgun if it were reachable:
 a momentary `ENOSPC`,
 an OPFS quota blip,
 or a briefly-locked file would silently kill a backend permanently.
-Verification is the one event that owns availability;
+Verification and a rejecting flush hook own availability;
 transient write errors stay transient.
 
 ## localStorage sink: absent by omission, added with run-scoped keys (2026-07-22)
@@ -425,8 +425,13 @@ and the current design has precedent only in the unanswered request for warning 
 The maintainer ruled out any return of LogTape's awkwardness,
 where every test or executed file had to run the same `configure` block before logging worked.
 The platform split does not touch that:
-the default `logger` is still built at import from the default sink list,
-`initPromise`,
+the default `logger` was built at import from the default sink list when this was verified;
+it builds on first use since 2026-09-06
+(see "Default logger is built on first use,
+and no readiness promise is exported"),
+`initPromise`
+(removed from the root entry;
+see the same heading),
 `createLogger`,
 and the `sinks` namespace keep their shapes,
 and the only thing that changes is which `createFileSink` implementation each build inlines.
@@ -511,7 +516,10 @@ and every downstream bundle inherited them;
 the node artifact also carried the browser-only IndexedDB and OPFS sinks as dead code.
 The root entry is now platform-neutral:
 `logger`,
-`initPromise`,
+`initPromise`
+(removed from the root entry;
+see "Default logger is built on first use,
+and no readiness promise is exported"),
 `createLogger`,
 `tagged`,
 the types,
