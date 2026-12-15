@@ -22,7 +22,7 @@ not a final choice.
 feasibility and porting studies,
 and implementation of settled designs.
 
-## 0b. Live design backlog (updated 2026-09-29)
+## 0b. Live design backlog (updated 2026-10-14)
 
 The Search accessibility design review is complete through D75 to D80.
 Completion covers the recorded decisions,
@@ -465,6 +465,9 @@ new IME work and native accessibility acceptance.
   Messages target two lines;
   longer detail directs users to Android logs.
   Feedback must not resize the player.
+  D122 (2026-10-14) moves the report of a file that cannot be played to a system notification on desktop,
+  and D123 (2026-10-14) moves the Android analysis-failure report to a system notification;
+  every other D83 message stays an overlay.
   Its native light/dark overlay study is complete (11d).
 - Every light surface in the original queue now has its own inspected native study (11d):
   the context menu,
@@ -727,7 +730,7 @@ and whether the letter rail gets one.
   wrapped plain-text names,
   with the current folder marked by primary color and a bottom-edge indicator.
 
-## 4. Desktop toolkit, settled: Slint, hand-porting accepted (D19 section, A4)
+## 4. Desktop toolkit, settled: Slint, hand-porting accepted (A4)
 
 What is left is not a decision but work:
 the list of MD3 components that actually have to be ported,
@@ -793,7 +796,7 @@ so the settled version is genuinely unbuilt.
 
 ---
 
-## 8. Rendering fidelity: fixed this round
+## 8. Rendering fidelity: settled (review-notes 5c)
 The file-options preview stretched 411×923 / 852×883 layouts to fill a large window,
 so the user judged a distorted render ("they don't look alright").
 Device candidates now render inside a fixed device-size frame scaled to fit (cover-c,
@@ -805,15 +808,15 @@ Also:
 html-to-image screenshots do not show scroll position,
 verify scroll with a console probe.
 
-## 8b. Consequences of "this is a product, not a personal tool" (2026-09-03): NEW
+## 8b. Consequences of "this is a product, not a personal tool" (2026-09-03): settled, with open points below
 
-None of these are built or decided;
+Each bullet records what is settled or what remains open;
 all follow from the project-context note at the top of decisions.md.
 
 - **Non-Latin folder names.**
    settled:
    adaptive per-script rail (D28),
-   built in pk-d.
+   built in unf-j (buckets.js).
 - **Light theme.**
    settled:
    follow the OS (B1 revised);

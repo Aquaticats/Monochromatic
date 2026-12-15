@@ -120,7 +120,9 @@ nothing visible.</td>
 <tr>
 <td>**empty-a**</td>
 <td>860×600</td>
-<td>Nothing open: explains the hour-long first analysis up front, with Open a folder and Settings.</td>
+<td>Nothing open: explains the hour-long first analysis up front, with Open a folder and Settings. D84
+(2026-10-05) supersedes the ask-before-analysing prompt; D95 (2026-10-06) and D100 (2026-10-06) remove the
+no-source-opened state, because a library is always open and only the declined-access state stays (D101, 2026-10-06).</td>
 </tr>
 <tr>
 <td>**settings-a**</td>
@@ -521,7 +523,8 @@ S = 2.5), not estimated.</td>
 <td>**scan-ef**</td>
 <td>2×411×923</td>
 <td>**scan-F chosen (D26)**: right frame: 56dp bar, count + always-rendered fixed-width Pause, no reflow. scan-E
-(left, 2dp bottom-edge line, no text or control) rejected as too little for an hour-long job.</td>
+(left, 2dp bottom-edge line, no text or control) rejected as too little for an hour-long job. D107 (2026-10-11)
+supersedes the 56dp bottom bar: the player screen draws no analysis indicator and progress is a system notification.</td>
 </tr>
 <tr>
 <td>**first-run-a**</td>
@@ -535,7 +538,8 @@ automatic and not optional. Automatic opening of the system music library stands
 <td>**toast-a**</td>
 <td>411×923</td>
 <td>**Settled behaviour (D29).** Undo as a content-width toast floating above the error bar, both visible; it lifts and
-drops with the bar. Tap rows to trash, × to dismiss the bar.</td>
+drops with the bar. D83 supersedes the error bar and its layout reservation; the toast keeps content width, left
+alignment and no player-layout push. Tap rows to trash, × to dismiss the bar.</td>
 </tr>
 <tr>
 <td>**unf-i**</td>
@@ -759,7 +763,7 @@ track&quot; beneath.</td>
 All seven use the verified colour roles (md3-tokens.md):
 outline #938F99,
 on-secondary-container #E8DEF8.
-The descend demos assume parent tracks play before subfolders (unconfirmed,
+The descend demos assume parent tracks play before subfolders (settled by D6,
 see open-questions.md #3).
 
 ## Historical rejected or unresolved candidates
