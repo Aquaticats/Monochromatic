@@ -1,7 +1,6 @@
 //! What:
 //! The plan over in-memory workspaces,
-//! with the cases of
-//!       `bump-dependents-worktree.unit.test.ts` as the content they read.
+//! with the cases of `bump-dependents-worktree.unit.test.ts` as the content they read.
 //! Why:
 //! The plan is what both entry points apply;
 //! its bytes are the patch.
@@ -129,8 +128,7 @@ fn plans_nothing_without_a_raised_version() {
 }
 
 /// A workspace with no registry configuration cannot be judged:
-/// whether a dependent is
-/// published is unknown,
+/// whether a dependent is published is unknown,
 /// so nothing is planned and the plan fails naming the cause.
 #[test]
 fn refuses_a_workspace_without_the_registry_configuration() {
@@ -163,8 +161,7 @@ fn refuses_a_workspace_with_an_empty_publish_set() {
 }
 
 /// The publish set is read from the file's own structure,
-/// so a narrower list above
-/// it does not hide it.
+/// so a narrower list above it does not hide it.
 #[test]
 fn reads_the_publish_set_below_a_narrower_list() {
     let mut files: Vec<MemoryFile> = raised_baseline();

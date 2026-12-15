@@ -6,10 +6,8 @@
 //! with the comment that ends a plain one.
 //! Why:
 //!  A scalar read wrongly is a name or a key read wrongly,
-//! and the registry
-//!       configuration is read for names;
-//! this file keeps every scalar form and its refusals in one
-//!       place,
+//! and the registry configuration is read for names;
+//! this file keeps every scalar form and its refusals in one place,
 //! under the line reader that splits the key from the value.
 //!
 //! In TS you'd write (pseudocode):
@@ -21,10 +19,8 @@
 /// The scalar a line holds after its key or its dash.
 /// Why:
 ///  A single-quoted scalar escapes its quote by doubling it,
-/// a double-quoted
-///       one uses backslash escapes,
-/// and a plain one ends at a comment and may not
-///       begin with an indicator this reader does not follow.
+/// a double-quoted one uses backslash escapes,
+/// and a plain one ends at a comment and may not begin with an indicator this reader does not follow.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -64,10 +60,8 @@ pub(crate) fn read_scalar(text: &str) -> Result<String, String> {
 /// A plain scalar with its comment removed and its trailing spaces and tabs dropped.
 /// Why:
 ///  YAML starts a comment at a `#` a space or a tab precedes,
-/// and
-///       trailing whitespace is not part of a scalar;
-/// reading the comment as part of a package
-///       name would hide the package the line names.
+/// and trailing whitespace is not part of a scalar;
+/// reading the comment as part of a package name would hide the package the line names.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -117,8 +111,7 @@ fn holds_a_mapping_colon(text: &str) -> bool {
 /// The text a quoted scalar holds and what follows it.
 /// Why:
 ///  `''` inside single quotes is one quote,
-/// and a double-quoted scalar reads
-///       `\\` and `\"`,
+/// and a double-quoted scalar reads `\\` and `\"`,
 /// refusing every other escape rather than dropping it.
 ///
 /// In TS you'd write (pseudocode):
@@ -206,10 +199,8 @@ pub(super) fn is_space_or_tab(character: char) -> bool {
 /// comment (`#`) or quote makes the line mean something other
 ///       than the text this reader would store;
 /// `-`,
-/// `?` and `:` begin a plain
-///       scalar only when a non-space follows,
-/// so an item indicator or an explicit
-///       key is refused too.
+/// `?` and `:` begin a plain scalar only when a non-space follows,
+/// so an item indicator or an explicit key is refused too.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

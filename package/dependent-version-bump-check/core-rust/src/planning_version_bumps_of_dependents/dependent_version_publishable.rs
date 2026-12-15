@@ -3,33 +3,23 @@
 //!       (`package/config/pnpr/config.yaml`).
 //! Why:
 //! Only published packages receive a dependent bump,
-//! and the publish set is the list the
-//!      registry configuration trusts each OIDC workload to publish.
-//! The generator writes
-//!      it four levels down,
+//! and the publish set is the list the registry configuration trusts each OIDC workload to publish.
+//! The generator writes it four levels down,
 //! as `auth.oidc[].workloads[].packages` (`package/config/pnpr/src/generated-config-render.ts`),
-//! and the
-//!      publish run reads it back from that same path with the `yaml` package
+//! and the publish run reads it back from that same path with the `yaml` package
 //! (`package/config/pnpr/src/publish-plan.ts`).
-//! The same file also carries a `packages:`
-//!      mapping under `registries`,
+//! The same file also carries a `packages:` mapping under `registries`,
 //! which grants a pattern access and lists no publishable name,
-//!      so a reader that took the first `packages:` line in the text could read
-//! the permissions
+//!      so a reader that took the first `packages:` line in the text could read the permissions
 //!      instead of the trust list.
-//! This module therefore descends the parsed document instead
-//!      of scanning lines.
+//! This module therefore descends the parsed document instead of scanning lines.
 //!
 //! No crate this executable links parses YAML,
-//! and adding one is a dependency
-//!      decision rather than a fix for this reader,
-//! so `dependent_version_yaml` reads the one structure
-//!      this file needs.
+//! and adding one is a dependency decision rather than a fix for this reader,
+//! so `dependent_version_yaml` reads the one structure this file needs.
 //! Every OIDC provider and every workload of it counts:
-//! a package any
-//!      trusted workload may publish is published,
-//! so a narrower list added above the publish
-//!      set cannot hide it.
+//! a package any trusted workload may publish is published,
+//! so a narrower list added above the publish set cannot hide it.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -79,8 +69,7 @@ const WORKLOADS: &str = "workloads";
 /// The key of one workload's package list.
 /// Why:
 ///  This list is the publish set;
-/// the `packages` mapping under `registries` is a
-///       permission pattern and is not read.
+/// the `packages` mapping under `registries` is a permission pattern and is not read.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -90,17 +79,14 @@ const PACKAGES: &str = "packages";
 
 /// What:
 /// Every package name the configuration trusts a workload to publish,
-/// in configuration
-///       order and without repeats.
+/// in configuration order and without repeats.
 /// `Err` is one clause naming what the reader could not read,
 /// without a final period,
 ///       so the caller can put it in a diagnostic beside the file name.
 /// Why:
 ///  A name that is not listed is never bumped,
-/// and an empty or unreadable list is not
-///       the same answer as "nothing to bump":
-/// the caller has to be able to tell a clean
-///       workspace from an unjudged one.
+/// and an empty or unreadable list is not the same answer as "nothing to bump":
+/// the caller has to be able to tell a clean workspace from an unjudged one.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -175,8 +161,7 @@ pub fn read_publishable_names(config_text: &str) -> Result<Vec<String>, String> 
 /// Whether the names read so far already hold `name`.
 /// Why:
 ///  One package trusted by two workloads is one publishable package,
-/// and the plan
-///       reads the list as a set.
+/// and the plan reads the list as a set.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

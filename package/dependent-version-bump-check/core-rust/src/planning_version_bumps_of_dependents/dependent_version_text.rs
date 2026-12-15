@@ -1,20 +1,15 @@
 //! What:
 //! Rewrite the top-level `version` value in a manifest's text,
-//! leaving every other
-//!       byte unchanged.
+//! leaving every other byte unchanged.
 //! Why:
 //! The bump is delivered as a full-content patch,
 //! so indentation,
 //! key order,
-//! line
-//!      endings and the trailing newline must survive exactly.
-//! This is the incumbent's
-//!      scanner (`manifest-text.ts:184-333`) over bytes:
-//! it tracks `{`/`[` depth outside
-//!      strings,
+//! line endings and the trailing newline must survive exactly.
+//! This is the incumbent's scanner (`manifest-text.ts:184-333`) over bytes:
+//! it tracks `{`/`[` depth outside strings,
 //! finds the first `"version"` key at depth one,
-//! and requires its raw value to
-//!      be exactly the JSON quoting of the expected version.
+//! and requires its raw value to be exactly the JSON quoting of the expected version.
 //!
 //! `manifest-text.ts` was deleted on 2026-10-13 in `642b6d72cb` with the TypeScript wrapper,
 //!  and `git show 642b6d72cb^:package/git-policy/cli/src/optional/repository-policy/manifest-text.ts` reads it there.
@@ -28,8 +23,7 @@
 /// `use` brings names from sibling files into this file.
 /// Why:
 ///  Failures are shape problems with the incumbent's messages;
-/// versions are quoted as
-///       `JSON.stringify` quotes them.
+/// versions are quoted as `JSON.stringify` quotes them.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -84,8 +78,7 @@ fn literal_end(
 
 /// What:
 /// The index of the first byte at or after `start` that is not JSON whitespace,
-/// or
-///       the length.
+/// or the length.
 /// `.position(...)` returns the offset of the first match.
 /// Why:
 ///  JSON allows space,
@@ -128,18 +121,15 @@ fn unterminated(path: &[u8]) -> WhatMakesAPolicyCheckIncomplete {
 
 /// What:
 /// Replace the value of the first top-level `"version"` key,
-/// which must be exactly
-///       `from` quoted,
+/// which must be exactly `from` quoted,
 /// with `to` quoted.
 /// `&str` borrows text;
 /// the result is owned.
 /// Why:
 ///  Only the version changes;
-/// a manifest whose first top-level `version` holds
-///       something else (an escaped spelling,
+/// a manifest whose first top-level `version` holds something else (an escaped spelling,
 /// a different value,
-/// a duplicate key whose
-///       first value differs) is refused rather than guessed at.
+/// a duplicate key whose first value differs) is refused rather than guessed at.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

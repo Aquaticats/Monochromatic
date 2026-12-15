@@ -5,13 +5,11 @@
 //! and a package's non-test source files.
 //! Why:
 //! The planner selects these from the tracked-path list itself,
-//! so the provider needs
-//!      no pathspec support.
+//! so the provider needs no pathspec support.
 //! The rules are the incumbent's:
 //! `isWorkspaceManifestPath`
 //!      (`dependent-version-bump-policy.ts:66-73`),
-//! the manifest pathspec
-//!      `:(glob)package/*/*/package.json`,
+//! the manifest pathspec `:(glob)package/*/*/package.json`,
 //! `PNPR_CONFIG_PATH`
 //!      (`publishable-names.ts:10`) and `isNonTestSourcePath` (`source-imports.ts:38-55`).
 //!
@@ -92,13 +90,11 @@ fn is_slash_byte(byte: &u8) -> bool {
 
 /// What:
 /// Whether a path is `package/<category>/<name>/package.json`.
-/// `.split(...)` yields the
-///       `/`-separated segments;
+/// `.split(...)` yields the `/`-separated segments;
 /// `Vec<&[u8]>` collects borrowed views of them.
 /// Why:
 ///  Only such a manifest is a workspace package;
-/// the incumbent's candidate test and
-///       its tracked-file pathspec both select exactly these paths.
+/// the incumbent's candidate test and its tracked-file pathspec both select exactly these paths.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -112,8 +108,7 @@ pub fn is_workspace_manifest_path(path: &[u8]) -> bool {
 
 /// What:
 /// The package directory of a workspace manifest path.
-/// `.strip_suffix(...)` returns
-///       the bytes before the suffix,
+/// `.strip_suffix(...)` returns the bytes before the suffix,
 /// or nothing when the path does not end with it.
 /// Why:
 ///  Source files are looked up under `<directory>/src/`.
@@ -133,8 +128,7 @@ pub(crate) fn package_directory(manifest_path: &[u8]) -> &[u8] {
 /// Why:
 ///  The file must sit under the package's `src/`,
 /// end with a source extension,
-/// and
-///       its name must not contain `.test.`.
+/// and its name must not contain `.test.`.
 /// A sibling directory sharing a prefix
 ///       (`package/module/ab` for `package/module/a`) does not count.
 ///

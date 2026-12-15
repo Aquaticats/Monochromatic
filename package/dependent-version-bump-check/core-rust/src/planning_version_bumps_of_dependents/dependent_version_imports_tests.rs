@@ -1,7 +1,6 @@
 //! What:
 //! Specifier detection,
-//! with every `importsPackage` case of
-//!       `source-imports.unit.test.ts` and each boundary of the keyword and quote rules.
+//! with every `importsPackage` case of `source-imports.unit.test.ts` and each boundary of the keyword and quote rules.
 //! Why:
 //! A missed import drops a bundled edge;
 //! a false one adds a bump.

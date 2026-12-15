@@ -1,8 +1,7 @@
 //! What:
 //! Release checks,
 //! exact increments and `JSON.stringify` quoting,
-//! with every
-//!       `patchBumpVersion` case of `dependent-version-bump.unit.test.ts`.
+//! with every `patchBumpVersion` case of `dependent-version-bump.unit.test.ts`.
 //! Why:
 //! A wrong increment or a wrong quote changes a patch or a finding message.
 //!

@@ -1,20 +1,16 @@
 //! What:
 //! Patch-bump a plain `major.minor.patch` release version,
-//! and quote text the way
-//!       `JSON.stringify` does.
+//! and quote text the way `JSON.stringify` does.
 //! Why:
 //! A dependent receives a patch bump.
-//! Only a plain release can be bumped
-//!      automatically;
+//! Only a plain release can be bumped automatically;
 //! anything else (a prerelease,
 //! build metadata,
 //! a leading zero,
-//! a
-//!      missing component) is reported for a bump by hand,
+//! a missing component) is reported for a bump by hand,
 //! with the incumbent's message
 //!      (`dependent-version-bump.ts:87-177`).
-//! The patch component is incremented as a
-//!      decimal digit string,
+//! The patch component is incremented as a decimal digit string,
 //! so it is exact at any size.
 //!
 //! `dependent-version-bump.ts` was deleted on 2026-10-13 in `642b6d72cb` with the TypeScript wrapper,
@@ -39,11 +35,9 @@ const DOT: u16 = 0x2e;
 
 /// What:
 /// A dependent whose version cannot be bumped automatically.
-/// `Vec<u16>` keeps the
-///       version as the code units JavaScript holds.
+/// `Vec<u16>` keeps the version as the code units JavaScript holds.
 /// Why:
-///  The policy turns this into a `dependent-version-unsupported` finding without a
-///       patch,
+///  The policy turns this into a `dependent-version-unsupported` finding without a patch,
 /// and the plan stops,
 /// exactly as the incumbent's throw stops it.
 ///
@@ -137,8 +131,7 @@ fn is_release_component(component: &[u16]) -> bool {
 /// `.rev()` walks from the last digit.
 /// Why:
 ///  An exact increment at any size;
-/// the incumbent's `Number(component) + 1` rounds
-///       above 2^53 and prints exponent notation from 10^21.
+/// the incumbent's `Number(component) + 1` rounds above 2^53 and prints exponent notation from 10^21.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -211,15 +204,13 @@ pub fn patch_bump_version(
 
 /// What:
 /// Quote code units as `JSON.stringify` quotes a string.
-/// `char::decode_utf16` pairs
-///       surrogates and yields an error for each unpaired one.
+/// `char::decode_utf16` pairs surrogates and yields an error for each unpaired one.
 /// Why:
 ///  Messages and the version edit compare against the incumbent's quoting:
 /// `"`,
 /// `\`
 ///       and the short control escapes are escaped,
-/// other units below U+0020 and unpaired
-///       surrogates become lower-case `\u` escapes,
+/// other units below U+0020 and unpaired surrogates become lower-case `\u` escapes,
 /// and everything else stays literal.
 ///
 /// In TS you'd write (pseudocode):

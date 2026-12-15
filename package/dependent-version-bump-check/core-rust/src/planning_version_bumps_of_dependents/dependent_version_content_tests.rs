@@ -1,6 +1,5 @@
 //! What:
-//! The failure conversions and the complete diagnostics of the dependent-version
-//!       planner.
+//! The failure conversions and the complete diagnostics of the dependent-version planner.
 //! Why:
 //! The wiring maps each variant to a failure code and prints the message as written,
 //!      so every variant's text is pinned.

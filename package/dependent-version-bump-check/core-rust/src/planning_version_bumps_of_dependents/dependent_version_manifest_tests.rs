@@ -1,8 +1,7 @@
 //! What:
 //! Strict decoding,
 //! strict JSON and fact extraction,
-//! with every case of
-//!       `manifest-text.unit.test.ts` for `readManifestDependencyFacts`.
+//! with every case of `manifest-text.unit.test.ts` for `readManifestDependencyFacts`.
 //! Why:
 //! The planner must accept exactly what `JSON.parse` accepts and read the same facts.
 //!
@@ -256,8 +255,7 @@ fn keeps_dependency_names_unique_within_a_field() {
 /// Escaped unpaired surrogates:
 /// refused in the name,
 /// dropped in dependency keys,
-/// kept in
-/// the version.
+/// kept in the version.
 #[test]
 fn handles_unpaired_surrogates_by_field() {
     assert_eq!(

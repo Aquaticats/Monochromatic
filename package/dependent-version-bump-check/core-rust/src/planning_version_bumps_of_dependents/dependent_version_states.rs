@@ -57,8 +57,7 @@ use std::collections::HashMap;
 /// One workspace manifest with what the plan needs from it.
 /// Why:
 ///  The patch is built from the exact current bytes;
-/// the text after an optional
-///       byte-order mark is what was parsed and what the version edit rewrites.
+/// the text after an optional byte-order mark is what was parsed and what the version edit rewrites.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -108,8 +107,7 @@ struct RawManifest {
 /// then parse each,
 /// base first.
 ///       `&mut dyn WorkspaceContent` lends any provider for writing;
-/// `?` returns a failure
-///       to the caller.
+/// `?` returns a failure to the caller.
 /// Why:
 ///  A malformed manifest at either state stops the plan,
 /// as in the incumbent.
@@ -205,8 +203,7 @@ pub(crate) fn bumped_names(states: &[ManifestState]) -> Vec<String> {
 /// Why:
 ///  With two packages of one name,
 /// a dependency edge cannot say which it means;
-/// the
-///       planner refuses rather than choosing one.
+/// the planner refuses rather than choosing one.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

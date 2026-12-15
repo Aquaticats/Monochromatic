@@ -1,8 +1,7 @@
 //! What:
 //! Manifest,
 //! configuration and source path selection,
-//! with every case of
-//!       `source-imports.unit.test.ts` for `isNonTestSourcePath`.
+//! with every case of `source-imports.unit.test.ts` for `isNonTestSourcePath`.
 //! Why:
 //! The planner selects every file it reads with these predicates.
 //!

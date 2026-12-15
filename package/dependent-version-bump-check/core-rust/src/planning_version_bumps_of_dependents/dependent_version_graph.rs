@@ -6,8 +6,7 @@
 //!      so its version must move too.
 //! This is the incumbent's closure and filter
 //!      (`dependent-version-bump.ts:183-350`):
-//! edges to names outside the workspace and
-//!      self edges are ignored,
+//! edges to names outside the workspace and self edges are ignored,
 //! the walk passes through unpublished packages and cycles,
 //!      and only publishable,
 //! versioned,
@@ -45,12 +44,10 @@ use std::collections::{
 
 /// What:
 /// One workspace package as the walk sees it.
-/// `Option<Vec<u16>>` is the version as
-///       JavaScript code units,
+/// `Option<Vec<u16>>` is the version as JavaScript code units,
 /// or nothing.
 /// Why:
-///  Edges are the names this package reaches through runtime fields or bundled
-///       development imports;
+///  Edges are the names this package reaches through runtime fields or bundled development imports;
 /// which ones count is decided before the walk.
 ///
 /// In TS you'd write (pseudocode):
@@ -96,10 +93,8 @@ pub struct PlannedBump {
 /// the result owns its names.
 /// Why:
 ///  The walk keeps a work stack of names whose dependents still need visiting,
-/// so it
-///       ends on cycles and never recurses.
-/// A raised package reached from another raised
-///       package is in the result;
+/// so it ends on cycles and never recurses.
+/// A raised package reached from another raised package is in the result;
 /// the caller decides what that means.
 ///
 /// In TS you'd write (pseudocode):
@@ -147,8 +142,7 @@ pub(crate) fn transitive_dependent_names(
 /// equal or greater.
 /// Why:
 ///  Rust compares `String`s by UTF-8 bytes,
-/// which orders characters above U+FFFF
-///       differently from characters between U+E000 and U+FFFF.
+/// which orders characters above U+FFFF differently from characters between U+E000 and U+FFFF.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -183,8 +177,7 @@ fn compare_bumps_by_name(
 /// The patch bumps for publishable dependents of the raised packages,
 /// sorted by name.
 ///       `Result<T, UnsupportedVersion>` is the plan,
-/// or the first dependent (in node order)
-///       whose version cannot be bumped automatically.
+/// or the first dependent (in node order) whose version cannot be bumped automatically.
 /// Why:
 ///  Raised packages already moved;
 /// a package without a version has nothing to bump;

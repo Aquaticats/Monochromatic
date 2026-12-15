@@ -1,25 +1,19 @@
 //! What:
 //! Read a block YAML document into the three node kinds a mapping,
-//! a sequence and a
-//!       scalar need.
+//! a sequence and a scalar need.
 //! Why:
 //! The publish set sits four levels down the generated registry configuration
 //!      (`auth.oidc[].workloads[].packages`),
-//! and a line scan cannot tell it from another
-//!      `packages:` key above it.
+//! and a line scan cannot tell it from another `packages:` key above it.
 //! Descent needs the nesting,
-//! so this reader builds it
-//!      from indentation alone:
-//! a key line and the deeper lines below it are one
-//!      mapping entry,
+//! so this reader builds it from indentation alone:
+//! a key line and the deeper lines below it are one mapping entry,
 //! and a deeper `- ` list is one sequence.
 //! Flow collections,
 //! block scalars,
 //! anchors,
-//! aliases and
-//!      tags are refused,
-//! because the generator writes none of them and a reader that
-//!      guessed at one would report a value it never read.
+//! aliases and tags are refused,
+//! because the generator writes none of them and a reader that guessed at one would report a value it never read.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -43,13 +37,10 @@ use std::collections::HashSet;
 
 /// What:
 /// How far the keys of an item's compact mapping sit from the item's dash:
-/// the dash and
-///       the one space `GENERATED_ITEM_GAP` names.
+/// the dash and the one space `GENERATED_ITEM_GAP` names.
 /// Why:
 ///  `- key: value` opens a mapping whose later keys line up under `key`,
-/// and
-///       `read_lines` refuses any line whose dash is followed by more than that one
-///       space,
+/// and `read_lines` refuses any line whose dash is followed by more than that one space,
 /// so the column this constant names is the column the text holds.
 ///
 /// In TS you'd write (pseudocode):
@@ -63,8 +54,7 @@ const ITEM_KEY_INDENT: usize = 1 + GENERATED_ITEM_GAP;
 /// Why:
 ///  Descent asks three questions:
 /// which entry has this key,
-/// which items does this
-///       sequence hold,
+/// which items does this sequence hold,
 /// and is this leaf a scalar.
 ///
 /// In TS you'd write (pseudocode):
@@ -99,8 +89,7 @@ pub(crate) enum YamlNode {
 /// answered by kind.
 /// Why:
 ///  A node of another kind answers "no" rather than panicking,
-/// so a wrong shape
-///       becomes a diagnostic.
+/// so a wrong shape becomes a diagnostic.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -109,8 +98,7 @@ pub(crate) enum YamlNode {
 impl YamlNode {
     /// The value of the entry named `key`,
     /// and nothing when this node is not a mapping
-    /// or
-    /// names no such key.
+    /// or names no such key.
     pub(crate) fn entry(
         &self,
         key: &str,
@@ -149,8 +137,7 @@ impl YamlNode {
 /// The document one text holds.
 /// Why:
 ///  The registry configuration is one block document;
-/// text this reader cannot read
-///       is a problem naming its line,
+/// text this reader cannot read is a problem naming its line,
 /// never an empty document.
 ///
 /// In TS you'd write (pseudocode):
@@ -268,13 +255,11 @@ fn parse_sequence(
 
 /// What:
 /// The mapping whose first entry is `content` at `indent`,
-/// or the one that starts at
-///       `index`,
+/// or the one that starts at `index`,
 /// and the index after its last line.
 /// Why:
 ///  An entry's children are the deeper lines below it;
-/// a repeated key of one
-///       mapping is refused,
+/// a repeated key of one mapping is refused,
 /// because two values for one name would be a guess.
 ///
 /// In TS you'd write (pseudocode):

@@ -3,8 +3,7 @@
 //! over the shape the generator writes and every form it refuses.
 //! Why:
 //! The publish set is four levels down,
-//! so the nesting is what a line scan could not
-//!      see;
+//! so the nesting is what a line scan could not see;
 //! each refusal here is a text the policy reports instead of reading a guess.
 //!
 //! In TS you'd write (pseudocode):
@@ -59,8 +58,7 @@ fn problem(text: &str) -> YamlProblem {
 }
 
 /// A key line and the deeper lines below it are one entry;
-/// a deeper dash list is one
-///       sequence,
+/// a deeper dash list is one sequence,
 /// and a comment or blank line changes nothing.
 #[test]
 fn reads_nesting_from_indentation() {
@@ -84,8 +82,7 @@ fn reads_nesting_from_indentation() {
 
 /// An item holds a scalar,
 /// a compact mapping whose later keys line up under its first,
-/// or
-///       a block on the lines below a lone dash.
+/// or a block on the lines below a lone dash.
 #[test]
 fn reads_the_three_shapes_of_an_item() {
     assert_eq!(
@@ -107,8 +104,7 @@ fn reads_the_three_shapes_of_an_item() {
 /// The generated configuration's own shape:
 /// providers,
 /// workloads,
-/// the identity mapping
-///       above the package list,
+/// the identity mapping above the package list,
 /// and a quoted registry key below it.
 #[test]
 fn reads_the_generated_configuration() {
@@ -172,8 +168,7 @@ fn reads_the_generated_configuration() {
 }
 
 /// A node of another kind answers no,
-/// so a wrong shape becomes a diagnostic rather than a
-///       panic.
+/// so a wrong shape becomes a diagnostic rather than a panic.
 #[test]
 fn answers_no_for_the_wrong_kind() {
     let node: YamlNode = scalars(&["a"]);
@@ -193,8 +188,7 @@ fn answers_no_for_the_wrong_kind() {
 
 /// A document that starts indented,
 /// a line deeper than the block above it,
-/// a dash where
-///       a key belongs,
+/// a dash where a key belongs,
 /// and a repeated key are each refused by line.
 #[test]
 fn refuses_what_it_cannot_place() {
@@ -257,8 +251,7 @@ fn refuses_what_it_cannot_place() {
 
 /// A tagged key is refused at its line:
 /// `!!str packages:` names the entry `packages` to a YAML parser,
-/// so the reader
-///       must not keep the tag in the name and answer "no such entry".
+/// so the reader must not keep the tag in the name and answer "no such entry".
 #[test]
 fn refuses_a_tagged_key_by_line() {
     assert_eq!(
@@ -277,10 +270,8 @@ fn refuses_a_tagged_key_by_line() {
     );
 }
 
-/// A chain of blocks deeper than the generated configuration is refused at the
-/// first line past its deepest key,
-/// and that bound is what keeps the reader's block
-///       recursion constant:
+/// A chain of blocks deeper than the generated configuration is refused at the first line past its deepest key,
+/// and that bound is what keeps the reader's block recursion constant:
 /// no document can nest further,
 /// so no document can grow the stack.
 #[test]
@@ -303,10 +294,8 @@ fn refuses_indentation_deeper_than_the_generated_configuration() {
 
 /// A '#' on a list item is refused by line,
 /// never read as a compact mapping:
-/// the
-///       generator writes no '#' on an item,
-/// and a colon inside a trailing comment used
-///       to turn the item into a mapping whose key held the comment.
+/// the generator writes no '#' on an item,
+/// and a colon inside a trailing comment used to turn the item into a mapping whose key held the comment.
 #[test]
 fn refuses_a_hash_on_a_list_item() {
     let text: &str = "\

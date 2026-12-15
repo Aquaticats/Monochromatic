@@ -1,7 +1,6 @@
 //! What:
 //! The byte-preserving version rewrite,
-//! with every `replaceManifestVersion` case of
-//!       `manifest-text.unit.test.ts` and the scanner's depth,
+//! with every `replaceManifestVersion` case of `manifest-text.unit.test.ts` and the scanner's depth,
 //! escape and resume rules.
 //! Why:
 //! The patch is the whole file,

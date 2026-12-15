@@ -1,13 +1,11 @@
 //! What:
 //! The line-level YAML reader,
 //! over the forms the generator writes,
-//! the JavaScript
-//!       trim cases that no longer apply,
+//! the JavaScript trim cases that no longer apply,
 //! and every form it refuses.
 //! Why:
 //! A line read wrongly is a nesting read wrongly,
-//! and a refused line is the only way
-//!      this reader says it cannot tell a publish set from another list.
+//! and a refused line is the only way this reader says it cannot tell a publish set from another list.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -32,8 +30,7 @@ fn lines(text: &str) -> Vec<YamlLine<'_>> {
 
 /// Blank lines and comments carry no structure;
 /// indentation is counted in spaces;
-/// a
-///       carriage return is not part of the content.
+/// a carriage return is not part of the content.
 #[test]
 fn reads_only_the_lines_that_carry_structure() {
     assert_eq!(
@@ -56,8 +53,7 @@ fn reads_only_the_lines_that_carry_structure() {
 }
 
 /// A tab indents nothing,
-/// and a document marker is a second document this reader does not
-///       read.
+/// and a document marker is a second document this reader does not read.
 #[test]
 fn refuses_a_tab_and_a_document_marker() {
     assert_eq!(
@@ -93,8 +89,7 @@ fn tells_an_item_from_a_scalar_that_begins_with_a_dash() {
 }
 
 /// A key ends at a colon a space or the line end follows,
-/// and a quoted key is one
-///       key even when it holds colons.
+/// and a quoted key is one key even when it holds colons.
 #[test]
 fn splits_a_key_from_its_scalar() {
     assert_eq!(
@@ -123,12 +118,10 @@ fn splits_a_key_from_its_scalar() {
 }
 
 /// A key this reader would have to guess at is refused,
-/// never stored under the
-///       text it happens to hold:
+/// never stored under the text it happens to hold:
 /// a tag,
 /// anchor,
-/// alias or block indicator
-///       means the entry has another name,
+/// alias or block indicator means the entry has another name,
 /// and an empty key names nothing.
 #[test]
 fn refuses_keys_it_does_not_read() {
@@ -184,8 +177,7 @@ fn refuses_keys_it_does_not_read() {
 
 /// Single quotes escape by doubling,
 /// double quotes read two escapes,
-/// a plain scalar
-///       ends at a comment,
+/// a plain scalar ends at a comment,
 /// and everything else is refused.
 #[test]
 fn reads_and_refuses_scalars() {
@@ -244,15 +236,12 @@ fn reads_and_refuses_scalars() {
 }
 
 /// A tab separates as a space does,
-/// and every other form this reader would have to guess
-///       at is refused:
+/// and every other form this reader would have to guess at is refused:
 /// a comment after a plain scalar,
 /// a tab before the comment,
-/// a
-///       mapping colon,
+/// a mapping colon,
 /// a comment or an item indicator where a value belongs,
-/// text after a
-///       closing quote with no space before it,
+/// text after a closing quote with no space before it,
 /// and a carriage return inside a line.
 #[test]
 fn reads_a_tab_and_refuses_every_form_it_does_not_read() {

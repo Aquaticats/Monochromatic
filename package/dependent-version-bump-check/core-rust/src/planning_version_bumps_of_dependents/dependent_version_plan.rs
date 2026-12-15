@@ -1,15 +1,11 @@
 //! What:
-//! Plan patch bumps for publishable dependents of packages whose version differs from
-//!       the base,
+//! Plan patch bumps for publishable dependents of packages whose version differs from the base,
 //! with the exact manifest bytes before and after each bump.
 //! Why:
 //! This is the one planner behind both entry points:
-//! the commit-time policy and the
-//!      release workflow's ripple,
+//! the commit-time policy and the release workflow's ripple,
 //! which will call the native wrapper's direct fix.
-//! It is
-//!      the incumbent's `planWorkspaceBumps` (`dependent-bump-workflow.ts:280-388`) over the
-//!      content seam:
+//! It is the incumbent's `planWorkspaceBumps` (`dependent-bump-workflow.ts:280-388`) over the content seam:
 //! it starts no Git process and reads no file.
 //!
 //! `dependent-bump-workflow.ts` was deleted on 2026-10-13 in `642b6d72cb` with the TypeScript wrapper,
@@ -65,12 +61,10 @@ use crate::planning_version_bumps_of_dependents::dependent_version_text::replace
 
 /// What:
 /// One dependent bump with the manifest change that performs it.
-/// `Vec<u8>` holds
-///       exact file bytes.
+/// `Vec<u8>` holds exact file bytes.
 /// Why:
 ///  The policy turns it into a full-content patch of a tracked file;
-/// the release path
-///       writes `replacement` after checking the file still holds `original`.
+/// the release path writes `replacement` after checking the file still holds `original`.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -88,8 +82,7 @@ pub struct ManifestBump {
     /// Its exact current bytes.
     pub original: Vec<u8>,
     /// The same bytes with only the version value changed;
-    /// a leading byte-order mark is
-    /// kept.
+    /// a leading byte-order mark is kept.
     pub replacement: Vec<u8>,
 }
 
@@ -117,8 +110,7 @@ pub struct WorkspaceBumpPlan {
 /// How planning ended when nothing failed.
 /// Why:
 ///  A dependent that needs a bump but holds no plain release stops the plan;
-/// the
-///       policy reports it for a bump by hand,
+/// the policy reports it for a bump by hand,
 /// the release path fails.
 ///
 /// In TS you'd write (pseudocode):
@@ -148,8 +140,7 @@ pub enum PlanOutcome {
 ///  Without the configuration,
 /// or with one that lists no publishable name,
 /// which dependents a raise reaches is unknown,
-/// so the plan fails naming the file
-///       rather than reporting an empty ripple.
+/// so the plan fails naming the file rather than reporting an empty ripple.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -191,8 +182,7 @@ fn publishable_names(
 /// The manifest change for one planned bump.
 /// Why:
 ///  The edit rewrites the parsed text;
-/// the original bytes before it (a byte-order
-///       mark) are kept.
+/// the original bytes before it (a byte-order mark) are kept.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -223,8 +213,7 @@ fn manifest_bump(
 /// for the named raised packages.
 /// Why:
 ///  One early exit of `plan_workspace_bumps` ends with the empty plan,
-/// and a named function takes the
-///       place of the closure that built it.
+/// and a named function takes the place of the closure that built it.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -241,10 +230,8 @@ fn planned_without_bumps(bumped_names: Vec<String>) -> PlanOutcome {
 /// Plan patch bumps for publishable dependents of raised packages.
 /// Why:
 ///  Reads every manifest at both states;
-/// the registry configuration only when a
-///       version was raised;
-/// source files only of dependents whose development edges could
-///       carry a raised version.
+/// the registry configuration only when a version was raised;
+/// source files only of dependents whose development edges could carry a raised version.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

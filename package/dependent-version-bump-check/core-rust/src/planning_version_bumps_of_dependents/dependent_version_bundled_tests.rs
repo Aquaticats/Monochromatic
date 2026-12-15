@@ -1,12 +1,10 @@
 //! What:
 //! Which dependents are scanned,
 //! which edges their source confirms,
-//! and which files
-//!       are read.
+//! and which files are read.
 //! Why:
 //! Scanning reads source files;
-//! it must read only what can change the plan and
-//!      confirm exactly the edges the incumbent confirms.
+//! it must read only what can change the plan and confirm exactly the edges the incumbent confirms.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts

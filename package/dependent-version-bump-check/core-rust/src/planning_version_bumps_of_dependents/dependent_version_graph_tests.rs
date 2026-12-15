@@ -1,7 +1,6 @@
 //! What:
 //! The closure and plan,
-//! with every `planDependentBumps` case of
-//!       `dependent-version-bump.unit.test.ts`.
+//! with every `planDependentBumps` case of `dependent-version-bump.unit.test.ts`.
 //! Why:
 //! The walk decides which packages are released again.
 //!

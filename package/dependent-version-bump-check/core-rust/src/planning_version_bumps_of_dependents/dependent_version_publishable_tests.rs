@@ -1,13 +1,11 @@
 //! What:
 //! Publishable-name reading,
 //! over the document the generator writes,
-//! a narrower list
-//!       above the publish set,
+//! a narrower list above the publish set,
 //! and every text the reader refuses.
 //! Why:
 //! A name missing from the list is never bumped,
-//! and a publish set the reader cannot find must
-//!      never read as "nothing to bump".
+//! and a publish set the reader cannot find must never read as "nothing to bump".
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -61,8 +59,7 @@ fn items(names: &[&str]) -> String {
 
 /// The publish set is the workload list,
 /// not the permission pattern below it,
-/// and
-///       the rest of the generated file is read on the way.
+/// and the rest of the generated file is read on the way.
 #[test]
 fn reads_the_workload_list_of_the_generated_document() {
     let mut text: String = provider(&items(&["@s/a", "@s/b"]));
@@ -80,8 +77,7 @@ fn reads_the_workload_list_of_the_generated_document() {
 }
 
 /// A narrower workload list above the publish set does not hide it:
-/// the set is
-///       every list a trusted workload may publish.
+/// the set is every list a trusted workload may publish.
 #[test]
 fn reads_every_workload_list_below_the_first() {
     let text: &str = "\
@@ -105,8 +101,7 @@ auth:
 }
 
 /// A second provider above the first counts too,
-/// and a name listed twice is read
-///       once.
+/// and a name listed twice is read once.
 #[test]
 fn reads_every_provider_and_drops_a_repeat() {
     let text: &str = "\
@@ -129,8 +124,7 @@ auth:
 
 /// An empty publish set,
 /// a document without `auth.oidc`,
-/// and a workload whose
-///       `packages` is a mapping are each refused by name.
+/// and a workload whose `packages` is a mapping are each refused by name.
 #[test]
 fn refuses_a_publish_set_it_cannot_read() {
     assert_eq!(
@@ -168,8 +162,7 @@ fn refuses_a_publish_set_it_cannot_read() {
 }
 
 /// A text this reader cannot read is refused with the line it stopped at,
-/// so
-///       the diagnostic names a place to look.
+/// so the diagnostic names a place to look.
 #[test]
 fn refuses_text_it_cannot_read_by_line() {
     assert_eq!(
@@ -230,11 +223,9 @@ auth:
     );
 }
 
-/// A sequence item with more spaces after its dash than the generator writes is
-/// refused by line:
+/// A sequence item with more spaces after its dash than the generator writes is refused by line:
 /// the reader aligns a compact mapping's keys two columns after the dash,
-/// and a wider
-///       gap would put the workload's keys inside the entry above them.
+/// and a wider gap would put the workload's keys inside the entry above them.
 #[test]
 fn refuses_a_sequence_item_with_a_wider_gap_than_the_generator_writes() {
     let text: &str = "\
@@ -258,8 +249,7 @@ auth:
 /// A document marker inside a line is refused by line,
 /// never stored as part of a key:
 /// `--- auth:` opens a second document to a YAML parser,
-/// and reading its keys as the
-///       first document's would report a publish set it never read.
+/// and reading its keys as the first document's would report a publish set it never read.
 #[test]
 fn refuses_a_document_marker_inside_a_line() {
     let text: &str = "\

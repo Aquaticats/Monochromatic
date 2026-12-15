@@ -3,8 +3,7 @@
 //! Why:
 //! A development dependency is bundled,
 //! and so carries a bump,
-//! only when non-test
-//!      source imports it.
+//! only when non-test source imports it.
 //! This is the incumbent's specifier scan (`source-imports.ts:59-264`):
 //!      a quoted specifier equal to the name,
 //! or starting with the name and `/`,
@@ -12,8 +11,7 @@
 //!      after `from`,
 //! `import`,
 //! `import(` or `require(`.
-//! Every character it inspects is
-//!      ASCII,
+//! Every character it inspects is ASCII,
 //! so scanning UTF-8 bytes decides exactly what scanning UTF-16 units decides.
 //!
 //! `source-imports.ts` was deleted on 2026-10-13 in `642b6d72cb` with the TypeScript wrapper,
@@ -100,8 +98,7 @@ fn is_not_whitespace_byte(byte: &u8) -> bool {
 
 /// What:
 /// Whether one of the keywords ends exactly at `end`,
-/// with no identifier byte before
-///       it.
+/// with no identifier byte before it.
 /// `.checked_sub` is subtraction that yields nothing instead of going below zero.
 /// Why:
 ///  A keyword must be a whole word.
@@ -167,8 +164,7 @@ fn is_specifier_position(
 /// What:
 /// Whether source text imports the package or one of its subpaths.
 ///       `.match_indices(...)` yields each non-overlapping occurrence from the left,
-/// the
-///       same occurrences the incumbent's `indexOf` loop visits.
+/// the same occurrences the incumbent's `indexOf` loop visits.
 /// Why:
 ///  The character before an occurrence must open a quote,
 /// the one after must close it

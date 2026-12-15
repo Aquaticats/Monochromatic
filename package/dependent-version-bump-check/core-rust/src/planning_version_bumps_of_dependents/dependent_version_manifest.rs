@@ -1,21 +1,16 @@
 //! What:
 //! Read the facts a dependent bump needs from one `package.json`:
 //! its name,
-//! its
-//!       version,
+//! its version,
 //! and the workspace names it depends on.
 //! Why:
 //! The incumbent parses manifests with `JSON.parse` (`manifest-text.ts:130-161`).
-//! This
-//!      module accepts exactly JSON:
-//! it parses with the crate's JSONC parser and first
-//!      refuses the two things JSONC adds,
+//! This module accepts exactly JSON:
+//! it parses with the crate's JSONC parser and first refuses the two things JSONC adds,
 //! comments and trailing commas.
-//! Keys follow
-//!      `JSON.parse`:
+//! Keys follow `JSON.parse`:
 //! the last duplicate wins.
-//! A manifest is decoded as strict UTF-8 after
-//!      one optional byte-order mark,
+//! A manifest is decoded as strict UTF-8 after one optional byte-order mark,
 //! as the incumbent's fatal `TextDecoder` does.
 //!
 //! `manifest-text.ts` was deleted on 2026-10-13 in `642b6d72cb` with the TypeScript wrapper,
@@ -51,8 +46,7 @@ use std::collections::HashSet;
 
 /// What:
 /// The byte-order mark a UTF-8 decoder removes before the text.
-/// `char` is one Unicode
-///       scalar value.
+/// `char` is one Unicode scalar value.
 /// Why:
 ///  The incumbent's `TextDecoder` strips one;
 /// the planner keeps it in patched bytes.
@@ -79,16 +73,13 @@ const RUNTIME_DEPENDENCY_FIELDS: &[&str] =
 /// What:
 /// The dependency facts of one manifest.
 /// `Option<Vec<u16>>` is "UTF-16 code units,
-/// or
-///       nothing":
+/// or nothing":
 /// the version is kept as JavaScript holds it,
-/// so an escaped unpaired
-///       surrogate survives comparison and quoting.
+/// so an escaped unpaired surrogate survives comparison and quoting.
 /// Why:
 ///  The plan compares versions between states,
 /// bumps release versions,
-/// and walks
-///       names.
+/// and walks names.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -103,8 +94,7 @@ pub struct ManifestFacts {
     pub version: Option<Vec<u16>>,
     /// Names under `dependencies`,
     /// `peerDependencies` and `optionalDependencies`,
-    /// in that
-    /// field order,
+    /// in that field order,
     /// each field's names in first-occurrence order.
     pub runtime_dependency_names: Vec<String>,
     /// Names under `devDependencies`.
@@ -116,8 +106,7 @@ pub struct ManifestFacts {
 ///       `std::str::from_utf8` checks the bytes and borrows them as text.
 /// Why:
 ///  A file that is not UTF-8 cannot be read as JSON or YAML text.
-/// The caller learns
-///       how many bytes the mark took from the length difference.
+/// The caller learns how many bytes the mark took from the length difference.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -147,8 +136,7 @@ pub(crate) fn strict_text<'bytes>(
 /// Why:
 ///  `JSON.parse` rejects both;
 /// the JSONC parser accepts both.
-/// Everything else the
-///       JSONC parser rejects,
+/// Everything else the JSONC parser rejects,
 /// `JSON.parse` rejects too.
 ///
 /// In TS you'd write (pseudocode):
@@ -193,8 +181,7 @@ fn jsonc_extension(text: &str) -> Option<&'static str> {
 /// The refusal for a manifest whose text is not one JSON value.
 /// Why:
 ///  `parse_json` builds the same refusal for several causes,
-/// and a named function takes the place of a
-///       closure that only borrowed `path`.
+/// and a named function takes the place of a closure that only borrowed `path`.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -214,12 +201,9 @@ fn manifest_syntax(
 /// Parse text as one JSON value of any kind.
 /// Why:
 ///  The JSONC parser accepts only an object or array at the root,
-/// while `JSON.parse`
-///       accepts any value;
-/// wrapping the text in `[` and `]` and requiring exactly one
-///       element accepts exactly the JSON values.
-/// A non-object root then fails as a shape
-///       problem,
+/// while `JSON.parse` accepts any value;
+/// wrapping the text in `[` and `]` and requiring exactly one element accepts exactly the JSON values.
+/// A non-object root then fails as a shape problem,
 /// as in the incumbent,
 /// instead of as a syntax error.
 ///
@@ -276,17 +260,14 @@ fn member<'value>(
 /// The keys of one dependency field,
 /// unique,
 /// in first-occurrence order;
-/// nothing when
-///       the field is absent or not an object.
+/// nothing when the field is absent or not an object.
 /// Why:
-///  A key holding an unpaired surrogate cannot be a workspace name (the planner
-///       refuses such names),
+///  A key holding an unpaired surrogate cannot be a workspace name (the planner refuses such names),
 /// so dropping it cannot change any edge.
 /// Gotcha:
 /// `Object.keys` lists integer-like keys first;
 /// this keeps source order.
-/// No result
-///         of the plan depends on the order of names.
+/// No result of the plan depends on the order of names.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -318,8 +299,7 @@ fn dependency_names(
 /// What:
 /// A shape problem with the incumbent's message for a manifest.
 /// Why:
-///  Shape problems compare message for message with the incumbent's
-///       `ManifestShapeError`.
+///  Shape problems compare message for message with the incumbent's `ManifestShapeError`.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -340,13 +320,11 @@ pub(crate) fn shape(
 /// Why:
 ///  A manifest must be a JSON object with a string `name` and,
 /// when present,
-/// a string
-///       `version`;
+/// a string `version`;
 /// dependency fields that are not objects contribute nothing.
 /// Gotcha:
 /// A name holding an escaped unpaired surrogate is refused here;
-/// the incumbent
-///         accepts it,
+/// the incumbent accepts it,
 /// but no npm package can carry it and messages could not show it.
 ///
 /// In TS you'd write (pseudocode):

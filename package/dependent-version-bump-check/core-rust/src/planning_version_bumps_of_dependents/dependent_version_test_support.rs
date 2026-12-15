@@ -1,13 +1,10 @@
 //! What:
 //! An in-memory workspace for the dependent-version planner's tests,
-//! which records
-//!       every read.
+//! which records every read.
 //! Why:
 //! The planner reads through the content seam only,
-//! so tests answer from memory and
-//!      can prove which files were read and in what order,
-//! and what happens when a read
-//!      fails.
+//! so tests answer from memory and can prove which files were read and in what order,
+//! and what happens when a read fails.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -197,8 +194,7 @@ pub fn manifest_text(fields: &str) -> String {
 pub const CONFIG_PATH: &str = "package/config/pnpr/config.yaml";
 
 /// One rendered list item of the generator's package list,
-/// at the indent the generator writes
-///       it.
+/// at the indent the generator writes it.
 fn config_item(name: &str) -> String {
     return format!("            - '{name}'");
 }
@@ -207,8 +203,7 @@ fn config_item(name: &str) -> String {
 /// Why:
 ///  The publish set is the OIDC workload list,
 /// inside `auth.oidc[].workloads[]`;
-/// every
-///       other line is noise the reader has to descend through.
+/// every other line is noise the reader has to descend through.
 pub fn config_text(names: &[&str]) -> String {
     let items: Vec<String> = names
         .iter()

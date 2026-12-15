@@ -1,17 +1,12 @@
 //! What:
 //! Decide which development dependencies each dependent bundles,
-//! reading source
-//!       only where an edge could carry a raised version.
+//! reading source only where an edge could carry a raised version.
 //! Why:
-//! A development dependency ships inside a dependent only when its non-test source
-//!      imports it.
-//! Scanning every package's source on every commit would read the whole
-//!      workspace,
+//! A development dependency ships inside a dependent only when its non-test source imports it.
+//! Scanning every package's source on every commit would read the whole workspace,
 //! so,
 //! as in the incumbent (`dependent-bump-workflow.ts:176-278`),
-//! only
-//!      dependents that could reach a raised package if every development dependency were
-//!      bundled are scanned,
+//! only dependents that could reach a raised package if every development dependency were bundled are scanned,
 //! and only for edges that lead toward a raised package.
 //!
 //! `dependent-bump-workflow.ts` was deleted on 2026-10-13 in `642b6d72cb` with the TypeScript wrapper,
@@ -26,8 +21,7 @@
 /// `use` brings names from sibling files and the standard library into this file.
 /// Why:
 ///  The superset walk is the plan's own walk;
-/// source paths and imports have their
-///       own modules.
+/// source paths and imports have their own modules.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -56,8 +50,7 @@ use std::collections::HashSet;
 /// The development dependencies of one dependent that could carry a raised version.
 /// Why:
 ///  An edge to a package outside the superset and the raised set leads nowhere;
-/// a self
-///       edge is never an edge.
+/// a self edge is never an edge.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -78,14 +71,11 @@ fn candidate_edges(
 
 /// What:
 /// The texts of a package's non-test source files.
-/// `String::from_utf8_lossy`
-///       replaces bytes that are not UTF-8 with U+FFFD,
-/// as the incumbent's lenient decoder
-///       does.
+/// `String::from_utf8_lossy` replaces bytes that are not UTF-8 with U+FFFD,
+/// as the incumbent's lenient decoder does.
 /// Why:
 ///  A source file only needs scanning for specifiers,
-/// so undecodable bytes are not a
-///       failure.
+/// so undecodable bytes are not a failure.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -109,8 +99,7 @@ fn source_texts(
 /// What:
 /// For each state,
 /// in order,
-/// the development dependencies its source imports among
-///       those that could carry a raised version.
+/// the development dependencies its source imports among those that could carry a raised version.
 /// `Vec<Vec<String>>` is one list per state.
 /// Why:
 ///  These become edges of the plan's walk alongside the runtime edges.

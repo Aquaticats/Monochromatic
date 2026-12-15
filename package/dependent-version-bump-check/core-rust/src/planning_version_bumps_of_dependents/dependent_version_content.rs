@@ -1,18 +1,14 @@
 //! What:
 //! The repository content the dependent-version planner reads,
-//! behind one small
-//!       interface,
+//! behind one small interface,
 //! and the two ways planning can fail to finish.
 //! Why:
 //! The planner is pure with respect to the repository:
-//! it never starts Git and never
-//!      reads the filesystem.
-//! The policy's wiring answers from the wrapper's candidate
-//!      layer,
+//! it never starts Git and never reads the filesystem.
+//! The policy's wiring answers from the wrapper's candidate layer,
 //! the release path from the worktree,
 //! and tests from memory.
-//! Failures are
-//!      reported by cause:
+//! Failures are reported by cause:
 //! content that could not be read is `content-unavailable`;
 //!      content that was read but that the planner cannot use is `policy-incomplete`.
 //!
@@ -26,14 +22,12 @@
 
 /// What:
 /// The Git file mode of a tracked path.
-/// An `enum` is a closed set of named
-///       alternatives;
+/// An `enum` is a closed set of named alternatives;
 /// `#[derive(...)]` generates copying,
 /// debug printing and `==`.
 /// Why:
 ///  Only ordinary files can receive a full-content patch,
-/// so the policy drops a
-///       bump whose manifest is a symbolic link or a submodule,
+/// so the policy drops a bump whose manifest is a symbolic link or a submodule,
 /// as the incumbent does
 ///       (`dependent-version-bump-policy.ts:209`).
 ///
@@ -62,8 +56,7 @@ pub enum TrackedMode {
 /// not necessarily UTF-8.
 /// Why:
 ///  The planner selects manifests,
-/// the registry configuration and source files from
-///       this list itself,
+/// the registry configuration and source files from this list itself,
 /// so the provider needs no knowledge of what the planner reads.
 ///
 /// In TS you'd write (pseudocode):
@@ -82,15 +75,12 @@ pub struct TrackedPath {
 /// What:
 /// Something the provider could not read.
 /// `Option<Vec<u8>>` is "a path,
-/// or
-///       nothing" (nothing when the tracked-path listing itself failed);
-/// `String` is
-///       owned UTF-8 text.
+/// or nothing" (nothing when the tracked-path listing itself failed);
+/// `String` is owned UTF-8 text.
 /// Why:
 ///  The engine reports this as `content-unavailable`:
 /// the policy is intact,
-/// its
-///       input is missing.
+/// its input is missing.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -107,8 +97,7 @@ pub struct ContentUnavailable {
 
 /// What:
 /// The repository facts the planner reads.
-/// A `trait` is a named set of methods a
-///       type promises to provide,
+/// A `trait` is a named set of methods a type promises to provide,
 /// like a TS `interface`;
 /// `&mut self` lends the provider
 ///       for writing,
@@ -117,10 +106,8 @@ pub struct ContentUnavailable {
 /// Why:
 ///  The planner asks only for what it needs:
 /// every manifest at both states,
-/// the
-///       registry configuration once a version was raised,
-/// and source files of the
-///       dependents whose bundled imports decide an edge.
+/// the registry configuration once a version was raised,
+/// and source files of the dependents whose bundled imports decide an edge.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -128,8 +115,7 @@ pub struct ContentUnavailable {
 /// ```
 pub trait WorkspaceContent {
     /// Every tracked path in the candidate state,
-    /// in the provider's order (Git's index
-    /// order in the wrapper).
+    /// in the provider's order (Git's index order in the wrapper).
     fn tracked_paths(&mut self) -> Result<Vec<TrackedPath>, ContentUnavailable>;
     /// The bytes of a tracked path in the candidate state.
     fn candidate_bytes(
@@ -137,8 +123,7 @@ pub trait WorkspaceContent {
         path: &[u8],
     ) -> Result<Vec<u8>, ContentUnavailable>;
     /// The bytes of a path at the comparison base (`HEAD` for the policy),
-    /// or nothing when
-    /// the base lacks it.
+    /// or nothing when the base lacks it.
     fn base_bytes(
         &mut self,
         path: &[u8],
@@ -149,10 +134,8 @@ pub trait WorkspaceContent {
 /// Why the planner's own machinery could not finish although its input was read.
 /// Why:
 ///  The engine reports each of these as `policy-incomplete`.
-/// `ManifestShape` carries
-///       the incumbent's `ManifestShapeError` text exactly,
-/// so both implementations can
-///       be compared message for message.
+/// `ManifestShape` carries the incumbent's `ManifestShapeError` text exactly,
+/// so both implementations can be compared message for message.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -173,8 +156,7 @@ pub enum WhatMakesAPolicyCheckIncomplete {
         detail: String,
     },
     /// A manifest is JSON but lacks a fact the plan needs,
-    /// or its version cannot be
-    /// rewritten in place.
+    /// or its version cannot be rewritten in place.
     ManifestShape {
         /// The manifest.
         path: Vec<u8>,
@@ -183,8 +165,7 @@ pub enum WhatMakesAPolicyCheckIncomplete {
         problem: String,
     },
     /// Two workspace manifests declare the same package name,
-    /// so the dependency graph is
-    /// ambiguous.
+    /// so the dependency graph is ambiguous.
     DuplicateName {
         /// The shared name.
         name: String,
@@ -207,8 +188,7 @@ pub enum WhatMakesAPolicyCheckIncomplete {
 
 /// What:
 /// Any failure to finish planning.
-/// `From` conversions below let `?` lift either
-///       cause into this type.
+/// `From` conversions below let `?` lift either cause into this type.
 /// Why:
 ///  The wiring maps the two variants to the two engine failure codes.
 ///
@@ -232,8 +212,7 @@ pub enum PlanError {
 
 /// What:
 /// Lift an unreadable-content failure into a planning failure.
-/// `impl Trait for Type`
-///       gives a type the methods a trait requires.
+/// `impl Trait for Type` gives a type the methods a trait requires.
 /// Why:
 ///  Lets the planner write `content.candidate_bytes(path)?`.
 ///
@@ -266,8 +245,7 @@ impl From<WhatMakesAPolicyCheckIncomplete> for PlanError {
 
 /// What:
 /// Show a repository path as text.
-/// `String::from_utf8_lossy` replaces bytes that are
-///       not UTF-8 with U+FFFD;
+/// `String::from_utf8_lossy` replaces bytes that are not UTF-8 with U+FFFD;
 /// `.into_owned()` makes the result an owned `String`.
 /// Why:
 ///  Messages and finding paths are text;
@@ -286,8 +264,7 @@ const HATCH: &str = "--no-enforce-mono/dependent-version-bump";
 
 /// What:
 /// The complete diagnostic for a planning failure,
-/// naming the input and every way
-///       forward.
+/// naming the input and every way forward.
 /// Why:
 ///  The person who ran the command must be able to act without reading the source.
 ///
