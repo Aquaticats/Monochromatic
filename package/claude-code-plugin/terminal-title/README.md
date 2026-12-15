@@ -104,6 +104,24 @@ so `/dev/tty` is accessible.
 
 ## Setup
 
+A marketplace install wires only the events `.claude-plugin/plugin.json` declares:
+`PreToolUse`,
+`PostToolUse`,
+`SessionStart`,
+`SessionEnd`,
+`Stop`,
+`UserPromptSubmit` and `Notification`.
+The `.claude/settings.local.json` block registers those events and the ones the manifest omits:
+`InstructionsLoaded`,
+`PermissionRequest`,
+`PostToolUseFailure`,
+`SubagentStart`,
+`SubagentStop`,
+`TeammateIdle`,
+`TaskCompleted`,
+`ConfigChange`,
+`WorktreeRemove` and `PreCompact`.
+
 Install the package to your workspace root,
 which makes the `cctt` bin available.
 Then add the hook to `.claude/settings.local.json`:
