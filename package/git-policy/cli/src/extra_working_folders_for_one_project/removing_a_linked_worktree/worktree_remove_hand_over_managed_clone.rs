@@ -12,6 +12,15 @@ use super::{
     why_this_is_another_worktree,
 };
 
+use crate::extra_working_folders_for_one_project::copying_ignored_files_around_one_git_command::{
+    a_worktrees_cleanliness_sentence::a_worktrees_cleanliness_sentence,
+    the_removals_cancelling,
+};
+use crate::extra_working_folders_for_one_project::reading_attribute_files_and_proving_removal_cleanliness::the_slots_cleanliness::{
+    TheLiveCleanliness, TheSlotToCheck, TheSlotsCleanliness,
+};
+use super::GitContext;
+
 /// What:
 ///  Run only the unforced,
 ///  managed removal for a fresh clone the merge handed over.
@@ -32,13 +41,6 @@ pub(super) fn remove_the_queued_clone(
     admin: &Path,
     creation: &Creation,
 ) -> Result<(), String> {
-    use crate::extra_working_folders_for_one_project::copying_ignored_files_around_one_git_command::{
-        a_worktrees_cleanliness_sentence::a_worktrees_cleanliness_sentence,
-        the_removals_cancelling,
-    };
-    use crate::extra_working_folders_for_one_project::reading_attribute_files_and_proving_removal_cleanliness::the_slots_cleanliness::{
-        TheLiveCleanliness, TheSlotToCheck, TheSlotsCleanliness,
-    };
     use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_removal_goes_around_a_foreign_volume::volumes_below;
     use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::registration_home::slot_of;
     use crate::removing_a_worktree_clone_and_settling_what_it_leaves::{
@@ -72,13 +74,12 @@ pub(super) fn remove_the_queued_clone(
         let cleanliness = TheLiveCleanliness {
             context: look.context,
         };
-        cleanliness
-            .the_slot_is_clean(&TheSlotToCheck {
-                slot: target,
-                registration: admin,
-                common_dir: common,
-            })
-            .map_err(|refusal| return a_worktrees_cleanliness_sentence(&slot, &refusal))?;
+        let places = TheSlotToCheck {
+            slot: target,
+            registration: admin,
+            common_dir: common,
+        };
+        check_clone_contents(look.context, &slot, &places, &cleanliness)?;
 
         // What: read the identity again after the potentially long content check.
         // Why: the removal is allowed only for the registration, binding and lock the merge authorized.
@@ -95,6 +96,10 @@ pub(super) fn remove_the_queued_clone(
                 "the clone, registration or lock changed during the removal checks",
             ));
         }
+        // Name each ignored entry before unmounting the clone takes away the last chance to read it.
+        crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_removal_deletions::record_the_entries_a_removal_takes(
+            look.context, common, admin, target,
+        );
         return Ok(());
     };
     let answer = remove_after_check(
@@ -112,5 +117,30 @@ pub(super) fn remove_the_queued_clone(
         return Err(answer.lines);
     }
     log(answer.lines.trim_end());
+    return Ok(());
+}
+
+/// The same content proof as a manual unforced removal,
+/// with a controlled scan for the case where Git work changes during that proof.
+pub(crate) fn check_clone_contents(
+    context: &GitContext,
+    slot: &str,
+    places: &TheSlotToCheck<'_>,
+    scan: &dyn TheSlotsCleanliness,
+) -> Result<(), String> {
+    scan.the_slot_is_clean(places)
+        .map_err(|refusal| return a_worktrees_cleanliness_sentence(slot, &refusal))?;
+    // What: ask again about detached commits and edits hidden by index flags.
+    // Why: Git can create new work during a scan without changing the registration or any visible bytes.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // if (gitWorkItWouldDestroy(context, places)) return keep()
+    // ```
+    if let Some(why) = crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_removal_git_work_it_would_destroy::git_work_it_would_destroy(
+        context, places.common_dir, places.slot, places.registration,
+    ) {
+        return Err(why);
+    }
     return Ok(());
 }

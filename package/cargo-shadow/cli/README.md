@@ -3025,6 +3025,8 @@ Six mechanisms
   a surviving registration,
   a configured mount or a path that is back keeps protection.
   Once a pass sees a different occupant it drops the old evidence and keeps the mount line.
+  A pass in a different mount namespace cannot replace the original checkout's observation.
+  A pass during unmount keeps the observation while the same binding still accounts for the empty folder.
   A plain line that already existed stays plain.
   Follow the [worktree removal guide][retired-mount] for older or ambiguous entries.
 

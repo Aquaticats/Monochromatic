@@ -3081,3 +3081,94 @@ fn the_service_never_spends_a_clone_request_on_an_ordinary_replacement() {
     assert!(linked.worktree.join("tracked.txt").is_file());
     assert!(linked.common.join("worktrees/topic/gitdir").is_file());
 }
+
+/// What:
+///  Land the same clone again after a failed service attempt.
+/// Why:
+///  The creation digest must remain stable across landings,
+///  but the old failed job must not absorb a new request.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// expect(newLanding.id).not.toEqual(failed.id)
+/// expect(newLanding.oid).toEqual(failed.oid)
+/// ```
+#[cfg(target_os = "linux")]
+#[test]
+fn a_later_landing_can_queue_the_same_clone_after_a_refusal() {
+    use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_names_states_lease_and_verdicts_of_a_queued_work_item::work_item_state_directories_and_claim_names::FAILED;
+
+    let linked = a_repository_with_a_linked_worktree("retry-clone-on-second-landing");
+    let admin = linked.common.join("worktrees/topic");
+    let work = work_directory(&linked.common);
+    let mut first = worktree_removal_item(&linked.common, &linked.worktree, &admin);
+    first.oid = "7".repeat(64);
+    first.created = String::from("2026-12-14T23:59:59.000Z");
+    enqueue(&work, &first).expect("enqueue the first landing");
+    let failed = state_directory(&work, FAILED).join(first.id());
+    std::fs::rename(pending_record_path(&linked.common, &first), &failed)
+        .expect("the service kept it");
+    let mut next = first.clone();
+    next.created = String::from("2026-12-15T00:00:01.000Z");
+    enqueue(&work, &next).expect("enqueue another landing");
+    assert!(failed.is_file());
+    let path = pending_record_path(&linked.common, &next);
+    assert!(
+        path.is_file(),
+        "the later landing needs its own record: {path:?}"
+    );
+    let on_disk =
+        WorkItem::decode(&std::fs::read_to_string(&path).expect("pending")).expect("work item");
+    assert_eq!(on_disk.oid, first.oid);
+    assert_eq!(on_disk.id(), next.id());
+    assert_ne!(first.id(), next.id());
+}
+
+/// What:
+///  Complete the tracked-file scan while another Git makes an empty commit on a detached HEAD.
+/// Why:
+///  Every byte is still clean but only the worktree to be removed names the new commit.
+///  Losing its registration would strand that commit.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// expect(checkCloneContents(commitWhileClean)).toKeepTheCommit()
+/// ```
+#[cfg(target_os = "linux")]
+#[test]
+fn a_clean_clone_stays_when_its_detached_commit_arrives_during_the_content_proof() {
+    use crate::extra_working_folders_for_one_project::reading_attribute_files_and_proving_removal_cleanliness::the_slots_cleanliness::{
+        TheSlotToCheck, TheSlotsCleanliness,
+    };
+    use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_remove_hand_over_service_removal::managed_clone::check_clone_contents;
+    use crate::running_the_real_git_program::deciding_whether_one_worktree_is_clean_enough_to_copy_from::worktree_clean_stat_verdicts::CleanRefusal;
+    use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::{
+        fixture_git_commands::with_no_account_setting::git, git_text,
+    };
+    struct CommittingScan;
+    impl TheSlotsCleanliness for CommittingScan {
+        fn the_slot_is_clean(
+            &self,
+            places: &TheSlotToCheck<'_>,
+        ) -> Result<(), CleanRefusal> {
+            git(places.slot, &["checkout", "--quiet", "--detach", "HEAD"]);
+            git(
+                places.slot,
+                &["commit", "--quiet", "--allow-empty", "--message=late"],
+            );
+            return Ok(());
+        }
+    }
+    let linked = a_repository_with_a_linked_worktree("keep-late-detached-head");
+    let admin = linked.common.join("worktrees/topic");
+    let places = TheSlotToCheck {
+        slot: &linked.worktree,
+        registration: &admin,
+        common_dir: &linked.common,
+    };
+    let reason = check_clone_contents(&git_context(), "topic", &places, &CommittingScan)
+        .expect_err("a detached commit made during the scan must keep the clone");
+    let head = git_text(&linked.worktree, &["rev-parse", "HEAD"]);
+    assert!(reason.contains(&head[..12]), "{reason}");
+    assert!(admin.join("gitdir").is_file());
+}

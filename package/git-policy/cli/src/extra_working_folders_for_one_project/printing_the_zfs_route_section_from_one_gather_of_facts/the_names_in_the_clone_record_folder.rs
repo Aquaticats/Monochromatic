@@ -9,6 +9,7 @@ use crate::making_and_mounting_a_worktree_clone::attaching_a_zfs_clone_folder::s
 use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::registration_home::{
     CLAIM_PREFIX_SEPARATOR,
     CLAIM_WORD,
+    RETIRED_MOUNT_SUFFIX,
     RecordKind,
     claim_generation_of,
     claim_prefix,
@@ -124,6 +125,12 @@ fn read_name(
         slots.claims += 1;
         let newest = slots.newest.entry(String::from(slot)).or_default();
         *newest = (*newest).max(generation);
+        return;
+    }
+    // A completed mount receipt needs no registration. Keep rejecting malformed names.
+    if let Some(slot) = name.strip_suffix(RETIRED_MOUNT_SUFFIX)
+        && slot_name_refusal(slot).is_none()
+    {
         return;
     }
     let Some(record) = record_name_of(name) else {

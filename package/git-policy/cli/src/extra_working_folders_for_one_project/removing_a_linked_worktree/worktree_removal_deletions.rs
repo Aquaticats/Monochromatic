@@ -10,8 +10,7 @@
 //!  A removal deletes those entries and no command afterwards can say what stood there,
 //!  so the record is written first and names each one.
 //!  The list comes from Git and never from a second reading of the ignore rules:
-//!  `git ls-files --others --ignored --exclude-standard --directory` is the query `git clean -fdX`
-//!  deletes by,
+//!  `git ls-files --others --ignored --exclude-standard --directory` is the query `git clean -fdX` deletes by,
 //!  so what the record names is what a removal takes,
 //!  from a `.gitignore` at any depth,
 //!  `.git/info/exclude` and `core.excludesFile` alike.
@@ -135,7 +134,7 @@ pub(crate) fn record_the_entries_a_removal_takes(
         return;
     }
     let log: PathBuf = common_dir.join(DELETIONS_LOG);
-    let at: String = now_iso();
+    let at: String = quote(&now_iso());
     let worktree: String = quote(target.to_string_lossy().as_ref());
     for entry in output
         .stdout

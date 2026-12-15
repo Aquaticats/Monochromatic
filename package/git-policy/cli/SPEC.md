@@ -2,8 +2,7 @@
 
 ## Status and authority
 
-This file is the canonical implementation interface for
-`doc/decision/cli-git-policies-platform.md`
+This file is the canonical implementation interface for `doc/decision/cli-git-policies-platform.md`
 and `doc/decision/cli-git-concurrent-commits.md`.
 The concurrent-commit code map and slice order live in
 `package/git-policy/cli/doc/concurrent-commits-implementation-plan.md`.
@@ -14,20 +13,17 @@ and user documentation must conform to it.
 Changing a settled product behavior requires a new decision update rather than an implementation shortcut.
 
 The implementation is the native Rust executable `monochromatic-git-policy-cli` (`src/`),
-published as the crate
-`monochromatic-git-policy-cli`.
+published as the crate `monochromatic-git-policy-cli`.
 The TypeScript implementation (authoring API,
 plugins,
 trust registry and the bundled MJS artifact) is retired.
 Its last commit is `f4fc1fa213ece65672e4314983a75266837892f9`,
-and the sections that specified it were removed from
-this file;
+and the sections that specified it were removed from this file;
 they remain readable at that commit.
 
 The wrapper is the only route this product offers:
 there is no switch that forces a command or a repository through the native one,
-and the owner answered a request for such a switch (2026-11-10) with
-"No switch,
+and the owner answered a request for such a switch (2026-11-10) with "No switch,
 /usr/bin/git is it (Recommended)".
 A person who needs one command to skip the wrapper's policies runs `/usr/bin/git` itself,
 the bypass the install steps already name (`README.md`,
@@ -53,8 +49,7 @@ For everything else
 (an index that holds staged changes,
 a person's commits and merges before their push lands,
 build trees and caches,
-and the wrapper's own records)
-the owner handed the choice to the coordinator,
+and the wrapper's own records) the owner handed the choice to the coordinator,
 2026-11-10:
 "I think you can decide yourself on which fsync to remove and not have to ask me.
 Or do it with the advisor."
@@ -92,8 +87,7 @@ made with the advisor on 2026-11-10 and open to the owner's veto:
 ## What never discarding a person's data means
 
 The owner's rule,
-typed on 2026-11-12 at about 10:33 and recorded in
-`doc/handover/cli-git-rust-implementation.md`
+typed on 2026-11-12 at about 10:33 and recorded in `doc/handover/cli-git-rust-implementation.md`
 ("The owner on what "never discard user data" means",
 with the answers of 2026-11-12T10:35:07-05:00 below it):
 
@@ -132,8 +126,7 @@ and the opt-out of each:
   `--no-enforce-worktree`,
   written directly after the subcommand.
   It guards the discarding forms of "Discarding commands",
-  the conflicted-file refusals of
-  "Conflicted files during a merge,
+  the conflicted-file refusals of "Conflicted files during a merge,
   rebase,
   cherry-pick or revert",
   and the shared remote settings of "The remote settings every worktree shares".
@@ -147,8 +140,7 @@ and the opt-out of each:
   `--no-enforce-final-newline`.
 - `mono/forbidden-root-context`,
   `mono/dependent-version-bump`,
-  `mono/catalog-specifiers` and
-  `security/forbidden-strings`:
+  `mono/catalog-specifiers` and `security/forbidden-strings`:
   `--no-enforce-<policy id>`,
   for example `--no-enforce-security/forbidden-strings`.
 - Any shipped policy:
@@ -259,11 +251,9 @@ the removal and the migration.
 
 One release archive carries one executable,
 `monochromatic-git-policy-cli`,
-which is the program a caller runs as `git` and the program root runs the ZFS
-route's modes as:
+which is the program a caller runs as `git` and the program root runs the ZFS route's modes as:
 the owner answered "One program only,
-ever"
-(`doc/decision/cli-git-zfs-one-program-only-the-root-modes-join-the-wrapper.md`),
+ever" (`doc/decision/cli-git-zfs-one-program-only-the-root-modes-join-the-wrapper.md`),
 so the release holds no second program.
 One file and not two because cargo-binstall refuses an archive that lacks any `[[bin]]` of the crate,
 so the manifest,
@@ -281,8 +271,7 @@ which is what a unit's `ExecStart`,
 an adoption and a person use;
 and the ZED history event's own file name,
 `/usr/libexec/monochromatic-git-policy-cli/history_event-mount_git_worktree_clone_datasets`,
-whose ZED entry `/etc/zfs/zed.d/history_event-mount_git_worktree_clone_datasets`
-is a link to it,
+whose ZED entry `/etc/zfs/zed.d/history_event-mount_git_worktree_clone_datasets` is a link to it,
 selects the clone-mount sweep when ZED starts it with no argument,
 and the modes' own `--help` and `--version`,
 and refuses every other word before the mode grammar sees it.
@@ -292,30 +281,25 @@ nothing in that folder is linked as `git`.
 The default invocation,
 which is how ZED's own start calls it,
 runs the clone-mount sweep;
-`boot-reconcile` is the boot unit's own checks and that same sweep and this
-boot's readiness,
+`boot-reconcile` is the boot unit's own checks and that same sweep and this boot's readiness,
 `start-probe` is the root probe's arms and its record,
 `shutdown-unmount` is the shutdown unit's verified unmount,
 which runs the pass from the installed places,
 the live store and the pool,
 and prints the pass's lines or its refusal,
-`holder-scan` is the all-namespace holder scan of one dataset under a nonce of
-its own,
+`holder-scan` is the all-namespace holder scan of one dataset under a nonce of its own,
 which reads and changes nothing,
-`adopt-worktree-parent` is the administrator's decision to record a
-replacement `.claude/worktrees` folder,
+`adopt-worktree-parent` is the administrator's decision to record a replacement `.claude/worktrees` folder,
 `record-checkout` records the checkout's path,
 dataset,
 GUID,
 container and pool for the route,
-and `mount-path-descendant` mounts one nested dataset at its own mountpoint
-beneath the recorded checkout
+and `mount-path-descendant` mounts one nested dataset at its own mountpoint beneath the recorded checkout
 (`doc/planning/cli-git-zfs-worktree-implementation-plan.md`,
 step 5;
 `doc/decision/cli-git-zfs-root-modes-the-eleven-choices-of-the-one-program-design.md`,
 choices 8 and 9).
-The modes' own work is unchanged code and shares the ZFS binding and the
-compatibility gate with the wrapper,
+The modes' own work is unchanged code and shares the ZFS binding and the compatibility gate with the wrapper,
 and the modes' refusals and lines open with the words `monochromatic-git-policy-cli zfs-root:`.
 The executable starts on a machine whose kernel has no ZFS device and links none of OpenZFS's CDDL libraries.
 Every policy is compiled into the wrapper;
@@ -368,8 +352,7 @@ tools and checks end only on no progress");
 the abandoned thread stays until the command ends,
 and the command starts no second linter thread.
 A stack overflow or an abort in the linter is not contained and ends the command,
-so the guard is a hang and
-panic boundary and not a crash boundary.
+so the guard is a hang and panic boundary and not a crash boundary.
 A run whose fixed source passes 64 MiB,
 or whose findings pass 4 MiB,
 is refused as unchecked.
@@ -381,8 +364,7 @@ and both compile every pattern through `monochromatic_lint::gitignore_pattern::f
 a brace is ordinary text to Git,
 while the glob compiler beneath the matcher reads `{a,b}` as an alternate group,
 so a literal brace is escaped for that compiler and a brace inside a character class is left as it is.
-A control beside the matcher asks native Git's `git check-ignore` the same questions for every pattern
-shape it covers.
+A control beside the matcher asks native Git's `git check-ignore` the same questions for every pattern shape it covers.
 A character range that runs backwards (`[z-a]`) keeps only the character that opens it,
 which is what Git matches there,
 and the glob compiler refuses the range itself.
@@ -411,8 +393,7 @@ The public JSONL code becomes `<policy-id>/<code>`.
 The renderer JSON-escapes it.
 
 A location is a half-open byte range.
-It requires `path` and must satisfy
-`0 <= byteStart <= byteEnd <= candidateByteLength`.
+It requires `path` and must satisfy `0 <= byteStart <= byteEnd <= candidateByteLength`.
 Character,
 line,
 and column coordinates are intentionally absent because policies inspect exact bytes.
@@ -466,8 +447,7 @@ only the paths it selected reach the landing,
 with one exception,
 named by the owner on 2026-11-10 in the question tool as the answer
 "A commit adds the dependents' manifests and updates them in the worktree when that copy still matches `HEAD`",
-to the question recorded in
-`doc/planning/cli-git-config-and-dependent-version-route-findings-on-main.md`,
+to the question recorded in `doc/planning/cli-git-config-and-dependent-version-route-findings-on-main.md`,
 and decided on 2026-09-15
 (`doc/decision/private-npm-registry.md:158-177`):
 a hand bump of a workspace manifest carries its dependents' patch bumps in the same commit,
@@ -525,8 +505,7 @@ not a fixed sequence:
 6.  Validate the concurrency keys (see "Concurrency configuration").
 7.  Resolve the rules files of `security/forbidden-strings`:
      `rulesFile`,
-     else the environment variable
-    `FORBIDDEN_STRINGS_RULES`,
+     else the environment variable `FORBIDDEN_STRINGS_RULES`,
      else `forbidden-strings.local.txt` at the repository top level,
      which may be absent.
     The variable is the scanner's comma-separated rules list,
@@ -769,13 +748,11 @@ Lifecycle runs
 (a commit,
 an add,
 a push,
-the post-commit check)
-never refuse:
+the post-commit check) never refuse:
 they skip policies that are off.
 A selected policy that is on but does not run for the command
 (a policy with no `direct-fix` trigger selected by `fix`,
-or a command policy such as `require-root` selected by `fix`)
-is refused the same way,
+or a command policy such as `require-root` selected by `fix`) is refused the same way,
 because the run would check nothing and exit `0` with no output.
 The message names the command that does run it,
 or,
@@ -805,8 +782,7 @@ the commit path only warns when `core.hooksPath` is configured and never scans a
   NUL-delimited:
   a configured directory whose name holds a line feed is one value,
   and splitting the listing on line feeds read it as two and scanned a directory the person never named.
-  The configured directory is the last value that is not one of the wrapper's own hooks-off
-  directories:
+  The configured directory is the last value that is not one of the wrapper's own hooks-off directories:
   a run inside a Git the wrapper started carries the wrapper's value last as command-scope configuration,
   and must scan the person's directory and not `/dev/null/cli-git-no-hooks`.
   A value counts as the wrapper's own only when Git reported it in the `command` scope and it names the
@@ -845,8 +821,7 @@ the commit path only warns when `core.hooksPath` is configured and never scans a
   `post-commit` or `post-merge`;
   the text of git-lfs 3.8.0,
   `lfs/hook.go`,
-  with its final
-  line feed) is a Git LFS shim.
+  with its final line feed) is a Git LFS shim.
   Only a regular file counts;
   a link,
   a file that differs by one byte and a shim under another hook's name do not.
@@ -874,8 +849,7 @@ the commit path only warns when `core.hooksPath` is configured and never scans a
   `1` when any other hook is found,
   also when Git LFS shims are present beside it,
   and `2` when Git cannot locate a repository or a scanned directory cannot be read.
-- A slot a managed clone's record names is reported by the shape in
-  "Unmounted,
+- A slot a managed clone's record names is reported by the shape in "Unmounted,
   pruned and moved ZFS worktree clones":
   the slot,
   its state,
@@ -1042,10 +1016,8 @@ the commit path only warns when `core.hooksPath` is configured and never scans a
   which records the profile
   and the capability that was.
   The fourth line says that nothing needs doing,
-  because every managed add goes ahead with the skip and prints the same call and
-  number on its own line as it runs,
-  and it names `sysctl --write kernel.apparmor_restrict_unprivileged_userns=0`
-  only under that same setting,
+  because every managed add goes ahead with the skip and prints the same call and number on its own line as it runs,
+  and it names `sysctl --write kernel.apparmor_restrict_unprivileged_userns=0` only under that same setting,
   for the whole machine until its next boot.
   A host that wrote the `deny` gets no line,
   and so does one whose companion answered elsewhere,
@@ -1224,8 +1196,7 @@ Each job the settlement lock used to do is done without one:
 - Every item of a copy transaction (journal,
   stage claim,
   temporary file) names its owner,
-  a process identified by its
-  id,
+  a process identified by its id,
   birth identity and PID namespace.
   An item is touched by another command only after its owner is proven dead.
   The copy of a live add is never recovered or reaped;
@@ -1247,8 +1218,7 @@ Each job the settlement lock used to do is done without one:
   A destination that is replaced after the identity check and before the installation opens it can receive the copy
   the same way:
   the installer resolves every entry by path,
-  so a check closer to the call narrows that window without
-  closing it,
+  so a check closer to the call narrows that window without closing it,
   and closing it needs the destination held open and every entry created through that handle.
   Both need a second program to move or replace a worktree inside a window measured in microseconds while this command
   runs,
@@ -1260,12 +1230,10 @@ Each job the settlement lock used to do is done without one:
   so no empty folder is left inside the enclosing checkout for a later Git command run
   there to act on the enclosing checkout instead of a worktree
   (owner report 2026-11-10:
-  `git worktree add -b <branch> <path> main`
-  with a branch that already exists left `<path>` empty).
+  `git worktree add -b <branch> <path> main` with a branch that already exists left `<path>` empty).
   The removal is guarded three ways:
   only a destination this command made is considered,
-  its identity is read again immediately before the
-  removal,
+  its identity is read again immediately before the removal,
   and the removal itself refuses a directory that holds anything,
   so a destination that stood before the command,
   a folder the person already had above it,
@@ -1275,8 +1243,7 @@ Each job the settlement lock used to do is done without one:
   A replacement that lands between the creation and the identity read is not told apart from the directory this
   command made;
   that window needs a second program to move a directory into the reserved name in microseconds,
-  and removing nothing but an
-  empty directory loses no data.
+  and removing nothing but an empty directory loses no data.
 - Every other forwarded command,
 including every commit preparation,
 runs without any of this,
@@ -1285,8 +1252,7 @@ A worktree created by Git invoked through an absolute path from a hook bypasses 
 and therefore gets no ignored-state copy,
 matching the documented bypass of everything else.
 A hook that runs `git worktree add` through the wrapper is itself an applicable source:
-  it copies its own source's ignored state
-into its own worktree,
+  it copies its own source's ignored state into its own worktree,
   and the add that started the hook copies into its own worktree only.
 
 Destination of an add:
@@ -1306,8 +1272,7 @@ One table lists the options of `git worktree add` (`-f`,
 `--guess-remote`,
 `--relative-paths`,
 each long option also as its `--no-` form),
-and a control compares it with
-what `git worktree add -h` prints,
+and a control compares it with what `git worktree add -h` prints,
 so it cannot drift from Git.
 A long option is its exact name,
 which wins over any prefix;
@@ -1318,8 +1283,7 @@ and the wrapper does not guess.
 A value on a flag or on a negated option,
 a missing value,
 an unknown option and a double negation are Git's errors too,
-so
-their destination stays unknown.
+so their destination stays unknown.
 Short options bundle,
 and `-b` and `-B` take the rest of the token or the next token.
 `--` and `--end-of-options` end the options.
@@ -1330,8 +1294,7 @@ The global options before `worktree` are `-C` (the only one that moves a relativ
 `--work-tree`,
 `--namespace`,
 `--attr-source` and Git's neutral flags:
-a relative destination lies against the
-working directory whatever `--git-dir` and `--work-tree` say,
+a relative destination lies against the working directory whatever `--git-dir` and `--work-tree` say,
 because Git changes into the work tree and prefixes the operand
 when the working directory is inside it,
 and leaves both alone when it is outside (`setup.c`).
@@ -1339,8 +1302,7 @@ Git accepts no option between `worktree` and `add`,
 so such a command is Git's error and no copy is made.
 The parent directories of the destination need not exist:
 Git creates them,
-and the destination is the real path of the nearest
-existing ancestor with the rest as written.
+and the destination is the real path of the nearest existing ancestor with the rest as written.
 The option parser distinguishes a request for help from an unrecognized destination.
 `-h` (including inside a short option bundle),
 `--help` and `--help-all` ask Git to print usage.
@@ -1351,8 +1313,7 @@ A value taken by an option such as `--reason` and a path after `--` keep their l
 A form the reading does not know or Git rejects (an unknown option,
 an ambiguous prefix,
 a value on a flag,
-`--exec-path`
-without a value) leaves the destination unknown:
+`--exec-path` without a value) leaves the destination unknown:
 real Git runs as it would without the wrapper,
 no copy is made,
 and when Git succeeded one line on standard error says that the worktree received no ignored-state copy and how to name it so
@@ -1383,14 +1344,12 @@ A destination that was registered before Git ran (Git refused it) receives no co
 A registration is confirmed when the pointer in the destination's `.git` file names an administrative directory of this
 repository whose `gitdir` file names the destination back,
 written absolute or,
-under `--relative-paths` and
-`worktree.useRelativePaths`,
+under `--relative-paths` and `worktree.useRelativePaths`,
 relative to the administrative directory.
 A destination Git made,
 with Git succeeding,
 whose pair cannot be confirmed receives no copy,
-and one line on standard error
-says so.
+and one line on standard error says so.
 
 For an applicable non-bare invocation,
 the source is the invoking linked worktree root,
@@ -1467,34 +1426,27 @@ and a container its owner removes while a walk runs would otherwise end this com
 A selection that names repository paths asks about each one as `:(top,literal)<path>`,
 and that listing runs real Git with `--no-literal-pathspecs`,
 so a global pathspec mode (`GIT_LITERAL_PATHSPECS`,
-`--literal-pathspecs`)
-cannot make the name match nothing and leave the file in the source uncopied.
+`--literal-pathspecs`) cannot make the name match nothing and leave the file in the source uncopied.
 A bare repository has no source root and synchronizes an empty set.
 The copy settles itself against the source in bounded passes,
-because a live checkout removes and rewrites its
-ignored files while the copy runs:
-a source entry that is gone when its turn comes has nothing left to copy and
-leaves the manifest,
+because a live checkout removes and rewrites its ignored files while the copy runs:
+a source entry that is gone when its turn comes has nothing left to copy and leaves the manifest,
 whether the walk that lists the entries or the copy that fills them finds it gone,
 and a directory the source removed takes the staged entries below it with it,
 an entry that changed under the copy is copied again,
 twice at most,
 and a directory whose permission bits changed has those bits applied instead,
 because its content belongs to the entries below it,
-and an entry that is
-still changing after that is left where it is,
+and an entry that is still changing after that is left where it is,
 untouched,
 in its source,
 is not installed,
-and is
-named on one line beside the entries the person could not read.
+and is named on one line beside the entries the person could not read.
 The stage equals the source for every entry it holds,
 and a copy
 that cannot finish names the path of the entry it failed on rather than only the checkout it came from.
-The number of
-passes is bounded (`worktree_copy_settling.rs`),
-so a source that churns faster than the copy can prove it never
-holds a command indefinitely.
+The number of passes is bounded (`worktree_copy_settling.rs`),
+so a source that churns faster than the copy can prove it never holds a command indefinitely.
 The readiness of a source is decided in `src/extra_working_folders_for_one_project/copying_ignored_files_around_one_git_command/worktree_copy_source_still_being_filled.rs`:
 a source that is itself the destination of a copy still in progress holds only part of its own ignored files,
 so nothing is staged from it.
@@ -1565,15 +1517,13 @@ A refusal of a bound slot's removal or move is not the ladder:
 those read the global options Git's own table lists,
 `-c`,
 `--no-optional-locks`,
-`--git-dir` and
-`-C <a Git directory>` included,
+`--git-dir` and `-C <a Git directory>` included,
 so no spelling hides the slot from one
 ("Removal of a ZFS worktree clone").
 The ladder takes no lock:
 every name it uses (the stage,
 the claim,
-the destination) belongs to
-this add alone,
+the destination) belongs to this add alone,
 and every rung that cannot run falls to the next without a message to the
 person and with one diagnostic line (`MONOCHROMATIC_VERBOSE=true`) that names the rung and the reason.
 
@@ -1584,29 +1534,24 @@ cherry-pick,
 revert,
 bisect,
 rebase,
-sequencer or `index.lock` state exists in its Git
-directory,
+sequencer or `index.lock` state exists in its Git directory,
 its index equals the tree of its `HEAD` (no staged change,
 intent-to-add,
 skip-worktree,
-unmerged or
-submodule entry),
+unmerged or submodule entry),
 every tracked file has the size,
 modification time,
 change time,
 inode,
 owner,
-type and executable
-bit its index entry recorded and is older than the index file,
-and `git ls-files --others --exclude-standard` lists
-nothing.
+type and executable bit its index entry recorded and is older than the index file,
+and `git ls-files --others --exclude-standard` lists nothing.
 A source is also refused for a sparse checkout,
 for any worktree-scope configuration entry,
 and for `core.sparseCheckout`.
 The clean check reports why it refused as a kind and a reason:
 an operation in progress (with the name of the mark),
-an
-index or object database the readers cannot read,
+an index or object database the readers cannot read,
 an entry no reset can undo (unmerged,
 intent-to-add,
 skip-worktree,
@@ -1615,8 +1560,7 @@ submodule),
 a staged change,
 a changed tracked file,
 an index entry the stat data cannot vouch for,
-or an
-untracked file.
+or an untracked file.
 Callers and the sentence for the person decide by the kind,
 never by the words of the reason.
 The proof of a worktree's own files reads the repository's own object store,
@@ -1628,8 +1572,7 @@ and a store the environment moves is read by Git's own answers and not by this r
 
 The two halves of that check are waits of the process's runtime:
 the listing of untracked files is a Git run awaited there,
-and the proof of the index and of every tracked file is a job of the blocking
-pool beside it,
+and the proof of the index and of every tracked file is a job of the blocking pool beside it,
 so a filesystem that stops answering the proof holds no bounded Git wait open.
 Where the system refuses to start a pool thread (`ulimit -u`,
 the control group's `pids.max`),
@@ -1640,23 +1583,19 @@ the person then sees the add wait until that filesystem answers,
 with no ceiling firing,
 and raising the limit and running the command again is the remedy.
 Where no runtime can be built at all,
-the listing and the proof run one after another on the calling thread and every verdict
-is the one the runtime gives.
+the listing and the proof run one after another on the calling thread and every verdict is the one the runtime gives.
 
 Snapshot of a main checkout with uncommitted changes:
 a main checkout whose only trouble is an ordinary change (a staged change,
 an edited,
 deleted,
-renamed or mode-changed
-tracked file,
+renamed or mode-changed tracked file,
 an untracked file that no ignore rule covers,
-a tracked file the stat data cannot vouch for) is snapshotted
-all the same,
+a tracked file the stat data cannot vouch for) is snapshotted all the same,
 and the new worktree is restored to what `git worktree add` makes from a clean checkout.
 Git's status listing nothing is an answer,
 not a failure:
-a main checkout whose index was written in the same second as its
-files (a merge,
+a main checkout whose index was written in the same second as its files (a merge,
 a pull or a landed commit just did that) or whose tracked file was touched without a change is snapshotted
 and restored like any other,
 and says nothing about left-out changes because there are none.
@@ -1667,30 +1606,23 @@ Every other refusal stays:
 an operation in progress or a held `index.lock`;
 any unmerged,
 intent-to-add,
-skip-worktree or
-assume-unchanged entry,
+skip-worktree or assume-unchanged entry,
 or a submodule,
 found anywhere in the index (not only at the first refusal);
-a `.gitattributes`
-file among the changes or untracked anywhere;
-that untracked listing (`:(glob)**/.gitattributes`)
-runs real Git with `--no-literal-pathspecs`,
+a `.gitattributes` file among the changes or untracked anywhere;
+that untracked listing (`:(glob)**/.gitattributes`) runs real Git with `--no-literal-pathspecs`,
 so a global pathspec mode cannot hide a deep attributes file from the refusal;
 a sparse checkout;
 a source that is a linked worktree,
-whose index lies outside
-its directory and so is not in the snapshot;
+whose index lies outside its directory and so is not in the snapshot;
 and the clone rung only where its proof cannot settle the source.
 The restore reads the index inside the snapshot before the snapshot's `.git` is replaced by the new worktree's pointer,
-and
-installs that index as it is (stat data kept,
+and installs that index as it is (stat data kept,
 `UNTR` and `FSMN` dropped),
-so the index and the files are one instant and the
-stat data still marks every file that was edited.
+so the index and the files are one instant and the stat data still marks every file that was edited.
 An entry no walk proved keeps the fields its own index recorded,
 never fields taken from the file:
-fields
-of the file itself would vouch for its bytes,
+fields of the file itself would vouch for its bytes,
 and Git would take an edit for the entry's content.
 Then,
 in the stage only and before it is swapped in,
@@ -1708,16 +1640,14 @@ and `git read-tree --reset -u <new commit>` (the index and the tracked files bec
 rewriting exactly the paths whose files or entries differ).
 The reset rewrites a path whose file Git's own stat check can see changed,
 and an edit of the same length,
-made
-in the same second as the entry that recorded the file,
+made in the same second as the entry that recorded the file,
 keeps every field that check compares.
 Between the `clean` and the reset,
 in the stage only and with no Git run of its own,
 the restore settles those files by content:
 it reads the index the new worktree received,
 and for every entry whose stat data cannot vouch for the file it reads the file and compares
-it with the blob the entry names (the same content decision the clean check and the snapshot
-proof use,
+it with the blob the entry names (the same content decision the clean check and the snapshot proof use,
 with the same refusals for a path a conversion attribute could change).
 Every path whose bytes differ,
 and every path the comparison cannot decide,
@@ -1728,42 +1658,32 @@ Only the files the stat data cannot vouch for are read:
 a file whose recorded size,
 inode,
 modification time and change time (to the nanosecond) are the file's own is believed,
-so
-an ordinary checkout and an add from a touched but unchanged file read nothing.
+so an ordinary checkout and an add from a touched but unchanged file read nothing.
 The stage is the wrapper's own snapshot and is published only once the proof below holds,
-so
-the main checkout's files are never written.
+so the main checkout's files are never written.
 The clean runs before the reset,
 so the rules that decide what goes are the source's,
-and a
-new commit that ignores less than the source (a branch that predates an ignore rule,
-or one that removed it)
-cannot turn a person's ignored cache,
+and a new commit that ignores less than the source (a branch that predates an ignore rule,
+or one that removed it) cannot turn a person's ignored cache,
 local configuration or environment file into a file the clean removes.
-Those paths are then carried
-into the new worktree,
+Those paths are then carried into the new worktree,
 which is the state the ignored-state copy gives the worktree on every filesystem
 that cannot snapshot ("Linked-worktree ignored-state synchronization"),
 and the proof below counts them as carried.
 The `clean` carries no `--quiet` (see "Wrapper output and options",
 the inner runs);
 it is run captured,
-in the same stage and
-under the same Git directory as the proof below,
-and what it says ("Removing <path>" for each untracked file of the stage) is
-kept in the journal and not printed,
+in the same stage and under the same Git directory as the proof below,
+and what it says ("Removing <path>" for each untracked file of the stage) is kept in the journal and not printed,
 because those paths belong to a stage the person's command never names.
 These three runs and nothing else are run for the restore.
 The `read-tree` is started as a real Git child by the lifecycle's runner,
-the same path as the `git read-tree -m -u` of a clean
-snapshot,
+the same path as the `git read-tree -m -u` of a clean snapshot,
 and the `clean` and the listing the same way as the proof's reads,
 so the wrapper's own guards of a person's `reset` and `clean` do not apply to them:
-they act on the wrapper's own
-new snapshot,
+they act on the wrapper's own new snapshot,
 never on a checkout of the person,
-and they refuse to start when the stage is the source's directory or the
-Git directory is the source's.
+and they refuse to start when the stage is the source's directory or the Git directory is the source's.
 The stage is then proven:
 `git diff-index --cached --quiet <new commit>` (the index equals the commit's tree),
 `git ls-files --others --exclude-standard --directory --no-empty-directory` lists nothing besides the carried
@@ -1771,33 +1691,27 @@ the listing named (the same name,
 a file below a carried directory,
 or a whole directory Git collapsed into one name whose every path below it is carried,
 which the same query without `--directory` decides),
-and `git diff-files --quiet`
-finds no tracked file different from its entry.
+and `git diff-files --quiet` finds no tracked file different from its entry.
 A collapsed directory holding even one path the restore did not carry is refused,
 and the refusal names that path.
 A failed step or a failed proof ends the rung:
 the stage is destroyed and Git's own checkout makes the worktree,
-with the
-sentence of "Telling why an add was not made as a snapshot" naming the reason.
+with the sentence of "Telling why an add was not made as a snapshot" naming the reason.
 The main checkout is read to be snapshotted and listed (`git --no-optional-locks status` and `ls-files`),
 and is never written:
 no step runs in it,
 and its files and index are what they were.
 Unless `--quiet` is given,
 a second line follows the snapshot note:
-the uncommitted changes of the main checkout (their number
-of paths) were left out of the new worktree,
+the uncommitted changes of the main checkout (their number of paths) were left out of the new worktree,
 which holds the committed files and none of the changes.
 The same words go to the journal as one entry of priority `info` under the `SYSLOG_IDENTIFIER` `monochromatic-git-policy-cli`,
-with the fields
-`CLI_GIT_WORKTREE`,
+with the fields `CLI_GIT_WORKTREE`,
 `CLI_GIT_DIRTY_PATHS` (the number of paths) and `CLI_GIT_DIRTY_FIRST` (the first of them),
-also under
-`--quiet`.
+also under `--quiet`.
 Changes made to the main checkout while the snapshot is taken or restored are out of scope,
 as for every rung:
-using the
-command is accepting that risk,
+using the command is accepting that risk,
 and no step defends against it.
 The wrapper passes no `core.fsmonitor` setting to the `git worktree add` it forwards;
 Git's fsmonitor is off in the person's global configuration
@@ -1809,11 +1723,9 @@ and the Git the ladder starts for its own steps passes `-c core.fsmonitor=false`
 see "Real Git starts with traditional hooks off" and "Git's own fsmonitor" in `README.md`).
 
 Rung 1 needs a clean source that is a btrfs subvolume root on the destination's filesystem and,
-for a source that is a
-linked worktree,
+for a source that is a linked worktree,
 no nested linked worktree that is an ordinary directory;
-a snapshot of the main checkout sets such a
-worktree aside instead (see "Leaving out of a snapshot").
+a snapshot of the main checkout sets such a worktree aside instead (see "Leaving out of a snapshot").
 Real Git runs with `--no-checkout` added after `add`.
 The wrapper then reads the new `HEAD`,
 refuses a subject Git would have to print or `.gitattributes` files that differ
@@ -1821,13 +1733,10 @@ between the source's tree and the new tree,
 claims a stage name beside the destination in the journal root,
 snapshots the source there (`BTRFS_IOC_SNAP_CREATE_V2`),
 makes the stage private,
-removes the stub of every nested
-linked worktree and of the destination,
+removes the stub of every nested linked worktree and of the destination,
 replaces `.git` with the bytes Git wrote,
-compares every tracked file of the
-snapshot with the copied index,
-installs the index with `rewrite_index_stat_with` (extensions `UNTR` and `FSMN`
-dropped),
+compares every tracked file of the snapshot with the copied index,
+installs the index with `rewrite_index_stat_with` (extensions `UNTR` and `FSMN` dropped),
 applies the tree difference with `git read-tree -m -u <source commit> <new commit>` under Git's
 `GIT_DIR` and `GIT_WORK_TREE`,
 writes through Git the paths the conversion fence leaves to it,
@@ -1836,8 +1745,7 @@ gives the stage the source's mode and swaps it with the destination
 The directory real Git made,
 now at the stage name,
 is settled without a recursive removal:
-Git's pointer and the empty
-directory go,
+Git's pointer and the empty directory go,
 and anything another process added to it meanwhile stays there and is named in a warning.
 Git's line `HEAD is now at <abbreviation> <subject>` is printed unless `--quiet` was given.
 The same conversion fence decides the snapshot rung,
@@ -1848,8 +1756,7 @@ and the index the snapshot installs holds the fenced paths with no stat data,
 so no path is recorded clean before Git's own write records the bytes it checked out.
 In the stage,
 and before it is swapped in,
-those paths are written by one
-`git checkout-index --force -u --stdin`,
+those paths are written by one `git checkout-index --force -u --stdin`,
 intersected with the index the tree difference left.
 A fence that cannot read its inputs ends the rung and Git's own checkout completes the worktree,
 and so does the fence's decline rule,
@@ -1908,8 +1815,7 @@ a read of another commit,
 or one that no path needs,
 is ended where the fence decides it cannot use it and the fence reads the proved commit itself when it needs sizes.
 Only that join waits.
-A read that answers nothing within it (a deadline or a dead thread)
-ends the rung in the sentence a failed read gives,
+A read that answers nothing within it (a deadline or a dead thread) ends the rung in the sentence a failed read gives,
 never in a wait:
 the join is a receive with a deadline,
 measured from entering it,
@@ -2050,23 +1956,16 @@ Leaving out of a snapshot:
 before the stage is made private and its stubs removed,
 the wrapper prunes a snapshot with the rule of `src/extra_working_folders_for_one_project/copying_ignored_files_into_a_stage/worktree_copy_prune.rs`.
 A trash directory that an earlier add left under `.claude/cli-git-trash` in the source is not carried:
-the walk
-skips the trash parent so that this add's own trash is not moved into itself,
-so every other directory the
-parent holds is moved into this add's trash first,
+the walk skips the trash parent so that this add's own trash is not moved into itself,
+so every other directory the parent holds is moved into this add's trash first,
 whichever add made it,
-and the emptying that runs before this
-command returns covers it.
+and the emptying that runs before this command returns covers it.
 Without that,
-a kill before its emptying left a trash that the next snapshot carried into a
-new worktree,
+a kill before its emptying left a trash that the next snapshot carried into a new worktree,
 where nothing would ever dispose of it because the record names only the add that ran,
-and a target
-commit that stops ignoring the path makes another command's stage container stageable there.
-A directory the
-index tracks under that parent is never moved.
-A directory of that name outside the trash parent is no trash and is never
-touched.
+and a target commit that stops ignoring the path makes another command's stage container stageable there.
+A directory the index tracks under that parent is never moved.
+A directory of that name outside the trash parent is no trash and is never touched.
 A source whose Git directory is its common directory,
 the main checkout,
 gets the main-checkout rule below.
@@ -2076,13 +1975,11 @@ everything else such a source ignores is carried,
 as it is by the ignored-state copy.
 First it works out what the source's index tracks:
 every directory above a tracked file,
-and every directory-valued
-index entry (a gitlink) at its own path.
+and every directory-valued index entry (a gitlink) at its own path.
 None of those is ever moved,
 whatever its name.
 A registered nested worktree that is an ordinary directory and holds or is a tracked path cannot be left out,
-so the
-snapshot is declined,
+so the snapshot is declined,
 before anything is touched,
 with a reason that names the worktree and the tracked path.
 Then it unlinks the `.git` file of every other nested linked worktree that is an ordinary directory and of every other
@@ -2094,12 +1991,10 @@ command),
 and,
 for the main checkout,
 each directory the rule names as a cache or a run record,
-into a trash directory
-`.claude/cli-git-trash/<forty hexadecimal digits>` inside the stage,
+into a trash directory `.claude/cli-git-trash/<forty hexadecimal digits>` inside the stage,
 by rename.
 A stand-in directory the snapshot shows where the source holds a nested subvolume (inode 2,
-btrfs's stand-in for a
-subvolume a snapshot did not carry) is never moved by the leave-out:
+btrfs's stand-in for a subvolume a snapshot did not carry) is never moved by the leave-out:
 it holds nothing,
 so it carries no ignored state,
 and btrfs refuses to rename it.
@@ -2107,41 +2002,30 @@ It stays for the stand-in sweep,
 which reads the folders that hold this repository's worktrees once each and takes a folder whole when every entry
 of it is such a stand-in:
 one rename into the snapshot's trash,
-and a fresh empty folder with the mode of the one it replaced takes
-its place.
+and a fresh empty folder with the mode of the one it replaced takes its place.
 The stand-ins are deleted after the add returns by the same commit service and in the same work item as the rest
 of the trash,
 so an add pays one rename and one directory made again however many worktrees the repository has,
-and
-not one btrfs metadata change for each of them
-(`doc/planning/cli-git-worktree-add-stand-ins-off-the-waiting-path.md` measures the
-counts).
+and not one btrfs metadata change for each of them
+(`doc/planning/cli-git-worktree-add-stand-ins-off-the-waiting-path.md` measures the counts).
 When the leave-out set nothing aside the sweep makes that trash itself;
-a source whose Git does not ignore
-the trash place gets none,
+a source whose Git does not ignore the trash place gets none,
 and its stand-ins are removed as empty directories where they are,
-because a trash the
-new worktree's Git does not ignore can be staged.
-A folder that holds one entry that is not such a stand-in stays where it
-is,
+because a trash the new worktree's Git does not ignore can be staged.
+A folder that holds one entry that is not such a stand-in stays where it is,
 because every other entry may be someone's data,
 and only the stand-ins in it are removed one by one.
 A folder that is taken whole is looked at again in the trash,
-because a directory somebody made between the check and
-the rename is never deleted with the stand-ins it replaced:
+because a directory somebody made between the check and the rename is never deleted with the stand-ins it replaced:
 it goes back to the name it came from,
-and its stand-ins
-are then removed one by one.
+and its stand-ins are then removed one by one.
 When a directory took that name meanwhile,
 the folder cannot go back,
-so it is kept whole
-under `.cli-git-worktree-kept-<hexadecimal digits>` beside the trash of the new worktree,
-one rename inside
-the snapshot,
+so it is kept whole under `.cli-git-worktree-kept-<hexadecimal digits>` beside the trash of the new worktree,
+one rename inside the snapshot,
 because a folder that holds a stand-in of a nested subvolume cannot be renamed out of it at all.
 The warning names the path that folder will have in the new worktree,
-and the cleanup that removes a stage the add never served leaves the stage in place when it holds such a
-folder,
+and the cleanup that removes a stage the add never served leaves the stage in place when it holds such a folder,
 naming every path it kept (`never discard user data`).
 A stand-in
 whose subvolume no worktree names stays,
@@ -2150,21 +2034,17 @@ The service's emptying allows a stand-in through the device check that stops it 
 filesystem:
 a stand-in reports a device of its own and belongs to the tree being removed.
 The snapshot's own `.git` copy goes into that trash behind one rename,
-after the index is installed and before the
-new worktree's pointer is written:
+after the index is installed and before the new worktree's pointer is written:
 it is the whole common directory,
-with one administrative directory for every worktree of the
-repository,
+with one administrative directory for every worktree of the repository,
 and removing it inside the add costs one btrfs metadata change for each of them.
-A source whose `.git` is a pointer
-file has one file there,
+A source whose `.git` is a pointer file has one file there,
 and it is unlinked as before.
 Names are kept as bytes:
 a name that is not UTF-8 is moved or kept by its bytes and never taken for another entry.
 Every directory is opened by one plain name below the handle of the one above,
 without following a link,
-so a link at
-`.claude` or at the trash parent in the stage is no way out of the stage.
+so a link at `.claude` or at the trash parent in the stage is no way out of the stage.
 When the trash cannot be made that way,
 or Git does not ignore the place after the repository's own exclude line was added (one `git check-ignore
 --no-index` in the source,
@@ -2175,44 +2055,33 @@ by the same held-handle walk.
 The leave-out writes down a manifest:
 the identity of the trash directory (device,
 inode and birth time,
-taken when it was
-made) and the identity of each directory moved into it.
+taken when it was made) and the identity of each directory moved into it.
 That file is written at a name opened without following a link and without blocking:
 a link another process put there is refused instead of written through,
 which would replace the file it points at,
 and a named pipe there is refused at once instead of waited on,
 so no add waits for a reader that may never come.
 A directory the leave-out set aside as another command's stage container is removed in the foreground,
-before the
-snapshot is installed,
+before the snapshot is installed,
 and never renamed into the trash:
 a container holds another worktree's ignored state,
 credentials included,
-and removing it first
-means those bytes never reach a worktree at all,
+and removing it first means those bytes never reach a worktree at all,
 not even the ignored trash of one,
-so no ignore rule and no failure of the service can leave them anywhere a
-later command could read them.
+so no ignore rule and no failure of the service can leave them anywhere a later command could read them.
 A directory that is set aside whole,
 a registered nested worktree or another checkout,
-is swept for the same
-containers first,
-because a container stands beside the destination of one add and such a directory is another place
-one can stand:
+is swept for the same containers first,
+because a container stands beside the destination of one add and such a directory is another place one can stand:
 every entry named with the stage prefix,
 at any depth,
-is removed with the directory's own files
-still in it,
+is removed with the directory's own files still in it,
 so nothing of another command's reaches the trash through that route either.
-The sweep walks the
-directory it is moving,
+The sweep walks the directory it is moving,
 `.git` included,
-because that directory is itself another checkout and a container can stand
-beside that marker,
-reads no file and
-follows no link.
-A directory the sweep cannot look inside is never taken for one with nothing to
-sweep:
+because that directory is itself another checkout and a container can stand beside that marker,
+reads no file and follows no link.
+A directory the sweep cannot look inside is never taken for one with nothing to sweep:
 the leave-out refuses and names it,
 so nothing is set aside on a guess.
 
@@ -2247,8 +2116,7 @@ The add records a cleanup job in the common Git directory as soon as the worktre
 It then requests package repair before sending the wake for cleanup.
 This gives the service a chance to handle relinking and Cargo preparation before a long deletion starts.
 The add never waits for that deletion.
-A trash emptied inside the add made ten concurrent adds spend more than ten minutes each on this host on
-2026-11-10,
+A trash emptied inside the add made ten concurrent adds spend more than ten minutes each on this host on 2026-11-10,
 with 2,182 of 2,796 blocked samples inside `unlink` or `rmdir` and the drive 99% busy
 (`doc/planning/cli-git-worktree-add-cost-of-its-trash.md`,
 "Measured on 2026-11-11").
@@ -2312,35 +2180,28 @@ read without following a link,
 points into the Git directory the record names
 (that directory itself,
 or one of the per-worktree directories below its `worktrees` folder);
-every directory from the worktree down to the trash is a real directory on the
-worktree's device;
+every directory from the worktree down to the trash is a real directory on the worktree's device;
 the trash has the recorded identity (device,
 inode and birth time,
 taken when it was made);
 the file at the manifest's name is that trash's own only when the identity it records is the directory's,
 and it is unlinked only while the name still holds the object whose bytes were read there,
 so a file moved onto that name is left alone and named in the failure;
-and each
-entry removed is the recorded object (a replacement,
-a link or anything unrecorded is left alone and named in the
-failure).
+and each entry removed is the recorded object (a replacement,
+a link or anything unrecorded is left alone and named in the failure).
 A worktree that is no longer there is done rather than failed:
 a removal of it took the trash with it.
 Nothing is found by scanning the trash parent for names,
-so a directory the main checkout carried there is never
-touched.
+so a directory the main checkout carried there is never touched.
 The recorded entries are separate directories that share only the trash handle,
-so they are removed side by side
-within the host budget (the threads the process may run less a margin,
-and the free memory over the estimated peak of
-one removal,
+so they are removed side by side within the host budget (the threads the process may run less a margin,
+and the free memory over the estimated peak of one removal,
 128 MiB,
 the measured peak of removing a directory of a million names rounded up);
 each is still removed only
 when it is the recorded object,
 a reason for one entry never stops the others,
-and the failure names the reasons in entry
-order.
+and the failure names the reasons in entry order.
 Every step of that removal,
 each entry and the trash directory itself,
 runs at I/O priority class `idle`,
@@ -2350,8 +2211,7 @@ so the service's own push and review work keeps its priority,
 and a thread whose class cannot be read or set is left as it is.
 That value belongs to the thread that lowered it:
 it cannot be carried to another thread,
-because a drop writes the
-priority of the thread that drops it,
+because a drop writes the priority of the thread that drops it,
 and a value that travelled would overwrite the receiving thread's own priority while the lowered
 thread stayed at the idle class.
 
@@ -2360,16 +2220,14 @@ and a refusal settles its record as failed,
 which is where the promise of a later attempt stops;
 a failure the emptying's own words call retryable
 (a busy volume,
-an I/O error)
-instead keeps its claim,
+an I/O error) instead keeps its claim,
 and the claim's lease running out queues the record again with one more try,
 up to `MAX_TRIES`
 (`src/a_hidden_copy_of_git_data_for_preparing_commits/keeping_the_queue_of_work_a_landed_commit_leaves/work_item_recovery.rs`),
 so a later round tries it again instead of dropping the work.
 Every command later run in that worktree,
 unless its output is read by a program,
-therefore names every directory
-in the worktree's trash parent that no pending or claimed record accounts for,
+therefore names every directory in the worktree's trash parent that no pending or claimed record accounts for,
 on standard error,
 with its path:
 a trash whose emptying failed has a failed record that is never tried again,
@@ -2399,13 +2257,11 @@ whichever add made it.
 A copy of the ignored state leaves the trash parent out of the source as well,
 so no copied worktree carries another command's trash either.
 The race with other processes is a risk the person accepts by using the command:
-a directory of the new worktree that another
-process replaces,
+a directory of the new worktree that another process replaces,
 moves or links elsewhere while the leave-out or the emptying runs is guarded only by the cheap checks above
 (opening without following links,
 comparing identities when an object is opened);
-the wrapper builds nothing further against
-it and does not promise to survive it.
+the wrapper builds nothing further against it and does not promise to survive it.
 A snapshot of the main checkout does not print the copy summary,
 because no copy ran;
 unless `--quiet` is given it writes one
@@ -2417,21 +2273,17 @@ Parallel checkout of the new worktree:
 when Git's own checkout makes the new worktree (the person's `git worktree add` run as Git's checkout,
 and the `git reset --hard`
 that completes a worktree after a snapshot or clone attempt failed),
-the wrapper puts `-c checkout.workers=0` (one worker per
-logical CPU) before the subcommand,
+the wrapper puts `-c checkout.workers=0` (one worker per logical CPU) before the subcommand,
 after the global options already there,
-only when nothing the person controls sets
-`checkout.workers`.
+only when nothing the person controls sets `checkout.workers`.
 Anything counts as setting it:
 an entry of any scope in the configuration Git reads (system,
 global,
 local,
 worktree,
-`include`d
-files),
+`include`d files),
 a `GIT_CONFIG_KEY_<n>` or `GIT_CONFIG_PARAMETERS` variable that names the key,
-and a `-c` or `--config-env` the person
-typed before the subcommand,
+and a `-c` or `--config-env` the person typed before the subcommand,
 whatever the value.
 Then nothing is added and Git uses the person's value.
 The files are read through the one configuration read the wrapper makes for the add (answered in process where the readers
@@ -2459,14 +2311,11 @@ see "Real Git starts with traditional hooks off").
 
 Telling why an add was not made as a snapshot:
 when a `git worktree add` that the ladder serves succeeds without being made as a snapshot,
-and the person could change
-the cause,
+and the person could change the cause,
 the wrapper writes one line to standard error unless `--quiet` is given,
-after Git's own words and before the
-copy summary.
+after Git's own words and before the copy summary.
 The line starts with `monochromatic-git-policy-cli: this worktree was not made as a snapshot, so it took longer, because `,
-then the cause in
-plain words,
+then the cause in plain words,
 then what makes the next add quick,
 and it names no internal step.
 A rung that declines before it copies anything is the other case:
@@ -2492,8 +2341,7 @@ No word of the three is a step of the wrapper's own ladder,
 and none of them reads as a failure or a refusal.
 The causes it tells are:
 uncommitted changes in a source that is not restored by a snapshot (a linked worktree;
-the number of paths `git --no-optional-locks status --porcelain=v1 --untracked-files=normal`
-lists,
+the number of paths `git --no-optional-locks status --porcelain=v1 --untracked-files=normal` lists,
 and the first of them,
 with control characters shown as `?`;
 the remedy is to commit or stash);
@@ -2524,8 +2372,7 @@ a btrfs source that is no subvolume (the remedy is `git monochromatic-git-policy
 a destination on another btrfs filesystem than the source;
 a feature a snapshot does not reproduce (a sparse checkout,
 a worktree-specific configuration entry,
-a nested worktree
-reached through a link),
+a nested worktree reached through a link),
 told in the check's own words;
 and a snapshot that started and could not be finished,
 told with the reason,
@@ -2535,8 +2382,7 @@ because nothing the person does makes the add a snapshot there.
 A failed add gets no line either;
 Git's refusal is the thing to read.
 The same words go to the journal as one entry of priority `warning` under the `SYSLOG_IDENTIFIER` `monochromatic-git-policy-cli`,
-with the
-fields `CLI_GIT_WORKTREE` (the destination),
+with the fields `CLI_GIT_WORKTREE` (the destination),
 `CLI_GIT_SLOW_CAUSE` (`uncommitted-changes`,
 `git-running`,
 `operation-unfinished`,
@@ -2546,13 +2392,11 @@ fields `CLI_GIT_WORKTREE` (the destination),
 `unproven`,
 `not-subvolume`,
 `other-filesystem`,
-`unsupported` or `snapshot-failed`)
-and `CLI_GIT_SLOW_DETAIL` (the check's reason as the debug log prints it),
+`unsupported` or `snapshot-failed`) and `CLI_GIT_SLOW_DETAIL` (the check's reason as the debug log prints it),
 also under `--quiet`.
 The entry is one datagram on the journal's native socket,
 sent without waiting;
-a journal that is absent or full costs the
-command nothing,
+a journal that is absent or full costs the command nothing,
 and `journalctl --identifier=monochromatic-git-policy-cli` lists the entries.
 The debug line with the reasons of every step stays (`MONOCHROMATIC_VERBOSE=true`).
 
@@ -2569,49 +2413,39 @@ several worktrees side by side.
 Each worktree has its own administrative directory,
 index,
 claim and journal,
-so the conversions share nothing but the
-filesystem and run concurrently within a budget:
+so the conversions share nothing but the filesystem and run concurrently within a budget:
 the threads the process may run less an eighth of them (at least one,
 none
 when only two),
-no more than the free memory (the system's available memory and the room left in the process's control
-groups,
+no more than the free memory (the system's available memory and the room left in the process's control groups,
 halved) holds at the peak of one conversion,
 never more than sixteen (past which the measured speed-up stopped),
 and no more than `--jobs` when given.
 Output is deterministic:
 each worktree's name,
-progress lines and verdict come together in input order (`--all` sorts by
-path),
+progress lines and verdict come together in input order (`--all` sorts by path),
 the lines of the first unfinished worktree are printed as they happen,
-and those of the others are held until every
-worktree before them is complete.
+and those of the others are held until every worktree before them is complete.
 Targets that resolve to one worktree are converted one after another by one worker,
 so the second finds the first's result.
 A conversion that fails after its journal began keeps the journal and does not stop or alter the others;
-the closing line
-counts the failures and the status is 2.
+the closing line counts the failures and the status is 2.
 It refuses when the worktree is locked,
 has an `index.lock`,
 has an operation in progress,
 has a modified tracked file,
-has a
-process with its working directory or an open file inside it,
+has a process with its working directory or an open file inside it,
 has a worktree registered inside it,
-or when its converting
-name exists without a journal.
+or when its converting name exists without a journal.
 A tracked file counts as unmodified when its index entry's size,
 times and inode match it.
 An entry those fields cannot vouch for (as new as the index file,
-or a stale stat in a copied or cloned worktree) is settled
-by content in process,
+or a stale stat in a copied or cloned worktree) is settled by content in process,
 without a Git process:
-the file is hashed as a blob (a symbolic link by its target) and compared with the
-entry's object name.
+the file is hashed as a blob (a symbolic link by its target) and compared with the entry's object name.
 Content cannot settle a path that a `filter`,
 `ident` or `working-tree-encoding` attribute may apply to,
-a file with a carriage
-return,
+a file with a carriage return,
 a file over 32 MiB,
 or a difference of type,
 executable bit or assume-unchanged mark;
@@ -2619,14 +2453,12 @@ each is refused with its reason,
 naming the path.
 The attribute sources are the tracked `.gitattributes` files from the root down to the file,
 `info/attributes`,
-the file
-`core.attributesFile` names or the default global file,
+the file `core.attributesFile` names or the default global file,
 and the system file,
 which is where the Git executable says it is
 (`git var GIT_ATTR_SYSTEM`,
 learned once per executable and cached) and is off under `GIT_ATTR_NOSYSTEM`;
-it is never derived from
-the system configuration path,
+it is never derived from the system configuration path,
 and when its place cannot be established the worktree is refused.
 The same holds for the system configuration file:
 both are learned from the real Git the wrapper forwards to,
@@ -2635,30 +2467,25 @@ resolves itself (the forward-target variable is in the environment of the Git pr
 never in its own;
 see "The wrapper never starts itself as Git"),
 and the configuration listing reads its environment entries from the same variables the facts were read from.
-With no real Git
-found the worktree is refused,
+With no real Git found the worktree is refused,
 never guessed.
 Attribute lines,
 patterns and paths are read as bytes:
 only space,
 tab,
 carriage return and line feed separate tokens,
-a NUL ends
-the text of a line,
+a NUL ends the text of a line,
 a byte order mark on the first line is skipped,
 `?` is one byte and only ASCII letters fold;
-a spelling the
-matcher does not model counts as applying,
+a spelling the matcher does not model counts as applying,
 and so does a comparison past a fixed work budget.
 Every quoted line in an attributes file refuses the paths below the file's directory,
 whatever it says,
 at every source level.
 An attribute source chosen by `GIT_ATTR_SOURCE`,
-`attr.tree` or a command-line `--attr-source` or `-c attr.tree` refuses the content
-shortcut,
+`attr.tree` or a command-line `--attr-source` or `-c attr.tree` refuses the content shortcut,
 because Git then reads attributes from a tree.
-An attributes file that is a named pipe or another file that is not plain is
-refused without being opened for waiting.
+An attributes file that is a named pipe or another file that is not plain is refused without being opened for waiting.
 Macro definitions are followed with reverse edges and a queue.
 The stat-only proof is read below a held root as well.
 Every tracked file and every `.gitattributes` below the worktree is opened below a held root without following a link (a
@@ -2667,12 +2494,10 @@ the type and mode of a file are judged on its open handle,
 its state is compared
 before and after the read,
 and the read is bounded at the limit plus one byte,
-so the bytes that were hashed are the bytes of
-the one file that was judged.
+so the bytes that were hashed are the bytes of the one file that was judged.
 That comparison sees a write whose stamps differ from the state read before it;
 the kernel stamps a file's times from the coarse clock,
-so a rewrite in place that keeps the size and lands in the same tick as the state compared changes no field it
-reads,
+so a rewrite in place that keeps the size and lands in the same tick as the state compared changes no field it reads,
 and only a later look at the file sees it.
 The directories on the way are kept open from one tracked path to the next,
 at most 32 by `MOST_DIRECTORIES_HELD` in `src/linux_file_and_disk_calls/file_operations_that_never_follow_a_link/fs_beneath_directory_chain.rs`,
@@ -2691,8 +2516,7 @@ so two commands never read,
 write or resume one journal.
 The file is written whole in a private temporary
 file and published with one exclusive `link` under the next generation number,
-so the kernel lets exactly one command create a
-generation;
+so the kernel lets exactly one command create a generation;
 the newest generation is the claim and records the owner's process id,
 process birth identity and PID namespace.
 A newer generation replaces an older one only when the older records a released claim or an owner that no longer runs with
@@ -2703,41 +2527,33 @@ and a command that finds it older stops with an error and takes nothing over (th
 name it (Recommended)",
 "Foreign-owner expiry" below).
 The newest generation is never removed (a released one is rewritten by a rename),
-older ones are
-removed by the command that took the newer,
+older ones are removed by the command that took the newer,
 and a generation published by a command whose listing went stale is withdrawn
 when a newer one exists.
 A command that finds a live owner skips the worktree,
 names the process and the file,
-waits for
-nothing and writes nothing.
+waits for nothing and writes nothing.
 A killed command leaves a claim file that needs no cleanup.
 A conversion is refused while a migration of the main checkout that holds the worktree is running,
 and a migration is refused
 while a conversion of any linked worktree registered in it is running,
 each naming the other command's process;
-the claims
-are read without being taken,
+the claims are read without being taken,
 so the pair stays exclusive although the conversion holds `index.lock` only for its last phases.
 Release 0.5.20 and older serialized conversions with an advisory kernel lock on `cli-git-convert.lock`,
 left in place.
-This
-release never takes that lock for its own work.
+This release never takes that lock for its own work.
 Where the file exists it probes it once without waiting,
 skips the worktree
 when an older command holds it (two commands must never convert one worktree at once,
 whichever release they are),
-and removes
-the file when nothing holds it,
+and removes the file when nothing holds it,
 so the leftover retires itself after the upgrade.
-A conversion an older release left
-unfinished (its journal in the same format,
-and `index.lock` with the journal's token from the start) is finished by this
-release by running the command again.
+A conversion an older release left unfinished (its journal in the same format,
+and `index.lock` with the journal's token from the start) is finished by this release by running the command again.
 It creates the journal `cli-git-convert` exclusively,
 through a temporary file created exclusively under a unique name,
-creates
-`<path>.cli-git-converting` as a subvolume and records its identity (device,
+creates `<path>.cli-git-converting` as a subvolume and records its identity (device,
 inode and birth time) in the journal right after.
 A kill between those two steps leaves an empty stage the journal does not name yet:
 the next run,
@@ -2748,15 +2564,13 @@ and go on.
 An entry at that name is somebody's copy and is still left alone.
 Git's `index.lock`,
 which is Git's own protocol for writing an index and so cannot be dropped,
-is taken with a token only for
-the proving pass:
+is taken with a token only for the proving pass:
 the long first copy runs without it.
 It stays through the exchange and the index rewrite and is given back
 as soon as the rewrite is journaled,
 before the old tree is removed;
 a proof that fails gives it back at once,
-and a run that
-resumes after the exchange takes it again before the rewrite.
+and a run that resumes after the exchange takes it again before the rewrite.
 A directory at the converting name that the journal has no identity for is foreign:
 it is refused,
 never synced into,
@@ -2764,36 +2578,27 @@ exchanged or destroyed,
 and the abandon leaves it.
 It copies the worktree into the stage with cloned data and,
 holding `index.lock`,
-runs a second pass that must find nothing to
-copy;
+runs a second pass that must find nothing to copy;
 `Synced` only records that this once held,
 so every resume before the swap copies and proves again.
 Each of those passes says what it could not carry into the stage,
-in the words the migration uses for its
-own passes (`subvolume_pass_report.rs`):
+in the words the migration uses for its own passes (`subvolume_pass_report.rs`):
 every socket or device node it did not recreate,
 the owner,
-the
-permission bits,
+the permission bits,
 the times and the extended attributes the kernel refused,
 the destination entries it kept,
-and any
-file that changed while it was copied and was copied again.
+and any file that changed while it was copied and was copied again.
 A pass that could not carry an entry refuses before the swap:
 a file this user cannot read,
-and a
-Unix socket or a device node,
+and a Unix socket or a device node,
 which the copy never recreates,
-each end the run with the entries named and
-"nothing was swapped".
+each end the run with the entries named and "nothing was swapped".
 That is the state `--abandon` can still undo,
-and a person finishes by stopping
-whatever holds the socket,
+and a person finishes by stopping whatever holds the socket,
 deleting it and running the command again;
-a socket that reaches the old tree after the swap is
-named with the file to delete rather than a version to choose,
-so no worktree is left in a state no
-command can finish.
+a socket that reaches the old tree after the swap is named with the file to delete rather than a version to choose,
+so no worktree is left in a state no command can finish.
 It reads the stage claims of the repository immediately before that exchange and refuses while one names a
 container still being filled below the worktree:
 the exchange moves the whole tree,
@@ -2802,22 +2607,18 @@ and the refusal names the container,
 the process and the rerun once that command has finished.
 It exchanges the two directories (`RENAME_EXCHANGE`),
 checks that the path is a subvolume root,
-is the subvolume whose identity
-the journal recorded and holds the same `.git` bytes,
+is the subvolume whose identity the journal recorded and holds the same `.git` bytes,
 and rewrites the index stat fields;
-a refresh that did not install the new
-index stops the conversion with the old tree kept.
+a refresh that did not install the new index stops the conversion with the old tree kept.
 The rewrite of the indexes of a whole checkout (the migration's,
-the rollback's) covers the checkout's index and each linked
-worktree's;
+the rollback's) covers the checkout's index and each linked worktree's;
 each is its own file under its own lock describing its own tree,
 so they are rewritten side by side within the host
 budget and reported in the order of the checkout's index first and then each worktree's by path.
 What the run reads before its first rewrite (the repository's configuration with a synchronous read,
 the linked worktrees and the size of each index) is one job of the blocking pool,
 never a read on the thread that polls the runtime:
-a named pipe where that configuration file is would otherwise block that thread before the future reaches
-an await,
+a named pipe where that configuration file is would otherwise block that thread before the future reaches an await,
 where no timeout can expire and every other task of the runtime stops with it.
 An index whose rewrite was given up on before it could start is reported as unchanged,
 and that is a fact rather than a hope:
@@ -2829,29 +2630,24 @@ while one that took the claim first makes the report say the result is not known
 Before it removes the old tree it reads the process table again for anything holding the old tree and compares the old tree
 with the installed one without changing either:
 every entry of the old tree must be in the installed tree in the same kind,
-with
-the same size and modification time for a file,
+with the same size and modification time for a file,
 the same target for a link,
 and the same permission bits,
 owner,
-group and carried
-extended attributes (user attributes and POSIX ACLs) for every entry,
-and none may be on another device (a nested
-subvolume or a mount point,
+group and carried extended attributes (user attributes and POSIX ACLs) for every entry,
+and none may be on another device (a nested subvolume or a mount point,
 which is not deleted).
 The old tree's own top directory is compared like any entry,
 and so is a named pipe or a socket,
 whose kind decides only that nothing else about it is compared.
-The last four are compared because a change of one of them leaves the size and the
-modification time alone,
+The last four are compared because a change of one of them leaves the size and the modification time alone,
 so nothing else in this comparison can see it,
 and the tree that holds it is the one deleted.
 The permission bits,
 owner and group cost nothing over the walk:
 both sides' metadata is already read.
 The carried extended attributes cost two attribute listings per entry,
-measured on a 24,345-entry tree extracted from this repository's `HEAD` into a disposable
-directory:
+measured on a 24,345-entry tree extracted from this repository's `HEAD` into a disposable directory:
 12.60 µs per entry for the walk as it was,
 12.70 with the permission bits,
 owner and group,
@@ -2888,10 +2684,7 @@ Only the files the change time flags are read,
 so a conversion nothing was changed in reads no contents at all.
 Both sides are opened by the plain-file reader,
 which waits for no writer and follows no link:
-a name
-swapped for a named pipe or a link after the walk read its metadata ends the comparison with the
-file named
-instead of holding the conversion's claim for ever.
+a name swapped for a named pipe or a link after the walk read its metadata ends the comparison with the file named instead of holding the conversion's claim for ever.
 The measurement behind that choice,
 on this repository's largest worktree (28,569,216,018 bytes in 115,067 files,
 144,633 entries,
@@ -2902,55 +2695,40 @@ while the walk that reads no contents took 43.0 s.
 It copies nothing from the old tree to the installed one;
 a holder or a difference keeps the old tree,
 the journal stays,
-and the
-run says which entry or process it is.
+and the run says which entry or process it is.
 It removes the old tree only when the directory at the name is the one whose identity (device,
-inode and birth time) the journal
-recorded,
+inode and birth time) the journal recorded,
 pinned by a descriptor opened below its parent,
-deleting beneath that descriptor and removing the name last only while
-it still names that object;
+deleting beneath that descriptor and removing the name last only while it still names that object;
 a name that holds anything else keeps the journal and ends the run as incomplete.
 Then it drops the journal (and `index.lock` if a run that stopped left it).
 Nested registrations are read from the common directory whatever it is called (a bare repository included),
-and the refusals have
-kinds:
+and the refusals have kinds:
 only the `index.lock` that holds this command's token and the stage whose identity the journal recorded are exempt,
-never a
-refusal because of its words.
+never a refusal because of its words.
 A rerun completes an unfinished conversion in place whatever phase it stopped at,
-including a stop between the exchange and
-its journal line;
+including a stop between the exchange and its journal line;
 `--abandon` destroys only the subvolume whose identity the journal recorded,
 only before the exchange,
 and only while no process has a working directory or an open file inside that stage,
-which it reports by
-process number,
+which it reports by process number,
 as the removal phase of the same conversion does.
 The scan is taken twice,
 the second immediately before the kernel call,
-so the window between the
-check and the destroy is one check wide;
-it cannot be closed without a lock that excludes every process from
-the stage,
+so the window between the check and the destroy is one check wide;
+it cannot be closed without a lock that excludes every process from the stage,
 and a process that changes its working directory into the stage inside that window loses it:
-its
-shell reads `(deleted)` and its writes there fail with `ENOENT`.
-A position a person can be in
-it is a shell that runs `cd` into the copy while the command destroys it;
+its shell reads `(deleted)` and its writes there fail with `ENOENT`.
+A position a person can be in it is a shell that runs `cd` into the copy while the command destroys it;
 the command cannot tell,
-and it
-reports the abandonment it made.
-A worktree removed after its conversion stopped past the swap leaves the original tree at
-`<path>.cli-git-converting`,
+and it reports the abandonment it made.
+A worktree removed after its conversion stopped past the swap leaves the original tree at `<path>.cli-git-converting`,
 a full copy nobody can name once the registration and its journal are gone,
 so `--abandon` reaches a path without a registration too:
 a subvolume root at `<path>.cli-git-converting` is destroyed and any other directory there is removed as a tree,
 which is the original directory a stop after the swap leaves.
 The name proves nothing by itself,
-so the two identities a conversion may leave there (the original worktree directory and
-the subvolume it created)
-are recorded beside the worktree in `.cli-git-convert-<name>.leftover-stage.json`,
+so the two identities a conversion may leave there (the original worktree directory and the subvolume it created) are recorded beside the worktree in `.cli-git-convert-<name>.leftover-stage.json`,
 and the abandon destroys only an object whose identity is one of them:
 a directory put at that name instead is kept and named,
 and so is a stage whose conversion left no record.
@@ -2958,14 +2736,12 @@ It says what it found before it destroys it,
 and refuses while a process is inside that directory.
 That identity is read again in the step immediately before the destroy,
 so a directory another program renames into that name in that interval is destroyed as if it were the stage.
-Binding it needs a
-destroy that takes a descriptor,
+Binding it needs a destroy that takes a descriptor,
 which the platform does not offer,
 so the window stays one check wide.
 The person sees the directory they put there gone,
 and the stage they moved aside still where they moved it,
-under a name
-no record names.
+under a name no record names.
 The rollback's two directories are read the same way,
 immediately before and immediately after its exchange,
 and a pair that did not exchange is exchanged back and reported,
@@ -2975,23 +2751,18 @@ the checkout's name inside the last interval is exchanged with the original tree
 the read after the exchange refuses,
 and a kill between the exchange and that read leaves the original tree at the checkout's
 name and the person's directory at `<root>.before-subvolume`,
-where the next `--rollback` reports the pair it did not
-expect and changes nothing.
-Both windows need a second program to rename a directory inside a window measured in
-microseconds,
+where the next `--rollback` reports the pair it did not expect and changes nothing.
+Both windows need a second program to rename a directory inside a window measured in microseconds,
 which is the accepted risk of other processes changing files,
 and neither is a defect of this command alone.
 
 Other processes:
-nothing in the command or the program excludes another process from changing the worktree while a command
-works on it.
+nothing in the command or the program excludes another process from changing the worktree while a command works on it.
 A rename or replacement mid-operation,
 a write through an open file or a shared mapping,
-and an edit between a
-check and the step that relies on it are accepted risk,
+and an edit between a check and the step that relies on it are accepted risk,
 stated in the help text,
-in one notice on standard error before the
-conversion runs,
+in one notice on standard error before the conversion runs,
 and in the README;
 "Other processes changing files" states it for the whole program.
 The guards that cost little stay:
@@ -3012,26 +2783,21 @@ its list of unreadable files,
 an index,
 the repository's configuration and every registration's `gitdir` through the one plain-file
 reader (`src/waits_logs_names_and_checksums_used_everywhere/opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path/plain_file.rs`),
-which opens without waiting and without following a link and takes the type from the open
-handle,
+which opens without waiting and without following a link and takes the type from the open handle,
 so a named pipe at any of them ends that run with the file named instead of waiting for a writer
 that never comes while the claim of the checkout is held.
 The same reader is what finds the main checkout before the claim is taken:
 a `.git` file and an administrative directory's `commondir` are read through it,
 so a named pipe at either ends discovery with a reason instead of waiting.
 An index is read up to a gigabyte,
-the largest index this repository held at 3,097,973 bytes (measured 2026-11-09) and the bound the
-merge pass uses;
+the largest index this repository held at 3,097,973 bytes (measured 2026-11-09) and the bound the merge pass uses;
 the record files the migration reads (its journal,
 a registration's `gitdir` and the repository's configuration) are read up to a mebibyte,
-and a longer one is refused with its path named
-rather than read whole;
+and a longer one is refused with its path named rather than read whole;
 its list of unreadable files is read line by line from a handle opened the same way,
-so a list longer than any fixed bound is still read and the writer and the reader agree on what
-it can hold,
+so a list longer than any fixed bound is still read and the writer and the reader agree on what it can hold,
 because the paths the run keeps are what the read holds.
-The conversion reads a worktree's `.git` file and a registration's `gitdir` up to
-`GIT_FILE_LIMIT` (64 KiB),
+The conversion reads a worktree's `.git` file and a registration's `gitdir` up to `GIT_FILE_LIMIT` (64 KiB),
 as it did before this work.
 The name a worktree's `.git` file holds is read by Git's own rule for that file
 (`src/the_programs_a_machine_start_runs_and_the_dataset_it_reads/reading_the_git_directory_a_pointer_file_names/git_directory_of_a_pointer_file.rs`):
@@ -3052,8 +2818,7 @@ the process number and a clock reading),
 synchronized,
 renamed over the journal,
 and the directory synchronized;
-an existing path of any kind is refused and never
-truncated or followed.
+an existing path of any kind is refused and never truncated or followed.
 Releases up to 0.5.20 wrote one fixed sibling name with a plain create,
 which follows a link planted there.
 After a write lands,
@@ -3076,8 +2841,7 @@ birth time),
 in the same map of named values that holds the checkout's identity,
 before anything is copied into it,
 and the rollback deletes the stage only while that identity still answers for the directory it deletes:
-a subvolume another process put at that name in the meantime is refused with the path and the
-two identities,
+a subvolume another process put at that name in the meantime is refused with the path and the two identities,
 and nothing is deleted.
 A journal that records no identity for the stage names no subvolume to delete,
 so the rollback is refused there too,
@@ -3108,8 +2872,7 @@ in every mode (migrate,
 `--remove-old`):
 the command takes a numbered claim file `.cli-git-migrate-<name>.owner.<generation>` in the checkout's parent
 directory before it reads the journal and gives it back when it returns,
-so a second command on the checkout is refused with
-exit status 1,
+so a second command on the checkout is refused with exit status 1,
 the owner's process id and the file named,
 and nothing changed;
 a preview takes no claim.
@@ -3119,46 +2882,36 @@ exiting with status 1 when any stands;
 only a mode whose refusals are all clear says what it would do.
 So `--dry-run --remove-old` on a checkout with no finished migration refuses with the lines the
 real run gives instead of promising a deletion the real run refuses.
-The refusals a preview cannot reach are the ones a later read of the tree adds while the
-carry copies it:
+The refusals a preview cannot reach are the ones a later read of the tree adds while the carry copies it:
 a file that turns out unreadable,
 and an entry the carry-back keeps because the destination holds another kind of entry at its path,
 because finding either writes files.
-Before this release
-the migration had no such guard:
+Before this release the migration had no such guard:
 a second run resumed the first one's journal with the first one's token.
 The migration
 still holds Git's own `index.lock` for the main index and for each linked worktree's index (one `O_EXCL` file per index,
 never waited for,
 a foreign one stops the migration with the file named),
-from before its last delta pass to the end of the
-index rewrite,
+from before its last delta pass to the end of the index rewrite,
 because only Git's lock excludes a Git writer from the exchange;
-that reason is written beside the code in
-`subvolume_lock.rs`,
+that reason is written beside the code in `subvolume_lock.rs`,
 `subvolume_index_files.rs` and `subvolume_migrate.rs`.
 A step that fails while the migration holds those locks gives back every lock that holds this run's token before the
 command returns,
 and a lock that holds another command's text stays exactly as it is;
 the conversion takes and gives back its one lock the same way.
-The rewrite of the index stat fields that runs by
-itself (the worktree add's index,
+The rewrite of the index stat fields that runs by itself (the worktree add's index,
 a rollback) takes `index.lock` for one index from the read to the rename.
 The identity of the installed subvolume is recorded with the `exchange` step itself,
-when the tree is renamed into the
-checkout's place,
+when the tree is renamed into the checkout's place,
 and the first record wins:
 every step between the exchange and the verification is then protected by it,
-and a directory that
-took the checkout's place later is never blessed with its own identity.
+and a directory that took the checkout's place later is never blessed with its own identity.
 The migration records the identity of the subvolume it installed at the checkout (device and inode,
-in the journal's `values`
-under `installed-root`,
+in the journal's `values` under `installed-root`,
 written with the `verify` step),
-and `--remove-old` and `--rollback` refuse while the
-directory at the checkout path has another identity:
-a checkout moved or replaced by hand since the migration is one
-the migration never recorded,
+and `--remove-old` and `--rollback` refuse while the directory at the checkout path has another identity:
+a checkout moved or replaced by hand since the migration is one the migration never recorded,
 and the carry would write into it and the rollback would exchange it.
 A journal written by an earlier release records no identity,
 and a command that has none does not refuse on a guess.
@@ -3188,26 +2941,20 @@ so the window is recorded here as a known limit.
 A rollback resumed after its exchange renames what the old tree's name holds to the new subvolume's name and then deletes
 it,
 so that object's identity is compared with the recorded installed checkout before anything is renamed,
-and so is the
-object at the new subvolume's name once the rename has happened:
-an object that is
-not the recorded one is reported with both identities and nothing is renamed or deleted,
+and so is the object at the new subvolume's name once the rename has happened:
+an object that is not the recorded one is reported with both identities and nothing is renamed or deleted,
 whichever of the two names holds it,
-a name with nothing at it is not
-a refusal (there is nothing to rename or delete),
+a name with nothing at it is not a refusal (there is nothing to rename or delete),
 and a journal with no recorded installed identity has nothing to compare.
-A kill
-between the exchange and the rename is enough to reach that state;
+A kill between the exchange and the rename is enough to reach that state;
 no second process is needed.
 `--remove-old` opens the checkout below its parent without following a link,
-compares the identity it reads on that
-descriptor with the recorded one,
+compares the identity it reads on that descriptor with the recorded one,
 and carries the old tree's newer files through the descriptor,
 so a checkout moved aside
 after the check receives nothing;
 the name is compared with the held identity again before the old tree is deleted,
-and a
-difference keeps the old tree,
+and a difference keeps the old tree,
 names both identities and changes nothing.
 `--remove-old` carries into the checkout what was written to the old tree after the catch-up,
 and that carry leaves out an entry the checkout lacks whose modification time is older than the catch-up,
@@ -3219,8 +2966,7 @@ a record the checkout no longer holds is one a later command of the program swep
 never a file the person deleted or unpacked,
 so it neither counts as a left-out entry nor holds the deletion back.
 A path where the checkout holds another kind of entry than the old tree does is not carried either:
-the pass keeps
-the checkout's entry as the newer one and records the path,
+the pass keeps the checkout's entry as the newer one and records the path,
 so the old tree's directory there,
 and the only copy of what it holds,
 holds back the deletion the same way,
@@ -3232,9 +2978,7 @@ so a link planted there is replaced rather than followed;
 the unreadable-file list is written the same way),
 and deletes nothing while the list is not empty:
 the refusal names the entries of both kinds (up to ten each,
-then how many more)
-and stops with exit status 1 until the person passes `--discard-left-out`
-beside `--remove-old`,
+then how many more) and stops with exit status 1 until the person passes `--discard-left-out` beside `--remove-old`,
 or deletes the old tree themselves.
 The flag applies to both deleting modes.
 A rollback's carry-back leaves the same kind of entry out when the original tree holds another kind of entry at its
@@ -3284,15 +3028,12 @@ a second run on a directory is refused,
 and a slot is free only when its owner is proven gone,
 never by age.
 Each also holds the kernel lock that releases before 2026-11-03 waited on,
-taken once without waiting after the claim and
-released just before it,
+taken once without waiting after the claim and released just before it,
 only so that a gate from an older checkout still sees the slot as taken;
-the reason is written in
-`gate-slot.ts`,
+the reason is written in `gate-slot.ts`,
 `gate-slot-run.ts`,
 `legacy-flock.ts` and `campaign-lock.ts`,
-and the package README names the gap left by
-gates that ran the claim-only source.
+and the package README names the gap left by gates that ran the claim-only source.
 
 Rung 2 needs a source whose tracked paths it can prove,
 on btrfs,
@@ -3348,13 +3089,11 @@ because cloning a small file costs more than Git's write of it
 parity at about 26 KB,
 0.64 times on this repository's own tree of 24,383 files of about 32 KB).
 The same `--no-checkout` run is followed by `FICLONE` of every tracked file (mode and nanosecond times kept;
-links
-recreated),
+links recreated),
 a second comparison of the source with its own index,
 the conversion fence below,
 the installation of the index,
-and the same tree
-difference.
+and the same tree difference.
 The conversion fence decides which tracked paths a clone may carry,
 so that no path is ever recorded clean while its bytes are not Git's own checkout's
 (GitHub issue 6323:
@@ -3372,8 +3111,7 @@ the legacy `crlf`,
 in the order `convert.c` reads them:
 a path whose checkout could add a carriage return,
 expand an `ident` keyword,
-convert a
-`working-tree-encoding` or run a filter's smudge is written by Git in the new worktree through one
+convert a `working-tree-encoding` or run a filter's smudge is written by Git in the new worktree through one
 `git checkout-index --force -u`;
 every other path is carried when the size its index records equals the size of its blob,
 which one `git ls-tree -r -l` reads,
@@ -3423,8 +3161,7 @@ on rung 1,
 the size read that rung started before its source check.
 A rung that ends after the fence,
 for any other reason,
-says
-`the add ended after it had read the source (<reason>), so Git's own checkout wrote the worktree.`
+says `the add ended after it had read the source (<reason>), so Git's own checkout wrote the worktree.`
 An add is compared with the source's index before the add's record is claimed and before the first copy:
 one `git diff-tree --name-only` between the source's frozen commit and the commit `git worktree add` checks out,
 which is the local branch a commit-ish names when the add neither creates a branch nor detaches,
@@ -3452,16 +3189,13 @@ a source whose clean proof has to read content ends in Git's own checkout,
 because that proof reads the worktree's attribute files and cannot rule out the tree's.
 A refusal removes nothing,
 because a name cannot be checked and unlinked in one step:
-the tracked files of a run longer than the rung's break-even are cloned in up to the host's budget of slices at
-once,
+the tracked files of a run longer than the rung's break-even are cloned in up to the host's budget of slices at once,
 so a failure stops the other slices at their next entry and what stays can run past the entry that failed;
 the entries the clones created stay,
 `git reset --hard` overwrites the tracked ones,
 a message counts them and names `git -C <path> status` for any other,
-and a
-file another process put into the destination is never touched.
-The index records the stat fields of the regular files the
-wrapper made,
+and a file another process put into the destination is never touched.
+The index records the stat fields of the regular files the wrapper made,
 taken from their descriptors;
 a cloned link keeps the source's stat fields,
 which Git compares by target.
@@ -3501,8 +3235,7 @@ its sections "The size limit on a clean source,
 answered 2026-11-22" and "Four further answers after the recheck,
 answered 2026-11-23").
 **Every limit is judged by the checkout a declined add runs**,
-which is Git with the wrapper's own
-`-c checkout.workers=0` and so checks out in parallel,
+which is Git with the wrapper's own `-c checkout.workers=0` and so checks out in parallel,
 and the ratio to plain Git is reported beside it
 (the project's answer of 2026-12-02,
 `doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`,
@@ -3600,8 +3333,7 @@ overlayfs is not measured,
 XFS with reflink is,
 and that measurement puts its edge at 26,001 bytes a file:
 a clean tree of 10,002 paths copied 2.119 times the deciding checkout at 2,600 (0 of 8),
-2.092 at 8,000 (0 of 8)
-and 1.773 at 26,000 (0 of 8).
+2.092 at 8,000 (0 of 8) and 1.773 at 26,000 (0 of 8).
 So a filesystem nobody measured is declined below 26,001 bytes a file,
 the higher of the two,
 so that no clean tree is cloned where a copy could be as slow as the slowest measured one.
@@ -3623,8 +3355,7 @@ on every other filesystem**.
 Measured 2026-12-02 against the checkout a declined add runs,
 on this repository's tree of 33,994 paths
 (`doc/planning/cli-git-clone-rung-limits-judged-by-the-declined-adds-checkout-measured.md`),
-clone over that checkout
-with the counted rounds at or below 1.0 in brackets:
+clone over that checkout with the counted rounds at or below 1.0 in brackets:
 0.910 with three changed paths (8 of 8),
 1.028 at 250 (3 of 8),
 1.089 at 500 (2 of 8),
@@ -3640,18 +3371,15 @@ and where the round measured up to 4,249 changed paths,
 an eighth of the tree,
 while the quarter it keeps,
 8,498,
-is the value it stood at before the round and the span from 4,250 to 8,498 was not
-measured;
+is the value it stood at before the round and the span from 4,250 to 8,498 was not measured;
 and 1.219 at 4,249 (0 of 8) on btrfs,
 whose own reading requires the more careful cut it takes.
 Between the round's two XFS states separated by 997 changed paths,
 the copy paid about half a millisecond for each,
 while the checkout grows with the filesystem's own speed,
-which is why the count a copy still serves differs by
-filesystem as the mean edge does.
+which is why the count a copy still serves differs by filesystem as the mean edge does.
 The floor of 500 keeps a tree of few paths and many bytes cloning,
-which a share alone would decline at its first
-changed path.
+which a share alone would decline at its first changed path.
 Before 2026-12-02 the cut was a quarter of the tracked paths on every filesystem,
 the share the conversion fence declines at,
 pinned on 6,000 changed paths of 24,620 at 1.00 to 1.05 of plain Git's checkout and 20,000 at 1.68 to 1.74 of it,
@@ -3670,34 +3398,28 @@ A declined add costs what `main` paid for the same source:
 the source check and then Git's own checkout,
 measured at 1.07 to 1.24 times Git's own checkout on clean small trees (the source check and,
 on some,
-a Git call
-inside the ladder) and inside the round's spread on dirty trees (0.94 to 1.04).
+a Git call inside the ladder) and inside the round's spread on dirty trees (0.94 to 1.04).
 What a declined add loses is the clone's gain.
 
 Rung 3 is Git's checkout and the ignored-state copy.
 Where the destination's parent is on btrfs and the rung is 2 or 3,
-the wrapper first creates the destination as an
-empty subvolume (`BTRFS_IOC_SUBVOL_CREATE`),
+the wrapper first creates the destination as an empty subvolume (`BTRFS_IOC_SUBVOL_CREATE`),
 which Git accepts as an empty directory,
-and removes it again if Git leaves
-it empty.
+and removes it again if Git leaves it empty.
 No rung runs a hook:
 every real-Git start of the wrapper switches hooks off.
 The wrapper never deletes or unregisters a worktree,
 a registration or a stage it did not make in the running process,
-and
-the only entry it removes by name is its own lock file,
+and the only entry it removes by name is its own lock file,
 while the name still holds the file it made.
 After Git's `--no-checkout` run it binds the add to the two directories Git made (the destination and its administrative
 directory,
 proven to name each other below this repository's `worktrees`,
-the pointer resolving to the registration without
-any symbolic link;
+the pointer resolving to the registration without any symbolic link;
 a pointer through a link ends the ladder for the add with a message that names the pointer and says to make
 the worktree with a canonical path),
 records their identities,
-and checks the
-binding again before every write into the worktree and before the fallback checkout;
+and checks the binding again before every write into the worktree and before the fallback checkout;
 a worktree that was moved,
 replaced
 or edited meanwhile is not written to,
@@ -3705,8 +3427,7 @@ the add fails with one report,
 and nothing is changed.
 When the fallback checkout fails,
 the worktree and its registration stay as they are,
-the command fails with Git's
-status,
+the command fails with Git's status,
 and one report names the path,
 `git -C <path> reset --no-enforce-worktree --hard --no-recurse-submodules` (retry) and
 `git worktree remove --force <path>`.
@@ -3721,27 +3442,22 @@ and the report says what the reset discards;
 the sentence comes from `worktree_finish_commands`,
 which the interrupted-add report prints too.
 Every Git step the ladder starts itself (`git read-tree` of a rung,
-the fallback `git reset --hard`) has a
-ceiling and is ended with a `SIGKILL` to Git when the ceiling is reached
+the fallback `git reset --hard`) has a ceiling and is ended with a `SIGKILL` to Git when the ceiling is reached
 (`src/waits_logs_names_and_checksums_used_everywhere/how_long_the_program_waits_for_git_steps/longest_waits.rs`:
 `LADDER_READ_TREE_CEILING`,
 the class of a bulk step that can be run twice,
-and
-`LADDER_CHECKOUT_CEILING`,
+and `LADDER_CHECKOUT_CEILING`,
 five times the longest measured whole checkout),
-because those steps run the checkout's
-conversion filters and a smudge filter,
+because those steps run the checkout's conversion filters and a smudge filter,
 a Git LFS process or a filesystem that never answers must not hold the add.
 The person's own forwarded command has no ceiling,
 whatever word it names:
 native Git waits as long as its own work takes,
 so a `git read-tree --reset -u` the person typed is never ended,
 and the ceiling is chosen only for a step the ladder starts itself.
-A step ended at
-its ceiling loses nothing of the person's:
+A step ended at its ceiling loses nothing of the person's:
 it writes the wrapper's own stage or the new worktree,
-the source is
-never written,
+the source is never written,
 and a lock it held is named by the report of an interrupted `git worktree add`.
 The ending is bounded too:
 `SIGKILL` goes to Git and to nothing else,
@@ -3778,14 +3494,12 @@ which the next recovery reports by name.
 The completion marker is written when an add is settled with no copy left to make,
 and a claim released then says nothing more.
 A process killed between Git's run and the end of the add leaves the claim and a record;
-the next recovery changes
-nothing,
+the next recovery changes nothing,
 prints that report for an add whose destination Git registered (or says that nothing proves a leftover is the
 add's when nothing at the recorded path names a registration),
 prints the stage it did not remove,
 and keeps the record,
-the marker and the claim while the worktree is
-not proven whole and while that stage still stands:
+the marker and the claim while the worktree is not proven whole and while that stage still stands:
 so every later command that runs the recovery prints the same report again,
 on standard error at the ordinary level
 (no `MONOCHROMATIC_VERBOSE` is needed,
@@ -3826,11 +3540,9 @@ The pointer is read as Git reads it
 `setup.c`):
 on bytes,
 everything after `gitdir: ` with only the newlines at its end removed,
-so a path that holds a newline is whole and the printed remedy names the
-registration it means;
+so a path that holds a newline is whole and the printed remedy names the registration it means;
 a reader that took the first line would truncate such a path at the newline,
-and the
-truncated name can be a directory that exists,
+and the truncated name can be a directory that exists,
 another repository's,
 whose lock the printed step would then clear.
 The proof cannot see a process filling the destination beside an index that was written before it started
@@ -3850,11 +3562,9 @@ so the proof reads the checkout as whole and the record goes,
 although one file the commit names was never written.
 No reading of the destination can tell that from a finished checkout,
 so the wrapper adds no mechanism for it:
-the process that restored the destination partly is the one that knows it was
-partial,
+the process that restored the destination partly is the one that knows it was partial,
 and the person reads the same shape here.
-The same limit covers an index written by such a process and filled by a copy of
-every file,
+The same limit covers an index written by such a process and filled by a copy of every file,
 which the proof also cannot separate from a checkout Git finished.
 A stage such a kill left is removed by the next command that runs the recovery,
 because it can be a whole snapshot of the checkout with its credentials and a copy of `.git`:
@@ -3864,8 +3574,7 @@ with the words
 and prints what it removed."
 The two proofs are the record written beside the stage's claim
 (`<identifier>.made`,
-`worktree_copy_stage_made_object.rs`)
-and that record's own accounting of the folder
+`worktree_copy_stage_made_object.rs`) and that record's own accounting of the folder
 (`worktree_copy_stage_entries_the_record_accounts_for.rs`).
 For an interrupted plain copy without a creation record,
 the wrapper must prove that the maker of this exact stage has gone.
@@ -3910,8 +3619,7 @@ The destination that holds anything else is left exactly as it is,
 and its lock is named first,
 with the condition for removing it (no Git command running in the worktree),
 because `git -C <path> reset --no-enforce-worktree --hard --no-recurse-submodules` cannot start while it stands
-(`fatal: Unable to create '.../index.lock': File exists`)
-and `git status` in the worktree still works,
+(`fatal: Unable to create '.../index.lock': File exists`) and `git status` in the worktree still works,
 so nothing else would say why every write to it fails.
 Every path this report prints stands inside a command the person copies,
 so it is quoted the way a shell reads a word back
@@ -3930,17 +3638,14 @@ a newline or a leading dash therefore reaches the person's shell as one word and
 which JSON quoting did not do:
 `rm "/work/$bucket/repo/.git/worktrees/topic/index.lock"` removed the lock of another repository
 beneath `/work/other` when `bucket=other` stood in the person's shell.
-A record or a completion marker that cannot be
-looked up keeps the record and says that the state is unknown.
+A record or a completion marker that cannot be looked up keeps the record and says that the state is unknown.
 The same holds for the destination's own pointer,
 which is asked three things and not two:
 it is there,
 it is not,
-or the
-directory cannot be searched,
+or the directory cannot be searched,
 and only its absence says the add left nothing to finish.
-A refusal read as absence
-deleted the record and the claim of a worktree that is still registered,
+A refusal read as absence deleted the record and the claim of a worktree that is still registered,
 and no later command named it.
 A worktree whose destination holds the object the record of the stage's creation made is not sent to rebuild anything:
 its snapshot is in place,
@@ -3962,8 +3667,7 @@ Without that answer a worktree holding its whole ignored state was named as owin
 on every command,
 until it was removed.
 The cost:
-an interrupted or failed add keeps naming the same worktree and stage in every command that
-runs the recovery,
+an interrupted or failed add keeps naming the same worktree and stage in every command that runs the recovery,
 until the person finishes or removes it.
 
 `git worktree remove <directory>` with at most one `-f`/`--force` and a non-empty directory name,
@@ -3971,11 +3675,9 @@ for an unlocked linked worktree
 that is a subvolume root,
 clean unless the person forced the removal,
 on a mount that lists `user_subvol_rm_allowed`,
-destroys the subvolume and deletes the
-administrative directory.
+destroys the subvolume and deletes the administrative directory.
 The destroy names the subvolume by its id (`BTRFS_IOC_SNAP_DESTROY_V2` with `BTRFS_SUBVOL_SPEC_BY_ID`,
-which an
-unprivileged user may call under the same mount option),
+which an unprivileged user may call under the same mount option),
 and by its name below the held parent directory
 (`BTRFS_IOC_SNAP_DESTROY`) on a kernel without that call.
 Every other case,
@@ -4000,56 +3702,40 @@ so a service that greets nothing costs the record one look or one later wake and
 The snapshots the wrapper made ahead of an add are taken before that hand-over,
 with everything else this program keeps in that registration
 (`src/extra_working_folders_for_one_project/removing_a_linked_worktree/worktree_removal_clears_the_ahead_pool.rs`).
-A worktree that was the source of one `git worktree add` holds them in
-`<admin>/monochromatic-git-policy-cli/ahead`,
+A worktree that was the source of one `git worktree add` holds them in `<admin>/monochromatic-git-policy-cli/ahead`,
 and their members are subvolumes of that worktree,
-which the emptying of the
-registration refuses,
+which the emptying of the registration refuses,
 so a removal that left them behind ended with the files gone and the registration kept,
 and the sweep
 after a merge reported that state as a worktree left in place.
-The pool is this program's own cache of the worktree
-being removed:
+The pool is this program's own cache of the worktree being removed:
 a member is one copy of it,
 and an add that finds no pool makes its own,
-exactly as with the shadow pool of a
-removed worktree (`worktree_removal_clears_the_pool.rs`).
+exactly as with the shadow pool of a removed worktree (`worktree_removal_clears_the_pool.rs`).
 What is taken from that registration is what this program wrote there,
-never a guess about what a
-volume is:
+never a guess about what a volume is:
 the pool a fill reads,
 `<admin>/monochromatic-git-policy-cli/ahead`,
-and a pool a clear
-renamed to `removing-<identity>` and a kill left before it emptied it.
-That second name is a record
-this program keeps of a pool it was taking:
-the prefix is the one the clear chose and the body is an identity
-this program makes,
+and a pool a clear renamed to `removing-<identity>` and a kill left before it emptied it.
+That second name is a record this program keeps of a pool it was taking:
+the prefix is the one the clear chose and the body is an identity this program makes,
 so a directory a person named anything else is never taken for one.
-It is also what makes an
-interrupted take resumable:
+It is also what makes an interrupted take resumable:
 the next removal takes that pool rather than refusing a volume it made itself.
-The data folder
-itself stays,
+The data folder itself stays,
 because it also holds what a person reads:
 the notices of a push that failed,
-the files a pull kept
-out of the way,
+the files a pull kept out of the way,
 and the service's own work queue,
 none of which the removal may delete.
-A release before the
-program was renamed spelled the data folder another way,
-so both spellings are cleared and neither folder is
-moved.
-A pool is taken out of its own name with one
-rename,
+A release before the program was renamed spelled the data folder another way,
+so both spellings are cleared and neither folder is moved.
+A pool is taken out of its own name with one rename,
 so a fill that comes afterwards makes a pool of its own rather than writing into the tree being deleted,
-and then member by
-member.
+and then member by member.
 A member is a subvolume,
 and the destroy of one takes the filesystem's write lock against every snapshot in flight,
-so it is the
-commit service's work and never the person's:
+so it is the commit service's work and never the person's:
 every member leaves the pool with one more rename into
 `<common>/monochromatic-git-policy-cli/cli-git-deleting-<subvolume id>`,
 with the record of its delete written before the move
@@ -4058,20 +3744,16 @@ exactly as the worktree's own subvolume does.
 A member that is no subvolume is a name this program wrote,
 and it goes as a plain tree.
 A pool or a member that cannot be taken stops the removal while nothing has happened:
-the command refuses with
-exit status 1 and one report that names the worktree,
+the command refuses with exit status 1 and one report that names the worktree,
 the folder and the reason,
-and says that nothing of the
-worktree changed.
+and says that nothing of the worktree changed.
 
 The wrapper serves the removal only when real Git would remove the same directory,
 with the same force:
 - The worktree is registered in the repository the command runs in:
-  its administrative directory is one of that
-  repository's `worktrees/<id>`,
+  its administrative directory is one of that repository's `worktrees/<id>`,
   its `.git` file and the `gitdir` file there name each other,
-  and it is not the main
-  checkout.
+  and it is not the main checkout.
   A worktree that another repository registered is Git's:
   it answers that the name is not a working tree.
 - Git resolves the operand first by the last path components of every registered worktree path,
@@ -4104,8 +3786,7 @@ with the same force:
   (`src/extra_working_folders_for_one_project/removing_a_linked_worktree/path_git_resolves_an_operand_to.rs`).
 - An operand that reaches the worktree through a symbolic link names the real directory,
   as Git resolves it:
-  Git removes
-  the real worktree and leaves the link dangling,
+  Git removes the real worktree and leaves the link dangling,
   and so does the wrapper.
   No refusal is needed for a link.
 - The `locked` entry of the administrative directory is looked up,
@@ -4134,26 +3815,21 @@ with the same force:
   (`builtin/worktree.c`,
   `remove_worktree`:
   `if (!force) check_clean_worktree(wt, av[0])`),
-  and a forced removal deletes the worktree it was given whatever it
-  holds,
+  and a forced removal deletes the worktree it was given whatever it holds,
   so the destroy answers for the same set of files.
   The proof is also the only place Git refuses a populated submodule
   (`validate_no_submodules`,
-  called from
-  `check_clean_worktree`),
-  and it refuses a worktree whose own Git directory holds a `modules` folder before it
-  reads any gitlink,
+  called from `check_clean_worktree`),
+  and it refuses a worktree whose own Git directory holds a `modules` folder before it reads any gitlink,
   because that folder is where `git submodule update` puts each submodule's own repository,
-  so a forced removal leaves both to the destroy exactly as Git leaves them to
-  `remove_dir_recursively`.
+  so a forced removal leaves both to the destroy exactly as Git leaves them to `remove_dir_recursively`.
   This route's own proof refuses both as well,
   in the kinds "a submodule" and "a `modules` folder",
   and leaves the removal to Git there,
   which refuses it in Git's own words.
   A second force stays Git's own:
   `if (force < 2) reason = worktree_lock_reason(wt)` is what lets `-f -f` remove a locked worktree,
-  and the wrapper
-  reads one force only.
+  and the wrapper reads one force only.
 - A subvolume or a mount point below the worktree's root is removed around,
   never destroyed and never handed to Git
   (`src/extra_working_folders_for_one_project/removing_a_linked_worktree/worktree_removal_goes_around_a_foreign_volume.rs`,
@@ -4168,44 +3844,35 @@ with the same force:
   and no volume is moved,
   unmounted or deleted.
   Git's own removal is no answer here:
-  it unlinks the
-  inner worktree's files and leaves its empty subvolume,
+  it unlinks the inner worktree's files and leaves its empty subvolume,
   so the wrapper never hands it such a worktree.
-  The proof is the walk the
-  emptying makes (`subvolume_remove_walk.rs`),
+  The proof is the walk the emptying makes (`subvolume_remove_walk.rs`),
   which stops at the first boundary and deletes nothing;
-  it opens and reads every directory below the
-  worktree,
+  it opens and reads every directory below the worktree,
   the ignored ones included,
   because a subvolume can stand anywhere.
-  A tree the walk cannot read proves nothing either
-  way,
+  A tree the walk cannot read proves nothing either way,
   and the removal is then Git's,
   which is what it was before this proof existed.
   A forced removal makes the same proof:
-  the
-  destroy cannot take such a worktree whatever the person asks,
+  the destroy cannot take such a worktree whatever the person asks,
   and Git's removal would take the files inside it.
   A subvolume below the root whose name is `cli-git-deleting-<16 lowercase hexadecimal digits>`,
   which is a subvolume,
-  and whose own id those digits spell
-  is this program's own:
+  and whose own id those digits spell is this program's own:
   a removal that renamed a nested worktree's subvolume inside the folder it held left it there,
-  and the outer
-  removal takes it out of the tree first,
+  and the outer removal takes it out of the tree first,
   with a record of its own
   (`src/extra_working_folders_for_one_project/removing_a_linked_worktree/worktree_removal_takes_its_pending_deletions.rs`),
   because a name is no proof of what stands at it:
   an entry of that shape that is no subvolume,
   and one whose digits name another subvolume than the one standing there,
-  is somebody else's and is treated with every other
-  volume below the root.
+  is somebody else's and is treated with every other volume below the root.
   A destroy cannot be undone,
   and a person can read a subvolume's id and name a directory after it,
   so the name alone never makes a directory this program's.
   The proof is made again after a destroy the kernel refused,
-  because a worktree can be added below this one
-  in the moments between the walk and the call,
+  because a worktree can be added below this one in the moments between the walk and the call,
   and Git's removal of the tree it would then be handed would unlink that worktree's files.
 - Every volume below the registration can be left alone,
   except in the folder this program owns there
@@ -4215,8 +3882,7 @@ with the same force:
   and what remains is walked by the same proof,
   because the registration is emptied after the destroy:
   a subvolume or a mount point the wrapper did not make inside it would leave the files gone,
-  the registration
-  stuck,
+  the registration stuck,
   and a notice on every later command until a person acted,
   with the worktree no longer there to keep.
   The refusal comes before the destroy,
@@ -4253,18 +3919,15 @@ A spelling this route does not serve stays Git's.
 Accepted risk,
 stated to the person who runs the command:
 the check and the destroy are not one step,
-and neither are
-Git's check and its deletion.
+and neither are Git's check and its deletion.
 A write,
 a `git worktree lock`,
 a rename or a replacement of the worktree or of its administrative directory made by another
 process between the last check and the destroy is destroyed or deleted with the worktree,
 by this command as by Git,
-and
-nothing can undo the destroy of a subvolume.
+and nothing can undo the destroy of a subvolume.
 The owner's decision is that the person who runs `git worktree remove` accepts that risk,
-and that no machinery is built to
-close races that other processes cause.
+and that no machinery is built to close races that other processes cause.
 The command says so on standard error whenever it destroys a subvolume.
 Cheap guards that already exist are kept and described here without a promise:
 the parent directory,
@@ -4273,15 +3936,12 @@ and the administrative directory are held open from before the proof of cleanlin
 following a link or crossing a mount),
 the lock,
 the identity of the worktree directory,
-of its parent and of the
-registration,
+of its parent and of the registration,
 and the `gitdir` text are looked at again immediately before the destroy (any difference leaves the removal
 to Git with nothing changed),
 the destroy names the subvolume by the id read from the held directory,
-and the registration is
-emptied through its held descriptor and removed by name from the held `worktrees` directory,
-which succeeds only for an empty
-directory.
+and the registration is emptied through its held descriptor and removed by name from the held `worktrees` directory,
+which succeeds only for an empty directory.
 These narrow the window to a few system calls;
 they do not close it.
 
@@ -4363,8 +4023,7 @@ An object that is no commit is kept as it stands:
 reachability answers for a commit alone.
 A log or a record that cannot be read,
 a `HEAD` that names neither a branch nor a commit,
-and a registration whose `gitdir` cannot be read or is not text
-are each the reason nothing is removed,
+and a registration whose `gitdir` cannot be read or is not text are each the reason nothing is removed,
 because each may name Git work this reading cannot see.
 The reason names the object and the command that keeps it:
 `git branch` for a commit a record holds,
@@ -4423,18 +4082,56 @@ and the removal a merge cannot make is recorded for the commit service instead o
 the merge verifies that the creation record in the Git registration names this worktree,
 that its branch holds a commit of its own,
 that it is not the worktree the merge runs in,
-that it is unlocked,
+that it is unlocked or has the exact fresh clone lock described below,
 that no operation is unfinished in it,
 that nothing works inside it,
-that every ignored file it holds is one the worktree the merge ran in also holds,
+that each individually listed ignored file matches the one in the worktree the merge ran in,
 and that the records of its own Git directory are copied,
 and then it records the removal and returns.
 
 The ordinary add writes `monochromatic-git-policy-cli-worktree-added` in the registration directory.
-The ZFS clone path returns before the ordinary add writes this file.
-The dataset identity and binding alone cannot satisfy this check.
-A missing or unreadable creation record and one that names another path all keep the worktree.
-The notice identifies the check that failed and warns that files Git ignores may belong to the person.
+An ordinary marker contains the worktree's absolute path and a line feed.
+Only a fresh ZFS add that finished while holding the slot claim can write the alternative marker.
+It contains `zfs-clone-v1 <binding-sha256>` and a line feed.
+The digest is the lowercase hexadecimal SHA-256 of the canonical filled binding.
+It covers the add nonce,
+claim,
+directory identities,
+pool,
+checkout,
+clone and origin.
+A previously created or resumed clone gets no marker retroactively.
+The service requires the same digest in the queued item,
+the exact managed lock bytes including the final line feed,
+a live matching clone and an intact registration.
+A missing or unreadable marker or a mismatch leaves the worktree in place.
+A path-only marker cannot authorize an ordinary removal while a binding may exist.
+
+The merge hands a proven clone directly to the service.
+While holding the slot claim the service repeats the checks and uses only unforced ZFS removal.
+It checks for stranded commits and hidden edits after scanning the content.
+It logs ignored entries before unmounting.
+Whole ignored directories go with the clone under the existing [owner decision](../../../doc/decision/cli-git-wrapper-owner-answers-2026-11-15-to-2026-11-16.md).
+A refusal never falls through to ordinary Git or a subvolume delete.
+A completed removal destroys the clone and its own snapshots and leaves the branch.
+
+After the clone head is proved gone and the registration,
+lock,
+underlying directory,
+plan and binding are settled,
+an unforced removal may atomically publish a private `<slot>.retired` beside the former binding.
+It uses the following single line with a trailing line feed.
+
+```text
+git-zfs-v1 <boot-id> <checkout-mount-id> <clone-mount-id> <binding-sha256> <absolute-path>
+```
+
+The two mount numbers are decimal `STATX_MNT_ID_UNIQUE` values read before unmount.
+The path takes the rest of the line.
+A receipt is evidence for [Cargo's own live observation](../../../doc/troubleshooting/cargo-cleanup-after-a-zfs-worktree-removal.md#what-a-confirmed-removal-changes).
+It never creates a live slot or authorizes a removal.
+A lost receipt keeps the mount protected.
+The doctor ignores well-formed receipt names when listing live records.
 
 The service proves that same list again immediately before it destroys anything
 (`src/extra_working_folders_for_one_project/removing_a_linked_worktree/worktree_removal_second_look.rs`):
@@ -4451,8 +4148,7 @@ the worktree's own Git directory goes,
 because a batch can meet a reference lock in the whole window and not only before the hand-over.
 The registration the record names must still be the one standing beside that path,
 which is what the next paragraph says the record carries.
-The time a worktree was made decides every process whose working folder or descriptor table this account may not
-read,
+The time a worktree was made decides every process whose working folder or descriptor table this account may not read,
 and it is read from the record Git wrote as it added that worktree:
 the birth time of the registration under `<common Git directory>/worktrees`
 (`src/extra_working_folders_for_one_project/removing_a_linked_worktree/worktree_removal_second_look.rs`,
@@ -4526,13 +4222,20 @@ A record whose hand-over wrote no such identity,
 which is every record an earlier release queued,
 is compared with the name it was keyed by,
 which is the name the release before this one computed from the path and the registration's device,
-inode and
-change time:
+inode and change time:
 a match proves the registration is untouched since the hand-over,
 and a mismatch leaves the worktree and names it.
-The record's own name keeps that earlier spelling for the same reason,
+For a new managed clone the queue key carries the full binding digest.
+The short suffix hashes the path,
+a zero byte and the time the merge handed the request to the service.
+Retries of one request keep that timestamp.
+A later landing can enqueue another request after an earlier refusal.
+The service still requires the same binding.
+A changed registration is left alone even if the superseded request settles as `done`.
+
+An ordinary record keeps the earlier spelling,
 because a record queued while that release ran must still be the record this one finds under its id.
-Two landings of one worktree are one record only while nothing moved the registration's change time between them.
+Two landings of one ordinary worktree are one record only while nothing moved the registration's change time between them.
 The hand-over writes nothing beside a registration that already holds its records,
 so a landing straight after another finds the first one's record under its name,
 while a Git command run in the worktree writes the worktree's own index inside the registration
@@ -4594,40 +4297,31 @@ immediately before the destruction,
 and that a worktree it keeps is named rather than kept in silence.
 
 The remedy the refusal names depends on how far that conversion got:
-a copy whose journal is at or past the exchange is finished
-by the conversion itself (which resumes,
+a copy whose journal is at or past the exchange is finished by the conversion itself (which resumes,
 rewrites the index,
 removes the copy and drops the journal),
-and `--abandon`
-cannot help there because it refuses every conversion at or past its exchange;
+and `--abandon` cannot help there because it refuses every conversion at or past its exchange;
 a copy whose journal is earlier may be finished
 or discarded with `--abandon`,
 and a copy with no journal at all is the one `--abandon` discards.
 A worktree that has a conversion's copy beside it is not removed when a conversion's record beside the worktree
 (`.cli-git-convert-<name>.leftover-stage.json`) proves the copy is a conversion's;
-a directory at that name that no record
-names is the person's own,
+a directory at that name that no record names is the person's own,
 and the removal goes on and leaves it where it is,
-because refusing on the suffix alone would block a
-legitimate removal with neither command able to clear it.
+because refusing on the suffix alone would block a legitimate removal with neither command able to clear it.
 The record must also still be true:
-the object at the stage's name is
-compared with the identities the record holds,
+the object at the stage's name is compared with the identities the record holds,
 so a record whose stage is gone,
 or whose name holds another object,
-does not stop
-the removal,
+does not stop the removal,
 because the record says what a conversion may have left and not what is there now,
-and nothing clears a
-record a killed `--abandon` left behind.
+and nothing clears a record a killed `--abandon` left behind.
 The report of the refusal:
-the wrapper refuses with
-exit status 1 and one report that names the copy,
+the wrapper refuses with exit status 1 and one report that names the copy,
 says nothing was removed,
 and gives both commands
 (`convert-worktree-to-subvolume <path>` to finish the conversion,
-`convert-worktree-to-subvolume --abandon <path>` to
-discard the copy),
+`convert-worktree-to-subvolume --abandon <path>` to discard the copy),
 because the removal deletes the registration and the journal in it is what names that copy.
 `git worktree prune` still runs as Git's own command,
 and the wrapper reads it before forwarding only to keep its own registrations' pointers
@@ -4636,75 +4330,59 @@ pruned and moved ZFS worktree clones"),
 so a copy a prune leaves behind is still not cleaned up;
 a `git worktree remove --force` of a worktree that is not a subvolume or whose mount lacks the option
 is not seen either,
-so those still remove the
-worktree and leave the copy behind;
+so those still remove the worktree and leave the copy behind;
 a forced removal the wrapper serves refuses like the option-free one,
 because the destroy deletes the registration that names the copy;
 `--abandon` reaches such a copy at its recorded identity,
-and a copy whose
-conversion left no record is kept and named.
+and a copy whose conversion left no record is kept and named.
 The destroy is recorded before the kernel call,
 in `<common>/monochromatic-git-policy-cli/recorded-destroys/<id>`,
-holding the identity of the registration and
-the path of the worktree;
+holding the identity of the registration and the path of the worktree;
 the record is dropped by a removal that finished and by a destroy that failed,
-so a command killed in the window
-between the destroy and the removal of the registration leaves one decidable state.
+so a command killed in the window between the destroy and the removal of the registration leaves one decidable state.
 The record is marked once the kernel call returned,
 or,
 for a removal that hands its subvolume to the service,
 once that subvolume has been renamed out of the worktree.
 The place it will take is written into the record before the rename,
-so a command killed between the rename and the mark is
-decidable,
+so a command killed between the rename and the mark is decidable,
 and for a removal that destroys in place the mark is written before the call,
 so a command killed inside it is decidable too:
 a worktree path that is still there when the record is read is dropped with nothing changed.
-The mark is a line of
-its own at the very start of the record,
+The mark is a line of its own at the very start of the record,
 so the pathname's bytes,
 which are the person's and may hold anything,
-can never be read as
-one;
+can never be read as one;
 a record written by an earlier build starts with the identity instead and is read as one whose kernel call is
 not proven,
 which leaves the registration alone and is reported.
 an absent pathname is not proof,
 because a person can move an intact worktree,
-and emptying its registration would
-leave its `.git` file pointing at nothing.
+and emptying its registration would leave its `.git` file pointing at nothing.
 Both writers of that record replace it the way the migration's lists are written:
-a sibling created exclusively under a
-name of its own,
+a sibling created exclusively under a name of its own,
 then one rename,
 so a link planted at a temporary name is never written through.
-A directory entry in that
-folder that is not a plain file is left alone:
+A directory entry in that folder that is not a plain file is left alone:
 the folder is read on every wrapped command,
-so a
-named pipe,
+so a named pipe,
 a device or a link there would otherwise make a commit wait for a writer that never comes.
 A record names the process that wrote it,
 with the identity that tells it from a later process of the same number,
-and an
-unmarked record whose owner may still be running is left untouched:
+and an unmarked record whose owner may still be running is left untouched:
 that owner destroys the tree and marks the record,
 and a
 second command that read it in that time and forgot it would take away the only place the first can mark its success.
-A
-marked record is finished even while its owner lives,
+A marked record is finished even while its owner lives,
 because the kernel call it names has returned.
 Before a registration is emptied,
 its `gitdir` is compared with the path the record holds:
-a registration a repair
-has pointed at a restored checkout names that checkout,
+a registration a repair has pointed at a restored checkout names that checkout,
 so it is kept (with its index,
-reflog and per-worktree refs) and
-the record is dropped,
+reflog and per-worktree refs) and the record is dropped,
 and the person is told both paths.
 A `gitdir` that cannot be read is treated the same way,
-because
-nothing then proves the registration is this record's,
+because nothing then proves the registration is this record's,
 and a registration whose directory is writable can be emptied through it even while the file cannot be read;
 the report names the registration and `git worktree prune`.
 A `gitdir` that is not there at all is not:
@@ -4715,18 +4393,13 @@ Every wrapped command then finishes a marked record:
 the snapshots this program made ahead of an add go first
 (`src/extra_working_folders_for_one_project/removing_a_linked_worktree/worktree_removal_clears_the_ahead_pool.rs`),
 because they are its own and the walk below refuses every nested subvolume,
-the registration is emptied and
-removed through descriptors opened below `worktrees`,
-only while it is the identity the record names and only when
-nothing below it is a nested subvolume or a mount point,
-and only after the records it holds are copied into the removal
-snapshot the rescue route settles,
+the registration is emptied and removed through descriptors opened below `worktrees`,
+only while it is the identity the record names and only when nothing below it is a nested subvolume or a mount point,
+and only after the records it holds are copied into the removal snapshot the rescue route settles,
 so an unshown push failure in it is shown rather than destroyed with it.
-A record whose worktree
-directory is still there is dropped with nothing changed,
+A record whose worktree directory is still there is dropped with nothing changed,
 because no step that takes the files away has run yet,
-and an unmarked record whose
-pathname is empty and which names no place a renamed subvolume stands
+and an unmarked record whose pathname is empty and which names no place a renamed subvolume stands
 is reported once and dropped with the registration untouched,
 naming `git worktree repair <new path>`
 for a worktree that was moved and `git worktree prune` for one that is gone.
@@ -4775,8 +4448,7 @@ before the removal is handed to Git,
 and again in the commit service immediately before it removes a worktree it was handed,
 because Git's own removal is the route that would delete through a mount point.
 `look_for_boundaries` is that look and `find_boundary_below` is the walk that stops at the first volume,
-which the
-registration's own proof still uses.
+which the registration's own proof still uses.
 
 A removal beside a volume checks the files again when the first comparison is inconclusive.
 `check_clean_for_a_removal_by_content` uses the time and bytes from the same open index.
@@ -4814,8 +4486,7 @@ names each volume,
 gives the reason Git refuses,
 and words the way on by what the tree in front of it is:
 `git worktree remove --force`,
-which removes every other entry of the tree and leaves the volume exactly as it
-stands,
+which removes every other entry of the tree and leaves the volume exactly as it stands,
 and,
 for a tree whose entries are all present,
 clearing or moving what Git would delete.
@@ -4898,11 +4569,9 @@ asks Git whether anything is reported about the tree but the entries a pass remo
 because the pass often deletes the ignore rule that hid one),
 and finishes the removal when nothing else stands there.
 The record is published over its name in one rename,
-so the same command run again after a kill writes the same record instead of failing on the one that is
-already there,
+so the same command run again after a kill writes the same record instead of failing on the one that is already there,
 a kill at any instruction leaves either the record that was there or this complete one,
-and a record a reused registration name left behind is replaced by the identities of the worktree this
-pass emptied.
+and a record a reused registration name left behind is replaced by the identities of the worktree this pass emptied.
 A record this build cannot read proves nothing and is left for the build that wrote it,
 a record whose registration is gone is dropped by the next removal,
 and a record that cannot be written costs that finish and never the removal.
@@ -4954,8 +4623,7 @@ A pass that emptied the tree but could not remove the registration is reported i
 the worktree was emptied around what was left,
 the path still stands with it,
 Git still lists the worktree,
-and
-`git worktree prune` or another run of the same removal finishes it.
+and `git worktree prune` or another run of the same removal finishes it.
 
 The person's own `git worktree remove` prints that report on standard error and exits 0,
 because the worktree is gone from Git's records and every file of it except the volumes is gone;
@@ -4993,12 +4661,10 @@ The line is worded by the same module and comes from the same look,
 which is why it cannot disagree with the removal's report.
 
 When the subvolume is destroyed and the registration cannot be removed (an unwritable `worktrees` directory,
-a registration
-replaced meanwhile),
+a registration replaced meanwhile),
 the command exits with status 2 and prints one report:
 the removed worktree,
-the leftover
-administrative directory,
+the leftover administrative directory,
 the reason,
 `git -C <repository> worktree prune` (`git --git-dir=<directory> worktree prune` for a
 repository without a worktree of its own) with its `--dry-run --verbose` form,
@@ -5006,8 +4672,7 @@ and the manual removal.
 It never reports success and never hands the command to Git afterwards,
 whose removal would find the directory gone.
 Git behaves alike (it carries on after the files and exits nonzero),
-and removes the empty `worktrees` directory when the
-last registration goes,
+and removes the empty `worktrees` directory when the last registration goes,
 as the wrapper does.
 
 A removal reports success only for a folder that is gone.
@@ -5086,21 +4751,16 @@ and so does evidence that cannot be read.
 The registration of a worktree whose checkout is gone is left to the person,
 which `git worktree prune` removes.
 That settle cannot tell a checkout a person moved aside from one a removal destroyed,
-because a removal that was cut short
-leaves the same two things:
+because a removal that was cut short leaves the same two things:
 a registration and no checkout.
 A removal of one worktree snapshots every worktree that has records,
-so a
-worktree whose checkout is absent while another worktree's removal runs is settled as removed on the next command:
-its
-records are promoted and its snapshot deleted.
+so a worktree whose checkout is absent while another worktree's removal runs is settled as removed on the next command:
+its records are promoted and its snapshot deleted.
 Nothing the person wrote is lost (the snapshot is a copy,
-and the registration keeps
-its own records),
+and the registration keeps its own records),
 and the person sees two things:
 after `git worktree repair` the same notice appears again,
-because the
-registration still holds it,
+because the registration still holds it,
 and an unfinished push is reported as one that may not have finished even though the worktree
 still exists and the service still runs it.
 Repairing a worktree before another removal runs avoids both.
@@ -5157,8 +4817,7 @@ by age and by size
 auto prune by size and age"),
 because nothing else removes them and the objects only they reach would accumulate without end.
 
-A reference is a kept reference when its name is `refs/cli-git/kept/<number>` or
-`refs/cli-git/kept/<number>-rescue`;
+A reference is a kept reference when its name is `refs/cli-git/kept/<number>` or `refs/cli-git/kept/<number>-rescue`;
 nothing else under `refs/cli-git/` is touched,
 so `refs/cli-git/carried/<number>` (the carried work of an isolated merge)
 and `refs/cli-git/auto-push/fetch-<pid>` (a private fetch of a push) are left where they are.
@@ -5211,8 +4870,7 @@ which loses no commit and lets every reference this release and the earlier ones
 
 Before a reference whose commit no branch reaches is removed,
 and before every other removal of a reference too,
-the wrapper appends one line to
-`<common Git directory>/monochromatic-git-policy-cli-kept-references.jsonl`
+the wrapper appends one line to `<common Git directory>/monochromatic-git-policy-cli-kept-references.jsonl`
 that carries the time,
 the reference,
 the commit,
@@ -5226,8 +4884,7 @@ so the line is written before the reference goes and never after:
 a crash between the two must not leave the repository without either.
 A removal Git then refuses
 (because another pass took the reference first,
-or another command moved it)
-appends a second line about the same reference with `"outcome":"refused"`,
+or another command moved it) appends a second line about the same reference with `"outcome":"refused"`,
 so what the log says is what became of each removal.
 A line that cannot be written never stops the removal:
 the rule against unbounded growth decides,
@@ -5257,27 +4914,22 @@ so what it says the next pass takes is what that pass takes.
 The three limits are named in
 `src/a_hidden_copy_of_git_data_for_preparing_commits/the_references_kept_for_unlanded_commits/kept_reference_limits.rs`,
 each with the measurement it rests on,
-and a run changes any of them with
-`CLI_GIT_KEPT_REFERENCE_MAX_AGE_SECONDS`,
-`CLI_GIT_KEPT_REFERENCE_MAX_BYTES` and
-`CLI_GIT_KEPT_REFERENCE_FLOOR_SECONDS`;
+and a run changes any of them with `CLI_GIT_KEPT_REFERENCE_MAX_AGE_SECONDS`,
+`CLI_GIT_KEPT_REFERENCE_MAX_BYTES` and `CLI_GIT_KEPT_REFERENCE_FLOOR_SECONDS`;
 a value that is not a positive whole number keeps the shipped one,
 so a typo never removes a bound.
 Measured on this repository on 2026-11-12:
 five kept references,
 the oldest 6.5 days old and none of them reached by a branch,
 holding 27 objects that weigh 7,573 bytes on disk (258,055 bytes before compression),
-so thirty days is about five times the oldest age ever reached here and 64 MiB is about 43,000 of
-them at that weight;
-a repository with ten times this activity would bound the folder at about 250 references and the same
-ages,
+so thirty days is about five times the oldest age ever reached here and 64 MiB is about 43,000 of them at that weight;
+a repository with ten times this activity would bound the folder at about 250 references and the same ages,
 and one whose kept commits carry ten times the content would reach the size limit on most passes.
 
 A removal of a directory tree by the migration,
 the rollback and the worktree trash (`remove_tree`) opens every directory
 below the tree's parent without following a link or crossing a mount,
-gives the owner access to a directory that forbids
-it,
+gives the owner access to a directory that forbids it,
 and refuses before it deletes anything when a directory below the tree is a nested subvolume (its device differs
 from the top directory's) or a mount point;
 the report names that path and says to move it out,
@@ -5410,8 +5062,7 @@ and symbolic-link targets.
 A regular file that a copy-on-write request cloned holds the source's data blocks as of the clone,
 so its content is proved by the source's stamp (size,
 modification time,
-change time and inode) instead of by reading
-both files:
+change time and inode) instead of by reading both files:
 the stamp is read before and after the clone,
 must be equal,
 and must be at least 20 ms older than the clock,
@@ -5555,8 +5206,7 @@ Every item names its owner,
 and nothing serializes the commands that read them.
 A journal is `<id>.<owner>.json`,
 where `<owner>` is the owner's process id,
-birth identity and PID namespace as hexadecimal
-text.
+birth identity and PID namespace as hexadecimal text.
 A stage claim holds the container path on its first line,
 `containerHex=<the path's bytes in lowercase hexadecimal>` on the next,
 and `owner=<owner>` last;
@@ -5625,8 +5275,7 @@ and `btrfs_a_positive_answer_to_the_subvolume_record_is_a_success` and
 `btrfs_the_top_level_subvolumes_answer_of_zero_is_read_as_a_record`,
 which need a btrfs fixture root and print one line and pass where a run has none),
 the `worktree_copy_stage_snapshot_origin` controls that read an origin,
-and the `worktree_copy_stage_claim` controls
-`btrfs_the_snapshot_created_before_its_record_is_removed`,
+and the `worktree_copy_stage_claim` controls `btrfs_the_snapshot_created_before_its_record_is_removed`,
 `a_snapshot_holding_a_newer_entry_is_kept` and
 `a_different_snapshot_at_the_stage_name_is_not_taken_for_the_one_a_kill_left`.
 All four ioctl controls ran on a real top-level btrfs root in the guests of 2026-11-22 and 2026-11-30,
@@ -5667,33 +5316,27 @@ and nothing is lost.
 Designs and decisions:
 `doc/planning/cli-git-zfs-add-binding-record-design.md`,
 `doc/planning/cli-git-zfs-add-time-git-lock-design.md`
-and
-`doc/decision/cli-git-zfs-step-10-add-time-lock-and-binding-record.md`.
+and `doc/decision/cli-git-zfs-step-10-add-time-lock-and-binding-record.md`.
 This is plan steps 10 and 11's route:
 the frozen proof of every add,
-the restore that makes the clone equal to a checkout of the commit the caller
-asked for,
+the restore that makes the clone equal to a checkout of the commit the caller asked for,
 and the delegation split the owner chose on 2026-11-24.
 The fallback that finishes a failed add with Git's own checkout,
-the removal's own steps and the pending worktree's report are plan steps 11 and
-14's and are stated as missing below.
+the removal's own steps and the pending worktree's report are plan steps 11 and 14's and are stated as missing below.
 
 The route serves one `git worktree add`:
 the command runs in the main checkout,
-the checkout's path is the mount of the ZFS dataset whose leaf name is
-`monochromatic-git-checkout`,
+the checkout's path is the mount of the ZFS dataset whose leaf name is `monochromatic-git-checkout`,
 the destination is a direct child of `<checkout>/.claude/worktrees`,
 and the command names no `--lock`,
 `--reason`,
 `--checkout` or `--no-checkout`,
 because the route takes the named lock itself.
 Every other add,
-including every add in a checkout on another filesystem or on a ZFS dataset of
-another name,
+including every add in a checkout on another filesystem or on a ZFS dataset of another name,
 takes the ladder and copy route described above,
 unchanged.
-The dataset name is the gate the route has until plan step 19's one-time
-migration makes it,
+The dataset name is the gate the route has until plan step 19's one-time migration makes it,
 so no person meets the route before that step.
 
 #### The account companion before each managed add
@@ -5709,8 +5352,7 @@ It forks one child on buffers built before the fork,
 gives it a user namespace of its own,
 maps the account's effective user and group to 0 inside it,
 gives it a private mount namespace,
-mounts a scratch tmpfs under
-`$XDG_RUNTIME_DIR/monochromatic-git-policy-cli/account-companion/`,
+mounts a scratch tmpfs under `$XDG_RUNTIME_DIR/monochromatic-git-policy-cli/account-companion/`,
 walks that tmpfs with the product's no-crossing walk,
 attaches a second tmpfs onto the slot's descriptor,
 reads the mount facts back from `/proc/self/mountinfo`,
@@ -5728,8 +5370,7 @@ What its answers mean for a person:
 - A skip prints one line naming the call and the errno,
   and then the three settings it read:
   `user.max_user_namespaces`,
-  `kernel.unprivileged_userns_clone` and
-  `kernel.apparmor_restrict_unprivileged_userns`,
+  `kernel.unprivileged_userns_clone` and `kernel.apparmor_restrict_unprivileged_userns`,
   with `absent` for a setting the running kernel does not have.
   The add then goes ahead as the managed add.
   The skip covers exactly these host refusals:
@@ -5759,25 +5400,21 @@ What its answers mean for a person:
   (`src/making_and_mounting_a_worktree_clone/the_account_companion_of_the_zfs_add/`).
 - Every other answer refuses that add's managed attach and prints one line:
   `managed add refused: the account companion's <step> failed: <what failed>;
-  this slot takes the reflink or ordinary Git route.`
-  The same slot then takes the ladder's reflink or Git route,
+  this slot takes the reflink or ordinary Git route.` The same slot then takes the ladder's reflink or Git route,
   which is the route every other add takes,
   and no existing binding or intent is touched.
   A failed `fork` beyond the wrapper's start budget,
   a status pipe the parent cannot read,
-  and a child that died of a signal are refused the same way and named in the
-  line.
+  and a child that died of a signal are refused the same way and named in the line.
 
 The wait is bounded by `100 ms`,
 sized from this round's measurement
 (`doc/planning/cli-git-zfs-account-companion-cost.md`):
-the slowest measured run was 2.759 ms and a companion run costs 1.12 to 1.14 of
-a real add on this host.
+the slowest measured run was 2.759 ms and a companion run costs 1.12 to 1.14 of a real add on this host.
 A run that misses the bound is killed with its process group,
 refused as unproven,
 and reported on the deadline's own line.
-A child a signal cannot end keeps its run directory until the next add proves it
-dead and removes it;
+A child a signal cannot end keeps its run directory until the next add proves it dead and removes it;
 a run directory of another PID namespace is left alone rather than guessed at.
 
 `doctor`'s print of the companion's own outcome,
@@ -5798,12 +5435,9 @@ and every step reads the state a kill at the step before it leaves:
   the account's effective ZFS delegation against the shape the design scopes,
   and a current handler readiness report for this boot,
   pool and checkout,
-  and it refuses a repository whose Git does not ignore
-  `.claude/cli-git-trash`,
-  because the copied Git administration must be left somewhere the disposal
-  can prove.
-  A source holding a path the fill's own restore would refuse makes the whole
-  route decline,
+  and it refuses a repository whose Git does not ignore `.claude/cli-git-trash`,
+  because the copied Git administration must be left somewhere the disposal can prove.
+  A source holding a path the fill's own restore would refuse makes the whole route decline,
   so that add takes the ladder,
   and the decline prints one line on standard error before the ladder runs,
   naming the check,
@@ -5821,23 +5455,18 @@ and every step reads the state a kill at the step before it leaves:
   because that add never met the route and takes the route it took before.
   The ladder's own failed restore destroys its stage,
   and it finishes with Git's own checkout:
-  an untracked Git repository of the source's own that `git clean --force -d`
-  keeps,
+  an untracked Git repository of the source's own that `git clean --force -d` keeps,
   which the restore's proof then names as still untracked,
   and a directory where the index records a file,
   which the removal before the reset cannot unlink.
-  The decline ends when plan step 16's settle lands and a failed restore at a
-  slot can be cleaned up after
+  The decline ends when plan step 16's settle lands and a failed restore at a slot can be cleaned up after
   (`package/git-policy/cli/src/extra_working_folders_for_one_project/what_one_zfs_add_asks_the_pool_proves_and_writes_down/add_source_the_restore_cannot_prove.rs`).
-  Every other refusal of the source stops the add with the wrapper's refusal
-  exit code before the claim.
+  Every other refusal of the source stops the add with the wrapper's refusal exit code before the claim.
   The person's own `--lock`,
   `--reason`,
   `--checkout` or `--no-checkout` is refused only after checking the source and ruling out a slot decline,
-  so a declined add reaches the ladder with the words Git's own `worktree add`
-  takes by itself,
-  and only an add the route serves reads the sentence about the managed lock it
-  takes.
+  so a declined add reaches the ladder with the words Git's own `worktree add` takes by itself,
+  and only an add the route serves reads the sentence about the managed lock it takes.
 - The slot's claim is the wrapper's own claim file,
   `<slot>.claim.<n>`,
   in `<common>/monochromatic-git-policy-cli/worktree-clones/v1/`.
@@ -5930,12 +5559,10 @@ and every step reads the state a kill at the step before it leaves:
   (`doc/decision/cli-git-zfs-add-time-git-lock-put-back-when-lost.md`).
   The write is one exclusive create at Git's own mode,
   so a lock that stands is never overwritten;
-  a write a kill cut short is completed in place when its bytes run past the fixed part and the
-  whole nonce,
+  a write a kill cut short is completed in place when its bytes run past the fixed part and the whole nonce,
   and an empty or shorter file is refused as words this add did not write,
   because a person's `git worktree lock` with no reason leaves the same empty file.
-  A lock holding words this add did not write refuses the resume with the classification's own
-  sentence,
+  A lock holding words this add did not write refuses the resume with the classification's own sentence,
   which names the person's `git worktree unlock <slot>` as the way out,
   and nothing is removed or rewritten.
 - The lock is released only by the removal's registration-cleanup step,
@@ -5949,8 +5576,7 @@ and every step reads the state a kill at the step before it leaves:
   a record that names no clone GUID,
   and a lock that is not this add's own.
   The removal reads the lock before it unmounts or destroys anything,
-  so a lock holding a person's words refuses the removal before anything is
-  destroyed
+  so a lock holding a person's words refuses the removal before anything is destroyed
   (the section "Removal of a ZFS worktree clone" below).
   Nothing else releases the lock,
   and reading a slot never changes one.
@@ -5966,14 +5592,11 @@ and every step reads the state a kill at the step before it leaves:
   and the commit the new worktree checks out beside the source's own.
   The capture is flushed;
   a snapshot that stands without it is refused.
-- The checkout is snapshotted as
-  `<checkout>@git-worktree-clone-origin-<nonce>`,
+- The checkout is snapshotted as `<checkout>@git-worktree-clone-origin-<nonce>`,
   its GUID and creation transaction group are read back,
-  the origin inventory of snapsets and bookmarks at or below that group is
-  published,
+  the origin inventory of snapsets and bookmarks at or below that group is published,
   and the phase becomes `snapshotted`.
-- The origin snapshot is cloned as
-  `<container>/<slot>` with no property at all:
+- The origin snapshot is cloned as `<container>/<slot>` with no property at all:
   a clone inherits its parent's `mountpoint`,
   which is the clone container and not the origin,
   so the clone reads `mountpoint=legacy` inherited from the container.
@@ -5999,24 +5622,20 @@ and every step reads the state a kill at the step before it leaves:
   The design's own mount is therefore the only one the clone gets.
   Its GUID and group are read back,
   and its initial inventory is published even when it holds no entry.
-  A dataset that already answers at the clone's name is adopted only when its
-  origin is the recorded snapshot;
+  A dataset that already answers at the clone's name is adopted only when its origin is the recorded snapshot;
   any other dataset there refuses.
   The phase becomes `cloned`.
-- The add asks the handler for the mount through the clone's local
-  desired-state user property,
+- The add asks the handler for the mount through the clone's local desired-state user property,
   and waits,
   bounded by the protocol's provisional mount-request deadline,
-  for this command's own mount table to show the clone's dataset mounted at the
-  slot.
+  for this command's own mount table to show the clone's dataset mounted at the slot.
   A receipt is the handler's account;
   the mount the caller sees is the fact.
   The phase becomes `mounted`.
 - The frozen proof compares the clone's copied index with the capture and every
   tracked path's own facts with the captured ones,
   before any byte of the clone is written.
-  The capture also holds a SHA-256 of the bytes of every path whose index stat
-  data cannot vouch for the file,
+  The capture also holds a SHA-256 of the bytes of every path whose index stat data cannot vouch for the file,
   and of every path in the racy set:
   the entries whose recorded modification or change time is not at least one
   tick older than the index's own modification time,
@@ -6025,28 +5644,21 @@ and every step reads the state a kill at the step before it leaves:
   one inside the tick the file's own last write met,
   so the proof reads the clone's bytes for them and refuses a difference.
   The capture is the record grammar's version 2;
-  a version 1 record holds none of these digests and is refused rather than
-  read.
+  a version 1 record holds none of these digests and is refused rather than read.
   A difference refuses and names the path and the field.
   The proof's phase marker is published once.
-- The leave-outs remove the copies of other worktrees' stubs and the copies of
-  other adds' trash,
+- The leave-outs remove the copies of other worktrees' stubs and the copies of other adds' trash,
   and set the inherited trash aside for the disposal.
-- The fill writes the captured index under `index.pending` in the new
-  worktree's administrative directory,
-  with the entries' recorded stat fields kept and the untracked-cache and
-  fsmonitor extensions dropped.
+- The fill writes the captured index under `index.pending` in the new worktree's administrative directory,
+  with the entries' recorded stat fields kept and the untracked-cache and fsmonitor extensions dropped.
 - The clone is then restored,
   through the same restore the snapshot rung runs against a stage:
   the ignored paths are listed,
   `git clean --force -d` removes the untracked files no ignore rule covers,
-  the files the index's stat data cannot vouch for are read and those whose
-  bytes differ are removed,
-  `git read-tree --reset -u <the commit the caller asked for>` writes what
-  differs,
+  the files the index's stat data cannot vouch for are read and those whose bytes differ are removed,
+  `git read-tree --reset -u <the commit the caller asked for>` writes what differs,
   and the result is proven,
-  so the mounted tree becomes Git's own checkout of that commit whether the
-  source was clean,
+  so the mounted tree becomes Git's own checkout of that commit whether the source was clean,
   held uncommitted edits,
   or its `HEAD` was another commit.
   Every Git run of the restore is given `index.pending` as its index file,
@@ -6091,12 +5703,9 @@ and every step reads the state a kill at the step before it leaves:
   so no Git run is needed to know the set,
   and the check costs one `lstat` for each written path.
 - The private index takes the worktree's own name with one rename.
-- The saved pointer bytes are written into the new worktree's trash as
-  `d<n>`,
-  the copied administration's identity is recorded in the trash's own
-  manifest in one atomic rewrite,
-  and one `renameat2(RENAME_EXCHANGE)` swaps the pointer with the copied
-  `.git`.
+- The saved pointer bytes are written into the new worktree's trash as `d<n>`,
+  the copied administration's identity is recorded in the trash's own manifest in one atomic rewrite,
+  and one `renameat2(RENAME_EXCHANGE)` swaps the pointer with the copied `.git`.
   The slot therefore holds a `.git` at every instant:
   the copied directory before the call and the pointer after it.
 - The result is checked:
@@ -6128,15 +5737,13 @@ The read stands after the device opens,
 because the presence is a pool answer,
 and a plan the add cannot read keeps its refusal and names no command.
 
-The record is
-`<common>/monochromatic-git-policy-cli/worktree-clones/v1/<slot>.binding`,
+The record is `<common>/monochromatic-git-policy-cli/worktree-clones/v1/<slot>.binding`,
 one `key=value` line per field,
 flushed on every write,
 with the two inventories beside it and the capture under its own name.
 A record this release cannot read,
 a record of another add at this slot,
-and a record whose phase is ahead of the live facts all refuse and change
-nothing.
+and a record whose phase is ahead of the live facts all refuse and change nothing.
 
 A kill at any step leaves the claim,
 the slot and whatever Git registered,
@@ -6145,8 +5752,7 @@ The next add at the same slot takes the next claim generation,
 proves it is the same request,
 and continues from that phase:
 it re-makes the slot only before a registration is named,
-recovers the clone's identity from the pool when the clone stands and the
-record does not name it,
+recovers the clone's identity from the pool when the clone stands and the record does not name it,
 rebuilds a missing inventory while the clone holds no snapshot of its own,
 reads a live mount instead of waiting for it,
 and re-does only the writes whose state it can prove did not land.
@@ -6156,8 +5762,7 @@ names the operation,
 the object and the pool,
 and the next add resumes once space is free.
 A continuation needs a source the route can copy:
-an add from a main checkout holding a path the fill's own restore cannot prove
-takes the ladder instead,
+an add from a main checkout holding a path the fill's own restore cannot prove takes the ladder instead,
 so a record that stands waits for an add whose source the restore can hold
 (see the preflight's own paragraph above).
 
@@ -6165,8 +5770,7 @@ so a record that stands waits for an add whose source the restore can hold
 The preflight reads the account's effective delegation over the checkout dataset
 and its sibling clone container,
 the way `doctor`'s own check reads it,
-and refuses before the claim when a permission the add's own steps use is
-missing,
+and refuses before the claim when a permission the add's own steps use is missing,
 when a decided permission is effective only through a wider ancestor grant,
 reaches the account through a named set,
 is granted to everyone,
@@ -6174,24 +5778,19 @@ or is one of the lineage-changing grants the route must not have.
 A creation-time grant (`zfs allow -c`) of a lineage-changing permission,
 and a lineage-changing permission inside a named set the account can hold,
 are ones the account holds or will hold:
-the kernel copies a creation-time grant onto every dataset its creator makes
-below the dataset that carries it,
+the kernel copies a creation-time grant onto every dataset its creator makes below the dataset that carries it,
 as a local grant to that creator,
 so the check refuses them too,
-naming the `zfs unallow -c` or `zfs unallow -s` command that clears the
-permission.
+naming the `zfs unallow -c` or `zfs unallow -s` command that clears the permission.
 A named set's members come from the kernel's own entry for the set,
-so a set the account can come to hold is expanded and its permission named
-rather than reported only as unreadable.
-The permissions the add's own steps use are the six the unprivileged lifecycle
-needs
+so a set the account can come to hold is expanded and its permission named rather than reported only as unreadable.
+The permissions the add's own steps use are the six the unprivileged lifecycle needs
 (`snapshot` on the checkout,
 `clone` on its descendants,
 `create` and `mount` on the clone container,
 `mount` and `userprop` on the container's descendants).
 The refusal prints that check's finding,
-which names each failing permission with the `zfs allow` or `zfs unallow`
-command that settles it,
+which names each failing permission with the `zfs allow` or `zfs unallow` command that settles it,
 and the add writes nothing.
 Three decided permissions are not the add's,
 because no step of it destroys or mounts a checkout snapshot:
@@ -6199,49 +5798,38 @@ because no step of it destroys or mounts a checkout snapshot:
 which a removal uses to destroy a clone,
 and `mount` and `destroy` on the checkout's descendants,
 which a removal uses to clear an origin snapshot.
-When one of those is missing the add prints one line naming the `zfs allow`
-command,
+When one of those is missing the add prints one line naming the `zfs allow` command,
 says the add will finish,
 and goes on,
-so a person does not run a root command and repeat the add for a permission no
-step of it uses.
+so a person does not run a root command and repeat the add for a permission no step of it uses.
 A failed add keeps the clone and the origin snapshot,
 so the settle that would use both `destroy` grants is not this release's,
-and the two `destroy` grants join the six at the step that gives the add's own
-failure path its destroy.
+and the two `destroy` grants join the six at the step that gives the add's own failure path its destroy.
 The kernel's `ZFS_IOC_GET_FSACL` needs no privilege for this read:
 OpenZFS `zfs-2.4.4` registers it with `zfs_secpolicy_read`,
 which returns zero in the global zone
 (`module/zfs/zfs_ioctl.c:390` to `:398` and `:7825` to `:7826`),
-so the account reads its own delegation through the device the route already
-holds.
+so the account reads its own delegation through the device the route already holds.
 What this release does not yet do:
 
 - A source the restore cannot prove is declined before the claim,
   not swept up after it:
   an untracked Git repository of the source's own,
-  which `git clean --force -d` keeps and the proof then names as still
-  untracked,
+  which `git clean --force -d` keeps and the proof then names as still untracked,
   and a directory where the index records a file,
   which the removal before the reset cannot unlink,
-  both make the whole route decline to the ladder (the preflight's own paragraph
-  above).
+  both make the whole route decline to the ladder (the preflight's own paragraph above).
   That decline is the interim until plan step 16's settle lands:
   once a failed restore at a slot destroys its claim,
   its locked registration,
   its clone and its origin snapshot and finishes with Git's own checkout,
-  the route can serve these sources itself instead of leaving them to the
-  ladder.
-  A step of the restore that fails is not one of these shapes and is not
-  declined:
-  a `git clean --force -d` that cannot unlink a path the account has no write
-  permission on,
+  the route can serve these sources itself instead of leaving them to the ladder.
+  A step of the restore that fails is not one of these shapes and is not declined:
+  a `git clean --force -d` that cannot unlink a path the account has no write permission on,
   or a reset a conversion driver or a full disk stops,
-  is a failure of the filesystem or of a tool that no read of the source can
-  rule out,
+  is a failure of the filesystem or of a tool that no read of the source can rule out,
   and the settle below is its answer.
-- A failed proof or a failed restore does not finish the add with Git's own
-  checkout,
+- A failed proof or a failed restore does not finish the add with Git's own checkout,
   and nothing is destroyed or unmounted by it:
   the claim,
   the slot,
@@ -6282,8 +5870,7 @@ the pointer and its pass before a prune in
 and the repair report in `src/extra_working_folders_for_one_project/reading_the_state_and_link_of_a_worktree_clone/, src/the_link_between_a_worktree_and_its_git_registration/repairing_the_links_of_a_zfs_clone/`.
 
 A managed clone is one worktree in more than one visible state,
-and the wrapper reads which of them a slot is in from its own records rather than from
-the folder's contents:
+and the wrapper reads which of them a slot is in from its own records rather than from the folder's contents:
 
 - The add's binding record,
   filed under the slot's name in `<common>/monochromatic-git-policy-cli/worktree-clones/v1/`.
@@ -6317,11 +5904,9 @@ The report is one shape for every reader:
 one `evidence` line per source,
 and `next safe action`,
 which names the commands and the mount-intent property a person may use.
-An unmounted clone's action says that the checkout lives on the clone dataset and that no
-tracked file is deleted.
+An unmounted clone's action says that the checkout lives on the clone dataset and that no tracked file is deleted.
 No command mounts an existing clone in this release,
-so that action names the intended-state property a person may write and the sweep that
-attaches it.
+so that action names the intended-state property a person may write and the sweep that attaches it.
 On entering removal the state and evidence describe the slot before any destructive step.
 The next safe action asks the caller to stay out until the command finishes.
 A fresh attempt and a resumed destruction plan both replace the advice for an idle mount.
@@ -6371,11 +5956,9 @@ The global options before `worktree` are read the same way,
 by Git's own table of them:
 `-c`,
 `--no-optional-locks`,
-`--git-dir` and
-`-C <a Git directory>` change nothing about where the operand lies,
+`--git-dir` and `-C <a Git directory>` change nothing about where the operand lies,
 so a refusal skips none of them,
-and a command started inside a repository's Git directory reads that directory's
-records,
+and a command started inside a repository's Git directory reads that directory's records,
 which Git still names although the command stands in no worktree.
 A bare repository is the other shape no worktree names:
 a command started in one,
@@ -6386,18 +5969,15 @@ Git names no top of a working tree in either shape,
 so the shell of a `!` alias runs where the command's own `-C` options left it,
 which is the directory the command was typed in when it carries none,
 and a removal's or a move's operand is read from there as it is at the top:
-`git -C <repository>/.git worktree remove -f -f ../../<slot>` names the worktree
-Git would remove,
+`git -C <repository>/.git worktree remove -f -f ../../<slot>` names the worktree Git would remove,
 typed in the repository's Git directory,
 and the records a removal,
-a move or a prune reads in either shape are the records the spelling at the top
-reads.
+a move or a prune reads in either shape are the records the spelling at the top reads.
 Only the ladder's own steps keep the shorter list of globals they serve
 ("Cheap worktree creation and removal on btrfs,
 XFS,
 overlayfs and ZFS").
-A command reached through a shell alias is read by the same reader the guard
-uses,
+A command reached through a shell alias is read by the same reader the guard uses,
 so the two rules cannot disagree about what an alias is,
 and the operand of that command is read from the top of the working tree,
 because Git changes to it before it starts the shell
@@ -6405,20 +5985,16 @@ because Git changes to it before it starts the shell
 `git -C checkouts/repo -c 'alias.rmwt=!git worktree remove --force' rmwt ./../slot-one`
 names the worktree Git would remove,
 for `git worktree move`'s source as for the removal's operand,
-where a reading that took the operand from the directory the wrapper was started
-in would name none.
+where a reading that took the operand from the directory the wrapper was started in would name none.
 That reading is of the operand,
 not of where the wrapper allows a command to begin:
-`require-root` still refuses a command whose directory is below the top of its
-repository,
+`require-root` still refuses a command whose directory is below the top of its repository,
 before any slot refusal runs.
-A command the root rule does not refuse reaches that same reading from below the
-top:
+A command the root rule does not refuse reaches that same reading from below the top:
 `policies.require-root` at `off`,
 `policies.require-root` at `warn`,
 and the wrapper's own `--no-enforce-require-root`
-each leave a removal or a move typed below the top behind a shell alias to the
-slot refusal,
+each leave a removal or a move typed below the top behind a shell alias to the slot refusal,
 which then names the slot the spelling at the top names.
 The records the refusal reads are those of the repository the command names:
 caller's words that carry `-C`,
@@ -6429,8 +6005,7 @@ A slot command behind a `!` alias whose shell's directory Git could not be asked
 for is one nothing placed,
 so it is refused with words saying what could not be read,
 and never forwarded in silence.
-A plain `git worktree prune` behind such an alias is the one slot command that is not
-refused there,
+A plain `git worktree prune` behind such an alias is the one slot command that is not refused there,
 because it reads no operand and so no directory changes what its pass reads;
 a prune behind such an alias that names a place of its own,
 with `-C`,
@@ -6457,11 +6032,9 @@ whose own words name no global option,
 and whose first word after the `!` and after any blanks is `git`,
 so `!git <words>`,
 `! git <words>` and `!git<TAB><words>` are read,
-while a value that names `git` and nothing else leaves the command to the
-caller's own words,
+while a value that names `git` and nothing else leaves the command to the caller's own words,
 which follow the value into the shell and may begin with a global option;
-a value whose own words name another `!` alias is followed through the shells it
-starts,
+a value whose own words name another `!` alias is followed through the shells it starts,
 four of them;
 and an ordinary alias chain is expanded to 64 links.
 `git worktree prune` needs no operand,
@@ -6476,10 +6049,8 @@ and so is a chain longer than those counts,
 whose words are not the command Git runs.
 Git's own removal would delete the registration and the slot's underlay folder,
 which holds the pointer the add kept for prune,
-and the clone dataset with the person's checked-out files would then be reachable by
-nobody,
-so a `git worktree remove` of a slot a whole managed clone is bound to runs the
-wrapper's own removal instead of Git's:
+and the clone dataset with the person's checked-out files would then be reachable by nobody,
+so a `git worktree remove` of a slot a whole managed clone is bound to runs the wrapper's own removal instead of Git's:
 that removal destroys the clone,
 its own snapshots and its records,
 and prints what it destroyed in the same invocation,
@@ -6517,11 +6088,9 @@ so no pool is read to make the answer.
 A phase that disagrees with its mount and a destruction plan nobody could read are
 still left to Git when no plan naming the clone stands,
 because the answer names these three and no more,
-and a destruction plan that reads names the clone before the phase and the mount
-are compared,
+and a destruction plan that reads names the clone before the phase and the mount are compared,
 so the slot's report says which reading it met.
-A global option this build does not know is refused rather than forwarded while the
-repository holds slot records:
+A global option this build does not know is refused rather than forwarded while the repository holds slot records:
 `git worktree remove` and `git worktree move` behind such an option stop before Git,
 because the option leaves the worktree's path unread and Git would then delete a
 bound slot's registration or rename it while the record kept the old path.
@@ -6533,31 +6102,26 @@ and that refusal too reads no pool and no mount table.
 A spelling that stands a global option the wrapper does not read before the words
 that name the repository is refused as well,
 even where the wrapper names no repository to check:
-`git --future-option=x -C checkouts/repo worktree remove -f -f slot-one` stops the
-reading at the option,
+`git --future-option=x -C checkouts/repo worktree remove -f -f slot-one` stops the reading at the option,
 so a `-C`,
-`--git-dir` or `--work-tree` after it names a repository the wrapper never
-read,
+`--git-dir` or `--work-tree` after it names a repository the wrapper never read,
 and the refusal says that nothing proves which repository the command names or whether
 that repository holds slot records
 (`doc/decision/cli-git-alpha-47-release-pass-two-removal-answers.md`).
 
 The underlay pointer is kept for `git worktree prune`,
 independent of the clone's own pointer:
-Git's `worktree add` wrote it into the empty slot on the checkout dataset before the clone was
-mounted over it,
+Git's `worktree add` wrote it into the empty slot on the checkout dataset before the clone was mounted over it,
 the add recorded its exact bytes in the binding,
 and the clone's own copy is the same bytes installed at its root.
-The wrapper compares the pointer the slot shows with the recorded bytes and names which copy
-it read,
+The wrapper compares the pointer the slot shows with the recorded bytes and names which copy it read,
 the underlay's while the clone is unmounted and the clone's own while it is mounted.
 Before a `git worktree prune` it forwards,
 it restores a pointer an account deleted or changed from the recorded bytes,
 by a staging name and one rename and with Git's own mode,
 prints the line that says so,
 and then lets Git prune.
-A slot whose registration stands and whose pointer nothing can restore stops the prune before
-Git starts,
+A slot whose registration stands and whose pointer nothing can restore stops the prune before Git starts,
 with the link's report and the sentence that nothing was pruned,
 so no managed registration is dropped silently.
 A dry run writes nothing and is left wholly to Git,
@@ -6589,8 +6153,7 @@ in five states:
   the record keeps no pointer bytes,
   so the wrapper cannot tell an intact pointer from a damaged one,
   and the repair can still rebuild a missing one.
-  The record's grammar writes those bytes from the phase that names a
-  registration,
+  The record's grammar writes those bytes from the phase that names a registration,
   so a record a reader accepts carries them;
   this arm is for a record a person or an older build wrote.
 - `pruned, and the registration is gone`:
@@ -6600,8 +6163,7 @@ in five states:
   and no repair rebuilds a registration;
   a pointer restored from the record would point at nothing.
   The clone dataset and its files are kept,
-  and the next safe action is an explicit re-registration at a commit a person names or the
-  removal of the clone,
+  and the next safe action is an explicit re-registration at a commit a person names or the removal of the clone,
   never a guess from a branch or a path.
 - `cannot be proved`:
   the record names no registration yet,
@@ -6686,8 +6248,7 @@ and the slot's per-slot claim is its first step and its last:
    The origin snapshot's deferred-destroy mark is read here,
    so a marked origin is refused with the clone still where it is.
 4. The bookmark rule `A: Live or planned`:
-   a bookmark passes when a live passing snapshot of the clone or a line of a standing plan
-   carries its GUID and group,
+   a bookmark passes when a live passing snapshot of the clone or a line of a standing plan carries its GUID and group,
    and every other bookmark refuses the whole removal,
    each named with the spelling that passes it;
    the force passage below is the one place this record states the count this rule keeps.
@@ -6739,8 +6300,7 @@ and the slot's per-slot claim is its first step and its last:
    `binary_zfs_removal_force_guest_arms_tests.rs`,
    `zfs_removal_force_guest_the_staging_folder_arm`).
    A removal therefore unmounts first and destroys second because the unmount's
-   receipt is what proves the clone absent and what names the holder that
-   stopped it,
+   receipt is what proves the clone absent and what names the holder that stopped it,
    never because a destroy over a standing mount would fail.
 7. The deferred-origin check before every snapshot request,
    each chunk of a split batch included:
@@ -6773,10 +6333,8 @@ and the slot's per-slot claim is its first step and its last:
    a name no live snapshot carries by GUID is `destroyed`,
    a name a live snapshot carries with its own group is `intact`,
    and a live object carrying the GUID with another group or name refuses.
-   A live snapshot the plan does not name and the clone made after its own creation group is new
-   own history,
-   and it is added to the plan as one `planned` line with every earlier line kept and the plan's
-   run nonce renewed.
+   A live snapshot the plan does not name and the clone made after its own creation group is new own history,
+   and it is added to the plan as one `planned` line with every earlier line kept and the plan's run nonce renewed.
    A live snapshot at or below the clone's own group is inherited history and refuses.
 10. The head destroy,
    after that settlement and a fresh enumeration,
@@ -6793,8 +6351,7 @@ and the slot's per-slot claim is its first step and its last:
    published before step 8's first request and read again by step 12,
    so a removal whose record cannot be written destroys nothing.
    The moment that record carries is read once per command,
-   and the moment the plan's header carries is read again when the plan's facts
-   are made after the unmount,
+   and the moment the plan's header carries is read again when the plan's facts are made after the unmount,
    both as
    `removing_a_worktree_clone_and_settling_what_it_leaves::spelling_the_numbers_and_the_start_time_a_removal_plan_writes::started_moment::now_with_offset`
    writes it:
@@ -6818,8 +6375,7 @@ and the slot's per-slot claim is its first step and its last:
    with the destruction proof in hand:
    the managed lock written again when it is gone and released,
    the matching registration and the slot's pointer removed,
-   and the leftover underlay folder removed only when it has the recorded identity and holds
-   nothing.
+   and the leftover underlay folder removed only when it has the recorded identity and holds nothing.
    The registration's `modules` folder,
    where `git submodule update` keeps each submodule's own repository,
    is asked about before the recipe's first name goes:
@@ -6827,8 +6383,7 @@ and the slot's per-slot claim is its first step and its last:
    naming the folder to copy each repository out of and the one force that takes it,
    and a command that carried a force deletes it with the registration,
    which is what Git's own forced removal does
-   (`validate_no_submodules` in Git's `builtin/worktree.c` runs only while the count is
-   zero).
+   (`validate_no_submodules` in Git's `builtin/worktree.c` runs only while the count is zero).
    A resume of a plan carries no force of its own and so keeps the folder,
    because a plan records no force count.
 14. The removal's own records and its report:
@@ -6850,8 +6405,7 @@ the line naming the slot,
 that a whole managed clone is bound to it and that Git does not run is written
 to standard error before the order's first step,
 with the slot's own report beside it,
-so a person waiting at a terminal can tell a removal that runs from one that
-hung,
+so a person waiting at a terminal can tell a removal that runs from one that hung,
 and a kill leaves a line saying a removal was running.
 The line is the wrapper's own notice,
 so a terminal that refuses it does not keep the removal from running,
@@ -6873,8 +6427,7 @@ because the add takes the same claim in the same folder.
 A held slot is refused rather than queued,
 the rule "The per-slot claim" states for the handler's own claim,
 and the add's claim refuses with the owner's process id.
-A removal that is killed before its last step leaves a claim that names a process which no longer
-runs,
+A removal that is killed before its last step leaves a claim that names a process which no longer runs,
 and the claim's own rule lets the next command take the next generation,
 so nothing is left to clean up by hand.
 Every way out of the order before its last step,
@@ -6884,8 +6437,7 @@ best effort:
 a rewrite that fails there leaves the claim naming this process,
 and the claim's liveness rule frees the slot when the process ends,
 when the next command takes the next generation.
-A release at the last step that cannot rewrite its file is printed in the report rather than
-swallowed,
+A release at the last step that cannot rewrite its file is printed in the report rather than swallowed,
 with the same consequence named.
 
 Steps 1 to 4 write no removal record and unmount nothing,
@@ -7115,8 +6667,7 @@ and it reads through four states and no others:
   there is no commit to compare the index with,
   so "clean" is what Git's own proof makes it,
   the index holding no entry
-  (every entry of an unborn `HEAD` is a staged addition `git status` lists)
-  and no untracked file standing;
+  (every entry of an unborn `HEAD` is a staged addition `git status` lists) and no untracked file standing;
   Git writes an index for a worktree it adds `--orphan` and a worktree whose index file has gone is read
   by the operating system's own answer;
 - a worktree of a repository whose references are kept in reftable tables:
@@ -7125,8 +6676,7 @@ and it reads through four states and no others:
   the index is read here,
   every tracked file is hashed against the blob its entry names,
   the untracked files are listed by the same Git run every other state makes,
-  and the one comparison the tables keep is Git's own
-  `git diff-index --cached --exit-code --name-only HEAD`,
+  and the one comparison the tables keep is Git's own `git diff-index --cached --exit-code --name-only HEAD`,
   which reads the index and writes nothing.
 
 The five states of the nine issue 6689 measured stay refused,
@@ -7151,8 +6701,7 @@ each passed by one force:
   so this proof refuses it first,
   as the one reading of the folder both of its faces and the route's own guard share
   (`worktree_clean_a_removals_proof::the_registration_holds_a_submodule_repository`);
-  a worktree that once populated a submodule and then went back to a commit that
-  names none is otherwise clean,
+  a worktree that once populated a submodule and then went back to a commit that names none is otherwise clean,
   so an index-based proof passed it and an unforced removal deleted the one copy of
   a commit made in that submodule (the alpha.57 read's High finding).
   One force passes it,
@@ -7238,8 +6787,7 @@ The removal cancels itself and puts the clone back at its slot when a holder blo
 the mount handler's rollback of an unmount a holder kept busy,
 a missing or mismatched root scan for this unmount or one that identified another mount,
 the fresh all-namespace scan before a delete that saw a holder,
-and the head destroy the kernel refused `dataset is busy` after every one of the clone's own
-snapshots was gone.
+and the head destroy the kernel refused `dataset is busy` after every one of the clone's own snapshots was gone.
 Each writes a `mount` request on the clone under a fresh nonce,
 waits for the handler's answer,
 settles the staged folder on it,
@@ -7258,8 +6806,7 @@ whose answer is
 `removing_a_worktree_clone_and_settling_what_it_leaves::cancelling_a_zfs_clone_removal::the_self_cancelling_answer`,
 so the removal's own folder never names the cancellation's,
 which the crate's layout rules require.
-The manual way back from a removal that did not finish is
-`cancel-worktree-removal <slot>`,
+The manual way back from a removal that did not finish is `cancel-worktree-removal <slot>`,
 which this release's management grammar admits.
 
 The tail a kill leaves behind a head word of `gone` has a driver of its own,
@@ -7274,8 +6821,7 @@ and it finishes neither an interrupted destroy nor a removal plan,
 exactly as this release's other notices are kept from a machine-read command.
 It takes the slot's claim under the last path component of the plan's `targetHex`,
 reads the start-time gate before any pool request,
-proves the clone gone by its recorded name and by no child of the pinned parent carrying the
-recorded GUID,
+proves the clone gone by its recorded name and by no child of the pinned parent carrying the recorded GUID,
 settles the registration whose directory identity the plan records,
 removes the binding's two inventories and then the binding,
 removes the plan last,
@@ -7284,8 +6830,7 @@ A plan whose head is any other word is left without a word,
 a live owner of the slot's claim is left to the removal that holds it,
 and a binding that cannot be read,
 one that names another clone,
-or one whose origin fields disagree with the plan's
-leaves both records standing with one line for a person.
+or one whose origin fields disagree with the plan's leaves both records standing with one line for a person.
 Such a settle carries no force of its own,
 so a registration holding a `modules` folder is kept rather than emptied,
 with the folder named,
@@ -7342,8 +6887,7 @@ and a line that could not be settled without a proof would authorize nothing.
 What closes that gap is the resume:
 the next run reads the clone's live inventory and settles every name whose state is not
 `destroyed` by its recorded GUID,
-writing `destroyed` when no live object carries it and `intact` when one does with the recorded
-group.
+writing `destroyed` when no live object carries it and `intact` when one does with the recorded group.
 A live object carrying the recorded GUID with another group or name refuses and is named,
 and no outcome is ever replaced with a guess.
 The head's own request is the one in-flight state the record stores,
@@ -7387,8 +6931,7 @@ with no force and with one,
 before it unmounts or destroys anything,
 in the same words the add's own resume uses,
 because the Git settle reads `locked` after the unmount,
-the plan and every
-destroy,
+the plan and every destroy,
 so a lock met only there would be met after the clone's history went.
 The slot's claim file is the only record the run writes,
 and stopping gives the slot back:
@@ -7450,8 +6993,7 @@ What this release does not do:
   unmounts what a namespace holds or locks a session.
 - It resumes no removal whose destruction plan it can read only partly.
   A plan that does not read at all refuses the removal without force,
-  naming the plan's file and
-  `git monochromatic-git-policy-cli settle-worktree-clone-record`,
+  naming the plan's file and `git monochromatic-git-policy-cli settle-worktree-clone-record`,
   and one force goes past it as the force section above states;
   a slot whose plan does read is the pending removal the resume path takes.
 
@@ -7664,8 +7206,7 @@ A locked holder,
 a copy inside a mount namespace owned by a user namespace of its own,
 takes one of two routes on its kind of holder:
 
-- A locked holder that is a service unit of the account's own user manager is
-  stopped through that manager,
+- A locked holder that is a service unit of the account's own user manager is stopped through that manager,
   and the removal then goes on.
   The four reads that tell it apart are the namespace's owner by `NS_GET_USERNS`,
   the unit's name in the task's unified control-group line,
@@ -7705,8 +7246,7 @@ takes one of two routes on its kind of holder:
   which asks the kernel which user namespace owns each holder namespace,
   and the read of the task's own control-group line
   (`src/removing_a_worktree_clone_and_settling_what_it_leaves/removing_a_clone_the_kernel_will_not_release/the_tasks_the_act_weighs.rs`,
-  `names_the_accounts_own_unit`) is what tells a locked holder of this account's own
-  unit from one of no unit at all.
+  `names_the_accounts_own_unit`) is what tells a locked holder of this account's own unit from one of no unit at all.
   Every other locked holder is ended the way every other holder the scan named is:
   the act weighs the namespace's task by the account it runs as,
   counts it as a task its locked copy is freed by whether or not a read shows it holding the clone,
@@ -7717,8 +7257,7 @@ takes one of two routes on its kind of holder:
   and the pair of folders `process` and `service` is one the layout allow list
   already tolerates while the forced removal's folder is not
   (`doc/decision/cli-git-layout-rules-on-with-a-shrinking-allow-list.md`);
-  the fallback sits in the forced removal's folder because it ends tasks through the
-  stage there,
+  the fallback sits in the forced removal's folder because it ends tasks through the stage there,
   and that folder may not use `src/removing_a_worktree_clone_and_settling_what_it_leaves/removing_a_clone_the_kernel_will_not_release/, src/waits_logs_names_and_checksums_used_everywhere/who_owns_a_transaction_folder/` back.
 - Every other locked holder,
   a bubblewrap sandbox or a rootless container started by hand,
@@ -7736,18 +7275,15 @@ takes one of two routes on its kind of holder:
   `a_request_ends_a_locked_namespaces_tasks`),
   and the guest phase that shows a real sandbox's copy go with its tasks is round 10's to run.
 
-Measured on 2026-11-27 in a throwaway Ubuntu 24.04 guest of systemd 255 and kernel
-`6.8.0-147-generic`,
+Measured on 2026-11-27 in a throwaway Ubuntu 24.04 guest of systemd 255 and kernel `6.8.0-147-generic`,
 by the forced act's driver
 (`e2e/forced-act-guest.ts`,
 its `user-manager` step):
 `loginctl enable-linger root` starts the account's own user manager,
 a transient unit started with `systemd-run --user --property=PrivateMounts=yes`
 has a mount namespace `mnt:[4026532398]` whose owner `NS_GET_USERNS` reads as
-inode `4026532396` while the guest's own user namespace is
-`user:[4026531837]`,
-and inside that namespace `umount2` and `mount(MS_MOVE)` of the slot's copy both
-answered `EINVAL`,
+inode `4026532396` while the guest's own user namespace is `user:[4026531837]`,
+and inside that namespace `umount2` and `mount(MS_MOVE)` of the slot's copy both answered `EINVAL`,
 which `umount` alone reports as "not mounted".
 `systemctl --user stop` of the unit then left it `inactive`,
 with the task's `/proc/<pid>/cgroup` and `/proc/<pid>/ns/mnt` gone,
@@ -7926,8 +7462,7 @@ a command whose own control-group line could not be read,
 a holder's record this account may not read,
 a namespace whose tasks could not be listed,
 a read of what a task holds that was refused,
-and a holder of a kind the table does not end by ending its blockers)
-and ends nothing.
+and a holder of a kind the table does not end by ending its blockers) and ends nothing.
 A read the holder scan could not finish is not one of them:
 by the owner's answer of 2026-12-01 no unfinished read of the scan stops a two-force removal,
 at either placement,
@@ -8214,8 +7749,7 @@ after the entry unmounted the clone and wrote the plan,
 and before this removal's first destroy,
 over the holders a second fresh scan saw.
 At one force or none the removal's entry stops at those holders after the plan,
-with the sentence that says the clone stays unmounted and names
-`cancel-worktree-removal`,
+with the sentence that says the clone stays unmounted and names `cancel-worktree-removal`,
 and the root handler's unmount turn has already refused a holder its own scan named
 before its first mount call,
 which the passage below this list describes.
@@ -8460,8 +7994,7 @@ Design:
 "A slot whose recorded clone is gone and cannot be proved gone".
 The code is `src/removing_a_worktree_clone_and_settling_what_it_leaves/settling_the_records_of_a_zfs_clone/`.
 
-A binding whose recorded clone is gone and whose absence the pool cannot prove keeps its slot refusing
-the next add,
+A binding whose recorded clone is gone and whose absence the pool cannot prove keeps its slot refusing the next add,
 and the project chose a command that removes the record once a person confirms it.
 The command is
 `git monochromatic-git-policy-cli settle-worktree-clone-record <slot> --confirm-removal-of <slot> --confirm-clone-guid <the last four decimal digits of cloneGuid=>`,
@@ -8508,8 +8041,7 @@ and a state that prevents the command exits `1`.
   (issue 6675,
   `doc/decision/owner-answers-of-2026-11-28-guests-swap-drives-removal-and-releases.md`,
   "A destruction plan that cannot be read").
-  With the clone still in the pool the answer is printed as
-  "the clone `<dataset>` answers the pool with GUID `<guid>`,
+  With the clone still in the pool the answer is printed as "the clone `<dataset>` answers the pool with GUID `<guid>`,
   so its absence is not proved and nothing was settled;
   the destruction plan at `<plan file>` names this clone and cannot be read (`<what the plan's reader said>`),
   which is the plan a refusal sent you here about,
@@ -8541,8 +8073,7 @@ and a state that prevents the command exits `1`.
   nothing of this wrapper removes it while no clone answers for the record,
   and whether it may go is a person's decision rather than a command's,
   and the slot keeps refusing the next add while it stands."
-  A pool listing that refused and left the absence unproved has no such route to
-  report,
+  A pool listing that refused and left the absence unproved has no such route to report,
   so that sentence says so instead:
   it reads "the destruction plan `<plan file>` names this clone and cannot be read (`<what the plan's reader said>`),
   so nothing was settled.
@@ -8580,8 +8111,7 @@ the owner chose "Skip own parent chain".
   (`this_command_working_in_the_folder_keeps_it` in `src/extra_working_folders_for_one_project/filling_one_worktree_from_the_whole_source_and_reading_the_worktrees_already_there/worktree_process_inside_tests.rs`,
   whose doc gives the defect the skip would bring back:
   skipping the command's own number removed that folder,
-  which a cross-vendor audit of the landed sweep
-  reproduced).
+  which a cross-vendor audit of the landed sweep reproduced).
   So a removal typed from inside the worktree it names keeps that worktree,
   and a person removes it from a folder outside it.
   The owner's answer was given to a branch that builds the skip;
@@ -8616,14 +8146,11 @@ The records of the ZFS clone route above are a different case:
 the claim,
 the binding,
 the two inventories and the frozen capture are flushed on every write,
-because each reports a fact the pool already committed that no later command
-can rediscover,
-and a power cut that lost one would leave a clone or a snapshot nothing proves
-the wrapper made
+because each reports a fact the pool already committed that no later command can rediscover,
+and a power cut that lost one would leave a clone or a snapshot nothing proves the wrapper made
 (`doc/planning/cli-git-zfs-add-binding-record-design.md`,
 "Publication,
-and what
-a kill leaves").
+and what a kill leaves").
 Everything here concerns the add's other bookkeeping.
 
 An add's own bookkeeping is published whole and flushed by nobody.
@@ -8707,8 +8234,7 @@ so its item is kept.
 An item that names no owner (a name an earlier release wrote,
 or a stranger's file) has none to wait for and counts as dead.
 A command that finds a pending journal or stage claim whose owner is alive leaves it whole and goes on:
-it never waits for
-the owner,
+it never waits for the owner,
 because the owner is an add or a copy in progress.
 A command that finds a journal whose owner is dead takes it over by renaming it to `<id>.<its own owner>.json`;
 the rename is the whole claim.
@@ -8880,8 +8406,7 @@ journal it read.
 A journal in the complete phase whose destination a record names as unfilled is settled as that record's copy and is
 not counted among the recovered ones.
 `git worktree remove --force`,
-which discards every change not committed in that worktree and every file Git does not
-track there,
+which discards every change not committed in that worktree and every file Git does not track there,
 followed by a worktree for the same branch added with the same line minus `-b`,
 copies the same state again,
 with no ceiling on the add.
@@ -9098,8 +8623,7 @@ A removal that closed the window would take the directory from a descriptor inst
 opened once with `O_DIRECTORY` and `O_NOFOLLOW`,
 its entries deleted through that descriptor,
 and the container removed last by name,
-where a directory another process put there makes that last step fail
-instead of deleting anything inside it.
+where a directory another process put there makes that last step fail instead of deleting anything inside it.
 That is a redesign of `remove_stage`,
 of the btrfs subvolume removal it uses,
 and of the two callers,
@@ -9134,8 +8658,7 @@ So `git log -p | head -1` ends by `SIGPIPE` on this route as it does on native G
 (`doc/planning/cli-git-entry-and-service-lifecycle-route-findings-on-main.md`,
 finding 3).
 The coordinated route keeps a process around Git for every index writer,
-and a Git it started that a signal ended
-ends the wrapper the same way:
+and a Git it started that a signal ended ends the wrapper the same way:
 `run_forwarded_git`,
 the hold retry that runs the command again while the service holds the index,
 its fallback when no place for the kept output could be made,
@@ -9162,10 +8685,8 @@ which ends with `1` as native Git's `cmd_pull` does.
 Tests:
 `a_git_child_that_a_signal_ended_keeps_its_signal_through_the_coordinated_forward`,
 `a_git_child_that_a_signal_ended_keeps_its_signal_when_no_scratch_place_is_given`,
-and
-`a_git_child_of_a_command_that_is_not_run_again_keeps_its_signal`,
-and
-`a_signal_to_the_git_of_an_index_writer_ends_the_wrapper_by_that_signal`.
+and `a_git_child_of_a_command_that_is_not_run_again_keeps_its_signal`,
+and `a_signal_to_the_git_of_an_index_writer_ends_the_wrapper_by_that_signal`.
 
 ### A record that cannot be read
 
@@ -9253,14 +8774,11 @@ the call is in `repair_created` of `src/running_the_real_git_program/what_one_ig
 
 A copy,
 a clone and a snapshot keep links and build state exactly as the source had them,
-which is wrong for tools that record the
-place they were installed or built at.
+which is wrong for tools that record the place they were installed or built at.
 After every rung has filled a new worktree and the ignored files are in place,
-the wrapper starts each such tool's own offline
-repair in the new worktree,
+the wrapper starts each such tool's own offline repair in the new worktree,
 or writes the record that has the commit service run it there after this command returns,
-with no lock around it (the repairs touch only the new worktree and read
-the source,
+with no lock around it (the repairs touch only the new worktree and read the source,
 so another add never waits for them),
 for exactly the destination whose registration the binding confirmed,
 and never edits the tool's files itself.
@@ -9273,8 +8791,7 @@ every worktree the command created,
 including one a snapshot served and one whose ignored files the copy filled.
 Nothing runs for `--no-worktree-copy`,
 for `--no-checkout` (the switches are read from the arguments,
-so a form the ladder does
-not serve is read too),
+so a form the ladder does not serve is read too),
 for a bare repository (nothing was copied),
 or after a copy that failed.
 The switches are read only before `--` or `--end-of-options`,
@@ -9313,8 +8830,7 @@ of which the two that rewrite link layouts in place are the service's work whene
   which scans manifests,
   warns on standard error,
   and runs the real pnpm;
-  its text is
-  captured and shown only inside a failure.
+  its text is captured and shown only inside a failure.
   Scripts are not suppressed:
   the repository's own `allowBuilds` decides.
   The add writes this tool in the `relink` record it hands to the commit service,
@@ -9328,12 +8844,10 @@ of which the two that rewrite link layouts in place are the service's work whene
   which the proof below confines to the worktree the record names.
 - Cargo,
   for every Cargo workspace among the worktree's tracked `Cargo.toml` files (found with `git ls-files`,
-  so no walk reads
-  `node_modules` or build output):
+  so no walk reads `node_modules` or build output):
   `cargo metadata --locked --offline --no-deps` names the workspace root,
   its members,
-  its `build_directory` and its
-  `target_directory`;
+  its `build_directory` and its `target_directory`;
   the same command in the source's counterpart workspace names the source's build directory.
   When Cargo keeps the build directory outside the worktree and the worktree has none,
   the source's is cloned
@@ -9341,35 +8855,28 @@ of which the two that rewrite link layouts in place are the service's work whene
   modes,
   times and links kept) to the worktree's;
   under the default layout it is inside `target/`,
-  which the
-  copy already carried.
+  which the copy already carried.
   An entry of the source's build directory that cannot be read (a file or directory a test left without read permission) is left
   out of the clone,
   never altered in the source,
   and counted in the success line;
   the workspace is then cleaned as any other,
-  and
-  Cargo rebuilds what it needs of what is missing.
+  and Cargo rebuilds what it needs of what is missing.
   Then `cargo clean --offline --package <member>` for every member,
-  so registry and git dependencies are reused and
-  the worktree's own crates rebuild with the worktree's own paths.
+  so registry and git dependencies are reused and the worktree's own crates rebuild with the worktree's own paths.
   That clean is not the add's work,
-  and it runs only where the worktree's own build directory holds
-  state a build could reuse:
+  and it runs only where the worktree's own build directory holds state a build could reuse:
   Cargo keeps the fingerprints that make an artifact fresh inside the build directory,
   so a worktree that starts without one rebuilds its own crates by itself,
   and a copied `target/` alone is no reason to clean.
   Measured on 2026-11-12 on this repository:
-  a copy of a built workspace whose `target/` held the source's binary was rebuilt by the copy's first
-  build,
+  a copy of a built workspace whose `target/` held the source's binary was rebuilt by the copy's first build,
   which named the copy's own path,
-  while the clean a copied `target/` used to ask for was a full workspace resolution that deleted
-  nothing,
+  while the clean a copied `target/` used to ask for was a full workspace resolution that deleted nothing,
   32.8 to 47.7 s of work in each of three adds that took that clean 34 times
   (`doc/planning/cli-git-worktree-add-package-repair-off-the-waiting-path.md`).
   Where the worktree's build directory does hold that state,
-  the add moves it to the filling's staging name (`<build directory>.monochromatic-prewarm`) in one
-  rename,
+  the add moves it to the filling's staging name (`<build directory>.monochromatic-prewarm`) in one rename,
   under the filling's marker,
   and adds the workspace to the same `prewarm` record,
   so no build that starts at once finds artifacts Cargo would call fresh:
@@ -9389,14 +8896,12 @@ of which the two that rewrite link layouts in place are the service's work whene
   CPU quota of the control group,
   so a capped session gets its own share),
   each workspace's clone and clean in order,
-  because a
-  clean needs its own clone first and two workspaces share no build directory.
+  because a clean needs its own clone first and two workspaces share no build directory.
   The add's clean does not pass `--locked`,
   because a committed `Cargo.lock` that disagrees with its manifest (ten workspaces of this
   repository do) makes Cargo refuse;
   the lock is read before and put back byte for byte after,
-  so the new worktree stays as
-  checked out.
+  so the new worktree stays as checked out.
   That clean runs in a worktree another command may already be working in,
   and nothing read after it can tell Cargo's own rewrite of that lock from a command's or person's newer write,
   so the bytes standing there when the clean ends are kept whole before the checked-out ones go back:
@@ -9439,8 +8944,7 @@ of which the two that rewrite link layouts in place are the service's work whene
   `cargo update --offline --workspace` there and the clean the add would have run,
   in Cargo's own words for whatever stopped it.
   Nothing is cloned or cleaned when the source and the worktree share one build directory,
-  when the source has no such
-  workspace,
+  when the source has no such workspace,
   when the worktree's build directory already holds state,
   or when a clean would reach a directory outside the worktree:
   a copied `target/` (or `target_directory`) that is a link to a directory elsewhere,
@@ -9456,11 +8960,9 @@ of which the two that rewrite link layouts in place are the service's work whene
   If both are missing,
   the launcher record can name the installed program.
   The install is lock-constrained:
-  it relinks what is installed and downloads the tools the worktree's lock names that are not
-  installed yet.
+  it relinks what is installed and downloads the tools the worktree's lock names that are not installed yet.
   The owner chose this on 2026-11-03 ("Install online during the add"),
-  told that an add can then download and can retire tool
-  copies another checkout still links;
+  told that an add can then download and can retire tool copies another checkout still links;
   both are accepted consequences.
   The success line keeps the program's own summary of what was installed,
   and both prefixes are read,
@@ -9485,8 +8987,7 @@ of which the two that rewrite link layouts in place are the service's work whene
   and the launcher goes only when it is the object the pass read beside the record,
   because the program places a launcher with a rename and an install that wrote its own is another object.
   A person's own lock update and install of the worktree's layout landing between the classification and the removal
-  therefore keeps
-  the record and launcher it wrote,
+  therefore keeps the record and launcher it wrote,
   and a repair that deleted them would discard what that command had just made.
   A pass killed between taking a record aside and removing or putting it back leaves it under a name nothing reads,
   and the next pass reads it:
@@ -9506,8 +9007,7 @@ of which the two that rewrite link layouts in place are the service's work whene
   a path that walks into a directory and back out of it,
   and a bind mount of the same folder all name one file,
   and only the object's identity tells that from a copy of another checkout's lock.
-  On 2026-11-13 that copy made every new worktree report
-  "toolchain:
+  On 2026-11-13 that copy made every new worktree report "toolchain:
   1 launcher records still name another lock file" on every try,
   which no install can change,
   so the record was retried and given up on with everything relinked.
@@ -9563,8 +9063,7 @@ of which the two that rewrite link layouts in place are the service's work whene
   and no repair starts a program found there.
   A search path whose absolute spelling cannot be written back as one search path
   (a colon separates the entries of a search path and cannot be escaped in one,
-  so an entry of a directory whose absolute name holds a colon has no such spelling)
-  names no record:
+  so an entry of a directory whose absolute name holds a colon has no such spelling) names no record:
   the add relinks the worktree itself,
   exactly as it does when no service answers,
   and the line the add prints is that relink's own.
@@ -9666,8 +9165,7 @@ and the directory is held open for the whole run,
 with the proof repeated before every tool,
 so a directory replaced at the recorded path between two tools starts no further tool there.
 A registration that cannot be read for a reason that may pass (a permission,
-an input-output error)
-keeps the record's claim,
+an input-output error) keeps the record's claim,
 which queues it again when the claim runs out,
 and a record whose last try cannot read it either is failed.
 A record outlives the worktree it was written for
@@ -9685,8 +9183,7 @@ A start that does not answer is one of those findings:
 the repair waits for the start no longer than `REPAIR_TOOL_START_CEILING`
 (`src/waits_logs_names_and_checksums_used_everywhere/how_long_the_program_waits_for_git_steps/longest_waits.rs`,
 one minute,
-the wait a client grants the service's own start)
-because `Command::spawn` returns only after the child's own `exec`,
+the wait a client grants the service's own start) because `Command::spawn` returns only after the child's own `exec`,
 which can wait in the kernel with no end on a mount that stopped answering,
 and the quiet window,
 the ceiling and the notice below are all read from a clock the run has not reached while that wait stands
@@ -9706,15 +9203,13 @@ and the finding says it was stopped,
 because what it wrote before that stands.
 A tool that shows no sign of work for the quiet window (600 seconds;
 the longest quiet gap measured is 30.3 s,
-see "The quiet
-windows are labelled unmeasured") is stopped with its whole process group,
+see "The quiet windows are labelled unmeasured") is stopped with its whole process group,
 and so is a tool that has run `REPAIR_TOOL_CEILING`
 (18 minutes) whatever it shows (owner,
 2026-11-04,
 "Silence plus a ceiling (Recommended)");
 the line names the tool,
-what it was
-doing,
+what it was doing,
 the seconds it ran and the command to run by hand.
 A tool still running `REPAIR_TOOL_NOTICE_AFTER` (two seconds) after it started
 says once on standard error which program it is,
@@ -9791,10 +9286,8 @@ npm,
 uv,
 Gradle and Zig are not repaired:
 the survey found no state of theirs in this repository that a copy breaks,
-except
-a Zig project cache (`.zig-cache`,
-left out of a copy as a cache) and uv virtual environments (no project of this repository has
-one).
+except a Zig project cache (`.zig-cache`,
+left out of a copy as a cache) and uv virtual environments (no project of this repository has one).
 
 #### The clone route's repair and its watches, reached by the add's end
 
@@ -9857,8 +9350,7 @@ They are built and controlled on fixture folders in
 `package/git-policy/cli/src/making_and_mounting_a_worktree_clone/attaching_a_zfs_clone_folder/`.
 The mount calls themselves (`fsmount`,
 `move_mount`,
-the rollback's unmount)
-and every arm that needs a real mount run in the throwaway guest the plan's step 2 provides;
+the rollback's unmount) and every arm that needs a real mount run in the throwaway guest the plan's step 2 provides;
 "What the guest still owes" names what waits for them.
 Nothing here is a path-based mount or unmount on the account's tree.
 
@@ -9976,8 +9468,7 @@ The store is one folder under root control:
 root-owned with mode `0755`,
 holding `.parent` for the `.claude/worktrees` parent folder and one record file per clone slot,
 each root-owned with mode `0644`.
-One file per slot is what lets each record be published with an exclusive creation and one link that
-replaces nothing,
+One file per slot is what lets each record be published with an exclusive creation and one link that replaces nothing,
 so the store takes no lock,
 and no later writer can record an identity taken from a folder that changed under it.
 An entry whose name begins with a dot is never read as a record,
@@ -10050,8 +9541,7 @@ The mode is four octal digits of permission bits,
 and each ACL is its bytes in lowercase hexadecimal,
 with `-` for a folder that has none.
 Those bytes are the kernel's own value of `system.posix_acl_access` or `system.posix_acl_default`:
-a version word of `02000000` followed by one eight-byte entry per
-`(tag, permission, id)`,
+a version word of `02000000` followed by one eight-byte entry per `(tag, permission, id)`,
 so an ACL read from a folder copies into the store as it is.
 An empty field and an uppercase digit are not tokens this grammar writes,
 so a line holding either is refused rather than read.
@@ -10264,8 +9754,7 @@ the check repeats the walk from the checkout and compares five facts:
 - The walk reaches a parent folder whose identity is the one the attach held.
   A parent folder replaced after the attach is a refusal,
   and so is a walk that no longer reaches the slot.
-- The mount the kernel resolves at the held target's name beneath the held parent
-  is the mount the attach recorded,
+- The mount the kernel resolves at the held target's name beneath the held parent is the mount the attach recorded,
   read by a fresh `openat2` of that name beneath the held parent after `move_mount` returned
   (`mount_id_at_the_held_target`).
   The design's first proof is this one taken literally:
@@ -10308,8 +9797,7 @@ the guest arm is the one that reads a real mount through the module's reader.
 
 #### The rollback of a misplaced attach
 
-The project decided "Roll back at once (Recommended)"
-(`doc/planning/cli-git-zfs-worktree-design-proposal.md`,
+The project decided "Roll back at once (Recommended)" (`doc/planning/cli-git-zfs-worktree-design-proposal.md`,
 "Misplaced attach" under "Project decisions").
 A misplaced attach is planned as one unmount of the exact mount the attach recorded,
 acting on the descriptor the attach acted through,
@@ -10442,8 +9930,7 @@ The code is
 `package/git-policy/cli/src/removing_a_worktree_clone_and_settling_what_it_leaves/running_the_root_handler_and_the_sweep_it_begins/, src/the_parts_that_run_as_root_and_the_scans_they_make/the_root_modes_that_attach_and_unmount_zfs_clones/`,
 `attaching_sweep_mode.rs` for the mode and `sweep_*.rs` for its parts,
 and the parent's child listing is the only loop it takes from the pool,
-bounded at `MAXIMUM_CHILDREN` so a misconfigured parent is refused rather than
-listed for ever.
+bounded at `MAXIMUM_CHILDREN` so a misconfigured parent is refused rather than listed for ever.
 
 OpenZFS already returns the child's statistics and properties in the full listing reply.
 The sweep consumes them once for the first decision about that child.
@@ -10477,8 +9964,7 @@ and each refusal names the dataset and the way forward:
 - its origin is a snapshot of the checkout dataset,
   under the prefix `git-worktree-clone-origin-` the design's add route gives it,
   so a clone of another lineage,
-  a clone of the container's own snapshot and a sanoid snapshot are each not
-  this sweep's;
+  a clone of the container's own snapshot and a sanoid snapshot are each not this sweep's;
 - `mountpoint` is `legacy`,
   so neither `zfs mount -a` nor the systemd mount generator mounts it first;
 - `setuid` and `devices` are off,
@@ -10502,8 +9988,7 @@ mount setup answered in item 5 of the design's VM measurements.
 The slot's first observation is published before the attach,
 and only where the store holds no record for that slot:
 the walk to the slot compares the parent and skips the slot's own record,
-the publication compares `.parent` against the walked parent and links the
-record in one step that replaces nothing,
+the publication compares `.parent` against the walked parent and links the record in one step that replaces nothing,
 and a sweep that loses that race carries on with the record that won.
 The first observation also checks what the slot holds:
 its `.git` is read as a bounded,
@@ -10512,21 +9997,18 @@ no-follow pointer file,
 resolved nowhere,
 and must name this checkout's `worktrees/<slot>` registration,
 so a slot an account emptied or replaced is refused before any attach.
-Every later walk compares the slot against the record and refuses a folder that
-moved.
+Every later walk compares the slot against the record and refuses a folder that moved.
 
 The desired state and the identities are read again under the claim,
 and a sweep attaches nothing when the GUID,
-the nonce or the operation it read before the claim is not the one it reads
-under it.
+the nonce or the operation it read before the claim is not the one it reads under it.
 The ordinary run is one over a clone whose own mount still stands at its slot,
 because a clone whose intent is `mount` keeps that intent after it attached:
 the sweep reads the canonical slot's mount from the kernel's table,
 and when its source is this clone's dataset it answers `attached` from that
 mount and keeps the same `done` receipt for the request's nonce,
 instead of walking a slot that stands on another device and refusing it.
-A sweep reads the kernel's mount table once for its own standing-mount
-answers,
+A sweep reads the kernel's mount table once for its own standing-mount answers,
 re-reads it when the namespace's event poll says the table changed,
 and counts a poll it cannot make as a change;
 the canonical slot is still walked under the claim.
@@ -10540,8 +10022,7 @@ the sweep reads the live table for that mount,
 which is what this route did before it kept a copy.
 What that one question costs is measured in the guest:
 `statmount(2)` answers each standing answer at 3.1 to 4.4 microseconds there,
-so 1,024 standing answers pay 3 to 5 milliseconds of a sweep that takes 3 to 4
-seconds,
+so 1,024 standing answers pay 3 to 5 milliseconds of a sweep that takes 3 to 4 seconds,
 and the walk's own `statx(2)` carries the unique number,
 so no second `statx` is made.
 A steady sweep over standing mounts was 0.34 of `main`'s time at 1,024 clones
@@ -10550,11 +10031,9 @@ identical-binary control 0.65 to 1.65),
 the other run kept beside it measured 0.36,
 and at 8 and 64 clones the two handlers were inside each other's spread,
 as a sweep that small is mostly the run's fixed cost either way.
-A sweep whose mount table changed before every answer stayed inside the
-identical-binary spread it was measured beside
+A sweep whose mount table changed before every answer stayed inside the identical-binary spread it was measured beside
 (`perf/sweep-cost-2026-11-23-statmount-interleaved.json`).
-A standing clone whose `done` receipt is already the one this request would
-file is answered without writing anything.
+A standing clone whose `done` receipt is already the one this request would file is answered without writing anything.
 The attach path asks that same proof once more where the walk stops,
 because the walk never crosses a mount:
 a request that reaches the walk with the clone's own mount at the slot is
@@ -10573,10 +10052,8 @@ after a refused re-read,
 and after the refusal of the first observation's record.
 When the nonce or the operation changed it turns once more,
 so a request made during a sweep is acted on rather than left to a trigger.
-A turn whose own answer is a failure keeps that failure when the second turn
-runs,
-so a retained mount still reaches the run's failure count and the readiness
-record cannot publish `finished` over it.
+A turn whose own answer is a failure keeps that failure when the second turn runs,
+so a retained mount still reaches the run's failure count and the readiness record cannot publish `finished` over it.
 The attach then runs the walk again,
 `fsmount` with `nosuid,nodev`,
 `move_mount` onto the held slot descriptor,
@@ -10584,8 +10061,7 @@ both post-attach proofs and,
 where a proof refuses,
 the verified descriptor rollback of "The rollback of a misplaced attach".
 
-The claim's directory is proved through a descriptor and the shared claim's own
-calls then resolve that path again.
+The claim's directory is proved through a descriptor and the shared claim's own calls then resolve that path again.
 The window between the two is root's to use and nobody else's:
 `/run` is a root-owned tmpfs and the claim folder is root-owned `0755`,
 the name has already passed the slot rule so it cannot steer the path,
@@ -10688,19 +10164,15 @@ the value is the whole request.
 
 A property reply names each property with the pair OpenZFS writes,
 `value` and `source`,
-and a value is local only when its source is the clone's own full dataset
-name.
+and a value is local only when its source is the clone's own full dataset name.
 A value inherited from an ancestor is ignored and authorizes nothing,
-and a value whose source is missing or unreadable is refused rather than
-guessed.
-A malformed local value is refused before any filesystem operation on its
-behalf,
+and a value whose source is missing or unreadable is refused rather than guessed.
+A malformed local value is refused before any filesystem operation on its behalf,
 and the refusal names the property,
 what was read and the way forward.
 An absent property asks for nothing.
 
-The clone-local `org.monochromatic:git-worktree-clone-mount-sweep-nonce`
-property is a nudge and never an instruction.
+The clone-local `org.monochromatic:git-worktree-clone-mount-sweep-nonce` property is a nudge and never an instruction.
 Its value is the 32-hex nonce alone,
 with no operation and no field separator,
 and the same local-source rule decides whether it is a nudge.
@@ -10709,29 +10181,23 @@ and any other value is refused as a nudge rather than read as a request.
 
 #### The receipts
 
-The handler files one result per clone in
-`/run/git-worktree-clone-mount-results`,
-a root-owned directory of mode `0755` that the writer makes itself when a fresh
-boot has none,
+The handler files one result per clone in `/run/git-worktree-clone-mount-results`,
+a root-owned directory of mode `0755` that the writer makes itself when a fresh boot has none,
 because a sweep can reach its first attach before anything else wrote there.
 A receipt is a root-owned regular file of mode `0644`,
 and its name is only the clone's canonical numeric dataset GUID,
 with no sign and no leading zero.
 The nonce appears only as validated data in the file,
 never in a name.
-The directory is opened as a descriptor and every receipt is opened relative
-to it with no link followed,
-and a caller checks the directory's and the file's ownership and mode before
-it reads a byte.
+The directory is opened as a descriptor and every receipt is opened relative to it with no link followed,
+and a caller checks the directory's and the file's ownership and mode before it reads a byte.
 A receipt over 4,819 bytes is refused,
 and a file whose keys are not the receipt's own,
 in the receipt's order,
 is refused rather than searched.
-That bound is derived from the receipt's own field bounds and its fifteen line
-keys,
+That bound is derived from the receipt's own field bounds and its fifteen line keys,
 so a field at its widest still fits the file,
-and the writer refuses a receipt its own reader would not read back rather than
-file one nobody can read.
+and the writer refuses a receipt its own reader would not read back rather than file one nobody can read.
 The widest field is the canonical slot path at 4,095 bytes,
 the kernel's `PATH_MAX` without its terminator,
 and the whole bound is 4,819 bytes.
@@ -10760,17 +10226,14 @@ renaming it over the GUID's name and syncing the directory,
 so a caller reads one whole receipt.
 A live clone's next result replaces its own entry,
 and nothing in this build removes a receipt for a destroyed clone.
-A standing clone's receipt is not rewritten when the file already agrees with
-the answer,
+A standing clone's receipt is not rewritten when the file already agrees with the answer,
 so its `time` is when that answer was first filed,
 not when a sweep last confirmed it.
 
 #### The readiness record
 
-One boot's readiness is a root-owned file of mode `0644` named `result` in
-`/run/git-worktree-clone-mount-readiness`,
-a root-owned directory of mode `0755` that the writer makes itself when a fresh
-boot has none,
+One boot's readiness is a root-owned file of mode `0644` named `result` in `/run/git-worktree-clone-mount-readiness`,
+a root-owned directory of mode `0755` that the writer makes itself when a fresh boot has none,
 published atomically the same way a receipt is,
 and refused by the writer when its own reader would not read it back.
 Its file bound is derived from its field bounds the same way a receipt's is,
@@ -10794,8 +10257,7 @@ says that no clone was attached,
 mounted or unmounted,
 and names the boot unit,
 the journal query and the triggers that can run the sweep again.
-A key-load event that arrives before the checkout is mounted therefore refuses
-with no waiter and no timer.
+A key-load event that arrives before the checkout is mounted therefore refuses with no waiter and no timer.
 The record is a cache and never authority to act:
 every reader compares it with the live boot,
 pool and checkout.
@@ -10814,15 +10276,11 @@ while a running sweep blocks none
 
 A root handler takes an exclusive claim on one slot before it rechecks the
 clone's desired state and identities and acts.
-The claims live in
-`/run/git-worktree-clone-mount-slot-claims`,
-a root-owned directory of mode `0755` that the claim makes itself when it is
-absent,
-and one slot's claim is a numbered generation file of mode `0600` named
-`<slot>.<generation>`.
+The claims live in `/run/git-worktree-clone-mount-slot-claims`,
+a root-owned directory of mode `0755` that the claim makes itself when it is absent,
+and one slot's claim is a numbered generation file of mode `0600` named `<slot>.<generation>`.
 A held slot is refused rather than queued,
-so a slow step in one sweep does not hold every later sweep of the same slot
-without a deadline;
+so a slow step in one sweep does not hold every later sweep of the same slot without a deadline;
 the refused sweep tries the slot again on its next trigger.
 The claim serializes cooperating wrapper operations only,
 and no claim proves anything about another account's actions.
@@ -10838,12 +10296,10 @@ generation number with one exclusive `link`,
 so the kernel lets exactly one claimant create it,
 no claimant ever waits,
 and a claimant that finds a live owner stops with the owner's process id.
-The owner is named by process birth rather than by a process id a later command
-can reuse,
+The owner is named by process birth rather than by a process id a later command can reuse,
 and a newer generation replaces an older one only when the older one records a
 released claim or an owner whose process no longer exists with that birth,
-so a killed claimant leaves nothing to clean by hand and nothing that blocks
-the next one.
+so a killed claimant leaves nothing to clean by hand and nothing that blocks the next one.
 The claims belong under `/run` rather than in persistent state:
 a claim means nothing across a boot,
 and every take writes and syncs a record,
@@ -10878,8 +10334,7 @@ and the handler runs it in two modes:
 
 Both run the checkout's propagation step before reading the probe record,
 because the project made it the gate's first act,
-and it is the one raw request a run makes before this boot's start probe record is
-read.
+and it is the one raw request a run makes before this boot's start probe record is read.
 Both read that record before every other raw request,
 because every process that makes one does,
 and a record that is absent,
@@ -10898,11 +10353,9 @@ because the design names the file and not its keys:
 they may sit in one `cloneMounts` object beside the start probe's,
 as `cloneMounts.parent` for the pinned clone parent dataset,
 `cloneMounts.checkout` for the checkout the walk starts from,
-and `cloneMounts.checkoutDataset` for the checkout dataset a clone's origin is
-a snapshot of.
+and `cloneMounts.checkoutDataset` for the checkout dataset a clone's origin is a snapshot of.
 Every one of them is optional.
-The project decided on 2026-11-22 that everything works by default with no
-configuration file,
+The project decided on 2026-11-22 that everything works by default with no configuration file,
 and that step 19's setup still writes the two dataset names into that file.
 The rule this build keeps is entry by entry:
 
@@ -10913,92 +10366,74 @@ The rule this build keeps is entry by entry:
 - an entry the file leaves out is found from this process's own mount table,
   `/proc/self/mountinfo`;
 - the table's rows are the mounts of the namespace the handler runs in,
-  and a row is an instance of a dataset when its filesystem type is exactly
-  `zfs`,
+  and a row is an instance of a dataset when its filesystem type is exactly `zfs`,
   its source's last `/`-separated component is the leaf name looked for,
   and its root within the dataset is `/`;
 - a bind mount of a subtree shows a deeper root and is no instance,
-  while a bind mount of the dataset's own root and a second mount of the
-  dataset are instances;
+  while a bind mount of the dataset's own root and a second mount of the dataset are instances;
 - the checkout dataset's `snapdir` is not part of the look-up,
   and neither program sets it or reports it today,
-  because the project's third answer of 2026-11-22 hides snapshot directories
-  on the checkout
+  because the project's third answer of 2026-11-22 hides snapshot directories on the checkout
   (the same section of the record,
   quoted:
-  "Turn off snapshot-directory visibility on the checkout so accounts cannot
-  trigger those mounts.")
+  "Turn off snapshot-directory visibility on the checkout so accounts cannot trigger those mounts.")
   `visible` lists the directory,
-  and `visible` and `hidden` both let an account enter a snapshot's directory by
-  name,
-  which makes the kernel mount that snapshot as root and adds a row to the
-  machine's mount table;
+  and `visible` and `hidden` both let an account enter a snapshot's directory by name,
+  which makes the kernel mount that snapshot as root and adds a row to the machine's mount table;
   `hidden` is the default and only leaves the directory out of listings;
   `disabled` refuses the name and makes no mount.
   `disabled` exists from OpenZFS 2.3.0 and not in 2.2.7 or earlier,
   and the route's gate reads no release string,
   so a module that refuses the setting can run the route.
   Plan step 19's setup runs `zfs set snapdir=disabled` on the checkout dataset,
-  and a person reads the property in `git monochromatic-git-policy-cli doctor`
-  once plan step 18 adds it.
+  and a person reads the property in `git monochromatic-git-policy-cli doctor` once plan step 18 adds it.
   The sweep could report it without a new request:
   its dataset-stats reply carries the value whenever it is set,
   locally or inherited,
   and omits it only at the default,
   so a locally set `visible` reads 1,
   an inherited `disabled` reads 2 and an unset dataset reads absent
-  (the guest arm that reads all three through the route's own reader prints
-  `SNAPDIR-REPLY`).
+  (the guest arm that reads all three through the route's own reader prints `SNAPDIR-REPLY`).
   This build prints no such report,
   and the probe cannot,
   because it reads no property and never opens the ZFS device;
 - a dataset mounted directly inside the clone container this run uses is a
   managed clone the route attaches at a slot and never the checkout,
-  because the design's delegation lets the account create a dataset of the
-  checkout's leaf name there,
-  and the checkout dataset is a sibling of the container and never a child of
-  it.
+  because the design's delegation lets the account create a dataset of the checkout's leaf name there,
+  and the checkout dataset is a sibling of the container and never a child of it.
   The project decided this on 2026-11-22 in its first answer
   (`doc/decision/cli-git-zfs-step-8-sweep-choices.md`,
   "Four further answers on the look-up with no configuration file"),
   quoted:
-  "Ignore a dataset mounted directly inside whichever clone container this run
-  uses:
+  "Ignore a dataset mounted directly inside whichever clone container this run uses:
   the designed one,
   or the one root's file names."
-  So the container is `cloneMounts.parent` when a file holds one and the
-  designed sibling otherwise,
+  So the container is `cloneMounts.parent` when a file holds one and the designed sibling otherwise,
   and a row inside a container this run does not use still counts;
 - with neither the path nor the dataset named,
   the one instance of `monochromatic-git-checkout` is both:
   its source is the checkout dataset and its mount point is the checkout path;
 - with the path named and the dataset left out,
-  the mount the path is on must be a `zfs` mount of a dataset whose leaf name is
-  `monochromatic-git-checkout`;
+  the mount the path is on must be a `zfs` mount of a dataset whose leaf name is `monochromatic-git-checkout`;
 - with the dataset named and the path left out,
   the path is the one mount point of that dataset at its own root;
 - with the container left out,
-  it is the sibling `monochromatic-git-worktree-clone-datasets` of the checkout
-  dataset in the same parent dataset.
+  it is the sibling `monochromatic-git-worktree-clone-datasets` of the checkout dataset in the same parent dataset.
 
 No instance,
 and more than one instance,
-are refusals that list every row the table held whose source carried the leaf
-name,
+are refusals that list every row the table held whose source carried the leaf name,
 and the sweep never picks one of several:
 two pools that hold that leaf name,
-one dataset mounted at two paths and a bind mount of the dataset's own root
-outside it all refuse,
-while a mount inside another mount namespace is not a row of this table and
-never counts.
+one dataset mounted at two paths and a bind mount of the dataset's own root outside it all refuse,
+while a mount inside another mount namespace is not a row of this table and never counts.
 The container and the probe dataset are named rather than mounted,
 so no row is looked for for either.
 Nobody edits the file by hand.
 The start probe's object may name a checkout too;
 when a file names both,
 the two must be one folder,
-because a probe that passed for one says nothing about a walk that starts at
-another,
+because a probe that passed for one says nothing about a walk that starts at another,
 and with neither named they are the same found mount by construction.
 A parent or a dataset name that is no dataset name,
 a checkout path that is not absolute,
@@ -11009,8 +10444,7 @@ a dataset of another leaf name at the path,
 no mounted instance,
 several instances,
 a named dataset with no mount or with several,
-a checkout dataset with no parent component and two different checkouts are each
-refused by name,
+a checkout dataset with no parent component and two different checkouts are each refused by name,
 and nothing is enumerated,
 attached or recorded.
 A file that is not there is not a refusal:
@@ -11021,14 +10455,12 @@ The pool is `ready` when one identity read of the pinned parent answers,
 `not-ready` when the answer names a dataset that is not there,
 and `unknown` otherwise;
 the checkout is `ready` when the no-crossing walk reaches its
-`.claude/worktrees` folder and the checkout's own mount carries no `shared:`
-tag,
+`.claude/worktrees` folder and the checkout's own mount carries no `shared:` tag,
 `not-ready` when the folder is missing,
 the path is not canonical or the mount is shared,
 and `unknown` for every other walk refusal and for a mount that cannot be read.
 `unknown` admits nothing.
-The design measured the move refusing `EINVAL` under a shared checkout and
-passing once only the checkout was private,
+The design measured the move refusing `EINVAL` under a shared checkout and passing once only the checkout was private,
 so a shared checkout is an unverified immediate parent.
 One safety is this build's own and not the readiness record's:
 the pool and the checkout are checked live before every sweep,
@@ -11041,10 +10473,8 @@ attaches and files its receipt as "The sweep's checks" describes.
 A clone that finds no local intent,
 or a value inherited from an ancestor,
 is left alone and files no receipt.
-A malformed local intent is refused before any filesystem operation on its
-behalf and files no receipt either,
-because a receipt must carry the request's nonce and a malformed value has
-none;
+A malformed local intent is refused before any filesystem operation on its behalf and files no receipt either,
+because a receipt must carry the request's nonce and a malformed value has none;
 the sweep's line names the dataset and the property,
 and the durable value stays for an operator to repair.
 A refusal files no receipt at all:
@@ -11054,8 +10484,7 @@ and a caller learns of it at its deadline.
 The one exception is an unavailable key,
 which files a `refused` receipt naming `key-unavailable`,
 because it is the one refusal a waiting command can act on.
-A local `unmount` intent is answered by the unmount turn described under
-"Unmount,
+A local `unmount` intent is answered by the unmount turn described under "Unmount,
 staging and reattach of a ZFS worktree clone":
 a `done` receipt when it worked,
 a `refused` receipt naming `misplaced-rolled-back` after a successful rollback,
@@ -11142,19 +10571,16 @@ at the paths systemd reads:
 - It proves the checkout first.
   The route's record under `/var/lib/monochromatic-git-policy-cli/` holds the
   path a root run proved against the kernel,
-  the mode refuses when nothing stands there or when the record names another
-  checkout,
+  the mode refuses when nothing stands there or when the record names another checkout,
   and its refusal names `record-checkout` as the way forward.
 - It builds every text with `install_plan` before it writes one,
-  so a value a systemd line cannot carry answers the plan's own refusal and
-  nothing is written:
+  so a value a systemd line cannot carry answers the plan's own refusal and nothing is written:
   no file of a half-built plan,
   and the propagation pair never beside a gate
   whose text lacks `ExecReload=`.
 - It writes no file outside `/etc/systemd/system`.
   A plan path outside that folder is refused as this build's own defect.
-- A file that already holds this build's text is left alone and answered as
-  standing,
+- A file that already holds this build's text is left alone and answered as standing,
   so a setup run that runs twice changes nothing;
   a file another writer left,
   a hand edit or an older release's,
@@ -11165,8 +10591,7 @@ at the paths systemd reads:
   and writes nothing,
   which is the list `doctor`'s boot setup check compares with what stands.
 - The gate's key lines name no key-loading unit in this build,
-  because no reader of a dataset's encryption root exists outside the pool read
-  this mode does not make;
+  because no reader of a dataset's encryption root exists outside the pool read this mode does not make;
   `doctor` reports whether the machine has such a unit,
   and a machine with one gets a gate that can run before the key is loaded,
   which the provider drop-in's reload repairs after `zfs mount -a`.
@@ -11177,8 +10602,7 @@ at the paths systemd reads:
   When that loader exists and its ordering is absent,
   the finding is `key-unit` even if the installed file matches the installer.
 - No nested dataset's unit is written either,
-  because no reader inventories the datasets whose mountpoint lies inside the
-  checkout.
+  because no reader inventories the datasets whose mountpoint lies inside the checkout.
   The five files of the route are what this mode writes.
 
 It loads nothing,
@@ -11204,11 +10628,9 @@ and `zfs-root shutdown-unmount` runs it:
 the mode hands the pass the installed places,
 the live store,
 the pool and this process's mount table,
-so the gate's `ExecStopPost` and a person who runs the mode by hand ask one
-implementation.
+so the gate's `ExecStopPost` and a person who runs the mode by hand ask one implementation.
 The store and the device are opened when the pass's own turn first needs them,
-so a shutdown with nothing to unmount opens neither and still withdraws this
-boot's readiness.
+so a shutdown with nothing to unmount opens neither and still withdraws this boot's readiness.
 The pass does five things in the design's order
 (`doc/planning/cli-git-zfs-worktree-design-proposal.md`,
 "Boot and shutdown unit"):
@@ -11220,13 +10642,11 @@ The pass does five things in the design's order
   and asks the route's own reader again,
   so the absence that closes admission is a fact rather than an assumption;
   a record this route's reader refuses is removed too,
-  because the directory is root's and the content is a cache that already
-  admits nothing,
+  because the directory is root's and the content is a cache that already admits nothing,
   and a directory another account owns is refused with its file left exactly
   as it was.
 - It reads the same root-owned configuration the gate's `ExecStart` read,
-  and refuses when this boot's record and that configuration name different
-  pools or different checkouts,
+  and refuses when this boot's record and that configuration name different pools or different checkouts,
   because the two say which place this boot verified.
 - It reads this process's mount table once and takes every standing mount
   whose source is an immediate child of the configured clone container and
@@ -11321,8 +10741,7 @@ and the gate's `ExecReload=` runs `boot-reconcile`.
   and the mount table's row found by the reused number describes the same mount.
 - A set is proved by a second read of the same unique number with no peer group
   and no master,
-  so a set that answers success and leaves the previous set standing is a
-  refusal.
+  so a set that answers success and leaves the previous set standing is a refusal.
 - The states the project decided to report and leave are reported and left:
   `already-private` for a private mount,
   `left` for a slave or an unbindable one.
@@ -11348,8 +10767,7 @@ private,
 slave and unbindable,
 and one that is not the checkout's,
 each driven through the step as root,
-beside the measurement of the provisional systemd trigger the accepted design
-asks for.
+beside the measurement of the provisional systemd trigger the accepted design asks for.
 
 #### Which ZFS events run a sweep
 
@@ -11497,8 +10915,7 @@ the snapshot simulation and the limits of the guard.
 
 #### The wrapper's side and its deadline
 
-The wrapper writes an intent or a nudge only after the start-time
-compatibility gate passes,
+The wrapper writes an intent or a nudge only after the start-time compatibility gate passes,
 and it opens `/dev/zfs` only then.
 A refusal of the gate,
 of the device or of the write is reported as itself,
@@ -11509,8 +10926,7 @@ an unknown write outcome is inspected before any retry.
 The wrapper waits for the receipt that answers its request:
 the nonce,
 the operation and the boot must all match,
-and a receipt carrying another of them is a stale result and never the
-answer.
+and a receipt carrying another of them is a stale result and never the answer.
 A stale result is kept as the last observation,
 the wait keeps looking until its deadline,
 and the timeout report shows the request,
@@ -11541,19 +10957,15 @@ which is a bounded interval and not a measured latency.
 #### The folder of unanswered requests
 
 A wait files one entry for its clone before it writes the durable intent,
-so a wait killed before its deadline still leaves a trigger a later command
-reads
+so a wait killed before its deadline still leaves a trigger a later command reads
 (`doc/planning/cli-git-zfs-lost-last-event-triggers-design.md`,
 "The record:
 one file per clone";
-the record is
-`doc/decision/cli-git-zfs-lost-event-triggers-hook-nudge-and-cost-cap.md`,
+the record is `doc/decision/cli-git-zfs-lost-event-triggers-hook-nudge-and-cost-cap.md`,
 "The design is accepted",
 choice 6).
-The folder is `zfs-unanswered-requests` in the repository's Git common
-directory,
-made by the wrapper with mode `0700` on its first entry and removed with its
-last,
+The folder is `zfs-unanswered-requests` in the repository's Git common directory,
+made by the wrapper with mode `0700` on its first entry and removed with its last,
 so a repository whose request was answered pays one `stat` again.
 It holds one file per attempt of one clone,
 named `<guid>.<attempt>`,
@@ -11602,13 +11014,11 @@ A timeout keeps the request available for retry.
 Cleanup checks the nonce,
 operation and dataset again so a racing wait for the same clone survives.
 No age removes an entry that still stands,
-and the `doctor` report of step 18 reads the folder and removes the known
-staging names.
+and the `doctor` report of step 18 reads the folder and removes the known staging names.
 
 #### The check before a command and the retry schedule
 
-Every invocation the wrapper forwards to Git checks the folder once on its
-forwarded path,
+Every invocation the wrapper forwards to Git checks the folder once on its forwarded path,
 after configuration and before the child Git starts,
 at the same point the shadow sweep runs,
 which is where `run_wrapped_command` (`src/what_happens_when_you_type_a_command/reading_a_typed_command_and_deciding_what_runs/deciding_what_a_wrapped_command_does.rs`)
@@ -11670,8 +11080,7 @@ The check is wired,
 and what it costs a command was measured before it shipped.
 The measurement built the wrapper twice from one commit,
 with the call and with the single statement of it taken out,
-and timed a forwarded command that does no other work in a fixture repository
-with no folder of unanswered requests:
+and timed a forwarded command that does no other work in a fixture repository with no folder of unanswered requests:
 `git rev-parse --is-inside-work-tree`,
 which loads no configuration,
 whose output a program reads,
@@ -11707,8 +11116,7 @@ and one call of the check 1.40 µs,
 
 The use that call adds,
 the folder of unanswered requests used by `src/asking_the_commit_service_to_save_a_commit/choosing_which_git_each_start_runs/, src/extra_working_folders_for_one_project/reading_the_wrapper_words_out_of_one_invocation/, src/rules_about_what_a_command_may_do/rules_about_where_a_command_may_run/, src/running_the_real_git_program/deciding_whether_one_path_entry_is_the_real_git/, src/running_the_real_git_program/running_a_git_command_reading_its_answers_and_naming_git_processes/, src/running_the_real_git_program/the_decisions_records_and_answer_of_one_git_step/, src/running_the_real_git_program/the_git_repository_and_worktree_one_command_works_on/, src/running_the_real_git_program/the_word_a_typed_line_names_and_running_git_for_it/, src/understanding_the_git_command_you_typed/spellings_that_switch_the_wrapper_off/, src/understanding_the_git_command_you_typed/the_control_words_policy_names_and_process_start_directory/, src/understanding_the_git_command_you_typed/what_each_git_command_accepts/, src/waits_logs_names_and_checksums_used_everywhere/environment_variables_for_git_children/, src/waits_logs_names_and_checksums_used_everywhere/the_chain_of_starts_and_the_cached_git_version/, src/waits_logs_names_and_checksums_used_everywhere/the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run/, src/what_happens_when_you_type_a_command/reading_a_typed_command_and_deciding_what_runs/`,
-is one `rust/folder-uses-links` finding no line of the layout allow list may
-record,
+is one `rust/folder-uses-links` finding no line of the layout allow list may record,
 and the record's amendment of 2026-11-28 lets the wiring of a built piece of
 the ZFS route merge with its finding unrecorded
 (`doc/decision/cli-git-layout-rules-on-with-a-shrinking-allow-list.md`).
@@ -11732,8 +11140,7 @@ and the sweep reaches it through one dispatch arm in
 
 #### The staging names and the record
 
-One removal's staging folder is
-`monochromatic-git-policy-cli-staging-<guid>` under the account's `~/.cache`,
+One removal's staging folder is `monochromatic-git-policy-cli-staging-<guid>` under the account's `~/.cache`,
 where `<guid>` is the clone's canonical numeric dataset GUID.
 The folder's staged-folder record is the same component with `.json`,
 and the repository's staging claim is `<guid>.staged` under
@@ -11817,13 +11224,11 @@ The accepted decisions give two unmount receipts.
 A successful unmount files `done` under its nonce,
 with `none` in every mount field,
 because the wrapper's cleanup reads that receipt.
-`done` means the clone and its bind are gone from the handler's own mount
-namespace only;
+`done` means the clone and its bind are gone from the handler's own mount namespace only;
 a holder in another namespace can keep the dataset busy,
 which the all-namespace holder scan reports and a `zfs destroy` still refuses.
 A successful rollback of a clone that landed on a stacked mount files a
-`refused` receipt naming the outcome in `failed-step` as
-`misplaced-rolled-back`,
+`refused` receipt naming the outcome in `failed-step` as `misplaced-rolled-back`,
 which is the one refusal receipt the staging record gives
 (`doc/decision/cli-git-zfs-staging-under-cache.md`,
 "When the move lands on a mount the account stacked on the folder":
@@ -11836,10 +11241,8 @@ under step 8's decision
 except an unavailable key").
 A busy unmount that reattaches,
 a retained staged mount,
-and a refusal before the turn builds its request file a `cancelled` receipt whose
-`failed-step` names what refused,
-which is the outcome
-`ReceiptOutcome::Cancelled` records
+and a refusal before the turn builds its request file a `cancelled` receipt whose `failed-step` names what refused,
+which is the outcome `ReceiptOutcome::Cancelled` records
 (`clone_mount_receipt.rs`,
 "The unmount stopped short and the clone was put back at its slot,
 or the turn refused before it moved anything.").
@@ -11847,8 +11250,7 @@ The one `cancelled` receipt that names a mount is the busy reattach's,
 which reports the clone's own identity at the slot it was put back to;
 a turn that moved nothing carries `none` in every mount field,
 because it names no mount to confirm.
-The receipt's `failed-step` is the one channel a caller has for which reader
-refused,
+The receipt's `failed-step` is the one channel a caller has for which reader refused,
 so a step word names its reader rather than a folder:
 `staged-record-absent` (no record stands),
 `staged-record-unreadable` (the record is malformed,
@@ -11856,8 +11258,7 @@ oversized or another GUID's),
 `staged-record-another-boot` (the record names a boot that is not this one),
 `staged-record-folder-gone` (the handle answered `ESTALE` and no row of the
 handler's mount table names the folder path),
-`staged-record-describes-another-folder` (the handle reopens a folder whose
-identity differs from the record's),
+`staged-record-describes-another-folder` (the handle reopens a folder whose identity differs from the record's),
 `open-handle`,
 `mount-id` and `mount-table` (the call that refused),
 `staging-folder` (the folder's own name could not be opened,
@@ -11872,21 +11273,17 @@ with everything else that reads or binds it),
 `unmount`,
 `post-call-check`
 and `misplaced-rolled-back`.
-The wrapper's own sentence over a refused receipt prints that word and the
-outcome,
+The wrapper's own sentence over a refused receipt prints that word and the outcome,
 so a person learns which reader refused without a guest.
 
 #### A later run finishes an interrupted unmount
 
-An `unmount` intent's sweep first reads the staged-folder record and finishes what an
-interrupted run left,
+An `unmount` intent's sweep first reads the staged-folder record and finishes what an interrupted run left,
 before its own turn:
 a clone still staged on the folder is unmounted there,
 a bind left over the folder is unbound (and the turn then proceeds,
-because the clone
-stands at its slot),
-a folder with nothing mounted and a current record files the `done` receipt the waiting
-command never got,
+because the clone stands at its slot),
+a folder with nothing mounted and a current record files the `done` receipt the waiting command never got,
 and a mount that is neither the clone nor the cache's own bind refuses and is reported.
 A record this boot cannot act on,
 or no record at all,
@@ -11900,19 +11297,15 @@ nothing is staged and the turn proceeds exactly as it did before.
 The wrapper creates the folder and settles its claim.
 The handler owns the staging record and the mount operations.
 The record is written before the first bind of every turn,
-and on a later turn it is
-replaced under the same rule.
+and on a later turn it is replaced under the same rule.
 
-The bind's own descriptor is taken from the mount table's row for the mount the bind call
-made:
+The bind's own descriptor is taken from the mount table's row for the mount the bind call made:
 the cache mount's child,
 carrying the cache's source,
 with a mount id of its own.
 A mount stacked in the gap between the bind call and that open is refused,
-and the bind
-this call made is taken down again before the refusal returns,
-so a refused bind leaves no
-mount behind.
+and the bind this call made is taken down again before the refusal returns,
+so a refused bind leaves no mount behind.
 
 #### The interface later steps call
 
@@ -11922,8 +11315,7 @@ the folder's name and the clone's source,
 and unmounts the clone then the bind with the checks above.
 `making_and_mounting_a_worktree_clone::unmounting_a_zfs_clone_folder::staged_unmount::recover_a_staged_unmount` is the call the
 `unmount` arm makes before its own turn,
-and it is what a later run uses to finish an
-interrupted one.
+and it is what a later run uses to finish an interrupted one.
 `making_and_mounting_a_worktree_clone::unmounting_a_zfs_clone_folder::staged_unmount::finish_a_staged_unmount` takes the cache,
 its path,
 the GUID,
@@ -11943,8 +11335,7 @@ On creation or retry,
 clear that bit only on the account's empty directory of mode `2700`,
 using an open handle that crosses no link or mount.
 A populated folder or another mode is left for the handler to check.
-The pin that check reads is root's record at
-`/var/lib/monochromatic-git-policy-cli/user-cache-pin`:
+The pin that check reads is root's record at `/var/lib/monochromatic-git-policy-cli/user-cache-pin`:
 one JSON object whose `version` is `v1`,
 whose `kind` is `user-cache-pin`,
 whose `source` is the dataset's own name,
@@ -12011,8 +11402,7 @@ with the acceptance workload's measurement;
 no number is taken from another machine's rule of thumb.
 ### The all-namespace holder scan of a ZFS worktree clone
 
-"Unmounted" means absent in every mount namespace that holds the clone's ZFS
-source,
+"Unmounted" means absent in every mount namespace that holds the clone's ZFS source,
 including binds and staging,
 so the root handler answers that question by reading every live task's mount
 namespace rather than only the one it runs in.
@@ -12021,8 +11411,7 @@ This section states the scan the ZFS worktree plan's step 9 builds
 "Step 9:
 Unmount from a fresh process,
 the staging folder and reattach"):
-step 16 consumes its result before each snapshot-destroy request and before the
-head destroy,
+step 16 consumes its result before each snapshot-destroy request and before the head destroy,
 and step 18 reports its holders.
 The code is `package/git-policy/cli/src/the_parts_that_run_as_root_and_the_scans_they_make/scanning_for_holders_and_reading_the_answer_back/, src/the_parts_that_run_as_root_and_the_scans_they_make/the_values_and_refusals_of_a_holder_answer_and_the_forced_removal_seam/`;
 the task grouping,
@@ -12045,12 +11434,9 @@ staging and reattach of a ZFS worktree clone" describes them.
 
 #### What the scan reads
 
-The scan lists the `/proc` root it is given and keeps the entries whose name is
-a task number.
-For each task it reads every thread's `/proc/<pid>/task/<tid>/ns/mnt` and groups
-the threads by that kernel text,
-so two threads of one namespace are one namespace and one table is read for
-both,
+The scan lists the `/proc` root it is given and keeps the entries whose name is a task number.
+For each task it reads every thread's `/proc/<pid>/task/<tid>/ns/mnt` and groups the threads by that kernel text,
+so two threads of one namespace are one namespace and one table is read for both,
 and a thread that unshared a mount namespace of its own is a group of its own.
 A process whose leader has ended is read through the thread that lives,
 because the leader's ending is not the process's.
@@ -12063,8 +11449,7 @@ so a machine that refuses the account thousands of such links is still a
 machine whose readable namespaces are all read.
 It reads one `<thread>/mountinfo` per distinct namespace,
 under the wrapper's own bound for a table another namespace holds,
-and a mount matches when its filesystem type is `zfs` and its source is exactly
-the dataset's name.
+and a mount matches when its filesystem type is `zfs` and its source is exactly the dataset's name.
 Equality is the whole name:
 a dataset whose name begins with this one is another dataset,
 and a bind of the clone anywhere carries the clone's own superblock,
@@ -12087,13 +11472,11 @@ reader's is reported as a read the scan could not complete,
 because the table read through one of them may omit every mount above it.
 
 The scan sets nothing aside.
-A mount of the clone's own root at a worktree's path is a holder like any
-other,
+A mount of the clone's own root at a worktree's path is a holder like any other,
 whichever namespace it is in and whatever intent the clone carries:
 the removal refuses because that mount is present,
 which is what the staging design asks of it,
-and the exclusion of a new managed attach is the attaching sweep's own refusal
-under a standing `unmount` intent,
+and the exclusion of a new managed attach is the attaching sweep's own refusal under a standing `unmount` intent,
 built by plan step 8,
 and not a rule of the scan.
 The project decided both readings on 2026-11-23
@@ -12112,8 +11495,7 @@ the number of namespaces read,
 and the time.
 It is written as one fixed line grammar in
 `src/the_parts_that_run_as_root_and_the_scans_they_make/scanning_for_holders_and_reading_the_answer_back/holder_scan_text.rs`,
-whose size bound is derived from the scan's own detail bound and the bound of
-every field the writer fills,
+whose size bound is derived from the scan's own detail bound and the bound of every field the writer fills,
 so a result the writer wrote is one the reader accepts.
 Every control character in a path,
 and every character that would move or split it,
@@ -12131,16 +11513,14 @@ a truncated,
 reordered,
 padded or foreign file is refused with the line named,
 and every count is checked against the lines it introduces.
-`HolderScan::accept` then compares the GUID and the nonce with the scan the
-caller asked for,
+`HolderScan::accept` then compares the GUID and the nonce with the scan the caller asked for,
 so a result for another clone,
 or one written for an earlier scan of this clone,
 is refused by name before anything it holds is read.
 The GUID and the nonce are written in the file and never in its name.
 
 The nonce is the scan's own and never the clone's request nonce,
-so every destroy request's scan is a fresh answer that is told apart from the
-one before it.
+so every destroy request's scan is a fresh answer that is told apart from the one before it.
 The `holder-scan` mode answers under `--nonce <32 hex digits>` when the caller
 names one and under a fresh nonce otherwise,
 and the wrapper's request before each destroy carries the nonce it will match
@@ -12148,8 +11528,7 @@ and the wrapper's request before each destroy carries the nonce it will match
 
 A result whose own mounts,
 holders and incomplete reads are all empty is the only one reported as clear.
-An incomplete read makes the result not clear without refusing a removal by
-itself,
+An incomplete read makes the result not clear without refusing a removal by itself,
 which is the destroy-anyway decision's residual and not a second rule here.
 
 #### Every read the scan could not complete
@@ -12190,8 +11569,7 @@ a namespace or a thread rather than at a count:
   so it is never reported as clear;
 - one namespace holding more mounts of the clone than a report lists:
   the report names the first eight and says the namespace holds more,
-  because a line naming every bind a machine ever made would decide the
-  result's size;
+  because a line naming every bind a machine ever made would decide the result's size;
 - the scan's two bounds:
   it stopped reading namespaces,
   or stopped listing and reading,
@@ -12203,8 +11581,7 @@ The scan reads at most 1024 namespaces,
 lists at most 1024 findings of the namespaces it reads,
 names at most 1024 refused thread links,
 and lists at most eight mounts of the clone for one namespace;
-each bound that stops it is one of the causes listed under "Every read the scan
-could not complete",
+each bound that stops it is one of the causes listed under "Every read the scan could not complete",
 so a result cut by a bound is never reported as clear.
 A refused thread link is not a finding of a namespace:
 it is a thread whose namespace is unknown,
@@ -12215,8 +11592,7 @@ Two floods are named here because they end differently.
 
 The 1024-namespace flood is one an account can reach at will:
 an integration pass made 1,100 processes each with a namespace of its own
-against a guest and the scan stopped at 1024 with one
-`namespaces-past-the-bound`,
+against a guest and the scan stopped at 1024 with one `namespaces-past-the-bound`,
 having named a holder made before the flood and none made after it.
 A holder behind that bound is therefore named by no line,
 which is why the scan is honest about it and not clear,
@@ -12258,40 +11634,30 @@ The scan sees what a live thread's namespace file names:
 - a namespace held open by a handle and no thread is in no file the scan reads,
   so it is invisible,
   and a run that pins one that way is how the guest arms show it;
-- a mount detached from its namespace while a working directory still pins it
-  is in no namespace's table at all:
+- a mount detached from its namespace while a working directory still pins it is in no namespace's table at all:
   the clone stays busy and the scan names no holder for it,
-  which is a limit the design chose when it matched the source rather than a
-  working directory;
+  which is a limit the design chose when it matched the source rather than a working directory;
 - a thread that mounts the clone after the scan is not in it,
   and nothing in the scan is race-free:
   the threads it listed and the tables it read are read at different moments;
-- the reader's own namespace is reported as its own mounts and names no
-  process:
+- the reader's own namespace is reported as its own mounts and names no process:
   a working directory,
-  an open file or a mapping that holds the clone there is
-  a holder `umount` refuses on and this scan cannot name;
-- a holder's mount point is rendered from the root of the thread its table was
-  read through,
+  an open file or a mapping that holds the clone there is a holder `umount` refuses on and this scan cannot name;
+- a holder's mount point is rendered from the root of the thread its table was read through,
   so a container's holder reads `/data` and not a path of the handler's root.
 
-The project's destroy-anyway decision accepts that residual rather than
-hiding it.
-A clean scan that misses a later copy leaves the snapshots gone with the head
-still busy,
+The project's destroy-anyway decision accepts that residual rather than hiding it.
+A clean scan that misses a later copy leaves the snapshots gone with the head still busy,
 which is the resume state the removal workflow names,
-and a removal that auto-cancels there leaves a living worktree without its own
-snapshots.
+and a removal that auto-cancels there leaves a living worktree without its own snapshots.
 A deployment can narrow the window and cannot close it:
-closing per-worktree admission and draining managed consumers and namespace
-handles before the scan,
+closing per-worktree admission and draining managed consumers and namespace handles before the scan,
 and keeping admission closed through the head destroy,
 excludes the consumers it manages.
 It does not exclude untracked copies,
 pinned handles,
 or a namespace made in that interval,
-and no channel program excludes Linux namespace changes because it excludes ZFS
-administrative changes only.
+and no channel program excludes Linux namespace changes because it excludes ZFS administrative changes only.
 An unrestricted caller that attaches the clone after a scan is unmeasured,
 and a clean scan alone does not qualify such a deployment.
 
@@ -12316,8 +11682,7 @@ runs one scan for one dataset:
 A dataset the pool cannot answer,
 a GUID of zero,
 a nonce that is not 32 lowercase hexadecimal digits,
-and a fresh nonce the random source cannot give are refusals with nothing
-scanned.
+and a fresh nonce the random source cannot give are refusals with nothing scanned.
 The mode is the reading and not the carrying.
 How root's finding reaches the account's wrapper is step 17's and unbuilt;
 what this section promises them is a scan that names every holder it can read,
@@ -12340,8 +11705,7 @@ after concurrent landings it can name another invocation's commit.
 Run applicable post-commit policies against committed ground truth.
 `landedCommitOid()` returns the exact resolved commit;
 `candidates()` enumerates the commit's changed entries (its delta against each parent,
-every entry of a root commit)
-and reads blobs by object ID rather than worktree path.
+every entry of a root commit) and reads blobs by object ID rather than worktree path.
 Only a clean or warning-only result allows auto-push.
 A policy or engine failure leaves the commit intact,
 blocks push,
@@ -12466,8 +11830,7 @@ and the record stays already.
 Owner answer (question tool,
 verbatim):
 "Hold the push at A (Recommended)",
-for the option
-"The automatic push stops at the commit before the blocked one,
+for the option "The automatic push stops at the commit before the blocked one,
 and every command says which commit is holding the branch back and why.
 A person's own git push is unchanged."
 So a branch that holds a verdict (see "Post-commit") is pushed only up to the commit before the blocked one:
@@ -12533,8 +11896,7 @@ so the branch resumes without waiting for the next commit once the blocked commi
 
 Every command reads the same verdicts and asks the same questions,
 so the line it prints and the push that happened cannot disagree.
-For one verdict the line is
-"<branch> is held back by the commit <OID>,
+For one verdict the line is "<branch> is held back by the commit <OID>,
 because <the verdict's words>.
 The automatic push stops before it,
 a person's own git push still sends it,
@@ -12573,8 +11935,7 @@ A failure that can happen is a design defect to remove by construction (one owne
 durable hand-over,
 nothing to wait for).
 A retry is at most the last resort for a cause outside the system,
-and then the cause is named and why it cannot be
-designed out is said.
+and then the cause is named and why it cannot be designed out is said.
 
 What is outside our control (owner,
 question tool,
@@ -12608,8 +11969,7 @@ and work already handed over stays on disk and the next run finishes it.
 Not outside,
 so designed out:
 a slow remote;
-other programs' locks (an IDE or `/usr/bin/git` holding `index.lock` or a ref
-lock);
+other programs' locks (an IDE or `/usr/bin/git` holding `index.lock` or a ref lock);
 Git's own crashes or bugs;
 everything not listed above.
 
@@ -12623,8 +11983,7 @@ a pathspec Git itself refuses for matching nothing
 (the `explicit-path-commit/pathspec-matches-nothing` finding,
 "Core finding event",
 issue 6283),
-and a content
-conflict no resolver settles (the merge stops with the conflict recorded).
+and a content conflict no resolver settles (the merge stops with the conflict recorded).
 One cause is the owner's explicit exception to "Commits should never fail.":
 a commit whose admission record cannot be written is refused,
 and the sentence names that folder and the operating system's answer there
@@ -12636,13 +11995,11 @@ A commit that names a conflicted path is not a refusal:
 owner,
 verbatim,
 "Committing a conflicted path is fine.
-Warn and commit
-anyway,
+Warn and commit anyway,
 even if conflict markers will be committed."
 When the owner decides how an amend,
 a conclusion or a revert behaves on a head that other commits moved,
-the result is stacked
-on the new head (owner,
+the result is stacked on the new head (owner,
 2026-11-03:
 "Stack on the new head (Recommended)").
 
@@ -12669,8 +12026,7 @@ quoted by their chosen labels:
 A branch lock a killed Git left behind (owner,
 question tool,
 2026-11-09,
-verbatim)
-"Make it,
+verbatim) "Make it,
 hold until lock goes (Recommended)":
 the commit is written and kept on a side ref,
 the command exits `0`,
@@ -12696,8 +12052,7 @@ the index and the worktree hold either what they held before the command
 or the whole result,
 and no `MERGE_HEAD` is left behind by a merge that did not finish.
 A content conflict goes through the wrapper's conflict resolution and stops,
-as Git stops on a conflict
-with the conflicting paths named,
+as Git stops on a conflict with the conflicting paths named,
 only where no resolution exists.
 The ways each of these can still exit nonzero are listed under "Merging" in `README.md`.
 
@@ -12888,25 +12243,19 @@ The owner said the same day that unblocking these jams means fixing the wrapper:
 A `git pull` that is stated to merge (`--no-rebase`,
 `pull.rebase` or `branch.<name>.rebase` false,
 or `--ff`
-or `--no-ff`
-with nothing else stated) and that carries only the options and operands the wrapper reads exactly
+or `--no-ff` with nothing else stated) and that carries only the options and operands the wrapper reads exactly
 (`src/what_happens_when_you_type_a_command/reading_a_typed_command_and_deciding_what_runs/pull_isolation.rs`) is split the way Git splits it (`builtin/pull.c`,
 `run_fetch` and `run_merge`):
-the wrapper runs
-`git fetch --update-head-ok` with the pull's fetch options and operands,
-moves the working tree along when the fetch moved the
-checked-out branch (`git read-tree -u -m`,
+the wrapper runs `git fetch --update-head-ok` with the pull's fetch options and operands,
+moves the working tree along when the fetch moved the checked-out branch (`git read-tree -u -m`,
 as `checkout_fast_forward` does),
-and then runs `git merge <merge options> FETCH_HEAD`
-through the path of a typed merge,
+and then runs `git merge <merge options> FETCH_HEAD` through the path of a typed merge,
 so the lock wait,
 the isolated merge over staged work,
 the moved-branch rounds
-and the word-level pass
-all apply to it.
+and the word-level pass all apply to it.
 The isolated merge takes the one head `FETCH_HEAD` lists for merging (`handle_fetch_head`,
-`builtin/merge.c`)
-and words the message from the whole file,
+`builtin/merge.c`) and words the message from the whole file,
 as `git merge FETCH_HEAD` does.
 What the settings state is Git's own reading of them,
 not the raw text of the configuration:
@@ -12917,8 +12266,7 @@ as it does for Git,
 and every spelling Git reads as false (`00`,
 `0x0`,
 `0k`,
-the empty value)
-selects the split,
+the empty value) selects the split,
 while a value Git reads as a rebase,
 or one it refuses,
 leaves the whole pull native.
@@ -12931,12 +12279,10 @@ a rebase,
 `pull.ff`,
 submodules,
 a refspec with a destination,
-an option that is not
-read by its exact spelling,
+an option that is not read by its exact spelling,
 a repository that is mid-operation or has unmerged entries,
 an unborn or detached `HEAD`,
-and a
-`FETCH_HEAD` that lists no head or several (the pull then runs again from its fetch,
+and a `FETCH_HEAD` that lists no head or several (the pull then runs again from its fetch,
 which is idempotent).
 When the working tree cannot be moved along,
 the report keeps Git's own words
@@ -12952,8 +12298,7 @@ so the wrapper copies every such file beside the Git directory first
 names each copy in that line,
 and offers the hatch only after what it could not copy
 (a directory holding files standing where the new commit writes a file,
-a path it could not read)
-is named for the person to move out of the worktree first.
+a path it could not read) is named for the person to move out of the worktree first.
 A file or a link Git does not track standing on the way to an added path,
 where the move needs a folder,
 is copied the same way,
@@ -12972,8 +12317,7 @@ the person's or the auto-push's,
 never runs native Git's stash and never trusts the late ref update:
 the merge tree comes from `git merge-tree --write-tree`,
 the commit from `git commit-tree`,
-the checkout moves with
-`git merge --ff-only`,
+the checkout moves with `git merge --ff-only`,
 and the whole is preceded by one look at `index.lock` that never waits for another program's command:
 a lock a process that no longer runs left is cleared on the commit service's proof of disuse,
 and a lock another program's command holds ends the apply there,
@@ -13039,11 +12383,9 @@ and "never discard user data"):
   That set includes the paths whose index entry carries the `assume-unchanged` or `skip-worktree` mark:
   Git's own status,
   `git diff-files`,
-  `git diff-index` and `git ls-files --modified` read either mark as "do not compare the
-  worktree copy",
+  `git diff-index` and `git ls-files --modified` read either mark as "do not compare the worktree copy",
   so a marked path is compared with its index entry here,
-  by the clean-filtered object of the bytes and
-  the mode the worktree entry has
+  by the clean-filtered object of the bytes and the mode the worktree entry has
   (`src/merging_without_touching_your_files/reading_the_checkout_where_a_merge_or_pull_would_write/merge_isolation_marks_the_status_hides.rs`).
   A marked path whose worktree file is gone is read by which mark it is:
   a `skip-worktree` entry with no file is a sparse checkout's own state,
@@ -13272,8 +12614,7 @@ The message is written once per command,
 so a round made again on a moved branch keeps what the person typed.
 `--no-edit` and `-m` keep the editor shut,
 as in Git,
-and a merge over a checkout whose own paths are clean that would open an editor stays
-native Git's whole,
+and a merge over a checkout whose own paths are clean that would open an editor stays native Git's whole,
 as does one started with `--edit`.
 A message left empty and an editor that fails are refusals that change nothing and exit 1.
 
@@ -13361,8 +12702,7 @@ and the next `git commit --all` there carries the merge's bytes onto another bra
 Neither is mended and neither has a control:
 both need a second process inside one window of a few instructions.
 A push the service stopped or that failed is tried again by the service on its own,
-with doubling pauses from
-`CLI_GIT_PUSH_RETRY_SECONDS` to 600 seconds,
+with doubling pauses from `CLI_GIT_PUSH_RETRY_SECONDS` to 600 seconds,
 until it lands or the person must act (`src/pushing_after_a_commit_and_pushing_by_hand/pushing_what_the_commit_service_saved/retrying_a_stopped_push.rs`,
 and what a failure's own words mean in `src/pushing_after_a_commit_and_pushing_by_hand/pushing_what_the_commit_service_saved/push_retry_failure.rs`).
 A push cut off by a retiring service is tried again after the pause its plan holds,
@@ -13457,8 +12797,7 @@ and its record says that it pushes the branch by itself once the key is known
 "the service keeps its usual retry schedule;
 the message says the host key is unknown,
 how to fix it,
-and that the
-service will push by itself once the key is known"),
+and that the service will push by itself once the key is known"),
 which the refusal's own words above carry.
 A `git-lfs` a push cannot find,
 and an upload plan it cannot work out,
@@ -13496,8 +12835,7 @@ its LFS upload and the upload plan's own questions all start from the same rule.
 Git and `git-lfs` try `GIT_ASKPASS`,
 `core.askPass` and `SSH_ASKPASS` before they read `GIT_TERMINAL_PROMPT`,
 so the terminal setting alone left the desktop's password dialog open for nobody to answer;
-a command with no credential from a helper fails at once
-with "terminal prompts disabled",
+a command with no credential from a helper fails at once with "terminal prompts disabled",
 which is the login failure above.
 The other two variables are OpenSSH's own,
 because `GIT_ASKPASS` and `GIT_TERMINAL_PROMPT` are Git's and `git-lfs`'s and OpenSSH reads neither,
@@ -13608,8 +12946,7 @@ where the same command with no such value asked the question at a terminal;
 and the permission questions of a shared connection (`ControlMaster`),
 of a key an agent is asked to confirm,
 and of `AddKeysToAgent=ask`,
-whose `ask_permission` treats a missing answer as "no"
-(`readpass.c:196-221`,
+whose `ask_permission` treats a missing answer as "no" (`readpass.c:196-221`,
 `mux.c:437`,
 `sshconnect.c:1794`).
 That refusal needs words of its own:
@@ -13626,8 +12963,7 @@ an address or a path there,
 and Git writes the remote's URL),
 so a changed key,
 a key a `@revoked` line or a `RevokedHostKeys` file revokes,
-and a certificate that does not fit the host keep
-OpenSSH's own words alone as `main` prints them,
+and a certificate that does not fit the host keep OpenSSH's own words alone as `main` prints them,
 and reads the reading after the hook-decline loop,
 as `main` orders its readings):
 connect once with plain `ssh <host>`,
@@ -13774,11 +13110,9 @@ and the two commands that carry the commit to a remote.
 The classification reads Git's own words,
 which are cited beside the rules in `src/pushing_after_a_commit_and_pushing_by_hand/pushing_what_the_commit_service_saved/retrying_a_stopped_push.rs`.
 The schedule of the plan is owned by the service's work loop alone:
-a round takes what is due for each repository out of it before the
-repositories are drained side by side,
+a round takes what is due for each repository out of it before the repositories are drained side by side,
 hands it to that repository's worker as a value,
-and applies the plans and forgets the
-workers return,
+and applies the plans and forgets the workers return,
 so the workers share it with no lock (`src/the_background_commit_helper/after_commit_work_of_the_service/service_work.rs`,
 `src/the_background_commit_helper/after_commit_work_of_the_service/service_round.rs`).
 The plan survives a restart of the service:
@@ -13857,8 +13191,7 @@ read through or removed,
 and none is read again after a pause,
 because a second read of it answers the same.
 The write a landing makes before the client is answered reads a taken name the same way,
-so a name holding one of those is passed over for the next name
-rather than holding the thread that lands and answers.
+so a name holding one of those is passed over for the next name rather than holding the thread that lands and answers.
 The listing of that journal answers twice:
 the entries it names,
 and an error that ended it before it named them all,
@@ -13882,8 +13215,7 @@ moved verbatim on 2026-11-23:
 ### The last answers the open-questions file held (2026-11-08 to 2026-11-10)
 
 Each of these was asked in the question tool and answered;
-the questions file kept them until their subjects
-had a record.
+the questions file kept them until their subjects had a record.
 The record is named beside each answer.
 
 - An index the commit repair cannot read or write stops with a named reason:
@@ -13892,8 +13224,7 @@ The record is named beside each answer.
   2026-11-10T05:40:16-05:00.
   The code already did this,
   so nothing changed,
-  and this is the
-  owner's explicit exception to "Commits should never fail."
+  and this is the owner's explicit exception to "Commits should never fail."
   for such an index.
   Record:
   `package/git-policy/cli/SPEC.md`.
@@ -13904,33 +13235,27 @@ The owner decided (2026-11-03,
 question tool):
 "End Git,
 hold hooks (Recommended)" for a stuck step,
-"Stop only on no
-progress (Recommended)" for a push,
+"Stop only on no progress (Recommended)" for a push,
 and said "never fail doesn't primarily mean retries!",
-"You should (almost) never be
-waiting."
+"You should (almost) never be waiting."
 and "Invoke real git as rarely as possible."
 Picks 4 ("Time limits on Git child steps of a commit") and 9 ("Deadlines for tools and checks that are not Git") of
 `doc/planning/cli-git-shipped-limits-audit.md` were made by the coordinator under the owner's delegation ("Pick
-options as if
-I had picked them and invite veto when I say I'm back") and are open to the owner's veto.
+options as if I had picked them and invite veto when I say I'm back") and are open to the owner's veto.
 The coordinator added the read-only queries of the auto-push to the same rule.
 
 The rule:
 no run ends because it has taken long.
 A run ends when it has shown no sign of work for its quiet window.
 The signs are the ones the push reads (`package/starting-and-watching-programs/core-rust/src/watching_a_started_program_until_it_stops_making_progress/measuring_progress_of_a_program_and_what_it_started.rs`):
-bytes moved by the process and everything it
-started,
+bytes moved by the process and everything it started,
 processor time,
 a task able to run or waiting for the disk,
 and,
 for a run that holds a connection to a remote,
-the open
-connection itself.
+the open connection itself.
 A step that is slow and works is waited for until its ceiling (the owner's later rule,
-"nothing should ever wait forever or
-indefinitely",
+"nothing should ever wait forever or indefinitely",
 and `doc/planning/cli-git-no-unbounded-waits.md`,
 "Branch write and tool ceilings,
 2026-11-04");
@@ -13948,55 +13273,40 @@ of the review call and of the whole review).
 
 - A Git step of a commit (`package/starting-and-watching-programs/core-rust/src/watching_a_started_program_until_it_stops_making_progress/watching_a_child_program.rs`,
   `src/running_the_real_git_program/the_word_a_typed_line_names_and_running_git_for_it/transaction_git.rs`) is judged by the push meter on
-  the
-  process the wrapper started.
+  the process the wrapper started.
   A step that has shown no sign of work for the window,
-  60 seconds for a quick query step and 300 seconds for a bulk
-  step or
-  the seconds of `CLI_GIT_CHILD_WAIT_SECONDS`,
+  60 seconds for a quick query step and 300 seconds for a bulk step or the seconds of `CLI_GIT_CHILD_WAIT_SECONDS`,
   is asked to end with `SIGTERM`,
-  killed after the grace of a stopped
-  push,
-  and run
-  once more,
+  killed after the grace of a stopped push,
+  and run once more,
   which is the coordinator's reading of "its step redone" (open to veto).
   A step that is quiet again in its second run fails with the sentence `<step> showed no sign of work for <n> seconds
-  and was
-  stopped`,
+  and was stopped`,
   which names the variable and what to do.
   Only a step that is safe to run twice is ended:
   the reads,
-  the writers of content-addressed objects and the changes
-  of a
-  private index (`may_be_rerun`).
+  the writers of content-addressed objects and the changes of a private index (`may_be_rerun`).
   A step keeps a ceiling only when `may_be_ended` in `src/running_the_real_git_program/the_word_a_typed_line_names_and_running_git_for_it/transaction_git.rs` says so.
-  The owner decided it for
-  the branch write on 2026-11-04 ("Never cut a branch write (Recommended)"),
-  and the coordinator's follow-up made the owner's
-  criterion the rule for every step:
+  The owner decided it for the branch write on 2026-11-04 ("Never cut a branch write (Recommended)"),
+  and the coordinator's follow-up made the owner's criterion the rule for every step:
   a step keeps its ceiling exactly when it can run twice,
-  decided by cutting it at every
-  mutating system call with `SIGKILL` and `SIGTERM`,
+  decided by cutting it at every mutating system call with `SIGKILL` and `SIGTERM`,
   running it again,
   and comparing the end state with an uncut run's
   (`doc/planning/cli-git-no-unbounded-waits.md`,
   "The cut experiment").
-  The rule is a whitelist of the exact forms the experiment
-  ran,
+  The rule is a whitelist of the exact forms the experiment ran,
   parsed by their options and words,
   so a form it did not run has no ceiling:
-  `stash list
-  --format=%H`,
+  `stash list --format=%H`,
   `clean --force -d`,
   `read-tree --reset -u <tree>`,
   `update-index` with only `--refresh`,
-  only `--index-info` (and
-  `-z`),
+  only `--index-info` (and `-z`),
   or `--add --cacheinfo <triple>`,
   `add` with `--update` or `--all`,
   `checkout-index --all --force`,
-  `restore` with
-  `--staged`,
+  `restore` with `--staged`,
   `--worktree`,
   `--source=` and paths after `--`,
   `reset [--quiet] <commit> -- <paths>`,
@@ -14020,24 +13330,19 @@ of the review call and of the whole review).
   `mktree`).
   `fast-import` is not among them:
   its input can update and checkpoint branches,
-  and the experiment ran the
-  wrapper's own stream and found a marks lock a cut left that the second run could not pass.
-  What bounds it now is the rule for every
-  step that cannot run twice:
+  and the experiment ran the wrapper's own stream and found a marks lock a cut left that the second run could not pass.
+  What bounds it now is the rule for every step that cannot run twice:
   on the landing thread it is waited for as long as it lives,
-  with the clients behind it told what it is
-  stuck in;
+  with the clients behind it told what it is stuck in;
   a person's command that started it stops waiting at the class ceiling plus `SHORT_EXTRA_WAIT` (7 seconds,
-  the owner's
-  "Class ceiling + 7 s (Recommended)") and says the result is not known.
+  the owner's "Class ceiling + 7 s (Recommended)") and says the result is not known.
   `RERUNNABLE` names neither `symbolic-ref`,
   `merge-file` nor `init`:
   `symbolic-ref` may be run again as a read (`--quiet`,
   `--short`,
   one name) or,
   on a shadow repository the wrapper made,
-  as a write
-  of one name to one target with no option (identical in the experiment).
+  as a write of one name to one target with no option (identical in the experiment).
   `merge-file` may be run again and ended only in the form the second pass runs it,
   `--stdout --object-id` over three object names with the conflict style,
   the labels,
@@ -14055,32 +13360,26 @@ of the review call and of the whole review).
   index,
   worktree,
   objects and the Git directory compared).
-  `init` is never run again in place (a cut leaves reftable
-  tables the second run does not replace:
+  `init` is never run again in place (a cut leaves reftable tables the second run does not replace:
   50 of 104 cuts differed);
   its one form,
-  the argv `shadow_create_init.rs` runs on a shadow
-  request,
+  the argv `shadow_create_init.rs` runs on a shadow request,
   keeps its ceiling because `init_with_git` discards the partial directory and starts a fresh one when the start was cut,
   refused as a finished command,
   or refused before the command ran (`EAGAIN`;
   other I/O errors are not retried),
-  at most
-  `SHADOW_CREATION_ATTEMPTS` (2) times,
+  at most `SHADOW_CREATION_ATTEMPTS` (2) times,
   which the experiment found identical to an uncut run in 104 of 104 cuts;
-  a shadow whose `init`
-  is cut every time fails its transaction.
+  a shadow whose `init` is cut every time fails its transaction.
   No `update-ref` keeps a ceiling,
   the write of a side ref included
   (`refs/cli-git/kept/<number>`,
   `refs/worktree/cli-git-service/<number>`,
   written by `keep_unlanded` and the scratch deletions in
   `src/the_background_commit_helper/landing_commits/service_land.rs`):
-  a reflog that another Git creates between any check and the write is appended to twice by a
-  cut write and its rerun,
+  a reflog that another Git creates between any check and the write is appended to twice by a cut write and its rerun,
   `core.logAllRefUpdates=false` does not stop an append to a log that exists,
-  and nothing the wrapper holds
-  excludes an ordinary Git.
+  and nothing the wrapper holds excludes an ordinary Git.
   The wrapper still passes `--no-deref` and that setting at those call sites,
   as hygiene and not as a proof.
   A write of a side ref is never ended,
@@ -14105,8 +13404,7 @@ of the review call and of the whole review).
   is never ended.
   On the commit service's landing thread such a step is
   announced at the usual interval and waited for as long as it lives.
-  Any other command stops waiting at the bound of the step's
-  class plus `SHORT_EXTRA_WAIT` (7 seconds;
+  Any other command stops waiting at the bound of the step's class plus `SHORT_EXTRA_WAIT` (7 seconds;
   the owner's "Class ceiling + 7 s (Recommended)") and exits non-zero with an error that
   names the step and its command line and says it was left running,
   so the result is not known,
@@ -14115,49 +13413,40 @@ of the review call and of the whole review).
   and `ps` to check.
   The step writes its output into anonymous files,
   not pipes (`package/starting-and-watching-programs/core-rust/src/starting_programs_catching_signals_and_keeping_their_output/child_output_kept_in_files.rs`),
-  so it
-  does not die of `SIGPIPE` when the command exits,
+  so it does not die of `SIGPIPE` when the command exits,
   and the system's init or subreaper reaps it.
 - The person's hook is never ended by a step the wrapper starts for itself.
   No hook of the person runs below such a step,
   because every Git the wrapper starts carries
   `core.hooksPath` below `/dev/null` and the switch of every hook event (`src/waits_logs_names_and_checksums_used_everywhere/the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run/hooks_off.rs`),
-  so the watch
-  needs no way
-  to tell a hook from Git.
+  so the watch needs no way to tell a hook from Git.
   The stop signals the step and the processes it started and never a process beside it.
   A push to a local path or a `file://` remote is the one place a hook of the person runs below a watched step:
   the setting does not follow the push into the remote,
   so the remote's own `receive-pack` runs its `pre-receive`,
-  `update` and
-  `post-receive` hooks in the push's tree,
+  `update` and `post-receive` hooks in the push's tree,
   and the stop of a stalled push ends them with it (`src/running_the_real_git_program/running_a_push_and_stopping_it_when_it_stalls/bounded_push.rs`).
   Such a stop is reported as what is known and nothing more:
   that the push was stopped,
-  that the remote may or may not
-  have taken it,
+  that the remote may or may not have taken it,
   and whether a retry is planned.
   Nothing asks the remote what it holds,
-  because no question can
-  settle it:
+  because no question can settle it:
   the wrapper cannot know which object Git really sent,
   which of a remote's push URLs went first,
   or
   which configuration shaped the attempt,
   and a claim of delivery is one a person stops pushing on.
-  The retry settles the
-  question instead:
+  The retry settles the question instead:
   a push of something the remote already has succeeds,
   and that success clears the record of the
   stopped push for the person (`src/running_the_real_git_program/running_a_push_and_stopping_it_when_it_stalls/bounded_push.rs`,
   `service_push_retry_tests.rs`,
   "a_stopped_push_whose_reference_landed_is_settled_by_its_retry_and_claims_nothing").
 - The thread that gives a second-pass command its input is bounded by the same window applied to the input:
-  the pipe's
-  writing end is non-blocking,
+  the pipe's writing end is non-blocking,
   so a full pipe is reported rather than waited in,
-  and the writer gives up once the command has taken
-  none of its input for the window
+  and the writer gives up once the command has taken none of its input for the window
   (`write_within_the_window` in `src/running_the_real_git_program/running_a_push_and_stopping_it_when_it_stalls/bounded_query.rs`).
   The writer reports what it could not write,
   and a query whose request could not be written whole is a failure that names it,
@@ -14165,8 +13454,7 @@ of the review call and of the whole review).
   a command can keep its own quiet meter busy on another stream while it postpones reading its input.
 - The reconcile's own Git children (`git merge-tree --write-tree`,
   every command of the word-level second pass,
-  and the
-  thread that gives a command its input) are judged like the queries:
+  and the thread that gives a command its input) are judged like the queries:
   the same meter,
   the push's stall window,
   the service's stop arm and `STOP_GRACE`
@@ -14175,47 +13463,36 @@ of the review call and of the whole review).
   and one that never returns held the push worker,
   its renewed claim and the drain of that repository for good.
 - The long-lived object reader (`git cat-file --batch`) is judged the same way per request;
-  a request that stalls ends
-  the
-  reader and fails with the same sentence.
+  a request that stalls ends the reader and fails with the same sentence.
   Starting the reader again is not built.
 - A read-only Git query before the push (`src/running_the_real_git_program/running_a_push_and_stopping_it_when_it_stalls/bounded_query.rs`) has no wall-clock ceiling of its own:
-  it is judged by the
-  same
-  meter with the push's stall window (`CLI_GIT_PUSH_DEADLINE_SECONDS`),
-  and `QUERY_CEILING` (120 seconds) no longer
-  exists.
+  it is judged by the same meter with the push's stall window (`CLI_GIT_PUSH_DEADLINE_SECONDS`),
+  and `QUERY_CEILING` (120 seconds) no longer exists.
   Where nothing can be measured its stall window is the whole time it may run (`query_clock`),
   because a query is read-only and stopping one is safe;
   without that fallback a hung query was waited for for good,
   and the push worker and its repository's drain behind it.
 - A package-manager tool of the worktree repair (`package/fix-packages-after-copying-a-folder/core-rust/src/repairing_installed_packages/package_repair_command.rs`) is judged on its process
-  group's
-  leader with a window of 600 seconds,
+  group's leader with a window of 600 seconds,
   and ends with its whole process group;
   it also ends,
   with its whole process group,
-  when it
-  has run `REPAIR_TOOL_CEILING` (18 minutes),
+  when it has run `REPAIR_TOOL_CEILING` (18 minutes),
   whatever it shows.
   An install on a huge repository that works for longer than that is ended and reported with the command to run by hand.
   The tool's output goes to anonymous files,
   so the ceiling covers the draining of it:
   no thread waits for a stream to close,
-  a
-  helper that keeps an inherited stream open after the leader has exited,
+  a helper that keeps an inherited stream open after the leader has exited,
   or that left the process group while holding it,
-  holds
-  nothing up,
+  holds nothing up,
   and a helper still running when the leader has exited is left alone.
 - The Markdown linter (`src/running_every_check_in_order/fixing_markdown_in_process/markdown_linter_guard.rs`) runs on a thread of the wrapper,
-  so its signs are those
-  of that
+  so its signs are those of that
   thread (`package/starting-and-watching-programs/core-rust/src/watching_a_started_program_until_it_stops_making_progress/is_a_thread_at_work.rs`):
   the bytes it read and wrote,
   its processor ticks and its state,
-  from
-  `/proc/self/task/<tid>/`,
+  from `/proc/self/task/<tid>/`,
   with a window of 60 seconds.
   A linter thread that shows none is abandoned as before,
   and so is one
@@ -14224,8 +13501,7 @@ of the review call and of the whole review).
   the file and the ceiling.
   The still-waiting notices that long check prints go out on a thread of their own,
   one at a time,
-  so a standard error that nobody drains after the pipe filled
-  holds neither the window nor the ceiling:
+  so a standard error that nobody drains after the pipe filled holds neither the window nor the ceiling:
   the waiting thread judges every deadline before it starts a notice,
   never after one,
   and a write that never returns is abandoned with the process while later notices of that command stop,
@@ -14234,11 +13510,8 @@ of the review call and of the whole review).
   call,
   `REVIEW_CALL_CEILING` (1 minute).
   Resolving,
-  connecting and
-  each read and write of the connection may also be silent for the window,
-  10 seconds in the service (`CALL_QUIET_WINDOW`)
-  and 30
-  seconds for the script's own default (`SCRIPT_QUIET_WINDOW`);
+  connecting and each read and write of the connection may also be silent for the window,
+  10 seconds in the service (`CALL_QUIET_WINDOW`) and 30 seconds for the script's own default (`SCRIPT_QUIET_WINDOW`);
   the transport ends the call itself,
   and its global timeout ends
   it at the ceiling with a sentence that names the call and the command that reviews the commit again.
@@ -14251,48 +13524,37 @@ of the review call and of the whole review).
   waiting for is counted as outstanding until its thread ends and no other review starts meanwhile (the refused item fails with the
   command that reviews it again),
   because it may still hold the review log;
-  its Git reads end on
-  no progress or at their class's ceiling,
+  its Git reads end on no progress or at their class's ceiling,
   its call as above,
   and the local write of the log entry,
-  which has no judge of its
-  own,
+  which has no judge of its own,
   is covered by the review's ceiling:
   the service stops waiting and the thread ends with the process.
 - Not changed:
   the refused-start retry (5 seconds,
-  a process-count cap is on the owner's outside list and a retry is
-  the allowed
-  last resort),
+  a process-count cap is on the owner's outside list and a retry is the allowed last resort),
   the wait for the signal guard (library tests only),
   and the notice graces (they time a message,
-  not an
-  end).
+  not an end).
 
 The longest quiet gap of every Git step and tool a command ran is kept (`package/starting-and-watching-programs/core-rust/src/watching_a_started_program_until_it_stops_making_progress/longest_quiet_gaps.rs`) and written into
-the
-timing record the command already writes:
-`longestQuietMs` (the longest among the steps that ended by themselves) and
-`quietMs` (by step name,
+the timing record the command already writes:
+`longestQuietMs` (the longest among the steps that ended by themselves) and `quietMs` (by step name,
 in milliseconds,
 a step that was ended for being quiet listed apart under a name that ends in
 ` [ended for being quiet]`) in `monochromatic-git-policy-cli-commit-timing.jsonl`,
 and `quiet` in `monochromatic-git-policy-cli-worktree-add-timing.jsonl`.
 The resolution of a gap is the sampling interval of the meter,
 500 milliseconds,
-and a window below that interval can
-end a
-step that works between two samples,
+and a window below that interval can end a step that works between two samples,
 so no window is set below it outside the controls.
 The commit service runs the landing's Git steps in its own process,
 so its figures go to its journal:
-the `answered`
-line of
+the `answered` line of
 each request ends with `quiet_ms=<longest among the steps that ended by themselves>` and `quiet_steps="<step>=<ms>;..."`
 (`src/what_the_wrapper_and_the_commit_helper_say_to_each_other/log_lines_of_the_commit_service/service_timing.rs`).
 The landings of one service share the ledger,
-so the first answer after a batch's steps holds their figures and the
-others of
+so the first answer after a batch's steps holds their figures and the others of
 that batch hold none;
 a figure is a gap of some step of the service since the previous answer,
 not of one request.
@@ -14317,13 +13579,11 @@ service's `answered` line (offsets from the request's acceptance,
 the steps since the previous answer,
 as with `quiet_steps`).
 The list is bounded by `MAX_STEP_RUNS` (64):
-the most one commit starts is `LANDING_ATTEMPTS` (3) times 17 Git starts (10 in the
-client and 7 in the service,
+the most one commit starts is `LANDING_ATTEMPTS` (3) times 17 Git starts (10 in the client and 7 in the service,
 counted with `strace` over ten commits on 2026-11-07),
 rounded up to a power of two.
 The commit Git builds in the scratch repository runs with the terminal attached and no watch,
-so its entry (`git commit`) is the
-only record of the time Git itself took,
+so its entry (`git commit`) is the only record of the time Git itself took,
 signing and the work Git does included,
 and the notice's own time and the time a program below the step ran are in `scratchSteps` beside it,
 never inside it.
@@ -14350,8 +13610,7 @@ The client sends `warm` only after `merge`,
 `pull`,
 `checkout`,
 `switch`,
-`rebase` or `reset` exits 0 and the digest of the rules text
-it would load changed,
+`rebase` or `reset` exits 0 and the digest of the rules text it would load changed,
 only to a service of that worktree that already runs (found by its start arguments,
 read within `WARM_SCAN_CEILING` and only among the processes of this user),
 and it writes no unit,
@@ -14385,8 +13644,7 @@ which the service's environment does not carry and would not compile.
 A configuration that names rules files wins over the variable,
 so such a repository leaves its list to the service.
 A service that declines the warm (its address space leaves too little room,
-`warm_fits`)
-also leaves the artifact for the next command that publishes,
+`warm_fits`) also leaves the artifact for the next command that publishes,
 so such a machine compiles the rules once per command:
 correct,
 and slower than a cache it cannot fill.
@@ -14448,8 +13706,7 @@ recording `belowUnlisted` and saying in the stop's words that the programs the s
 so one of them may still be running),
 and a signal the kernel refused is recorded as `belowUnended` and said in the same words,
 because a program that was listed and could not be ended may still be running too,
-and the person is the one who can end it
-a stop recorded only when a signal was really taken for the step,
+and the person is the one who can end it a stop recorded only when a signal was really taken for the step,
 only `ESRCH` from the descriptor's signal read as the step being gone,
 with every other refusal,
 and a look that could not be made,
@@ -14574,8 +13831,7 @@ or its record could not be read.
 A refusal (a descriptor limit,
 a permission,
 an I/O error,
-a record that cannot be parsed)
-is not an exit:
+a record that cannot be parsed) is not an exit:
 nothing is concluded from it,
 and nothing is signalled through it,
 while the grace and the ceiling end the step as they would have.
@@ -14601,8 +13857,7 @@ A member whose record reads as gone is never signalled:
 its number may be another process's by now.
 Every wait of the stop is bounded:
 the wait after the kill ends with a grace of its own,
-extended only while a member is in uninterruptible sleep and up to the
-stop's ceiling,
+extended only while a member is in uninterruptible sleep and up to the stop's ceiling,
 so a root whose record cannot be read is waited for no longer than that rather than for
 as long as the process lives
 (`the_wait_after_the_kill`).
@@ -14647,8 +13902,7 @@ number can be reused by another process of this account,
 and the cargo-shadow review called that shape a P1.
 Every member and the root of a step are therefore held by a pidfd where the kernel gives one
 (`package/starting-and-watching-programs/core-rust/src/watching_a_started_program_until_it_stops_making_progress/member_signalled_through_its_pidfd.rs`),
-the start time is read before and after the descriptor is opened to show the number named one process
-throughout,
+the start time is read before and after the descriptor is opened to show the number named one process throughout,
 and the signal goes through the descriptor with `pidfd_send_signal`.
 This is the pattern `src/the_fixtures_and_controls_a_test_of_the_built_program_uses/binary_supervisor_pin.rs` already uses for the hang guard of the binary tests,
 in production form.
@@ -14667,8 +13921,7 @@ and a group is not a thing a descriptor can name.
 The rule is one decision everywhere:
 a number is a safe address only while its process is this process's own unreaped child,
 and anything else goes through a descriptor taken while that identity was proven.
-A second look at a record that fails after the descriptor was opened holds nothing and signals
-nothing:
+A second look at a record that fails after the descriptor was opened holds nothing and signals nothing:
 between the two looks the process the first one found can have ended and been reaped,
 and the number can name an unrelated process,
 which the descriptor then names
@@ -14730,8 +13983,7 @@ and one drain deadline after the query's end rather than one per chunk
 (the fourth review's findings 3,
 6 and 8).
 Its answer is bounded by the request list this command wrote,
-and a list that was cut short is not an
-answer:
+and a list that was cut short is not an answer:
 the query fails and says the list was cut short
 (finding 7).
 The thread that writes a batch query's request list writes with the query's own ceiling as its
@@ -14888,8 +14140,7 @@ so a query that never answers is ended and reported with the command line and th
 and a query the kernel would not let end is reported as one left running rather than as one ended
 (the fifth review's finding 6).
 A list that was cut short at that ceiling is reported rather than answered,
-because what Git answered
-covers only the part of the list that went in.
+because what Git answered covers only the part of the list that went in.
 
 The two waits of the LFS upload a typed push runs are bounded,
 each through the twin the auto-push's upload already used:
@@ -14935,23 +14186,18 @@ as it did when the guard owned the wait.
 
 No log held a quiet gap before this change:
 the timing records held whole times,
-and a whole time is an upper bound of
-a gap,
+and a whole time is an upper bound of a gap,
 never the gap.
 The class numbers (60,
 300,
 600,
 60,
 10 and 30 seconds) therefore stay as windows with no citation,
-labelled so beside
-each
-constant,
+labelled so beside each constant,
 and now judge quiet time.
 What the existing logs bound is recorded in the audit ("Quiet gaps in the existing logs").
 A measured interval replaces a number only after the records above hold healthy runs,
-with an owner-approved margin
-recorded
-beside the value;
+with an owner-approved margin recorded beside the value;
 no margin is chosen here.
 
 #### Every wait has a bound
@@ -15011,8 +14257,7 @@ said in the session at about 2026-11-03T12:37-05:00 (quoted):
 It is newer than,
 and overrides,
 the unbounded waits of the delegated picks 2 and 6 and their follow-ups,
-and the owner's
-earlier "Wait while connected (Recommended)" for pushes;
+and the owner's earlier "Wait while connected (Recommended)" for pushes;
 the coordinator flags that conflict for the owner.
 The owner keeps:
 "Commits should never fail.";
@@ -15026,31 +14271,25 @@ quoted by the options chosen:
 - at a wait's bound:
   "Return with an error" ("The command stops waiting and exits non-zero,
   naming what blocked it;
-  the saved
-  work stays saved.");
+  the saved work stays saved.");
 - whether the saved commit still lands by itself later:
   "No,
-  keep it for a retry (Recommended)" ("Nothing lands later by
-  itself.
+  keep it for a retry (Recommended)" ("Nothing lands later by itself.
   Your staged changes stay staged,
   and the commit is also kept on a side ref.
-  The error names the blocker and the
-  command to run again.");
+  The error names the blocker and the command to run again.");
 - pushes:
   "Bound it,
-  keep retrying (Recommended)" ("A connected push that stops making progress for a measured time is
-  ended;
+  keep retrying (Recommended)" ("A connected push that stops making progress for a measured time is ended;
   the service's retry plan keeps the push and tries again;
-  the command returns with a line saying the push is
-  queued.").
+  the command returns with a line saying the push is queued.").
 
 A wait with no bound of the wrapper's own is the scratch `git commit` a commit builds,
 once the kernel has taken it:
 a process in uninterruptible sleep cannot act on the ceiling's `SIGKILL` until the call it is inside returns,
 so that wait ends when the kernel releases the step and never before.
 The owner chose it (2026-11-10,
-"Keep waiting and say so")
-over leaving after a bound and failing the commit,
+"Keep waiting and say so") over leaving after a bound and failing the commit,
 and the wait says once and again,
 for as long as it lasts,
 that the stop was sent and the kernel has not released the step,
@@ -15059,21 +14298,18 @@ so the wait is never silent
 
 The inventory of every wait,
 with the end behavior of each and the options for the ones not decided,
-is
-`doc/planning/cli-git-no-unbounded-waits.md`.
+is `doc/planning/cli-git-no-unbounded-waits.md`.
 The bounds,
 in `src/waits_logs_names_and_checksums_used_everywhere/how_long_the_program_waits_for_git_steps/longest_waits.rs` with the measurement beside each:
 
 - `ANSWER_CEILING` 20 minutes:
   the client's wait for the service's answer,
-  heartbeats or not (3.9 times the longest answer wait
-  in the timing log,
+  heartbeats or not (3.9 times the longest answer wait in the timing log,
   308 s;
   1.6 times the longest whole commit,
   751 s).
 - `WITHDRAW_CEILING` 10 minutes:
-  the client's wait for the answer to its withdrawal (five times the longest observed
-  landing).
+  the client's wait for the answer to its withdrawal (five times the longest observed landing).
 - `CONNECT_CEILING` 5 seconds:
   one connection to the service's address.
   A connect to a local socket completes in the kernel,
@@ -15151,8 +14387,7 @@ in `src/waits_logs_names_and_checksums_used_everywhere/how_long_the_program_wait
   the largest of the 71 landings that waited at a place at all in the 4,386 answers since 2026-11-02T04:01:38-05:00;
   the longest whole lock acquisition is 11,490 ms once the wrapper's own staging of a cold index is counted,
   which keeps the one minute at 5.2 times it),
-  in whole
-  minutes.
+  in whole minutes.
   The longer waits in that journal were one lock that a live or killed `git commit` left for 62 minutes (2026-11-07),
   one 497,803 ms wait that ended when a person removed the lock,
   and five refusals at 600,090 to 600,718 ms.
@@ -15160,20 +14395,17 @@ in `src/waits_logs_names_and_checksums_used_everywhere/how_long_the_program_wait
   and the commits queued behind it are refused at once
   instead of each waiting a ceiling (`src/waiting_your_turn_to_change_git_files/holding_the_index_lock_for_the_commit_service/service_index_refused_lock.rs`).
 - `MERGE_LOCK_CEILING` and `RECONCILE_LOCK_CEILING` 1 minute each:
-  the merge's wait for a foreign `index.lock` before it changes
-  anything,
+  the merge's wait for a foreign `index.lock` before it changes anything,
   and the wait of the index reconciliation after a commit's corrections removed every change.
   Neither wait is logged
   (they run in the client,
   on the person's terminal),
   so each takes the landing's measured ceiling:
   the same kind of holder,
-  the only
-  sample there is.
+  the only sample there is.
   The commit timing log read on 2026-11-08 (1,608 records,
   2026-11-05T03:13:38Z to 2026-11-08T23:49:56Z) adds no sample of its own:
-  it holds no record of a
-  merge,
+  it holds no record of a merge,
   though 351 merge commits were made in the window,
   and no `git reset` step,
   so the reconciliation never ran in it.
@@ -15193,8 +14425,7 @@ in `src/waits_logs_names_and_checksums_used_everywhere/how_long_the_program_wait
   99th percentile 17 ms;
   the read of 2026-11-07 had 3,630 settles and 20 ms),
   in whole minutes.
-  The settle's whole time
-  holds any wait it made,
+  The settle's whole time holds any wait it made,
   so the figure can only overstate it.
   The commit timing log holds no settle at all (the settling is the management command
   `service settle-earlier-batches`),
@@ -15202,14 +14433,12 @@ in `src/waits_logs_names_and_checksums_used_everywhere/how_long_the_program_wait
 - `SERVICE_HOLD_CEILING` 10 minutes:
   a forwarded `git add`,
   `rm` or `mv` waits for the service's hold,
-  and its whole series of
-  reruns ends,
+  and its whole series of reruns ends,
   at this (five times the longest of 715 logged holds,
   119.7 s).
 - `CONNECTED_PUSH_QUIET_WINDOW` 150 seconds,
   unmeasured,
-  labelled as the other quiet windows (twice the longest whole push in the
-  journal,
+  labelled as the other quiet windows (twice the longest whole push in the journal,
   72.4 s):
   a push whose connection is open and that shows no sign of work for this long is ended as a stall.
 - `PHASE_PATIENCE` 5 minutes:
@@ -15221,8 +14450,7 @@ in `src/waits_logs_names_and_checksums_used_everywhere/how_long_the_program_wait
   the real-index query and the rule facts run through the same watch as the service's steps
   (`src/running_the_real_git_program/the_word_a_typed_line_names_and_running_git_for_it/git_metadata.rs`).
   It is `PLUMBING_STEP_CEILING`:
-  the longest read step of the service's landings over 1,651 landings was
-  9,663 ms,
+  the longest read step of the service's landings over 1,651 landings was 9,663 ms,
   so two minutes is twelve times it,
   and the longest client preparation of the commit timing log was 250,280 ms,
   which is the whole of every read inside it.
@@ -15243,31 +14471,25 @@ in `src/waits_logs_names_and_checksums_used_everywhere/how_long_the_program_wait
   and below the 5 seconds after which a wait is announced,
   so this read is never announced as a wait.
 - `PLUMBING_STEP_CEILING` 120 seconds and `OBJECT_STEP_CEILING` 10 minutes:
-  the longest one Git
-  step runs,
-  whatever it shows and whether or not it may be ended for being quiet (the longest read step of the
-  service's
-  landings,
+  the longest one Git step runs,
+  whatever it shows and whether or not it may be ended for being quiet (the longest read step of the service's landings,
   9.7 s;
   the longest client preparation,
   250 s).
   Both are below `ANSWER_CEILING`.
   `REFERENCE_STEP_CEILING` (60 seconds) is gone:
   the owner's answer of 2026-11-04,
-  "Never cut a
-  branch write (Recommended)",
+  "Never cut a branch write (Recommended)",
   means no ceiling for the branch write or for any other step that cannot be run twice
   (`may_be_ended`).
   `NEVER_ENDED_STEP_SLOW_AFTER` (60 seconds,
   17 times the longest of 2,093 reference updates,
-  3.4 s) is
-  not a bound:
+  3.4 s) is not a bound:
   it is when the service starts telling the clients queued behind such a write what it is stuck in.
 - `REPAIR_TOOL_CEILING` 18 minutes,
   `LINT_CEILING` 4 minutes,
   `REVIEW_CALL_CEILING` 1 minute and `REVIEW_CEILING` 2 minutes:
-  the
-  longest one repair tool,
+  the longest one repair tool,
   one Markdown check
   and the standards-review call run,
   the longest the service waits for the whole review of a commit,
@@ -15275,18 +14497,15 @@ in `src/waits_logs_names_and_checksums_used_everywhere/how_long_the_program_wait
   (owner,
   2026-11-04,
   "Silence plus a ceiling (Recommended)").
-  Each is the smallest whole number of minutes that is at least five
-  times the longest measured run;
+  Each is the smallest whole number of minutes that is at least five times the longest measured run;
   the figures,
-  the method and the sample's limits are beside each constant and in
-  `doc/planning/cli-git-no-unbounded-waits.md`,
+  the method and the sample's limits are beside each constant and in `doc/planning/cli-git-no-unbounded-waits.md`,
   "Branch write and tool ceilings,
   2026-11-04".
 - `SHORT_EXTRA_WAIT` 7 seconds:
   how much longer a command waits for a write it started,
   after its own bound,
-  before it says the
-  result is not known (twice the longest branch write measured,
+  before it says the result is not known (twice the longest branch write measured,
   3.4 s).
 - `LOOKING_FOR_A_LANDED_COMMIT` 10 seconds:
   how long a client looks for the commit a request it already sent made,
@@ -15316,8 +14535,7 @@ in `src/waits_logs_names_and_checksums_used_everywhere/how_long_the_program_wait
   a 540 s worktree add,
   a 1,228,797 ms command) time whole commands of this host's own PID namespace and not a record of another one.
   It is the age after which a record of an owner in another PID namespace is refused,
-  not
-  reclaimed:
+  not reclaimed:
   see "Foreign-owner expiry".
   A hold that does run past it is refused and named,
   never taken over,
@@ -15353,22 +14571,17 @@ on the commit path:
   "The lock files a killed command left,
   and the record that proves its holder gone"):
   a lock of a command that was killed no longer makes a landing wait for a process that will never let go.
-  At the bound the batch is withdrawn before the branch
-  moved:
+  At the bound the batch is withdrawn before the branch moved:
   its intent is removed from the journal,
   so a restart of the service cannot land it;
-  the commit it built is kept on
-  `refs/cli-git/kept/<batch>`;
+  the commit it built is kept on `refs/cli-git/kept/<batch>`;
   the person's index and worktree are as they were;
-  the client
-  prints the holder (a process proven alive,
+  the client prints the holder (a process proven alive,
   or an owner nothing proves alive with what was looked at:
-  no process with the lock
-  open,
+  no process with the lock open,
   no Git lock PID file),
   the side ref,
-  and ends with the existing "Another program is using this repository's index"
-  failure;
+  and ends with the existing "Another program is using this repository's index" failure;
   the command to run again is the commit.
 - A lock the index cannot be taken for is not always another program's:
   a Git directory that turned read-only,
@@ -15385,8 +14598,7 @@ on the commit path:
   so a reference another command wrote between the read and the removal is never removed.
   A kept reference that cannot be written (a lock standing on it,
   a name that already holds another batch's commit,
-  a directory that refuses the write)
-  leaves the batch's own reference where it is,
+  a directory that refuses the write) leaves the batch's own reference where it is,
   and the person is told the commit's name and that reference,
   so a built commit is never one no reference names
   (`src/the_background_commit_helper/landing_commits/service_land_side_reference_write.rs`).
@@ -15434,20 +14646,17 @@ on the commit path:
   `withdraw` and `withdrawn`).
   The service answers between two landings,
   on its one landing thread,
-  so a landing in progress
-  finishes first:
+  so a landing in progress finishes first:
   if the commit landed,
   the answer is `landed` and the command reports success;
   if not,
   the request is dropped
   and its identity is remembered,
   so it cannot land even if it reaches the queue after the withdrawal,
-  and the command ends
-  non-zero with "This commit waited N minutes for the commit service and was withdrawn,
+  and the command ends non-zero with "This commit waited N minutes for the commit service and was withdrawn,
   so it will not land later by itself."
   A service that does not answer within `WITHDRAW_CEILING` leaves the outcome unknown,
-  and the message says so and gives
-  `git log -1` and `git status`.
+  and the message says so and gives `git log -1` and `git status`.
 - A commit the person interrupts while it waits is not made.
   The client watches the four signals a waiting commit answers,
   the interrupt a terminal sends,
@@ -15524,14 +14733,12 @@ on the commit path:
   and the sweep takes it by age otherwise (`SCRATCH_TREE_ABANDONED_AFTER`).
 - A Git step of the landing that reaches its ceiling is ended,
   unless it is a step that cannot be run twice,
-  which
-  has none.
+  which has none.
   The batch is withdrawn as at `LANDING_LOCK_CEILING` (intent removed,
   commit kept on `refs/cli-git/kept/<batch>`,
   lock given up,
   failure `step-too-slow` with the step named),
-  and an open
-  intent finishes a batch only when its branch has moved,
+  and an open intent finishes a batch only when its branch has moved,
   so nothing lands later.
   That keep follows the rule a withdrawal behind the index lock follows:
   a kept reference that cannot be written leaves the batch's own reference where it is,
@@ -15564,13 +14771,10 @@ on the commit path:
   intent to settle it,
   and a service instance is a hash of its worktree's Git directory,
   which no path can be made from,
-  so the
-  landing writes `<batch>.scratch` in its own journal before the import,
-  naming the worktree root and the worktree's own Git
-  directory,
+  so the landing writes `<batch>.scratch` in its own journal before the import,
+  naming the worktree root and the worktree's own Git directory,
   and a restart's recovery does what the drop does for a named batch:
-  it keeps the commit the reference holds on
-  `refs/cli-git/kept/<batch>`,
+  it keeps the commit the reference holds on `refs/cli-git/kept/<batch>`,
   removes the reference,
   and removes the record once the reference is gone.
   A record that cannot be read,
@@ -15578,12 +14782,10 @@ on the commit path:
   a kept reference that names another commit and a reference Git cannot read all leave the
   reference and the record where they are,
   and the journal keeps that batch number out of use while the record stays,
-  because the next
-  import of that number would move the reference
+  because the next import of that number would move the reference
   (`src/the_background_commit_helper/landing_commits/service_scratch_ref_marker_of_a_batch.rs`).
   The record is written without a flush,
-  so a power loss
-  rather than a kill can lose it and leave the reference where it was.
+  so a power loss rather than a kill can lose it and leave the reference where it was.
 - The branch write carries the reflog message native Git writes for the commit it moves the branch to,
   as one argument of `git update-ref -m`:
   the commit's kind in Git's own words (`commit`,
@@ -15603,85 +14805,63 @@ on the commit path:
 - The branch write (`git update-ref --stdin`) is never ended (owner,
   2026-11-04,
   "Never cut a branch write (Recommended)").
-  While
-  the one landing thread is inside such a write for longer than `NEVER_ENDED_STEP_SLOW_AFTER`,
-  each waiting connection is sent a
-  `waiting` message naming it (the command,
+  While the one landing thread is inside such a write for longer than `NEVER_ENDED_STEP_SLOW_AFTER`,
+  each waiting connection is sent a `waiting` message naming it (the command,
   the repository,
   the branch and commit it moves,
-  and the scratch ref that holds the
-  commit until the update ends;
+  and the scratch ref that holds the commit until the update ends;
   a whole new minute count each minute).
   The landing thread's record
   (`src/the_background_commit_helper/landing_commits/service_busy.rs`) lets the thread that reads a connection answer a `withdraw` itself for a request that has
   not begun to land.
   Admission and cancellation are one decision per request:
-  the file `<id>.decision` in the journal's `busy`
-  directory,
+  the file `<id>.decision` in the journal's `busy` directory,
   made with `link(2)` of a whole file,
-  which exactly one side can create (`landing` by the landing thread before it
-  lands the request,
+  which exactly one side can create (`landing` by the landing thread before it lands the request,
   `withdrawn:<token>` by a connection thread before it answers,
   the token being the maker's own).
   A `withdrawn`
   decision is provisional until its maker has checked the journal once more and created the file `<id>.<token>.cancelled` with the
   token the decision carries;
   only a decision whose own confirmation exists is acknowledged to a client or kept,
-  and a maker that
-  finds the request landed,
+  and a maker that finds the request landed,
   open or unknown removes its decision,
   which nobody has acknowledged,
-  so no observer reports a
-  cancellation that is later undone.
+  so no observer reports a cancellation that is later undone.
   A confirmation belongs to one decision:
-  one that outlives its decision confirms nothing of the
-  decision that replaces it.
+  one that outlives its decision confirms nothing of the decision that replaces it.
   A `withdrawn` decision with its confirmation stays as a tombstone,
-  so every copy of the request that
-  reaches a group is dropped (kept for `DONE_RETAINED`,
+  so every copy of the request that reaches a group is dropped (kept for `DONE_RETAINED`,
   the count of finished records the journal never goes below,
-  forgotten oldest first by the landing
-  thread alone,
+  forgotten oldest first by the landing thread alone,
   between two groups,
   and while it is stuck in a write the record holds at most twice that number:
-  past it the connection
-  threads leave withdrawals to the landing thread,
+  past it the connection threads leave withdrawals to the landing thread,
   which removes a decision only while it still carries the token of the confirmation it removes;
-  the
-  memory is cleared when the service starts like the service's own memory of withdrawals);
-  a `landing` decision is removed when its group is
-  done,
+  the memory is cleared when the service starts like the service's own memory of withdrawals);
+  a `landing` decision is removed when its group is done,
   after the batch is in the journal,
-  and a withdrawal that wins afterwards asks the journal again and answers `landed` for a
-  request the journal names.
+  and a withdrawal that wins afterwards asks the journal again and answers `landed` for a request the journal names.
   A request that a batch still open names is left to the landing thread.
   Whatever cannot be established
   (a file that cannot be made or read,
   a journal that cannot be read whole) is never evidence of a cancellation:
-  the withdrawal goes
-  to the landing thread,
+  the withdrawal goes to the landing thread,
   and a request that cannot be admitted is answered with a failure and not landed.
-  So a commit queued behind
-  the write ends at its own `ANSWER_CEILING` and not after `WITHDRAW_CEILING`,
-  with the write named in the error and the log and
-  the stop command as the way out.
+  So a commit queued behind the write ends at its own `ANSWER_CEILING` and not after `WITHDRAW_CEILING`,
+  with the write named in the error and the log and the stop command as the way out.
   A request that is the landing thread's is not withdrawn that way,
-  because its commit may be made
-  by the write:
+  because its commit may be made by the write:
   the service sends its client,
   when the write starts and on the connection it opens to withdraw too,
-  the same
-  `waiting` line with one more field,
-  `"inside_write": true` (a client that does not know the field reads a plain `waiting`
-  notice,
+  the same `waiting` line with one more field,
+  `"inside_write": true` (a client that does not know the field reads a plain `waiting` notice,
   a service that does not send it leaves a client that does on the older path,
   and the protocol version stays 7),
-  and that
-  client,
+  and that client,
   at its original `ANSWER_CEILING` deadline plus `SHORT_EXTRA_WAIT` (7 seconds:
   the owner's "7 s (Recommended)",
-  twice the
-  longest of 2,093 reference updates,
+  twice the longest of 2,093 reference updates,
   3,438 ms),
   does not ask to be withdrawn but listens for the landing and then ends with the
   "not known whether the commit was made" failure,
@@ -15709,12 +14889,10 @@ on the commit path:
   is said when it arrives.
   The asking is one `MSG_DONTWAIT` peek on the connection the client already holds,
   which waits for nothing.
-  A client that is never told takes the older path and waits
-  `WITHDRAW_CEILING`.
+  A client that is never told takes the older path and waits `WITHDRAW_CEILING`.
   The record holds no lock (the owner:
   "Use as few locks as possible."),
-  and the directory is emptied when the
-  service starts.
+  and the directory is emptied when the service starts.
   Protocol messages are unchanged.
   A client that waits behind a hung write keeps the service busy only as long as the write lasts;
   nothing in the wrapper ends it.
@@ -15724,8 +14902,7 @@ on the commit path:
   (an empty lock beside it,
   which is what a killed Git leaves and also what a live Git of another PID namespace leaves,
   cross-vendor review of 2026-11-09,
-  finding 2)
-  is removed on the commit service's proof of disuse (`service_index_unheld_removal.rs`,
+  finding 2) is removed on the commit service's proof of disuse (`service_index_unheld_removal.rs`,
   `remove_if_the_owner_is_gone`:
   the file is opened and judged through that descriptor,
   no readable process holds it open,
@@ -15776,8 +14953,7 @@ on the commit path:
   keeps the record and leaves the staged content in the index,
   because a staged version has no other name.
   That check is read before the write and cannot be made part of it:
-  `git update-index --index-info` has no way to
-  write an entry only when the one it replaces is the one that was read,
+  `git update-index --index-info` has no way to write an entry only when the one it replaces is the one that was read,
   and `git read-tree -m -u`,
   which refuses a path that is not up to date,
   would replace the whole install this route is built on.
@@ -15830,8 +15006,7 @@ on the commit path:
   nothing is removed,
   and the command stops with the line naming the record and the moved branch,
   because those entries and that file have nothing else that ever settles them.
-  The index reconciliation of a commit with no change left ends the same
-  way.
+  The index reconciliation of a commit with no change left ends the same way.
   A forwarded writer waits for the service's hold until `SERVICE_HOLD_CEILING`,
   then runs and reports what Git says.
   Before the wait it learns which index it writes from two queries,
@@ -15842,8 +15017,7 @@ on the commit path:
   The in-process reader answers first,
   so a command in a plain checkout starts no query for it.
 - A service that is still starting at `START_CEILING` ends the command with "The commit service did not start" and the
-  journal
-  command.
+  journal command.
   A unit the manager reports `inactive` is asked to start at the first such answer,
   again after each further `START_WAIT`,
   because a stopped unit keeps its socket file and provisioning counts that as in place;
@@ -15930,8 +15104,7 @@ on the commit path:
   the service is the only writer,
   so a command that cannot reach it changes nothing and stops.
 - A push that shows no sign of work with an open connection for `CONNECTED_PUSH_QUIET_WINDOW` is ended as a stall and
-  left to the
-  service's retry plan,
+  left to the service's retry plan,
   which keeps the push and tries it again.
 
 #### Windows that need another process
@@ -15984,16 +15157,13 @@ Decided by the coordinator under the owner's delegation,
 veto open (inventory,
 "Picks"):
 every step class has a ceiling;
-the person's
-own Git and hooks are exempt,
+the person's own Git and hooks are exempt,
 as with native Git;
 the connected push window stays 150 seconds;
-the withdrawal at the lock ceiling
-stays.
+the withdrawal at the lock ceiling stays.
 The withdrawal waits for the landing in progress,
 so it is answered within the landing's own bounds,
-and every step of a
-landing now has one.
+and every step of a landing now has one.
 
 Kept from the delegated picks,
 now inside these bounds:
@@ -16002,8 +15172,7 @@ now inside these bounds:
   with a line that names
   what is known (the person's own `git commit` with its editor open holds the lock with no proof).
   A PID file holding a number this process table does not have is waited for the same way by a commit,
-  and its line says which number it read and that a Git of another PID namespace writes one this table has
-  never had:
+  and its line says which number it read and that a Git of another PID namespace writes one this table has never had:
   the number proves no death,
   so no commit ends early on it
   (cross-vendor review of 2026-11-09,
@@ -16047,13 +15216,11 @@ now inside these bounds:
   processes in other user namespaces,
   or not readable,
   cannot be seen.
-  The key `indexLock.unprovenOwnerTimeoutMs` stays
-  retired.
+  The key `indexLock.unprovenOwnerTimeoutMs` stays retired.
 - Where no inotify watch can be set the waits poll every `POLL_PAUSE` (50 ms,
   classed as a poll in the audit).
 - A hold of the service that cannot be asked about is taken for a leftover at `UNASKABLE_HOLD_AGE` (150 seconds,
-  from the longest
-  of 715 measured holds);
+  from the longest of 715 measured holds);
   this number awaits the owner's approval.
 - Every step of a commit's exchange with its service is bounded,
   and each ends at a constant of `src/waits_logs_names_and_checksums_used_everywhere/how_long_the_program_waits_for_git_steps/longest_waits.rs` named above:
@@ -16092,10 +15259,8 @@ now inside these bounds:
   the landing's client-gone check races the connection writer's heartbeat,
   so that message says the service may still land it and names `git log -1`.
 - The service sends a heartbeat every second (`HEARTBEAT_EVERY`) to a client whose request is queued or landing;
-  a client that
-  hears nothing for `HEARTBEAT_SILENCE` (5 seconds) asks again with the same request identity,
-  and ends with the "stopped
-  answering" failure when the service greets nothing.
+  a client that hears nothing for `HEARTBEAT_SILENCE` (5 seconds) asks again with the same request identity,
+  and ends with the "stopped answering" failure when the service greets nothing.
   The connection made again is what tells a service that stopped from one whose beats were late:
   a service that still runs greets a new connection at once,
   however busy its landing is,
@@ -16106,8 +15271,7 @@ now inside these bounds:
   the beat is written at its own instant whatever that read is doing,
   and the first interval keeps the order and the sentences a person already read:
   its beat is written before the note's words,
-  and the ask that opens it asks only for the words of a write that has already gone past the board's
-  threshold,
+  and the ask that opens it asks only for the words of a write that has already gone past the board's threshold,
   so the words that say this commit is inside a write are asked at the first beat
   (`service_reply.rs`,
   `write_the_interval`;
@@ -16127,8 +15291,7 @@ now inside these bounds:
   `src/foundation/blocking_jobs_within_the_budget.rs`),
   so the steps that answer a client run beside a round:
   the check of which instance a commit belongs to,
-  a
-  withdrawal's decision,
+  a withdrawal's decision,
   and that note.
   The beat holds its one read (`StuckNotice`,
   `service_server_connection_handling_the_note_of_a_stuck_landing.rs`):
@@ -16141,8 +15304,7 @@ now inside these bounds:
   a named pipe at a record's name is answered instead of waited on.
   One round of the after-commit work starts housekeeping (upkeep,
   prewarm,
-  subvolume deletes and trashes) for at most
-  `HOUSEKEEPING_OF_ONE_ROUND` (30 seconds,
+  subvolume deletes and trashes) for at most `HOUSEKEEPING_OF_ONE_ROUND` (30 seconds,
   `src/the_background_commit_helper/landing_commits/housekeeping_of_one_round.rs`);
   the rest of it goes back to `pending`,
   is named in one journal line,
@@ -16171,15 +15333,13 @@ now inside these bounds:
   every client exited 1 after about 5.5 s with "not known whether the commit was made"
   while the recovering service landed their commits).
   After a commit was prepared,
-  that failure reads the branch once (`git merge-base --is-ancestor <prepared> <reference>`)
-  and states what it shows:
+  that failure reads the branch once (`git merge-base --is-ancestor <prepared> <reference>`) and states what it shows:
   that the branch holds the commit this command prepared,
   at its tip or under a later commit,
   so the commit was made and the command returns the landed commit with exit 0,
   reporting the landing and handing the after-commit work over as the answer that landed does,
   through the one function both paths share,
-  so that a refusal from the work after a landed commit is a warning in either
-  path and never the command's failure;
+  so that a refusal from the work after a landed commit is a warning in either path and never the command's failure;
   that it does not hold it,
   so the commit was not made by this command,
   though the service may still land it;
@@ -16235,11 +15395,9 @@ now inside these bounds:
   Tests:
   `binary_commit_when_the_service_stops_tests.rs`.
 - A command that waits renews the modification time of its scratch directory (`SCRATCH_REFRESH_EVERY`),
-  so the sweep never
-  removes the directory of a command that is still waiting;
+  so the sweep never removes the directory of a command that is still waiting;
   now that every wait ends,
-  no wait outlasts `SCRATCH_STALE_AFTER`
-  either.
+  no wait outlasts `SCRATCH_STALE_AFTER` either.
 - `INDEX_ATTEMPTS` (5) and `INDEX_PAUSE` (100 ms) cover only a lock that was gone by the time it was looked at.
 
 #### Foreign-owner expiry
@@ -16248,8 +15406,7 @@ The owner,
 2026-11-04,
 "Refuse and name it (Recommended)" (option B of "Foreign-owner patience:
 what its expiry authorizes"):
-when
-`FOREIGN_OWNER_PATIENCE` expires on a record from another PID namespace,
+when `FOREIGN_OWNER_PATIENCE` expires on a record from another PID namespace,
 the command stops and changes nothing.
 An age is not proof
 that an owner is dead:
@@ -16262,8 +15419,7 @@ and the exact
 `rm -- '<path>'` to run when no monochromatic-git-policy-cli command is running on the repository in any container and no Git process that monochromatic-git-policy-cli left
 running (a step it stopped waiting for) is either.
 It covers the merge intent recovery (`merge_isolation_recovery.rs`),
-the takeover
-of a conversion claim (`single_owner_claim.rs`),
+the takeover of a conversion claim (`single_owner_claim.rs`),
 and the journals and stage claims of a worktree add (`worktree_copy_owner.rs`,
 `worktree_copy_journal.rs`,
 `worktree_copy_recovery.rs`,
@@ -16310,50 +15466,38 @@ each red first:
 `a_record_with_no_measurable_time_says_which_case_it_is_and_a_gone_record_is_gone`,
 `a_foreign_record_that_is_gone_is_finished_and_not_refused`,
 `an_owner_of_another_namespace_whose_record_is_gone_is_dead_and_not_refused`,
-and
-`a_claim_of_another_namespace_whose_time_is_ahead_is_refused_and_named_and_nothing_changes`.
+and `a_claim_of_another_namespace_whose_time_is_ahead_is_refused_and_named_and_nothing_changes`.
 
 #### Output of a step, the review runner, and releases that meet
 
 - The output of a step the wrapper started (`package/starting-and-watching-programs/core-rust/src/starting_programs_catching_signals_and_keeping_their_output/child_output_kept_in_files.rs`) is read once,
-  when the step has ended or the
-  command has stopped waiting for it,
+  when the step has ended or the command has stopped waiting for it,
   as a snapshot of the last `STEP_OUTPUT_LIMIT` (8 MiB) bytes of each stream as the files were
   sized when the read began.
   What was left out is said in the text the person sees ("N bytes at the start ... are left out"),
-  and
-  a read that fails is said too and is never taken for the end of the output.
+  and a read that fails is said too and is never taken for the end of the output.
   The notes reach the person with a failure of a repair tool
   and are kept in the tool's result,
-  where a reader of its output (the `cargo metadata` of a repair) refuses output that was not taken
-  whole.
+  where a reader of its output (the `cargo metadata` of a repair) refuses output that was not taken whole.
   The files are emptied after the read on every path that ends a step,
   a stop included.
-  A descendant that keeps appending after its leader
-  has exited therefore holds nothing up.
+  A descendant that keeps appending after its leader has exited therefore holds nothing up.
   The files are emptied (`ftruncate`) once nobody will read them,
-  which frees what was
-  written until then;
+  which frees what was written until then;
   a step left running that keeps writing is held in memory by the kernel (it is anonymous memory of the step's
   own output file) until the step ends or closes its output,
   which nothing in the wrapper bounds,
-  and a very verbose step left
-  running can use memory in proportion to what it writes after the command has gone.
-  A step the wrapper stops at its ceiling is
-  stopped with its whole process group,
+  and a very verbose step left running can use memory in proportion to what it writes after the command has gone.
+  A step the wrapper stops at its ceiling is stopped with its whole process group,
   and the leader is reaped within `STOP_GRACE`:
-  a leader that does not end then (an
-  uninterruptible wait for the disk) is handed to a reaper thread,
+  a leader that does not end then (an uninterruptible wait for the disk) is handed to a reaper thread,
   and the command goes on.
 - The review of the commit service (`standards_review_run.rs`) admits one job at a time in one atomic step:
-  a state of a
-  generation and a status,
+  a state of a generation and a status,
   changed by compare-and-swap,
   so two callers that arrive together are never admitted both,
-  and the
-  release of the state runs from a guard when the job's thread unwinds,
-  so a review that panics after its timeout leaves nothing
-  outstanding.
+  and the release of the state runs from a guard when the job's thread unwinds,
+  so a review that panics after its timeout leaves nothing outstanding.
   The look at the review's log runs inside the contained job.
   A caller whose wait ran out and who finds the job released waits for
   its value at most `SHORT_EXTRA_WAIT` (7 seconds):
@@ -16367,13 +15511,10 @@ and
   A scoped start
   (`src/foundation/scoped_start.rs`,
   `start_or_run`) runs the work on the calling thread when the thread is refused,
-  and logs
-  it once for the syncs of a landing;
+  and logs it once for the syncs of a landing;
   the second-pass input thread of a reconcile reports and stops its command instead,
-  because
-  writing the input in turn could block on a full pipe.
-  The sites and their controls are listed in
-  `doc/planning/cli-git-no-unbounded-waits.md`,
+  because writing the input in turn could block on a full pipe.
+  The sites and their controls are listed in `doc/planning/cli-git-no-unbounded-waits.md`,
   "Round 5".
 - Releases that meet.
   The `landed` answer of this release carries an optional `landing` object:
@@ -16388,27 +15529,21 @@ and
   so no new protocol version is needed and neither side has to know the other.
   The protocol version stays 7 and no other message changes:
   `waiting` with `"inside_write": true`,
-  `withdraw` and
-  `withdrawn` are the messages of 0.5.31 and 0.5.33.
-  A service of 0.5.31 or 0.5.32 (0.5.32 changed the lock claims only) keeps what
-  it was released with:
+  `withdraw` and `withdrawn` are the messages of 0.5.31 and 0.5.33.
+  A service of 0.5.31 or 0.5.32 (0.5.32 changed the lock claims only) keeps what it was released with:
   a classifier by the name of the step,
-  a decision race between landing and withdrawal that this release
-  closes,
+  a decision race between landing and withdrawal that this release closes,
   a step left running that dies of `SIGPIPE` when its command exits,
   and no snapshot bound on output.
-  A client of those
-  releases sends its withdrawal on a connection that the service of this release answers,
-  but it does not take the shortened
-  deadline a late `inside_write` notice gives,
+  A client of those releases sends its withdrawal on a connection that the service of this release answers,
+  but it does not take the shortened deadline a late `inside_write` notice gives,
   and this release's client against a service of those releases may get no timely
   notice and then keeps to the longer withdrawal path (`WITHDRAW_CEILING`).
   Installing a new executable does not repair a service
   that is running:
   the first connection of the new release sends it a `retire`,
   which it handles between batches,
-  and waits for it
-  to leave for `START_WAIT`;
+  and waits for it to leave for `START_WAIT`;
   a service in the middle of a write is never stopped by the wrapper,
   and the command that waited ends
   with "The commit service that is running was started from another release of this git wrapper and did not stop when ..." and can be run again.
@@ -16428,10 +15563,8 @@ and
   `a_service_of_another_release_that_outlasts_the_bound_ends_the_command`.
   The single service of the releases before one service per
   worktree is asked to retire and given `retirement_wait` to leave before the manager is asked to stop it,
-  because the manager's
-  stop ends the whole unit and with it a Git step that cannot run twice;
-  one that is still there fails the commit with the stop
-  named for the person to run when no commit is running.
+  because the manager's stop ends the whole unit and with it a Git step that cannot run twice;
+  one that is still there fails the commit with the stop named for the person to run when no commit is running.
   The owner chose this on 2026-11-04 ("A:
   fail,
   retry (Recommended)").
@@ -16449,8 +15582,7 @@ and
   cannot ask it to retire at all,
   and that message names both ways out:
   update this git,
-  or install the release it belongs to and end the newer service with
-  `git monochromatic-git-policy-cli service stop`,
+  or install the release it belongs to and end the newer service with `git monochromatic-git-policy-cli service stop`,
   because the next command starts a service of the release it belongs to.
   Test:
   `an_earlier_service_that_is_still_working_is_asked_to_retire_and_never_stopped_by_the_wrapper`,
@@ -16458,8 +15590,7 @@ and
 - A commit writes no unit file and asks the manager to re-read nothing.
   What it leaves is the service's own:
   the address under the runtime directory
-  (`service_address_of_a_worktree.rs`)
-  and the note that names the process and its birth identity
+  (`service_address_of_a_worktree.rs`) and the note that names the process and its birth identity
   (`service_server_pid_note_of_an_instance.rs`),
   both beside the worktree's other service files,
   and the record of the real Git the service runs,
@@ -16507,8 +15638,7 @@ and
   the slowest 1,041 ms.
   Tests:
   `a_greeting_four_seconds_late_lands_the_commit_and_nothing_is_restarted`,
-  and
-  `a_unit_that_never_greets_ends_the_wait_at_the_start_ceiling_and_nothing_is_asked`.
+  and `a_unit_that_never_greets_ends_the_wait_at_the_start_ceiling_and_nothing_is_asked`.
   What that costs the person:
   with the three-second rule gone,
   a service that is truly stopped inside its own process is given one whole start ceiling
@@ -16530,8 +15660,7 @@ and
     So nothing this wrapper does can put another client's start behind a reload it asked for.
   - systemd v262.1 reads a reply that expired during such a reload as a lost bus name
     (`src/core/unit.c:3576`,
-    `src/core/service.c:5975`)
-    and then treats a live service as gone.
+    `src/core/service.c:5975`) and then treats a live service as gone.
     This code produces no such state by asking for a reload;
     a unit the manager then reports `inactive` or `failed` is started,
     or reset and started once,
@@ -16564,11 +15693,9 @@ and
   (load average 120,
   `/proc/pressure/io` `full avg10` 37):
   the first commit of `0.6.1-alpha.11` over `0.6.1-alpha.10` took 28,616 ms,
-  and its
-  `provisionMs` was 17,621 of them.
+  and its `provisionMs` was 17,621 of them.
   The service manager's own journal splits it:
-  `Reload requested from client PID 1832701` at 20:01:46 and `Reloading finished in 13324 ms`
-  at 20:02:00,
+  `Reload requested from client PID 1832701` at 20:01:46 and `Reloading finished in 13324 ms` at 20:02:00,
   and 4.2 s more of provisioning calls that queued behind another client's reload,
   which took 2,793 ms.
   The template named the executable of the release that wrote it,
@@ -16584,8 +15711,7 @@ and
   and a release change costs the commit the read of its own files.
 
   The manager is asked nothing at all when nothing answers and the start needs it,
-  which is what keeps a commit off a manager that is
-  reading its units for another worktree.
+  which is what keeps a commit off a manager that is reading its units for another worktree.
   A manager that does not answer within `EXCHANGE_WAIT` no longer fails the commit:
   the plain start goes on,
   and no line a person reads names the wait,
@@ -16602,12 +15728,10 @@ A command other than `git commit` hands the push over too (owner decision,
 `merge`,
 `pull`,
 `cherry-pick`,
-`revert` and `am` (including the merge the wrapper completes from objects when the index holds
-staged changes,
+`revert` and `am` (including the merge the wrapper completes from objects when the index holds staged changes,
 and the `--continue` that ends a stopped sequence).
 The wrapper stays alive around such a command instead of replacing itself with Git,
-reads the branch `HEAD` names and its tip
-from the files before the command,
+reads the branch `HEAD` names and its tip from the files before the command,
 and after a command that exited `0` hands over one push record (not the review or the
 upkeep of a commit) when all of these hold:
 - `HEAD` still names the same branch under `refs/heads` and its tip moved;
@@ -16619,24 +15743,20 @@ upkeep of a commit) when all of these hold:
   a reset);
 - the branch has exactly one `branch.<name>.remote` and one `branch.<name>.merge`,
   the remote is not `.`,
-  and the fetch
-  refspec maps the merge ref to a local tracking ref that resolves;
+  and the fetch refspec maps the merge ref to a local tracking ref that resolves;
 - the new tip is not that tracking ref's tip and the tracking ref's tip is an ancestor of it (ahead,
   not diverged).
 Ancestry is a walk over commit parents from the new tip,
   at most 4096 commits per question;
-  a walk that cannot tell hands
-nothing over.
+  a walk that cannot tell hands nothing over.
   No Git process runs for the check.
   The push record is written before any route to the service is read,
   because it is a file of this worktree's own Git directory:
   a session whose service can be neither reached nor started therefore leaves the push on disk for the look of a
-  running service or the next wake
-  instead of losing it with the message,
+  running service or the next wake instead of losing it with the message,
   and the line the person reads says the push is queued.
   A service that cannot be reached is said plainly,
-  and the command's exit
-status is unchanged.
+  and the command's exit status is unchanged.
   The wake waits `HAND_OVER_GREETING_WAIT` for the service's greeting and never the commit's `START_WAIT`,
   because the record is written first and the command's own next steps need no answer
   (`src/pushing_after_a_commit_and_pushing_by_hand/pushing_what_the_commit_service_saved/handing_a_push_to_the_commit_service.rs`).
@@ -16650,15 +15770,13 @@ object format,
 `core.worktree`,
 reftable,
 a valid `HEAD`),
-and the proof that every configuration value is
-one Git accepts does not.
+and the proof that every configuration value is one Git accepts does not.
 That proof guards the wording of a failure Git would give for a malformed value,
 and a command that already succeeded has none to give;
 it is not a certificate that every value is valid,
 because the files are read again and not the snapshot the command saw,
 and a successful command types only the keys it consults.
-A user-level `core.fsmonitor = true` once made the reader
-decline the whole repository
+A user-level `core.fsmonitor = true` once made the reader decline the whole repository
 (the proof then accepted only false spellings of the key),
 so no merge was ever handed over for that user and nothing said why.
 The proof now accepts `true`,
@@ -16674,15 +15792,13 @@ An active `trace2.normalTarget`,
 `trace2.eventTarget` or `trace2.perfTarget` in any configuration file declines the readers,
 because Git then writes trace output they do not.
 The trigger keeps reading as a caller that follows a successful Git run,
-because any other value the proof cannot vouch for
-would stop it the same way.
+because any other value the proof cannot vouch for would stop it the same way.
 
 Every ending of the trigger leaves one line in `monochromatic-git-policy-cli-push-trigger.jsonl` in the common Git directory (size-capped like
 the commit timing file,
 its generations kept under the next free number),
 and a debug line under `MONOCHROMATIC_VERBOSE=true`;
-the terminal is told
-nothing except a service that cannot be reached.
+the terminal is told nothing except a service that cannot be reached.
 The line has `schemaVersion`,
 `time`,
 `pid`,
@@ -16751,8 +15867,7 @@ and its `shown` text is a note that names the branch,
 the setting and the way forward,
 printed to the same stream and starting with `monochromatic-git-policy-cli: auto-push: `.
 One read of the configuration (`config --list -z --show-scope`,
-answered without starting Git where the
-in-process reader can) gives every value of the multi-valued keys,
+answered without starting Git where the in-process reader can) gives every value of the multi-valued keys,
 and the upstream a push follows comes from that one read.
 
 - A branch whose `branch.<name>.remote` and `branch.<name>.merge` name no upstream at all
@@ -16811,12 +15926,10 @@ and the upstream a push follows comes from that one read.
   The refspecs are applied to the local refs the way `match_push_refs` applies them:
   explicit refspecs first,
   in order,
-  where a source that is no local ref or two sources for one destination
-  refuse the whole push;
+  where a source that is no local ref or two sources for one destination refuse the whole push;
   then each local ref,
   in name order,
-  takes the first matching pattern unless an earlier pairing already took its
-  destination;
+  takes the first matching pattern unless an earlier pairing already took its destination;
   then a negative refspec removes the destinations it matches.
   The branch is pushed to each destination it receives.
   A branch that receives none is a skip.
@@ -16824,8 +15937,7 @@ and the upstream a push follows comes from that one read.
   a short name,
   an object name,
   a deletion,
-  the `:` of matching)
-  depends on more than local ref names,
+  the `:` of matching) depends on more than local ref names,
   so the push is a skip that names the refspec.
   The `%(push:remoteref)` atom is not used,
   because it maps one branch alone and so misses all three of these rules.
@@ -16862,8 +15974,7 @@ and the upstream a push follows comes from that one read.
   every local branch whose name the remote's push URL advertises is pushed,
   siblings included,
   a branch the remote lacks is left alone,
-  and Git's own failure ("No refs in common and none specified")
-  is a failed push reported with Git's words.
+  and Git's own failure ("No refs in common and none specified") is a failed push reported with Git's words.
   One such push carries several branches,
   so Git's exit status is the worst fate among them:
   a sibling the remote refused makes it non-zero while the recorded branch arrived.
@@ -16884,12 +15995,10 @@ and the upstream a push follows comes from that one read.
   so the retry that publishes the branch is still planned.
   Neither the remote-tracking ref nor the remote's fetch URL can answer this:
   the tracking ref lags the remote,
-  so it still names a commit whose branch the remote deleted and reads a push to an unreachable
-  remote as delivered,
+  so it still names a commit whose branch the remote deleted and reads a push to an unreachable remote as delivered,
   and `remote.<name>.pushurl` can name a repository that never received the push.
   A push remote that is a URL rather than a name the repository holds
-  (`branch.<name>.pushRemote` or `remote.pushDefault`)
-  is asked as that URL,
+  (`branch.<name>.pushRemote` or `remote.pushDefault`) is asked as that URL,
   since `git remote get-url` answers nothing for one
   and the setting is where it is written down.
   A push URL that cannot be asked,
@@ -16903,8 +16012,7 @@ and the upstream a push follows comes from that one read.
 
 - A push of a branch with an upstream that the remote refuses as stale
   (its output holds `[rejected]`,
-  the marker Git does not translate)
-  is reconciled by the same push
+  the marker Git does not translate) is reconciled by the same push
   whenever its destination is one ref of one remote that the settings name (see "Destination").
   The remote `.`,
   a `remote.<name>.push` refspec,
@@ -16950,10 +16058,8 @@ and the upstream a push follows comes from that one read.
   naming the branch whose tip is that first parent,
   the way `git merge` names the branch it is on,
   measured on this host at 2026-11-09T09:33:10-05:00 with native Git 2.56.0
-  (`feature` tracking `origin/main` wrote
-  `Merge remote-tracking branch 'origin/main' into feature`),
-  and a branch whose name differs from the tracked ref's short name also gets
-  `Published to <remote>/<tracked ref>.`
+  (`feature` tracking `origin/main` wrote `Merge remote-tracking branch 'origin/main' into feature`),
+  and a branch whose name differs from the tracked ref's short name also gets `Published to <remote>/<tracked ref>.`
   as a further line of its body,
   because the commit lands on a ref its subject does not name.
   That ref is the destination of the rejected push,
@@ -17141,12 +16247,10 @@ and the upstream a push follows comes from that one read.
   Owner decision (2026-11-03),
   verbatim:
   "Wait while connected (Recommended)",
-  meaning that bytes on the push's network
-  socket count as progress,
+  meaning that bytes on the push's network socket count as progress,
   and that the push keeps waiting while the connection to the remote is open,
   with a line naming the wait;
-  the owner accepted that a connection that dies without a reset is noticed only when
-  TCP gives up.
+  the owner accepted that a connection that dies without a reset is noticed only when TCP gives up.
   Pick 5 of `doc/planning/cli-git-shipped-limits-audit.md`,
   "Push stall window,
   ceiling and Git's low-speed abort",
@@ -17154,8 +16258,7 @@ and the upstream a push follows comes from that one read.
   "Wait while connected" whole,
   is the coordinator's under the owner's delegation
   ("Pick options as if I had picked them and invite veto when I say I'm back",
-  2026-11-03)
-  and is open to the owner's veto:
+  2026-11-03) and is open to the owner's veto:
   no stall window for a connected push,
   no ceiling,
   no low-speed abort.
@@ -17165,8 +16268,7 @@ and the upstream a push follows comes from that one read.
   `man 7 sock_diag`):
   for each connected socket of the machine its state,
   its inode,
-  and `tcpi_bytes_acked` plus
-  `tcpi_bytes_received` of its `struct tcp_info` (`include/uapi/linux/tcp.h`);
+  and `tcpi_bytes_acked` plus `tcpi_bytes_received` of its `struct tcp_info` (`include/uapi/linux/tcp.h`);
   the push's sockets are the `socket:[<inode>]` links in `/proc/<pid>/fd` of the push and of each process below it.
   Growth of those bytes is a fourth sign of work,
   and counts in `bytes_moved`.
@@ -17182,8 +16284,7 @@ and the upstream a push follows comes from that one read.
   What the code cannot observe:
   a remote that died,
   or a network that dropped,
-  without a reset or a close leaves the
-  socket `ESTABLISHED` until TCP gives up.
+  without a reset or a close leaves the socket `ESTABLISHED` until TCP gives up.
   TCP gives up by retransmission for unacknowledged data and by keepalive probes for an idle connection;
   Git's HTTP client turns the probes on (`CURLOPT_TCP_KEEPALIVE`,
   `http.c` of Git 2.56.0),
@@ -17314,8 +16415,7 @@ and the upstream a push follows comes from that one read.
   not the number.
   The journal of the commit service (read-only,
   2026-10-20 to 2026-11-03:
-  794 pushes that landed)
-  holds whole-push times of p50 3.5 s,
+  794 pushes that landed) holds whole-push times of p50 3.5 s,
   p99 26.4 s and maximum 72.4 s,
   which include connected time and so do not measure the silence of a push that has no connection;
   no such silence is logged.
@@ -17367,8 +16467,7 @@ and the upstream a push follows comes from that one read.
   Measured with git-lfs 3.8.1:
   `lfs.url=https://alias.invalid/https://127.0.0.1:39506/lfs` under an empty base
   `https://alias.invalid/` gave `Endpoint=https://127.0.0.1:39506/lfs`,
-  so the alias's own host is one git-lfs does
-  not contact.
+  so the alias's own host is one git-lfs does not contact.
   The plan keeps git-lfs's answer because git-lfs is the program that makes the request.
   Measured against git-lfs 3.8.1 on this host:
   with `lfs.pushurl` and `lfs.url` both set the batch request went to `lfs.pushurl`,
@@ -17393,8 +16492,7 @@ and the upstream a push follows comes from that one read.
   (`floor_clause` in `package/starting-and-watching-programs/core-rust/src/watching_a_started_program_until_it_stops_making_progress/stop_cause_and_words.rs` and the upload's own stop words).
   Where `/proc/<pid>/io` cannot be read (a system without `/proc`,
   such as macOS,
-  or a kernel without task I/O accounting)
-  nothing is measured:
+  or a kernel without task I/O accounting) nothing is measured:
   the stall window is then a fixed deadline for the whole push,
   as it was before,
   an open connection cannot be waited for,
@@ -17404,11 +16502,9 @@ and the upstream a push follows comes from that one read.
   killed after a five second grace (`STOP_GRACE`;
   citation,
   partial:
-  the helpers of a stopped push were measured on 2026-11-03
-  to outlive it for 60 seconds,
+  the helpers of a stopped push were measured on 2026-11-03 to outlive it for 60 seconds,
   a `git-lfs` that never answers for good,
-  and empty tracking-ref locks appeared about 37
-  seconds after a stop,
+  and empty tracking-ref locks appeared about 37 seconds after a stop,
   which justify the kill and the sweep and not five seconds;
   an open question for the owner),
   and reported with exit code 124.
@@ -17438,8 +16534,7 @@ and the upstream a push follows comes from that one read.
   Once the child and everything it started are gone,
   the wrapper judges the reference locks of the child's repository
   with the judgement of "Reference locks left by a Git that was killed" below:
-  a lock is removed only when its holder is
-  proven gone,
+  a lock is removed only when its holder is proven gone,
   and otherwise the wrapper says what it found and prints the command that clears it.
   Releases 0.5.23 to 0.5.26 also removed an empty lock with no pid file that was born after the child started and was
   still empty after a settle time of one second,
@@ -17449,11 +16544,9 @@ and the upstream a push follows comes from that one read.
   finding S-1) showed that a live writer of another Git,
   which writes no pid file,
   holds an empty lock with no descriptor open for as long as its transaction lasts,
-  so neither
-  the lifetime of the stopped child,
+  so neither the lifetime of the stopped child,
   the birth time of the lock nor its being empty ties the lock to that child,
-  and a pid
-  file older than the lock names an earlier holder.
+  and a pid file older than the lock names an earlier holder.
   A lock whose pid file names a process of the stopped tree that has ended is **not** removed on that number:
   the number is one the wrapper's own PID namespace gave that process,
   and Git records no namespace,
@@ -17487,8 +16580,7 @@ and the upstream a push follows comes from that one read.
   in which two stopped pushes left their tracking-ref locks and every later push of that ref was refused.
   A lock whose pid file names any other process is judged by the proofs below,
   once it is older than the margin;
-  a younger
-  one is judged by the next fetch or push of the repository,
+  a younger one is judged by the next fetch or push of the repository,
   which judges first.
   A lock without a pid file is left,
   and the notice names it with the command that clears it.
@@ -17497,8 +16589,7 @@ and the upstream a push follows comes from that one read.
   `shallow.lock`,
   object and pack locks are neither removed nor mentioned.
   The repository is the one of the child's working directory or its `GIT_DIR`;
-  a step that names its repository with
-  `-C` or `--git-dir` arguments,
+  a step that names its repository with `-C` or `--git-dir` arguments,
   or a lock outside the Git directories (a private `GIT_INDEX_FILE`),
   is not looked at.
   A child that the kernel does not release within the grace after the kill,
@@ -17508,8 +16599,7 @@ and the upstream a push follows comes from that one read.
   and its locks are judged when the whole tree has ended;
   the push is reported at its deadline and does not wait for it.
   A child that thread gives up on is kept,
-  and the service's next round collects it with a non-blocking wait once the kernel has
-  released it,
+  and the service's next round collects it with a non-blocking wait once the kernel has released it,
   so an abandoned stop leaves no zombie for the life of the service
   (`reap_abandoned_children` in `src/running_the_real_git_program/running_a_push_and_stopping_it_when_it_stalls/stop_of_a_push_and_sweep_of_its_locks.rs`).
   The judgement takes no lock of its own.
@@ -17528,8 +16618,7 @@ and the upstream a push follows comes from that one read.
   `git fetch`).
   Citation of the 4 MiB:
   none;
-  the owner decided "Keep all lines" for push output and no
-  measurement of the size of a push's output is logged;
+  the owner decided "Keep all lines" for push output and no measurement of the size of a push's output is logged;
   an open question for the owner.
   The commit stays saved.
   No low-speed abort of the wrapper's own is added to any run it starts (see "Wait while connected" above).
@@ -17538,8 +16627,7 @@ and the upstream a push follows comes from that one read.
   `for-each-ref`,
   `rev-parse`,
   `remote get-url`,
-  `merge-base`)
-  stops when it has shown no sign of work for the push's stall window,
+  `merge-base`) stops when it has shown no sign of work for the push's stall window,
   with no wall-clock ceiling of its own (delegated pick 4,
   scope added by the coordinator,
   open to the owner's veto;
@@ -17570,21 +16658,18 @@ and the upstream a push follows comes from that one read.
   and the record a later command shows carries them.
 - The record a later command shows carries what the push came to,
   as the first line of the record file,
-  and the notice is
-  worded from that:
+  and the notice is worded from that:
   a push Git refused delivered nothing,
   so the note says the commit exists only on this computer;
   a push
   that was stopped or failed for a reason that can pass proves nothing about the remote,
-  so the note says it did not
-  finish,
+  so the note says it did not finish,
   that the remote may or may not have taken the commit,
   and what happens next,
   which follows the retry plan that still exists:
   the service keeps the push in its retry plan,
   or,
-  when the round that wrote the
-  record kept none,
+  when the round that wrote the record kept none,
   it is not trying the push again by itself and the person pushes by hand
   (`src/pushing_after_a_commit_and_pushing_by_hand/pushing_what_the_commit_service_saved/push_failure_notice_words.rs`).
   A push whose address holds no repository is worded as a fourth thing,
@@ -17597,14 +16682,11 @@ and the upstream a push follows comes from that one read.
   Its own first line (`push no-remote-at-the-address 1`) is what selects that wording,
   so a hook that prints the same words changes no framing.
   A round says so as it writes the record,
-  because it is the round that plans the next try or forgets the
-  branch's plan,
+  because it is the round that plans the next try or forgets the branch's plan,
   and a notice promising a try that was forgotten sends the person to wait for nothing.
-  No wording is ever chosen from the
-  text of Git's output or a remote hook's,
+  No wording is ever chosen from the text of Git's output or a remote hook's,
   because a remote's hook controls that text:
-  a hook that prints the wrapper's own
-  delivery sentence is shown as what Git said and changes no framing
+  a hook that prints the wrapper's own delivery sentence is shown as what Git said and changes no framing
   (`src/pushing_after_a_commit_and_pushing_by_hand/pushing_what_the_commit_service_saved/record_of_a_failed_backup_push.rs`).
   The notice claims no delivery at all,
   in any framing:
@@ -17679,14 +16761,12 @@ see "A window that carries no bytes" below.
 
 What a window below the floor means:
 not progress.
-A run whose connection carried fewer bytes than the floor in a window is judged as a run that showed
-nothing,
+A run whose connection carried fewer bytes than the floor in a window is judged as a run that showed nothing,
 so the rule that already bounds silence ends it,
 with the words of the window that fired:
 the connected window while a connection is open,
 and the stall window (`CLI_GIT_PUSH_DEADLINE_SECONDS`,
-30 seconds by default) for a run that holds
-no connection.
+30 seconds by default) for a run that holds no connection.
 That is the whole mechanism:
 the floor does not add a bound of its own,
 it decides which bytes count as progress,
@@ -17694,8 +16774,7 @@ and the two rules together leave no state that lasts for ever.
 Every window of a connected run either carries the floor,
 which is progress and resets the connected window,
 or carries less,
-in which case the connected window runs out at the latest one window after the last window that met
-the floor.
+in which case the connected window runs out at the latest one window after the last window that met the floor.
 A run with no connection carries no transport bytes at all,
 so the stall window bounds it exactly as before.
 The one cost that is unchanged is the one the signs always had:
@@ -17725,8 +16804,7 @@ which is one byte per second,
 150 bytes in the connected window and 30 bytes in the stall window,
 and never more than 750 bytes in the connected window at the chattiest setting the option allows
 (one second).
-A server that keeps the connection alive and does nothing else is thus ended by the window its state
-has,
+A server that keeps the connection alive and does nothing else is thus ended by the window its state has,
 which is what a server that sends nothing at all gets,
 and that is the F3 defect closed:
 the audit's F3 was a push to a local path,
@@ -17793,8 +16871,7 @@ which are the run's three network faces
 `src/uploading_large_files/running_the_large_file_upload_before_a_push/lfs_upload.rs`,
 `await_upload`).
 Each takes the floor from the environment the run was given,
-so the commit service's pushes are judged by the floor of the environment the service was started
-with,
+so the commit service's pushes are judged by the floor of the environment the service was started with,
 as every other push limit is.
 The wrapper's other waits keep the floor at zero and are unchanged:
 a Git step of a commit,
@@ -17854,16 +16931,13 @@ Met by the native executable:
 the `ls-remote` confirmation of each destination (one per push URL of the remote) and the
 `cat-file` and `rev-list` of each update run side by side,
 at most eight at once and within the host budget,
-and their answers are
-used in the order Git printed the destinations and negotiated the updates,
+and their answers are used in the order Git printed the destinations and negotiated the updates,
 the first that fails deciding the error.
 Not yet met by the native executable:
 it peels each update's object with its own `git cat-file` process,
-runs `git rev-list <local> --not <published>`
-with arguments,
+runs `git rev-list <local> --not <published>` with arguments,
 and reads each range commit's delta with its own `git diff-tree` process;
-the handover lists this as an
-open divergence.
+the handover lists this as an open divergence.
 
 ### The lock files a killed command left, and the record that proves its holder gone
 
@@ -18075,8 +17149,7 @@ and what each does:
   namespace or machine keeps the lock.
 - a record written after the lock:
   it names a later process,
-  so its number is live or its record is another
-  machine's,
+  so its number is live or its record is another machine's,
   and the lock stays either way.
 - a lock made by a process that then became another program:
   the same number and the same birth,
@@ -18116,17 +17189,14 @@ and what each does:
   that lock's own.
   The proof rests on the birth tick being short enough that no removal and no second take fit inside one:
   measured on this host (2026-11-30),
-  two files one millisecond apart never shared a stamp in twenty pairs and two fifty milliseconds apart
-  never did,
+  two files one millisecond apart never shared a stamp in twenty pairs and two fifty milliseconds apart never did,
   and a holder's death,
-  the removal of its lock and a later take of the same path cannot happen inside
-  a tick that short.
+  the removal of its lock and a later take of the same path cannot happen inside a tick that short.
   A file system that records births in whole seconds widens that window,
   and a lock there whose PID file an earlier holder left is kept only when the two stamps differ.
   The design that removes this reliance is a record of the very file the take made,
   pinned by a hard link the removal checks against the inode standing at the lock's path:
-  a lock made
-  again is a different file and no record describes it.
+  a lock made again is a different file and no record describes it.
   It watches the lock folders before every Git start and writes one record per take
   (`f6dce5b9f7`,
   2026-11-18T22:13:51-05:00,
@@ -18137,8 +17207,7 @@ and what each does:
   and at 350.88 ms against 1.06 ms here from a Git's death to the wrapper's exit with 100 locks
   (issue 6414,
   the comment of 2026-11-23).
-  An earlier tip of that branch also named a live writer's lock with an `rm` command on every later
-  command.
+  An earlier tip of that branch also named a live writer's lock with an `rm` command on every later command.
 - A record of another PID namespace or another machine is unknown:
   a Git in a container that shares the repository,
   or one on a machine that mounts it over a network file system,
@@ -18189,8 +17258,7 @@ Two commands that meet the same abandoned lock therefore cannot both remove it a
 each must hold the `flock` to reach the unlink,
 exactly one does,
 and the other either finds the name gone before its own last look
-(it removes nothing and goes on with a clear repository)
-or takes the `flock` after that unlink,
+(it removes nothing and goes on with a clear repository) or takes the `flock` after that unlink,
 when its identity check refuses the removal.
 Taking the lock afterwards is Git's own exclusive creation,
 so a second writer cannot take a lock the first has taken.
@@ -18246,13 +17314,10 @@ The record folder is read **once for the whole pass**
 (`RecordedHolders`,
 `lock_holder_record_reads.rs`),
 and every lock and every standing line of that pass is judged against that one reading,
-so a Git start whose cost grows with the number of lock files a repository holds is not what this
-pass does.
+so a Git start whose cost grows with the number of lock files a repository holds is not what this pass does.
 Reading it per lock was the cost a round of 2026-11-18 measured on its own branch:
-100 locks took
-350.88 ms from a Git's death to the wrapper's exit against 1.06 ms here,
-and 200 locks 545.76 ms
-against 1.45 ms (issue 6414,
+100 locks took 350.88 ms from a Git's death to the wrapper's exit against 1.06 ms here,
+and 200 locks 545.76 ms against 1.45 ms (issue 6414,
 the comment of 2026-11-23).
 Measured on this page's rule (2026-11-30,
 two runs of a release build of both arms,
@@ -18355,8 +17420,7 @@ for the Git directories it shares,
 `src/running_the_real_git_program/clearing_leftover_reference_locks/clearing_all_stale_reference_locks.rs` and the `stale_ref_lock_*` modules for the judgement) to those
 locks,
 with one rule:
-a lock is removed only when its holder is
-**proven** gone,
+a lock is removed only when its holder is **proven** gone,
 and otherwise the wrapper says what it found and prints the command that clears it.
 
 #### Owner requirements
@@ -18400,8 +17464,7 @@ and it never removes a lock it did not create:
   so a Git killed between the two leaves a lock with no pid file.
 - The pid file is created with `O_EXCL` and a failure to create it is silent (`lockfile.c:121-123`).
   A holder that finds an older pid file in the way therefore writes none,
-  and the older file names a process that is not the
-  holder.
+  and the older file names a process that is not the holder.
   A pid file is evidence only when it was born at or after the lock.
 - Git itself reads the pid file and probes the process with `kill(pid, 0)` only to word its refusal
   ("appears to be stale",
@@ -18409,20 +17472,17 @@ and it never removes a lock it did not create:
   with the caveat "PIDs can be reused" in the text),
   and then removes nothing.
 - The pid file is removed before the rename of the lock (`lockfile.c:352-358`) or its rollback (`lockfile.c:368-371`),
-  so
-  a holder in the middle of a commit may have no pid file either.
+  so a holder in the middle of a commit may have no pid file either.
 - Reading the descriptors of other processes does **not** find a live holder:
   - `packed-refs.lock` is taken and the descriptor is closed at once,
-    because the new content goes to a separate
-    temporary file (`refs/packed-backend.c:1254-1261`).
+    because the new content goes to a separate temporary file (`refs/packed-backend.c:1254-1261`).
     A live `packed-refs.lock` is therefore always empty and held by no open descriptor,
     for as long as the operation lasts.
   - A reference lock whose reference already has the wanted value,
     or that is being deleted,
     is created,
     never written,
-    and
-    closed to free the descriptor while the transaction goes on (`refs/files-backend.c:2888-2897`).
+    and closed to free the descriptor while the transaction goes on (`refs/files-backend.c:2888-2897`).
   - A reference lock that was written is closed straight after the write (`refs/files-backend.c:2058-2073`) and is
     renamed into place only in the commit phase,
     with the `reference-transaction` hook of the user in between
@@ -18443,13 +17503,11 @@ and a live lock
 that is waiting for its commit phase.
 A live Git whose lock was deleted does not fail safely:
 its rename moves the lock path onto the reference,
-and if a second
-Git created a new lock there in the meantime,
+and if a second Git created a new lock there in the meantime,
 the first one installs the second one's half-written file as the reference.
 The handover proposal of the 0.5.23 entry (an empty lock with no pid file,
 past a settle time,
-that no process has open)
-is rejected for the same reason.
+that no process has open) is rejected for the same reason.
 The open descriptor is kept as one **veto** (a lock that a process has open is held,
 whatever else is known),
 never as proof.
@@ -18459,8 +17517,7 @@ never as proof.
 Candidates are reference locks of the Git directory and the common Git directory:
 `packed-refs.lock`,
 `HEAD.lock`,
-`reftable/tables.list.lock` and every
-`*.lock` under `refs/`.
+`reftable/tables.list.lock` and every `*.lock` under `refs/`.
 `index.lock`,
 `config.lock`,
 `shallow.lock`,
@@ -18474,8 +17531,7 @@ and the first answer wins:
 1. A candidate that is not a regular file,
    or that is younger than the margin (`MARGIN`,
    seven seconds:
-   twice the 3,438 ms
-   longest live reference step of a service journal,
+   twice the 3,438 ms longest live reference step of a service journal,
    rounded up to a whole second),
    is left and not mentioned.
    The margin covers a lock that a live Git has just created and not yet filled,
@@ -18489,8 +17545,7 @@ and the first answer wins:
    `overlay`,
    `zfs`,
    `bcachefs`) is unproven,
-   because a Git on another machine is
-   invisible here.
+   because a Git on another machine is invisible here.
 3. A process of the account that has the candidate open makes it **held**.
    A descriptor is matched to the file by the device number and the inode the file has,
    which is the pair that names one file on a machine,
@@ -18562,8 +17617,7 @@ and the first answer wins:
    which would read as no holder at all.
    A descriptor whose record names the lock and which the scan then cannot identify
    (a mount it will not read,
-   or a mount its process's table does not name)
-   is a process that **may hold** the file:
+   or a mount its process's table does not name) is a process that **may hold** the file:
    the candidate is unproven and nothing is removed,
    and the same holds for the lock removal of the index
    (`remove_if_unheld` keeps the lock when the scan reported one of these).
@@ -18607,11 +17661,9 @@ and the first answer wins:
    or a Git process of the account whose descriptors cannot be read,
    makes it unproven.
    A process of the account that is not Git and cannot be read is skipped:
-   on the measured host `systemd --user` and
-   `ssh-agent` are never readable (`CapEff` and set-group-id),
+   on the measured host `systemd --user` and `ssh-agent` are never readable (`CapEff` and set-group-id),
    so refusing on them would make every proof unreachable,
-   and a
-   program that is not Git does not create Git locks.
+   and a program that is not Git does not create Git locks.
 4. A pid file beside the lock authorizes nothing.
    It holds a process number,
    Git records no namespace with it,
@@ -18640,33 +17692,27 @@ and the first answer wins:
    `Proof::OrphanStaging`).
 5. A lock whose times are earlier than the boot of the kernel is **not** a proof.
    `btime` of `/proc/stat` is the wall clock minus the uptime,
-   so a forward correction of the clock after the boot moves
-   `btime` and the times of every file alike;
-   a lock that a live Git made before the correction then looks older than the
-   boot,
+   so a forward correction of the clock after the boot moves `btime` and the times of every file alike;
+   a lock that a live Git made before the correction then looks older than the boot,
    and a margin only moves the size of the correction that fools it.
    No second sign that is independent of the clock exists (no file carries a boot identifier),
    so this proof,
-   which
-   releases 0.5.23 to 0.5.26 had,
+   which releases 0.5.23 to 0.5.26 had,
    is removed.
    The notice for a lock that looks older than the boot says so and says why it does not prove anything,
-   beside the
-   command that clears it.
+   beside the command that clears it.
 6. Anything else is unproven:
    the lock is left,
    and the wrapper says what it found.
 
 The removal itself takes no lock of the wrapper's own (`Use as few locks as possible.`),
-and no file is ever removed by
-its path after a separate look at it,
+and no file is ever removed by its path after a separate look at it,
 because the path may name a different file by the time of the removal.
 Each file goes through one step:
 the identity it had while it was judged (device,
 inode,
 size,
-birth time and modification time) is compared once more
-just before the move,
+birth time and modification time) is compared once more just before the move,
 and a file that already differs is not touched;
 then one `renameat2` with `RENAME_NOREPLACE` moves it to a private name in the Git directory itself (a name under `refs/`
 would be read as a reference),
@@ -18678,8 +17724,7 @@ which fails instead of replacing a lock that has been
 created at the path since (that file is then left under its private name and the wrapper says so).
 Two wrappers that judge the same lock at the same time therefore cannot delete a lock that a live Git created between them.
 The step does not make the removal safe against every schedule,
-and the residue is open for the owner (the ninth design
-review,
+and the residue is open for the owner (the ninth design review,
 finding R9-S,
 2026-11-03).
 If,
@@ -18689,47 +17734,37 @@ the move takes that live lock away from its path for the moment before the put b
 A Git that tries to rename that lock into place in that moment fails loudly and loses nothing.
 But if a third Git creates a lock at the path in that moment,
 the put back fails (it never replaces),
-two Gits then each
-believe they hold the lock of one reference,
+two Gits then each believe they hold the lock of one reference,
 and the wrapper only reports the displaced file.
 The second identity check just before the move leaves a window of microseconds instead of the length of the judgement,
-and
-the schedule needs three writers and another cleaner inside it,
+and the schedule needs three writers and another cleaner inside it,
 but it is not closed:
-Linux has no removal of a path
-conditional on the file that stands there.
+Linux has no removal of a path conditional on the file that stands there.
 The choice,
 made for now under the owner's delegation,
 is to keep removing on a proof;
-the owner is to be asked whether
-to leave all removal to the person,
+the owner is to be asked whether to leave all removal to the person,
 with the command,
 instead.
 The fix of 2026-11-03 for the container (the wrapper's own proof above) does not change the step,
-so each removal has the
-same residue as before;
+so each removal has the same residue as before;
 it changes which locks are removed:
 a container now removes a lock it saw its own stopped child hold (the claim),
-and a
-claimed lock of that child is judged without waiting out the margin,
+and a claimed lock of that child is judged without waiting out the margin,
 while a lock whose pid file merely names an ended child's number is left and named
 (cross-vendor review of 2026-11-09,
 finding 2).
 The occasions it adds have the fewest chances of the schedule:
 the lock is the freshest,
-and the sweep that judges it is
-the first cleaner to look.
+and the sweep that judges it is the first cleaner to look.
 The pid file,
 and for `packed-refs.lock` the staging file `packed-refs.new` that Git creates with `O_EXCL` while it holds that
 lock (`refs/packed-backend.c:1398`),
-are looked at before the lock is judged and go through the same step after the lock has
-been removed,
+are looked at before the lock is judged and go through the same step after the lock has been removed,
 each against that earlier look,
-so a pid file or staging file that a live Git made at the same paths in
-between is left.
+so a pid file or staging file that a live Git made at the same paths in between is left.
 A killed Git leaves the staging file too,
-and a later packed-references update fails on it ("unable to create file
-packed-refs.new:
+and a later packed-references update fails on it ("unable to create file packed-refs.new:
 File exists") exactly as on the lock,
 so a lock is cleared together with it,
 and the command given for a lock
@@ -18809,8 +17844,7 @@ and they stay where they are.
 Tests,
 red first:
 `a_reftable_tables_list_lock_left_by_a_killed_git_stays_and_is_named`,
-with `a_live_reftable_gits_tables_list_lock_stays` and
-`a_reftable_lock_that_nothing_proves_gone_is_left_and_named`.
+with `a_live_reftable_gits_tables_list_lock_stays` and `a_reftable_lock_that_nothing_proves_gone_is_left_and_named`.
 
 #### A landing whose branch write a lock refuses
 
@@ -18849,8 +17883,7 @@ no longer ends the commit.
 The owner chose,
 verbatim,
 "Make it,
-hold until lock goes (Recommended)"
-(2026-11-09),
+hold until lock goes (Recommended)" (2026-11-09),
 and the rule it answers is "Commits should never fail."
 The landing keeps what the batch already has:
 its intent,
@@ -18938,8 +17971,7 @@ The index entries are installed under Git's index lock,
 which the settlement takes before the move and records the witness of under it,
 so nothing another program staged is overwritten and the entries are not left to the
 owed record when the locked commands of a worktree have touched the index since the landing.
-A branch that moved while the lock stood takes the change merged onto the tip from the base the
-batch was prepared on
+A branch that moved while the lock stood takes the change merged onto the tip from the base the batch was prepared on
 (`git merge-tree --write-tree --merge-base`,
 the primitive "Retry after a moved branch" uses),
 and the commit is written again with its own authorship,
@@ -18971,8 +18003,7 @@ red first:
 `a_held_commit_that_conflicts_keeps_its_record_and_names_the_paths`,
 `a_record_reads_back_as_it_was_written`,
 `holding_writes_the_record_the_intent_describes`,
-and the binary controls
-`a_commit_that_meets_a_lock_nothing_proves_gone_is_held_and_moves_the_branch_when_it_goes`,
+and the binary controls `a_commit_that_meets_a_lock_nothing_proves_gone_is_held_and_moves_the_branch_when_it_goes`,
 `a_held_commit_lands_on_the_branch_another_session_moved`,
 `two_held_commits_wait_beside_each_other_and_both_land_in_order` and
 `a_held_commit_real_git_built_is_kept_on_the_side_reference_and_survives_a_prune`,
@@ -19001,8 +18032,7 @@ with `a_second_settlement_of_one_record_lands_the_change_once`,
   since the birth order of the two files is the only thing that could tie them and a clock step turns it around.
 - A process number reused by another process:
   Git records only a number,
-  so nothing tells a running Git under another name from a later
-  program that took the number,
+  so nothing tells a running Git under another name from a later program that took the number,
   and nothing tells either from the writer of this lock.
   The lock is unproven,
   with the command that clears it
@@ -19011,8 +18041,7 @@ with `a_second_settlement_of_one_record_lands_the_change_once`,
 - Another account's process:
   it cannot be read,
   but a lock it holds has its pid file naming that process,
-  which a running
-  number never proves stale.
+  which a running number never proves stale.
   A lock with no pid file stays unproven,
   and the descriptors it cannot see are said in the message.
 - A Git in another PID namespace (a container with the repository mounted in,
@@ -19028,21 +18057,18 @@ with `a_second_settlement_of_one_record_lands_the_change_once`,
   so every such lock is named instead.
   The veto of an open descriptor and the margin are the only judgement beyond that.
 - A Git on NFS or another network or user-space file system (including a virtual machine's shared directory):
-  the file
-  system must be on the fixed local list.
+  the file system must be on the fixed local list.
   A lock on a local disk is still matched to a descriptor that holds a file on a stalled file system,
   and nothing there is waited for:
   a descriptor on a mount that is not on the local list is refused,
   and the lock is unproven (item 3).
 - A clock that steps:
   the margin and the start time of a process read file times against the current clock,
-  and the boot
-  comparison is only worded,
+  and the boot comparison is only worded,
   never a proof (item 5).
   A forward step makes a young lock look old to the margin,
   which only lets the judgement look at it;
-  what it concludes
-  rests on the pid file and the process table,
+  what it concludes rests on the pid file and the process table,
   not on any time.
   The derived start of a process moves with the clock,
   which is why no verdict rests on it either (item 4).
@@ -19050,17 +18076,14 @@ with `a_second_settlement_of_one_record_lands_the_change_once`,
   handled by setting aside with a rename and checking identity (above).
 - A removal that is raced by a new lock at the same path:
   the file that was set aside is checked,
-  and put back if it is not
-  the judged one;
+  and put back if it is not the judged one;
   if the path has been taken again by then,
-  it is left set aside under its private name and the wrapper
-  says so,
+  it is left set aside under its private name and the wrapper says so,
   because deleting it could lose a live holder's update.
   The same holds for the pid file and the staging file,
   which release 0.5.26 removed by their paths.
 - A foreign writer that writes no pid file and keeps its lock empty with the descriptor closed (finding S-1):
-  nothing
-  proves it gone,
+  nothing proves it gone,
   so its lock is left and reported,
   whether it was born before or during the life of a stopped child.
 
@@ -19068,8 +18091,7 @@ with `a_second_settlement_of_one_record_lands_the_change_once`,
 
 - The wrapper's own pushes and fetches (the commit service's auto-push and its reconcile fetch,
   the stacked push,
-  the Git LFS
-  upload's pushes) all start through `run_bounded_push`,
+  the Git LFS upload's pushes) all start through `run_bounded_push`,
   which judges and clears first (`src/starting_our_own_push_and_clearing_the_locks_before_it/clearing_locks_around_a_push.rs`).
   Every repetition of a push starts through it too,
   so the service's repetitions after a refused tracking reference
@@ -19097,8 +18119,7 @@ with `a_second_settlement_of_one_record_lands_the_change_once`,
   so one stop can answer after about three ceilings.
 - A plain forwarded `git fetch` or `git push` replaces the wrapper process with Git,
   so there is no "after" to look at:
-  the
-  wrapper judges and clears before it hands over,
+  the wrapper judges and clears before it hands over,
   and the notice (standard error) precedes Git's own words
   (`src/extra_working_folders_for_one_project/clearing_the_locks_before_a_fetch_or_push_goes_to_git/forwarded_lock_notice.rs`,
   called from `stack_if_push` in `entry.rs`).
@@ -19121,20 +18142,16 @@ with `a_second_settlement_of_one_record_lands_the_change_once`,
   and no change with an unproven lock younger than the margin.
   A lock old enough to be judged adds one scan of the descriptors of every process:
   median 53 ms (25 runs,
-  47 to 63 ms) with
-  1182 processes on the host,
+  47 to 63 ms) with 1182 processes on the host,
   paid only when a lock exists.
   No Git is started.
 - Not covered:
   `git pull`,
   `git merge` and every other command (they belong to the merge and index-writer paths);
-  a command that
-  names its repository with `--git-dir` or any global option other than `-C`;
-  the wrapper's own `update-ref` and other ref writes
-  of a commit;
+  a command that names its repository with `--git-dir` or any global option other than `-C`;
+  the wrapper's own `update-ref` and other ref writes of a commit;
   locks younger than the margin,
-  which a command meets as Git's own refusal (the next push clears them once they have
-  aged);
+  which a command meets as Git's own refusal (the next push clears them once they have aged);
   and the notice of a push that Git delivers and exits 0 for after being refused the tracking
   reference (`cannot lock ref` in output with exit 0):
   the lock itself is judged before the push starts and never after it,
@@ -19148,12 +18165,10 @@ with `a_second_settlement_of_one_record_lands_the_change_once`,
 
 Every line starts with `monochromatic-git-policy-cli: `,
 and every path is quoted for a shell (a plain name as it is,
-other printable names in single
-quotes with `\'` for a quote and `\\` for a backslash,
+other printable names in single quotes with `\'` for a quote and `\\` for a backslash,
 spelled outside them,
 names with a control character or a byte that is not UTF-8 as `"$(printf '\ooo…')"`),
-so the command can be
-pasted and a terminal escape in a file name is never printed raw.
+so the command can be pasted and a terminal escape in a file name is never printed raw.
 
 A process's name is not this program's text either:
 another program sets it (`/proc/<pid>/comm`,
@@ -19165,8 +18180,7 @@ that names one shows it as text that can act on nothing:
 the parentheses or the backticks that line puts around the name are escaped inside it,
 the backslash is escaped,
 and every control character,
-every character outside printable ASCII and every line separator
-is written as an escape
+every character outside printable ASCII and every line separator is written as an escape
 (`src/foundation/shown_so_it_cannot_rewrite_the_line.rs`,
 the one function that writes such a name into a line,
 and `src/checking_the_source_tree_against_the_rules/every_sentence_that_names_a_process_shows_it_tests.rs`
@@ -19208,15 +18222,13 @@ Git's own refusal follows these lines unchanged,
 because the wrapper becomes Git.
 In a process that is not in the initial PID namespace,
 or whose `/proc` hides processes,
-the reason of a lock with a pid file is "the
-pid file beside it names process N,
+the reason of a lock with a pid file is "the pid file beside it names process N,
 but this process runs in a PID namespace of its own,
 or cannot see every process of the machine,
 so it cannot tell whether N is gone".
 Where a process of a nested namespace has the number,
 it is "the pid file beside it names process N,
-and process M is process N of a
-PID namespace of its own,
+and process M is process N of a PID namespace of its own,
 so the writer may be that process".
 The lock is left with the same `rm` line in each case.
 
@@ -19226,8 +18238,7 @@ With real Git 2.56.0 (`git update-ref --stdin` told `start`,
 three `delete`/`update` lines,
 `prepare`,
 then held,
-and `git fetch
---prune` held by a `reference-transaction` hook at `prepared`):
+and `git fetch --prune` held by a `reference-transaction` hook at `prepared`):
 
 - A live Git held four locks (`packed-refs.lock`,
   three reference locks) and their pid files with **no lock file descriptor open**:
@@ -19238,8 +18249,7 @@ and `git fetch
   and `packed-refs.new`.
 - A push that delivers and then cannot lock the tracking reference prints "error:
   update_ref failed for ref ...:
-  cannot lock ref"
-  and exits 0.
+  cannot lock ref" and exits 0.
 
 
 ### Real Git starts with traditional hooks off
@@ -19252,15 +18262,13 @@ the commit's native steps,
 the auto-push,
 the reconcile and integration pushes,
 maintenance),
-carries
-`-c core.hooksPath=/dev/null/cli-git-no-hooks` after the caller's global options and before the subcommand.
+carries `-c core.hooksPath=/dev/null/cli-git-no-hooks` after the caller's global options and before the subcommand.
 The directory is below a device,
 so nothing can create it,
 and Git finds no hook file there.
 The same prefix carries `-c hook.<event>.enabled=false` for every hook event Git knows,
 `pre-push` included,
-so a hook
-defined in the configuration (`hook.<name>.event` with `hook.<name>.command`) does not run either.
+so a hook defined in the configuration (`hook.<name>.event` with `hook.<name>.command`) does not run either.
 The same prefix carries `-c core.fsmonitor=false` for the Git the wrapper starts for its own work:
 the commit's index builds and trees,
 `read-tree`,
@@ -19293,8 +18301,7 @@ recorded in `README.md`,
 and,
 asked "Should the wrapper switch fsmonitor off for its own internal Git commands only?",
 "B:
-off for internal Git (Recommended)"
-(2026-11-10;
+off for internal Git (Recommended)" (2026-11-10;
 `package/git-policy/cli/README.md`,
 "The wrapper's own Git and fsmonitor";
 that questions-file section left for it on 2026-11-19;
@@ -19312,8 +18319,7 @@ so no event is an exception.
 - It follows every global option of the caller and precedes the subcommand,
   so no `-c core.hooksPath=<directory>`,
   `-c hook.<event>.enabled=true` or `--config-env` of the caller can bring a hook back,
-  and the native commit repeats
-  the options after the caller's (see "External hooks").
+  and the native commit repeats the options after the caller's (see "External hooks").
 - A command that reaches Git through an alias gets Git's own expansion from the wrapper (resolved from the alias
   values it already reads for classification),
   so the options follow the `-c` options an alias value may carry;
@@ -19332,10 +18338,8 @@ so no event is an exception.
   so it gets them.
 - A child of Git inherits the settings through `GIT_CONFIG_PARAMETERS`,
   so a program Git starts (a filter,
-  an editor) that
-  starts `/usr/bin/git` runs it with hooks off as well;
-  a local-path remote's `receive-pack` does not inherit it (measured by
-  `a_local_remotes_server_side_hook_still_runs`),
+  an editor) that starts `/usr/bin/git` runs it with hooks off as well;
+  a local-path remote's `receive-pack` does not inherit it (measured by `a_local_remotes_server_side_hook_still_runs`),
   so server-side hooks of such a remote still run.
   A script that starts Git outside any wrapper-started Git still runs traditional hooks.
 - git-lfs reads the same setting when it picks the directory for its shims:
@@ -19350,8 +18354,7 @@ so no event is an exception.
   and a `--dry-run --porcelain` push reports its updates without any hook.
   No push runs a configured `pre-push` hook:
   the event is switched off like every other,
-  and the wrapper injects no
-  hook of its own.
+  and the wrapper injects no hook of its own.
 - Measured with Git 2.56.0 only;
   Git 2.39 was not available on the host.
   A missing `core.hooksPath` directory is the case the shadow commands already rely on (`<shadow>/no-hooks`),
@@ -19382,16 +18385,14 @@ nothing it starts as Git may be a monochromatic-git-policy-cli wrapper.
 The owner's rule:
 "We should never invoke ourselves recursively."
 (`doc/planning/cli-git-no-self-invocation.md`,
-which
-holds the incident of release 0.5.26,
+which holds the incident of release 0.5.26,
 2026-11-03,
 the cause,
 the options weighed and the controls.)
 
 - Selection skips a candidate that leads back to monochromatic-git-policy-cli:
   the running executable through any link,
-  spelling or
-  byte-identical copy,
+  spelling or byte-identical copy,
   a script that starts the TypeScript wrapper,
   and a toolchain launcher of the wrapper.
   A launcher is recognised by the record `<name>.launch` that sits beside it (or beside the file its links reach):
@@ -19408,12 +18409,10 @@ the options weighed and the controls.)
   commit steps,
   pushes,
   maintenance,
-  the
-  service's Git work).
+  the service's Git work).
   The builders that set it are `git_command` in `forwarding.rs`,
   `replace_process_with_real_git`,
-  `git_command` in
-  `auto_push_single_flight.rs`,
+  `git_command` in `auto_push_single_flight.rs`,
   and the two starts with a cleared environment,
   `ask_git_var` and `status_git_dir`.
 - The marker also counts the starts of one chain:
@@ -19431,8 +18430,7 @@ the options weighed and the controls.)
   (`src/waits_logs_names_and_checksums_used_everywhere/the_chain_of_starts_and_the_cached_git_version/started_as_git.rs`).
   A hook,
   an alias or an editor that the real Git starts has another process in between,
-  so running an installed
-  wrapper there is not stopped,
+  so running an installed wrapper there is not stopped,
   and such a nesting costs one real Git run per level,
   far below the bound.
   An identity that cannot be read decides by the numbers.
@@ -19446,12 +18444,10 @@ the options weighed and the controls.)
   monochromatic-git-policy-cli,
   or remove the entry that leads back to monochromatic-git-policy-cli from that `PATH`.
 - No real Git on `PATH` falls back to the Git the commit service was set up with,
-  when a record names one that passes
-  the same checks (below).
+  when a record names one that passes the same checks (below).
   Without a usable record it is a stop with exit status 2.
   The message gives the counts,
-  the
-  `PATH` value,
+  the `PATH` value,
   every candidate with its verdict (skipped because it leads back to monochromatic-git-policy-cli,
   or missing,
   not executable
@@ -19459,8 +18455,7 @@ the options weighed and the controls.)
   the record when a unit named one that was refused,
   and the ways out:
   install Git,
-  add the real Git's
-  directory to the `PATH` of the program that ran the command,
+  add the real Git's directory to the `PATH` of the program that ran the command,
   or remove an entry that should not be used.
   The wrapper
   does not search outside `PATH` except for the promotion of a conventional location that `PATH` already exposes and
@@ -19470,20 +18465,17 @@ the options weighed and the controls.)
   a link or copy of it,
   or a launcher of it (a unit written by a release that had the flaw holds such a path);
   the unit text includes `--git`,
-  so the next wrapper that
-  provisions the unit writes it again.
+  so the next wrapper that provisions the unit writes it again.
   Its Git starts go through the marked builders.
 - Covered since 2026-11-09,
   where releases before it were not:
   a user script named `git` that starts the wrapper as a child,
-  with no launch record and no marker
-  string.
+  with no launch record and no marker string.
   The parent of the arriving wrapper is the script,
   not the starter,
   so the two checks above it match nothing;
   such a chain starts one wrapper per level,
-  and the count of the marker ends it at
-  `MOST_STARTS_IN_ONE_CHAIN`,
+  and the count of the marker ends it at `MOST_STARTS_IN_ONE_CHAIN`,
   whatever number of processes stands between two starts
   (`doc/planning/cli-git-entry-and-service-lifecycle-route-findings-on-main.md`,
   finding 1,
@@ -19530,8 +18522,7 @@ the options weighed and the controls.)
   and the count continues from there,
   so the chain ends at `MOST_STARTS_IN_ONE_CHAIN`.
   The message is written from the environment the marker was read in,
-  so it names that Git and that `PATH`
-  even though the arriving wrapper's own environment held neither.
+  so it names that Git and that `PATH` even though the arriving wrapper's own environment held neither.
   The walk costs 0.18 ms of a forwarded command,
   measured by alternating two builds that differ only in it
   (median 4.76 ms without it,
@@ -19565,13 +18556,11 @@ the options weighed and the controls.)
   up to the first process of the host,
   which covers a launcher and however many relays it starts (finding 2 of the round-3 review and
   finding 1 of the round-4 review);
-  the walk costs one read of the kernel's process record per level and is made only when a record
-  exists,
+  the walk costs one read of the kernel's process record per level and is made only when a record exists,
   so a first command pays nothing and a start that follows one paid 1.05 ms on this host,
   measured against the same start without the walk
   (paired median +33.7 ms over the 32 starts of one chain,
-  inside the 126 to 143 ms run-to-run spread
-  of either arm);
+  inside the 126 to 143 ms run-to-run spread of either arm);
   a record naming any other process is a command that has ended,
   so its count starts again at one and a long session of one command after another is never refused.
   A read of the wrapper's own continues the chain from any process of it,
@@ -19582,8 +18571,7 @@ the options weighed and the controls.)
   A memory file has no directory entry and no name to sweep:
   the kernel frees it with the last process that holds it,
   so a marked start costs nothing.
-  What the record must never be is one of the three descriptors a child reads and writes as its
-  streams:
+  What the record must never be is one of the three descriptors a child reads and writes as its streams:
   `memfd_create` takes the lowest free number,
   which is `0` when standard input is closed,
   and the wrapper then wrote its marker into it and a child hashed the marker as its input
@@ -19601,8 +18589,7 @@ the options weighed and the controls.)
   `a_record_of_this_process_is_read_even_when_an_older_marker_sits_above`,
   `a_record_of_a_live_process_above_continues_the_chain_through_relays`,
   `a_chain_of_relays_between_two_starts_still_ends`,
-  and
-  `a_record_never_takes_the_descriptor_a_child_reads_as_standard_input`.
+  and `a_record_never_takes_the_descriptor_a_child_reads_as_standard_input`.
 - What a cleared environment still hides:
   a launcher that closes every descriptor it did not open and then `exec`s the wrapper.
   The record is the descriptor,
@@ -19626,9 +18613,7 @@ The reason:
 native Git in that `PATH` would not be found at all,
 but once the wrapper is found the person expects `git` to work;
 the owner's rules "Commits should never fail."
-and
-"never leak internal things that could be resolved to the user"
-(`package/git-policy/cli/DESIGN.md`,
+and "never leak internal things that could be resolved to the user" (`package/git-policy/cli/DESIGN.md`,
 2026-11-01).
 The deliberation is in `doc/planning/cli-git-no-self-invocation.md`,
 section "Falling back to the Git the commit service was set up with".
@@ -19637,8 +18622,7 @@ section "Falling back to the Git the commit service was set up with".
   named `<instance>.git` in the instance's own folder
   (`real_git_record.rs`),
   and the server writes it when it starts.
-  It is read only when
-  `PATH` offers no real Git,
+  It is read only when `PATH` offers no real Git,
   only from an absolute `XDG_RUNTIME_DIR`,
   as text up to 64 KiB,
   with no process started.
@@ -19648,15 +18632,12 @@ section "Falling back to the Git the commit service was set up with".
   or an unset runtime directory,
   there is no record and the stop stays.
 - The recorded path passes the checks of a `PATH` candidate (`classify_candidate`):
-  it must exist and be an executable
-  file,
+  it must exist and be an executable file,
   and it is refused when it is this executable,
   a link or a byte copy of it,
   a toolchain launcher of it,
-  or a
-  script that starts the TypeScript wrapper.
-  Another release of the wrapper passes the check and is stopped on arrival
-  by the marker.
+  or a script that starts the TypeScript wrapper.
+  Another release of the wrapper passes the check and is stopped on arrival by the marker.
   A refusal keeps the stop and adds one line naming the record,
   the unit and the verdict.
 - The notice is one line on standard error,
@@ -19681,8 +18662,7 @@ section "Falling back to the Git the commit service was set up with".
   `service status`,
   `service settle-earlier-batches` and `convert-worktree-to-subvolume`.
   The service takes the resolved path in the `--git` of its unit as before;
-  a fallback path is therefore written into
-  the unit it came from,
+  a fallback path is therefore written into the unit it came from,
   unchanged.
 - Limits:
   the unit is in the runtime directory,
@@ -19690,8 +18670,7 @@ section "Falling back to the Git the commit service was set up with".
   login and is gone after the account's last logout;
   before that,
   the stop stays.
-  A service started with no
-  `--git` still defaults to `/usr/bin/git`;
+  A service started with no `--git` still defaults to `/usr/bin/git`;
   that is a development path,
   since the wrapper always writes `--git`.
 
@@ -19711,8 +18690,7 @@ Verdict per hook of the four `git lfs install` writes
 (source:
 `commands/command_pre_push.go`,
 `command_post_checkout.go`,
-`command_post_commit.go` and
-`command_post_merge.go` of git-lfs,
+`command_post_commit.go` and `command_post_merge.go` of git-lfs,
 and the man page `git-lfs-pre-push`):
 
 - `pre-push`:
@@ -19730,8 +18708,7 @@ and the man page `git-lfs-pre-push`):
   and `git check-attr --all` on an LFS path lists none.
   A repository that adopts `lockable` reopens this verdict;
   until a hook or a wrapper step runs,
-  its lockable files
-  keep whatever write permission checkout gave them,
+  its lockable files keep whatever write permission checkout gave them,
   and no content is lost.
   The wrapper runs none of the three,
   and a shim file for any of them never runs through the wrapper either.
@@ -19788,18 +18765,15 @@ with statuses 2,
 127 and 127 measured through the wrapper,
 every configuration file read before and after each run;
 the notice then names the word or the count git-lfs refuses,
-except where a word this reading does not name came
-first,
+except where a word this reading does not name came first,
 and says that no `filter.lfs.*` key is written to any configuration file,
 and the multi-destination refusal still records `lfs.repositoryformatversion` in this repository's `.git/config`
 before it stops.
 An option this reading does not name is passed through as typed,
 so a command git-lfs refuses for another reason (`--bogus`,
-an unknown short letter) still prints the destination its
-words select;
+an unknown short letter) still prints the destination its words select;
 the flag parser's own message is the answer there,
-and a list of every option git-lfs registers would go stale as
-git-lfs adds one.
+and a list of every option git-lfs registers would go stale as git-lfs adds one.
 When such an option comes before a word this reading refuses,
 the notice states the refusal and names no reason,
 because pflag stops at the earlier word,
@@ -19843,14 +18817,11 @@ The step:
 
 - Trigger.
   The wrapper uploads before a push only when the repository's own Git configuration (local,
-  worktree or
-  command-line scope) holds a key under `filter.lfs.` or `lfs.`,
+  worktree or command-line scope) holds a key under `filter.lfs.` or `lfs.`,
   and the push is not a dry run.
   A key in the global or system file does not count:
-  `git lfs install` writes `filter.lfs.*` there for every
-  repository of the account,
-  and the filter's first run in a repository writes `lfs.repositoryformatversion` to its
-  local file.
+  `git lfs install` writes `filter.lfs.*` there for every repository of the account,
+  and the filter's first run in a repository writes `lfs.repositoryformatversion` to its local file.
   The decision costs no extra process on the commit path:
   the configuration snapshot the commit already reads is searched in memory.
   A forwarded `git push` reads the configuration once (one `git config --list` start) before it runs.
@@ -19869,13 +18840,11 @@ The step:
   The tips are the plan's refs (a branch or tag name,
   `HEAD`,
   a full ref name or an object name;
-  a revision expression
-  is a decline).
+  a revision expression is a decline).
   The commits to read are those reachable from the tips and not from the remote's tracking refs
   (`refs/remotes/<remote>/*`),
   found by a walk ordered by committer time as `git rev-list` orders it,
-  so the history
-  behind a known tip is never read;
+  so the history behind a known tip is never read;
   each of those refs is evidence about the destination only while the destination itself reports that branch at
   that commit
   (`git ls-remote --heads <remote>`,
@@ -19883,8 +18852,7 @@ The step:
   and a ref it moved on or no longer has is dropped on its own,
   so one stale tracking ref costs the ref and not the whole scan.
   Each commit is compared with each of its parents,
-  descending only into trees that
-  differ,
+  descending only into trees that differ,
   so a pointer that one commit adds and a later commit removes is still found.
   A blob is a pointer exactly
   when `git-lfs` 3.8.1 would take it for one (`lfs/pointer.go` `DecodePointer`,
@@ -19893,31 +18861,25 @@ The step:
   under 1024 bytes,
   a header word `git-media`,
   `hawser` or `git-lfs`,
-  the lines
-  `version`,
+  the lines `version`,
   `oid sha256:<64 hex>`,
   `size <n>` in order with a known version,
   size above zero;
-  the path and
-  `.gitattributes` are not consulted,
+  the path and `.gitattributes` are not consulted,
   and a pointer with extension lines is a decline.
   No pointer found:
   no `git-lfs` process starts and no request reaches the LFS server.
   Pointers found,
-  every one present
-  in `.git/lfs/objects`:
+  every one present in `.git/lfs/objects`:
   one `git-lfs push --object-id <destination> <oid>...` run per 500 objects.
-  A missing local
-  object,
+  A missing local object,
   a repository the readers decline (replace refs,
   shallow,
   grafts,
-  unusual environment variables or global
-  options,
+  unusual environment variables or global options,
   a tree or ref in a spelling they do not read,
   a walk of more than 100000 commits or 3 seconds),
-  leaves the
-  next paragraph's `git-lfs` scan in charge,
+  leaves the next paragraph's `git-lfs` scan in charge,
   which also words a missing object and honours `lfs.allowincompletepush`;
   its own standard output already names the setting
   (`hint: You can disable this check with: git config lfs.allowincompletepush true`),
@@ -19930,19 +18892,15 @@ The step:
   the push carries no hook and no injected `-c`.
   The wrapper never starts its own executable,
   never writes shell text or scripts,
-  and explains a failure from the
-  parent process that owns the child (`doc/planning/cli-git-no-self-invocation.md`).
+  and explains a failure from the parent process that owns the child (`doc/planning/cli-git-no-self-invocation.md`).
   `git lfs push <remote> <ref>` alone skips every object that a remote-tracking ref of the remote mentions,
   so a push
   that adds no LFS object sends no batch request.
   Those refs are what a fetch wrote down about the URL the remote had when it ran,
-  so they describe the
-  destination being pushed to only while the destination says so:
+  so they describe the destination being pushed to only while the destination says so:
   the plan asks it for its branch heads
   (`git ls-remote --heads <remote>`,
-  through the same remote name and the same `insteadOf` rewrites the push
-  resolves)
-  and keeps a tracking ref only when it reports that branch at that commit,
+  through the same remote name and the same `insteadOf` rewrites the push resolves) and keeps a tracking ref only when it reports that branch at that commit,
   so the refs it reports are the places the scan stops at,
   and a ref it moved on or no longer has is dropped alone.
   The scan form keeps `--all`
@@ -19954,21 +18912,16 @@ The step:
   a URL,
   a path,
   a name nobody configured;
-  the remote has any
-  `pushurl`;
+  the remote has any `pushurl`;
   Git writes to more than one URL;
   any `url.<base>.pushInsteadOf` rewrite exists;
-  the push is a
-  mirror push),
+  the push is a mirror push),
   and nothing the destination might lack can be left out.
   A configured remote with no tracking refs needs no check:
-  the bounded
-  form then has nothing to skip and scans the whole refs itself,
+  the bounded form then has nothing to skip and scans the whole refs itself,
   so it asks the destination nothing.
-  The
-  question costs one local `for-each-ref` and one connection to the destination in the bounded case,
-  and the same
-  connection `git-lfs` would make anyway in the scan form;
+  The question costs one local `for-each-ref` and one connection to the destination in the bounded case,
+  and the same connection `git-lfs` would make anyway in the scan form;
   a push that skips nothing pays nothing.
   A typed push whose manual-push discovery ran pays no connection for it of its own:
   that discovery already asks the destination for the pushed refs' values,
@@ -19993,35 +18946,24 @@ The step:
   1 batch request and 1 object named,
   measured at 0.983 of `main` (0.903 to 1.132),
   where the all-or-nothing rule sent 21 batch requests and named 2052 objects at 52.106 of `main`.
-  Measured with
-  git-lfs 3.8.1 (`commands/uploader.go`,
+  Measured with git-lfs 3.8.1 (`commands/uploader.go`,
   `uploadForRefUpdates`,
   `uploadRangeOrAll`):
-  without `--all` the
-  scan is bounded by the remote's tracking refs (`ScanMultiRangeToRemote`,
+  without `--all` the scan is bounded by the remote's tracking refs (`ScanMultiRangeToRemote`,
   `rev-list --not --remotes=<remote>`);
-  with
-  it the whole ref is scanned (`ScanRefWithDeleted`).
+  with it the whole ref is scanned (`ScanRefWithDeleted`).
   Both forms build the same scanner (`NewGitScannerForPush`),
-  which
-  runs `git show-ref` and `git ls-remote --heads` against the remote (`calcSkippedRefs`),
-  which matches by
-  name only,
-  so it
-  treats a branch the destination still has as a place to stop whatever commit it holds there.
-  No tighter bound exists
-  without one:
+  which runs `git show-ref` and `git ls-remote --heads` against the remote (`calcSkippedRefs`),
+  which matches by name only,
+  so it treats a branch the destination still has as a place to stop whatever commit it holds there.
+  No tighter bound exists without one:
   `git lfs push` takes no remote object name,
-  and the `exclude` list of `uploadForRefUpdates` is empty on this
-  path.
+  and the `exclude` list of `uploadForRefUpdates` is empty on this path.
   The child runs with the real Git's directory first on `PATH`,
-  so a `git` that `git-lfs` starts is the real Git and not
-  the wrapper,
+  so a `git` that `git-lfs` starts is the real Git and not the wrapper,
   but the `git-lfs` it starts is the first one the caller's own `PATH` finds (as an absolute path,
-  so a relative `PATH` entry and
-  `-C` cannot make the file that was checked differ from the file that runs).
-  It runs in the directory a `-C`
-  option selects and receives the global options as Git would pass them:
+  so a relative `PATH` entry and `-C` cannot make the file that was checked differ from the file that runs).
+  It runs in the directory a `-C` option selects and receives the global options as Git would pass them:
   `-c` pairs and `--config-env` pairs appended to `GIT_CONFIG_PARAMETERS`
   after the value the invocation inherited,
   which is where Git puts its own command-line settings and reads them after the numbered pairs,
@@ -20033,12 +18975,10 @@ The step:
   is a command line Git refuses,
   so the push never runs and the upload does not start:
   an object sent now would travel to whichever server the setting that could not be read does not name.
-  A signal sent to the
-  wrapper is relayed to it.
+  A signal sent to the wrapper is relayed to it.
   The child's standard error goes to a private anonymous file;
   the wrapper reads it back after each run and relays it
-  with the secrets of every URL replaced by `<credentials>` (standard output stays
-  the caller's).
+  with the secrets of every URL replaced by `<credentials>` (standard output stays the caller's).
   At most 4 MiB of it is relayed (`MAX_RELAYED_BYTES`,
   `src/uploading_large_files/running_the_large_file_upload_before_a_push/lfs_upload_explanations.rs`),
   and the cut falls on a line break:
@@ -20046,8 +18986,7 @@ The step:
   and a line the cap ends inside is dropped whole,
   because a cap applied to the raw bytes cuts a URL in half and half a URL hides no secret
   (a cut in front of its `@` keeps the front of a password,
-  and a mask that runs afterwards
-  cannot see a userinfo that is not there).
+  and a mask that runs afterwards cannot see a userinfo that is not there).
   One byte past the cap is read,
   so the read itself answers whether there was more,
   and a run that ends between two looks of the wait says so too.
@@ -20108,8 +19047,7 @@ The step:
   whatever the cause:
   the step ends at once with the program's status and the explanation.
   An HTTP 5xx answer of the LFS server is classed as outside our control,
-  a server fault like "Network down"
-  (pick 12 of `doc/planning/cli-git-shipped-limits-audit.md`,
+  a server fault like "Network down" (pick 12 of `doc/planning/cli-git-shipped-limits-audit.md`,
   "LFS server-error retry",
   the coordinator's under the owner's delegation and open to the owner's veto),
   and is retried by the commit service's push retry plan alone.
@@ -20134,75 +19072,59 @@ The step:
   and the person pushes again.
 - What is uploaded.
   The destinations and refs come from the push's own arguments,
-  read with the same option table as the rest of the
-  wrapper,
+  read with the same option table as the rest of the wrapper,
   and from the configuration Git would read for what the arguments leave out.
   The configuration entries
   (`branch.<name>.pushRemote` and `.remote`,
   `remote.pushDefault`,
   `remote.<name>.push`,
   `.pushurl`,
-  `.mirror` and
-  `.url`,
+  `.mirror` and `.url`,
   `push.default`) come from the snapshot taken when the invocation was planned,
-  so a typed push costs no Git
-  start for them;
+  so a typed push costs no Git start for them;
   the auto-push reads them with one `config --get-regexp`.
   The first positional is the repository whatever `--repo` says;
-  `--repo` and its abbreviations fill in only when none is
-  typed.
+  `--repo` and its abbreviations fill in only when none is typed.
   Each refspec names its source:
   the part before the last colon (Git splits there,
-  so a source such as
-  `:/message` survives);
+  so a source such as `:/message` survives);
   a deletion names nothing,
   `tag <name>` is `refs/tags/<name>`,
-  and the refspec `:` (also
-  `+:` and a configured `push = :`) means every local branch.
+  and the refspec `:` (also `+:` and a configured `push = :`) means every local branch.
   A source with a `*` is matched as a refspec matches (the star crosses `/`) against the refs one `for-each-ref` lists.
   `--all` and `--branches` upload the local branches,
   `--tags` the local tags,
   never every ref;
-  `--mirror` and
-  `remote.<name>.mirror` upload everything.
+  `--mirror` and `remote.<name>.mirror` upload everything.
   `remote.<name>.mirror` is read by Git itself
   (`git config --type=bool --get remote.<name>.mirror`),
   never by a list of spellings kept here:
   Git reads `2`,
   `-1` and `0x10` as true and the empty value as false,
-  and a mirror read as false publishes every other branch with no
-  object behind its pointers.
+  and a mirror read as false publishes every other branch with no object behind its pointers.
   The question is asked only when the settings hold a value for the key,
-  so a
-  repository without a mirror setting costs no Git start for it,
-  and a value Git cannot read refuses the push as Git
-  itself would.
+  so a repository without a mirror setting costs no Git start for it,
+  and a value Git cannot read refuses the push as Git itself would.
   A bare push (or a remote with no refspec) resolves its remote the way Git does (`branch.<name>.pushRemote`,
   `remote.pushDefault`,
   `branch.<name>.remote`,
   then `origin`) and uploads what `remote.<name>.push` names,
-  else every
-  local branch with `push.default=matching`,
-  else the current branch from the full ref `HEAD` names (`HEAD` when it is
-  not a branch).
+  else every local branch with `push.default=matching`,
+  else the current branch from the full ref `HEAD` names (`HEAD` when it is not a branch).
   A remote Git writes to more than once is uploaded to once per URL,
   passing each URL,
-  because each may keep its
-  objects in its own place:
+  because each may keep its objects in its own place:
   that is every `pushurl` the remote names,
-  and every `url` it names when it has no
-  `pushurl`,
+  and every `url` it names when it has no `pushurl`,
   because `git push` writes to all of them.
   A destination typed as a path (starting with `/`,
   `./` or `../`,
   or naming an existing
   file or directory that is not a configured remote) is passed as a percent-encoded `file://` URL,
-  which `git-lfs`
-  accepts where it refuses a bare path.
+  which `git-lfs` accepts where it refuses a bare path.
   A push that only deletes uploads nothing.
   The plan fails closed:
-  a Git query it needs that does not finish refuses the
-  push with an explanation,
+  a Git query it needs that does not finish refuses the push with an explanation,
   it never reads as "nothing to upload".
   A push with `--recurse-submodules=on-demand` or `only` uploads only this repository's refs and prints a notice that
   a submodule's LFS objects must be uploaded from the submodule,
@@ -20214,8 +19136,7 @@ The step:
   so a parent exists to explain.
   Before anything starts,
   one stat per `PATH` directory finds `git-lfs`;
-  when it is absent the wrapper prints the
-  install-or-remove explanation and exits with status 1,
+  when it is absent the wrapper prints the install-or-remove explanation and exits with status 1,
   and a `git-lfs` the lookup found and the system refused to start is reported as found,
   with the file it found and the operating system's own error
   (`start_failed_message` in `src/uploading_large_files/deciding_when_a_push_uploads_and_reading_a_host_key_refusal/lfs_pre_push.rs`),
@@ -20303,16 +19224,13 @@ The step:
   If the upload exits non-zero or is ended by a signal,
   the wrapper prints,
   after the program's own output,
-  an
-  explanation that names the status and every way forward (fix the cause and push again,
-  `git lfs push --all <remote>`
-  by hand,
+  an explanation that names the status and every way forward (fix the cause and push again,
+  `git lfs push --all <remote>` by hand,
   `git push --no-verify`,
   install Git LFS,
   or remove the LFS configuration),
   does not start the push,
-  and
-  exits with the upload's status,
+  and exits with the upload's status,
   or with `128 + N` for a signal numbered `N` that ended it,
   which is the push path's own convention for a run a signal ended
   (1 when the upload reported no status at all).
@@ -20343,8 +19261,7 @@ The step:
   on the exec path and on the path that integrates a lost race;
   the merge push the wrapper runs for a lost race is planned and run inside the same process (`plan_invocation` with
   the stacking marker set in the planner's environment),
-  is preceded by its own upload (its refspec source is the merge
-  object name) and the wrapper does not start itself.
+  is preceded by its own upload (its refspec source is the merge object name) and the wrapper does not start itself.
   The auto-push after a landed commit is preceded by it,
   and so is each reconcile push of that auto-push.
   The scope probe of a manual push and the integration step's probe are dry-run pushes that must not upload:
@@ -20354,16 +19271,13 @@ The step:
   `git push --no-verify` (any accepted abbreviation),
   `--dry-run`,
   `GIT_LFS_SKIP_PUSH` set to a true value,
-  and
-  `-c hook.cli-git-lfs-pre-push.enabled=false` among the global options,
+  and `-c hook.cli-git-lfs-pre-push.enabled=false` among the global options,
   the same setting named with `--config-env` and a variable holding `false`,
   or either pair in `GIT_CONFIG_COUNT` (the switch an
   earlier version used for its hook) skip the upload and the pre-check.
-  A repository or account configuration file
-  is not read for that switch,
+  A repository or account configuration file is not read for that switch,
   since reading it would cost a Git start for every push;
-  `GIT_LFS_SKIP_PUSH` accepts
-  `1`,
+  `GIT_LFS_SKIP_PUSH` accepts `1`,
   `t`,
   `true`,
   `y`,
@@ -20371,11 +19285,9 @@ The step:
 - Shims.
   `git lfs filter-process` and `git lfs clean` write the four shim files into the hooks directory whenever they run
   (`setupRepository` then `installHooks(false)`),
-  so deleting the files does not last once an LFS path is cleaned by
-  a Git that the wrapper did not start.
+  so deleting the files does not last once an LFS path is cleaned by a Git that the wrapper did not start.
   A shim never runs through the wrapper (see "Real Git starts with traditional hooks off"),
-  so there is no second
-  upload;
+  so there is no second upload;
   `git monochromatic-git-policy-cli doctor` explains the shims apart from the unsupported hooks (see "Doctor").
 
 Verified by `src/the_fixtures_and_controls_a_test_of_the_built_program_uses/binary_lfs_pre_push_tests.rs`
@@ -20405,8 +19317,7 @@ The ceiling is 1.57 times the largest file this repository tracks (20,453,084 by
 so no content committed here is skipped.
 It bounds the bytes a check reads whole,
 never a reply's type field:
-a `HEAD` commit larger than
-the ceiling still names its commit,
+a `HEAD` commit larger than the ceiling still names its commit,
 so a staged listing compares against the real `HEAD` and not the empty tree.
 
 ### Direct check
@@ -20434,95 +19345,74 @@ its original worktree bytes for the concurrent-change check are the verified `HE
 
 Each corrected file is written into a journal inside the Git directory and then swapped with the
 file through `renameat2(RENAME_EXCHANGE)`,
-so the corrected bytes go in while the file they displaced stays
-readable:
+so the corrected bytes go in while the file they displaced stays readable:
 
 - the corrected bytes are created with the destination's own permission bits,
   owner and extended attributes,
   so a file kept at `0600` stays private,
   the set-user-id,
   set-group-id and sticky bits survive,
-  and the access-control list that decides who may read it is the one the person
-  wrote;
-  the owner is
-  given before the bits,
+  and the access-control list that decides who may read it is the one the person wrote;
+  the owner is given before the bits,
   because changing a file's owner clears those bits even when the owner
   and group stay the same,
   and the attributes are given before the bits,
   because setting an access-control list sets the group's bits from its mask;
-  an attribute this process may not set refuses the whole fix and names the
-  attribute;
+  an attribute this process may not set refuses the whole fix and names the attribute;
   an owner this process may not give is refused rather than handed over,
-  and the comparison is against what the
-  replacement actually carries,
+  and the comparison is against what the replacement actually carries,
   read from its own descriptor,
   never against the process's credentials:
   a directory with its set-group-ID bit gives every new file that directory's group,
-  so a
-  `0640` file would otherwise change which group may read it;
+  so a `0640` file would otherwise change which group may read it;
 - the bytes the swap displaced are read after the swap,
   when nothing can overwrite them any more,
   and compared with what the fix read,
   permission bits and owner included;
-  a difference swaps them
-  back and fails the fix,
-  so a write or a permission change that arrived while the fix ran is kept
-  rather than replaced;
+  a difference swaps them back and fails the fix,
+  so a write or a permission change that arrived while the fix ran is kept rather than replaced;
 - a selected path that is not a regular file - a symbolic link,
   a directory,
-  a device - is refused
-  instead of replaced,
+  a device - is refused instead of replaced,
   and a path that is gone is refused rather than created;
 - rollback swaps first and then judges what the swap took out of the file,
-  which is now at a name this
-  command owns:
+  which is now at a name this command owns:
   bytes,
   permission bits,
   owner,
   extended attributes and file kind,
   never through a symbolic link.
-  Only bytes that are
-  this fix's replacement let the journal go;
+  Only bytes that are this fix's replacement let the journal go;
   anything else - a save that landed beside the swap,
-  a file the
-  person narrowed,
+  a file the person narrowed,
   a link they put at the path - stays in the journal and is named,
-  and the file is left
-  holding the bytes the fix displaced;
-- a site whose displaced file no longer holds what the fix read is read once more before its
-  journal is removed,
+  and the file is left holding the bytes the fix displaced;
+- a site whose displaced file no longer holds what the fix read is read once more before its journal is removed,
   so a write that arrived through an already-open descriptor is kept and named,
-  and a journal the fix
-  cannot remove is named rather than reported as a success that says nothing.
+  and a journal the fix cannot remove is named rather than reported as a success that says nothing.
 
 A replacement carries every extended attribute the file lists,
 as the bytes it holds,
 the access-control list included,
-and an attribute this process may not read or may not set refuses the whole fix
-with the attribute's name,
+and an attribute this process may not read or may not set refuses the whole fix with the attribute's name,
 leaving the original file in place:
 that data exists in no commit,
 so a replacement that dropped it would delete its only copy.
-An attribute the replacement carries and the file never had is taken off for the
-other half of the same rule:
+An attribute the replacement carries and the file never had is taken off for the other half of the same rule:
 the corrected file would otherwise grant an account access the original never gave,
 and comparing the displaced file cannot see it,
 because the unexpected attribute belongs to the replacement.
 A security label is the one exception on both sides:
 the kernel and its policy assign it,
 a person does not write it,
-and a container without the label's module answers "operation not supported" for
-every one of them,
-so a label the replacement cannot be given or cannot be rid of is a warning that
-names it,
+and a container without the label's module answers "operation not supported" for every one of them,
+so a label the replacement cannot be given or cannot be rid of is a warning that names it,
 and the correction goes ahead.
 The labels are `security.selinux`,
 `security.apparmor` and Smack's `security.smack64` names;
-`security.capability` and `security.ima` decide what the file may do or are a
-signer's data,
+`security.capability` and `security.ima` decide what the file may do or are a signer's data,
 so they are carried or refused like any other attribute,
-and a substituted label is never counted as a difference when a journal's bytes
-are judged.
+and a substituted label is never counted as a difference when a journal's bytes are judged.
 A namespace the system does not let this process list,
 such as another user's `trusted.*`,
 is invisible to the fix and is neither carried nor counted.
@@ -20539,14 +19429,11 @@ not the length of a pass:
 a descriptor write that arrives after the last reading of the displaced file and
 before its journal is removed is lost,
 which every atomic replacement has,
-and a write to the path after the swap
-replaces the corrected bytes,
+and a write to the path after the swap replaces the corrected bytes,
 which is the newest state the person asked for.
-When the first is hit the person
-loses that one write and nothing of the file's earlier state;
+When the first is hit the person loses that one write and nothing of the file's earlier state;
 when a write is caught before that reading,
-it is on
-disk in the journal the message names.
+it is on disk in the journal the message names.
 A rollback has no such window of its own:
 it decides nothing by reading the destination.
 
@@ -20585,24 +19472,18 @@ which no file system offers.
 Git loses that same write on its own file replacement,
 so this is not a cost the wrapper adds.
 Read in `git/git` at `master` on 2026-11-09:
-`entry.c`'s `checkout_entry_ca()` takes
-`changed = ie_match_stat(...)` of the file it would write,
+`entry.c`'s `checkout_entry_ca()` takes `changed = ie_match_stat(...)` of the file it would write,
 and with `state->force` set - which
 `git checkout -- <path>` and `git checkout <commit> -- <path>` use to discard local changes - it
 runs `unlink(path.buf)` under the comment "We unlink the old file,
-to get the new one with the right
-permissions (including umask,
+to get the new one with the right permissions (including umask,
 ...)";
 `write_entry()` then opens the name with `create_file()`,
-which is
-`open(path, O_WRONLY | O_CREAT | O_EXCL, mode)`.
-A writer holding the old inode therefore writes
-into an unlinked file there too,
+which is `open(path, O_WRONLY | O_CREAT | O_EXCL, mode)`.
+A writer holding the old inode therefore writes into an unlinked file there too,
 and loses that write when its descriptor closes.
-The path that takes
-an explicit output name (`to_tempfile`,
-as `git checkout-index --temp` uses) writes `mkstemp` and
-renames,
+The path that takes an explicit output name (`to_tempfile`,
+as `git checkout-index --temp` uses) writes `mkstemp` and renames,
 which orphans the old inode in the same way.
 
 #### The journal, and what a later fix does with it
@@ -20610,81 +19491,60 @@ which orphans the old inode in the same way.
 One journal directory per corrected file,
 `<git dir>/cli-git-direct-fix-<suffix>/`,
 `0700`,
-holding the corrected bytes (`content`) and
-a record of the file (`record`:
+holding the corrected bytes (`content`) and a record of the file (`record`:
 its pathname,
 permission bits,
 owner,
 the extended attributes it carries,
 the writer's owner token,
-and the
-digest of the corrected bytes).
+and the digest of the corrected bytes).
 The record is written before the file is touched.
-The Git directory is the
-worktree's own,
+The Git directory is the worktree's own,
 from `known_git_dir`,
 never the parent of an alternate index a caller named:
-`GIT_INDEX_FILE`
-can point inside the worktree,
+`GIT_INDEX_FILE` can point inside the worktree,
 and its parent is then a directory a later `git add --all` stages.
-A fix that
-cannot learn that directory refuses with `NO_GIT_DIR_MESSAGE` instead of guessing,
-and a worktree whose
-Git directory is on another file system is refused before anything is written,
-because the swap needs
-both names on one file system.
+A fix that cannot learn that directory refuses with `NO_GIT_DIR_MESSAGE` instead of guessing,
+and a worktree whose Git directory is on another file system is refused before anything is written,
+because the swap needs both names on one file system.
 Nothing of a fix lives in the worktree,
-so no `gitignore` rule can
-expose a leftover and no `git add` can stage one.
+so no `gitignore` rule can expose a leftover and no `git add` can stage one.
 
 Every settled `fix` sweeps the journals of that Git directory,
-before it decides whether anything
-needs correcting,
+before it decides whether anything needs correcting,
 and acts only on a proof that the writer is gone
 (the crate's existing owner proof).
-The
-sweep never exchanges two files:
-a recovery that swapped would need a proof that the exchange it is undoing
-happened,
+The sweep never exchanges two files:
+a recovery that swapped would need a proof that the exchange it is undoing happened,
 and the destination's bytes are not that proof,
-a reading of the destination is not a licence
-to swap,
+a reading of the destination is not a licence to swap,
 and two recoveries can exchange one journal twice.
-So the one removal is the one the record
-proves,
+So the one removal is the one the record proves,
 by the same judgement the rollback makes of a file it took out of a swap:
 `content` is a regular file,
 read without following a symbolic link,
 whose bytes hash to the recorded replacement and whose permission bits,
 owner and extended attributes are the ones the record names.
 A digest alone would take a file the person saved with the correction's own bytes,
-or the same
-bytes narrowed to `0600`,
+or the same bytes narrowed to `0600`,
 for the fix's own and discard what they chose.
-A name that is not a regular
-file is never opened at all:
+A name that is not a regular file is never opened at all:
 the swap moves whatever stood at the destination into the journal,
-and opening a
-FIFO that no process writes to waits for ever,
+and opening a FIFO that no process writes to waits for ever,
 so the type is read first - here,
 in `read_record`,
-and in the
-judgement every other read of this route goes through.
-Everything else stays and is named on every later
-`fix`:
+and in the judgement every other read of this route goes through.
+Everything else stays and is named on every later `fix`:
 the person's bytes wait in the named journal until they act on it,
 and no command decides for them
 which of two versions belongs at the path.
 
 What the sweep found reaches the person on every path out of a settled fix,
-not only on the one that
-installs:
+not only on the one that installs:
 a fix whose installation fails,
 and one that cannot find the worktree or the Git directory,
-report the
-notices beside their own failure,
-because the path in a notice is the only place the person finds the edit an
-interrupted fix displaced.
+report the notices beside their own failure,
+because the path in a notice is the only place the person finds the edit an interrupted fix displaced.
 
 No lock stands in this route:
 the lock inventory guard covers `src/reading_what_a_commit_would_save/reading_the_bytes_a_commit_would_save/, src/reading_what_a_commit_would_save/scanning_those_bytes_for_forbidden_strings/`,
@@ -20701,8 +19561,7 @@ Each pass runs:
 2. fixed transforms in fixed order;
 3. optional policies in registry order.
 
-The built-in order is
-`require-root`,
+The built-in order is `require-root`,
 `linked-worktree-only`,
 `branch-worktree-only`,
 `add-explicit`,
@@ -20794,8 +19653,7 @@ says what it selects
 and offers `--no-enforce-bulk-add` for one invocation.
 A flag alone says the set it reaches instead,
 which needs no measurement:
-`It selects every changed path in this repository.` or
-`It selects every changed tracked path in this repository.`
+`It selects every changed path in this repository.` or `It selects every changed tracked path in this repository.`
 
 Under `--literal-pathspecs` or `GIT_LITERAL_PATHSPECS=1` the pattern of a spelling is a name,
 so only a spelling that resolves to a directory is reach-only:
@@ -21037,8 +19895,7 @@ export type EventBase = {
 
 `sequence` starts at `0` for each batch of events and increments by one in emission order.
 A commit invocation can emit up to three batches (the traditional-hooks and external-hooks warnings,
-the policy run and the
-post-commit policy run),
+the policy run and the post-commit policy run),
 each starting at `0`.
 
 ### Finding event
@@ -21142,17 +19999,14 @@ It is written to the standard error descriptor itself and not through the standa
 whose lock every synchronous write to standard error takes,
 so a worker left at the ceiling holds no lock the commit's own writes would wait for.
 The notices a preparation prints (an obligation of the worktree that cannot be read,
-and the entries a landing left out of this commit)
-are given to the same descriptor under the same ceiling,
+and the entries a landing left out of this commit) are given to the same descriptor under the same ceiling,
 and one that cannot be said in time is left unsaid rather than holding the commit.
 The wrapper's own per-transaction `core.hooksPath` overrides (`<tx>/hooks` and `<tx>/no-hooks`),
 which reach commands that config hooks start,
 never trigger it.
 The value it names is the last entry of the key that is not one of those overrides:
-an entry a
-wrapper-started Git put into a child as command-scope configuration is last in that child,
-and the warning is
-about the path the person configured,
+an entry a wrapper-started Git put into a child as command-scope configuration is last in that child,
+and the warning is about the path the person configured,
 not about the one the wrapper injected.
 An override is recognized only as a `command` scope value
 (the only place the wrapper's overrides come from)
@@ -21390,8 +20244,7 @@ the native `git commit` that runs during private preparation is the real Git run
   (a hook,
   the editor,
   signing,
-  or Git itself)
-  preserves its exit code and lands nothing;
+  or Git itself) preserves its exit code and lands nothing;
 - a `concurrent-commit` core finding exits `1`;
 - a landing,
   replay,
@@ -21512,8 +20365,7 @@ or by a note of the instance's claim watch,
 each only when the text hashes to the instance:
 a removal that kept a journal took the note and the socket file with it,
 so a survey that read only the note and the socket file never saw the folder again,
-and the journals of removed
-worktrees stayed for ever
+and the journals of removed worktrees stayed for ever
 (issue 6322).
 An instance whose socket file and note are both gone has no unit the manager could start again,
 so the command asks the manager nothing about it and decides the journal alone.
@@ -21535,8 +20387,7 @@ and on standard output it names the worktree and the folder of each journal it k
 so a run that kept a journal never prints that no unit or journal belongs to a removed worktree
 (M2 of the same pass).
 A batch's copy of the conclusion state it removed (`<batch>.cleanup`,
-`src/the_background_commit_helper/landing_commits/conclusion_state_copy.rs`)
-is one of them no longer:
+`src/the_background_commit_helper/landing_commits/conclusion_state_copy.rs`) is one of them no longer:
 it is a copy of the worktree's own state,
 made before the branch moved and removed with the batch,
 and the worktree whose journal this is has no files left for the comparison to read,
@@ -21674,8 +20525,7 @@ Each commit passes through three phases:
     finding 3):
     a process of the account that has the lock open,
     matched to it by the device number and the inode the lock has,
-    and a Git lock PID file (`core.lockfilePid`) that names a running process whose command name
-    starts with `git`,
+    and a Git lock PID file (`core.lockfilePid`) that names a running process whose command name starts with `git`,
     which is the holder because Git writes its own number there.
     A running program that is not named like Git may be that Git under another name,
     or a later program that took the number,
@@ -21690,8 +20540,7 @@ Each commit passes through three phases:
     and a running Git is the holder whatever the clock says.
     A holder proven alive,
     an owner nothing proves alive,
-    and a PID file naming a number this process table does not have are all waited for until
-    `LANDING_LOCK_CEILING`,
+    and a PID file naming a number this process table does not have are all waited for until `LANDING_LOCK_CEILING`,
     because such a number may be a live Git's of another PID namespace
     (cross-vendor review of 2026-11-09,
     finding 2);
@@ -21720,8 +20569,7 @@ every path on which a batch does not land forgets them.
 Nothing drains a held item,
 so no round can publish a commit whose post-commit gate has not decided.
 Nothing releases a held record by judging a process:
-a push whose command died before its checks ran stays
-held,
+a push whose command died before its checks ran stays held,
 and whether it should ever be pushed is open with the owner
 (`doc/handover/questions-for-the-owner.md` under "Choices the session made itself",
 "A commit whose command died before its checks ran now stays local").
@@ -21745,15 +20593,12 @@ one look at the held records of a worktree that holds none costs 27.8 microsecon
 `push_notices_for`),
 which is nothing beside the owner's bound on what a commit may add to native Git
 (the larger of 5,000 ms and twice that commit's own native time).
-The gate itself promotes its own record into `pending` with one rename when it passes and unlinks it when it
-blocks,
+The gate itself promotes its own record into `pending` with one rename when it passes and unlinks it when it blocks,
 so a blocked gate keeps the commit local,
-and a promotion creates every state directory a claim passes through (see "What a landed batch leaves
-behind").
+and a promotion creates every state directory a claim passes through (see "What a landed batch leaves behind").
 A blocked record is not deleted:
 it is moved into the queue's `blocked` state with the branch and the gate's words,
-and it is what makes the next push of that branch stop before that commit (see "A blocked commit is never
-published").
+and it is what makes the next push of that branch stop before that commit (see "A blocked commit is never published").
 A held record whose own words say its gate refused the commit is read as a blocked verdict as well,
 because the verdict is written into that record before the record is promoted or forgotten:
 a command killed in that gap,
@@ -21902,11 +20747,9 @@ Removed:
 - The mutex on the review credentials (`service_work.rs`):
   the work thread that remembers,
   reads and forgets them owned the map (commit `52f06fbe12`);
-  since the work consumer drains
-  repositories side by side,
+  since the work consumer drains repositories side by side,
   a round makes a read-only copy of the handlers that holds the round's credentials as values,
-  the
-  workers only read it,
+  the workers only read it,
   and it is dropped when the round ends,
   so the map has no owner to wait for and no lock.
 - The mutexes and the condition variable of the claim renewal (`service_claim_renewal.rs`):
@@ -21925,8 +20768,7 @@ each with its reason in the code and here:
   and waited for on an event watch.
 - The mutex on the pending bytes of the journal's stream (`journald_native.rs`):
   a stream may take a line in parts and two lines must never run together,
-  so the unfinished rest of a line and the write that
-  finishes it are one critical section of one non-blocking write;
+  so the unfinished rest of a line and the write that finishes it are one critical section of one non-blocking write;
   the waiter waits for one system call,
   never for the journal.
 - The mutex on the stock of drawn shadows (`service_shadow_draw.rs`):
@@ -22029,8 +20871,7 @@ which is the worse outcome,
 so no commit writes the live index for this reason.
 
 What a commit does instead is record nothing about those paths.
-For every path of a record whose entry in the commit's own index is still exactly the entry the landing
-replaced,
+For every path of a record whose entry in the commit's own index is still exactly the entry the landing replaced,
 and whose worktree does not hold that same content (a worktree that does is the person's own statement,
 so it is committed),
 and which the commit did not select by name,
@@ -22043,8 +20884,7 @@ because a merge in progress is the person's own act,
 and an explicit-path commit names its own selection and is never changed.
 A path is left out only on evidence,
 and absence is not evidence:
-a worktree file that is not there with no entry in the copied index is what a landing whose index update
-failed leaves,
+a worktree file that is not there with no entry in the copied index is what a landing whose index update failed leaves,
 so the landed entry is kept and the path is said.
 A deletion the person staged in that window therefore waits for the next commit,
 which records it once the index and the branch are read together.
@@ -22070,19 +20910,15 @@ where that content is left out of that commit and named among the paths left out
 In both the next commit records what the index holds.
 The comparison is made against the commit's own index,
 because that snapshot is what the commit records:
-a program that catches the live index up between the copy and the comparison leaves the snapshot's stale
-entry,
+a program that catches the live index up between the copy and the comparison leaves the snapshot's stale entry,
 and the commit still records nothing about it.
 A commit never removes a record:
 only the service settles one,
 when the installation is recorded,
-by a
-rename to a settled name,
+by a rename to a settled name,
 and recovery settles one it finds already installed,
-so a kill between the
-installation and the landing's own settling leaves either an owed record or none.
-A record that matches
-nothing costs a comparison.
+so a kill between the installation and the landing's own settling leaves either an owed record or none.
+A record that matches nothing costs a comparison.
 
 A record whose own `gitDir` is not the Git directory it stands in was written by a checkout that stood elsewhere:
 the records move with the `.git` directory when a checkout moves,
@@ -22129,8 +20965,7 @@ so the person who asks what stands on disk learns it exists
 
 The notice names two commands that work:
 `git reset -- <paths>` to take the branch's content,
-and
-`git add -- <paths>` followed by a plain commit to take the worktree's.
+and `git add -- <paths>` followed by a plain commit to take the worktree's.
 
 A restart that finds the index file is not the one the landing saw finishes the batch,
 leaves the index as its writers left it,
@@ -22138,8 +20973,7 @@ and keeps the record,
 so the commit above is what protects the next command.
 
 A landing that concludes a merge,
-a cherry-pick or a revert keeps a copy of the conclusion state the commit removes
-in its journal at `<batch>.cleanup`,
+a cherry-pick or a revert keeps a copy of the conclusion state the commit removes in its journal at `<batch>.cleanup`,
 made beside that name and renamed onto it before the branch moves,
 so a copy that failed half way never takes the name the cleanup reads.
 The state files are removed only while they still hold the bytes copied at preparation,
@@ -22207,8 +21041,7 @@ rather than speaking a transport nobody chose.
 The after-commit work of the service (pushes,
 upkeep,
 reviews,
-trash) is drained one repository at a time in releases before this
-one,
+trash) is drained one repository at a time in releases before this one,
 by the single work thread that commit `52f06fbe12` made the owner of the review credentials.
 The repository owner's answer of 2026-11-03 to whether the service's independent work should run side by side was
 "Parallelize,
@@ -22222,8 +21055,7 @@ memory,
 task or disk limit (the owner's decisions,
 `doc/handover/cli-git-rust-implementation.md`,
 lines 148 to 160),
-so the width
-of a round is the host budget:
+so the width of a round is the host budget:
 an eighth of the threads left free,
 and half of the memory available over `REPOSITORY_MEMORY`,
 128 MiB,
@@ -22242,8 +21074,7 @@ and which of them may is the next section
 Nothing is shared mutably:
 the handlers are read-only,
 every claim is still made by an atomic rename,
-each drain keeps its own
-renewal of its own claims,
+each drain keeps its own renewal of its own claims,
 and `service_lock_inventory_tests.rs` still forbids a lock in these sources.
 
 #### What each kind of work runs beside, and what it must not
@@ -22481,8 +21312,7 @@ not fixed:
   (`README.md`,
   "The commit service").
   Its holders write the marker without a holder (the format of those releases),
-  which this release reads as a dead
-  instance's,
+  which this release reads as a dead instance's,
   so a new instance can reclaim a lock that the old service still holds.
   The old service releases by pathname and cannot be changed.
   The cure is the documented one:
@@ -22490,8 +21320,7 @@ not fixed:
 - A user who points two worktrees at one index with `GIT_INDEX_FILE` makes two instances take one lock.
   That is not a path the service ships;
   their reclaims of a stale lock of it are kept apart by the claim chain below,
-  and
-  their placements by exclusive creation.
+  and their placements by exclusive creation.
 
 #### One reclaimer per stale lock
 
@@ -22500,24 +21329,19 @@ batches,
 and the wait of a landing) goes through `reclaim_if`,
 which opens the lock,
 reads the marker from that open file,
-takes its
-place in the claim chain beside the lock (below),
+takes its place in the claim chain beside the lock (below),
 checks that the name still refers to that file (device and inode),
-and only then
-unlinks the name.
+and only then unlinks the name.
 Nothing is moved aside,
 so a live lock is never off its name.
 The chain is used on every file system and the `flock` on the stale lock's file is not taken any more (owner,
 2026-11-04:
-"Claim files
-always"):
+"Claim files always"):
 a reclaimer on the `flock` path and one on the claim path of one file system would not see each other,
-and a lock manager
-can answer one call and refuse the next.
+and a lock manager can answer one call and refuse the next.
 A placement of a claim that is interrupted or finds no memory (`EINTR`,
 `ENOMEM`,
-`EWOULDBLOCK`)
-is a back-off;
+`EWOULDBLOCK`) is a back-off;
 any other refusal of the placement is Unguarded.
 There are eight answers,
 and each has its own consequence:
@@ -22528,25 +21352,20 @@ and each has its own consequence:
   the placement is tried again.
 - Changed:
   the name refers to another file than the one judged (the stale lock was reclaimed and a live one placed);
-  nothing is
-  removed,
+  nothing is removed,
   and the placement is tried again.
 - Busy:
   another reclaimer holds a claim on the stale file (or a placement was interrupted);
-  a landing waits as for any held lock and looks
-  again after the poll pause,
+  a landing waits as for any held lock and looks again after the poll pause,
   because the end of a hold leaves no event in the directory,
   and the ceiling ends the wait;
-  a
-  restart leaves the batch open.
+  a restart leaves the batch open.
 - Unguarded:
   no claim file can be placed beside the lock (the file system refuses the placement,
-  or this process cannot name
-  itself in a claim).
+  or this process cannot name itself in a claim).
   Nothing is removed,
   because an unlink without exclusion could remove a live lock.
-  A landing waits as for any
-  held lock to its ceiling and withdraws the commit to its side ref;
+  A landing waits as for any held lock to its ceiling and withdraws the commit to its side ref;
   its notice is written from the marker of the file that was judged
   (never a second read of the name,
   which a live landing may hold by then),
@@ -22559,15 +21378,12 @@ and each has its own consequence:
 - Foreign:
   the file (the lock,
   or a claim in the way) is not proven gone on this machine:
-  its marker names a machine ID that is not
-  this reader's (or this reader has none),
+  its marker names a machine ID that is not this reader's (or this reader has none),
   or names none and a boot other than this one while this reader has a machine ID,
-  or names no
-  process at all,
+  or names no process at all,
   or the lock is in the format of an earlier release (see "The marker format and earlier releases" below).
   It stays.
-  A landing
-  waits as for any held lock to its ceiling and withdraws the commit;
+  A landing waits as for any held lock to its ceiling and withdraws the commit;
   its notice,
   which is also written to the log on every path
   (the restart's too),
@@ -22580,15 +21396,12 @@ and each has its own consequence:
 - Unjudged:
   a claim in the way cannot be judged:
   its maker is in another PID namespace or this reader's `/proc` does not agree,
-  or the
-  claim cannot be read.
+  or the claim cannot be read.
   It is neither passed over nor removed,
   and it is not passing contention (Busy is a claimer proven to run):
-  the
-  notice names the claim and gives the `rm -- '<path>'`;
+  the notice names the claim and gives the `rm -- '<path>'`;
   a landing waits as for any held lock to its ceiling,
-  and a restart leaves the
-  batch open.
+  and a restart leaves the batch open.
 - Kept:
   the file is not a stale lock of the service (a live holder's,
   Git's,
@@ -22608,59 +21421,45 @@ A claim is a file named `cli-reclaim-<digest>-<slot>` in the lock's directory,
 where the digest is the first sixteen bytes of the SHA-256 of
 the lock's file name and a key made from the marker of the stale lock (its batch,
 process and birth identity),
-so that every reclaimer
-reaching the file by any mount derives one name,
+so that every reclaimer reaching the file by any mount derives one name,
 whatever the device number of that mount,
-and the name has a fixed length however long the
-lock's own name is.
+and the name has a fixed length however long the lock's own name is.
 The process that marker names is gone and places no further lock with that marker,
-so a claim left under a key is
-inert.
+so a claim left under a key is inert.
 A marker that names no process is never judged stale (below),
 so no claim is ever made for one.
 A claim is mode 0644 whatever the umask,
-so that a reclaimer of another account can read it (one that cannot read a claim takes its
-maker to run).
+so that a reclaimer of another account can read it (one that cannot read a claim takes its maker to run).
 It holds the service marker of its maker with a random token in the batch field,
-is written to a staging file and placed
-whole by a rename that does not replace (else a hard link),
+is written to a staging file and placed whole by a rename that does not replace (else a hard link),
 and is judged as a lock holder is (`holder_state_in`):
-a maker that is gone
-is passed over;
+a maker that is gone is passed over;
 a maker that is proven to run makes the reclaimer back off (`Busy`);
-a maker on another machine makes it leave the claim and
-answer Foreign;
+a maker on another machine makes it leave the claim and answer Foreign;
 one that cannot be judged,
 or a claim that cannot be read,
 makes it answer Unjudged.
 A placement that answers with an error
 although it took effect (a network file system can lose the answer) is recognised by the claim's text and is the reclaimer's own;
-when
-the claim cannot be read back at that moment,
+when the claim cannot be read back at that moment,
 the thread remembers the claim it may have made and its next attempt removes it if it is
 there with exactly that text (per thread,
 so another thread's attempt in the same process is never taken for it).
 The reclaimer places its claim at the first slot not taken by a running claimer,
 then reads every slot below its own again:
-all
-must still exist and name a gone maker,
+all must still exist and name a gone maker,
 or it removes its own claim and backs off.
 It then runs the same name check and unlink as
 and removes the claims from zero to its own once the name no longer refers to the stale file;
-when the unlink
-fails it removes only its own.
+when the unlink fails it removes only its own.
 A claim of a dead maker is never removed while the stale file stands at its name,
-so a slot read as gone stays gone and in
-place,
+so a slot read as gone stays gone and in place,
 and no reclaimer can be placed below it;
 two holders would need one slot to be read as gone by the other,
-which its own
-claim or the exclusive placement prevents.
+which its own claim or the exclusive placement prevents.
 The rule needs no birth time of the file,
-because a claim left by an earlier file with
-the same key is a gone claim at a low slot and is passed over.
-A file at a claim's name that holds no whole marker is passed
-over too,
+because a claim left by an earlier file with the same key is a gone claim at a low slot and is passed over.
+A file at a claim's name that holds no whole marker is passed over too,
 since a placed claim is whole.
 Limits:
 a claimer killed after the unlink and before its cleanup leaves inert `<lock>.cli-reclaim-*` files,
@@ -22676,74 +21475,59 @@ and two machines with the same machine ID (cloned images) are judged as one mach
 #### The marker format and earlier releases
 
 A marker of this release reads `cli-git-service v2 <batch> <process> <identity>`.
-An earlier release's reader takes the word after the
-prefix for a batch number,
+An earlier release's reader takes the word after the prefix for a batch number,
 finds `v2`,
 and reads no marker in the file:
 it leaves the lock as a lock it does not know,
-so no earlier
-release's reclaimer (which holds a `flock` on the file) ever acts on a lock of this release.
-In the other direction this release does not
-remove a stale lock in the earlier format (no `v2`),
-because that release's reclaimers and this one's claims cannot see each other and both
-could unlink the file:
+so no earlier release's reclaimer (which holds a `flock` on the file) ever acts on a lock of this release.
+In the other direction this release does not remove a stale lock in the earlier format (no `v2`),
+because that release's reclaimers and this one's claims cannot see each other and both could unlink the file:
 such a lock is left,
 named,
 with the `rm` (answer Foreign),
 and the first line the notice quotes is the file's own.
 A marker that names no process is never read as gone (it could be a live service on another machine),
-and neither is one that names no
-machine ID and another boot when this reader has a machine ID:
+and neither is one that names no machine ID and another boot when this reader has a machine ID:
 it cannot be told from a service on another machine.
 After an upgrade,
-a
-stale lock an older release's killed service left is therefore removed by hand once;
+a stale lock an older release's killed service left is therefore removed by hand once;
 every lock this release writes is reclaimed on its own.
 After a downgrade,
 the locks of this release are left to the person by the older release (stop `monochromatic-git-policy-cli@*` first,
 as for any downgrade).
 
 The exclusion is the one that `doc/planning/cli-git-one-reclaimer-per-index.md` argues for:
-the unit is the one file being
-reclaimed,
+the unit is the one file being reclaimed,
 the hold lasts a few system calls,
 and a dead claimer's claim is passed over,
 so no leftover can block a reclaim.
 It holds no lock primitive the inventory scan looks for (`src/checking_the_source_tree_against_the_rules/service_lock_inventory_tests.rs`),
-and its reason stands beside
-`take_claim`.
+and its reason stands beside `take_claim`.
 Two reclaimers,
 and a reclaimer against a landing,
 are kept apart;
 Git takes no part and never reclaims.
 What stays open:
 a person's `rm index.lock` between the check of the name and the unlink,
-when Git then places its own lock in
-the two system calls between,
+when Git then places its own lock in the two system calls between,
 because no system call unlinks a name only if it still names a given file;
-a file system that
-takes no claim file (the stale lock is then left for the person,
+a file system that takes no claim file (the stale lock is then left for the person,
 and the log says so);
-and a service on another machine whose marker
-carries no machine ID (an earlier release's),
+and a service on another machine whose marker carries no machine ID (an earlier release's),
 which is read as before:
 another boot ID reads as gone.
 Release 0.5.28's reclaim could leave a file at a taken-aside name (`<lock>.aside-<process>-<time>`) beside the lock,
-when a third
-program took the name while it was off it.
+when a third program took the name while it was off it.
 This release makes none,
 and nothing removes the ones already there:
-a scan of the
-visible processes does not prove that no process holds one,
+a scan of the visible processes does not prove that no process holds one,
 and the file may hold a native Git's pending index.
-Once no git
-command and no commit of this service is running,
+Once no git command and no commit of this service is running,
 list them with `ls -l -- "$(git rev-parse --absolute-git-dir)"/index.lock.aside-*`
 (an alternate index:
 the directory of that index),
 keep any whose first line is not `cli-git-service `,
-and remove the rest with
-`rm` (`doc/planning/cli-git-one-reclaimer-per-index.md`,
+and remove the rest with `rm` (`doc/planning/cli-git-one-reclaimer-per-index.md`,
 "Aside files an earlier release left").
 
 #### A violation fails loudly
@@ -22881,12 +21665,10 @@ an empty or partial marker can be told from Git's own lock only by its content,
 and the age of a file cannot be trusted across a clock step.
 
 A stale lock that cannot be unlinked (an immutable attribute,
-a directory that changed permissions)
-ends the acquisition at once with `unavailable`
+a directory that changed permissions) ends the acquisition at once with `unavailable`
 and a log line naming the lock and the error,
 because waiting would not remove it.
-The watch on the Git directory reports the end of the watch (the directory unmounted or removed)
-as a wake-up,
+The watch on the Git directory reports the end of the watch (the directory unmounted or removed) as a wake-up,
 and the wait sets a new watch before it waits again.
 The wrapped index writer's wait for the service's hold (`service_index_wait.rs`) does the same.
 An ended watch is dropped before the next is set,
@@ -22940,12 +21722,10 @@ A reader answers one of three things about the holder a marker names:
   it names no machine ID and a boot other than this one while the reader has a machine ID,
   the marker names a machine ID that is not the reader's,
   is not valid,
-  or the reader has none (a boot ID that differs there says
-  nothing about the service,
+  or the reader has none (a boot ID that differs there says nothing about the service,
   which may run on its machine;
   the lock or claim stays,
-  a landing waits to its ceiling and the notice
-  gives the `rm`),
+  a landing waits to its ceiling and the notice gives the `rm`),
   the marker's PID namespace is not the reader's,
   the reader's `/proc` does not agree with its own PID,
   the reader has no boot ID to compare with a marker that names one,
@@ -23080,109 +21860,83 @@ so the next acquisition reclaims it and a wrapped command says the service no lo
 The built index is written without a Git process (`index_reset_file.rs`,
 called from `build_index` in `service_land_follow.rs`;
 the ported rules are in `doc/planning/cli-git-main-commit-within-native-plus-five.md`,
-"The landing's index update and the
-index check in process").
+"The landing's index update and the index check in process").
 It runs only for the landing that holds the live index lock,
 and the type system says so:
-`reset_index_file` and `build_index`
-take a borrow of the held `IndexLock`,
+`reset_index_file` and `build_index` take a borrow of the held `IndexLock`,
 so only the holder can call them,
 and the in-process update takes a `PrivateCopy`,
 a directory this landing created for itself beside the live index (`service_land_copy.rs`),
 owner-only from its creation,
-named
-`cli-git-private-` and a random identifier,
+named `cli-git-private-` and a random identifier,
 and holding the copy,
 a marker that names the owning process,
-and whatever Git or
-the in-process update makes for the copy (Git's lock for it,
+and whatever Git or the in-process update makes for the copy (Git's lock for it,
 the temporary file of the write).
-No name beside the live index is
-shared,
+No name beside the live index is shared,
 so the copy is never the live index and never another client's file,
-a foreign lock of the same name does not stop a
-landing whose live index is absent,
+a foreign lock of the same name does not stop a landing whose live index is absent,
 the name does not grow with the live index's,
-and a pile of abandoned copies cannot use up
-names.
+and a pile of abandoned copies cannot use up names.
 The copy is created owner-only before its first byte,
 filled from the live index while the lock is held,
-and given the
-live index's own mode afterwards (the mode Git gave that file,
+and given the live index's own mode afterwards (the mode Git gave that file,
 which an index installed without a change keeps).
-The directory
-goes with the value;
+The directory goes with the value;
 a landing sweeps the directories of a service that died,
 recognised by the name,
-the marker and the death
-of the process the marker names,
+the marker and the death of the process the marker names,
 never by the name alone.
 The lock's release renames the copy over the live index
 (`IndexLock::release_with_record`),
 after syncing the index's directory.
 The only caller is `follow_up` in `service_land.rs`,
 which owns the lock;
-it is reached from the landing with the lock that
-`acquire_noting_wait` gave,
+it is reached from the landing with the lock that `acquire_noting_wait` gave,
 and from the restart with the lock that `try_acquire` gave.
 So a foreign `git add` finds the lock taken from the copy to the installation,
 and what it staged before is in the copy.
 The installed index is recorded in the journal (`<batch>.indexed`,
 holding the commit,
-synced) after the rename and before the
-lock is removed,
+synced) after the rename and before the lock is removed,
 and a record that cannot be made (or an installation whose directory cannot be synced,
-or a panic that unwinds
-through the record) keeps the lock for the restart to reclaim.
-The finished batch is made durable (its journal directory synced)
-before its completion record is removed.
+or a panic that unwinds through the record) keeps the lock for the restart to reclaim.
+The finished batch is made durable (its journal directory synced) before its completion record is removed.
 A completion record that exists and cannot be read stops the restart,
-which leaves the
-batch open and the index alone,
+which leaves the batch open and the index alone,
 because only a missing record means the update was not installed.
 A restart that finds the record does not replay the index update,
-which would overwrite what another program staged after the
-lock was given up;
+which would overwrite what another program staged after the lock was given up;
 it retries only the conclusion state,
 so a cleanup that failed never makes the index update replayable.
 The checked-out branch is read from the Git directory of the worktree the request recorded (not from the directory the
-index
-sits in),
+index sits in),
 again once the lock is held and before the ref moves (a worktree can switch while the lock is awaited),
 and once more
 after the ref moved,
-because Git refuses `symref-verify HEAD` beside an update of the branch `HEAD` names ("multiple
-updates
+because Git refuses `symref-verify HEAD` beside an update of the branch `HEAD` names ("multiple updates
 for 'HEAD'"),
 so the move cannot verify it in its own transaction;
-a worktree that left the branch in that window keeps its own
-index.
-A restart that finds the worktree on another branch finishes the batch without touching the worktree's own
-index,
-still
-finishes an index kept in another file (`GIT_INDEX_FILE`),
+a worktree that left the branch in that window keeps its own index.
+A restart that finds the worktree on another branch finishes the batch without touching the worktree's own index,
+still finishes an index kept in another file (`GIT_INDEX_FILE`),
 and keeps the batch open until the conclusion state is removed.
 The landing records the entries of its index paths under the lock before the branch moves (`<batch>.start`,
 synced),
-and a
-restart that has to replay an update that was never installed resets only the paths still at those entries;
-a path staged since
-keeps its staging and a one-line notice says so.
+and a restart that has to replay an update that was never installed resets only the paths still at those entries;
+a path staged since keeps its staging and a one-line notice says so.
 A batch with no record (a commit Git built,
 an older batch,
-an index form the
-entries are not read from) replays every path as before;
+an index form the entries are not read from) replays every path as before;
 a record that cannot be read stops the replay.
 The result goes to a temporary file made exclusively beside the copy,
 given Git's index file mode before any byte is written
 (created as Git creates its lock file,
 so the mask and any default ACL of the directory apply,
-then `adjust_shared_perm`'s
-calculation from the mode the file really has),
+then `adjust_shared_perm`'s calculation from the mode the file really has),
 flushed to the disk,
 and renamed over the copy;
-an interrupted write is
-tried again,
+an interrupted write is tried again,
 and a run removes only the file it made.
 An entry another session staged in the same second as the copy is racily clean to Git,
 so the update leaves that landing to Git.
@@ -23192,8 +21946,7 @@ whatever the number of worktrees that share it
 the reclaim takes its place in the claim chain beside the stale lock and checks that the name
 still refers to it before it unlinks (`reclaim_if`;
 "One reclaimer per stale lock").
-A reclaimer that finds a running claimer ahead
-backs off,
+A reclaimer that finds a running claimer ahead backs off,
 and a person's `rm index.lock` in the two system calls between the check and the unlink stays open.
 Whatever the update does not reproduce (the list is in the planning section) is left to `git reset --no-refresh` on the same
 private file,
@@ -23400,15 +22153,13 @@ written once and read whole
 (`doc/decision/cli-git-zfs-removal-side-records-and-the-adds-record-accepted.md`;
 `doc/planning/cli-git-zfs-removal-destruction-plan-record-design.md`):
 
-- The removal intent is the clone's own local property
-  `org.monochromatic:git-worktree-clone-mount-desired-state`,
+- The removal intent is the clone's own local property `org.monochromatic:git-worktree-clone-mount-desired-state`,
   carrying `v1:<nonce>:unmount` under a nonce this removal made.
   It is the one durable request,
   its answer is a mount receipt for the same nonce,
   and it is read and answered by the mount handler,
   not by the removal.
-- The destruction plan is one file in
-  `<common Git directory>/monochromatic-git-policy-cli/clone-destruction-plans/`,
+- The destruction plan is one file in `<common Git directory>/monochromatic-git-policy-cli/clone-destruction-plans/`,
   named by the clone's canonical numeric GUID and by nothing else,
   because a slot's name is used again when a worktree is added again at one path.
   It holds a version line,
@@ -23432,8 +22183,7 @@ written once and read whole
   GUID,
   group and name.
   A removal never rebuilds it and never updates it to match an external change.
-- The origin cleanup record is one file in
-  `<common Git directory>/monochromatic-git-policy-cli/origin-cleanups/`,
+- The origin cleanup record is one file in `<common Git directory>/monochromatic-git-policy-cli/origin-cleanups/`,
   named by the origin snapshot's own name,
   which is the add's prefix `git-worktree-clone-origin-` and its 32 lowercase hexadecimal digits.
   It holds a version line,
@@ -23683,8 +22433,7 @@ never the commit.
 Real Git writes a commit's objects and moves the branch in one command,
 so the objects of a commit it makes are named the instant they exist:
 on this host,
-six commits made by `/usr/bin/git` left the commit object and the branch's file
-0 to 1.3 ms apart.
+six commits made by `/usr/bin/git` left the commit object and the branch's file 0 to 1.3 ms apart.
 
 A wrapper commit's objects exist earlier than the branch that will name them,
 and `refs/worktree/cli-git-service/<batch>`,
@@ -23732,8 +22481,7 @@ item 1.5,
 "Commit and say so";
 `src/the_background_commit_helper/landing_commits/service_land_without_its_scratch_reference.rs`).
 
-The `git add` prediction copies the real index into
-`<git-dir>/cli-git-add-policy-<pid>-<nanoseconds>-<count>`,
+The `git add` prediction copies the real index into `<git-dir>/cli-git-add-policy-<pid>-<nanoseconds>-<count>`,
 `0700`,
 on the same file system as the real index,
 with the real index's access and modification times.
@@ -23742,8 +22490,7 @@ The copy is built under a staging name,
 with its `owner` record already inside it - the writer's process id,
 the platform's identity of its birth
 and its PID namespace - and one `rename` publishes it under the name a sweep visits,
-so a copy this
-release publishes always names its writer.
+so a copy this release publishes always names its writer.
 The command removes the directory on every path it ends by;
 every copy made later sweeps the directory it is created in and removes a copy only when its
 record proves the owner gone
@@ -23767,43 +22514,29 @@ and what it does not (the supported concurrency,
 written 2026-11-04):
 
 - Supported while a commit is prepared and landed:
-  any maintenance that keeps
-  Git's default grace period for unreferenced
-  objects,
+  any maintenance that keeps Git's default grace period for unreferenced objects,
   which are `git gc`,
   `git gc --auto`,
-  `git maintenance run` (including the
-  `maintenance run --auto` the landing starts
+  `git maintenance run` (including the `maintenance run --auto` the landing starts
   after a landing) and `git prune` with the default `gc.pruneExpire`.
-  They
-  remove no unreferenced object younger than the
-  grace period (two weeks by default).
+  They remove no unreferenced object younger than the grace period (two weeks by default).
   `git gc` repacks with `-A`,
-  so unreachable
-  objects of a pack that the import kept become
-  loose objects first and are then subject to the same grace period.
+  so unreachable objects of a pack that the import kept become loose objects first and are then subject to the same grace period.
 - Not supported while a commit is prepared or landed:
   maintenance that drops unreferenced objects at once.
-  That is
-  `git prune --expire=now`,
+  That is `git prune --expire=now`,
   `git gc --prune=now`,
-  any setting of
-  `gc.pruneExpire=now`,
-  and `git repack -a -d` (which discards the
-  unreachable objects of the packs it replaces).
-  Git's own manual says the same of
-  `git gc` run while another process writes
+  any setting of `gc.pruneExpire=now`,
+  and `git repack -a -d` (which discards the unreachable objects of the packs it replaces).
+  Git's own manual says the same of `git gc` run while another process writes
   ("when git gc runs concurrently with another process,
-  there is a risk of it
-  deleting an object that the other process is using
+  there is a risk of it deleting an object that the other process is using
   but hasn't created a reference to";
   the installed 2.56.0 manual,
   section NOTES of git-gc).
-- What the wrapper does about the unsupported case is detect it where it can and
-  say so,
+- What the wrapper does about the unsupported case is detect it where it can and say so,
   not prevent it.
-  Before the landing
-  imports anything or moves the branch,
+  Before the landing imports anything or moves the branch,
   the objects the request names are looked up
   (a blob,
   a tree,
@@ -23814,8 +22547,7 @@ written 2026-11-04):
   and the commit ends with a plain message;
   the wrapper does not prepare the commit again.
   An object removed after that look and before the branch moves is not prevented.
-  The reference
-  `refs/worktree/cli-git-service/<batch>` that the import creates
+  The reference `refs/worktree/cli-git-service/<batch>` that the import creates
   is a reachability root for any collector that reads references after it exists;
   a collector that took its snapshot of the
   references before it was created and sweeps afterwards is not stopped by it.
@@ -23834,8 +22566,7 @@ written 2026-11-04):
   all in the worktree's own Git directory,
   where a per-worktree reference lives
   (measured on Git 2.56.0:
-  in a linked worktree `update-ref` writes
-  `.git/worktrees/<id>/refs/worktree/cli-git-service/<batch>`,
+  in a linked worktree `update-ref` writes `.git/worktrees/<id>/refs/worktree/cli-git-service/<batch>`,
   and `git rev-parse --git-path` names the same file).
   Git writes it instead wherever its write would differ:
   a reference store `core.fsync` flushes,
@@ -23899,8 +22630,7 @@ verbatim:
 "No the wrapper should never append --quiet.
 Letting native git emit whatever it wants to is expected."
 A `--quiet` or `-q` that the user typed reaches Git untouched,
-and Git's own standard output and standard error
-reach the user as Git emits them.
+and Git's own standard output and standard error reach the user as Git emits them.
 The same holds for every Git run the wrapper or the service starts on its own.
 Owner decision (2026-11-03),
 verbatim:
@@ -23914,19 +22644,16 @@ clean,
 init) should drop `--quiet` too.
 No such run carries `--quiet` or `-q` where the option only hides messages or progress.
 Git's words are not discarded with the capture of the run:
-the service records them as one entry at priority `info` in
-its log,
+the service records them as one entry at priority `info` in its log,
 which is the file of the worktree's service beside its address and a line in the journal
 under the identifier every entry of the service carries,
 and the wrapper records the words of a run it made while
 carrying out the person's command as one client entry in the journal (`journalctl --identifier=monochromatic-git-policy-cli`);
-both carry the field
-`CLI_GIT_INNER_COMMAND`,
+both carry the field `CLI_GIT_INNER_COMMAND`,
 mask the secrets of URLs,
 and are made only when the run said something.
 The person's own streams carry what native Git's command prints:
-the isolated merge's fast-forward says "Updating a..b" and
-"Fast-forward" on standard output,
+the isolated merge's fast-forward says "Updating a..b" and "Fast-forward" on standard output,
 and that goes to the journal,
 while a warning on its standard error still reaches the person.
 `git reset` without `-q` lists as "Unstaged changes after reset:"
@@ -23950,8 +22677,7 @@ from the scratch repository,
 and the wrapper prints no summary of its own for it.
 A commit the service builds itself,
 with no `git commit` run,
-still prints the one summary line the wrapper writes
-once the branch has moved.
+still prints the one summary line the wrapper writes once the branch has moved.
 A commit that Git builds again because the branch moved prints Git's summary for each build,
 so the line of a build that did not land can precede the line of the commit that did.
 Owner decision (2026-11-03),
@@ -24064,8 +22790,7 @@ the first token after `commit` is in option position whatever it spells,
 so no option the caller wrote can take `--dry-run` as its value,
 and no `--` the caller wrote can put it after the end of the options
 (`git commit -m -- -i` is asked as `git commit --dry-run -m -- -i`).
-The question is asked in the directory the commit's own Git runs in and with the
-`-C` tokens removed,
+The question is asked in the directory the commit's own Git runs in and with the `-C` tokens removed,
 so one `-C` chain moves Git once,
 and `--git-dir`,
 `--work-tree`,
@@ -24081,8 +22806,7 @@ which the option's position is what keeps,
 and a control over every generated command line records `HEAD`,
 every reference,
 the index bytes and the worktree before and after the question.
-A form whose rule stands but whose own answer from Git is that it would run the
-command is not refused:
+A form whose rule stands but whose own answer from Git is that it would run the command is not refused:
 zero is Git's answer that the form is one it accepts,
 the dry run made no commit,
 and the transaction that follows makes the one commit the caller asked for,
@@ -24092,8 +22816,7 @@ so nothing is staged,
 no reference moves and the commit service is not reached,
 and a command Git accepts costs one comparison of the parsed region and no process.
 When real Git gives no answer,
-the sentence is the wrapper's own and it names the form and which of the three
-happened:
+the sentence is the wrapper's own and it names the form and which of the three happened:
 Git could not be started,
 Git showed no sign of work for the bound of that step and was ended,
 or Git ended without an exit status.
@@ -24128,17 +22851,14 @@ That claim is made only for a path whose committed blob holds a marker line as G
 the size of `conflict-marker-size` from the attributes,
 seven by default,
 equal `<`
-or `>` characters
-followed by white space,
+or `>` characters followed by white space,
 as Git's `is_conflict_marker` reads a line);
 a path the person resolved by editing,
-with no marker line
-left,
+with no marker line left,
 is counted as resolved and nothing is said about markers for it.
 Whenever a commit of named paths leaves a merge or a cherry-pick in progress,
 with markers committed or not,
-standard error
-carries one more line that says so and names how to finish it:
+standard error carries one more line that says so and names how to finish it:
 stage any file still unmerged,
 then `git commit` with no paths,
 or `git merge --continue` (`git cherry-pick --continue`);
@@ -24155,15 +22875,12 @@ Git refuses it (`builtin/commit.c:348`,
 and the service instead stages the working copy of each unmerged file in the commit's private index,
 as `git add --all` stages it,
 and builds the merge commit Git would build for a resolved merge (the parents,
-the message and the removal of the merge state
-are Git's).
+the message and the removal of the merge state are Git's).
 The markers in those files are committed,
-and the same warning as for a named path names each file and says how to fix it in a
-follow-up commit.
+and the same warning as for a named path names each file and says how to fix it in a follow-up commit.
 `git commit -a` over unmerged files does the same:
 it stages the working copy of every tracked file,
-so it commits their markers and warns for each
-such file in the same words (owner:
+so it commits their markers and warns for each such file in the same words (owner:
 "Committing a conflicted path is fine.
 Warn and commit anyway").
 Options that select the whole index (`--all`,
@@ -24177,8 +22894,7 @@ Options that select the whole index (`--all`,
 The commit's scratch directory holds the private indexes and,
 when real Git must build the commit,
 the scratch repository.
-It is made at
-`<common-dir>/monochromatic-git-policy-cli-scratch/monochromatic-git-policy-cli-service-<id>-<attempt>`,
+It is made at `<common-dir>/monochromatic-git-policy-cli-scratch/monochromatic-git-policy-cli-service-<id>-<attempt>`,
 inside the repository scratch directory,
 and never in the worktree's own Git directory as releases before this one made it.
 The attempt's number is in the name because the service removes the tree of an attempt once that attempt's landing is over,
@@ -24389,8 +23105,7 @@ and the stopped command resumes without the private index it was writing:
 its next Git child fails,
 and the commit reports that failure.
 No rule distinguishes a stopped command from a killed one,
-because the only fact that would (a process that still exists)
-is exactly the fact that cannot be acted on:
+because the only fact that would (a process that still exists) is exactly the fact that cannot be acted on:
 the tree of a killed client whose request is queued belongs to a process that is gone,
 and the landing that read it may still be running.
 The window is therefore the whole of a stop longer than two hours,
@@ -24410,8 +23125,7 @@ A queued request loses more than its private index in the same window,
 and the sequence needs a **service** stopped,
 not only a command:
 a client prepares a conclusion commit and the service queues the request;
-the service is frozen before that landing and stays frozen for longer than
-`SCRATCH_TREE_ABANDONED_AFTER`,
+the service is frozen before that landing and stays frozen for longer than `SCRATCH_TREE_ABANDONED_AFTER`,
 so its queue survives;
 the client is killed,
 so nothing renews the tree and nothing can withdraw the request;
@@ -24486,8 +23200,7 @@ these private entries:
   and 12.2 ms for 20,001 refs,
   while creating loose refs through `update-ref --stdin` took 34.3 ms and 4166.9 ms.
 - `objects`,
-  an object store whose `objects/info/alternates` names the absolute real object directory
-  resolved at invocation
+  an object store whose `objects/info/alternates` names the absolute real object directory resolved at invocation
   (`git rev-parse --git-path objects` in the owning worktree).
   Git is started with `GIT_OBJECT_DIRECTORY` naming that real directory,
   so what it writes lands in the real store.
@@ -24542,16 +23255,14 @@ Git 2.56.1 starts its automatic maintenance after each commit it makes
 (`maintenance run --auto`,
 detached by default,
 `prepare_auto_maintenance` in Git's `run-command.c`),
-and that run's `worktree-prune` task
-removes every `worktrees/<id>` that is not locked and holds no `gitdir` file,
+and that run's `worktree-prune` task removes every `worktrees/<id>` that is not locked and holds no `gitdir` file,
 then the folder it leaves empty
 (`should_prune_worktree` in Git's `worktree.c`,
 `delete_worktrees_dir_if_empty` in `builtin/worktree.c`),
 and the wrapper's own landing runs the same upkeep
 (see "Maintenance that may run while a commit is made").
 So a member never depends on that folder,
-and a folder a person or a command writes there by hand
-is not there for the next command to read.
+and a folder a person or a command writes there by hand is not there for the next command to read.
 A lock,
 and the file a command stages a lock in
 (`<lock name>.cli-git-marker-<pid>.<pid namespace>-<batch>-<token>`),
@@ -24608,8 +23319,7 @@ a symbolic link to a file,
 a directory this account cannot write or cannot read,
 and a directory on another filesystem are each linked exactly as they stand,
 so a wrapped commit runs with the layout real Git's commit runs with.
-Where the name cannot be made (an unwritable Git directory)
-the creation leaves the link and no commit fails for it:
+Where the name cannot be made (an unwritable Git directory) the creation leaves the link and no commit fails for it:
 a filter that needs the store reports what it cannot write,
 which is where real Git's commit fails too.
 `git-lfs` 3.8.1 keeps that store in the common Git directory,
@@ -24648,8 +23358,7 @@ The shadow `config` has this layout:
   so the real config cannot redirect the shadow's worktree.
 - `gc.auto` and `maintenance.auto` follow the include,
   so native `git commit`'s automatic maintenance
-  (`run_auto_maintenance` in Git's `builtin/commit.c`)
-  never runs in the shadow.
+  (`run_auto_maintenance` in Git's `builtin/commit.c`) never runs in the shadow.
 - `hook.post-commit.enabled` follows the include,
   so the native commit never runs `post-commit` in the shadow,
   and nothing runs it after landing.
@@ -24667,8 +23376,7 @@ and the owner chose to stop paying it on every commit
 (this section;
 the questions file's section "May a commit take its private repository from a pool made ahead?"
 left for it on 2026-11-19,
-with the answer
-"Pool made ahead (Recommended),
+with the answer "Pool made ahead (Recommended),
 We don't need to build a shadow for every commit.
 Be smarter.").
 So a commit takes a finished shadow from a pool when the pool holds one this invocation can use,
@@ -24722,8 +23430,7 @@ which is what a shadow a commit has used holds.
 
 The service draws a finished shadow out of the pool before a commit asks for one,
 and hands it over:
-this is the option of
-`doc/planning/git-policy-cli-shadow-pool-claim-rename-options.md`
+this is the option of `doc/planning/git-policy-cli-shadow-pool-claim-rename-options.md`
 that the owner decided for on 2026-11-11,
 in its checked form,
 so every question a claim asks is asked of the tree that is handed out.
@@ -25024,30 +23731,26 @@ the wrapper writes no hook entry,
 passes no hooks path of a directory it made,
 and reads the name it was started under in one module only,
 the ZED history event's,
-where that name selects the clone-mount sweep and the modes' own `--help` and
-`--version`,
+where that name selects the clone-mount sweep and the modes' own `--help` and `--version`,
 and nothing else a Git command means
 (`doc/decision/cli-git-zfs-the-zed-hook-name-selects-a-root-mode-and-oomd-reads-cgroups.md`).
 
 - Every real-Git start of the wrapper carries `-c core.hooksPath=/dev/null/cli-git-no-hooks` and
   `-c hook.<event>.enabled=false` for every hook event Git 2.56.0 knows (`HOOK_EVENTS` in `hooks_off.rs`,
-  checked
-  against the host Git by a control),
+  checked against the host Git by a control),
   after the caller's global options and before the subcommand.
   `hook.<event>.enabled=false` switches off every configured hook of the event whatever its name
   (`doc/troubleshooting/git-hook-disable-switches.md`),
   and `core.hooksPath` switches off the hook files.
 - The shadow's `config` switches every hook event off after its include,
-  so no hook runs in the shadow whatever the
-  real config defines,
+  so no hook runs in the shadow whatever the real config defines,
   and the native commit repeats the hooks-off hooks path after the caller's global options.
 - The native commit runs `git <caller global options> --git-dir=<shadow> -c include.path=<scratch>/native-commit.config
   -c core.hooksPath=/dev/null/cli-git-no-hooks commit ...` with no `--work-tree`:
   the shadow's `config` names the work tree.
   A caller's `-c core.worktree` cannot redirect it:
   with an explicit `--git-dir`,
-  Git reads the work tree from the git
-  directory's own config file only (measured on Git 2.56.0),
+  Git reads the work tree from the git directory's own config file only (measured on Git 2.56.0),
   and the wrapper removes `GIT_WORK_TREE` from the environment.
 - `native-commit.config` in the commit's scratch directory states every entry of the keys native `git commit`
   reads that the invocation resolved,
@@ -25055,44 +23758,35 @@ and nothing else a Git command means
   because an `includeIf` condition that names the real Git directory no longer matches in the shadow.
   The entries travel in one included file and not as `-c` settings:
   a `-c key=value` argument stops a key at its first equals sign,
-  so a subsection such as
-  `[trailer "review=bot"]` would lose its configuration,
+  so a subsection such as `[trailer "review=bot"]` would lose its configuration,
   and an argument stops at the platform's single-argument limit,
   which a configured value can exceed (measured on Git 2.56.0:
-  262144 bytes is
-  `Argument list too long` as one argument,
+  262144 bytes is `Argument list too long` as one argument,
   and reads back from the file unchanged).
 - A repository that configures hooks gets one `configuration-warning` event (code `external-hooks-unsupported`) on
   each commit,
   decided from the configuration snapshot the commit already holds:
   it names the `hook.<name>` keys,
-  their
-  events and the ways forward (remove the keys,
+  their events and the ways forward (remove the keys,
   or express what the hook checked as a monochromatic-git-policy-cli policy under `policies`
   in `monochromatic-git-policy-cli.config.jsonc`).
   A hook the author switched off is not named:
-  neither by its own `hook.<name>.enabled=false` nor by every event it asks for having
-  `hook.<event>.enabled=false`,
+  neither by its own `hook.<name>.enabled=false` nor by every event it asks for having `hook.<event>.enabled=false`,
   which is Git's own switch for the whole event
   (`git hook list` reports such a hook as `event-disabled`).
   The two switches are read from different places,
   because the wrapper supplies only one of them:
   - `hook.<event>.enabled` is read from the configuration files,
     the `command` scope left out,
-    because the
-    wrapper itself supplies `false` for every event on every Git it starts,
-    a Git child passes those values on through
-    `GIT_CONFIG_PARAMETERS`,
-    and reading them here let the wrapper's own suppression hide a hook the person
-    configured,
+    because the wrapper itself supplies `false` for every event on every Git it starts,
+    a Git child passes those values on through `GIT_CONFIG_PARAMETERS`,
+    and reading them here let the wrapper's own suppression hide a hook the person configured,
     from doctor and from the commit warning alike.
   - `hook.<name>.enabled` is read the way Git reads it,
     every scope,
-    the `command` one last and
-    winning,
+    the `command` one last and winning,
     because the wrapper writes no such switch at all:
-    a `-c hook.<name>.enabled=true` is the caller's own
-    choice,
+    a `-c hook.<name>.enabled=true` is the caller's own choice,
     and a `-c ...=false` is too,
     so neither is discarded.
   A hook that asks for no event,
@@ -25121,8 +23815,7 @@ The programs Git starts for its own features (filters,
 editors,
 signing programs,
 credential helpers) are Git's,
-not the
-wrapper's,
+not the wrapper's,
 and stay;
 a program that is a hook event is switched off.
 `core.fsmonitor` is among them,
@@ -25191,8 +23884,7 @@ The owner's answer of 2026-12-07 builds this shape
 "The 10,000-file commit is built inside the cost rule"),
 and keeps the bytes such a path is meant to hold by leaving it to Git:
 a path a clean filter rewrites,
-and a path whose
-`text` or `eol` attribute lets Git change its line endings while its bytes hold a carriage return,
+and a path whose `text` or `eol` attribute lets Git change its line endings while its bytes hold a carriage return,
 are asked of Git in one `git check-attr` start over the whole selection and staged by `git add`,
 which runs the filter and stores what Git stores.
 A path whose `filter` attribute names a clean filter is left to `git add` whatever its bytes hold,
@@ -25372,9 +24064,7 @@ For injected commit-only semantics:
     Real Git 2.56.0 on a disposable repository refuses the same command line either way:
     `git commit -- <untracked ignored path>` exits 1,
     its pathspec matching no file Git knows,
-    and `git add -- <the same path>` exits 1 with
-    "The following paths are ignored by one of your .gitignore files"
-    and the force-add hint.
+    and `git add -- <the same path>` exits 1 with "The following paths are ignored by one of your .gitignore files" and the force-add hint.
     A backslash is Git's escape and not a pattern character:
     `a\b.txt` names the file whose pathname spells it when one is there.
     Every other element is a directory,
@@ -25414,8 +24104,7 @@ For injected commit-only semantics:
     `caller_pathspec_request`).
     An empty pathspec file stages nothing,
     as native Git commits nothing for one.
-    A pathspec file with more bytes than one command line may carry is passed as a file with
-    `git add --update`,
+    A pathspec file with more bytes than one command line may carry is passed as a file with `git add --update`,
     so the commit takes only the tracked paths it matches and a file nothing staged stays out
     (`commit_selection_staging.rs`,
     `stage_the_callers_pathspec_file`).
@@ -25425,8 +24114,7 @@ For injected commit-only semantics:
     a pathspec file this wrapper cannot read is left to Git alone.
 4.  Apply policy patches to the commit index.
     A corrected pass's bytes join the commit's own pack,
-    which step 3 wrote and which holds the worktree's bytes at the
-    paths it took,
+    which step 3 wrote and which holds the worktree's bytes at the paths it took,
     and the pass then writes the entries in one `git update-index --add -z --index-info` start,
     so a correcting pass starts no `git hash-object` at all
     (`commit_convergence.rs`,
@@ -25621,8 +24309,7 @@ the regions it leaves are then diffed by word
 and by the bytes between words (the `similar` crate,
 Myers algorithm,
 no other feature of it),
-and kept only when every part of
-the region resolves;
+and kept only when every part of the region resolves;
 a file is resolved only when every region resolves.
 The conflict style is the decision here,
 not the diff algorithm:
@@ -25717,8 +24404,7 @@ On the measured set the refusals took both triples that wrote a doubled word
 and the 71 lines no side holds that 34 resolved files had joined across lines,
 leaving the 21 lines that are each the merge of a single line all three held.
 The controls are the three stages of merge `ef43afe9f9`
-and a reduced replica of the two blocks merge `31f72ecf12` left in
-`doc/handover/questions-for-the-owner.md`,
+and a reduced replica of the two blocks merge `31f72ecf12` left in `doc/handover/questions-for-the-owner.md`,
 in `src/merge/word_merge_refusals/`;
 that replica is the shape the pass declines,
 and its file stayed a conflict in the merge,
@@ -25770,9 +24456,7 @@ And a region whose two parts each hold only lines of the base's part,
 in the base's order,
 is one where both sides only deleted lines,
 so the union of the two deletions is the only right answer there:
-a word merge of such a region that would write the lines
-in an order one part does not hold them in
-is refused rather than merged,
+a word merge of such a region that would write the lines in an order one part does not hold them in is refused rather than merged,
 and keeps both sides
 (`writes_past_what_the_sides_leave` in the same file).
 The order is judged only there,
@@ -25797,8 +24481,7 @@ and every candidate of that merge keeps its conflict
 `src/combining_two_versions_of_the_same_file/rerunning_a_merge_word_by_word/merge_second_pass_tree.rs`).
 
 A conflicted file is a candidate only when all three stages exist with one mode that is a plain file,
-none holds a NUL byte in its
-first 8000 bytes (Git's `FIRST_FEW_BYTES`,
+none holds a NUL byte in its first 8000 bytes (Git's `FIRST_FEW_BYTES`,
 `xdiff-interface.c` line 197),
 none is larger than 8 MiB,
 and the `merge` attribute is unspecified,
@@ -25812,8 +24495,7 @@ above which its merge calls a file binary
 (`merge-ll.c` lines 117 to 122);
 the pass takes the smaller of that and 8 MiB,
 which is measured:
-texts that share no line took
-0.08 s and 45 MB at 1 MiB,
+texts that share no line took 0.08 s and 45 MB at 1 MiB,
 0.73 s and 352 MB at 8 MiB,
 4.12 s and 1320 MB at 32 MiB,
 so Git's limit would not bound the cost.
@@ -25829,12 +24511,10 @@ a conflicted merge computed from objects with another session's staged work gets
 `merge_tree`);
 with a clean index the conflict is native Git's,
 which stops and writes the markers,
-and the pass then runs on the
-stopped merge here,
+and the pass then runs on the stopped merge here,
 because the ending commit then goes through the wrapper's commit path and its policies (the control
 `the_ending_commit_is_judged_by_the_repositorys_policies` pins that for the stopped path;
-whether a merge completed from objects is
-judged by the same policies was not measured).
+whether a merge completed from objects is judged by the same policies was not measured).
 The repository is the one the command line names,
 whichever way it names it:
 the two steps that read the conflicts and re-merge them start Git at the top of the work tree,
@@ -25858,8 +24538,7 @@ it is walked a window at a time to answer whether any entry carries a conflict s
 which is what decides whether a person is told the pass did not run
 (`src/combining_two_versions_of_the_same_file/rerunning_a_merge_word_by_word/merge_second_pass_worktree_watch_index.rs`).
 Only the paths that were not unmerged before the command and are unmerged after it are candidates,
-so a file a person is
-resolving by hand is never replaced by a later command that fails on it.
+so a file a person is resolving by hand is never replaced by a later command that fails on it.
 The stages are read with one `git cat-file --batch`,
 the attributes with one `git check-attr`;
 each file that resolves is written as a blob (`git hash-object -w`),
@@ -25889,11 +24568,9 @@ while the blobs stay readable,
 which is the handle a person needs to check what the merge did,
 for a merge a person finishes and for the merges from objects that leave no stage at all.
 Each merged file is one journal entry of priority `warning` under `SYSLOG_IDENTIFIER` `monochromatic-git-policy-cli`,
-with the fields
-`CLI_GIT_WORD_MERGE_FILE`,
+with the fields `CLI_GIT_WORD_MERGE_FILE`,
 `CLI_GIT_WORD_MERGE_OPERATION`,
-`CLI_GIT_WORD_MERGE_PARTS` and
-`CLI_GIT_WORD_MERGE_BLOBS`
+`CLI_GIT_WORD_MERGE_PARTS` and `CLI_GIT_WORD_MERGE_BLOBS`
 (`base=<oid>,ours=<oid>,theirs=<oid>`,
 with `none` for a stage the merge had not).
 
@@ -25903,8 +24580,7 @@ whether or not a finish follows it:
 the pass has already changed the index and the worktree,
 so no later step can be the only account of that change.
 A file the pass does not install moved while it computed the merge
-(another command resolved it and
-`git add`ed it,
+(another command resolved it and `git add`ed it,
 or a person edited it),
 and one line names each such path:
 what the worktree held at each of those paths is read the moment the command left them,
@@ -25933,8 +24609,7 @@ and one that is no plain file when opened
 (a named pipe,
 a device,
 a directory,
-a link)
-are recorded as nothing to compare,
+a link) are recorded as nothing to compare,
 two nothings are never equal,
 and such a path keeps what is there now,
 with a line of its own naming it
@@ -25980,8 +24655,7 @@ When a finish is planned the line says the wrapper finishes the operation below;
 otherwise it says what is left to do.
 A finish that does not end the operation (a commit the commit service cannot be reached for,
 a commit a policy refuses,
-any other failure of the ending step)
-is followed by one line naming the state the person will find,
+any other failure of the ending step) is followed by one line naming the state the person will find,
 read from the index and from the Git directory as it is after that step:
 the operation did not finish,
 the files the pass staged as resolved are named,
@@ -26016,33 +24690,26 @@ the operation is finished the way Git finishes it after a clean run
 (owner decision of 2026-11-03,
 "Finish like a clean merge"),
 through the wrapper's own command path:
-the continuing step is
-`run_process` of this process,
+the continuing step is `run_process` of this process,
 so the commit policies apply to it and a later pick of a rebase that conflicts gets the pass again
 (nested no deeper than the budget the outermost finish takes from its input:
 a rebase's remaining todo length plus one,
-a
-cherry-pick or revert sequence's todo length,
+a cherry-pick or revert sequence's todo length,
 one for a merge;
 past it the operation stays stopped).
 The exit status and the output are the finishing command's;
 what Git printed when it stopped (`CONFLICT` lines,
-"Automatic merge
-failed") is already out and stays.
+"Automatic merge failed") is already out and stays.
 What Git does after a clean run,
 from the Git 2.56.0 source:
 - `merge` and the merge of a `pull`:
   a clean merge that wants a commit commits (`builtin/merge.c` line 1828,
-  `prepare_to_commit`
-  line 905);
+  `prepare_to_commit` line 905);
   with `--no-commit` or `--squash` it prints "Automatic merge went well;
-  stopped before committing as requested" to
-  standard error and exits 0 (lines 1867 to 1873).
+  stopped before committing as requested" to standard error and exits 0 (lines 1867 to 1873).
   The wrapper does the same for those two options,
-  and otherwise runs
-  `git commit` through its own path with `--no-edit --cleanup=whitespace` (the prepared message,
-  with the conflict hint
-  cut from `MERGE_MSG`,
+  and otherwise runs `git commit` through its own path with `--no-edit --cleanup=whitespace` (the prepared message,
+  with the conflict hint cut from `MERGE_MSG`,
   `append_conflicts_hint`,
   `sequencer.c` line 722,
   and the lines of every part the pass settled added after it,
@@ -26051,38 +24718,29 @@ from the Git 2.56.0 source:
   plain `git commit`.
   The editor is wanted by `--edit`/`-e`,
   or by default when no `-m`/`-F` was given,
-  `GIT_MERGE_AUTOEDIT` is unset and standard
-  input and output are one terminal (`default_edit_option`,
+  `GIT_MERGE_AUTOEDIT` is unset and standard input and output are one terminal (`default_edit_option`,
   lines 1158 to 1180).
   `-S`,
   `--gpg-sign`,
-  `--no-gpg-sign` and
-  `--signoff` are handed to the commit.
+  `--no-gpg-sign` and `--signoff` are handed to the commit.
   `--autostash` and `merge.autoStash` need nothing:
-  the ending `git commit` applies
-  `MERGE_AUTOSTASH` after it concludes the merge (`builtin/commit.c` line 1982),
+  the ending `git commit` applies `MERGE_AUTOSTASH` after it concludes the merge (`builtin/commit.c` line 1982),
   as a clean merge's `finish` does
   (`builtin/merge.c` line 1848).
   The wrapper's commit builds the commit in a shadow repository,
-  which now holds a private copy of
-  `MERGE_AUTOSTASH`;
+  which now holds a private copy of `MERGE_AUTOSTASH`;
   landing removes the real pseudoref when the shadow consumed it (`conclusion_cleanup.rs`).
   A stash whose apply conflicts when the commit concludes the merge (the finish's,
-  or the person's own `git commit`)
-  is stored by Git in the
-  scratch repository's private `refs/stash`,
+  or the person's own `git commit`) is stored by Git in the scratch repository's private `refs/stash`,
   with its conflict stages in the commit's private index.
   The landing carries both back
   (`autostash_carry.rs`):
   the stash is stored in the repository with `git stash store -m autostash` (once;
-  the objects are
-  already in the repository's store,
+  the objects are already in the repository's store,
   because the scratch repository writes there),
-  by `remove_conclusion_state` before it removes
-  the pseudoref,
+  by `remove_conclusion_state` before it removes the pseudoref,
   and the stages are put into the index the landing installs,
-  under the lock it holds (`follow_up` in
-  `service_land.rs`).
+  under the lock it holds (`follow_up` in `service_land.rs`).
   The finish therefore ends a conflicting autostash as Git does and declines nothing (the dry run of the apply that once
   declined it was retired).
   The controls `a_merge_autostash_that_conflicts_on_apply_keeps_the_work_as_git_keeps_it`,
@@ -26090,8 +24748,7 @@ from the Git 2.56.0 source:
   `a_commit_that_applies_a_conflicting_autostash_keeps_the_stash_as_git_keeps_it` and
   `a_commit_over_unsaved_changes_to_a_stash_file_keeps_the_stash_as_git_keeps_it` compare the stash list,
   the status,
-  the files and
-  the exit status with a twin repository that real Git runs.
+  the files and the exit status with a twin repository that real Git runs.
   A
   `branch.<name>.mergeoptions` value of the checked-out branch is split as Git splits it (`alias.c` lines 126 to 180) and read
   before the command line (`merge.c` lines 1407 to 1409),
@@ -26100,12 +24757,10 @@ from the Git 2.56.0 source:
   `--edit` or `-m` set there is honoured.
   Hooks:
   the wrapper switches every hook event off in every Git it starts,
-  so a user's hooks see nothing on a clean merge and
-  nothing on a finished one (a control compares the two,
+  so a user's hooks see nothing on a clean merge and nothing on a finished one (a control compares the two,
   with real Git run directly as the positive control).
   Were hooks run,
-  a
-  clean merge would run `pre-merge-commit`,
+  a clean merge would run `pre-merge-commit`,
   `prepare-commit-msg`,
   `commit-msg` and `post-merge` (`merge.c` lines 931,
   966,
@@ -26113,31 +24768,26 @@ from the Git 2.56.0 source:
   and 537),
   a concluding `git commit` `pre-commit`,
   `prepare-commit-msg`,
-  `commit-msg` and `post-commit` (`builtin/commit.c`
-  lines 780,
+  `commit-msg` and `post-commit` (`builtin/commit.c` lines 780,
   1116,
   1133 and 1966),
   and a clean pick `prepare-commit-msg` and `post-commit` (`sequencer.c` lines 1367 and 1699);
   that difference would then need a decision.
 - `cherry-pick` and `revert`:
   `git commit --no-edit --cleanup=strip`,
-  which is what Git's own `--continue` runs for a conflicted
-  pick (`continue_single_pick`,
+  which is what Git's own `--continue` runs for a conflicted pick (`continue_single_pick`,
   `sequencer.c` lines 5354 to 5378),
   edited when `--edit` is given or,
   for `revert`,
-  when standard
-  input is a terminal (`should_edit`,
+  when standard input is a terminal (`should_edit`,
   line 2217);
   then `<command> --continue` when a sequencer todo file exists,
-  which picks the
-  rest and ends the sequence (`sequencer_continue`,
+  which picks the rest and ends the sequence (`sequencer_continue`,
   lines 5617 to 5630).
   `--no-commit` stops with the result staged and exit 0;
   a range applied with `--no-commit` is not finished (`error_dirty_index`),
   and neither is it here.
-  `--continue` and `--skip`
-  forms take their options from `sequencer/opts` (`save_opts`,
+  `--continue` and `--skip` forms take their options from `sequencer/opts` (`save_opts`,
   line 3734).
 - `rebase` and the rebase of a `pull`:
   `git rebase --continue`,
@@ -26149,11 +24799,9 @@ from the Git 2.56.0 source:
   the continuing step is run
   with `GIT_EDITOR=:` for its Git children (the in-process variable `CLI_GIT_CHILD_SET_GIT_EDITOR`,
   `child_environment.rs`),
-  and a
-  rebase whose remaining todo list holds `reword`,
+  and a rebase whose remaining todo list holds `reword`,
   `squash` or `fixup -c`/`-C` is not finished,
-  because the same setting would
-  switch off the editor those steps want.
+  because the same setting would switch off the editor those steps want.
   The original author is kept because `--continue` reads `rebase-merge/author-script`
   (a plain `git commit` would not).
   `--autostash` and `rebase.autoStash` need nothing:
@@ -26168,13 +24816,10 @@ from the Git 2.56.0 source:
   (see "Merges and commits never fail");
   for every other pull the wrapper sees the pull's exit and its state files:
   `rebase-merge` or `rebase-apply` means the rebase,
-  `MERGE_HEAD` (or
-  `--squash`) the merge.
+  `MERGE_HEAD` (or `--squash`) the merge.
   Pull's own options are read like merge's plus the fetch and rebase options it passes on,
-  and the
-  child merge applies `branch.<name>.mergeoptions` and `--autostash` as a merge does;
-  the finish is not made when an option is
-  unknown.
+  and the child merge applies `branch.<name>.mergeoptions` and `--autostash` as a merge does;
+  the finish is not made when an option is unknown.
 Options are read by exact spelling,
   since Git accepts unambiguous abbreviations;
   a command line with an option this reader does not know
@@ -26272,8 +24917,7 @@ a scratch index in the repository's `monochromatic-git-policy-cli-scratch` direc
 and the scratch file is removed.
 No worktree is read by these merges,
 so the attribute tree is named where Git would read none.
-Git takes the tree from
-`--attr-source`,
+Git takes the tree from `--attr-source`,
 else `GIT_ATTR_SOURCE`,
 else the configuration `attr.tree`,
 and ignores an `attr.tree` that is no tree
@@ -26297,19 +24941,16 @@ with no space after `-c`,
 is no form Git accepts,
 so there is none to read.
 The wrapper sets `GIT_ATTR_SOURCE` to the first side's tip (the isolated merge's `HEAD`,
-the
-reconcile merge's branch tip,
+the reconcile merge's branch tip,
 the landed tip of a replay) only when none of the three applies:
-a person's choice is never
-overridden.
+a person's choice is never overridden.
 `attr.tree` is read in process,
 or from Git when the in-process readers decline the environment (a `GIT_*` variable
 such as `GIT_NAMESPACE` makes them decline;
 the variables that only trace,
 word output,
 reach a network or a tool,
-or set a limit
-do not,
+or set a limit do not,
 each checked against Git 2.56.0 in `repo_read_layout.rs`),
 which costs one Git start in that case.
 The `doc/handover/*.md merge=union` line of `.gitattributes` therefore applies in them.
@@ -26336,8 +24977,7 @@ Every Git command of the reconcile merge's second pass (`merge-tree`,
 `check-attr`,
 `hash-object`,
 the scratch index's `read-tree`,
-`update-index` and `write-tree`)
-runs under the push's stall window and,
+`update-index` and `write-tree`) runs under the push's stall window and,
 beside it,
 under a total ceiling,
 300 seconds by default and settable with `CLI_GIT_PUSH_MERGE_CEILING_SECONDS`:
@@ -26406,8 +25046,7 @@ the replay merge reports the parts in a `word-merged` event and sends the entrie
 
 A branch that moved since the wrapper read it makes the service answer `retry-prepare` with the commits that landed meanwhile.
 A commit the wrapper built merges the change it captured onto the branch as it is
-(`git merge-tree --write-tree`)
-and runs the policies again over the merged tree;
+(`git merge-tree --write-tree`) and runs the policies again over the merged tree;
 no recorded policy run is reused.
 Where a path changed in both,
 the later capture wins when both captures read the same worktree
@@ -26494,8 +25133,7 @@ Git throws the index away for that option,
 so its commit is the branch's tree and the change this preparation captured is not the change it would make.
 The commit is therefore written from the fields of the commit Git built
 (`AmendedCommit`,
-`stored_commit_fields` and `rebuilt_onto` in `service_amend_replayed.rs`)
-on the tree the replay settles,
+`stored_commit_fields` and `rebuilt_onto` in `service_amend_replayed.rs`) on the tree the replay settles,
 which is the branch's tree unchanged,
 and its one parent is the branch as it is now.
 `rewords_a_commit` in `service_commit_line_reissued.rs` tells the commit loop that an empty commit is what the line asked for,
@@ -26640,8 +25278,7 @@ so a ref that cannot be written holds up neither the next commit nor the stop.
 What the wrapper still settles at the start of a command is state other code writes:
 an isolated merge whose process died,
 and it stops on a commit journal of the previous executable's format
-(`.git/cli-git-transaction`)
-with the way to recover it.
+(`.git/cli-git-transaction`) with the way to recover it.
 A merge that settling finishes says so on standard error,
 naming the ref it landed on and the merge commit,
 because the command may have been run only to look at the worktree;
@@ -26827,8 +25464,7 @@ keeps the file it took instead of meeting it again under the path it cleared,
 a copy whose path is empty and whose merge stopped without finishing goes back,
 a copy whose bytes the file at its path holds again,
 and whose permissions that file has too,
-is removed only on the
-proof its own removal asks for:
+is removed only on the proof its own removal asks for:
 the identity and the bytes it read are still its own,
 no process this command can read holds it open,
 and the file at its path is still the entry the comparison read,
@@ -26840,8 +25476,7 @@ where the permissions are every bit a person can set,
 the setuid,
 setgid and sticky bits above the read,
 write and execute bits of each of the owner,
-the group and
-everyone,
+the group and everyone,
 because Git records only the execute ones and a copy that is the only entry carrying a special bit is
 not the second file of those bytes,
 and so does a copy a program still holds open,
@@ -26902,8 +25537,7 @@ such as an untracked file of the person's:
 it is refused before anything is written,
 because replacing it would leave the merge half installed and the file in the way.
 A record that is discarded,
-a record whose owner still runs and a branch that already names the merge
-change nothing of the branch and say nothing.
+a record whose owner still runs and a branch that already names the merge change nothing of the branch and say nothing.
 A merge saved on a side ref that cannot be finished now never stops a command while nothing of it has been installed:
 the line says where the merge is and what blocked it,
 and the command goes on.
@@ -26920,8 +25554,7 @@ the record goes,
 the merge's commit stays on its ref,
 and the line names that ref and the `git merge` command that makes the merge on the bytes the file holds now,
 where a recorded ref another command repointed is not that promise:
-the commit is kept on a name of the
-command's own,
+the commit is kept on a name of the command's own,
 written with an all-zero old value so no other command's commit is replaced,
 and the line names
 that name too,
@@ -27017,12 +25650,10 @@ An intent whose `repositoryHex`,
 `gitdirHex`,
 `indexHex`,
 `cleanupHex` or `pathsHex` does not decode is no intent,
-and a restart drops the batch as it drops any damaged record
-instead of reading the plain field beside it,
+and a restart drops the batch as it drops any damaged record instead of reading the plain field beside it,
 which names another index,
 another worktree or another list of paths.
-Commit records of an earlier release in `.git/cli-git-transactions`
-are not read,
+Commit records of an earlier release in `.git/cli-git-transactions` are not read,
 and the directory is no longer used:
 the wrapper prints a note on standard error for every command until the directory is gone.
 The note names the directory,
@@ -27236,8 +25867,7 @@ makes its processes see each other's claims as of an earlier boot.
 ### Timing logs
 
 A slow worktree add is split by step from `<common-git-dir>/monochromatic-git-policy-cli-worktree-add-timing.jsonl`,
-written the same way as the commit
-timing file below (one append,
+written the same way as the commit timing file below (one append,
 no flush to disk,
 size-capped by the same appender,
 never changing the add's result).
@@ -27254,8 +25884,7 @@ Each line has `schemaVersion`,
 `otherMs`,
 `work` and `notes`.
 `steps` maps a step name to `{ms, calls}`;
-steps are disjoint (a step inside another is taken out of the outer one) and
-`otherMs` is what no step covers,
+steps are disjoint (a step inside another is taken out of the outer one) and `otherMs` is what no step covers,
 so the steps and `otherMs` add up to `totalMs`.
 A managed ZFS candidate starts recording when it passes the checkout and account checks.
 If this route answers,
@@ -27293,16 +25922,13 @@ They include `recover`,
 `checkSource`,
 `claimStage`,
 and the Git runs inside,
-named
-`git <subcommand>`),
+named `git <subcommand>`),
 `gitAdd`,
 `finishRung` (its parts `bindRegistration`,
 `recordBinding`,
 `prepareTarget`,
-`takeSnapshot` with
-`snapshotAhead` (its part `snapshotAheadProof`),
-`snapshotAheadWait` and
-`snapshotIoctl`,
+`takeSnapshot` with `snapshotAhead` (its part `snapshotAheadProof`),
+`snapshotAheadWait` and `snapshotIoctl`,
 `readOwnIndex`,
 `prune`,
 `removeStubs`,
@@ -27313,8 +25939,7 @@ then `applyDifference`
 or `restoreDirty`,
 `exchange`,
 `settleDisplaced`,
-`markComplete` with `markCompleteFile` and
-`markCompleteDirectory`,
+`markComplete` with `markCompleteFile` and `markCompleteDirectory`,
 `releaseClaim`),
 `copyIgnored`,
 `handOverTrash` and `repairs_the_service_runs_for_a_new_worktree`.
@@ -27331,8 +25956,7 @@ or `restoreDirty`,
 `untrackedScan`);
 threads overlap,
 so `work` is not part of the sum rule,
-and a name whose sum exceeds the step that waited for it
-is work that ran side by side.
+and a name whose sum exceeds the step that waited for it is work that ran side by side.
 `notes` names the rung taken (`route`),
 the cause when the add was not a snapshot (`slowRoute`),
 and how the snapshot was found (`snapshotAhead`:
@@ -27340,16 +25964,13 @@ and how the snapshot was found (`snapshotAhead`:
 `waited`,
 `timed-out`,
 `given-up`,
-`not-for-a-source-with-changes` or
-`no-service`).
+`not-for-a-source-with-changes` or `no-service`).
 
 The completion marker (`markCompleteFile`) is written by rename without a flush to disk,
-by the owner's decision of
-2026-11-03 ("Drop the fsync (Recommended)").
+by the owner's decision of 2026-11-03 ("Drop the fsync (Recommended)").
 The rename and the subvolume swap before it land in one btrfs transaction,
 so a crash keeps both or neither:
-never a half-made
-worktree,
+never a half-made worktree,
 and nothing of the user's is lost.
 A flush here made the add durable before the next periodic commit,
 but because the swap renamed a subvolume,
@@ -27359,8 +25980,7 @@ log-full-commit flag;
 `fs/btrfs/file.c` then commits),
 measured at 1.2 to 18 seconds per add.
 A power loss within one periodic commit of an add can therefore undo that add;
-the next invocation finds no marker and prints a
-notice,
+the next invocation finds no marker and prints a notice,
 and running the add again recreates it.
 
 The add's three other records follow the same rule,
@@ -27513,8 +26133,7 @@ and every field is a name the wrapper compiled in or a number,
 never a message,
 a path or a candidate's content),
 `totalMs`,
-the disjoint phases
-`routeMs`
+the disjoint phases `routeMs`
 (what the command spent before its first preparation began:
 finding the worktree's route to a service,
 this commit's identity,
@@ -27556,8 +26175,7 @@ a step that starts Git is stated here as the work and in `steps` as the child it
 so a longer run is counted rather than lost),
 the two costs measured wherever they fell
 (`scratchRemovalMs`,
-`removalsThatDidNotFinish` and
-`stderrMs`:
+`removalsThatDidNotFinish` and `stderrMs`:
 time spent removing scratch trees,
 how many of those removals ended without finishing within their ceiling,
 and time spent handing the command's notes to the thread that writes standard error,
@@ -27582,8 +26200,7 @@ a build's name is never read as a preparation's,
 and a stretch whose own Git child took all of it,
 such as `index` around `git read-tree` or the build around the scratch `git commit`,
 states that child's time in `childrenMs`),
-`buildPartsDropped`
-`indexBuilds`
+`buildPartsDropped` `indexBuilds`
 (one entry per build of the private commit index,
 in the order built:
 `kind` is `first` for the command's own preparation and `retry` for a rebuild after the branch moved,
@@ -27716,8 +26333,7 @@ capped (Recommended)":
 32 MiB per log,
 and an audit line naming a saved copy that still exists is never dropped.
 The bound is six days of commit timing at the pace measured on 2026-11-10
-(1,143,526 bytes of 229 records in 5.4 hours)
-and the whole history of an ordinary audit log
+(1,143,526 bytes of 229 records in 5.4 hours) and the whole history of an ordinary audit log
 (782,685 bytes in 1,619 lines over twenty days).
 The audit log's generations are the only ones whose lines name something outside the log,
 so before the pass removes one it reads it,
@@ -27730,15 +26346,13 @@ A file left at a private name by a killed rotation is counted and kept,
 and a second name left for a generation by a kill between the link and the removal is removed.
 The reading that decides whether a generation pins happens on a thread of its own,
 never on the path of the command that rotated the log,
-because it was measured at a median of 369 ms and a 99th percentile of 432 ms where every generation
-pinned,
+because it was measured at a median of 369 ms and a 99th percentile of 432 ms where every generation pinned,
 against 385 us and 580 us for the rotation that schedules it
 (`src/waits_logs_names_and_checksums_used_everywhere/saving_files_so_a_crash_leaves_no_half_file/log_rotation_cost_measurement_tests.rs`).
 The audit measurement,
 the derivation of the 32 MiB and the choice
 (a pick the coordinator made under the owner's delegation,
-open to the owner's veto)
-are in `doc/planning/cli-git-shipped-limits-audit.md`.
+open to the owner's veto) are in `doc/planning/cli-git-shipped-limits-audit.md`.
 
 The service's lines reach the unit's journal in one of two ways.
 When its standard error is the journal
@@ -27850,12 +26464,10 @@ the batch's own taken out),
 `reads_content_ms`,
 `reads_witness_ms`,
 `reads_conclusion_ms`,
-`reads_owed_ms` and
-`reads_follow_ms`
+`reads_owed_ms` and `reads_follow_ms`
 (parts of `reads_ms`,
 whose sum they never exceed),
-`syncs_waited` and
-`syncs_queued`
+`syncs_waited` and `syncs_queued`
 (how many of the landing's syncs it waited for and how many it handed to the background task),
 `sync_held_ms`
 (the time it spent waiting for its own),
@@ -27977,18 +26589,14 @@ and reports a successful commit of another file.
 
 ### The start-time ZFS compatibility gate
 
-The root modes run one gate before
-its first request to `/dev/zfs`,
+The root modes run one gate before its first request to `/dev/zfs`,
 and no raw request is made until it passes.
-The wrapper `monochromatic-git-policy-cli` will run the same gate before its
-first request,
-when the add route calls the writer of the clone's durable intent and its sweep
-nudge;
+The wrapper `monochromatic-git-policy-cli` will run the same gate before its first request,
+when the add route calls the writer of the clone's durable intent and its sweep nudge;
 nothing calls that writer yet,
 so no wrapper command reaches the gate today.
 The gate is this repository's own code except for the type reader:
-`compatibility_check` in `package/zfs/request-to-openzfs-kernel-device`
-holds the bounded read,
+`compatibility_check` in `package/zfs/request-to-openzfs-kernel-device` holds the bounded read,
 the pre-scan,
 the declaration and its adapter over `btf-rs` 2.0.1,
 the expectation table compiled from its own `repr(C)` type,
@@ -27998,8 +26606,7 @@ the read order,
 the module's identity,
 the target allowlist,
 the per-process verdict and the words a person reads.
-`btf-rs` 2.0.1 is the reader the project adopted on 2026-11-20 under
-`LGPL-2.1-or-later`
+`btf-rs` 2.0.1 is the reader the project adopted on 2026-11-20 under `LGPL-2.1-or-later`
 (`doc/decision/cli-git-zfs-runtime-layout-checker.md`,
 "The reader adopted:
 `btf-rs` 2.0.1").
@@ -28009,10 +26616,8 @@ a record's members and an enumeration's values;
 the binding multiplies out each array's byte size,
 and the pre-scan stays here because that crate validates no section list.
 That pre-scan reads the header and the section list and no type entry,
-and `btf-rs` 2.0.1 reads a type entry's kind in five bits and its member count
-in sixteen,
-so a kernel that widened either field is misread where the high bits only
-extend a kind,
+and `btf-rs` 2.0.1 reads a type entry's kind in five bits and its member count in sixteen,
+so a kernel that widened either field is misread where the high bits only extend a kind,
 and refused only when that reader's own parse fails;
 no kernel on record writes one,
 and the adoption record names the lag as a revisit trigger
@@ -28052,33 +26657,26 @@ in this order:
   the anonymous union and the anonymous structure inside it,
   every member of `dmu_objset_stats` and `zinject_record`,
   each array's element size,
-  and every request number this package can send with `ZFS_IOC_FIRST` and
-  `ZFS_IOC_LAST`.
+  and every request number this package can send with `ZFS_IOC_FIRST` and `ZFS_IOC_LAST`.
   The walk has a fixed order and stops at the first difference,
   naming the field path with both values.
   The two endpoints are part of that contract,
   so a release that moves `ZFS_IOC_LAST` refuses even though no layout moved,
   which is what the record's Decision section requires:
-  its expectations list ends with
-  "every request number the binding can send with the range's two endpoints",
+  its expectations list ends with "every request number the binding can send with the range's two endpoints",
   and any mismatch there refuses.
   The accepted design states the same in its request contract:
-  "Every request number the binding can send has the value the approved
-  `zfs_ioc` enum gives it,
+  "Every request number the binding can send has the value the approved `zfs_ioc` enum gives it,
   and the range's endpoints match".
-  A release that adds a request inside a reserved number moves no endpoint and
-  no layout,
+  A release that adds a request inside a reserved number moves no endpoint and no layout,
   which `zfs-2.3.0` did,
   so the endpoints catch an append past the last number and not every append.
 - The identity is read again.
-  A module that unloaded or was replaced under the check retries the whole
-  check once,
-  and refuses with "module changed while checking" only when the retry's own
-  two identity reads also differ.
+  A module that unloaded or was replaced under the check retries the whole check once,
+  and refuses with "module changed while checking" only when the retry's own two identity reads also differ.
   A module that carries no release string,
   `srcversion` or build ID weakens the reload check instead of refusing:
-  the two identity reads then compare the values it does carry with each
-  file's device,
+  the two identity reads then compare the values it does carry with each file's device,
   inode,
   size and modification time,
   and a module carrying none of the three compares no term at all,
@@ -28091,25 +26689,21 @@ The project's answer of 2026-11-19,
 "Any version,
 layout decides",
 leaves the layout comparison and the request numbers to decide,
-so a module reporting `2.2.2-0ubuntu9.5` or `2.4.4-1_g1a2b3c4` reaches the
-comparison,
+so a module reporting `2.2.2-0ubuntu9.5` or `2.4.4-1_g1a2b3c4` reaches the comparison,
 and only a difference in the declaration or a number refuses it.
 It cannot prove handler behaviour,
 a property or nvlist key name,
 or a patch that keeps the same layout,
-and "Limits" of
-`doc/planning/cli-git-zfs-runtime-layout-checker-design.md` states each.
+and "Limits" of `doc/planning/cli-git-zfs-runtime-layout-checker-design.md` states each.
 
 A refusal disables every raw request,
 reads included,
-and there is no force flag and no environment variable that turns it into a
-pass.
+and there is no force flag and no environment variable that turns it into a pass.
 A missing device,
 a missing or unreadable file,
 a short read,
 a header or type entry the reader cannot represent,
-any difference and a module that changed under the check all refuse the same
-way:
+any difference and a module that changed under the check all refuse the same way:
 
 - The handler does not enter the mode,
   so that mode opens nothing,
@@ -28118,8 +26712,7 @@ way:
   unmounts nothing and records nothing,
   and registrations and durable recovery state stay as they were.
 - The wrapper will run the same gate before its first request,
-  when the add route calls the writer of the clone's durable intent and its
-  sweep nudge.
+  when the add route calls the writer of the clone's durable intent and its sweep nudge.
   Its managed commands therefore still take the same-dataset reflink route or
   the ordinary Git route until the add route lands,
   because no command calls the writer yet.
@@ -28144,8 +26737,7 @@ It never offers a bypass.
 A compatible verdict prints one line naming the target,
 the module's release text,
 each file's size and header length,
-and the sentence that says a release text other than the tested `2.4.4-1`
-was read,
+and the sentence that says a release text other than the tested `2.4.4-1` was read,
 not a different version.
 
 The verdict is remembered per process and compared with the module's identity
@@ -28159,8 +26751,7 @@ held until its owed cost measurement runs.
 
 `monochromatic-git-policy-cli zfs-root start-probe`,
 run as root,
-is the functional probe the
-kernel-release answer asks for,
+is the functional probe the kernel-release answer asks for,
 run as `ExecStartPre=-` of the boot unit.
 It proves the running kernel and module can make the route's calls,
 and it replaces none of the gate above:
@@ -28173,8 +26764,7 @@ and every mount it makes dies with that namespace.
 What it does,
 in this order:
 
-- It makes its mount namespace private and mounts a scratch tmpfs on
-  `/run/git-worktree-clone-mount-probe/scratch`,
+- It makes its mount namespace private and mounts a scratch tmpfs on `/run/git-worktree-clone-mount-probe/scratch`,
   then makes the slot,
   the move target and the refusal tree inside it.
 - It walks from the tmpfs root to the slot with the wrapper's no-crossing
@@ -28185,8 +26775,7 @@ in this order:
   a bind mount across a component (`EXDEV`),
   and a recorded identity that changed.
   It opens the configured checkout read-only and reads no entry there.
-- It reads the source from
-  `/etc/monochromatic-git-policy-cli/git-worktree-clone-mounts.jsonc`
+- It reads the source from `/etc/monochromatic-git-policy-cli/git-worktree-clone-mounts.jsonc`
   when that file is there,
   and otherwise from the names the design fixes.
   One `startProbe` object holds `dataset`,
@@ -28204,8 +26793,7 @@ in this order:
   so that a clone the account makes inside the container this run uses is no
   second instance of the checkout for it either;
   that one key is the cost the first answer above states.
-  When the probe meets none or several it prints every mounted dataset it found
-  with its path,
+  When the probe meets none or several it prints every mounted dataset it found with its path,
   as the sweep does,
   which is the project's second answer of 2026-11-22 in the same section,
   quoted:
@@ -28219,16 +26807,14 @@ in this order:
   never the sweep's `cloneMounts` entries,
   which the probe does not read
   (the second pass's finding B2).
-  Every other refusal the probe's configuration can produce gets its sentence
-  the same way,
+  Every other refusal the probe's configuration can produce gets its sentence the same way,
   and the empty file's says an empty file is not the same as no file,
   as the project's fourth answer asks.
   The record keeps its closed word and its format.
   A file that is absent,
   or that holds no `startProbe` object,
   is therefore no refusal:
-  before the project's answer of 2026-11-22 it left the record `blocked` with
-  `configuration-missing`,
+  before the project's answer of 2026-11-22 it left the record `blocked` with `configuration-missing`,
   and now it leaves a probe that runs.
   A file that is there and unreadable or unparsable,
   a file that is there and empty,
@@ -28239,16 +26825,14 @@ in this order:
   "An empty file is refused,
   and the message says an empty file is not the same as no file."
   The probe's record carries the word `configuration-empty` for it,
-  and the sweep's own message says the same and names removing the file as the
-  way out.
+  and the sweep's own message says the same and names removing the file as the way out.
   The dataset is checked as a name:
   each component holds alphanumerics and `_ - . :`,
   the dataset and its `@ready` suffix together are at most 255 bytes,
   and the dataset carries no `@` or `#`.
   A checkout that cannot be told,
   or several mounted instances of the leaf name,
-  leave the checkout-root step not exercised with the reason word
-  `mount-table-unreadable`,
+  leave the checkout-root step not exercised with the reason word `mount-table-unreadable`,
   `no-mounted-checkout` or `several-mounted-checkouts`,
   and a dataset that cannot be told for want of a pool leaves the source-name
   step not exercised with `no-mounted-checkout`.
@@ -28270,25 +26854,21 @@ in this order:
   the exact source and the three flags in the worker's own table,
   the ZFS magic from `fstatfs`,
   and a bounded directory read.
-- It forks a holder in a second namespace that attaches the same source with
-  the plain create,
+- It forks a holder in a second namespace that attaches the same source with the plain create,
   scans every mount namespace of its PID namespace while both mounts exist
   and requires exactly the worker's and the holder's,
   stops the holder and requires the worker's alone.
 - It closes every descriptor it holds on the mount,
-  forks a child that moves the mount to the move target and unmounts it by
-  path,
+  forks a child that moves the mount to the move target and unmounts it by path,
   which must not answer `EBUSY`,
   and scans once more,
   requiring no namespace to list the source.
 
 A failed step stops the probe and the record names that step and its errno.
 A source another namespace holds is not a failure:
-the attach arm and every later arm are recorded as not exercised with
-`source-held`.
+the attach arm and every later arm are recorded as not exercised with `source-held`.
 A kernel older than 6.6 refuses the exclusive create with `EOPNOTSUPP`,
-which records the attach arm as not exercised rather than falling back to a
-plain create that could reuse a superblock,
+which records the attach arm as not exercised rather than falling back to a plain create that could reuse a superblock,
 so the managed route's effective floor is Linux 6.6.
 The probe never opens `/dev/zfs`,
 never mounts by path on an account-controlled tree,
@@ -28320,13 +26900,11 @@ for a skipped record,
 the gate step that refused.
 A record whose fingerprint differs from the running kernel,
 module or boot is stale,
-and the reader compares the boot and the four fingerprint lines with the live
-values rather than the verdict alone.
+and the reader compares the boot and the four fingerprint lines with the live values rather than the verdict alone.
 `first-attach` is a second file beside it with its own writer,
 written by the handler process that makes this boot's first real clone attach,
 which plan step 8 builds:
-the first attempt that passes the key check claims the name with one exclusive
-creation that writes a started record,
+the first attempt that passes the key check claims the name with one exclusive creation that writes a started record,
 the outcome is staged beside it and renamed over it in one step,
 and a process that finds the name claimed writes nothing.
 
@@ -28337,8 +26915,7 @@ The verdicts are:
 - `failed` refuses new managed attaches and keeps every other operation:
   an unused slot takes the same-dataset reflink or ordinary Git route,
   `boot-reconcile` attaches nothing and keeps every intent and registration,
-  and removal of a mounted clone is refused only when the failed step is the
-  move,
+  and removal of a mounted clone is refused only when the failed step is the move,
   the unmount or a scan.
 - `blocked`,
   for an arm that did not run,
@@ -28349,8 +26926,7 @@ The verdicts are:
   it names the step in flight and the last step that finished,
   a move,
   unmount or scan in flight is treated as a failed arm for removal,
-  and every other timeout carries the failed-arm effects for new attaches
-  only.
+  and every other timeout carries the failed-arm effects for new attaches only.
 - `skipped` is the record a refused compatibility gate writes:
   the probe was not entered,
   nothing was mounted,
@@ -28374,15 +26950,13 @@ The look-up reads the table once and takes the checkout's dataset from the row
 that carried the path,
 so the second read the first build made is gone:
 the two look-up calls were timed one by one in the guest,
-against a control of ten reads of the same file (787 microseconds) and a null
-control of 20 nanoseconds,
+against a control of ten reads of the same file (787 microseconds) and a null control of 20 nanoseconds,
 and they took 161 microseconds together before the change and 75 after it.
 The whole command is not measurably slower,
 and the arms that would show it do not agree:
 three phases of forty interleaved rounds in one throwaway `mvm` guest,
 each phase with a repeat of its file-named arm as the control of the method,
-gave no file against file-named as 1.147 in a guest busy with this round's own
-builds,
+gave no file against file-named as 1.147 in a guest busy with this round's own builds,
 1.115 before and 1.123 after the second read was removed in a quiet one,
 and 0.974 before and 0.976 after in an idle one,
 with the repeat arms 0.978,
@@ -28392,8 +26966,7 @@ with the repeat arms 0.978,
 The spread of an unchanged arm was measured before any comparison,
 thirty rounds of the file-named arm against an identical repeat of itself,
 and gave a median per-round ratio of 1.028 over a range of 0.775 to 1.747,
-so one round resolves nothing and only the medians of many paired rounds carry
-a claim.
+so one round resolves nothing and only the medians of many paired rounds carry a claim.
 What those arms do show is not the look-up's work but a stall this guest shows
 on a process's first touch of the mount table:
 the first open of `/proc/self/mountinfo` in the worker takes 12 to 17
@@ -28402,31 +26975,25 @@ with 3,824 page faults inside that open,
 while the read that follows it is 146 microseconds and a second open and read in
 the same process 44 and 81 with no faults.
 Split by the timestamps of the probe's own step lines,
-the no-file arm pays that stall in its look-up (12.9 milliseconds) and in its
-holder's start (10.8),
+the no-file arm pays that stall in its look-up (12.9 milliseconds) and in its holder's start (10.8),
 and the file-named arm pays the same stall once,
 at its mount verify (12.2),
 so the two commands are as far apart as the stalls each meets,
 which is what makes the ratio swing across phases and fall below one.
 This round placed that stall and did not explain it,
-and it withdrew the earlier reading of about 25 milliseconds (1.14 times) as a
-look-up cost:
+and it withdrew the earlier reading of about 25 milliseconds (1.14 times) as a look-up cost:
 the work happens inside the worker phase the deadline bounds,
 whose margin is the 231 milliseconds stated below,
 and this build states the cost rather than sizing the deadline by it
 (the rounds,
-the arms and the step split are in
-`package/git-policy/cli/doc/start-probe-no-file-cost-measurement-2026-11-23.md`).
-The guest's kept rounds gave whole-probe times from 94,973 microseconds warm to
-211,176 with 309 mount namespaces,
-and the control's difference gave worker-phase estimates from 8,861 to
-118,503 microseconds;
+the arms and the step split are in `package/git-policy/cli/doc/start-probe-no-file-cost-measurement-2026-11-23.md`).
+The guest's kept rounds gave whole-probe times from 94,973 microseconds warm to 211,176 with 309 mount namespaces,
+and the control's difference gave worker-phase estimates from 8,861 to 118,503 microseconds;
 the slowest estimate plus the 231-millisecond margin is 349.5 milliseconds
 (`doc/planning/cli-git-zfs-start-probe-design.md`,
 "M4:
 what the probe costs";
-the rounds are in
-`package/git-policy/cli/doc/start-probe-deadline-measurement-2026-11-21.md`).
+the rounds are in `package/git-policy/cli/doc/start-probe-deadline-measurement-2026-11-21.md`).
 Step 19 re-cites it when the boot unit measures the login delay.
 Until step 19 adds the `ExecStartPre=-`,
 no boot unit runs the probe,
@@ -28442,12 +27009,10 @@ None of them turns a refusal into a pass:
 `CLI_GIT_TEST_ONLY_START_PROBE` takes `disabled`,
 which writes a skipped record for the timing control arm,
 or `hold-<step>`,
-which holds the worker after that step for twice the shipped deadline so the
-deadline fires;
+which holds the worker after that step for twice the shipped deadline so the deadline fires;
 `CLI_GIT_TEST_ONLY_START_PROBE_KEEP_DESCRIPTOR=1` keeps one descriptor on the
 attached mount so the unmount arm must answer `EBUSY`;
-and `CLI_GIT_TEST_ONLY_START_PROBE_DEADLINE_MS` raises the bound for the
-raised-deadline control,
+and `CLI_GIT_TEST_ONLY_START_PROBE_DEADLINE_MS` raises the bound for the raised-deadline control,
 which must then record the held step as passed.
 
 ### Compatibility and degradation
@@ -28534,8 +27099,7 @@ the differential controls of `repo_read_query_tests.rs` and `repo_read_query_ref
   An unknown lower-case signature is a required extension,
   which Git stops on and the reader already declined.
 - A ref name Git itself would refuse.
-  The reader takes the names Git's own rule takes (`refname_disposition` and
-  `check_refname_component` in `refs.c`):
+  The reader takes the names Git's own rule takes (`refname_disposition` and `check_refname_component` in `refs.c`):
   every printable ASCII byte but space and `*`,
   `:`,
   `?`,
@@ -28558,11 +27122,9 @@ the differential controls of `repo_read_query_tests.rs` and `repo_read_query_ref
 
 #### A ref listing past a measured count is left to Git
 
-`for-each-ref` is the one in-process answer whose cost grows with the repository rather than
-sitting in a Git start:
+`for-each-ref` is the one in-process answer whose cost grows with the repository rather than sitting in a Git start:
 every ref it prints is checked against the object database,
-because Git drops a ref whose object is missing (`warning: ignoring broken ref`)
-and the answer must drop it too.
+because Git drops a ref whose object is missing (`warning: ignoring broken ref`) and the answer must drop it too.
 Measured on 2026-11-09 (release profile,
 arms alternating in one binary,
 this repository with 1442 refs and four packs of 514k objects):
@@ -28573,8 +27135,7 @@ Of those 10.8 ms,
 the packs are asked before the loose paths now,
 which leaves 4.3 ms for the check and 7.1 ms for the answer.
 The layout read and the ref walk alone take 1.8 ms,
-and with the measured 3.5 us per ref the answer meets the Git start near 490 refs and loses
-above them.
+and with the measured 3.5 us per ref the answer meets the Git start near 490 refs and loses above them.
 `REF_LISTING_LIMIT` (256) is set well below that meeting point,
 because a larger object database makes each check dearer while the Git start stays a constant.
 A repository above the limit declines before the object database is opened or `refs/` is walked,
@@ -28588,8 +27149,7 @@ a two-ref repository answers in 0.30 ms against 3.8 ms for the Git start.
 Concurrent mutation of shared Git state is verified only by running it concurrently against real repositories.
 The binary tests of the package start the built wrapper against a service of their own per fixture
 (its runtime directory under the agent scratch directory,
-never the person's `XDG_RUNTIME_DIR`)
-and compare each commit line with native Git field by field.
+never the person's `XDG_RUNTIME_DIR`) and compare each commit line with native Git field by field.
 Each of those services is handed neither road into this machine's journal:
 a standard error of its own rather than the one the run was given,
 no `$JOURNAL_STREAM`,
@@ -28811,8 +27371,7 @@ those relative entries are made absolute from a pathname the reading captures on
 before any probe,
 rather than read again from where the process is when the probe runs,
 so a program that renames that directory within the few instructions between the capture and the probe
-and puts an executable `git-<word>` where the stale pathname still reaches
-is read as carrying the name,
+and puts an executable `git-<word>` where the stale pathname still reaches is read as carrying the name,
 while Git,
 whose working directory is the renamed one,
 expands the alias instead
@@ -29119,8 +27678,7 @@ a forced `switch` and a hard `reset` (`--hard`,
 `--merge`,
 `--keep`),
 the guard reads the paths of the tree that form writes (`git ls-tree -r -z --name-only --full-tree <revision>`,
-`HEAD` when the form names no tree)
-and asks Git which of them the worktree holds as ignored files,
+`HEAD` when the form names no tree) and asks Git which of them the worktree holds as ignored files,
 then refuses,
 naming the paths,
 while any path is both.
@@ -29198,8 +27756,7 @@ option 1 of `doc/planning/git-wrapper-open-issues-round-4.md`),
 because the vendored clone keeps every rule only while its directory is exempt,
 and a second build step,
 an interrupted first one,
-or a person running Git in that clone
-reaches the same trees without `OUT_DIR` in its environment.
+or a person running Git in that clone reaches the same trees without `OUT_DIR` in its environment.
 The three names are not the same setting to Cargo:
 Cargo never reads `CARGO_BUILD_DIR`;
 `CARGO_BUILD_BUILD_DIR` is the environment spelling of `build.build-dir`
@@ -29219,14 +27776,12 @@ a configuration value against the file's directory),
 and a Git process a build script starts works in that script's package directory,
 so exempting a guess could cover a repository nobody named.
 The limit of this entry is its width:
-a repository someone deliberately keeps under the build directory
-gets no worktree policies at all.
+a repository someone deliberately keeps under the build directory gets no worktree policies at all.
 An empty value of any of these variables counts as unset.
 A repository whose Git directory and worktree top both lie inside one of them is exempt,
 so the exemption covers the tool's own checkout and nothing else:
 a linked worktree keeps its Git directory in the main clone
-(`<clone>/.git/worktrees/<name>`)
-while its files stand where they were added,
+(`<clone>/.git/worktrees/<name>`) while its files stand where they were added,
 and a worktree added outside that directory is the person's work even when the clone it came from is the tool's.
 The wrapper says so on standard error before Git runs,
 naming the variable and the directory it points at,
@@ -29264,8 +27819,7 @@ including `git am --skip` ending a rebase that applies patches),
 and before this rule they were not guarded at all.
 The abort forms are decided instead by the state the command's own implementation reads,
 from the worktree's Git directory,
-read in one start of Git that asks `rev-parse --path-format=absolute --git-path` for
-`MERGE_HEAD`,
+read in one start of Git that asks `rev-parse --path-format=absolute --git-path` for `MERGE_HEAD`,
 `CHERRY_PICK_HEAD`,
 `REVERT_HEAD`,
 `rebase-merge`,
@@ -29304,10 +27858,8 @@ which refuses it.
 A state of another kind does not make a form live:
 Git refuses it
 (`There is no merge to abort (MERGE_HEAD missing)`,
-`It looks like 'git am' is in progress. Cannot rebase.`)
-and discards nothing,
-so the command is left to Git and the record says `allowed`
-with `dirty` null,
+`It looks like 'git am' is in progress. Cannot rebase.`) and discards nothing,
+so the command is left to Git and the record says `allowed` with `dirty` null,
 because no status was read.
 
 While a form is live,
@@ -29341,8 +27893,7 @@ a cherry-pick and an `am` alike,
 not only for a merge,
 so every form is read against it:
 the worktree against it
-(`git diff --name-only -z AUTO_MERGE`)
-and the index against it
+(`git diff --name-only -z AUTO_MERGE`) and the index against it
 (`git diff --cached --name-only -z --diff-filter=ACDMRTB AUTO_MERGE`,
 whose unmerged entries are the operation's own state and are left out).
 A path that still holds the recorded result was never touched by the person,
@@ -29397,8 +27948,7 @@ an abort undoes the deletion and loses nothing of the person's.
 The refusal names the command as typed,
 each path with what stands there,
 and both ways out.
-The kinds are
-`a resolution or edit you made since Git stopped at the conflict`,
+The kinds are `a resolution or edit you made since Git stopped at the conflict`,
 `content only the index holds`,
 `a staged resolution` (beside an edit in the worktree),
 `a staged edit`,
@@ -29462,8 +28012,7 @@ Git's own reset will not write a tree over an untracked file,
 and measured with Git 2.56.0 for every abort form and every skip form,
 an untracked file whose content is the tree's own included,
 Git refused and named the file:
-`git merge --abort` printed
-`Untracked working tree file 'victim.txt' would be overwritten by merge`,
+`git merge --abort` printed `Untracked working tree file 'victim.txt' would be overwritten by merge`,
 and `git rebase --skip`,
 `git cherry-pick --skip` and `git am --skip`
 failed with `The following untracked working tree files would be overwritten by reset`.
@@ -29521,8 +28070,7 @@ so a second round could only find the same difference again.
 #### The window between the measurement and the command
 
 The rule above is a statement about the state the wrapper measured,
-not about the state at the instant Git changes
-files.
+not about the state at the instant Git changes files.
 The measurement is one `git status` in a child process;
 the wrapper then replaces its own process with real Git,
 which does the discarding.
@@ -29650,21 +28198,18 @@ and leave one audit line each
   `@`,
   `main@{1}`) resolves to nothing.
   A remote-tracking one is `git rev-parse --symbolic-full-name --verify`,
-  read only when the operand spells a branch mark (`@{`) and Git's answer is a `refs/remotes/`
-  reference,
+  read only when the operand spells a branch mark (`@{`) and Git's answer is a `refs/remotes/` reference,
   which is what `INTERPRET_BRANCH_REMOTE` leaves of `@{u}` and `@{push}`,
   and which `@{-1}` and `HEAD` never are because they resolve to a local branch.
   General revision resolution is never asked for a name of its own:
   it answers `refs/heads/main` for `HEAD`,
-  and a line naming `main` for a deletion Git refused would restore a branch the command
-  never took,
+  and a line naming `main` for a deletion Git refused would restore a branch the command never took,
   where the owner's line states what the deletion took.
   The line names the branch the typed or expanded name resolved to and its commit,
   so the owner's line is written for every deletion Git runs;
   the typed reference is asked about first,
   so a plain name costs the one query it always did,
-  and a reference literally named `refs/heads/HEAD` is still a branch of its own that Git
-  deletes and the line records.
+  and a reference literally named `refs/heads/HEAD` is still a branch of its own that Git deletes and the line records.
   A line states what the deletion was about to take,
   not what it took.
   `deletion_facts` reads the reference and its commit,
@@ -29692,8 +28237,7 @@ and leave one audit line each
   (`--remote` is `--remotes`,
   `-rD` is one cluster,
   and the value of `-u` is never a name:
-  `-ur` sets the upstream of `r` and selects nothing)
-  and no list of spellings can fall behind Git's table.
+  `-ur` sets the upstream of `r` and selects nothing) and no list of spellings can fall behind Git's table.
   A name with no reference in that namespace writes no line:
   it deletes nothing and Git's own error is the answer.
   `--delete-merged` is not read,
@@ -29782,8 +28326,7 @@ An index that cannot be read in process (split,
 sparse,
 carrying an extension the readers cannot vouch for,
 unreadable,
-or chosen by `GIT_INDEX_FILE`)
-shows no path as unmerged,
+or chosen by `GIT_INDEX_FILE`) shows no path as unmerged,
 so the refusal names none;
 the command is refused all the same,
 because it is a discarding form.
@@ -29808,8 +28351,7 @@ and the record then says `hatch`.
 #### The folder of saved copies
 
 A clean that would delete a nested Git repository
-("Nested Git repositories a clean would delete")
-moves each one into
+("Nested Git repositories a clean would delete") moves each one into
 `<common-git-dir>/monochromatic-git-policy-cli/discarded/<UTC time as YYYY-MM-DDTHH-MM-SS>/<path from the top of the worktree>`,
 next to `monochromatic-git-policy-cli-audit.jsonl`;
 a second invocation in the same second gets `-1`,
@@ -29968,8 +28510,7 @@ and each leaves the same line as the deletion that ran.
 The field says that in words a reader cannot take for the result,
 where `outcome` alone said `logged` for both.
 A `rejected` line of a forced `checkout`,
-a forced `switch` or a hard `reset` whose tree tracks a path the worktree ignores also has
-`ignoredAndTracked`,
+a forced `switch` or a hard `reset` whose tree tracks a path the worktree ignores also has `ignoredAndTracked`,
 the paths it read,
 and its `dirty` is `false` because the tracked state of the worktree was clean:
 the refusal is about the ignored files,
@@ -30017,8 +28558,7 @@ in every position Git accepts `git remote`'s own options.
 `-v`,
 `--verbose`,
 its unique abbreviations and `--no-verbose` with theirs,
-so `git remote -v set-url origin <url>` and `git remote --verb add beta <url>` are the same writes as the plain
-forms.
+so `git remote -v set-url origin <url>` and `git remote --verb add beta <url>` are the same writes as the plain forms.
 The subcommand words are matched exactly,
 because Git dispatch matches them exactly and refuses every abbreviation.
 The tokens after the subcommand belong to the subcommand's own option table and are not read as this one's,
@@ -30154,8 +28694,7 @@ and both editor forms,
 requires the shared bytes unchanged and the editor never started,
 and keeps the positive control that the same editor on the same worktree does change the shared file when Git
 itself runs it.
-A `--file` write from the Git a `!` alias's shell runs is refused from the top of the working tree that Git
-changed to,
+A `--file` write from the Git a `!` alias's shell runs is refused from the top of the working tree that Git changed to,
 with the same real-Git control writing the shared file through the same relative spelling.
 The decision is `src/rules_about_what_a_command_may_do/rules_about_where_a_command_may_run/rule_shared_remote.rs`,
 the path a `--file` region names is read by `src/running_the_real_git_program/what_clean_deletes_and_which_config_file_is_read_or_written/command_config.rs`,
@@ -30173,8 +28712,7 @@ Every `packages:` list under an `auth.oidc[]` workload is the set,
 because a package any trusted CI identity may publish is published;
 the names are read in document order without repeats,
 so a narrower workload list above the publish set cannot hide it.
-The `packages` mapping under `registries` grants a permission pattern to a scope and lists no
-publishable name,
+The `packages` mapping under `registries` grants a permission pattern to a scope and lists no publishable name,
 and is never read as one.
 The executable links no YAML parser.
 `package/config/pnpr/src/generated-config-render.ts` writes the file,
@@ -30218,8 +28756,7 @@ the colon that makes a key is looked for only before a comment,
 so a colon inside one names no key.
 Because no line sits deeper than fourteen spaces,
 the block recursion is bounded by that indentation and the reader runs on constant stack;
-a configuration nested deeper is refused at its first over-deep line
-instead of exhausting the stack.
+a configuration nested deeper is refused at its first over-deep line instead of exhausting the stack.
 Every line is read once,
 and a repeated key is refused in constant time,
 so a configuration of any length is one pass.
@@ -30243,8 +28780,7 @@ and the escape hatch.
 
 A wrapped `git commit` plans the same ripple as `check` and `fix`,
 as the owner's answer of 2026-11-10 decides
-(quoted in "Finding and patch validation")
-and the decision of 2026-09-15 records
+(quoted in "Finding and patch validation") and the decision of 2026-09-15 records
 (`doc/decision/private-npm-registry.md:158-177`).
 When a workspace manifest's `version` differs from the base the commit recorded,
 every publishable dependent is patch-bumped,
@@ -30264,8 +28800,7 @@ never a finding that blocks and never an engine failure that exits `2`:
 
 - a dependent whose `HEAD`,
   commit-index,
-  real-index and worktree copies do not all hold the
-  manifest the bump was computed against,
+  real-index and worktree copies do not all hold the manifest the bump was computed against,
   which is somebody's unstaged or staged work,
   so the dependent alone is left out of the commit and keeps its version;
 - a dependent whose version cannot be patch-bumped automatically;
@@ -30313,49 +28848,38 @@ and nothing is left for the typed push to publish
 A destination that moved to any other value stays the `remote-moved` failure below.
 The probe adds `--no-quiet` to its copy of the options,
 because `-q` empties the report,
-and skips the line Git adds for
-`-u`,
+and skips the line Git adds for `-u`,
 `--set-upstream` and `push.autoSetupRemote`;
 any other line outside the report format stops the probe and is named.
 A single destination's printed location is used as it is,
 which saves the query for the push URLs.
 The probe starts no program of the wrapper's,
 writes no hook or script,
-and every Git child of it is bounded by the
-query deadline.
+and every Git child of it is bounded by the query deadline.
 When the probe's Git ends with a failure status and a message before it reports any destination,
-Git has refused the push
-itself (a branch to delete that the remote lacks,
+Git has refused the push itself (a branch to delete that the remote lacks,
 a refspec naming nothing,
 an unknown remote or option):
-nothing could be
-published,
+nothing could be published,
 so the wrapper ends with Git's exit status and Git's standard error as Git wrote it,
 with no event and no hint.
 A failure of the probe's own reading (Git cannot run,
 a failure without a message,
 a report outside the format,
-a remote that
-moved to a value the push does not send) stays a `content-unavailable` engine failure and exits `2`.
+a remote that moved to a value the push does not send) stays a `content-unavailable` engine failure and exits `2`.
 That one code covers causes the person answers differently,
-so the failure carries its cause and the event's hint is the
-cause's,
+so the failure carries its cause and the event's hint is the cause's,
 not the code's:
 a remote that moved says to run the push again;
-a remote whose refs could not be read says to check
-the network,
+a remote whose refs could not be read says to check the network,
 the address and the credentials,
 and its message masks the secrets of the address;
-Git that cannot start or
-ends without a message says to run Git's own `--dry-run`;
-output the wrapper cannot read is reported as a defect with the
-output of `git --version`;
+Git that cannot start or ends without a message says to run Git's own `--dry-run`;
+output the wrapper cannot read is reported as a defect with the output of `git --version`;
 a pushed object that is not a commit says to push a commit;
-and only content missing from the
-clone keeps the code's hint about fetching history.
+and only content missing from the clone keeps the code's hint about fetching history.
 A message that already says what to do (a deadline with its setting,
-a
-repository that cannot be located) carries no hint.
+a repository that cannot be located) carries no hint.
 Do not infer destination ref values from cached tracking refs,
 push output,
 or hand-written refspec interpretation;
@@ -30536,8 +29060,7 @@ for example `seed/** -text` beside a fuzz target,
 so the exemption moves with the package and no path list in this policy needs to follow it.
 No package path is listed:
 fuzz seeds (`forbidden-strings/cli.fuzz`,
-`jsonc-edit/core-rust.fuzz`)
-and the toml-edit fixture sources (`package/test-fixture/toml-edit/.gitattributes`)
+`jsonc-edit/core-rust.fuzz`) and the toml-edit fixture sources (`package/test-fixture/toml-edit/.gitattributes`)
 are exempt through their own `-text` declarations.
 
 The attribute is read from the state the candidates were listed from,
@@ -30666,8 +29189,7 @@ concurrency 8,
 30 recorded batches per setting,
 `perf/reserve-sweep-2026-09-26-maintained-run-<n>.json`;
 the last three sweeps recorded `35db9ea0a`,
-a commit that changed only Markdown)
-gave per-commit p95 of 2630 to 2774 ms for `1`
+a commit that changed only Markdown) gave per-commit p95 of 2630 to 2774 ms for `1`
 (band 144 ms),
 2823 to 2899 ms and one 3145 ms for `2`
 (band 322 ms),
@@ -30699,12 +29221,10 @@ Git 2.47.3,
 concurrency 8,
 30 recorded batches per setting,
 setting order rotated as a Latin square,
-`perf/reserve-sweep-2026-09-26-run-<n>.json`)
-gave per-commit p95 of 4342 to 5616 ms for `1`
+`perf/reserve-sweep-2026-09-26-run-<n>.json`) gave per-commit p95 of 4342 to 5616 ms for `1`
 and 4379 to 5530 ms for `2`,
 so the run-to-run band of either setting
-(about 1150 to 1270 ms)
-is more than ten times the 91 ms between their means,
+(about 1150 to 1270 ms) is more than ten times the 91 ms between their means,
 and `1` had the lower p95 in only two of the four runs.
 `8` (5615 to 5806 ms) was slower than both in every run,
 and `4` (5257 to 5392 ms) was slower than both in three runs;
@@ -30825,8 +29345,7 @@ Before release readiness:
 - the wrapper and all management commands run through the installed executable;
 - direct fix proves index preservation;
 - the container end-to-end suite
-  (see "Container end-to-end suite")
-  passes;
+  (see "Container end-to-end suite") passes;
 - a signed commit lands and auto-pushes with the user's real credential helper,
    and a manual push succeeds.
 

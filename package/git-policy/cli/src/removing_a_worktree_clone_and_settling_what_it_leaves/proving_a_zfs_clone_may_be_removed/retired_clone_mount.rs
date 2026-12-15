@@ -18,7 +18,7 @@ use crate::extra_working_folders_for_one_project::planning_a_worktree_add_and_wh
 };
 use crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_beneath_mount_facts::unique_mount_number_of;
 use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::registration_home::{
-    binding_name, home_folder,
+    RETIRED_MOUNT_SUFFIX, binding_name, home_folder,
 };
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_entry::RemovalEntry;
 use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_that_attach_and_unmount_zfs_clones::sweep_probe_record::boot_identifier;
@@ -115,7 +115,7 @@ impl MountedClone {
         {
             return;
         }
-        let path = home.join(format!("{}.retired", entry.slot));
+        let path = home.join(format!("{}{RETIRED_MOUNT_SUFFIX}", entry.slot));
         if let Err(error) = replace_private_file(&path, self.line.as_bytes()) {
             warn(
                 "retiredCloneMount",

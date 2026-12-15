@@ -270,6 +270,43 @@ impl Observations<'_> {
     }
 
     /// What:
+    ///  Recognize the brief interval after unmount while Git still has the original binding.
+    /// Why:
+    ///  A pass can see the empty directory Git is about to remove.
+    ///  That directory keeps protection and only its exact old binding can preserve the observation.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// return sha256(binding) === observedDigest && !receiptExists
+    /// ```
+    fn original_binding(
+        root: &Path,
+        slot: &str,
+        observation: &str,
+    ) -> bool {
+        /// Hash only a bounded regular file using the lock verifier's existing digest spelling.
+        use sha2::{
+            Digest,
+            Sha256,
+        };
+        /// Covers the encoded paths and the Git pointer in a full binding.
+        const BINDING_LIMIT: usize = 64 * 1024;
+        let home = root.join(".git/monochromatic-git-policy-cli/worktree-clones/v1");
+        let binding = home.join(format!("{slot}.binding"));
+        let Ok(bytes) = crate::lean_text::read_unlinked_small_bytes(&binding, BINDING_LIMIT) else {
+            return false;
+        };
+        return bytes.len() <= BINDING_LIMIT
+            && absent(&home.join(format!("{slot}.retired")))
+            && observation
+                .splitn(FIELDS, ' ')
+                .nth(FIELDS - 2)
+                .is_some_and(|digest| {
+                    return digest == crate::verify::hex(&Sha256::digest(&bytes));
+                });
+    }
+
+    /// What:
     ///  Forget a mount only on confirmation.
     ///  A replacement invalidates the remembered evidence.
     /// Why:
@@ -289,11 +326,27 @@ impl Observations<'_> {
     ) -> Vec<PathBuf> {
         let mut retired = Vec::new();
         observations.retain(|point, observation| {
+            // What: only the same checkout mount can identify a replacement.
+            // Why: a private mount namespace gives the same checkout a different mount number.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // if (!sameCheckoutMount) return keepEvidence()
+            // ```
+            let Some((root, slot)) = checkout_of(point) else {
+                return false;
+            };
+            let Some(checkout) = self.zfs_root(root) else {
+                return true;
+            };
+            if !observation.starts_with(&format!("{PREFIX} {} {checkout} ", self.boot)) {
+                return true;
+            }
             if self.lines.iter().any(|line| return line.point == *point) {
                 return self.observe(point).as_ref() == Some(observation);
             }
-            if std::fs::symlink_metadata(point).is_ok() {
-                return false;
+            if let Ok(found) = std::fs::symlink_metadata(point) {
+                return found.is_dir() && Self::original_binding(root, slot, observation);
             }
             if !self.dry_run && self.confirmed(point, observation) && points.remove(point) {
                 retired.push(point.clone());

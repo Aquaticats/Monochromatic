@@ -1653,7 +1653,7 @@ fn a_missing_clone_needs_the_exact_completion_and_a_live_checkout() {
         ),
     )
     .expect("earlier protection");
-    let digest = "5c18e4c28e3647cbee5582170a8f2c913b2d105cdef99d5c3cb4f9d08056eb20";
+    let digest = "80f70afeef3caa57646fd20afb95be9c3f2c03d38e091906de31838813dcc22e";
     let boot = "7509e576-ac6a-46c0-9bf6-ca8e5ab6a8b7";
     let expected = format!("git-zfs-v1 {boot} 901 902 {digest} {}\n", target.display());
     fs::write(&marker, format!("zfs-clone-v1 {digest}\n")).expect("marker");
@@ -1685,6 +1685,35 @@ fn a_missing_clone_needs_the_exact_completion_and_a_live_checkout() {
     let observed = fs::read_to_string(the_record(state.path())).expect("record");
     assert!(observed.contains(&format!("# {expected}")), "{observed}");
     assert!(the_parser_of_0_1_5_alpha_29::mount_points_named(&observed).contains(&target));
+
+    // What: an isolated pass uses another checkout mount number for the very same files.
+    // Why: it cannot invalidate the host's exact observation.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // observeInAnotherNamespace()
+    // expect(record).toEqual(original)
+    // ```
+    run(&Observations {
+        unique: &|path| return if path == target { Some(912) } else { Some(911) },
+        dry_run: true,
+        ..live
+    });
+    assert_eq!(
+        fs::read_to_string(the_record(state.path())).expect("isolated pass"),
+        observed
+    );
+
+    // A pass can also see the add's own empty folder after unmount and before Git settles.
+    run(&Observations {
+        lines: &checkout_only,
+        unique: &|_| return Some(901),
+        ..live
+    });
+    assert_eq!(
+        fs::read_to_string(the_record(state.path())).expect("unmount"),
+        observed
+    );
 
     fs::remove_dir(&target).expect("gone");
     fs::remove_file(&marker).expect("marker gone");

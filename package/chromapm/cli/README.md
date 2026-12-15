@@ -21,8 +21,7 @@ The [command guide](#command-names-follow-pnpm) explains how they apply to devel
   and `install` given tools does the same work.
 - `update` (aliases `up` and `upgrade`),
   `outdated`,
-  `list` (alias `ls`) and `bin`
-  move,
+  `list` (alias `ls`) and `bin` move,
   compare and print the versions and the directory the executables are linked into.
 - `store status` checks a downloaded archive against the lock,
   `store prune` deletes what a store keeps no more,
@@ -30,8 +29,7 @@ The [command guide](#command-names-follow-pnpm) explains how they apply to devel
 - `setup` writes the two user units that start one store's cleanup pass.
 
 Every command that reads a plan,
-a lock or a store takes `--global`
-to act on the machine-wide pair instead of a checkout's,
+a lock or a store takes `--global` to act on the machine-wide pair instead of a checkout's,
 and every prune takes `--lockfile <file>` for a lock a checkout `git` does not list.
 
 ## Project and account configuration
@@ -138,8 +136,7 @@ The old names (`sync`,
 `status`,
 `bin-paths`,
 `--frozen-lock`
-and `--no-frozen-lock`)
-no longer exist and have no aliases,
+and `--no-frozen-lock`) no longer exist and have no aliases,
 because pnpm has none.
 The names an earlier grammar of this program carried have no aliases either:
 `verify-archive` is now `store status`,
@@ -155,8 +152,7 @@ and the registry cleanup plain `prune` did is `cache delete`.
   `--frozen-lockfile`,
   `--no-frozen-lockfile`,
   `--lockfile-only` ("only updates `pnpm-lock.yaml`...
-  Nothing gets written to the `node_modules` directory")
-  and `--offline`.
+  Nothing gets written to the `node_modules` directory") and `--offline`.
   It replaces `sync`.
   It also takes tools,
   as `pnpm i -g <package>` does
@@ -213,8 +209,7 @@ and the registry cleanup plain `prune` did is `cache delete`.
   <https://pnpm.io/cli/update>,
   "Aliases:
   up,
-  upgrade"
-  (read 2026-11-03),
+  upgrade" (read 2026-11-03),
   so `up` and `upgrade` are `update`.
 - No pnpm counterpart:
   `store status`,
@@ -242,8 +237,7 @@ and `update <tool id>@<version>`,
 which rewrites that one entry's `request`
 (see "Updating named tools").
 chromapm is the only writer and the only checker of `chromapm.lock.json`,
-which stays strict JSON because `jq` readers in CI and Dockerfiles select
-`.tools.<id>.version`,
+which stays strict JSON because `jq` readers in CI and Dockerfiles select `.tools.<id>.version`,
 `.tools.<id>.artifacts.<platform>.{url,sha256}`
 and `.tools.<id>.options.androidPackages`.
 
@@ -272,8 +266,7 @@ which is what an install identity would need (see "What was installed before thi
 ### The plan
 
 Every entry has a stable id (an alias,
-like a `package.json` key)
-and a `request`,
+like a `package.json` key) and a `request`,
 like a `package.json` value:
 `<origin>@<range>`.
 The origin says where versions come from,
@@ -310,16 +303,14 @@ or a Java major line such as `21`).
   `bins`,
   `env`
   and `options`.
-- The origins are
-  `github:<owner>/<repo>` (a generic release resolver),
+- The origins are `github:<owner>/<repo>` (a generic release resolver),
   `npm:`,
   `cargo:`,
   `pipx:`,
   `conda:`,
   `go:<module>`,
   `git:<url>` (the range is the revision),
-  and the named resolvers
-  `node`,
+  and the named resolvers `node`,
   `go`,
   `zig`,
   `rustup`,
@@ -329,8 +320,7 @@ or a Java major line such as `21`).
   and `java:temurin`.
 - The `@` that separates the range is the last one not preceded by `:` or `/`,
   so `npm:@actions/languageserver@0.3.61` reads as expected.
-- The routes are
-  `bin-sourced`,
+- The routes are `bin-sourced`,
   `archive`,
   `cargo-binstall`,
   `cargo-git`,
@@ -353,8 +343,7 @@ or a Java major line such as `21`).
   1.29.0).
   A prebuilt archive is built with the features its publisher chose,
   and neither option changes it.
-  A crate whose default features link a library the machine lacks therefore takes
-  `"cargoNoDefaultFeatures": true`;
+  A crate whose default features link a library the machine lacks therefore takes `"cargoNoDefaultFeatures": true`;
   `cargo:ssimulacra2_rs` does,
   because its default `video` feature links VapourSynth API symbols,
   and this machine's R81 exports none of them.
@@ -371,18 +360,14 @@ or a Java major line such as `21`).
   The names in `~/.rustup/toolchains` sorted like anything else are not read at all
   (a second toolchain beside the pin answered for the farm's `rustc`,
   `cargo` and `rustfmt` before issue 6634,
-  a neighbour whose name extends the channel answered for the programs the channel's own toolchain
-  lacked,
-  and so did a custom link whose name extends the pin and the same channel installed for a second
-  host triple).
-  The row also searches rustup's own proxies in the cargo bin directory where `rustup` itself was
-  installed there.
+  a neighbour whose name extends the channel answered for the programs the channel's own toolchain lacked,
+  and so did a custom link whose name extends the pin and the same channel installed for a second host triple).
+  The row also searches rustup's own proxies in the cargo bin directory where `rustup` itself was installed there.
   `rustup` is never one of them:
   it is the manager,
   which `rustup-init` or the distribution's package installs before the first `chromapm` run,
   and `chromapm` never does (see "Bootstrap"),
-  so the farm links `rustup` only where a `rustup` proxy of that name already sits in the cargo bin
-  directory,
+  so the farm links `rustup` only where a `rustup` proxy of that name already sits in the cargo bin directory,
   and a row that declared it names an unresolved bin wherever none does.
   On 2026-11-17 this machine's `rustup` became the distribution's package,
   and the proxies in the cargo home went with the `rustup-init` installation it replaced,
@@ -418,8 +403,7 @@ or a Java major line such as `21`).
   no part of the toolchain was read at all,
   so the whole command fails with that question's own sentence and prints no report,
   and each verb's bullet under "Commands" says what it does then.
-  Every program a row lists that no component it declares and no profile installs is not in
-  the toolchain at all,
+  Every program a row lists that no component it declares and no profile installs is not in the toolchain at all,
   so such a program is named as an unresolved bin on a machine whose rustup keeps no proxy of
   that name in the cargo bin directory;
   `src/toolchain/the_rust_rows_own_toolchain_holds_every_bin_it_declares_tests.rs`
@@ -448,8 +432,7 @@ or a Java major line such as `21`).
   The `cargo` and `rustc` components are not in `rustComponents`:
   they are what rustup's profile installs before any declared component,
   which on a machine set to the `minimal` profile
-  (the setting this repository's measurements were taken under)
-  is `rustc`,
+  (the setting this repository's measurements were taken under) is `rustc`,
   `cargo` and `rust-std`,
   so six of those ten programs arrive that way
   and no formatter does;
@@ -511,8 +494,7 @@ or a Java major line such as `21`).
   (`linux-x64`,
   `linux-x64-musl`,
   `linux-arm64`,
-  `linux-arm64-musl`)
-  the asset whose name says Linux and the platform's CPU
+  `linux-arm64-musl`) the asset whose name says Linux and the platform's CPU
   (`x86_64`,
   `amd64`,
   `x64`,
@@ -529,8 +511,7 @@ or a Java major line such as `21`).
   `.full.`
   and GPU (`vulkan`,
   `rocm`,
-  `cuda`)
-  builds;
+  `cuda`) builds;
   an `options.asset` glob that matches a GPU build's name lets that build through,
   and is the only way to ask for one.
 - A `musl` platform takes only an asset whose name says `musl`,
@@ -675,8 +656,7 @@ or a Java major line such as `21`).
   and `"tagPrefix": "monochromatic-chromapm-v"`,
   the resolver reads the release list
   (100 per page,
-  newest first)
-  until a short page or the tenth page,
+  newest first) until a short page or the tenth page,
   and takes the highest version among the releases that are neither a draft nor a prerelease
   and whose tag is the prefix followed by one whole version
   (`1.2.3` or `1.2.3-rc.1`;
@@ -704,8 +684,7 @@ or a Java major line such as `21`).
   so one lookup can cost ten API requests,
   each on a new connection because the client keeps none open.
   GitHub's primary limit for unauthenticated requests is 60 an hour
-  (see
-  [the REST API rate limits](https://docs.github.com/en/rest/using-the-rest-api/rate-limits-for-the-rest-api)),
+  (see [the REST API rate limits](https://docs.github.com/en/rest/using-the-rest-api/rate-limits-for-the-rest-api)),
   and the resolver sends the token of `GITHUB_TOKEN`,
   or of a logged-in `gh`,
   when there is one.
@@ -1045,8 +1024,7 @@ llama-cpu-cli \
   `packageId`,
   `os`,
   `asset`,
-  `bootstrap`)
-  and names `chromapm update <id>` for just those tools.
+  `bootstrap`) and names `chromapm update <id>` for just those tools.
 - `chromapm install --lockfile-only --frozen-lockfile`:
   the toolchain drift gate for CI,
   beside `file-enforcer check`.
@@ -1092,8 +1070,7 @@ llama-cpu-cli \
 - `chromapm add <tool>... [--frozen-lockfile | --no-frozen-lockfile] [--global]`:
   the same run as `install` with tools,
   with at least one tool required on its command line,
-  so a bare `add` is a usage error (status 2)
-  (see "Adding a tool with install").
+  so a bare `add` is a usage error (status 2) (see "Adding a tool with install").
 - `chromapm list`:
   compares the installed tools with the lock.
   Exits 1 on drift.
@@ -1379,10 +1356,7 @@ In a disposable home that held a machine-global plan and lock,
 `run chromapm update to resolve the plan's tools and write it`,
 and that command,
 run as printed in a shell outside any checkout,
-exited 2 with
-`no chromapm.plan.jsonc in <dir> or any parent directory;
-run chromapm inside the repository,
-set MONOCHROMATIC_WORKTREE_ROOT,
+exited 2 with `no chromapm.plan.jsonc in <dir> or any parent directory; run chromapm inside the repository, set MONOCHROMATIC_WORKTREE_ROOT,
 or use --global`.
 The pasted command was a second refusal instead of the repair.
 
@@ -1559,8 +1533,7 @@ reads that fragment.
   before the first `install`,
   because mise refuses an include of a file that is missing.
 - A value with a `/` is relative to the repository scope's toolchain root
-  (`<data home>/monochromatic-dev/toolchain`)
-  and is written as an absolute path:
+  (`<data home>/monochromatic-dev/toolchain`) and is written as an absolute path:
   `android-sdk/23.0` becomes `<toolchain root>/android-sdk/23.0`.
   The lock holds the value with `{version}` already replaced,
   so a version bump moves the path on the next `install`.
@@ -1635,8 +1608,7 @@ the way `pnpm install` after adding one dependency resolves only that dependency
   `packageId`,
   `os`,
   `options.asset`
-  or `options.bootstrap`)
-  that the names left out is refused,
+  or `options.bootstrap`) that the names left out is refused,
   before any lookup,
   with the ids to add to the command.
   Writing a lock with such a row kept would fail `install --lockfile-only --frozen-lockfile`,
@@ -1851,8 +1823,7 @@ and what names each route's binaries:
   which is the name `go install` writes;
   a path that ends in a major-version suffix (`/v2`) names no program and is refused.
 
-A plan that lacks the installer a route runs holds no way to install what the
-command adds,
+A plan that lacks the installer a route runs holds no way to install what the command adds,
 so that request is refused before any lookup,
 naming the entry to add first.
 Both plans this repository ships hold `pnpm` and `go`.
@@ -1938,8 +1909,7 @@ or an edit of `request`,
 `packageId`,
 `os`,
 `options.asset`
-or `options.bootstrap`)
-are resolved,
+or `options.bootstrap`) are resolved,
 only their rows are written to the lock,
 and then the install runs.
 No other row moves,
@@ -1955,8 +1925,7 @@ and the report prints `chromapm install: locked <id> <version> ...` for each.
   and says why it did not resolve.
   pnpm's `--frozen-lockfile` is "true by default in CI environments"
   and "pnpm detects a CI environment with the same rules as the ci-info package.
-  Set `CI=false` to turn detection off"
-  (<https://pnpm.io/cli/install>).
+  Set `CI=false` to turn detection off" (<https://pnpm.io/cli/install>).
   chromapm ports those rules (`src/toolchain/ci_detect.rs`):
   `CI=false` means not CI,
   otherwise `CI`,
@@ -1997,20 +1966,17 @@ and the report prints `chromapm install: locked <id> <version> ...` for each.
   `env`,
   the install options,
   a removed entry,
-  the order)
-  is written into the lock by a non-frozen `install`,
+  the order) is written into the lock by a non-frozen `install`,
   without a lookup and without moving any version,
   and the report prints `chromapm install: lock updated from the plan: ...` for each change.
   This is pnpm's non-frozen install,
   which updates the lockfile for any manifest change.
   The same write also carries these edits when a new entry is resolved in the same run.
   Frozen (`--frozen-lockfile`,
-  or CI with a lock present)
-  refuses instead,
+  or CI with a lock present) refuses instead,
   writes nothing,
   and names `chromapm install --lockfile-only --offline`.
-- **A lock whose digest does not match**
-  is refused naming the restore,
+- **A lock whose digest does not match** is refused naming the restore,
   under either policy.
   `list` never resolves and never writes.
 
@@ -2024,8 +1990,7 @@ and the report prints `chromapm install: locked <id> <version> ...` for each.
   is not skipped:
   `install` asks `rustup component list --installed` for that toolchain,
   adds only the declared parts `rustup` does not list,
-  and reports the tool as installed with
-  one line per part it added.
+  and reports the tool as installed with one line per part it added.
   A target counts as installed when its `rust-std-<triple>` line is in that listing,
   which is the listing `rustup target list --installed` filters for,
   so the target question costs no second start.
@@ -2063,8 +2028,7 @@ and the report prints `chromapm install: locked <id> <version> ...` for each.
   for the same reason:
   a tool that is still absent,
   or listed at another version,
-  fails the install
-  with the package,
+  fails the install with the package,
   the locked version,
   what the listing said and the directory `uv tool dir` names.
   The command links use the directory printed by `uv tool dir --bin`.
@@ -2136,9 +2100,7 @@ and the report prints `chromapm install: locked <id> <version> ...` for each.
   every one of them exists in an SDK whose package step finished,
   and `platform-tools` is the last package the plan names while `adb` is one of the declared programs,
   so a package step that failed after `platform-tools` landed leaves a copy every declared program is in.
-  The SDK writes one
-  `package.xml`
-  into a package's own directory once it has installed that package,
+  The SDK writes one `package.xml` into a package's own directory once it has installed that package,
   beside the files it placed,
   so a package the step did not finish has its directory and no record of itself,
   and `list` reads such a copy as drift rather than `ok`.
@@ -2182,8 +2144,7 @@ and the report prints `chromapm install: locked <id> <version> ...` for each.
   `\` or NUL.
   The plan and lock decoders,
   the reader of other worktrees' locks,
-  `update` (for a version taken from a release tag)
-  and the path builders all refuse such a name,
+  `update` (for a version taken from a release tag) and the path builders all refuse such a name,
   and the message names it.
   A bin name is also refused when the file system the exposure folder is on cannot hold the temporary
   name its link is written under:
@@ -2192,8 +2153,7 @@ and the report prints `chromapm install: locked <id> <version> ...` for each.
   which adds at most 95 bytes to the bin name,
   so the check is made where the plan is read through the reader that carries it
   (`bin --json` opens the plan through a reader without it,
-  so `bin` still prints its document for such
-  a plan),
+  so `bin` still prints its document for such a plan),
   against the longest name the file system itself reports for that folder,
   and the refusal names the row,
   the bin,
@@ -2245,8 +2205,7 @@ cargo binstall --no-confirm --root <toolchain root>/cargo/monochromatic-chromapm
   lock a version whose archive fits,
   or,
   for a timeout or rate limit,
-  give the install a GitHub token or a longer
-  `BINSTALL_MAXIMUM_RESOLUTION_TIMEOUT`).
+  give the install a GitHub token or a longer `BINSTALL_MAXIMUM_RESOLUTION_TIMEOUT`).
   Any other binstall failure keeps the generic message.
   A third-party crate keeps cargo-binstall's strategies,
   so one with no prebuilt archive is still compiled when needed.
@@ -2261,11 +2220,9 @@ cargo binstall --no-confirm --root <toolchain root>/cargo/monochromatic-chromapm
   our crates (Recommended)":
   "The point of cargo-binstall is for us to not manually point to gh releases ourselves!"
   Since 2026-11-07 the repository's seven locked tools no longer take this path:
-  they use the `archive` route of the
-  repository's GitHub releases,
+  they use the `archive` route of the repository's GitHub releases,
   because their later `-alpha` releases skip crates.io;
-  the owner's answer and what is
-  still open are in `doc/decision/chromapm-adoption.md`,
+  the owner's answer and what is still open are in `doc/decision/chromapm-adoption.md`,
   "Our seven tools install from GitHub release archives".
   A third-party crate keeps both strategies (measured 2026-11-04:
   `fastmod` and `apple-codesign` resolve only through quick-install).
@@ -2274,8 +2231,7 @@ cargo binstall --no-confirm --root <toolchain root>/cargo/monochromatic-chromapm
   and cargo-binstall's own lock then covers two trees installing one version at once.
 - A directory without a record for the crate is an unfinished install and counts as absent.
   The legacy `$CARGO_HOME/.crates.toml` and `cargo binstall --list` are never read for this route.
-- The `cargo-git` route installs with
-  `cargo install --git <url> --rev <revision> --root <hidden directory> <package>`
+- The `cargo-git` route installs with `cargo install --git <url> --rev <revision> --root <hidden directory> <package>`
   and gives the version's name the finished build in one rename
   (see "A build from a Git source").
 - Third-party crates coexist per version:
@@ -2463,11 +2419,10 @@ whichever route installed them.
   an unreadable or oversized file,
   or a different digest triggers a fresh download.
   A failed download leaves the previous file in place.
-- A regular file directly inside `<toolchain root>/downloads` is a flat download,
-  whatever its name:
-  the layout an earlier release wrote is `<tool id>-<version>-<file>`,
-  and this build writes the wheel `install` hands `uv` and the Android command-line tools archive there too,
-  so a flat download is not only a name an earlier release left.
+- The wheel passed to `uv` and the Android command-line tools archive use the same SHA-256 check.
+  A matching download can be reused until `store prune` removes it.
+  Installing Android SDK packages can still require the network after the archive is unpacked.
+  Both files sit directly in `<toolchain root>/downloads` alongside any earlier flat downloads.
   `store prune` deletes every flat file that no process of this account holds,
   that no process whose record this account may not read can have opened
   (such a process counts when it started in the second the file was born or later,
@@ -2507,8 +2462,7 @@ whichever route installed them.
   through its `current` link,
   so nothing reads the running file.
   Only a program that belongs to no install (a build folder,
-  a copy fetched to a scratch path) is read from its own
-  file,
+  a copy fetched to a scratch path) is read from its own file,
   through `/proc/self/exe` on Linux;
   elsewhere such a deleted running program cannot be read,
   and the sync reports an error that names the vanished path and says to run the command again with the new copy.
@@ -3109,8 +3063,7 @@ A `PATH` that is not set at all gives the child the scope's directories alone.
 
     The pass reads the folder's entries in the order the directory lists them,
     and a failing read or removal stops it,
-    so a rebuild that stops at a failing read or removal names the names it reached before that
-    failure
+    so a rebuild that stops at a failing read or removal names the names it reached before that failure
     and the next install names the ones after it.
 
     A name an earlier build wrote carries the process id alone,
@@ -3149,8 +3102,7 @@ so the scopes that lock covers are past it.
 
 Every sentence `chromapm` prints tells a person to run `chromapm`,
 so every command that syncs a scope (`install`,
-and the `update` that syncs the tools it needs)
-makes that name reachable from a fresh shell:
+and the `update` that syncs the tools it needs) makes that name reachable from a fresh shell:
 
 - The scope's exposure farm holds a link named after the running `chromapm`,
   pointing at the installed program through the tool's `current/chromapm` entry.
@@ -3182,8 +3134,7 @@ makes that name reachable from a fresh shell:
   and this machine's does not,
   so before the farm link held it the machine-global sentences
   (`chromapm update -g <tool id>`,
-  `chromapm install -g`)
-  named a program nothing outside a worktree could find
+  `chromapm install -g`) named a program nothing outside a worktree could find
   (`/bin/sh: line 1: chromapm: command not found`,
   exit status 127,
   measured 2026-11-11 in a home laid out like this machine's).
@@ -3287,8 +3238,7 @@ and its postinstall links (`.cache/monochromatic-git-policy-cli-bin/git`) point 
   it follows the records from that program (`src/toolchain/launcher_chain.rs`):
   a program that is this launcher,
   a launcher already followed,
-  or a chain of more than eight launchers
-  is refused with exit status 126 and a message that says which,
+  or a chain of more than eight launchers is refused with exit status 126 and a message that says which,
   and nothing is started.
   Before this rule a record that named its own launcher,
   or two records that named each other,
@@ -3315,8 +3265,7 @@ and its postinstall links (`.cache/monochromatic-git-policy-cli-bin/git`) point 
   the launcher exits 127 without starting anything:
   it checks that the program is a file before it starts it,
   prints `chromapm: not starting <path>: no file exists there` with no older-lock warning,
-  and then
-  one sentence naming the tool,
+  and then one sentence naming the tool,
   the version the lock pins,
   the version `current` names
   and the command to run:
@@ -3366,8 +3315,7 @@ and its postinstall links (`.cache/monochromatic-git-policy-cli-bin/git`) point 
   `mise exec` and an activated shell in it,
   so a task started that way runs the tree's own launchers,
   and a process started from another checkout's shell without mise (an agent session begun in the main checkout,
-  for one)
-  finds that checkout's `.cache/*-bin` first.
+  for one) finds that checkout's `.cache/*-bin` first.
   Both run the same newest copy;
   they differ only in which lock the older-lock warning compares,
   and the warning names that lock file's path,
@@ -3641,8 +3589,7 @@ A row of a known lock that this build cannot read is not such a copy:
 a known lock holding one stops the run before anything is deleted,
 and the refusal names the lock file and the row,
 because the owner answered "Whole file,
-and name it" for "a damaged row in a lock file"
-(`doc/decision/chromapm-and-cargo-shadow-owner-answers-2026-11-15.md`,
+and name it" for "a damaged row in a lock file" (`doc/decision/chromapm-and-cargo-shadow-owner-answers-2026-11-15.md`,
 lines 30 to 32).
 Neither the space the stores may keep nor an age is here:
 the answer of 2026-11-13 says the cleanup chooses "by size and last-modified time",
@@ -4052,8 +3999,7 @@ from one list in the code.
   while a Go copy is a `bin` directory alone,
   holding the executables `go install` wrote.
   The `archive` and `cargo-git` shapes are the whole of what those routes write:
-  both build the copy under a hidden name and rename a marked copy into the version's
-  name,
+  both build the copy under a hidden name and rename a marked copy into the version's name,
   so a copy with no marker is no copy of theirs and is read as a Go copy only when its `bin` directory is the whole of
   it.
   Android is the route whose shape this release changed:
@@ -4120,8 +4066,7 @@ from one list in the code.
   or when a known lock exists but cannot be read,
   or when this scope's own lock is not there at all,
   or when a known lock names a release archive of this repository under an id,
-  version or first bin that is not one
-  plain directory name.
+  version or first bin that is not one plain directory name.
   A worktree git lists whose directory is gone is that state whether git marks the entry prunable or not,
   a registration git marks prunable while its directory is still there is another,
   and a locked registration whose slot holds no lock file is a third whose words depend on what the slot holds.
@@ -5282,8 +5227,7 @@ and it becomes the subject of the release commit,
 so it cannot carry a list of what changed.
 `0.2.7-alpha.26` shipped the work of three rounds
 (the answers to the alpha.23,
-alpha.24 and alpha.25 reads)
-and its note named only the last one,
+alpha.24 and alpha.25 reads) and its note named only the last one,
 while its GitHub release page names no change at all
 (the second-pass read of `0.2.7-alpha.26`,
 L3).

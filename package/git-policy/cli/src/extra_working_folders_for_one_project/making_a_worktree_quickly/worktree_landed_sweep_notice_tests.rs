@@ -207,6 +207,15 @@ fn a_handed_over_removal_is_named_with_the_record_its_outcome_stands_in() {
     managed.handed_over[0].record.oid = "a".repeat(64);
     let notices = landed_sweep_lines(&managed);
     let clone_line = &notices[0];
+    assert!(
+        clone_line.contains("wholly ignored directories"),
+        "{clone_line}"
+    );
+    assert!(clone_line.contains("git worktree list"), "{clone_line}");
+    assert!(
+        !clone_line.contains("means the worktree is gone"),
+        "{clone_line}"
+    );
     assert!(clone_line.contains("ZFS"), "{clone_line}");
     assert!(
         clone_line.contains("the clone and its snapshots"),

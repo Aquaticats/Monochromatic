@@ -1,7 +1,6 @@
 //! Unit tests of every installer.
 //! Each runs against the fake runner and fake network inside a disposable scope,
-//! and
-//! asserts the exact program lines that were started;
+//! and asserts the exact program lines that were started;
 //! nothing here installs anything.
 
 use flate2::Compression;
@@ -1170,6 +1169,7 @@ fn an_unverified_download_never_replaces_an_older_cached_archive() {
     assert!(!target.with_file_name("moved.tar.gz.download").exists());
 }
 
+#[cfg(unix)]
 #[test]
 fn a_link_to_matching_bytes_is_replaced_with_an_ordinary_download() {
     let rig = Rig::new();
