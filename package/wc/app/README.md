@@ -169,9 +169,9 @@ a debounced (150ms) recompute updates two sections.
 - **Widest char**:
    UTF-8 encoded byte length of the widest grapheme cluster (a family emoji is one char but many bytes).
 - **Lines**:
-   editor-style line count.
-   A single trailing newline does not add a phantom empty line (`'a\n'` is 1 line),
-   but a blank line that exists before end-of-text still counts (`'a\n\n'` is 2 lines).
+   non-blank line count.
+   Blank (empty or whitespace-only) lines are not counted (`'a\n\n'` is 1 line);
+   they still separate paragraphs.
 - **Max line length**:
    grapheme cluster length of the longest line.
 - **Words**:
