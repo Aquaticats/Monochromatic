@@ -1,5 +1,10 @@
 # PNPM 12.26.0 `install --lockfile-only --offline` refuses an entry whose version the local metadata mirror has not fetched: `ERR_PNPM_TARBALL_URL_MISMATCH` while no URL differs
 
+Note 2026-12-15T18:55:05-05:00:
+`toolchain.lock.json` is now `chromapm.lock.json`,
+renamed on 2026-12-14 in `f6f0e0ef8b` (`doc/decision/chromapm-adoption.md`).
+This record keeps the names of its time.
+
 This page is unapproved and non-final,
 and was written by an agent on 2026-12-06.
 What was done and checked is in "Verification":

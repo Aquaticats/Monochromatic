@@ -1,5 +1,11 @@
 # cargo-shadow lean build folders
 
+Note 2026-12-15T18:55:05-05:00:
+`toolchain.lock.json` is now `chromapm.lock.json`,
+and `mise run toolchain:install` is now `mise run chromapm:install`,
+renamed on 2026-12-14 in `f6f0e0ef8b` (`doc/decision/chromapm-adoption.md`).
+Records of earlier moments keep the names of their time.
+
 Open work and current state of the lean-build-folders plan
 (`doc/planning/lean-build-dirs.md`,
 owner decision of 2026-11-07,
@@ -31,7 +37,7 @@ the retention is wired on the seventeen sibling producers that write records of 
 and the process scan classifies what it cannot read instead of calling it another user's.
 The installed 0.1.5-alpha.8 has `lean records`,
 so the wiring works today;
-the widened name list is in the sources only and needs a release and `mise run toolchain:install`
+the widened name list is in the sources only and needs a release and `mise run chromapm:install`
 before the tasks sweep the names it adds.
 
 ## State
@@ -166,7 +172,7 @@ with the real one it reads the real `build.build-dir` and sweeps the real host b
   not the retention's.
   The wiring works against the installed 0.1.5-alpha.8,
   which has `lean records`;
-  the widened name list needs a release and `mise run toolchain:install` before it sweeps anything.
+  the widened name list needs a release and `mise run chromapm:install` before it sweeps anything.
   No producing task was run while making this change.
 - A for container builds:
   `package/ide/app/mise.toml` and `package/nested-wayland-session/cli/mise.toml` do not set the keyed folder.
@@ -453,7 +459,7 @@ with the real one it reads the real `build.build-dir` and sweeps the real host b
   A budget per mechanism is still open work;
   what replaces the starvation is the position each long pass records
   (see the point below on where a run continues).
-  Until a release and `mise run toolchain:install`,
+  Until a release and `mise run chromapm:install`,
   the timer keeps running the installed 0.1.5-alpha.7 and its old order.
 - Where a run continues,
   in the sources only (2026-11-10,

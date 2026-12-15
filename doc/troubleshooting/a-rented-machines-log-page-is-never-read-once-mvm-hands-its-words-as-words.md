@@ -1,5 +1,10 @@
 # A rented machine's action log is never read once `mvm exec` hands its words as words
 
+Note 2026-12-15T18:55:05-05:00:
+`toolchain.lock.json` is now `chromapm.lock.json`,
+renamed on 2026-12-14 in `f6f0e0ef8b` (`doc/decision/chromapm-adoption.md`).
+This record keeps the names of its time.
+
 Unapproved and non-final:
 the owner declares completion.
 Written on 2026-12-02 by the round for issue 6808,

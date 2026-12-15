@@ -1150,6 +1150,12 @@ new profile-sync-daemon mount operations are not claimed exercised until their r
 
 ### The wrapper link a toolchain install repoints
 
+Note 2026-12-15T18:55:05-05:00:
+`toolchain.lock.json` is now `chromapm.lock.json`,
+and the `mise run toolchain:...` tasks are the `mise run chromapm:...` tasks,
+renamed on 2026-12-14 in `f6f0e0ef8b` (`doc/decision/chromapm-adoption.md`).
+Records of earlier moments keep the names of their time.
+
 The rules name one exact wrapper build
 (`.cache/wrapper-built-by-cargo-from-main-ee0cf2268b-2026-11-22/monochromatic-git-policy-cli`),
 and `.cache/monochromatic-git-policy-cli-bin/git` links to it.
@@ -2331,7 +2337,7 @@ it gains no write there.
 
 ### The install that left the timer off
 
-A verify that fails stops `mise run toolchain:timer:install` after it has written both units,
+A verify that fails stops `mise run chromapm:timer:install` after it has written both units,
 so the timer stays off while the files are in place
 (recorded in `doc/planning/toolchain-always-latest.md`,
 "The twelve days the timer was off").

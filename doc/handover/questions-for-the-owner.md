@@ -1820,6 +1820,10 @@ The wrapper's `0.6.1-alpha.56` deletes a stage whose maker is proved gone,
 with no comparison against its source,
 and this checkout's `toolchain.lock.json` still pins `0.6.1-alpha.55`,
 so nothing here has run that rule yet.
+Note 2026-12-15T18:55:05-05:00:
+`toolchain.lock.json` is now `chromapm.lock.json`,
+renamed on 2026-12-14 in `f6f0e0ef8b` (`doc/decision/chromapm-adoption.md`).
+This record keeps the names of its time.
 
 **Question 1:
 what happens to a stage folder whose maker is proved gone.**

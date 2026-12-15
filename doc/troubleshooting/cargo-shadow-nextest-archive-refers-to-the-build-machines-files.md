@@ -1,5 +1,10 @@
 # Cargo shadow tests in a nextest 0.9.152 archive refer to the build machine's files
 
+Note 2026-12-15T18:55:05-05:00:
+`toolchain.lock.json` is now `chromapm.lock.json`,
+renamed on 2026-12-14 in `f6f0e0ef8b` (`doc/decision/chromapm-adoption.md`).
+This record keeps the names of its time.
+
 ## Symptom
 
 Codex reproduced the failures on Linux with an archive built by an OVH Kubernetes worker.

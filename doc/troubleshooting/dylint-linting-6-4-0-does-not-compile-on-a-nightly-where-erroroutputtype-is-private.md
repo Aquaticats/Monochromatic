@@ -1,5 +1,11 @@
 # Dylint 6.4.0 stops compiling on nightlies at or past 2026-11-24: `ErrorOutputType` is a private import
 
+Note 2026-12-15T18:55:05-05:00:
+`toolchain.lock.json` is now `chromapm.lock.json`,
+and `toolchain:update` is now `chromapm:update`,
+renamed on 2026-12-14 in `f6f0e0ef8b` (`doc/decision/chromapm-adoption.md`).
+Records of earlier moments keep the names of their time.
+
 Evidence date 2026-11-29,
 readings timed at 2026-11-29T20:46:42-05:00 through 2026-11-29T21:00:31-05:00,
 host with `dylint_linting`,
@@ -453,7 +459,7 @@ The closure package already asks for a floor rather than a pin,
 which is what `rust-catalog.toml` holds beside the other Dylint line:
 `dylint_linting = ">=6.4.0"` and `dylint_testing = ">=6.4.0"`,
 so a 6.5.0 would satisfy it without an edit to the catalog,
-and its lock would move on the next `cargo update` or `toolchain:update`.
+and its lock would move on the next `cargo update` or `chromapm:update`.
 
 What it gives up:
 the closure rule stays unrun until then,

@@ -1,5 +1,10 @@
 # Chromium live histogram upstream contribution
 
+Note 2026-12-15T18:55:05-05:00:
+`toolchain.lock.json` is now `chromapm.lock.json`,
+renamed on 2026-12-14 in `f6f0e0ef8b` (`doc/decision/chromapm-adoption.md`).
+This record keeps the names of its time.
+
 ## Reproduction verified at 2026-11-03T10:03:12+00:00
 
 The user requested:

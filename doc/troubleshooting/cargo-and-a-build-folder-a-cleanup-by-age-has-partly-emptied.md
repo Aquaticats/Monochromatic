@@ -1,5 +1,10 @@
 # Cargo 1.102.0-nightly rebuilds a build folder a 24-hour cleanup has aged, except for a build running during the sweep and for a build script whose `out/` folder it deletes alone
 
+Note 2026-12-15T18:55:05-05:00:
+`toolchain.lock.json` is now `chromapm.lock.json`,
+renamed on 2026-12-14 in `f6f0e0ef8b` (`doc/decision/chromapm-adoption.md`).
+This record keeps the names of its time.
+
 ## Status
 
 Unapproved and non-final;
