@@ -254,7 +254,23 @@ the watcher reads two sources the first watcher's transient
 - the first line of `zpool status -x`,
   which is `all pools are healthy` only when no pool is degraded,
   faulted or unavailable;
-- every non-zero line of every `/sys/fs/btrfs/*/devinfo/*/error_stats` file.
+- every non-zero line of the `error_stats` file under each Btrfs file system's `devinfo` folder.
+
+A folder under `/sys/fs/btrfs` is a file system when it holds a `devinfo` folder.
+The kernel creates `/sys/fs/btrfs/features` as an attribute group on the `btrfs` kset,
+and `debug` with `CONFIG_BTRFS_DEBUG`,
+beside each per-file-system kobject that `btrfs_sysfs_add_fsid()` gives `devices` and `devinfo` folders
+(`fs/btrfs/sysfs.c`, v7.3.8).
+So a direct child folder without `devinfo`,
+such as `features`,
+is passed over silently,
+and a `devinfo` or `error_stats` that is refused is an unreadable file system.
+On 2026-12-15 this workstation's `/sys/fs/btrfs` held `features` beside one file system whose
+`devinfo/1/error_stats` had five zero lines.
+Each file system is read and compared on its own,
+so one unreadable file system never hides another's reading;
+a snapshot entry is keyed by an opaque short hash of the kernel's folder name,
+and every finding and notice calls it `the file system` without writing the private identifier anywhere.
 
 A first reading that is not clean is recorded as hard evidence (`zfs-pool-health` or `btrfs-error-stats`),
 shown at critical urgency,
@@ -775,4 +791,15 @@ and put no notification on this machine's screen:
 the notifier its controls pass is a collector.
 The `/dev/zfs` and `zpool status -x` account-readable facts are from the runbook's measurement,
 and the controls use a stand-in command and a recorded `/sys/fs/btrfs` tree.
+Unapproved and non-final.
+
+A follow-up round passed over `/sys/fs/btrfs/features`, which is not a file system,
+and reads each Btrfs file system separately so one unreadable file system never hides another's reading.
+It ran the package's unit tests and linters,
+read the workstation's `/sys/fs/btrfs` entries and `error_stats` files without writing the identifier
+anywhere,
+installed nothing,
+started no unit,
+restarted no unit,
+and put no notification on this machine's screen.
 Unapproved and non-final.

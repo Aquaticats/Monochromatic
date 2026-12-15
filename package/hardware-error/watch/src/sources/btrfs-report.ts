@@ -24,7 +24,7 @@ export function btrfsSourceReport(btrfs: Found<readonly TreeEntry[]>,): Readonly
   if (btrfs.found) {
     return {
       state: 'read',
-      detail: `read every minute under ${BTRFS_SYSFS_ROOT}; a first non-zero line or any later change is recorded as hard evidence`,
+      detail: `read every minute under ${BTRFS_SYSFS_ROOT} for each folder holding a devinfo folder, which is what marks a file system there; a first non-zero line or any later change is recorded as hard evidence`,
     };
   }
   if (btrfs.denied === true) {
