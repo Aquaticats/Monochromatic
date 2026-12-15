@@ -11,4 +11,7 @@ export { CHANNEL_KEYS, } from './script/controller-event-constants.ts';
 export type { Session, } from './script/controller-event-types.ts';
 export { wireDimDropdowns, } from './script/controller-range-events.ts';
 export { computeRangeExtent, } from './script/range-extent.ts';
-export { defaultState, } from './script/state.ts';
+export {
+  defaultState,
+  INITIAL_VIEW_FIT_PIXELS,
+} from './script/state.ts';

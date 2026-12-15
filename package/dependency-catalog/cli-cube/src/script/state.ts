@@ -126,16 +126,38 @@ const DEFAULT_DISPLAY_TOGGLES: DisplayToggleState = {
 /**
  Default OrbitView angle; slight tilt + slight orbit so 3 axes are distinguishable.
  */
-const DEFAULT_VIEW_STATE: ViewState = {
+const DEFAULT_VIEW_ROTATION = {
   rotationX: 30,
   rotationOrbit: -45,
-  zoom: 0,
-  target: [
-    0,
-    0,
-    0,
-  ],
-};
+} as const;
+
+/**
+ Screen span in pixels the initial camera fits the spatial data diagonal into.
+ OrbitView maps one world unit to about one pixel at zoom 0, so the catalog's
+ log-scale box needs a positive zoom to be visible.
+ */
+export const INITIAL_VIEW_FIT_PIXELS = 400;
+
+/**
+ Spatial extents used for the initial camera when no probe reports a spatial dimension.
+ */
+const EMPTY_SPATIAL_EXTENT: readonly [
+  number,
+  number,
+] = [
+  0,
+  1,
+];
+
+/**
+ Floor for the fitted spatial diagonal so an all-degenerate extent cannot produce infinity.
+ */
+const MIN_SPATIAL_DIAGONAL = 1;
+
+/**
+ Midpoint factor used to centre the initial camera on the spatial bounds.
+ */
+const MIDPOINT_FACTOR = 0.5;
 
 /**
  Channel keys, fixed order, used to iterate dim mapping.
@@ -193,6 +215,79 @@ function computeFullRanges(
 
 //endregion Range computation
 
+//region Initial camera
+
+/**
+ Computes the initial OrbitView camera so the default spatial box is visible.
+
+ Targets the midpoint of the default x/y/z extents and zooms so the box
+ diagonal spans {@link INITIAL_VIEW_FIT_PIXELS} screen pixels.
+
+ @param probes - Full probe array.
+
+ @returns View state with default rotation and data-fitted target and zoom.
+ */
+function computeInitialViewState(
+  { probes, }: { readonly probes: readonly PackageProbe[]; },
+): ViewState {
+  /**
+   Spatial extent on the default x dimension, falling back to a unit box when unknown.
+   */
+  const x = computeRangeExtent({
+    probes,
+    dim: DEFAULT_DIM_MAPPING.x,
+    fallback: EMPTY_SPATIAL_EXTENT,
+  },);
+  /**
+   Spatial extent on the default y dimension.
+   */
+  const y = computeRangeExtent({
+    probes,
+    dim: DEFAULT_DIM_MAPPING.y,
+    fallback: EMPTY_SPATIAL_EXTENT,
+  },);
+  /**
+   Spatial extent on the default z dimension.
+   */
+  const z = computeRangeExtent({
+    probes,
+    dim: DEFAULT_DIM_MAPPING.z,
+    fallback: EMPTY_SPATIAL_EXTENT,
+  },);
+  /**
+   World-space midpoint of the spatial data box.
+   */
+  const target: readonly [
+    number,
+    number,
+    number,
+  ] = [
+    (x[0] + x[1]) * MIDPOINT_FACTOR,
+    (y[0] + y[1]) * MIDPOINT_FACTOR,
+    (z[0] + z[1]) * MIDPOINT_FACTOR,
+  ];
+  /**
+   Diagonal length of the spatial data box.
+   */
+  const diagonal = Math.hypot(
+    x[1] - x[0],
+    y[1] - y[0],
+    z[1] - z[0],
+  );
+  return {
+    ...DEFAULT_VIEW_ROTATION,
+    zoom: Math.log2(
+      INITIAL_VIEW_FIT_PIXELS / Math.max(
+        diagonal,
+        MIN_SPATIAL_DIAGONAL,
+      ),
+    ),
+    target,
+  };
+}
+
+//endregion Initial camera
+
 //region Defaults
 
 /**
@@ -200,7 +295,8 @@ function computeFullRanges(
 
  Dim mapping and toggles use the plan's defaults; ranges are the full
  data extent so every probe passes the range filter; search is empty;
- display toggles all on; camera at default tilt + orbit.
+ display toggles all on; camera at default tilt + orbit, fitted to the
+ spatial data box so the scatter is in view without manual zooming.
 
  Every nested object is deep-cloned from the module-level `DEFAULT_*`
  constants via `structuredClone` so the controller's mutate-in-place
@@ -223,7 +319,9 @@ export function defaultState(
   { probes, }: { readonly probes: readonly PackageProbe[]; },
 ): AppState {
   return {
-    viewState: structuredClone(DEFAULT_VIEW_STATE,),
+    viewState: computeInitialViewState({
+      probes,
+    },),
     dimMapping: structuredClone(DEFAULT_DIM_MAPPING,),
     toggles: structuredClone(DEFAULT_TOGGLES,),
     ranges: computeFullRanges({
