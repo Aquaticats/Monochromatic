@@ -14,14 +14,16 @@
  ```ts
  import { elInput, syncDomFromState } from './controller-dom.ts';
  elInput('search').value = 'etag';
- syncDomFromState({ state: nextState });
+ syncDomFromState({ state: nextState, probes });
  ```
  */
 
+import type { PackageProbe, } from '../probe.ts';
 import type {
   ChannelKey,
   ToggleKey,
 } from './filter.ts';
+import { computeRangeExtent, } from './range-extent.ts';
 import {
   type AppState,
   TOGGLE_KEYS,
@@ -128,42 +130,60 @@ export function elSelect(id: string,): HTMLSelectElement {
  element. Used after a wholesale state swap (reset button, URL-hash
  overwrite) so the on-screen controls reflect the new state.
  
- Per-channel updates: dim dropdown + slider values. Per-toggle: radio
- input checked. Search input, display checkboxes, name-labels select.
+ Per-channel updates: dim dropdown + slider bounds and values. Per-toggle:
+ radio input checked. Search input, display checkboxes, name-labels select.
  
  @param state - State whose values to write into the DOM.
  
+ @param probes - Catalog probes that supply each active dimension's full extent.
+ 
  @example
  ```ts
- syncDomFromState({ state: defaultAppState() });
+ syncDomFromState({ state: defaultAppState(), probes });
  ```
  */
 export function syncDomFromState(
-  { state, }: { readonly state: AppState; },
+  {
+    state,
+    probes,
+  }: {
+    readonly state: AppState;
+    readonly probes: readonly PackageProbe[];
+  },
 ): void {
   CHANNEL_KEYS.forEach(function syncDim(channel,) {
     elSelect(`dim-${channel}`,)
       .value = state.dimMapping[channel];
     /**
-     Range slider bounds for this channel: lower (`lo`) and upper (`hi`) ends pushed into the two number inputs below.
+     Full data extent for this channel's currently mapped dimension; slider bounds must not shrink to restored filter values.
+     */
+    const [
+      fullLo,
+      fullHi,
+    ] = computeRangeExtent({
+      probes,
+      dim: state.dimMapping[channel],
+    },);
+    /**
+     Current filter range for this channel, used for the two handle values.
      */
     const [
       lo,
       hi,
     ] = state.ranges[channel];
     /**
-     Min slider whose bounds and value must both match the restored channel extent.
+     Min slider whose bounds are the dimension extent and whose value is the restored filter lower bound.
      */
     const minSlider = elInput(`range-${channel}-min`,);
-    minSlider.min = lo.toString();
-    minSlider.max = hi.toString();
+    minSlider.min = fullLo.toString();
+    minSlider.max = fullHi.toString();
     minSlider.value = lo.toString();
     /**
-     Max slider whose bounds and value must both match the restored channel extent.
+     Max slider whose bounds are the dimension extent and whose value is the restored filter upper bound.
      */
     const maxSlider = elInput(`range-${channel}-max`,);
-    maxSlider.min = lo.toString();
-    maxSlider.max = hi.toString();
+    maxSlider.min = fullLo.toString();
+    maxSlider.max = fullHi.toString();
     maxSlider.value = hi.toString();
   },);
   TOGGLE_KEYS.forEach(function syncToggle(key: ToggleKey,) {

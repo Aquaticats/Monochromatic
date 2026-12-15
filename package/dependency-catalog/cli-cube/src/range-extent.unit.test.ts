@@ -140,8 +140,15 @@ function checkSyncDomFromState(): void {
     [`#range-${channel}-min`, new ControlElement(),],
     [`#range-${channel}-max`, new ControlElement(),],
   ] as const,),);
-  /** State whose ranges the restored controls must show. */
-  const state = defaultState({ probes: LARGE_PROBES, },);
+  /** State whose narrowed x filter and default other channels the restored controls must show. */
+  const baseState = defaultState({ probes: LARGE_PROBES, },);
+  const state = {
+    ...baseState,
+    ranges: {
+      ...baseState.ranges,
+      x: [1, 2,] as const,
+    },
+  };
   controls.set('#search', new ControlElement(),);
   for (const id of ['#display-wireframe', '#display-planes', '#display-axis-labels', '#display-unknown',]) {
     controls.set(id, new ControlElement(),);
@@ -182,20 +189,25 @@ function checkSyncDomFromState(): void {
     staleMax.min = '-99';
     staleMax.max = '-98';
   }
-  syncDomFromState({ state, },);
+  syncDomFromState({ state, probes: LARGE_PROBES, },);
   for (const channel of CHANNEL_KEYS) {
-    /** Restored bounds for this channel. */
+    /** Full data extent for this channel's active dimension. */
+    const [fullLo, fullHi,] = computeRangeExtent({
+      probes: LARGE_PROBES,
+      dim: state.dimMapping[channel],
+    },);
+    /** Restored filter values for this channel. */
     const [lo, hi,] = state.ranges[channel];
     /** Restored min and max sliders of this channel. */
     const minSlider = controls.get(`#range-${channel}-min`,);
     const maxSlider = controls.get(`#range-${channel}-max`,);
     assert.ok(minSlider,);
     assert.ok(maxSlider,);
-    assert.equal(minSlider.min, String(lo,),);
-    assert.equal(minSlider.max, String(hi,),);
+    assert.equal(minSlider.min, String(fullLo,),);
+    assert.equal(minSlider.max, String(fullHi,),);
     assert.equal(minSlider.value, String(lo,),);
-    assert.equal(maxSlider.min, String(lo,),);
-    assert.equal(maxSlider.max, String(hi,),);
+    assert.equal(maxSlider.min, String(fullLo,),);
+    assert.equal(maxSlider.max, String(fullHi,),);
     assert.equal(maxSlider.value, String(hi,),);
   }
 }

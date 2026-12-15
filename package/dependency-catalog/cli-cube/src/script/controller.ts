@@ -346,6 +346,7 @@ function start(): void {
   },);
   syncDomFromState({
     state: session.state,
+    probes,
   },);
   /**
    Closure passed to every wire function; recomputes visibility,
