@@ -145,3 +145,51 @@ fn a_task_name_that_is_not_a_number_names_no_task() {
     assert_eq!(answer.holders[0].task, 0);
     assert_eq!(answer.holders[0].namespace, A_HOLDERS_NAMESPACE);
 }
+
+/// A workstation report held 1,023 failed namespace links beside one different failure.
+/// The task numbers and the count must survive even when the common path is printed once.
+#[test]
+fn repeated_unreadable_namespaces_keep_each_process_and_thread_in_order() {
+    let mut scan = a_clear_scan();
+    let failed_link = |path: &str| {
+        return IncompleteRead::NamespaceLinkUnreadable {
+            thread: PathBuf::from(path),
+            reason: String::from("not readable"),
+        };
+    };
+    scan.incomplete = vec![
+        failed_link("/proc/14/task/14"),
+        failed_link("/proc/14/task/15"),
+        failed_link("/proc/28/task/28"),
+        IncompleteRead::NoTaskAtTheNamespaceRoot {
+            namespace: String::from(A_HOLDERS_NAMESPACE),
+        },
+        failed_link("/proc/31/task/32"),
+        failed_link("/proc/invalid/task/33"),
+        failed_link("/proc/41/task/42"),
+        failed_link("/proc/51/task/52"),
+    ];
+
+    let answer = holders_of(&scan);
+    assert_eq!(answer.incomplete.len(), scan.incomplete.len());
+    let details = answer.incomplete.join("; ");
+    assert_eq!(
+        details.matches("namespace-link-unreadable").count(),
+        4,
+        "{details}"
+    );
+    assert_eq!(
+        details.matches("/proc/PID/task/TID").count(),
+        2,
+        "{details}"
+    );
+    for expected in [
+        "14; 14/15; 28",
+        A_HOLDERS_NAMESPACE,
+        "namespace-link-unreadable at /proc/31/task/32",
+        "namespace-link-unreadable at /proc/invalid/task/33",
+        "41/42; 51/52",
+    ] {
+        assert!(details.contains(expected), "{details}");
+    }
+}
