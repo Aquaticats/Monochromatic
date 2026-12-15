@@ -279,7 +279,7 @@ pub struct CommandSender {
     ///      `tx: Sender<Command>`.
     ///  The send end of the command channel.
     /// Why:
-    ///       The picker thread pushes `OpenPaths` through it.
+    ///       The picker thread pushes `OpenRoot` through it.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -482,7 +482,7 @@ impl Engine {
     ///           Both inner parts are `Send`,
     ///  so the bundle can be moved to another OS thread (the file-picker thread).
     /// Why:
-    ///       The file dialog runs on its own thread and must send `OpenPaths` back AND wake the worker;
+    ///       The file dialog runs on its own thread and must send `OpenRoot` back AND wake the worker;
     ///  it cannot hold the `!Send` `Rc<Engine>` the UI uses.
     ///           Returning the bundle (not a bare `Sender`) guarantees that off-UI sends also unpark the worker.
     ///

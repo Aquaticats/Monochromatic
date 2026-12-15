@@ -269,7 +269,14 @@ One demux path (symphonia) feeds two decode paths:
   (`symphonia-codec-opus` exists but is not in its `all` feature set),
    so the dedicated library handles it.
 
-Per-codec decode is covered by one test each over the committed `fixture/` tones.
+Decode tests cover WAV,
+FLAC,
+MP3,
+Ogg Vorbis,
+Opus,
+AAC-LC and ALAC over the committed `fixture/` tones,
+plus seeking to the first frame of `offset.opus`;
+ADPCM and AIFF have no committed fixture or decode test.
 
 ## Layout
 
@@ -618,7 +625,7 @@ rustc finds the Visual Studio installation through vswhere.
   `link.exe` and a Windows SDK).
   On Windows on Arm also install "MSVC ARM64 build tools" and build natively on that machine.
 - Install `rustup` with the MSVC host,
-  the nightly pinned in the repository `mise.lock`,
+  the nightly pinned in the repository `chromapm.lock.json`,
   and `cmake` (4.x is fine).
 - No LLVM and no PATH change are needed;
   earlier versions of this package required LLVM's `bin` on PATH for `lld-link.exe`.
@@ -642,7 +649,7 @@ it needs no MinGW runtime DLL next to it.
   which also ship a `gcc`.
 - Install `rustup` with the GNU host,
   so that build scripts are not linked by Visual Studio either:
-  `rustup toolchain install nightly-YYYY-MM-DD-x86_64-pc-windows-gnu` with the date from `mise.lock`,
+  `rustup toolchain install nightly-YYYY-MM-DD-x86_64-pc-windows-gnu` with the date from `chromapm.lock.json`,
   and make it the default or set `RUSTUP_TOOLCHAIN` to it.
 - Install `cmake` and `ninja` (the Windows builds of both work with the MSYS2 gcc);
   `opusic-sys` uses the Ninja generator whenever `ninja` runs.

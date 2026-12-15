@@ -56,15 +56,15 @@ impl Controller {
         // switch (command.kind) { ... }
         // ```
         match command {
-            // What:     `Command::OpenPaths { paths, play } => { ... }`. STRUCT-variant
-            //           pattern: destructure `paths` and `play`. Replace the queue with the
-            //           given files/folders, load the first track, and play it only when
-            //           `play` is true.
+            // What:     `Command::OpenRoot { root, select, play } => { ... }`. STRUCT-variant
+            //           pattern: destructure `root`, `select` and `play`. Set `root` as
+            //           the Source Root, scan it into the queue, preselect `select` when
+            //           Some, and play only when `play` is true and the load succeeded.
             // Why:      Opening replaces the queue; the launch auto-load loads paused.
             //
             // In TS you'd write (pseudocode):
             // ```ts
-            // case "openPaths": { const { paths, play } = command; ... }
+            // case "openRoot": { const { root, select, play } = command; ... }
             // ```
             Command::OpenRoot {
                 root,
@@ -329,12 +329,12 @@ impl Controller {
                 // ```
                 self.emit(Update::Volume(v));
             }
-            // What:     `Command::SetPlaybackMode(mode) => { ... }`. Set the shuffle mode.
-            // Why:      Shuffle radio group.
+            // What:     `Command::SetPlaybackMode(mode) => { ... }`. Set the playback mode.
+            // Why:      The four-state mode control: Repeat, InOrder, ShufflePage and ShuffleAll.
             //
             // In TS you'd write (pseudocode):
             // ```ts
-            // case "setShuffle": { this.queue.setShuffle(command.mode); this.emit({ kind: "shuffle", mode: command.mode }); break; }
+            // case "setPlaybackMode": { this.queue.setPlaybackMode(command.mode); this.emit({ kind: "playbackMode", mode: command.mode }); break; }
             // ```
             Command::SetPlaybackMode(mode) => {
                 self.queue.set_playback_mode(mode);
@@ -343,15 +343,15 @@ impl Controller {
             Command::SetPageScope(indices) => {
                 self.queue.set_page_scope(indices);
             }
-            // What:     `Command::Restore { tracks, current, position, volume, shuffle, repeat_track } => { ... }`.
-            //           STRUCT-variant pattern destructuring all six saved fields. Reinstate
-            //           a saved session, loading the current track PAUSED at the saved
+            // What:     `Command::Restore { root, selected, position, volume, playback_mode } => { ... }`.
+            //           STRUCT-variant pattern destructuring all five saved fields. Reinstate
+            //           a saved session, loading the selected track PAUSED at the saved
             //           position.
             // Why:      Resume where the user left off, on launch.
             //
             // In TS you'd write (pseudocode):
             // ```ts
-            // case "restore": { const { tracks, current, position, volume, shuffle, repeatTrack } = command; ... }
+            // case "restore": { const { root, selected, position, volume, playbackMode } = command; ... }
             // ```
             Command::Restore {
                 root,
@@ -453,13 +453,13 @@ impl Controller {
                 // this.emit({ kind: "volume", volume });
                 // ```
                 self.emit(Update::Volume(volume));
-                // What:     `self.emit(Update::Shuffle(self.queue.playback_mode()));`. Mirror
-                //           the shuffle mode.
-                // Why:      Sync the radio group.
+                // What:     `self.emit(Update::PlaybackMode(self.queue.playback_mode()));`. Mirror
+                //           the playback mode.
+                // Why:      Sync the mode control.
                 //
                 // In TS you'd write (pseudocode):
                 // ```ts
-                // this.emit({ kind: "shuffle", mode: this.queue.shuffleMode() });
+                // this.emit({ kind: "playbackMode", mode: this.queue.playbackMode() });
                 // ```
                 self.emit(Update::PlaybackMode(self.queue.playback_mode()));
                 // What:     `self.playing = false;`. Restore PAUSED.

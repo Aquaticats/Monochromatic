@@ -39,7 +39,7 @@ The code-level and launch-level layers are already verified (see "Already verifi
 - Linux regression:
    build,
    clippy (`-D warnings`),
-   and the 56-test suite stay green;
+   and the unit suite (56 tests when recorded) stays green;
    the PipeWire path is unchanged.
 
 ## Bridges tried before handing this off

@@ -225,7 +225,7 @@ arg "[args]" var=#true help="Words passed on to cargo nextest run, such as --no-
 # cargo-nextest`, or `brew install cargo-nextest` on macOS); the tests are pure
 # logic with no audio backend, so they run identically on macOS and Windows.
 # SLINT_EMIT_DEBUG_INFO=1 makes slint-build embed element ids + source locations in
-# the generated UI so src/ui_binding_tests.rs's ElementHandle locators work; the
+# the generated UI so the ElementHandle locators in the ui_*_tests.rs window tests work; the
 # testing crate refuses to run without it. It is set here (not in [env]) so the
 # size-optimized production build/run binaries stay free of the extra metadata.
 shell = "node --input-type=module-typescript -e"
@@ -487,7 +487,7 @@ arg "[args]" var=#true help="File or folder paths to enqueue"
 # The host environment already provides WAYLAND_DISPLAY, XDG_RUNTIME_DIR, the
 # D-Bus session bus, PipeWire, and the XDG user dirs, so the empty-launch auto-load
 # finds the music directory, GPU GL uses /dev/dri directly, and the session file
-# lands in the real ~/.config/music-player. SLINT_BACKEND is read from the host env
+# lands in the real ~/.config/musicplayer. SLINT_BACKEND is read from the host env
 # if set (to force the software renderer). The KDE .desktop uses a bare
 # `Exec=music-player`, resolved on the systemd user PATH which includes ~/.local/bin
 # (verified via `systemctl --user show-environment`) but NOT this package's

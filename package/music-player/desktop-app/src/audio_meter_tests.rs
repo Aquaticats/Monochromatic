@@ -67,7 +67,7 @@ fn since_never_goes_negative() {
 }
 
 #[test]
-fn reporter_reads_the_first_time_and_skips_quiet_intervals() {
+fn first_take_change_with_an_unchanged_snapshot_returns_none() {
     let mut reporter = MeterReporter::new();
     let start = Instant::now();
     let first = reporter.take_change(start, MeterSnapshot::default);
