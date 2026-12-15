@@ -201,10 +201,11 @@ mise run //package/css/cli:buildAndTest
 Integration tests exercise two CSS import resolution strategies using fixture packages:
 
 - **`exports` field**:
-  `test-css-importing` imports from `test-css-imported`
+  `@monochromatic-dev/test-fixture-css-importing` imports from `@monochromatic-dev/test-fixture-css-imported`
   (has `exports` in package.json)
 - **Direct file path**:
-  `test-css-importing-filepath` imports from `test-css-imported-no-exports`
+  `@monochromatic-dev/test-fixture-css-importing-filepath`,
+  which imports from `@monochromatic-dev/test-fixture-css-imported-no-exports`
   (no `exports` field)
 
 Both strategies run identical assertions:
