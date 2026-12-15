@@ -30,6 +30,10 @@ Two places in the workspace shell out to the external `zstd` command-line tool:
 Both depend on the `zstd` binary being installed,
 which the workspace declares as a mise tool
 (`"github:facebook/zstd" = "latest"` in `mise.toml` and `mise.no-env.toml`).
+Note 2026-12-15T17:48:19-05:00:
+`mise.no-env.toml` was removed on 2026-10-31 (`7bbe5719d5`),
+when the root `mise.toml` became hand-written;
+`"github:facebook/zstd"` was dropped from `mise.toml` on 2026-06-09 (`715c499d75`).
 
 Node 22.15+ and Bun 1.3+ ship native Zstandard support directly in `node:zlib`
 (`zstdCompressSync`,
@@ -132,6 +136,11 @@ the code edits await go-ahead.
     No other workspace code invokes the `zstd`
    binary (the lone remaining textual reference is a tool-name entry in the bash-output-filter allowlist,
     which is generic and harmless).
+   Note 2026-12-15T17:48:19-05:00:
+   both call sites are migrated and `"github:facebook/zstd"` is gone from `mise.toml`
+   (dropped on 2026-06-09 by `715c499d75`);
+   `mise.no-env.toml` was removed on 2026-10-31 (`7bbe5719d5`),
+   and the root `mise.toml` is hand-written.
 
 The decompression change (1) is unconditionally safe.
 The compression change (2) is the one the benchmark exists to justify.
@@ -900,6 +909,12 @@ with every produced `.zst` still round-tripping to its source.
 
 Not yet applied.
 Sketch for when it is.
+Note 2026-12-15T17:48:19-05:00:
+the proposal is applied:
+`decompressZstd` in `package/figma/kiwi/src/canvas.ts` uses `node:zlib` (exported by `src/index.ts`),
+`package/ssg/aquati.cat/src/build/compress.ts` runs from the `build:compress` task,
+`nano-spawn` is gone from `package/figma/kiwi/package.json`,
+and the `mise` zstd tool is gone.
 
 ### Figma decompression
 
@@ -946,6 +961,10 @@ the sequential `zstdCompressSync` fallback is a one-file change away and costs ~
 ### Tool and config cleanup
 
 Remove `"github:facebook/zstd" = "latest"` from `mise.toml` and `mise.no-env.toml`.
+Note 2026-12-15T17:48:19-05:00:
+done:
+the entry is gone from `mise.toml` (dropped on 2026-06-09 by `715c499d75`),
+and `mise.no-env.toml` was removed on 2026-10-31 (`7bbe5719d5`).
 
 ## Reproduction
 

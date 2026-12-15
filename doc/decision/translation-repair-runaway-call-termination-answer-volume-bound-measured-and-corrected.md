@@ -54,6 +54,14 @@ Of the 508 completed calls,
 507 emitted content.
 Exactly one finished silent,
 at 32,646 reasoning characters.
+Note 2026-12-15T17:48:19-05:00:
+the census table in "The size a cap should read,
+measured over 515 calls" counts 502 completed calls,
+not 508;
+so 501 of them emitted content and one finished silent at 32,646 reasoning characters.
+The re-measured census in "The census,
+re-measured over 602 calls,
+and the bound as shipped" supersedes these counts with 589 completed calls.
 
 ```text
    16488 reasoning +      0 content   GLM-5.2
@@ -89,6 +97,13 @@ Ten thousand sits between them with better than twice the margin over observed l
 
 Together they name all 11 cuts as reachable except the two smallest silent ones,
 against zero false positives over 508 observed completions.
+Note 2026-12-15T17:48:19-05:00:
+the census table in "The size a cap should read,
+measured over 515 calls" counts 502 completed calls,
+not 508;
+the correction in "Correction:
+the silent-reasoning bound at 40,000 is unsound,
+and measured to be so" restates the false-positive figure as 22 lost voices out of 545 completed calls.
 
 ### What this does not establish
 
