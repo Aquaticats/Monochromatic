@@ -3081,3 +3081,45 @@ fn the_service_never_spends_a_clone_request_on_an_ordinary_replacement() {
     assert!(linked.worktree.join("tracked.txt").is_file());
     assert!(linked.common.join("worktrees/topic/gitdir").is_file());
 }
+
+/// What:
+///  Land the same clone again after a failed service attempt.
+/// Why:
+///  The creation digest must remain stable across landings,
+///  but the old failed job must not absorb a new request.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// expect(newLanding.id).not.toEqual(failed.id)
+/// expect(newLanding.oid).toEqual(failed.oid)
+/// ```
+#[cfg(target_os = "linux")]
+#[test]
+fn a_later_landing_can_queue_the_same_clone_after_a_refusal() {
+    use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_names_states_lease_and_verdicts_of_a_queued_work_item::work_item_state_directories_and_claim_names::FAILED;
+
+    let linked = a_repository_with_a_linked_worktree("retry-clone-on-second-landing");
+    let admin = linked.common.join("worktrees/topic");
+    let work = work_directory(&linked.common);
+    let mut first = worktree_removal_item(&linked.common, &linked.worktree, &admin);
+    first.oid = "7".repeat(64);
+    first.created = String::from("2026-12-14T23:59:59.000Z");
+    enqueue(&work, &first).expect("enqueue the first landing");
+    let failed = state_directory(&work, FAILED).join(first.id());
+    std::fs::rename(pending_record_path(&linked.common, &first), &failed)
+        .expect("the service kept it");
+    let mut next = first.clone();
+    next.created = String::from("2026-12-15T00:00:01.000Z");
+    enqueue(&work, &next).expect("enqueue another landing");
+    assert!(failed.is_file());
+    let path = pending_record_path(&linked.common, &next);
+    assert!(
+        path.is_file(),
+        "the later landing needs its own record: {path:?}"
+    );
+    let on_disk =
+        WorkItem::decode(&std::fs::read_to_string(&path).expect("pending")).expect("work item");
+    assert_eq!(on_disk.oid, first.oid);
+    assert_eq!(on_disk.id(), next.id());
+    assert_ne!(first.id(), next.id());
+}

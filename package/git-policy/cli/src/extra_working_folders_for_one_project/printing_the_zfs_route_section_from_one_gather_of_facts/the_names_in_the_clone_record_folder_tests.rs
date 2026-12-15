@@ -93,3 +93,18 @@ fn the_binding_folder_cannot_redirect_doctor_to_another_checkout() {
     assert!(result.bindings.is_empty());
     assert!(result.notes.join("\n").contains("could not open"));
 }
+
+/// A completed mount receipt has no live registration and cannot make the listing incomplete.
+#[test]
+fn a_retired_mount_has_no_live_slot_and_preserves_the_listing() {
+    let fixture = TheFixturesReaders::made("completed-mount-record");
+    let common = common_directory_in(&fixture.checkout);
+    let home = home_folder(&common);
+    std::fs::create_dir_all(&home).expect("a disposable record folder");
+    std::fs::write(home.join("nested.claim.7.retired"), b"receipt").expect("retired");
+    let entries = names_in(&fixture.checkout, &common);
+    assert!(!entries.incomplete, "{:?}", entries.notes);
+    assert!(entries.bindings.is_empty() && entries.other_records.is_empty());
+    std::fs::write(home.join("..retired"), []).expect("invalid name");
+    assert!(names_in(&fixture.checkout, &common).incomplete);
+}
