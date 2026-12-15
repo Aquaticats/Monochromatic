@@ -141,8 +141,15 @@ No search of pCloud's or Kopia's trackers for the same report has been made.
 Whether any data pack is served corrupt too.
 The 10,316 packs were not compared:
 `checksumfile` speaks for pCloud's record and not for what a host sends.
-A read-back of one percent of the files of each source's newest snapshot was started at 2026-12-15T16:23:04-05:00.
-The first six sources came back with no error at 16:24:07;
-the other four were still being read.
+A read-back of one percent of the files of each source's newest snapshot ran from 2026-12-15T16:23:04-05:00
+to 16:51:01.
+All ten sources ended with no error:
+Kopia found every object the ten snapshots name in its index,
+and read,
+decrypted and checked 2,988 files,
+about 16.4 GB.
+One source of ten files had none drawn.
+So the backup can be restored as far as this sample shows,
+and no second corrupt file was met.
 What the pCloud client already held in its local cache it served from there,
 so a clean read says what the mount gives and not what each host sends.
