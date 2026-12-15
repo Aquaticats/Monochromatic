@@ -12,7 +12,7 @@ which confidently fabricates content
 when source data fails to load (e.g. JavaScript-rendered GitHub pages returning error states).
 This agent replaces Explore for external research tasks by:
 
-- Inheriting the parent session's model instead of defaulting to Haiku
+- Running on Sonnet instead of defaulting to Haiku
 - Requiring `gh api` for GitHub content instead of web fetch
 - Mandating explicit source failure reporting instead of gap-filling
 - Structuring output with verified/unverified distinction
