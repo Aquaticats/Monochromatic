@@ -238,3 +238,59 @@ What the session did:
 it closed the four signed off,
 each with a comment that names the check,
 and left one comment on each of the other four saying what stands and what is missing.
+
+## The parked questions, as the triage of 2026-12-15 left them
+
+Six rounds classed the 161 groups of parked questions
+([their files](../handover/questions-for-the-owner-sorted-2026-12-15/)):
+forty parts need the owner,
+and the rest are settled by a rule or a record,
+are picks with the veto open,
+or are overtaken.
+The answers below came through the question tool;
+each heading names the group it answers.
+
+### Group 1, the upstream `oxlint` issue: "Keep holding"
+
+Answered between 2026-12-15T15:34:00-05:00 and 2026-12-15T15:39:08-05:00,
+with the two parts after it.
+Asked whether the session may file the drafted `oxlint` issue and its prototyped fix from the owner's account,
+the issue alone,
+or nothing,
+the owner chose:
+
+> Keep holding
+
+So nothing is posted.
+The draft and the patch stay in the troubleshooting record,
+and the `--ignore-pattern '**/uses'` workaround stays in the lint commands.
+
+### Group 4, part a, the leftover folders of landed worktrees: "Remove when no Git work"
+
+Asked what should happen to the five folders a failed removal left,
+about 20 GiB that the wrapper names once and never removes,
+the owner chose,
+against the session's first-ranked option of keeping them:
+
+> Remove when no Git work
+
+The option's words:
+a later wrapper command looks at a kept folder again and removes it when every file in it is ignored or equals `main`.
+The session did not ask the owner's reason:
+the choice applies to a leftover folder the bar Git itself applies to a clean worktree,
+and it spares the 9,692 files that no rule accounts for.
+
+What the session did:
+it filed issue 6971 for the wrapper's lane,
+which another session holds,
+and built nothing.
+
+### Group 17, what `mvm destroy` does with a machine's shared files: "Pick stands (Recommended)"
+
+Asked whether the pick of issue 6717 stands,
+that a destroy removes the machine's folder with whatever its `shared` folder holds and prints the count first,
+the owner chose:
+
+> Pick stands (Recommended)
+
+So the veto on that pick is closed.
