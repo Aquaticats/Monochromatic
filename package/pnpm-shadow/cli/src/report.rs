@@ -4,8 +4,7 @@
 //! The message is the whole product of the shadow,
 //! so it names the affected files,
 //! says what is allowed,
-//! says what
-//! the shadow does and does not do,
+//! says what the shadow does and does not do,
 //! and says how to make it stop (fix the manifests;
 //! there is no switch).
 //!
@@ -23,8 +22,7 @@ use crate::scan::ScanReport;
 
 /// The prefix every line carries.
 /// It does not name the wrapper:
-/// the wrapper names itself only after `--version` and
-/// `--help` (`shadow_notice.rs`),
+/// the wrapper names itself only after `--version` and `--help` (`shadow_notice.rs`),
 /// and these lines name the manifests and the rule instead.
 pub const LINE_PREFIX: &str = "warning: ";
 

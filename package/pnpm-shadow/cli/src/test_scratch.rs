@@ -12,8 +12,7 @@ use std::path::{
 /// `test-scratch` in the build directory of the running test executable
 /// (three levels above it,
 /// the package's build directory in the current Cargo layout),
-/// never the system temporary
-/// directory.
+/// never the system temporary directory.
 fn scratch_root() -> PathBuf {
     let target: Option<PathBuf> = std::env::current_exe().ok().and_then(|executable| {
         return executable.ancestors().nth(3).map(Path::to_path_buf);

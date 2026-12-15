@@ -1,7 +1,6 @@
 //! What:
 //! The notice handshake between shadow instances:
-//! a marker file that tells an outer instance that an inner instance
-//! already printed the version or help notice.
+//! a marker file that tells an outer instance that an inner instance already printed the version or help notice.
 //! Why:
 //! A launcher can put one shadow instance in front of another.
 //! Only the innermost instance knows which pnpm really ran,
@@ -9,8 +8,7 @@
 //! the outer instance cannot see that and would print a second,
 //! wrong one naming the launcher.
 //! The inner instance leaves a marker named for the outer instance's process id,
-//! and the outer instance claims it after
-//! pnpm finishes.
+//! and the outer instance claims it after pnpm finishes.
 //! Without a runtime directory the handshake is off and an outer instance prints its own notice.
 //!
 //! In TS you'd write (pseudocode):
@@ -37,12 +35,10 @@ use crate::constants::{
 
 /// What:
 /// `pub fn runtime_dir() -> Option<PathBuf>` is the per-user runtime directory from the environment,
-/// or `None` when it is
-/// unset or empty.
+/// or `None` when it is unset or empty.
 /// Why:
 /// The marker lives there and not in a system temporary directory,
-/// which this repository's lints forbid and whose device
-/// is unknowable;
+/// which this repository's lints forbid and whose device is unknowable;
 /// with no runtime directory the handshake is simply off.
 ///
 /// In TS you'd write (pseudocode):
@@ -77,8 +73,7 @@ pub fn marker_path_in(
 /// Why:
 /// It tells that instance that a notice was already printed below it.
 /// A failure to write is ignored:
-/// the worst result is
-/// a second notice,
+/// the worst result is a second notice,
 /// never a failed pnpm run.
 ///
 /// In TS you'd write (pseudocode):
@@ -98,8 +93,7 @@ pub fn leave_marker_in(
 /// Why:
 /// Removing it is the check and the cleanup in one step,
 /// so two readers can never both believe they claimed it,
-/// and no
-/// marker outlives its run.
+/// and no marker outlives its run.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

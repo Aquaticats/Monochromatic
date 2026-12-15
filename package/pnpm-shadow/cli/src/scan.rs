@@ -3,8 +3,7 @@
 //! Why:
 //! The shadow warns before each pnpm run,
 //! so it needs the whole tree's findings in one pass,
-//! and that pass is on the
-//! path of every pnpm call.
+//! and that pass is on the path of every pnpm call.
 //! The rule itself lives in `monochromatic-catalog-specifier`;
 //! this file only walks and reads.
 //!
@@ -95,8 +94,7 @@ pub struct ScanReport {
 /// Why:
 /// pnpm itself finds its workspace this way,
 /// and the shadow checks the tree pnpm would use.
-/// Only the file's
-/// presence is tested:
+/// Only the file's presence is tested:
 /// the YAML is never read.
 ///
 /// In TS you'd write (pseudocode):
@@ -119,8 +117,7 @@ pub fn find_workspace_root(start: &Path) -> Option<PathBuf> {
 /// `fn is_skipped_directory(entry: &DirEntry) -> bool` says whether the walk must not enter this entry.
 /// Why:
 /// `.git` and `node_modules` are never tracked sources;
-/// skipping them by name keeps the walk fast even when a
-/// checkout has no `.gitignore` for them.
+/// skipping them by name keeps the walk fast even when a checkout has no `.gitignore` for them.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -145,12 +142,10 @@ fn is_skipped_directory(entry: &DirEntry) -> bool {
 
 /// What:
 /// `fn relative_path_text(root: &Path, path: &Path) -> String` makes the path under `root` as text,
-/// with `/`
-/// between segments.
+/// with `/` between segments.
 /// Why:
 /// The rule reports a path as text and reads the file name from its last segment;
-/// a path relative to the workspace
-/// root is what a person recognizes in the message.
+/// a path relative to the workspace root is what a person recognizes in the message.
 /// Unix only,
 /// so `/` is already the separator.
 ///
@@ -179,8 +174,7 @@ fn relative_path_text(
 /// A file that cannot be read becomes a note,
 /// never a failure:
 /// the shadow's job is to advise,
-/// and a scan problem
-/// must not stop pnpm.
+/// and a scan problem must not stop pnpm.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -310,8 +304,7 @@ impl ParallelVisitor for ManifestVisitor<'_> {
 /// The walk is parallel because it is the whole cost of the scan:
 /// measured on this repository (about 22,500 entries,
 /// 257 manifests),
-/// the serial walk took a median of 79 ms and the
-/// parallel walk a median of 10 ms,
+/// the serial walk took a median of 79 ms and the parallel walk a median of 10 ms,
 /// alternating 30 rounds each (doc/handover/catalog-specifier-policy.md).
 ///
 /// In TS you'd write (pseudocode):

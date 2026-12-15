@@ -38,8 +38,7 @@ const LIMIT_SECONDS: &str = "30";
 
 /// `timeout` by absolute path:
 /// the child's `PATH` holds only the shadow and the fake pnpm,
-/// and Rust resolves a bare program
-/// name against the `PATH` it is given.
+/// and Rust resolves a bare program name against the `PATH` it is given.
 const TIMEOUT_PROGRAM: &str = "/usr/bin/timeout";
 
 /// The exit code `timeout` gives a command it had to kill.

@@ -10,8 +10,7 @@
 //! before `pnpm run`,
 //! `pnpm list` or `pnpm --version`.
 //! The user's words:
-//! "only when the warning would
-//! make sense".
+//! "only when the warning would make sense".
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -36,8 +35,7 @@ use std::path::PathBuf;
 /// that resolve
 /// or change dependencies from `package.json`.
 /// A fixed-size array (sibling:
-/// `Vec<&str>`) because the list never grows at
-/// run time.
+/// `Vec<&str>`) because the list never grows at run time.
 /// Why:
 /// Read from `pnpm --help` of pnpm 12.29.0:
 /// `add`,
@@ -61,8 +59,7 @@ use std::path::PathBuf;
 /// whose first step is a frozen install of the versions the manifests name.
 /// `fetch`,
 /// `prune`,
-/// `deploy` and the read-only commands read the lockfile or
-/// the installed tree,
+/// `deploy` and the read-only commands read the lockfile or the installed tree,
 /// not the specifiers,
 /// so a warning there would not make sense.
 ///
@@ -125,8 +122,7 @@ pub const MANIFEST_EDITING_VERBS: [&str; 4] = ["pkg", "set-script", "ss", "patch
 
 /// The commands that run another command over every project:
 /// `pnpm recursive install` is an install,
-/// so the word after
-/// one of these is the verb.
+/// so the word after one of these is the verb.
 pub const RECURSIVE_VERBS: [&str; 3] = ["recursive", "multi", "m"];
 
 /// What:
@@ -136,8 +132,7 @@ pub const RECURSIVE_VERBS: [&str; 3] = ["recursive", "multi", "m"];
 /// so the value of `--dir x` or `--filter y` must not be mistaken for it.
 /// Read from `pnpm --help` of pnpm 12.29.0;
 /// an option written `--name=value` is one word and needs no entry.
-/// A new pnpm
-/// option that takes a value must be added here.
+/// A new pnpm option that takes a value must be added here.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -283,8 +278,7 @@ fn invocation(arguments: &[OsString]) -> Option<Invocation<'_>> {
 
 /// What:
 /// `pub fn find_verb(arguments: &[OsString]) -> Option<String>` returns the command word:
-/// the first word that is not an
-/// option or an option's value,
+/// the first word that is not an option or an option's value,
 /// looking through one `recursive` word.
 /// Why:
 /// `pnpm --filter app add zod` and `pnpm -C ../x install` have the verb after options;

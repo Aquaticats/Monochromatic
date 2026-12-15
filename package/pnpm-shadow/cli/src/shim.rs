@@ -1,8 +1,7 @@
 //! What:
 //! The shadow mode:
 //! when the binary is started as `pnpm`,
-//! it warns about manifest problems in the workspace of the
-//! working directory selected by pnpm,
+//! it warns about manifest problems in the workspace of the working directory selected by pnpm,
 //! finds the real `pnpm` on PATH,
 //! runs it as a child with the arguments untouched,
 //! waits for it,
@@ -10,8 +9,7 @@
 //! Why:
 //! The warning never blocks.
 //! A scan problem,
-//! a missing workspace and a closed standard error all lead to the same
-//! thing:
+//! a missing workspace and a closed standard error all lead to the same thing:
 //! pnpm runs.
 //! Only a missing or unstartable pnpm is the shadow's own failure.
 //!
@@ -279,8 +277,7 @@ fn own_real_path() -> PathBuf {
 /// Why:
 /// The sink is a parameter so tests read the text;
 /// the shadow passes standard error.
-/// `&mut dyn Write` is a borrowed
-/// writer of any type (a TS `Writable`).
+/// `&mut dyn Write` is a borrowed writer of any type (a TS `Writable`).
 /// A write error is ignored on purpose:
 /// a closed standard error must not stop pnpm.
 ///

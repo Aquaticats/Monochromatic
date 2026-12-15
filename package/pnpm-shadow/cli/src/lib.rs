@@ -1,8 +1,7 @@
 //! What:
 //! The crate root:
 //! it lists the submodules of the `pnpm-shadow` library.
-//! The library holds all the logic (the
-//! workspace scan,
+//! The library holds all the logic (the workspace scan,
 //! the report,
 //! PATH lookup,
 //! launching);
@@ -23,8 +22,7 @@
 /// The PATH separator,
 /// the execute bits and the signal exit codes are Unix facts;
 /// Windows is a later version,
-/// and a
-/// build that compiled there would run wrong instead of failing loudly.
+/// and a build that compiled there would run wrong instead of failing loudly.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -35,8 +33,7 @@ compile_error!("pnpm-shadow supports Unix only; a cross-platform version is a la
 
 /// What:
 /// `pub mod cli;` declares a public submodule whose code is in `src/cli.rs`.
-/// `pub` makes it visible to code outside
-/// the crate (here `main.rs` and the integration tests).
+/// `pub` makes it visible to code outside the crate (here `main.rs` and the integration tests).
 /// Why:
 /// `main.rs` calls into it for the `pnpm-shadow` command.
 ///
