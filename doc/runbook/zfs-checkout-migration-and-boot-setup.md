@@ -78,9 +78,8 @@ Do not repeat the migration or roll back the home dataset.
   The private origins and staging records disappeared after removal.
   A retained root-owned record for a removed slot is expected.
   Never delete it to clear a diagnostic.
-- The owner still chooses the first reboot.
-  Follow [the post-boot checks](#after-the-boot) on that boot.
-  The live checks above cover activation on the existing boot.
+- The [first workstation reboot](#first-workstation-reboot-on-december-15) verified startup on December 15.
+  Repeat [the post-boot checks](#after-the-boot) on subsequent boots.
 
 ### Space and removal checks
 
@@ -206,7 +205,7 @@ The last report had 31 passes,
 five retained slot records,
 one covered directory and one unknown backup result.
 No request or staging claim remained.
-The owner still chooses the first reboot.
+This check preceded the [first reboot](#first-workstation-reboot-on-december-15).
 
 [git-100]: https://github.com/Aquaticats/Monochromatic/releases/tag/monochromatic-git-policy-cli-v0.6.1-alpha.100
 
@@ -436,6 +435,41 @@ This record cites no owner review of the installed revisions.
 [cargo-54]: https://github.com/Aquaticats/Monochromatic/releases/tag/monochromatic-cargo-shadow-v0.1.5-alpha.54
 [pnpm-12]: https://github.com/Aquaticats/Monochromatic/releases/tag/monochromatic-pnpm-shadow-v0.1.3-alpha.12
 [search-15]: https://github.com/Aquaticats/Monochromatic/releases/tag/monochromatic-search-shadow-v0.2.3-alpha.15
+
+### First workstation reboot on December 15
+
+The owner rebooted into `7.3.8-1-cachyos` with ZFS `2.4.5-1` at 12:01 UTC.
+The preceding shutdown withdrew readiness with no mounted clones.
+The new boot ID starts with `520f8dbf`.
+The following observations are for Git alpha.105.
+The private record is `~/.local/state/monochromatic-dev/shadow-reboot-20261215T120125Z/`.
+
+- ZFS finished mounting at 12:01:57 UTC.
+  The checkout was private before reconciliation finished at 12:01:59.
+  All 23 probe steps passed.
+  The propagation,
+  probe and readiness records agreed with the running boot.
+  ZED was enabled and active under its enforcing profile.
+- The online pool supplied the loaded key.
+  The checkout GUID stayed `67111959965849805`.
+  The checkout's device number changed from 150 to 66.
+  Its worktree parent kept inode 13228.
+  The trusted record still matched.
+  Both the original checkout and the migration snapshot survived.
+  Leave both in place.
+- The first sweep had no live clone to reattach.
+  It therefore tested the checkout and the empty parent.
+  The guest evidence below covers reattachment.
+  After startup two new lowercase worktrees mounted through ZED.
+  Their respective merges at 12:35 and 12:56 UTC left both branches intact.
+  Git removed both eligible clones and their private origins.
+  All 28 earlier linked worktrees kept their branch and head.
+- The [failed add with an uppercase name][name-refusal] reached the handler too.
+  It left an unmounted registration.
+  The linked record covers the evidence and recovery for just that test.
+  Never force a removal on the strength of a missing folder.
+
+[name-refusal]: ../troubleshooting/git-zfs-worktree-name-accepted-by-the-client-and-refused-at-mount.md
 
 ## What this page changes
 
@@ -1622,6 +1656,64 @@ which plan step 22 replaces with measured ceilings.
 A start that failed its stop pass leaves the stop line prefixed with `-`,
 so a shutdown reports the unmount refusal and still ends.
 
+### When the active journal is hidden by the ZFS mount
+
+Use the normal event query first.
+
+```bash
+journalctl --boot --identifier=monochromatic-git-policy-cli _UID=0 --no-pager
+systemctl show --property=ActiveEnterTimestampMonotonic systemd-journal-flush.service var-log.mount
+findmnt --mountpoint /var/log --output SOURCE,FSTYPE
+```
+
+An empty result cannot establish that no event reached the handler.
+On the [first workstation boot](#first-workstation-reboot-on-december-15) the system journal reported `-- No entries --`.
+The flush completed 30,968,064 microseconds after boot.
+The ZFS mount over `/var/log` appeared at 31,883,031.
+Journald still held its open file on device 32 while the same visible pathname led to device 62.
+
+If those symptoms recur with a separate log dataset,
+this read-only check uses the current system journal that the daemon has open.
+It restricts the query to root's Git events for this boot.
+Run it only on this workstation with access to the system journal.
+It stops if the daemon or its single active system file cannot be identified.
+
+```bash
+pid="$(systemctl show --property=MainPID --value systemd-journald.service)"
+sudo --non-interactive /usr/bin/python3 -I - "$pid" <<'PY'
+import os
+from pathlib import Path
+import subprocess
+import sys
+
+pid = int(sys.argv[1])
+assert pid > 1
+daemon = Path("/proc") / str(pid)
+assert (daemon / "exe").resolve().name == "systemd-journald"
+machine = Path("/etc/machine-id").read_text().strip()
+journal = Path("/var/log/journal") / machine / "system.journal"
+active, = (entry for entry in (daemon / "fd").iterdir() if os.readlink(entry) == str(journal))
+with active.open("rb") as stream:
+    file = os.fstat(stream.fileno())
+    assert file.st_uid == 0 and stream.read(8) == b"LPKSHHRH"
+    print("Active and visible device numbers", file.st_dev, journal.stat().st_dev, flush=True)
+    stream.seek(0)
+    subprocess.run([
+        "/usr/bin/journalctl", "--file=/proc/self/fd/0", "--boot",
+        "--identifier=monochromatic-git-policy-cli", "_UID=0",
+        "--no-pager", "--no-hostname", "--output=short-iso-precise",
+    ], stdin=stream, check=True)
+PY
+```
+
+The first read recovered 161 entries on systemd 262.2.
+Eleven included `step=clone-name`.
+A repeat found the same entries followed by newly logged events.
+The query cannot recover entries from a file that has already rotated away.
+It leaves the mount,
+journal settings and running services alone.
+Save the relevant entries before any logging maintenance.
+
 ## Check dependency repair before relying on a clone
 
 Keep the pnpm store in the account's home and preserve the matching registry metadata cache.
@@ -1637,7 +1729,7 @@ The [registry check][offline-clone] shows how to distinguish them and how to rec
 The [empty directory and rollback test][covered-checkout] at 2026-12-13T16:53:19+00:00
 used a separate account on an encrypted home dataset.
 Its checks replace the old test that ran Git in the exposed original directory.
-The workstation has completed the switch and awaits the owner's first reboot.
+The workstation passed its [first boot checks](#first-workstation-reboot-on-december-15) on December 15.
 
 Codex repeated the migration and rollback on 2026-12-11T20:23:48-05:00.
 The migrated checkout passed the pool,
