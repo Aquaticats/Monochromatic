@@ -30,6 +30,16 @@ Working files live under `scratchpad/exp/` (`gh/`,
   `discovery-registry.md` (181 to 624),
   `discovery-web-repo.md` (134 to 373),
   `discovery-web-paged.md` (175 to 219).
+  Note added 2026-12-15T18:16:52-05:00:
+  the line ranges above were read on 2026-09-16,
+  and the four sibling files were reformatted later;
+  on 2026-12-15 the `## Candidates` section of `discovery-github.md` runs from line 511 to 6361
+  (`## New taxonomy terms` starts at 6362),
+  `discovery-registry.md` from 508 to 3703 (`## New taxonomy terms` at 3704),
+  `discovery-web-repo.md` from 368 to 967 (`## Repository findings` at 968),
+  and `discovery-web-paged.md` from 386 to 507 (`## New taxonomy terms` at 508);
+  the section headings are the durable pointers,
+  and these line numbers are the ones read on 2026-12-15.
   After E12 page 2 the extractor was fixed to also read `- owner/repo (stars; qN pM): note` lines (GitHub repositories
   known:
   644 to 986) and every cached page was re-rendered;

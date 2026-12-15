@@ -23,6 +23,11 @@
    `a05818ad70a40e5769a36de669697ba109891b31`
 - Governing skill SHA-256:
    `393eb68e2c7b5b16c8f7f90c100fb8be43eefa4501511360cd0572e4ae8087`
+
+   Note added 2026-12-15T18:16:16-05:00:
+   this value has 62 hexadecimal characters and cannot be the SHA-256 it is given as;
+   the SHA-256 of `.agents/skills/choosing-technology/SKILL.md` at the governing commit `a05818ad70a40e5769a36de669697ba109891b31` is `393eb68c5b2b2f7b16c8f7f90c100fb8be43eefa4501511360cd0572e4ae8087`,
+   the 64-character value the other vet records carry.
 - Compatibility fingerprint:
    `9f3afc555940104cb6761c44be419f122f0f18c5037b8a7e1bc0776c6145b1e1`
 - Active audit owner:

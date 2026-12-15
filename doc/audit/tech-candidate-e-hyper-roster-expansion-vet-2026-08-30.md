@@ -731,6 +731,13 @@ All measured architecture candidates A through E now have zero surviving deploym
 Task #50 therefore closes with no selection;
 continued redesign requires fresh architecture definition rather than another Candidate E payload or serial editor.
 
+Note added 2026-12-15T18:16:09-05:00:
+`Task #50` is the writing session's local task-tracker number,
+not a GitHub issue;
+this repository's GitHub issue 50 is an unrelated numeric-constants refactor,
+and `doc/handover/translation-repair-document-map.md` ("Task numbers in these documents")
+says how to read those numbers.
+
 ## Evidence limits
 
 One live response per model-role pair gives low-confidence reliability evidence.

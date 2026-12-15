@@ -10,6 +10,24 @@ XR01 to XR04,
 reused under "Reuse of prior evidence"),
 at its newest stable version on 2026-09-17.
 
+Note added 2026-12-15T18:16:28-05:00:
+this appendix holds 5092 crate entries,
+and only 990 of their names also appear in the prior appendix
+`doc/audit/tech-meow-cache-key-hash-vet-2026-09-17/screening-crates.md`,
+which holds 3322 entries;
+2332 prior-vet crates have no entry here,
+among them `a1-ai`,
+`aaron`,
+`abao` and `abir_guard`,
+and the coverage sentence above overstates what the two files share.
+The two appendices also pin four shared crates at different versions for the same date:
+`fsqlite-mvcc` 0.4.4 here against 0.4.0 there,
+`kache` 0.23.1 against 0.23.0,
+`nanobook` 0.18.1 against 0.18.0,
+and `sz-orm-crypto` 7.3.0 against 6.2.0,
+with different outcomes (for example `fsqlite-mvcc` category mismatch here against HC1 there);
+the record keeps both and does not say which appendix is right.
+
 How outcomes were assigned:
 
 - Crates reviewed by hand carry the outcome written in this vet's review map,

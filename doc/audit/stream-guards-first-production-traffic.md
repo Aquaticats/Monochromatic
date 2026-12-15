@@ -1,9 +1,20 @@
 # First production traffic through the stream guards
 
+Note added 2026-12-15T18:15:33-05:00:
+the references below (`#118`,
+`#119`,
+`#120`,
+`#199`,
+`#221` and `#230`),
+are numbers of the writing session's local task tracker,
+not GitHub issues;
+the repository's GitHub issues with those numbers are unrelated entries,
+and `doc/handover/translation-repair-document-map.md` ("Task numbers in these documents") says how to read them.
+
 Read 2026-08-18 from `~/temp/agent/flagged-pass-2.log`,
 covering the first 48 minutes of the targeted corpus pass started 01:29Z,
-which is the first traffic of any kind through the `#118` cut reporting
-and the `#119` degeneration guard.
+which is the first traffic of any kind through task `#118`'s cut reporting
+and task `#119`'s degeneration guard.
 
 Everything below is read from a pass still running,
 so every count is a floor rather than a total.
@@ -36,13 +47,18 @@ panel hf:zai-org/GLM-5.2: abandoned 180000ms after quorum
   (cut-mid-reply after 2915229 delivered chars, first byte at 2087ms), voice lost
 ```
 
-Before `#118` that line read only `voice lost`,
+Before task `#118` that line read only `voice lost`,
 and the 2.9 million characters the call had already delivered were discarded.
 The companion progress line records `maxGap 460ms`,
 so this call was streaming steadily when it was ended.
 It was not stalled,
 and the idle guard could never have seen it:
 both idle constants sit at 600000 ms and the largest gap was under half a second.
+
+Note added 2026-12-15T18:15:33-05:00:
+`package/translation-repair/provider-stream/src/stream-idle-guard.ts` now exports `STREAM_FIRST_CONTENT_MS = 180_000` and `STREAM_IDLE_MS = 120_000`;
+commit `2866c62ebd` (2026-10-21) ended the 600000 ms never-fire windows,
+and commit `e2c0cbbf90` (2026-10-21) set the first-content window to 180000 ms.
 
 WHAT ENDED IT WAS THE STRAGGLER GRACE,
 exactly as designed,
@@ -53,7 +69,7 @@ and it cut a call that was still producing.
 ## The second abandonment proves the point of the first
 
 A second voice was lost the same way and it is a DIFFERENT SHAPE,
-which is the whole reason `#118` was worth building:
+which is the whole reason task `#118` was worth building:
 
 ```text
 panel  hf:zai-org/GLM-5.2: abandoned 180000ms after quorum
@@ -138,6 +154,11 @@ Read at 1148 completed-or-cut streams,
 four hours into the pass.
 Call counts are near enough equal across the roster that this is a RATE difference rather than a volume artefact:
 
+Note added 2026-12-15T18:15:33-05:00:
+the six model rows below sum to 1149 streams,
+one more than the 1148 this sentence states;
+the record keeps both and no log in the repository decides between them.
+
 ```text
 model                                              streams   cuts     rate
 hf:zai-org/GLM-5.2                                     186      9   0.0484
@@ -183,6 +204,10 @@ so it is not re-investigated:
 `isRetryableAttempt` in `attempt-retry.ts` would call these truncated replies retryable,
 and its only caller is `benchmark.ts`.
 That is not a production gap.
+Note added 2026-12-15T18:15:33-05:00:
+`attempt-retry.ts` and `isRetryableAttempt` no longer exist in the tree;
+commit `2fdcaddb27` (2026-09-29) removed them with the critic benchmark that called them,
+and `package/translation-repair/doc/audit-ledger-unreferenced-code.md` lists `isRetryableAttempt` among those removed functions.
 Production retries at the STAGE level through `stage-quorum.ts` rather than per attempt,
 and the two policies answer different questions.
 
@@ -212,6 +237,12 @@ Five hand-picked entries are not a corpus sample and this does not replace the e
 
 `stream-idle-guard.ts` sets both windows to 600000 ms so they never fire,
 and the reason it gives is that silence cannot discriminate on this provider:
+
+Note added 2026-12-15T18:15:33-05:00:
+this premise no longer holds:
+the 600000 ms windows went on 2026-10-21 (`2866c62ebd`),
+and `STREAM_FIRST_CONTENT_MS = 180_000` and `STREAM_IDLE_MS = 120_000` now fire;
+the 95.6 s comment quoted below was already superseded in the source on 2026-08-19 (`3893825b23`) and is gone from it.
 
 > Across 32 successful streams,
 > time to first byte ran p50 95.6 s,
@@ -246,11 +277,16 @@ and the guard's own comment says so.
 Here both windows sit at 600000 ms and neither fired,
 so these maxima are maxima rather than the shadow of a guard.
 
+Note added 2026-12-15T18:15:33-05:00:
+this records the source on 2026-08-18;
+the shipped windows are now 180000 ms and 120000 ms
+(commits `2866c62ebd` and `e2c0cbbf90` on 2026-10-21).
+
 IT IS ALSO THE UNBIASED SUCCESSOR TO A RETRACTED FIGURE.
 A reading of "1349 streams,
 mean firstByte 1822 ms" was retracted for survivorship bias,
 because abandoned calls were excluded by construction.
-Since `#118`,
+Since task `#118`,
 progress is reported on the cut path too,
 so an abandoned call is in this sample rather than missing from it.
 
@@ -313,7 +349,7 @@ A 300 second window would have fired on none of the 5470
 and would still end a dead call in five minutes rather than never.
 
 THESE COUNTS ARE LOWER BOUNDS.
-Two of the three logs predate `#118`,
+Two of the three logs predate task `#118`,
 so they record only streams that completed,
 and a call abandoned before completing is exactly the one most likely to have waited longest
 for a first byte.
@@ -333,7 +369,7 @@ so the two readings sit beside each other rather than in conflict.
 
 ## What this changes
 
--   `#120` gains production evidence rather than fixture evidence.
+-   task `#120` gains production evidence rather than fixture evidence.
     The generated-character count is not a tidiness item;
     it is the difference between a guard that is known to be watching
     and one that is assumed to be.
@@ -344,6 +380,15 @@ so the two readings sit beside each other rather than in conflict.
 -   Voice loss in this window is two calls,
     one cut after quorum and one that answered with an empty string,
     and they want opposite remedies.
+    Note added 2026-12-15T18:15:33-05:00:
+    the record disagrees with itself on this census:
+    the calls quoted under "Both new instruments worked",
+    "The second abandonment proves the point of the first"
+    and "The case the guards were built for happened" number three lost voices
+    (two straggler cuts and one schema mismatch with `raw=""`),
+    while the 2026-08-25 section's "two lost voices" names no pair;
+    the log is not in the repository,
+so both figures stand.
 
 ## The same instruments at ten times the traffic, and the population is now countable
 
@@ -353,6 +398,13 @@ the completed forty-slice `editor-calibrate` run,
 The 347-stream window recorded further up this document could count two lost voices;
 this one counts every stream every roster model opened.
 
+Note added 2026-12-15T18:15:33-05:00:
+the calls quoted in this record for the 347-stream window number three lost voices
+(two straggler cuts and one schema mismatch with `raw=""`),
+so this "two lost voices" sentence disagrees with them;
+the log is not in the repository,
+and both figures stand.
+
 ```text
 model streams   3561
 completed       3481
@@ -360,7 +412,7 @@ cut               79
 overrun            1
 ```
 
-`overrun` is the `#119` degeneration guard,
+`overrun` is task `#119`'s degeneration guard,
 and one firing in 3561 streams is the first time it has been seen on real traffic at all.
 
 ## Every stream that finished produced content, and every stream that produced nothing was cut
@@ -376,7 +428,7 @@ overrun,   content > 0       1
 ```
 
 There is no completed stream anywhere in the run with zero content characters.
-That single fact answers `#221` on a population seven times larger than the one that first refuted it,
+That single fact answers task `#221` on a population seven times larger than the one that first refuted it,
 and answers it the same way:
 a model that reaches the end of its stream always wrote something.
 
@@ -433,7 +485,7 @@ minimax-m3                  12 / 119  10.1%    9.1%
 
 Shares do not sum to one because identical candidates are credited to every model that wrote them.
 The adjusted column charges each model zero for rounds it never reached,
-which is the reading `#199` settled on.
+which is the reading task `#199` settled on.
 
 `qwen3.8-max` has the second best rate among the rounds it survived
 and sits fifth of ten once its absences are charged against it.
@@ -451,7 +503,7 @@ and the remedy for that is recovering the voice rather than removing the model.
 
 The run directory was created at 10:14 local and the recovery round landed in `91f0c8ba5` at 13:57,
 so the bundle this run executed cannot contain it.
-The rate `#230` owes is therefore still owed,
+The rate task `#230` owes is therefore still owed,
 and the next run carrying the change is where it comes from.
 
 What this reading adds is the size of the prize.

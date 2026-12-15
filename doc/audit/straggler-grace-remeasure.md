@@ -1,11 +1,24 @@
 # What widening the straggler grace actually did, measured 2026-08-17
 
+Note added 2026-12-15T18:15:14-05:00:
+the numbers `#75`,
+`#92` and `#105` below belong to the writing session's local task tracker,
+not GitHub issues;
+the repository's GitHub issues with those numbers are unrelated entries,
+and `doc/handover/translation-repair-document-map.md` ("Task numbers in these documents") says how to read them.
+
 The re-measure `doc/decision/translation-repair-straggler-grace.md` called for.
 Same two entries,
 same roster,
 same corpus pin,
 one constant changed:
 `STRAGGLER_GRACE_MS` from 60000 to 180000.
+
+Note added 2026-12-15T18:15:14-05:00:
+`package/translation-repair/stage/src/stage-round.ts` now reads `export const STRAGGLER_GRACE_MS = 120_000;`.
+Commit `30d8f91e62` (2026-09-03) moved the window from 180000 to 120000
+after the owner chose 120 s from a measured pair,
+so 180000 was the value this re-measure recorded and 120000 is the shipped value today.
 
 ## The headline
 
@@ -79,7 +92,7 @@ Against 91 abandonments in the run this replaces,
 one is a different situation rather than a smaller version of the same one.
 
 THE OTHER TWO SURVIVING LOSSES ARE `schema-mismatch`,
-named from `#75`'s sub-kind diagnostics in the same log rather than left as an open question.
+named from task `#75`'s sub-kind diagnostics in the same log rather than left as an open question.
 Six such lines appear,
 on `hf:zai-org/GLM-4.7-Flash` (five) and `hf:openai/gpt-oss-120b` (one);
 loss LINES count retries,
@@ -161,7 +174,7 @@ a slice's cost does not track its size.
 Something else dominates,
 and voice latency is the obvious candidate given a p50 of 2.5 minutes against a p90 of 5.7.
 
-WHAT THIS DOES NOT SETTLE is `#92`'s question,
+WHAT THIS DOES NOT SETTLE is task `#92`'s question,
 because the range is far too narrow.
 Corpus slices run to 10959 characters,
 roughly 58 times the largest sampled here.
@@ -170,7 +183,7 @@ and until then the honest statement is that size does not explain cost among sma
 
 ## What the retry will cost, priced from these same artifacts
 
-`#105`'s retry landed after this run,
+task `#105`'s retry landed after this run,
 so it did NOT run here.
 Its price is still readable from what did,
 because a retry is bought exactly when a slate declines,
@@ -219,7 +232,7 @@ not one in sixteen.
 
 THIS RUN IS A CLEAN ONE-VARIABLE COMPARISON and it is the last one that will be.
 It changed `STRAGGLER_GRACE_MS` alone;
-`#105`'s retry landed afterwards.
+task `#105`'s retry landed afterwards.
 Any future run measured against the 2026-08-16 baselines carries BOTH changes,
 and no arithmetic separates them after the fact.
 
@@ -243,10 +256,13 @@ and it is the only thing in the record that says which of these two configuratio
 -   THE WINDOW STAYS.
     It did what it was changed to do,
     and the residual is one call rather than a class of them.
+    Note added 2026-12-15T18:15:14-05:00:
+    this verdict records the 180000 ms window;
+    the shipped window moved to 120000 ms on 2026-09-03 (`30d8f91e62`).
 -   THE COST NEEDS A BAND BEFORE IT NEEDS A DECISION.
     One unchanged-build repeat of one entry would say whether 21 percent is signal,
     and costs about half an hour.
--   `#92` NEEDS SLICES THAT DIFFER IN SIZE,
+-   task `#92` NEEDS SLICES THAT DIFFER IN SIZE,
     not more slices that do not.
 -   THE RETRY IS PRICED BUT NOT MEASURED.
     One slice in five buys a second judging round;
